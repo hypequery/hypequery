@@ -62,15 +62,33 @@ export function extractGroupByExpressions(sql: string): string[] {
   return terms.map(term => term.trim()).filter(Boolean);
 }
 
+const SELECTION_ALIAS = /^([\s\S]+?)\s+AS\s+(\S+)$/i;
+
+/**
+ * The expressions behind the intended aliases. An engine whose GROUP BY
+ * resolves input columns before output aliases (Postgres) groups by the
+ * aliased expression instead of the alias; that is the same grouping.
+ */
+function aliasedExpressions(selectParts: readonly string[], aliases: ReadonlySet<string>): string[] {
+  const expressions: string[] = [];
+  for (const part of selectParts) {
+    const match = SELECTION_ALIAS.exec(part.trim());
+    if (match && aliases.has(identifierName(match[2]!))) expressions.push(match[1]!.trim());
+  }
+  return expressions;
+}
+
 export function validateDerivedCteGrouping(
   sql: string,
   aggregateAliases: string[],
   intendedGroupBy: string[],
+  selectParts: readonly string[] = [],
 ): string[] {
   const errors: string[] = [];
   const actualGroupBy = extractGroupByExpressions(sql).map(identifierName);
   aggregateAliases = aggregateAliases.map(identifierName);
   intendedGroupBy = intendedGroupBy.map(identifierName);
+  intendedGroupBy = [...intendedGroupBy, ...aliasedExpressions(selectParts, new Set(intendedGroupBy))];
 
   if (intendedGroupBy.length === 0 && actualGroupBy.length > 0) {
     errors.push('Derived metric planner emitted GROUP BY for an ungrouped query.');

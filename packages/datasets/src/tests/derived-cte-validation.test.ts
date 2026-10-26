@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractGroupByExpressions } from '../utils/derived-cte-validation.js';
+import { extractGroupByExpressions, validateDerivedCteGrouping } from '../utils/derived-cte-validation.js';
 
 describe('extractGroupByExpressions', () => {
   it('stops at the clause that follows GROUP BY', () => {
@@ -19,5 +19,18 @@ describe('extractGroupByExpressions', () => {
   it('ignores GROUP BY inside subqueries and keywords inside longer names', () => {
     expect(extractGroupByExpressions('SELECT x FROM (SELECT x FROM t GROUP BY x) s GROUP BY x, limit_value'))
       .toEqual(['x', 'limit_value']);
+  });
+});
+
+describe('validateDerivedCteGrouping', () => {
+  const sql = 'SELECT t.status AS "status", SUM(t.amount) AS "revenue" FROM t GROUP BY t.status';
+
+  it('accepts the expression behind an intended alias', () => {
+    expect(validateDerivedCteGrouping(sql, ['"revenue"'], ['"status"'], ['t.status AS "status"'])).toEqual([]);
+  });
+
+  it('still refuses an expression no intended alias stands for', () => {
+    expect(validateDerivedCteGrouping(sql, ['"revenue"'], ['"region"'], ['t.status AS "status"']))
+      .toEqual(['Derived metric planner emitted unexpected GROUP BY expressions: t.status']);
   });
 });
