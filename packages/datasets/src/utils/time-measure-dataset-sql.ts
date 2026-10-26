@@ -7,7 +7,8 @@ import { baseMeasureNames, getBaseMeasure, getDerivedMeasure, isMultiStageMeasur
 import { selectedTimeMeasures } from './time-query-measures.js';
 import { analyzeTimeMeasureAxis } from './time-measure-axis.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
-import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
 import { assertRawSqlForDialect } from './raw-sql-dialect-check.js';
 import { StatementParameters, type PlannedStatement } from './statement-parameters.js';
 import { shiftBucketCtes } from './shift-measure-sql.js';
@@ -34,8 +35,10 @@ export function buildTimeMeasureDatasetSql(
   if (!validation.valid) throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
   // A filled series fills only the measures it names, so name the defaults.
   const query = input.measures === undefined ? { ...input, measures: baseMeasureNames(ds.measures) } : input;
-  const dialect = resolveDatasetSqlDialect(options.builderFactory);
-  assertRawSqlForDialect(ds, dialect);
+  const engine = resolveDatasetSqlDialect(options.builderFactory);
+  assertRawSqlForDialect(ds, engine);
+  // Every time-measure expression is planned in the query timezone.
+  const dialect = zonedDatasetSqlDialect(engine, canonicalTimezone(query.timezone));
   const { axis } = analyzeTimeMeasureAxis(
     ds, options.seriesLimit === undefined ? query : { ...query, limit: options.seriesLimit },
   );

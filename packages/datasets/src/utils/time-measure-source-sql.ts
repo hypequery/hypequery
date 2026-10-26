@@ -2,7 +2,7 @@ import { rewriteSelectedDimension } from './dimension-selection-overrides.js';
 import { scopedDatasetSource } from './scoped-dataset-source.js';
 import { resolveRelationshipMeasure } from './relationship-measures.js';
 import { relationshipMeasureExpressions } from './relationship-measure-sql.js';
-import { queryTimeFilter, queryTimeSql } from './query-timezone.js';
+import { canonicalTimezone, queryTimeFilter, queryTimeSql } from './query-timezone.js';
 import type { AnyDatasetInstance, DatasetFilterNode, DatasetQuery, MeasureDefinition } from '../types.js';
 import { applyFilterTree } from './filter-predicate-tree.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
@@ -35,6 +35,8 @@ export interface TimeMeasureSqlSource {
   grains: TimeMeasureSqlDimension[];
   bases: TimeMeasureSqlBase[];
   rowAlias: string;
+  /** Canonical IANA name of the zone `_hq_time` is converted to. */
+  timezone: string;
 }
 
 /** What a multi-stage plan (RFC 0034) adds to the scoped source rows. */
@@ -53,9 +55,12 @@ export interface TimeMeasureSourceExtras {
   readonly suffix?: string;
 }
 
-/** The query timezone carried by `_hq_source` time, read from a zero-row scalar without scanning. */
-export function sourceTimezoneSql(dialect: DatasetSqlDialectRules): string {
-  return dialect.timezoneOf(dialect.assumeNotNull('(SELECT _hq_time FROM _hq_source LIMIT 0)'));
+/**
+ * The query timezone as a SQL expression for `_hq_source` time, read from a
+ * zero-row scalar without scanning. `timezone` is the canonical IANA name.
+ */
+export function sourceTimezoneSql(dialect: DatasetSqlDialectRules, timezone: string): string {
+  return dialect.timezoneOf(dialect.assumeNotNull('(SELECT _hq_time FROM _hq_source LIMIT 0)'), timezone);
 }
 
 /** Isolate authored expressions, joins, tenancy and filters from internal SQL aliases. */
@@ -111,7 +116,7 @@ export function buildTimeMeasureSourceSql(
   ];
   let rowAlias = '_hq_row';
   while (sourceIdentifiers.some(text => text.includes(rowAlias))) rowAlias += '_';
-  raw = raw.select([`${dialect.packRow(sourceParts)} AS ${rowAlias}`]);
+  raw = raw.select(dialect.isolateColumns(rowAlias, sourceParts));
   // The time axis already consumed every time-key bound, so these are the
   // remaining caller filters.
   raw = applyFilterTree(raw, filters, filter => (
@@ -124,18 +129,18 @@ export function buildTimeMeasureSourceSql(
     }
   }
   const rawSql = statement.embedBuilder(raw);
-  // Row elements are 1-based: the time (when read), dimensions, grains, then a value and arg per base.
+  // Isolated columns are 1-based: the time (when read), dimensions, grains, then a value and arg per base.
   const first = readsTime ? 2 : 1;
-  const time = dialect.rowElement(rowAlias, 1);
+  const time = dialect.isolatedColumn(rowAlias, 1);
   const sourceColumns = readsTime
     ? [`${queryTimeSql(dialect, timeRequired ? dialect.assumeNotNull(time) : time, query.timezone)} AS _hq_time`]
     : [];
-  dims.forEach((dimension, i) => sourceColumns.push(`${dialect.rowElement(rowAlias, i + first)} AS ${dimension.alias}`));
-  grains.forEach((grain, i) => sourceColumns.push(`${dialect.rowElement(rowAlias, dims.length + i + first)} AS ${grain.alias}`));
+  dims.forEach((dimension, i) => sourceColumns.push(`${dialect.isolatedColumn(rowAlias, i + first)} AS ${dimension.alias}`));
+  grains.forEach((grain, i) => sourceColumns.push(`${dialect.isolatedColumn(rowAlias, dims.length + i + first)} AS ${grain.alias}`));
   bases.forEach((base, i) => {
     const valuePosition = dims.length + grains.length + first + i * 2;
-    sourceColumns.push(`${dialect.rowElement(rowAlias, valuePosition)} AS ${base.value}`);
-    sourceColumns.push(`${dialect.rowElement(rowAlias, valuePosition + 1)} AS ${base.arg}`);
+    sourceColumns.push(`${dialect.isolatedColumn(rowAlias, valuePosition)} AS ${base.value}`);
+    sourceColumns.push(`${dialect.isolatedColumn(rowAlias, valuePosition + 1)} AS ${base.arg}`);
   });
   // Without a column, the SELECT list is never empty.
   if (sourceColumns.length === 0) sourceColumns.push('1 AS _hq_one');
@@ -150,5 +155,6 @@ export function buildTimeMeasureSourceSql(
     grains,
     bases,
     rowAlias,
+    timezone: canonicalTimezone(query.timezone),
   };
 }

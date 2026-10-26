@@ -140,8 +140,8 @@ export function buildMultiStageDatasetSql(
   });
   const range = !fills || ds.timeKey === undefined ? undefined : resolveTimeAxisRange(ds, query.filters ?? []);
   const bounds = range === undefined ? [] : [`_hq_ms_bounds AS (SELECT `
-    + `${dialect.parseTimestamp(parameters.bind(range.start.text, 'string'), sourceTimezoneSql(dialect))} AS _hq_lower, `
-    + `${dialect.parseTimestamp(parameters.bind(range.end.text, 'string'), sourceTimezoneSql(dialect))} AS _hq_upper)`];
+    + `${dialect.parseTimestamp(parameters.bind(range.start.text, 'string'), sourceTimezoneSql(dialect, source.timezone))} AS _hq_lower, `
+    + `${dialect.parseTimestamp(parameters.bind(range.end.text, 'string'), sourceTimezoneSql(dialect, source.timezone))} AS _hq_upper)`];
   const fillRange: MultiStageFillRange | undefined = range === undefined ? undefined : {
     join: 'CROSS JOIN _hq_ms_bounds AS fb', lower: 'fb._hq_lower', upper: 'fb._hq_upper',
     upperInclusive: String(Number(range.upperInclusive)),

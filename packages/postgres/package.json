@@ -41,6 +41,7 @@
     "@hypequery/datasets": ">=0.36.0"
   },
   "devDependencies": {
+    "@hypequery/clickhouse": "workspace:^",
     "@hypequery/datasets": "workspace:^",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.11.10",

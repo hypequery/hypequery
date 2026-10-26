@@ -564,10 +564,12 @@ export interface DatasetSqlDialect {
 export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     addTime(time: string, amount: string | number, grain: TimeGrain): string;
     anyIndex(index: string, count: string, predicate: string): string;
-    readonly asofLeftJoin: string;
+    asofLeftJoin(relation: string, alias: string, equalities: readonly (readonly [string, string])[], before: readonly [string, string]): string;
     assumeNotNull(value: string): string;
+    booleanLiteral(value: boolean): string;
     clockPart(part: DatasetSqlClockPart, time: string): string;
     countIf(condition: string): string;
+    derivedTable(sql: string, alias: string): string;
     readonly embedsPositionalPieces: boolean;
     filteredAggregateInput(condition: string, value: string, fallback: '0' | 'NULL'): string;
     finalTable?(quotedSource: string): string;
@@ -586,6 +588,9 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     isNotDistinctFrom(left: string, right: string): string;
     // (undocumented)
     isNotNull(value: string): string;
+    isolateColumns(rowAlias: string, values: readonly string[]): string[];
+    isolatedColumn(rowAlias: string, position: number): string;
+    isolatedColumnProbe(rowAlias: string, relation: string, position: number): string;
     // (undocumented)
     least(...values: string[]): string;
     measureFilterLiteral(value: unknown): string;
@@ -593,24 +598,26 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     packRow(values: readonly string[]): string;
     paginate(limit: number | undefined, offset: number | undefined): string;
     parseTimestamp(value: string, timezone: string): string;
+    periodValue(expression: string, grain: TimeGrain): string;
     placeholder(index: number, parameter: DatasetSqlBoundParameter): string;
     quoteQualifiedName(name: string): string;
     rawSqlExpressionError(sql: string): DatasetRawSqlExpressionError | undefined;
     reaggregate(aggregation: AggregationType, value: string): string;
     readonly reusesPlaceholders: boolean;
-    rowElement(row: string, position: number): string;
-    selectAllExcept(relation: string, columns: readonly string[]): string;
+    selectAllExcept(relation: string, excluded: readonly string[], kept: readonly string[]): string;
+    selectWithAliasReferences(items: readonly (readonly [string, string])[]): string;
     seriesIndex(count: string): string;
     // (undocumented)
     stringLiteral(value: string): string;
     subtractTime(time: string, amount: number, grain: TimeGrain): string;
     timeDiff(grain: TimeGrain, start: string, end: string): string;
-    timezoneOf(time: string): string;
+    timezoneOf(time: string, timezone: string): string;
     toNullable(value: string): string;
     toQueryTimezone(time: string, timezone: string): string;
     truncateTime(time: string, grain: TimeGrain): string;
     truncateTimeInZone(time: string, grain: TimeGrain, timezone: string): string;
     windowAggregate(definition: MeasureDefinition, value: string, arg: string): string;
+    withQueryTimezone?(timezone: string): DatasetSqlDialectRules;
 }
 
 // @public
