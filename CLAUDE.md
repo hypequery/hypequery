@@ -15,6 +15,7 @@ pnpm + Turbo monorepo. `pnpm-workspace.yaml` is the authoritative workspace list
 | `packages/react` | TanStack Query hooks |
 | `packages/cli` | `npx hypequery …` commands |
 | `packages/mcp-server` | `@hypequery/mcp` — exposes datasets to agents |
+| `packages/postgres` | `@hypequery/postgres` — datasets on Postgres (builder, SQL rules, driver) |
 | `packages/protocol` / `packages/protocol-conformance` | Security protocol + cross-language conformance runner |
 | `packages/deployment` | Deployment contracts and tooling |
 | `packages/tsconfig` | Shared tsconfig presets — new packages extend this |
@@ -65,7 +66,7 @@ pnpm examples:validate  # validate every example.json / recipe.json
 - **Canary**: every push to `main` auto-publishes snapshot builds to the npm
   `canary` dist-tag for `@hypequery/agent`, `@hypequery/clickhouse`, `@hypequery/cloud-client`, `@hypequery/datasets`,
   `@hypequery/deployment`, `@hypequery/serve`, `@hypequery/cli`,
-  `@hypequery/mcp`, `@hypequery/protocol`,
+  `@hypequery/mcp`, `@hypequery/postgres`, `@hypequery/protocol`,
   `@hypequery/protocol-conformance`, and `@hypequery/react`. No manual steps.
 - **Stable**: Changesets-driven. Any user-facing change to a published package needs a changeset (`pnpm changeset`) in the PR. Full flow in `release-commands.md`.
 - **Publishing** uses npm trusted publishing (OIDC). There is no npm token. Every publish is checked against the registry afterwards. A failed publish on `main`, or a canary more than 3 days stale, opens a `release-failure` issue. See "Release guardrails" in `release-commands.md`.

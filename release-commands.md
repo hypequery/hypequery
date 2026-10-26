@@ -73,12 +73,12 @@ Provenance is attached to every publish.
 
 Each package needs a trusted publisher on npmjs.com. Code can't create it. A
 maintainer with publish rights on the `@hypequery` packages and 2FA enabled
-sets one up for each of these 11 packages:
+sets one up for each of these 12 packages:
 
 `@hypequery/agent`, `@hypequery/cli`, `@hypequery/clickhouse`,
 `@hypequery/cloud-client`, `@hypequery/datasets`, `@hypequery/deployment`,
-`@hypequery/mcp`, `@hypequery/protocol`, `@hypequery/protocol-conformance`,
-`@hypequery/react`, `@hypequery/serve`
+`@hypequery/mcp`, `@hypequery/postgres`, `@hypequery/protocol`,
+`@hypequery/protocol-conformance`, `@hypequery/react`, `@hypequery/serve`
 
 **On the website**, for each package:
 
