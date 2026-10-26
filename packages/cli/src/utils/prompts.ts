@@ -128,10 +128,20 @@ export async function promptClickHouseConnection(): Promise<{
   };
 }
 
-export type InitDatabase = 'clickhouse' | 'chdb';
+export type InitDatabase = 'clickhouse' | 'chdb' | 'postgres';
+
+/** Prompt for a Postgres connection URL; empty means configure it later. */
+export async function promptPostgresUrl(): Promise<string | null> {
+  const response = await ask({
+    type: 'password',
+    name: 'url',
+    message: 'Postgres URL, e.g. postgres://user:password@host:5432/db (or skip to configure later):',
+  }, 'DATABASE_URL with --no-interactive');
+  return response.url ? String(response.url) : null;
+}
 
 /**
- * Choose between a remote ClickHouse server and embedded chDB.
+ * Choose between a remote ClickHouse server, embedded chDB and Postgres.
  */
 export async function promptInitDatabase(): Promise<InitDatabase> {
   const response = await ask({
@@ -141,9 +151,10 @@ export async function promptInitDatabase(): Promise<InitDatabase> {
     choices: [
       { title: 'ClickHouse server or Cloud', value: 'clickhouse' },
       { title: 'chDB (embedded, no server)', value: 'chdb' },
+      { title: 'Postgres', value: 'postgres' },
     ],
     initial: 0,
-  }, '--database clickhouse|chdb');
+  }, '--database clickhouse|chdb|postgres');
 
   return response.database ?? 'clickhouse';
 }

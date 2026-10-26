@@ -27,12 +27,21 @@ import {
   mergeMeasurePrefix,
   rowResolutionScaffold,
 } from '../utils/engine-dataset-scaffold.js';
+import { clickhouseIntrospector } from './introspection/clickhouse.js';
+import type {
+  IntrospectedColumn,
+  IntrospectedForeignKey,
+  IntrospectedTable,
+  SchemaIntrospector,
+} from './introspection/types.js';
 
 export interface DatasetGeneratorOptions {
   outputPath: string;
   includeTables?: string[];
   excludeTables?: string[];
   client?: TypeGenerationClickHouseClient;
+  /** The schema to introspect; defaults to ClickHouse over `client` or the environment. */
+  introspector?: SchemaIntrospector;
   /**
    * Tenant column the caller has already configured as a trusted runtime tenant
    * scope (for example the `tenant.column` of a scaffolded context-auth API).
@@ -60,11 +69,11 @@ export type DatasetGenerationWarning =
       message: string;
     };
 
-interface ColumnInfo {
-  name: string;
-  type: string;
-  default_type: string;
-  default_expression: string;
+type ColumnInfo = IntrospectedColumn;
+
+/** The column's dimension type: the introspector's, else read from its ClickHouse type. */
+function columnDimensionType(column: ColumnInfo): ScaffoldDimensionType | null {
+  return column.dimensionType !== undefined ? column.dimensionType : clickHouseDimensionType(column.type);
 }
 
 const SQL_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -83,7 +92,7 @@ interface DimensionField {
  * Whether a column can be the dataset's timeKey: its values are dates or times.
  */
 function isTimestampColumn(column: ColumnInfo): boolean {
-  return clickHouseDimensionType(column.type) === 'timestamp';
+  return columnDimensionType(column) === 'timestamp';
 }
 
 function isTenantKeyCandidate(column: ColumnInfo): boolean {
@@ -94,7 +103,7 @@ function isTenantKeyCandidate(column: ColumnInfo): boolean {
  * Check if a column is numeric and suitable for measures
  */
 function isNumericColumn(column: ColumnInfo): boolean {
-  return clickHouseDimensionType(column.type) === 'number';
+  return columnDimensionType(column) === 'number';
 }
 
 /**
@@ -174,17 +183,15 @@ function generateLabel(columnName: string): string {
  * Generate dataset definition code for a single table
  */
 async function generateDatasetForTable(
-  client: TypeGenerationClickHouseClient,
-  tableName: string,
+  introspector: SchemaIntrospector,
+  table: IntrospectedTable,
+  exportNames: ReadonlyMap<string, string>,
+  foreignKeys: readonly IntrospectedForeignKey[],
   tenantColumn?: string,
   engine?: EngineMetadata,
-): Promise<{ code: string; warnings: DatasetGenerationWarning[] }> {
-  // Get column information
-  const columnsQuery = await client.query({
-    query: `DESCRIBE TABLE ${tableName}`,
-    format: 'JSONEachRow',
-  });
-  const columns = await columnsQuery.json() as unknown as ColumnInfo[];
+): Promise<{ code: string; warnings: DatasetGenerationWarning[]; usesRelationships: boolean }> {
+  const tableName = table.name;
+  const columns = await introspector.describeTable(table);
 
   // Determine timeKey (prefer created_at, then any timestamp column)
   const timestampColumns = columns.filter(isTimestampColumn);
@@ -228,7 +235,7 @@ async function generateDatasetForTable(
   const fields: DimensionField[] = [];
   const skippedColumns: ColumnInfo[] = [];
   for (const column of columns) {
-    const dimensionType = clickHouseDimensionType(column.type);
+    const dimensionType = columnDimensionType(column);
     if (dimensionType) {
       fields.push({ column, type: dimensionType, name: columnToCamelCase(column.name) });
       continue;
@@ -388,7 +395,7 @@ async function generateDatasetForTable(
   const datasetName = tableToPascalCase(tableName);
   const configLines: string[] = [];
 
-  configLines.push(`  source: '${tableName}',`);
+  configLines.push(`  source: '${table.source}',`);
 
   if (rowResolution) {
     configLines.push(...rowResolution.lines);
@@ -415,13 +422,47 @@ async function generateDatasetForTable(
   configLines.push(...measureLines);
   configLines.push(`  },`);
 
+  const relationshipLines = relationshipDefinitions(columns, foreignKeys, exportNames);
+  if (relationshipLines.length > 0) {
+    configLines.push(`  relationships: {`);
+    configLines.push(...relationshipLines);
+    configLines.push(`  },`);
+  }
+
   return {
     code: `export const ${datasetName}Dataset = dataset('${tableName}', {
 ${configLines.join('\n')}
 });
 `,
     warnings,
+    usesRelationships: relationshipLines.length > 0,
   };
+}
+
+/**
+ * `belongsTo` relationships from single-column foreign keys. A relationship is
+ * named for its key column without the `_id`/`Id` suffix (`customer_id` →
+ * `customer`), falling back to the target dataset when that name is taken.
+ * Keys are physical columns on both sides.
+ */
+function relationshipDefinitions(
+  columns: readonly ColumnInfo[],
+  foreignKeys: readonly IntrospectedForeignKey[],
+  exportNames: ReadonlyMap<string, string>,
+): string[] {
+  const taken = new Set(columns.map((column) => columnToCamelCase(column.name)));
+  const lines: string[] = [];
+  for (const key of foreignKeys) {
+    const target = exportNames.get(key.target);
+    if (!target) continue;
+    const stem = key.column.replace(/(_id|Id)$/, '');
+    let name = columnToCamelCase(stem === key.column ? `${key.column}_ref` : stem);
+    if (taken.has(name)) name = columnToCamelCase(key.target);
+    if (taken.has(name)) continue;
+    taken.add(name);
+    lines.push(`    ${name}: belongsTo(() => ${target}, { from: '${key.column}', to: '${key.targetColumn}' }),`);
+  }
+  return lines;
 }
 
 /**
@@ -451,17 +492,15 @@ async function readTableEngines(client: TypeGenerationClickHouseClient): Promise
 }
 
 /**
- * Generate dataset definitions from ClickHouse schema
+ * Generate dataset definitions from a database schema (ClickHouse unless an
+ * introspector for another engine is passed).
  */
 export async function generateDatasets(options: DatasetGeneratorOptions) {
-  const client = options.client ?? getClickHouseClient();
+  const client = options.introspector ? undefined : options.client ?? getClickHouseClient();
+  const introspector = options.introspector ?? clickhouseIntrospector(client!);
 
   // Get all tables
-  const tablesQuery = await client.query({
-    query: 'SHOW TABLES',
-    format: 'JSONEachRow',
-  });
-  let tables = await tablesQuery.json() as unknown as Array<{ name: string }>;
+  let tables = await introspector.listTables();
 
   // Filter tables
   if (options.includeTables && options.includeTables.length > 0) {
@@ -472,30 +511,35 @@ export async function generateDatasets(options: DatasetGeneratorOptions) {
     tables = tables.filter((table) => !options.excludeTables!.includes(table.name));
   }
 
-  // Filter out system tables
-  tables = tables.filter((table) => !table.name.startsWith('system.') && !table.name.startsWith('.inner'));
-
   if (tables.length === 0) {
     throw new Error('No tables found matching the specified criteria');
   }
 
-  const engines = await readTableEngines(client);
+  // Table engines (FINAL, partial aggregates) are a ClickHouse notion.
+  const engines = client ? await readTableEngines(client) : new Map<string, EngineMetadata>();
 
   // Generate dataset definitions
   const datasetDefinitions: string[] = [];
   const warnings: DatasetGenerationWarning[] = [];
+  const exportNames = new Map(tables.map((table) => [table.name, `${tableToPascalCase(table.name)}Dataset`]));
+  const foreignKeys = introspector.foreignKeys ? await introspector.foreignKeys(tables) : new Map();
+  let usesRelationships = false;
 
   for (const table of tables) {
-    const generated = await generateDatasetForTable(client, table.name, options.tenantColumn, engines.get(table.name));
+    const generated = await generateDatasetForTable(
+      introspector, table, exportNames, foreignKeys.get(table.name) ?? [], options.tenantColumn, engines.get(table.name),
+    );
     datasetDefinitions.push(generated.code);
     warnings.push(...generated.warnings);
+    usesRelationships ||= generated.usesRelationships;
   }
 
   // Build the complete output file
+  const imports = usesRelationships ? 'belongsTo, dataset, dimension, measure' : 'dataset, dimension, measure';
   const header = `// Generated by @hypequery/cli
-// This file defines dataset definitions based on your ClickHouse database schema
+// This file defines dataset definitions based on your ${introspector.engine} database schema
 
-import { dataset, dimension, measure } from '@hypequery/datasets';
+import { ${imports} } from '@hypequery/datasets';
 
 `;
 
