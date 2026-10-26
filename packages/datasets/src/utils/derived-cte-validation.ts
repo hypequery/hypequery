@@ -73,7 +73,7 @@ function aliasedExpressions(selectParts: readonly string[], aliases: ReadonlySet
   const expressions: string[] = [];
   for (const part of selectParts) {
     const match = SELECTION_ALIAS.exec(part.trim());
-    if (match && aliases.has(identifierName(match[2]!))) expressions.push(match[1]!.trim());
+    if (match && aliases.has(identifierName(match[2]!))) expressions.push(identifierName(match[1]!.trim()));
   }
   return expressions;
 }

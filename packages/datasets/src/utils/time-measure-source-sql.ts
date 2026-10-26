@@ -4,7 +4,7 @@ import { resolveRelationshipMeasure } from './relationship-measures.js';
 import { relationshipMeasureExpressions } from './relationship-measure-sql.js';
 import { canonicalTimezone, queryTimeFilter, queryTimeSql } from './query-timezone.js';
 import type { AnyDatasetInstance, DatasetFilterNode, DatasetQuery, MeasureDefinition } from '../types.js';
-import { applyFilterTree } from './filter-predicate-tree.js';
+import { applyFilterTree, applyWherePredicate } from './filter-predicate-tree.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import { resolveDimensionExpression, resolveFilterField } from '../query-planner.js';
 import { buildRelationshipBuilderContext } from './relationship-builder-plan.js';
@@ -85,13 +85,13 @@ export function buildTimeMeasureSourceSql(
   });
   const dims = (query.dimensions ?? []).map((name, i) => ({ name, alias: `_hq_d${i}` }));
   const grains = (extras.grainDimensions ?? []).map((name, i) => ({ name, alias: `_hq_g${i}` }));
-  const sourceParts = readsTime ? [resolveDimensionExpression(ds, ds.timeKey!, joinCtx)] : [];
+  const sourceParts = readsTime ? [resolveDimensionExpression(ds, ds.timeKey!, joinCtx, dialect)] : [];
   for (const dimension of dims) {
     // RFC 0026 `other` regroups a selected dimension; nothing else reads the rewrite.
-    sourceParts.push(rewriteSelectedDimension(ds, dimension.name, resolveDimensionExpression(ds, dimension.name, joinCtx)));
+    sourceParts.push(rewriteSelectedDimension(ds, dimension.name, resolveDimensionExpression(ds, dimension.name, joinCtx, dialect)));
   }
   // A grain is a fact about the rows, so it reads source values, never the rewrite.
-  for (const grain of grains) sourceParts.push(resolveDimensionExpression(ds, grain.name, joinCtx));
+  for (const grain of grains) sourceParts.push(resolveDimensionExpression(ds, grain.name, joinCtx, dialect));
   for (const name of baseNames) {
     const related = name.includes('.') ? resolveRelationshipMeasure(ds, name) : undefined;
     const definition = related?.definition ?? getBaseMeasure(ds.measures, name);
@@ -102,9 +102,9 @@ export function buildTimeMeasureSourceSql(
     const arg = `_hq_a${bases.length}`;
     bases.push({ name, definition, value, arg });
     const expressions = related ? relationshipMeasureExpressions(ds, name, joinCtx!, dialect) : undefined;
-    const expression = expressions?.field ?? spec.sql ?? resolveDimensionExpression(ds, spec.field, joinCtx);
+    const expression = expressions?.field ?? spec.sql ?? resolveDimensionExpression(ds, spec.field, joinCtx, dialect);
     sourceParts.push(expressions ? expression : applyFilteredAggregationExpression(ds, spec, expression, joinCtx, dialect));
-    sourceParts.push(expressions?.arg ?? (spec.argField ? resolveDimensionExpression(ds, spec.argField, joinCtx) : 'NULL'));
+    sourceParts.push(expressions?.arg ?? (spec.argField ? resolveDimensionExpression(ds, spec.argField, joinCtx, dialect) : 'NULL'));
   }
   // A positional tuple isolates internal names from the source table's names.
   const sourceIdentifiers = [
@@ -120,12 +120,12 @@ export function buildTimeMeasureSourceSql(
   // The time axis already consumed every time-key bound, so these are the
   // remaining caller filters.
   raw = applyFilterTree(raw, filters, filter => (
-    queryTimeFilter(dialect, ds, filter, resolveFilterField(ds, filter.field, joinCtx), query.timezone)
+    queryTimeFilter(dialect, ds, filter, resolveFilterField(ds, filter.field, joinCtx, dialect), query.timezone)
   ));
   for (const filter of segmentFilters(ds, query.segments)) {
-    const predicates = queryTimeFilter(dialect, ds, filter, resolveDimensionExpression(ds, filter.field, joinCtx), query.timezone, { field: 'dimension' });
+    const predicates = queryTimeFilter(dialect, ds, filter, resolveDimensionExpression(ds, filter.field, joinCtx, dialect), query.timezone, { field: 'dimension' });
     for (const predicate of predicates) {
-      raw = raw.where(predicate.expression, predicate.operator, predicate.value);
+      raw = applyWherePredicate(raw, predicate);
     }
   }
   const rawSql = statement.embedBuilder(raw);

@@ -568,6 +568,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     assumeNotNull(value: string): string;
     booleanLiteral(value: boolean): string;
     clockPart(part: DatasetSqlClockPart, time: string): string;
+    columnReference(column: string, source?: string): string;
     countIf(condition: string): string;
     derivedTable(sql: string, alias: string): string;
     readonly embedsPositionalPieces: boolean;
@@ -600,6 +601,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     parseTimestamp(value: string, timezone: string): string;
     periodValue(expression: string, grain: TimeGrain): string;
     placeholder(index: number, parameter: DatasetSqlBoundParameter): string;
+    queryTimeValue?(value: string, timezone: string, probe: string): string;
     quoteQualifiedName(name: string): string;
     rawSqlExpressionError(sql: string): DatasetRawSqlExpressionError | undefined;
     reaggregate(aggregation: AggregationType, value: string): string;
@@ -1246,6 +1248,7 @@ export interface QueryBuilderLike {
     variance?(column: string, alias?: string): QueryBuilderLike;
     // (undocumented)
     where(column: string, operator: string, value: unknown): QueryBuilderLike;
+    whereConverted?(column: string, operator: string, value: unknown, convert: (placeholder: string) => string): QueryBuilderLike;
     // (undocumented)
     whereGroup?(callback: (builder: QueryBuilderLike) => QueryBuilderLike | void): QueryBuilderLike;
 }

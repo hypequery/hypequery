@@ -2621,6 +2621,7 @@ export interface QueryBuilderLike {
     variance?(column: string, alias?: string): QueryBuilderLike;
     // (undocumented)
     where(column: string, operator: string, value: unknown): QueryBuilderLike;
+    whereConverted?(column: string, operator: string, value: unknown, convert: (placeholder: string) => string): QueryBuilderLike;
     // (undocumented)
     whereGroup?(callback: (builder: QueryBuilderLike) => QueryBuilderLike | void): QueryBuilderLike;
 }

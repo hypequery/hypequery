@@ -12,7 +12,7 @@ import {
   resolveFilterField,
 } from '../query-planner.js';
 import { queryTimeFilter } from './query-timezone.js';
-import { applyFilterTree } from './filter-predicate-tree.js';
+import { applyFilterTree, applyWherePredicate } from './filter-predicate-tree.js';
 import { filterLeaves } from './filter-tree.js';
 import { StatementParameters, type PlannedStatement } from './statement-parameters.js';
 import { formulaExpressionSql } from './derived-measure-sql.js';
@@ -87,12 +87,12 @@ export function buildDerivedMetricSql(
     }
   }
   cteBuilder = applyFilterTree(cteBuilder, query.filters, filter => (
-    queryTimeFilter(dialect, ds, filter, resolveFilterField(ds, filter.field, joinCtx), query.timezone)
+    queryTimeFilter(dialect, ds, filter, resolveFilterField(ds, filter.field, joinCtx, dialect), query.timezone)
   ));
   for (const filter of segmentFilters(ds, query.segments)) {
-    const predicates = queryTimeFilter(dialect, ds, filter, resolveDimensionExpression(ds, filter.field, joinCtx), query.timezone, { field: 'dimension' });
+    const predicates = queryTimeFilter(dialect, ds, filter, resolveDimensionExpression(ds, filter.field, joinCtx, dialect), query.timezone, { field: 'dimension' });
     for (const predicate of predicates) {
-      cteBuilder = cteBuilder.where(predicate.expression, predicate.operator, predicate.value);
+      cteBuilder = applyWherePredicate(cteBuilder, predicate);
     }
   }
 
