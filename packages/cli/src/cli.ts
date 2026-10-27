@@ -9,6 +9,7 @@ import { startCommand, type StartOptions } from './commands/start.js';
 import { onboardCommand, schemaCommand, type OnboardOptions } from './commands/onboard.js';
 import { examplesListCommand, type ExamplesListOptions } from './commands/examples.js';
 import { createCommand, type CreateOptions } from './commands/create.js';
+import { checkCommand, type CheckOptions } from './commands/check.js';
 import { devCommand, type DevOptions } from './commands/dev.js';
 import { generateCommand, type GenerateOptions } from './commands/generate.js';
 import { generateDatasetsCommand, type GenerateDatasetsOptions } from './commands/generate-datasets.js';
@@ -403,6 +404,16 @@ program
   .option('--join <pairs>', 'check: also measure these joins, child.column=parent.column (comma-separated)')
   .action(runCommand(async (action: string | undefined, source: string | undefined, options: OnboardOptions) => {
     await onboardCommand(action, source, options);
+  }));
+
+program
+  .command('check [file]')
+  .description('Plan every dataset\'s queries on the database with EXPLAIN, without running them')
+  .option('--path <path>', 'Analytics directory (loads <path>/api.ts or <path>/queries.ts)')
+  .option('--database <type>', 'clickhouse or postgres (detected from the environment by default)')
+  .option('--tenant <id>', 'Tenant id compiled into tenant-scoped queries (only planned)')
+  .action(runCommand(async (file: string | undefined, options: CheckOptions) => {
+    await checkCommand(file, options);
   }));
 
 // Generate command

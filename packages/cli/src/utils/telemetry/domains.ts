@@ -11,7 +11,7 @@ export const OUTCOMES = ['success', 'failure', 'cancelled', 'interrupted'] as co
 export const DATABASES = ['clickhouse', 'chdb', 'postgres', 'bigquery', 'unknown'] as const;
 export const COMMANDS = [
   'init', 'dev', 'mcp', 'generate', 'generate:types', 'generate:datasets',
-  'generate:manifest', 'generate:client', 'export:client-contract', 'login', 'logout', 'deploy', 'deployment:build',
+  'generate:manifest', 'generate:client', 'export:client-contract', 'check', 'login', 'logout', 'deploy', 'deployment:build',
   'deployment:validate', 'deployment:release', 'deployment:submit', 'deployment:status',
   'pull', 'diff', 'help', 'version', 'telemetry', 'skill', 'examples', 'create', 'schema', 'onboard',
   'mcp:install', 'start', 'doctor', 'next', 'cloud-operation', 'unknown',
@@ -45,6 +45,7 @@ export const COMMAND_FLAGS = {
   'generate:manifest': ['--output'],
   'generate:client': ['--output', '--check', '--force', '--cloud', '--project', '--environment', '--endpoint'],
   'export:client-contract': ['--output', '--stdout', '--check', '--force'],
+  check: ['--path', '--database', '--tenant'],
   login: ['--cloud-url', '--environment', '--device', '--project', '--capabilities', '--no-wait'],
   'mcp:install': ['--agent', '--scope', '--hosted', '--force', '--dry-run', '--remove', '--tenant'],
   start: ['--hosted', '--agent', '--scope', '--no-mcp', '--no-skills', '--dry-run', '--tenant'],
@@ -79,6 +80,7 @@ export const VALUE_FLAGS = {
   'generate:manifest': ['--output'],
   'generate:client': ['--output', '--project', '--environment', '--endpoint'],
   'export:client-contract': ['--output'],
+  check: ['--path', '--database', '--tenant'],
   login: ['--cloud-url', '--environment', '--project', '--capabilities'],
   logout: [],
   'mcp:install': ['--agent', '--scope', '--tenant'],
