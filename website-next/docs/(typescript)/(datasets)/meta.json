@@ -16,6 +16,7 @@
     "datasets/execution",
     "datasets/caching",
     "datasets/multi-tenancy",
+    "datasets/postgres",
     "---Publishing---",
     "datasets/serve-integration",
     "datasets/catalog",
