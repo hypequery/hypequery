@@ -27,7 +27,6 @@ import { createExecuteQuery } from "./execute-query.js";
 import { createAPImethods } from "./api-builder.js";
 import { createCacheObservability, detectBuilderCache } from "../cache-observability.js";
 import { assertDatasetsSupported, createDatasetClient, serializeSemanticContract, toQueryBuilderFactory } from "@hypequery/datasets";
-import { resolveDatasetEntry } from "../semantic/datasets/utils/dataset-entry.js";
 import {
   createMetricEndpoint,
   createDatasetEndpoint,

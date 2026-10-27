@@ -10,6 +10,17 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     expect(datasetQueryBuilderErrors(Orders, pg)).toEqual([]);
   });
 
+  it('reports a ClickHouse SQL source', () => {
+    const Signups = dataset('signups', {
+      source: { sql: 'SELECT user_id, created_at FROM signups', dependencies: ['signups'], columns: { user_id: 'string', created_at: 'timestamp' } },
+      dimensions: { userId: dimension.string({ column: 'user_id' }) },
+      measures: { users: measure.countDistinct('user_id') },
+    });
+    expect(datasetQueryBuilderErrors(Signups, pg)).toEqual([
+      'Dataset "signups": it reads a ClickHouse SQL source, which the postgres query builder cannot run.',
+    ]);
+  });
+
   it('reports final datasets, merge measures and raw SQL unsafe under Postgres lexing', () => {
     const Rollups = dataset('rollups', {
       source: 'analytics.rollups',

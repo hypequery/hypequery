@@ -18,8 +18,8 @@ const AGGREGATION_METHODS: Partial<Record<AggregationType, keyof QueryBuilderLik
 /**
  * Everything about *ds* the engine behind *queryBuilder* cannot run, found
  * without a query: raw `sql` that is not one expression under the engine's
- * lexer, `final: true` without a row-version modifier, aggregations and
- * relationships the builder does not implement. Empty when it can run them all.
+ * lexer, a ClickHouse SQL source, row resolution without a row-version
+ * modifier, and aggregations and relationships the builder does not implement. Empty when it can run them all.
  */
 export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: QueryBuilderFactoryInput): string[] {
   const factory = toQueryBuilderFactory(queryBuilder);
@@ -36,6 +36,11 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   for (const [kind, name, sql] of rawSql) {
     const error = sql === undefined ? undefined : dialect.rawSqlExpressionError(sql);
     if (error) errors.push(rawSqlErrorMessage(kind, name, error));
+  }
+
+  // RFC 0028's SQL sources are ClickHouse SQL.
+  if (ds.sqlSource && dialect.name !== 'clickhouse') {
+    errors.push(`it reads a ClickHouse SQL source, which ${engine} cannot run.`);
   }
 
   // Builder capabilities are checked only when a builder can be probed;

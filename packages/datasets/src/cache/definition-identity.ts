@@ -157,7 +157,7 @@ class DefinitionDescriber {
  */
 export function localDefinitionIdentity(
   root: AnyDatasetInstance,
-  extra: { metric?: unknown; scope?: string; timezone?: string; timeKey?: string } = {},
+  extra: { metric?: unknown; scope?: string; timezone?: string; timeKey?: string; engine?: string } = {},
 ): string {
   const describer = new DefinitionDescriber();
   describer.reference(root);
@@ -169,6 +169,8 @@ export function localDefinitionIdentity(
     timezone: extra.timezone ?? null,
     // Present only for an alternate axis, so default queries keep their keys.
     ...(extra.timeKey !== undefined ? { timeKey: extra.timeKey } : {}),
+    // Omitted for ClickHouse, so its keys are unchanged.
+    ...(extra.engine === undefined ? {} : { engine: extra.engine }),
   });
   return bytesToHex(sha256(new TextEncoder().encode(LOCAL_DEFINITION_DOMAIN + description)));
 }
@@ -189,10 +191,13 @@ export function scopedDefinitionIdentity(
   scope: string | undefined,
   timezone?: string,
   timeKey?: string,
+  engine?: string,
 ): string {
   let folded = identity;
   if (scope !== undefined) folded = foldPartition(folded, 'hypequery.ts.cache-scope.v1', scope);
   if (timezone !== undefined) folded = foldPartition(folded, 'hypequery.ts.cache-timezone.v1', timezone);
   if (timeKey !== undefined) folded = foldPartition(folded, 'hypequery.ts.cache-time-key.v1', timeKey);
+  // The same query on another engine reads other data: never share an entry.
+  if (engine !== undefined) folded = foldPartition(folded, 'hypequery.ts.cache-engine.v1', engine);
   return folded;
 }
