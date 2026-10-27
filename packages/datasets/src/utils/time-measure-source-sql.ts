@@ -3,7 +3,7 @@ import { scopedDatasetSource } from './scoped-dataset-source.js';
 import { resolveRelationshipMeasure } from './relationship-measures.js';
 import { relationshipMeasureExpressions } from './relationship-measure-sql.js';
 import { canonicalTimezone, queryTimeFilter, queryTimeSql } from './query-timezone.js';
-import type { AnyDatasetInstance, DatasetFilterNode, DatasetQuery, MeasureDefinition } from '../types.js';
+import type { AnyDatasetInstance, DatasetFilterNode, DatasetQuery, MeasureDefinition, MetricFilter } from '../types.js';
 import { applyFilterTree, applyWherePredicate } from './filter-predicate-tree.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import { resolveDimensionExpression, resolveFilterField } from '../query-planner.js';
@@ -15,6 +15,7 @@ import { applyFilteredAggregationExpression } from './filtered-aggregation-sql.j
 import { assertNoRawSqlUnderJoins } from './sql-under-joins.js';
 import type { StatementParameters } from './statement-parameters.js';
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
+import type { TimeMeasureScanBounds } from './time-measure-scan-bounds.js';
 
 export interface TimeMeasureSqlDimension {
   name: string;
@@ -53,6 +54,8 @@ export interface TimeMeasureSourceExtras {
    * source with fewer caller filters (RFC 0034 `removeFilters`).
    */
   readonly suffix?: string;
+  /** Conservative instant bounds on the rows the query can read (a time-key scan bound). */
+  readonly scanBounds?: TimeMeasureScanBounds;
 }
 
 /**
@@ -122,6 +125,20 @@ export function buildTimeMeasureSourceSql(
   raw = applyFilterTree(raw, filters, filter => (
     queryTimeFilter(dialect, ds, filter, resolveFilterField(ds, filter.field, joinCtx, dialect), query.timezone)
   ));
+  // Skip rows no output bucket can read; the planned SQL still filters exactly.
+  const { scanBounds } = extras;
+  if (scanBounds) {
+    const time = resolveDimensionExpression(ds, ds.timeKey!, joinCtx, dialect);
+    const bounds: MetricFilter[] = [
+      ...(scanBounds.lower ? [{ field: ds.timeKey!, operator: 'gte' as const, value: scanBounds.lower }] : []),
+      { field: ds.timeKey!, operator: 'lt' as const, value: scanBounds.upper },
+    ];
+    for (const bound of bounds) {
+      for (const predicate of queryTimeFilter(dialect, ds, bound, time, query.timezone, { field: 'dimension' })) {
+        raw = applyWherePredicate(raw, predicate);
+      }
+    }
+  }
   for (const filter of segmentFilters(ds, query.segments)) {
     const predicates = queryTimeFilter(dialect, ds, filter, resolveDimensionExpression(ds, filter.field, joinCtx, dialect), query.timezone, { field: 'dimension' });
     for (const predicate of predicates) {

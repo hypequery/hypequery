@@ -13,6 +13,7 @@ import {
 } from './multi-stage-dataset-sql.js';
 import { buildMeasureEvaluationGraph, evaluationFormula } from './measure-evaluation-graph.js';
 import { buildTimeMeasureSourceSql } from './time-measure-source-sql.js';
+import { timeMeasureScanBounds } from './time-measure-scan-bounds.js';
 import { buildTimeMeasureAxisSql } from './time-measure-axis-sql.js';
 import { timeMeasureContextCtes, timeMeasureContextGuard } from './time-measure-context-sql.js';
 import { timeMeasureLeafSql } from './time-measure-leaf-sql.js';
@@ -43,7 +44,8 @@ export function buildCompositeTimeMeasureSql(
     return isMultiStageMeasure(measures[input]) ? multiStageBaseInputs(ds, [input]) : [input];
   }));
   const grainDimensions = multiStageGrainDimensions(ds, multiStage);
-  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, { grainDimensions });
+  const scanBounds = timeMeasureScanBounds(ds, query, axis);
+  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, { grainDimensions, scanBounds });
   // RFC 0034 `removeFilters`: one more scoped source per caller-filter scope a
   // total reads under, with the same columns and fewer (non-time) caller filters.
   const scopes = totalFilterScopes(ds, multiStage, axis.filters);
@@ -53,7 +55,7 @@ export function buildCompositeTimeMeasureSql(
     if (scope === scopes.root) continue;
     const suffix = `_t${sourceOf.size}`;
     const alternate = buildTimeMeasureSourceSql(
-      ds, { ...query, filters: [...filters] }, baseNames, filters, options, parameters, { grainDimensions, suffix },
+      ds, { ...query, filters: [...filters] }, baseNames, filters, options, parameters, { grainDimensions, suffix, scanBounds },
     );
     unfilteredCtes.push(...alternate.ctes);
     sourceOf.set(scope, `_hq_source${suffix}`);
