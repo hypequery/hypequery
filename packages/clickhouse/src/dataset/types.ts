@@ -101,6 +101,11 @@ export type MetricsMap = Record<string, MetricDefinition>;
 
 /**
  * Multi-tenancy configuration
+ *
+ * @deprecated Not enforced: no query path reads this, so setting it adds no
+ * tenant filter. Declare `tenantKey` on a dataset from `@hypequery/datasets`
+ * and pass the tenant as `runtime.tenant` when executing through
+ * `createDatasetClient({ queryBuilder })`.
  */
 export interface TenantConfig {
   /** Column name for tenant isolation */
@@ -150,7 +155,12 @@ export interface DatasetDefinition<
   dimensions: TDimensions;
   /** Metric definitions */
   metrics: TMetrics;
-  /** Multi-tenancy configuration */
+  /**
+   * Multi-tenancy configuration
+   *
+   * @deprecated Not enforced; see {@link TenantConfig}. Use `tenantKey` on a
+   * `@hypequery/datasets` dataset instead.
+   */
   tenant?: TenantConfig;
   /** Complexity guardrails */
   limits?: DatasetLimits;
@@ -309,6 +319,10 @@ export interface DatasetQuery<
 
 /**
  * Query execution context (for multi-tenancy)
+ *
+ * @deprecated Not read by any query path, so `tenantId` adds no tenant filter.
+ * Pass `runtime: { tenant }` to `createDatasetClient({ queryBuilder })` calls
+ * against a dataset that declares `tenantKey`.
  */
 export interface QueryContext {
   /** Tenant ID for multi-tenant isolation */

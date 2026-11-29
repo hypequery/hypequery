@@ -1207,6 +1207,38 @@ describe("Serve integration — metrics", () => {
       expect(factory._calls['where']).not.toContainEqual(['organization_id', 'eq', 'tenant-123']);
     });
 
+    it("refuses a tenant-scoped metric request when the metric's dataset has no tenantKey", async () => {
+      const factory = createMockBuilderFactory();
+      const api = createAPI({
+        metrics: { totalRevenue },
+        queryBuilder: factory,
+        auth: async ({ request }) => {
+          const key = request.headers['x-api-key'];
+          if (key === 'valid') return { tenantId: 'tenant-123' };
+          return null;
+        },
+        tenant: {
+          extract: requiredTenantId,
+          required: true,
+        },
+      });
+
+      const response = await api.handler(
+        createRequest({
+          path: "/metrics/totalRevenue",
+          method: "POST",
+          body: { dimensions: ["country"] },
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': 'valid',
+          },
+        })
+      );
+
+      expect(response.status).toBe(500);
+      expect(factory._calls['rawQuery'] ?? []).toHaveLength(0);
+    });
+
     it("does not warn about manual tenant mode for generated metric endpoints", async () => {
       const factory = createMockBuilderFactory();
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
@@ -2203,6 +2235,38 @@ describe("Serve integration — metrics", () => {
 
       expect(response.status).toBe(200);
       expect(factory._calls['where']).toContainEqual(['orders.tenant_id', 'eq', 'tenant-123']);
+    });
+
+    it("refuses a tenant-scoped dataset request when the dataset has no tenantKey", async () => {
+      const factory = createMockBuilderFactory();
+      const api = createAPI({
+        datasets: { orders: Orders },
+        queryBuilder: factory,
+        auth: async ({ request }) => {
+          const key = request.headers['x-api-key'];
+          if (key === 'valid') return { tenantId: 'tenant-123' };
+          return null;
+        },
+        tenant: {
+          extract: requiredTenantId,
+          required: true,
+        },
+      });
+
+      const response = await api.handler(
+        createRequest({
+          path: "/datasets/orders/query",
+          method: "POST",
+          body: { dimensions: ["country"], measures: ["revenue"] },
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': 'valid',
+          },
+        })
+      );
+
+      expect(response.status).toBe(500);
+      expect(factory._calls['rawQuery'] ?? []).toHaveLength(0);
     });
 
     it("rejects empty dataset queries instead of falling back to raw table selection", async () => {

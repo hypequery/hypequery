@@ -168,6 +168,10 @@ export interface TenantConfig<TAuth extends AuthContext = AuthContext> {
    * Column name for tenant filtering (e.g., 'organization_id', 'tenant_id').
    * Query builders in context are scoped to it under mode='auto-inject', which
    * is the default whenever a column is set.
+   *
+   * This applies only to hand-written builder queries. Generated dataset and
+   * metric endpoints ignore it and filter on each dataset's own `tenantKey`;
+   * `createAPI` warns at startup when the two disagree.
    * @example
    * column: 'organization_id'
    */
