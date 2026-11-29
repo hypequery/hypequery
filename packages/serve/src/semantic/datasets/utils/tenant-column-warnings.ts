@@ -6,6 +6,17 @@ export interface ServedTenantDataset {
   readonly entry: string;
   readonly kind: 'dataset' | 'metric';
   readonly dataset: Pick<AnyDatasetInstance, 'name' | 'tenantKey'>;
+  /** The entry's tenant settings: global config merged with its own override. */
+  readonly tenant?: { readonly column?: string };
+}
+
+/** The tenant settings a request to this entry runs with, as the pipeline merges them. */
+export function effectiveEntryTenant<T extends object>(
+  global: T | undefined,
+  override: Partial<T> | undefined,
+): Partial<T> | undefined {
+  if (!global && !override) return undefined;
+  return { ...(global ?? {}), ...(override ?? {}) };
 }
 
 /**
@@ -16,15 +27,15 @@ export interface ServedTenantDataset {
  * unused there, and a dataset with no `tenantKey` refuses every request that
  * carries a tenant.
  *
- * Returns one message per affected entry; empty when tenancy is not configured.
+ * Each entry is checked against its own merged tenant settings. Returns one
+ * message per affected entry; entries without tenancy are skipped.
  */
 export function semanticTenantConfigWarnings(
-  tenant: { readonly column?: string } | undefined,
   served: readonly ServedTenantDataset[],
 ): string[] {
-  if (!tenant) return [];
   const warnings: string[] = [];
-  for (const { entry, kind, dataset } of served) {
+  for (const { entry, kind, dataset, tenant } of served) {
+    if (!tenant) continue;
     const label = `${kind} "${entry}" (dataset "${dataset.name}")`;
     if (!dataset.tenantKey) {
       warnings.push(

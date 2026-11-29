@@ -2237,6 +2237,27 @@ describe("Serve integration — metrics", () => {
       expect(factory._calls['where']).toContainEqual(['orders.tenant_id', 'eq', 'tenant-123']);
     });
 
+    it("warns at startup using each entry's merged tenant settings", () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
+      try {
+        createAPI({
+          datasets: {
+            // Entry-only tenancy on a dataset with no tenantKey.
+            shared: { dataset: Orders, tenant: { extract: requiredTenantId } },
+            // Global column differs, but the entry override matches tenantKey.
+            scoped: { dataset: TenantOrders, tenant: { column: 'tenant_id' } },
+          },
+          queryBuilder: createMockBuilderFactory(),
+          tenant: { extract: requiredTenantId, column: 'organization_id' },
+        });
+        const warnings = warnSpy.mock.calls.map(([message]) => String(message));
+        expect(warnings).toContainEqual(expect.stringContaining('dataset "shared" (dataset "orders") has no tenantKey'));
+        expect(warnings.some(message => message.includes('"scoped"'))).toBe(false);
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
     it("refuses a tenant-scoped dataset request when the dataset has no tenantKey", async () => {
       const factory = createMockBuilderFactory();
       const api = createAPI({
