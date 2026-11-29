@@ -24,16 +24,15 @@ export const metadata: Metadata = {
 };
 
 const subprocessors = [
-  { name: 'Vercel', purpose: 'Hosting the app and this website', location: 'EU (Frankfurt) for the app' },
+  { name: 'Google Cloud', purpose: 'Hosting the app, running queries against your ClickHouse, encryption keys (KMS), and storing files you upload until they are loaded', location: 'EU (Frankfurt)' },
   { name: 'Neon', purpose: 'Postgres database for account, project and log data', location: 'EU (Frankfurt)' },
-  { name: 'Amazon Web Services', purpose: 'Encryption keys (KMS) and running queries against your ClickHouse', location: 'EU (eu-central-1, Frankfurt)' },
-  { name: 'Google Cloud', purpose: 'Storing files you upload until they are loaded', location: 'EU (Frankfurt)' },
   { name: 'ClickHouse, Inc.', purpose: 'ClickHouse Cloud: the database holding tables loaded from files you upload', location: 'EU (Netherlands), on Google Cloud' },
   { name: 'Anthropic', purpose: 'The AI assistant: chat messages and schema context are sent to it', location: 'United States' },
   { name: 'Resend', purpose: 'Sign-in links and other transactional email', location: 'EU' },
   { name: 'PostHog', purpose: 'Product analytics in the app', location: 'EU (Frankfurt)' },
   { name: 'PostHog', purpose: 'Analytics on this website', location: 'United States' },
   { name: 'Google', purpose: 'Optional "Sign in with Google"; Google Analytics on this website, only with your consent', location: 'United States' },
+  { name: 'Vercel', purpose: 'Hosting this website', location: 'Global (edge network)' },
   { name: 'Umami', purpose: 'Cookieless website analytics', location: 'EU' },
   { name: 'Leadfeeder', purpose: 'Identifying companies that visit this website, only with your consent', location: 'EU' },
 ];
@@ -78,7 +77,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>ClickHouse connection details.</strong> Host, database, username and password. The password is
-          encrypted with a key held in AWS KMS. It is only decrypted to run queries. It is never shown back to you, logged, or
+          encrypted with a key held in Google Cloud KMS. It is only decrypted to run queries. It is never shown back to you, logged, or
           sent to the AI model.
         </li>
         <li>
@@ -251,7 +250,7 @@ export default function PrivacyPage() {
 
       <h2>Security</h2>
       <p>
-        Data is encrypted in transit and at rest. ClickHouse passwords are encrypted with keys in AWS KMS. Access to
+        Data is encrypted in transit and at rest. ClickHouse passwords are encrypted with keys in Google Cloud KMS. Access to
         production data is limited to hypequery&apos;s founders.
       </p>
 
