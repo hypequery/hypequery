@@ -270,3 +270,38 @@ describe('measure filters through relationships (deployment contract)', () => {
     expect(client.toSQL(rebuilt.responses!, query, tenant)).toBe(client.toSQL(Responses, query, tenant));
   });
 });
+
+describe('measure filters through declared filter aliases', () => {
+  // A declared filter's name may contain a dot without naming a relationship:
+  // `"customer.status"` here maps to the local `status` dimension, and the
+  // dataset has no `customer` relationship.
+  const aliasFilters = {
+    'customer.status': { __type: 'filter_definition', field: 'status', operators: ['eq'] },
+  } as const;
+  const Orders = dataset('orders_alias', {
+    source: 'orders',
+    tenantKey: 'org_id',
+    dimensions: {
+      id: dimension.string({ column: 'order_id' }),
+      status: dimension.string(),
+    },
+    measures: {
+      paidOrders: measure.count('id', { filters: [eq('customer.status', 'paid')] }),
+      notPaid: measure.count('id', { filters: [{ field: 'customer.status', operator: 'neq', value: 'paid' }] }),
+    },
+    filters: aliasFilters,
+  });
+
+  it('resolves the alias to its local field before treating the name as a relationship path', () => {
+    expect(() => Orders.metric('paidOrdersMetric', { measure: 'paidOrders' })).not.toThrow();
+  });
+
+  it("still applies the declared filter's operator allow-list", () => {
+    expect(() => Orders.metric('notPaidMetric', { measure: 'notPaid' }))
+      .toThrow('measure filter "customer.status" does not allow operator "neq"');
+  });
+
+  it('plans no relationship join for an aliased local field', () => {
+    expect(client.toSQL(Orders, { measures: ['paidOrders'] }, tenant)).not.toContain('JOIN');
+  });
+});

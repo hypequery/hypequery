@@ -12,6 +12,7 @@ import { filterLeaves } from './filter-tree.js';
 import { baseMeasureNames, getBaseMeasure } from './dataset-measures.js';
 import { measureDependencyNames } from './measure-dependencies.js';
 import { isQualifiedField, resolveQualifiedField } from './relationship-fields.js';
+import { resolveMeasureFilterField } from './measure-filter-field.js';
 import type {
   AggregationSpec,
   AnyDatasetInstance,
@@ -19,11 +20,6 @@ import type {
   DerivedMetricSpec,
   MeasureFilterNode,
 } from '../types.js';
-
-/** A filter's field as the planner reads it: through a declared filter of that name. */
-function plannedFilterField(ds: AnyDatasetInstance, field: string): string {
-  return Object.hasOwn(ds.filters ?? {}, field) ? ds.filters[field].field : field;
-}
 
 /** The relationship-qualified fields one filter tree reads, in order, deduplicated. */
 export function qualifiedMeasureFilterFields(
@@ -33,7 +29,7 @@ export function qualifiedMeasureFilterFields(
   const fields = filterLeaves(filters)
     .map(filter => filter.field)
     .filter((field): field is string => typeof field === 'string')
-    .map(field => plannedFilterField(ds, field))
+    .map(field => resolveMeasureFilterField(ds, field).field)
     .filter(isQualifiedField);
   return [...new Set(fields)];
 }

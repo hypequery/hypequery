@@ -6,6 +6,7 @@ import type {
   MetricFilter,
 } from '../types.js';
 import { isQualifiedField, resolveQualifiedField } from './relationship-fields.js';
+import { resolveMeasureFilterField } from './measure-filter-field.js';
 import { validateFilterValue } from '../validation.js';
 import { validatePercentileLevel } from '../measure.js';
 import { assertAggregateStateFunction } from './aggregate-state-functions.js';
@@ -67,23 +68,25 @@ export function validateBaseMetric(
   }
 
   for (const filter of filterLeaves(spec.filters)) {
-    if (isQualifiedField(filter.field)) {
-      validateQualifiedMetricFilter(ds, metricName, filter);
+    // Resolve a declared filter alias first: a dotted alias such as
+    // "customer.status" may map to a local dimension, not a relationship.
+    const { definition: filterDefinition, field: resolvedField } = resolveMeasureFilterField(ds, filter.field);
+
+    if (filterDefinition?.operators && !filterDefinition.operators.includes(filter.operator)) {
+      throw new Error(
+        `Invalid metric "${metricName}": measure filter "${filter.field}" does not allow operator "${filter.operator}".`,
+      );
+    }
+
+    if (isQualifiedField(resolvedField)) {
+      validateQualifiedMetricFilter(ds, metricName, filter, resolvedField);
       continue;
     }
-    const filterDefinition = ds.filters[filter.field];
-    const resolvedField = filterDefinition?.field ?? filter.field;
     const fieldType = ds.dimensions[resolvedField]?.fieldType;
 
     if (!fieldType) {
       throw new Error(
         `Invalid metric "${metricName}": measure filter field "${filter.field}" does not exist on dataset "${ds.name}".`,
-      );
-    }
-
-    if (filterDefinition?.operators && !filterDefinition.operators.includes(filter.operator)) {
-      throw new Error(
-        `Invalid metric "${metricName}": measure filter "${filter.field}" does not allow operator "${filter.operator}".`,
       );
     }
 
@@ -100,10 +103,15 @@ export function validateBaseMetric(
  * defined yet (a relationship thunk read before its dataset's declaration)
  * is left to query-time validation, which reports the same errors.
  */
-function validateQualifiedMetricFilter(ds: AnyDatasetInstance, metricName: string, filter: MetricFilter): void {
+function validateQualifiedMetricFilter(
+  ds: AnyDatasetInstance,
+  metricName: string,
+  filter: MetricFilter,
+  field: string,
+): void {
   let resolution: ReturnType<typeof resolveQualifiedField>;
   try {
-    resolution = resolveQualifiedField(ds, filter.field);
+    resolution = resolveQualifiedField(ds, field);
   } catch (error) {
     if (error instanceof ReferenceError) return;
     throw error;
