@@ -76,7 +76,7 @@ const pageUpdated: Record<string, string> = {
   '/use-cases/multi-tenant-saas': '2026-11-01',
   '/tinybird-alternative': '2026-11-14',
   '/contact-us': '2026-07-13',
-  '/privacy': '2026-11-24',
+  '/privacy': '2026-11-29',
   '/terms': '2026-11-24',
 };
 
