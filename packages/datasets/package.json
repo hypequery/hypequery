@@ -90,10 +90,10 @@
   },
   "devDependencies": {
     "@hypequery/protocol-conformance": "workspace:^",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^6.0.3",
-    "@vitest/coverage-v8": "^5.1.0",
-    "vitest": "^5.1.0"
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
   },
   "repository": {
     "type": "git",
