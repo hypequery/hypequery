@@ -41,8 +41,8 @@ const { procedure, query, queries, serve, define } = initServe({
       description: 'Optional auth strategy configuration.',
     },
     tenant: {
-      type: 'TenantConfig',
-      description: 'Optional tenant isolation configuration.',
+      type: 'TenantConfig (@hypequery/serve)',
+      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset and metric endpoints use each dataset `tenantKey`.',
     },
     middlewares: {
       type: 'ServeMiddleware[]',
@@ -138,7 +138,7 @@ const activeUsers = query({
       description: 'Require all listed scopes. Implies auth.',
     },
     tenant: {
-      type: 'TenantConfigOverride',
+      type: 'TenantConfigOverride (@hypequery/serve)',
       description: 'Optional per-query tenant override.',
     },
     method: {

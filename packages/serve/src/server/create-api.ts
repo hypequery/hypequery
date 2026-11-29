@@ -40,6 +40,7 @@ import { createClientEndpointBinding, type ClientEndpointBinding } from "../sema
 import { endpointClientProfile } from "../semantic/datasets/utils/client-endpoint-profile.js";
 import { resolveDatasetEntry } from "../semantic/datasets/utils/dataset-entry.js";
 import { resolveMetricEntry } from "../semantic/datasets/metric-endpoint.js";
+import { effectiveEntryTenant, semanticTenantConfigWarnings, type ServedTenantDataset } from "../semantic/datasets/utils/tenant-column-warnings.js";
 import { attachSemanticQueryBuilder, extractQueryBuilderFromContext } from "../semantic/query-builder-context.js";
 import { createContextQueryBuilder, type ContextQueryBuilder } from "./context-query-builder.js";
 
@@ -354,6 +355,25 @@ export const createAPI = <
 
       (queryEntries as Record<string, any>)[`dataset:${name}`] = registeredEndpoint;
       router.register(registeredEndpoint);
+    }
+  }
+
+  // Tenant config that semantic endpoints cannot honour is easy to miss: warn
+  // once, using each entry's merged settings as its requests will.
+  if (config.metrics || config.datasets) {
+    const served: ServedTenantDataset[] = [
+      ...Object.entries(config.metrics ?? {}).map(([entry, value]) => {
+        const { metric, tenant } = resolveMetricEntry(value);
+        const dataset = metric.__type === 'metric_ref' ? metric.dataset : metric.metric.dataset;
+        return { entry, kind: 'metric' as const, dataset, tenant: effectiveEntryTenant(globalTenantConfig, tenant) };
+      }),
+      ...Object.entries(config.datasets ?? {}).map(([entry, value]) => {
+        const { dataset, tenant } = resolveDatasetEntry(value);
+        return { entry, kind: 'dataset' as const, dataset, tenant: effectiveEntryTenant(globalTenantConfig, tenant) };
+      }),
+    ];
+    for (const warning of semanticTenantConfigWarnings(served)) {
+      console.warn(warning);
     }
   }
 

@@ -185,11 +185,13 @@ export function createMetricEndpoint<TAuth extends AuthContext>(
     // The metric's own filters are local; only the request can reach a relationship.
     assertRelatedDatasetAccess(ds, { ...query, measures: [] }, ctx.auth ?? null, relatedPolicies);
 
-    if (ctx.tenantId && !runtime?.tenant) {
+    // A dataset without a tenantKey gets no tenant predicate, so a tenant-scoped
+    // caller would read every tenant's rows. Refuse, as dataset endpoints do.
+    if (ctx.tenantId && (!runtime?.tenant || !ds.tenantKey)) {
       throw new ServeHttpError(
         500,
         'INTERNAL_SERVER_ERROR',
-        `Metric endpoint "${name}" requires serve tenant runtime when tenant isolation is enabled.`,
+        `Metric endpoint "${name}" requires dataset tenantKey and serve tenant runtime when tenant isolation is enabled.`,
       );
     }
 

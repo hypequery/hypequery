@@ -219,7 +219,7 @@ export const api = serve({
 ```
 </CodeBlock>
 
-If a registered dataset declares a `tenantKey` and a request carries a tenant identity, the endpoint requires both the serve tenant runtime and the dataset `tenantKey`. Missing either one is a configuration error rather than a silently unscoped query.
+When a request carries a tenant identity, both dataset and metric endpoints require the dataset to declare a `tenantKey`. A dataset without one has no column to filter on, so the endpoint refuses the request with a 500 rather than running it unscoped. `createAPI` also warns at startup about any registered dataset or metric whose dataset has no `tenantKey`, and about any `tenantKey` that differs from `tenant.column`, since that column is not used by semantic endpoints.
 
 <Callout type="info">
   Tenant identity for semantic endpoints must come from trusted runtime state via `tenant.extract`. Callers cannot pass tenant filters in the request body — explicit filters on the tenant field are rejected. See <a href="/docs/datasets/multi-tenancy">Dataset multi-tenancy</a> for the full dataset-side model.

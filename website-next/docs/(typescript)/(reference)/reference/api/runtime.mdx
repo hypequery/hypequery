@@ -58,8 +58,8 @@ export const api = serve({
       description: 'Optional auth strategy configuration.',
     },
     tenant: {
-      type: 'TenantConfig',
-      description: 'Optional tenant isolation configuration.',
+      type: 'TenantConfig (@hypequery/serve)',
+      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset and metric endpoints use each dataset `tenantKey`.',
     },
     middlewares: {
       type: 'ServeMiddleware[]',
