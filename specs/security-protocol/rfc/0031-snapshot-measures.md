@@ -89,9 +89,21 @@ covers a bad `pick`, a duplicate or over-long `per`, a `merge` input, a wrong
 
 Contract 2 has no snapshot kind. A producer emits contract 3 for a dataset that
 declares one, under the lowest-version rule, and a contract 2 validator rejects
-the record. RFC 0030's feature registry gains `snapshotMeasures`, after
-`alternateTimeFields`. A deployment target that doesn't list it in `accepts`
-refuses the deployment.
+the record. RFC 0030's feature registry gains `snapshotMeasures` after
+`alternateTimeFields`, with contract evidence "a measure with `kind:
+"snapshot"`" and message wording "snapshot measures".
+
+The registry names the features that forced contract 3 when a target refuses
+the version. It gates nothing on its own. `accepts` lists versions, not
+features, so a target that advertises contract 3 passes the CLI's pre-upload
+check whether or not it knows this kind. This RFC adds the kind to contract 3
+in place, as RFC 0029 added `alternateTimeFields`. A contract 3 target that
+predates it refuses the deployment at intake: its closed measure validator
+reads the record as a base measure and rejects it
+(`HQ_DEPLOYMENT_UNKNOWN_FIELD` at the measure's `kind`). That refusal comes
+after upload rather than before, and it never yields a wrong number. A
+per-feature member of `accepts`, which RFC 0030 leaves room for, would move
+the refusal before upload. It is out of scope here.
 
 The wrapped base measure stays an ordinary measure. Selected on its own,
 `headcountRows` is the plain sum. That is correct within one snapshot time
@@ -175,6 +187,30 @@ for an entity doesn't count that entity.
 | RFC 0026 calculations | `formula` and `rank` may read the output. `filter`, `shift`, `window`, `compare` and `share` with a snapshot input fail with `input-invalid` in this version. |
 | `having`, `orderBy` | As for any measure. |
 
+### Cache keys (RFC 0013, RFC 0020)
+
+RFC 0020 adds enforced constraints to the cache-key preimage's `filters`,
+sorted and deduplicated with the caller's filters, because a constraint and
+an identical caller filter select the same rows. With a snapshot measure they
+don't. A constraint defines the population, and a caller filter narrows the
+picked rows. Take the unit that moves from EU to US in February. An enforced
+`region = 'EU'` keeps its January EU row, while the same caller filter drops
+its February US row. The preimage would still give both calls one key.
+
+A query that selects a snapshot measure, directly or through a derived
+measure's `uses`, and carries at least one enforced constraint is therefore
+not cached under RFC 0013 in this version. It runs uncached, which RFC 0013
+allows because caching is optional. This applies to every constraint,
+including one on the time field, so the rule has no exceptions to test. A
+snapshot query without enforced constraints keys as today: caller filters,
+row policies (`scope`) and the tenant already enter the preimage in members
+that match what they do. Open question 4 covers a separate preimage member for
+constraints.
+
+The in-process result-cache signature in `@hypequery/datasets`
+(`cache/query-signature.ts`) already keeps constraints in their own
+`constraints` member, apart from caller filters, so it needs no change.
+
 ## Reference ClickHouse lowering (non-normative)
 
 The headcount model in `@hypequery/datasets`:
@@ -225,10 +261,20 @@ ORDER BY `period` ASC
 
 `pick: "first"` uses `min`. Without `by`, the partition is `_hq_e0` alone. With
 `per: []`, the partition is `_hq_period` alone, and without `by` it is
-`max(_hq_time) OVER ()`. A semi-join gives the same result:
-`(_hq_period, _hq_e0, _hq_time) IN (SELECT _hq_period, _hq_e0, max(_hq_time)
-FROM _hq_rows GROUP BY _hq_period, _hq_e0)`. A planner may use it on engines
-without window functions, or when it scans less. *M*'s fixed filters are
+`max(_hq_time) OVER ()`.
+
+A semi-join against `SELECT _hq_period, _hq_e0, max(_hq_time) FROM _hq_rows
+GROUP BY _hq_period, _hq_e0` gives the same result only if it matches entity
+keys NULL-safely. The window form keeps a NULL key as its own partition, and
+the `GROUP BY` keeps it as its own group. A plain tuple `IN` never matches a
+NULL key, in standard SQL or under ClickHouse's default `transform_null_in =
+0`, so it would silently drop that entity's snapshot and return a smaller
+total. A planner that uses a semi-join, on engines without window functions
+or because it scans less, MUST compare each entity key with NULL-safe
+equality, for example an inner join on `isNotDistinctFrom(r._hq_e0, p._hq_e0)`
+beside plain equality on `_hq_period` and `_hq_time`. Those two are never
+NULL, because rows with a NULL *t* are excluded. The execution corpus's
+NULL-entity-key case pins this. *M*'s fixed filters are
 rendered inside the aggregate, `sum(if(<filter>, _hq_v0, 0))`, as for every
 base measure. A relationship field in a filter is joined in `_hq_rows`.
 
@@ -265,9 +311,13 @@ executor refuse it.
   from it.
 - Older contract 3 consumers reject the unknown measure kind through the
   closed record and do not run the deployment. This covers Python before it
-  adopts the RFC, the portable executor, and deployment targets that don't
-  accept `snapshotMeasures`. A new producer talking to an old consumer gets an
-  error, never a wrong number.
+  adopts the RFC, the portable executor, and contract 3 deployment targets that
+  predate this RFC. Such a target passes the pre-upload check, because
+  `accepts` lists versions only, so it refuses at intake rather than before
+  upload (see the definition above). A new
+  producer talking to an old consumer gets an error, never a wrong number.
+- A snapshot query with enforced constraints derives no RFC 0013 cache key
+  in this version (see "Cache keys" above). No preimage member is added.
 - The semantic invocation is unchanged. A query selects a snapshot measure by
   name, so it needs no new invocation version.
 - In `@hypequery/protocol`, `ProtocolDeploymentMeasureV3` gains
@@ -277,10 +327,17 @@ executor refuse it.
 
 ## Catalog and client contract
 
-Catalog entries (agent catalog, RFC 0018 client contract) for a snapshot
-measure carry `kind: "snapshot"`, `per` and `pick`. An agent can then tell
-that the measure is semi-additive and that its time series has no carry-over
-between buckets. The wrapped measure's entry is unchanged.
+Local catalog entries and their agent-safe projection for a snapshot measure
+carry `kind: "snapshot"`, `measure`, `per` and `pick`, as RFC 0015 requires a
+window or shift measure's catalog entry to carry its kind and parameters. An
+agent can then tell that the measure is semi-additive and that its time series
+has no carry-over between buckets. The wrapped measure's entry is unchanged.
+
+The RFC 0018 client contract is unchanged. Its measure descriptor stays closed
+to `wireType`, `nullable` and `having`, so a snapshot measure is described like
+any other measure: `wireType: "string"`, `nullable: true`, and `having` by the
+same rule as its wrapped measure. No client contract version changes, and
+React and OpenAPI consumers need nothing new.
 
 ## Authoring API (non-normative)
 
@@ -306,6 +363,8 @@ between buckets. The wrapped measure's entry is unchanged.
   'open'`), `pick: "first"`, `fill`, a mix with an ordinary measure, and every
   row of the "with and without a time dimension" table. Each case is pinned
   against brute-force SQL over the same rows.
+- A cache case: a snapshot query with an enforced constraint derives no key,
+  and the same query without one derives today's key.
 - TypeScript and Python contract validators pass the same vectors. Python adds
   the cases when its validator accepts the kind, in the same change, because
   it announces `deployments-v3`.
@@ -358,6 +417,10 @@ between buckets. The wrapped measure's entry is unchanged.
    Allowing a shift to wrap a snapshot, with the snapshot taken in the
    shifted bucket, looks well defined. Deferred to keep RFC 0015's
    wrap-a-base-measure rule unchanged in this version.
+4. **Caching snapshot queries with enforced constraints.** A preimage member
+   that keeps enforced constraints apart from caller filters, present only
+   for snapshot queries, would let them cache without changing existing keys.
+   It is a protocol preimage change, so it is deferred.
 
 ## Feature coverage (amends RFC 0003)
 
