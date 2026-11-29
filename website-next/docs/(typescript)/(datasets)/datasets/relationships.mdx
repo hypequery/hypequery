@@ -112,8 +112,22 @@ A base measure's fixed `filters` can also read a to-one related dimension. The m
 
 <CodeBlock>
 ```typescript
+import { dataset, dimension, measure, belongsTo } from '@hypequery/datasets';
+
+const Customers = dataset('customers', {
+  source: 'customers',
+  dimensions: {
+    id: dimension.string(),
+    tier: dimension.string(),
+  },
+});
+
 const Orders = dataset('orders', {
-  // ...
+  source: 'orders',
+  dimensions: {
+    status: dimension.string(),
+    amount: dimension.number(),
+  },
   measures: {
     revenue: measure.sum('amount'),
     enterpriseRevenue: measure.sum('amount', {
