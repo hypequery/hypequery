@@ -3,7 +3,10 @@ import type {
   AggregationSpec,
   AnyDatasetInstance,
   DerivedMetricConfig,
+  MetricFilter,
 } from '../types.js';
+import { isQualifiedField, resolveQualifiedField } from './relationship-fields.js';
+import { resolveMeasureFilterField } from './measure-filter-field.js';
 import { validateFilterValue } from '../validation.js';
 import { validatePercentileLevel } from '../measure.js';
 import { assertAggregateStateFunction } from './aggregate-state-functions.js';
@@ -65,8 +68,20 @@ export function validateBaseMetric(
   }
 
   for (const filter of filterLeaves(spec.filters)) {
-    const filterDefinition = ds.filters[filter.field];
-    const resolvedField = filterDefinition?.field ?? filter.field;
+    // Resolve a declared filter alias first: a dotted alias such as
+    // "customer.status" may map to a local dimension, not a relationship.
+    const { definition: filterDefinition, field: resolvedField } = resolveMeasureFilterField(ds, filter.field);
+
+    if (filterDefinition?.operators && !filterDefinition.operators.includes(filter.operator)) {
+      throw new Error(
+        `Invalid metric "${metricName}": measure filter "${filter.field}" does not allow operator "${filter.operator}".`,
+      );
+    }
+
+    if (isQualifiedField(resolvedField)) {
+      validateQualifiedMetricFilter(ds, metricName, filter, resolvedField);
+      continue;
+    }
     const fieldType = ds.dimensions[resolvedField]?.fieldType;
 
     if (!fieldType) {
@@ -75,16 +90,39 @@ export function validateBaseMetric(
       );
     }
 
-    if (filterDefinition?.operators && !filterDefinition.operators.includes(filter.operator)) {
-      throw new Error(
-        `Invalid metric "${metricName}": measure filter "${filter.field}" does not allow operator "${filter.operator}".`,
-      );
-    }
-
     const filterError = validateFilterValue(filter, fieldType);
     if (filterError) {
       throw new Error(`Invalid metric "${metricName}": ${filterError}`);
     }
+  }
+}
+
+/**
+ * A measure filter on `<relationship>.<field>` (K-17) reads a to-one target's
+ * dimension through the join the planner adds for it. A target that is not
+ * defined yet (a relationship thunk read before its dataset's declaration)
+ * is left to query-time validation, which reports the same errors.
+ */
+function validateQualifiedMetricFilter(
+  ds: AnyDatasetInstance,
+  metricName: string,
+  filter: MetricFilter,
+  field: string,
+): void {
+  let resolution: ReturnType<typeof resolveQualifiedField>;
+  try {
+    resolution = resolveQualifiedField(ds, field);
+  } catch (error) {
+    if (error instanceof ReferenceError) return;
+    throw error;
+  }
+  if (!resolution) return;
+  if (!resolution.resolved) {
+    throw new Error(`Invalid metric "${metricName}": measure filter field "${filter.field}": ${resolution.error}`);
+  }
+  const filterError = validateFilterValue(filter, resolution.resolved.targetDimension.fieldType);
+  if (filterError) {
+    throw new Error(`Invalid metric "${metricName}": ${filterError}`);
   }
 }
 
