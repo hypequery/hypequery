@@ -19,6 +19,13 @@ import { siteUrl } from '@/lib/site';
 const STATIC_FILE = /\.(?!mdx?$)[a-z0-9]+$/i;
 
 export function proxy(request: NextRequest) {
+  const response = route(request);
+  // The Cloudflare preview address is a copy of the site; keep it out of search.
+  if (request.nextUrl.hostname.endsWith('.workers.dev')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return response;
+}
+
+function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (STATIC_FILE.test(pathname)) return NextResponse.next();
   const twin = twinFor(pathname);
