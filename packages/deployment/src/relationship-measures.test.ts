@@ -7,7 +7,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { createPortableSemanticExecutor } from '@hypequery/datasets';
+import { createPortableSemanticExecutor, projectAgentSafeCatalog } from '@hypequery/datasets';
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from '@hypequery/datasets';
 import { resolveProtocolVisibleDatasetFields, validateProtocolDeploymentContract, validateProtocolFieldVisibility } from '@hypequery/protocol';
 import type { ProtocolDeploymentDatasetAnyVersion } from '@hypequery/protocol';
@@ -203,6 +203,16 @@ describe('authorized projection keeps measures a join reaches', () => {
     // contract validates but offer nothing a published dataset can select.
     expect(measures('lines')).toEqual([]);
     expect(measures('regions')).toEqual([]);
+  });
+
+  it('lists the selectable measures in the agent-safe catalog, under their qualified names', () => {
+    const { contract } = projectAuthorizedDeploymentContract(ordersOnly as never, principal);
+    const catalog = projectAgentSafeCatalog(contract as never);
+    const orders = catalog.datasets.find(dataset => dataset.name === 'orders')!;
+    expect(orders.measures.map(measure => measure.name)).toEqual([
+      'customer.maxCredit', 'customer.segments', 'customer.vipCount', 'orders',
+      'profile.avgPoints', 'profile.totalPoints', 'revenue',
+    ]);
   });
 
   it('keeps only what the target entry lists under a policy', () => {

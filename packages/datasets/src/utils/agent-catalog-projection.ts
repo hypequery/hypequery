@@ -10,7 +10,7 @@ import { windowCatalogMetadata, type WindowCatalogMetadata } from './window-cata
  * of which source produced it.
  */
 
-import { datasetAllowedFilters, datasetSegments } from '@hypequery/protocol';
+import { datasetAllowedFilters, datasetRelationshipMeasures, datasetSegments } from '@hypequery/protocol';
 import type {
   ProtocolDatasetContract,
   ProtocolDatasetFilter,
@@ -311,7 +311,16 @@ export function protocolDatasetToAgentDataset(
           : timeBound.has(String(measure.name)) ? { requiresTimeRange: true as const } : {}),
         ...snapshotSemanticMetadata(measure),
         ...('approximate' in measure && measure.approximate ? { approximate: true as const } : {}),
-      })),
+      })).concat(
+        // RFC 0015: target base measures selectable through a to-one join, as
+        // the datasets catalog lists them, under their qualified names.
+        datasetRelationshipMeasures(dataset, datasets).map(({ name, measure }) => ({
+          name: name as typeof measure.name,
+          ...optionalText(measure),
+          ...snapshotSemanticMetadata(measure),
+          ...('approximate' in measure && measure.approximate ? { approximate: true as const } : {}),
+        })),
+      ),
     ),
     metrics: sortedByName(
       (dataset.metrics ?? []).map(metric => ({

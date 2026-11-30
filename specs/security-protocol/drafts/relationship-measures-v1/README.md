@@ -16,6 +16,8 @@ a semantic invocation 2:
   message containing `message`. A measure the caller may not see is refused as
   `Unknown measure`, even when the rule would also refuse it.
 
+`packages/protocol/src/deployments/relationship-measures.test.ts` checks the
+rule on the contract directly.
 `packages/deployment/src/relationship-measures.test.ts` runs every case through
 `createDeploymentSemanticDataPlane`, and runs every accepted case again on the
 portable executor. Python has no deployment data plane yet, so it runs none.

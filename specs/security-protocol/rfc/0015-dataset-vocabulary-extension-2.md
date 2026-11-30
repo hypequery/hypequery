@@ -288,7 +288,11 @@ may see is reported as `input-invalid` with the rule's reason at
 `$.operation.measures[i]`. One the caller may not see (RFC 0019) is reported
 as an unknown measure, whether or not the rule would also refuse it.
 Qualified measures are not calculation inputs (RFC 0026). Draft vectors are in
-`drafts/relationship-measures-v1/`.
+`drafts/relationship-measures-v1/`. The TypeScript reference exports the rule
+from `@hypequery/protocol` as `datasetRelationshipMeasures` and
+`relationshipMeasureRefusal`. Its data plane and its agent-safe catalog both
+read the rule from there, so a catalog never lists a name the gateway
+refuses.
 Symmetric-aggregate lowering, which would make `sum` safe across `belongsTo`,
 is HQ-81's subject and is out of scope here.
 

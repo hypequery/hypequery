@@ -153,6 +153,9 @@ describe('@hypequery/protocol public surface', () => {
       'toSemanticInvocation',
       'validateProtocolDeploymentTargetAccepts',
       'withDatasetAllowedFilters',
+      // RFC 0015: the relationship-measure rule, shared by data planes and catalogs.
+      'datasetRelationshipMeasures',
+      'relationshipMeasureRefusal',
     ].sort());
   });
 });
