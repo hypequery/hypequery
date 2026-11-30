@@ -57,6 +57,14 @@ For one dataset under a policy:
   `countDistinct` over a hidden dimension reveal its values, providers SHOULD
   list measures rather than use `"*"` when any must stay hidden; `"*"` also
   exposes measures added later.
+- **Relationship measures** (RFC 0015): `relationship.measure` is visible
+  when the relationship is visible and the target's own entry lists that base
+  measure. As with relationship dimensions, the target's entry decides. The
+  RFC 0015 kind and aggregation rule then decides whether it can be selected.
+  A measure that is hidden is refused as unknown, so a refusal never confirms
+  that it exists. A projected contract keeps, on a dataset retained only to
+  support a join, the base measures that some published dataset may select
+  through a join.
 - **Segments** are not narrowed. Deployment contract 2 has none; a later
   extension that adds them must hide a segment whose condition references a
   hidden field.

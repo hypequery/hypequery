@@ -26,7 +26,7 @@ export function hasQueryCalculations(query: Pick<DatasetQuery, 'calculations' | 
 
 /** The single kind member of an entry, or undefined when it has none or several. */
 export function calculationKind(entry: DatasetQueryCalculation): QueryCalculationKind | undefined {
-  const kinds = (['filter', 'shift', 'window', 'formula', 'compare', 'rank', 'share'] as const)
+  const kinds = (['filter', 'shift', 'window', 'formula', 'compare', 'rank', 'share', 'total', 'nested'] as const)
     .filter(kind => Object.hasOwn(entry, kind));
   return kinds.length === 1 ? kinds[0] : undefined;
 }
@@ -74,6 +74,12 @@ export function calculationOutputs(query: Pick<DatasetQuery, 'calculations'>): C
       case 'share': {
         const { share } = entry as Extract<DatasetQueryCalculation, { share: unknown }>;
         outputs.push({ name: entry.name, internal, kind, calculation, measure: share.measure, type: 'number', format: 'ratio' });
+        return;
+      }
+      case 'total':
+      case 'nested': {
+        const { measure } = (entry as unknown as Record<typeof kind, { measure: string }>)[kind];
+        outputs.push({ name: entry.name, internal, kind, calculation, measure, type: 'number' });
         return;
       }
       default:

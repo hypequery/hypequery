@@ -155,6 +155,7 @@ export type {
   QueryFormulaArgument,
   QueryFormulaNode,
   QueryFormulaOperator,
+  QueryNestedAggregation,
   QueryWindowCalculation,
 } from './utils/query-calculation-types.js';
 export type {

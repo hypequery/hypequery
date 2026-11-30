@@ -177,6 +177,22 @@ describe('RFC 0026 calculations through the portable runtime', () => {
     ]);
   });
 
+  it('executes total and nested from a portable query, with every output typed', async () => {
+    const { factory, sql } = recordingFactory();
+    const result = await createPortableSemanticRuntime({ queryBuilder: factory }).execute(input({
+      dimensions: ['status'], measures: ['revenue'],
+      calculations: [
+        { name: 't', total: { measure: 'revenue' } },
+        { name: 'n', nested: { measure: 'orderCount', grain: ['createdAt'], then: 'max' } },
+      ],
+    }));
+    expect(sql[0]).toContain('sum(`_hq_calc`.`revenue`) OVER () AS `_hq_calc_0`');
+    expect(sql[0]).toContain('toNullable(max(`orderCount`)) AS `_hq_total`');
+    expect(result.meta.calculations?.map(column => [column.name, column.kind, column.type])).toEqual([
+      ['t', 'total', 'number'], ['n', 'nested', 'number'],
+    ]);
+  });
+
   it('claims unsupported-capability, with a reason, for stage features the dialect cannot run', async () => {
     const { factory, sql } = recordingFactory();
     const elsewhere = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere' });

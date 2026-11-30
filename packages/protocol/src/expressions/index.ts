@@ -17,6 +17,9 @@ export type {
   ProtocolQueryCalculation,
   ProtocolRankCalculation,
   ProtocolShareCalculation,
+  ProtocolTotalCalculation,
+  ProtocolNestedCalculation,
+  ProtocolNestedAggregation,
   ProtocolShiftCalculation,
   ProtocolWindowCalculation,
 } from './calculations.js';

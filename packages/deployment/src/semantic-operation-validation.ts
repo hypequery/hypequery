@@ -25,6 +25,7 @@ import {
 import { effectiveFilterOperators, protocolFilterLeaves, type ProtocolFilterLeaf } from './utils/filter-leaves.js';
 import { timeSeriesRangeViolation } from './utils/time-series-range.js';
 import { fieldBackingColumn, isTimeAxisVisible } from './utils/field-backing-column.js';
+import { resolveRelationshipMeasure, selectableRelationshipMeasures } from './utils/relationship-measures.js';
 
 export interface SemanticOperationViolation {
   readonly message: string;
@@ -50,6 +51,8 @@ interface Resolved {
   /** Filter keys implied by visible dimensions rather than declared aliases. */
   readonly impliedFilters: ReadonlySet<string>;
   readonly measures: ReadonlySet<string>;
+  /** One-hop `relationship.measure` names the RFC 0015 rule accepts. */
+  readonly relationshipMeasures: ReadonlySet<string>;
   readonly grains: ReadonlySet<string>;
   /** Contract 3 segment names a caller may select. */
   readonly segments: ReadonlySet<string>;
@@ -109,6 +112,7 @@ function resolveDataset(
     filters,
     impliedFilters,
     measures: new Set((dataset.measures as readonly { readonly name: string }[]).map(measure => String(measure.name))),
+    relationshipMeasures: selectableRelationshipMeasures(dataset, datasets),
     grains: new Set(dataset.timeField === undefined ? [] : ALL_GRAINS),
     segments: new Set(datasetSegments(dataset).map(segment => String(segment.name))),
   };
@@ -129,6 +133,9 @@ function narrowResolvedToVisible(allowed: Resolved, visible: ProtocolVisibleData
     ))),
     impliedFilters: new Set([...allowed.impliedFilters].filter(name => visible.dimensions.has(name))),
     measures: new Set([...allowed.measures].filter(name => visible.measures.has(name))),
+    // A record without the field predates relationship measures: none visible.
+    relationshipMeasures: new Set([...allowed.relationshipMeasures]
+      .filter(name => visible.relationshipMeasures?.has(name) === true)),
     grains: visible.timeField ? allowed.grains : new Set(),
     segments: visible.segments === undefined
       ? allowed.segments
@@ -189,9 +196,19 @@ export function validateSemanticOperation(
     );
   }
   measures.forEach((name, index) => {
-    if (!allowed.measures.has(String(name))) {
-      fail(`Unknown measure "${String(name)}".`, `$.operation.measures[${index}]`);
+    const path = `$.operation.measures[${index}]`;
+    if (!String(name).includes('.')) {
+      if (!allowed.measures.has(String(name))) fail(`Unknown measure "${String(name)}".`, path);
+      return;
     }
+    // RFC 0015: a one-hop relationship measure, where the planner can run it.
+    if (allowed.relationshipMeasures.has(String(name))) return;
+    const resolution = resolveRelationshipMeasure(dataset, datasets, String(name));
+    // The rule's reason names the relationship kind and aggregation. A caller
+    // who may not see the measure gets the unknown-measure message instead, so
+    // a refusal never confirms that a hidden one exists.
+    const seen = visible === undefined || visible.relationshipMeasures?.has(String(name)) === true;
+    fail(!resolution.ok && seen ? resolution.reason : `Unknown measure "${String(name)}".`, path);
   });
   if (dimensions.length === 0 && measures.length === 0) {
     fail('At least one dimension or measure must be selected.', '$.operation');
@@ -228,7 +245,9 @@ export function validateSemanticOperation(
   for (const violation of validateSemanticCalculations(operation, dataset, {
     measures: allowed.measures,
     filters: allowed.filters,
+    groupable: allowed.groupable,
     hasTimeField: allowed.grains.size > 0,
+    maxDimensions: limits.maxDimensions,
   })) fail(violation.message, violation.path);
   filters.forEach(({ expression, path, negated }) => {
     const comparison = comparisonField(expression);
@@ -333,6 +352,8 @@ export function validateSemanticOperation(
   const orderable = new Set<string>([
     ...allowed.groupable,
     ...allowed.measures,
+    // The executor orders by a joined measure only when the query selects it.
+    ...measures.map(String).filter(name => allowed.relationshipMeasures.has(name)),
     ...outputs,
     ...(operation.by === undefined ? [] : ['period']),
   ]);

@@ -123,7 +123,15 @@ const categories: Category[] = [
         tenancy: 'Parameter filters overridden per user on the embed token (parameter_overrides), or a separate connection per tenant (account_overrides).',
         pricing: <>One plan from €1,995 a month, billed annually, plus usage. See {pricingLink}.</>,
         bestFor: 'SaaS teams who want every feature, white-label included, from one vendor without assembling parts.',
-        watchOut: 'There is no smaller tier and billing is annual only.',
+        watchOut: (
+          <>
+            There is no smaller tier and billing is annual only. If that rules it out, see{' '}
+            <Link href="/compare/luzmo-alternatives" className={inlineLink}>
+              Luzmo alternatives
+            </Link>
+            .
+          </>
+        ),
       },
       {
         id: 'sigma',

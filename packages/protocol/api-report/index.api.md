@@ -265,6 +265,9 @@ export function datasetContract3Features(dataset: ProtocolDeploymentDatasetAnyVe
 export function datasetGrains(dataset: ProtocolAnyVersionDataset): readonly ProtocolQueryTimeGrain[];
 
 // @public
+export function datasetRelationshipMeasures<TDataset extends ProtocolAnyVersionDataset>(dataset: ProtocolAnyVersionDataset, datasets: ReadonlyMap<string, TDataset>): readonly ProtocolRelationshipMeasure<TDataset['measures'][number]>[];
+
+// @public
 export function datasetSegments(dataset: ProtocolAnyVersionDataset): readonly ProtocolDatasetSegment[];
 
 // @public
@@ -581,7 +584,7 @@ export const PROTOCOL_CACHE_KEY_LIMITS: {
 };
 
 // @public
-export const PROTOCOL_CALCULATION_KINDS: readonly ["filter", "shift", "window", "formula", "compare", "rank", "share"];
+export const PROTOCOL_CALCULATION_KINDS: readonly ["filter", "shift", "window", "formula", "compare", "rank", "share", "total", "nested"];
 
 // @public
 export const PROTOCOL_CONTRACT_3_FEATURE_LABELS: Readonly<Record<ProtocolContract3Feature, string>>;
@@ -1663,6 +1666,18 @@ export interface ProtocolMetricQuery extends ProtocolQueryCommon {
 }
 
 // @public
+export type ProtocolNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
+
+// @public
+export interface ProtocolNestedCalculation {
+    readonly grain: readonly string[];
+    // (undocumented)
+    readonly measure: ProtocolIdentifier;
+    // (undocumented)
+    readonly then: ProtocolNestedAggregation;
+}
+
+// @public
 export type ProtocolNullCheckOperator = 'isNull' | 'isNotNull';
 
 // @public (undocumented)
@@ -1714,6 +1729,12 @@ export type ProtocolQueryCalculation = {
 } | {
     readonly name: ProtocolIdentifier;
     readonly share: ProtocolShareCalculation;
+} | {
+    readonly name: ProtocolIdentifier;
+    readonly total: ProtocolTotalCalculation;
+} | {
+    readonly name: ProtocolIdentifier;
+    readonly nested: ProtocolNestedCalculation;
 };
 
 // @public (undocumented)
@@ -1905,6 +1926,15 @@ export interface ProtocolRankCalculation {
     // (undocumented)
     readonly measure: ProtocolIdentifier;
     readonly within?: readonly string[];
+}
+
+// @public
+export interface ProtocolRelationshipMeasure<TMeasure = ProtocolAnyVersionDataset['measures'][number]> {
+    // (undocumented)
+    readonly measure: TMeasure;
+    readonly name: string;
+    // (undocumented)
+    readonly relationship: ProtocolDatasetRelationship;
 }
 
 // @public
@@ -2376,6 +2406,13 @@ interface ProtocolTimeMeasureCommon extends ProtocolSemanticMetadata {
 }
 
 // @public
+export interface ProtocolTotalCalculation {
+    // (undocumented)
+    readonly measure: ProtocolIdentifier;
+    readonly of?: readonly string[];
+}
+
+// @public
 export type ProtocolValueComparisonOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'between' | 'like'
 /**
 * A relative date range such as `"last 30 days"` (RFC 0029). Allowed only
@@ -2401,6 +2438,7 @@ export interface ProtocolVisibleDatasetFields {
     readonly filters: ReadonlySet<string>;
     // (undocumented)
     readonly measures: ReadonlySet<string>;
+    readonly relationshipMeasures?: ReadonlySet<string>;
     readonly relationships: ReadonlySet<string>;
     readonly segments?: ReadonlySet<string>;
     readonly timeField: boolean;
@@ -2420,6 +2458,9 @@ export type ProtocolWindowCalculation = {
     readonly measure: ProtocolIdentifier;
     readonly cumulative: true;
 };
+
+// @public
+export function relationshipMeasureRefusal(relationship: ProtocolDatasetRelationship, target: ProtocolAnyVersionDataset, measure: object): string | undefined;
 
 // @public (undocumented)
 export function resolveProtocolSchemaValueLimits(options?: ProtocolSchemaValueOptions): Readonly<ProtocolSchemaValueLimits>;

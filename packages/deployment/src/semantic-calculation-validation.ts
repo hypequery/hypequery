@@ -6,7 +6,8 @@
  * dimensions. What remains needs the contract and the caller's visibility:
  * every published input is a measure the caller may see and of a kind the
  * calculation accepts, filter conditions use filters the caller may apply,
- * and the counts stay within the dataset's ceilings.
+ * a nested calculation's grain names dimensions the caller may group by
+ * (RFC 0032), and the counts stay within the dataset's ceilings.
  */
 
 import type {
@@ -25,10 +26,19 @@ interface CalculationViolation {
 export interface CalculationSurface {
   readonly measures: ReadonlySet<string>;
   readonly filters: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Dimensions the caller may group by: what a nested calculation's grain may name. */
+  readonly groupable: ReadonlySet<string>;
   readonly hasTimeField: boolean;
+  /** Most dimensions one grouping may have; a nested inner stage groups by dimensions ∪ grain. */
+  readonly maxDimensions: number;
 }
 
-type MeasureShape = { readonly name: string; readonly kind?: string; readonly aggregation?: string };
+type MeasureShape = {
+  readonly name: string;
+  readonly kind?: string;
+  readonly aggregation?: string;
+  readonly uses?: readonly { readonly measure: unknown }[];
+};
 
 const UNFILTERABLE = new Set(['argMax', 'argMin', 'merge']);
 const CUMULATIVE = new Set(['sum', 'count', 'min', 'max']);
@@ -73,6 +83,13 @@ export function validateSemanticCalculations(
     return measure;
   };
   const timed = (measure: MeasureShape | undefined) => measure?.kind === 'shift' || measure?.kind === 'window';
+  /** A time measure, or a derived one computed from any. */
+  const dependsOnTime = (measure: MeasureShape | undefined, seen: ReadonlySet<string> = new Set()): boolean => {
+    if (measure === undefined || seen.has(measure.name)) return false;
+    if (timed(measure)) return true;
+    const next = new Set([...seen, measure.name]);
+    return (measure.uses ?? []).some(use => dependsOnTime(measures.get(String(use.measure)), next));
+  };
 
   (operation.calculations ?? []).forEach((entry: ProtocolQueryCalculation, index) => {
     const path = `$.operation.calculations[${index}]`;
@@ -113,6 +130,21 @@ export function validateSemanticCalculations(
         const measure = outputs.has(String(name)) ? undefined : measures.get(String(name));
         if (timed(measure)) fail(`"${String(name)}" is already a ${measure!.kind} measure.`, `${path}.compare.measures[${at}]`);
       });
+    } else if ('nested' in entry) {
+      // RFC 0032: the inner stage groups by dimensions the query may not select.
+      const measure = published(String(entry.nested.measure), `${path}.nested.measure`);
+      if (dependsOnTime(measure)) {
+        fail(`A nested calculation cannot read "${measure!.name}", which depends on a window or shift measure.`, `${path}.nested.measure`);
+      }
+      entry.nested.grain.forEach((name, at) => {
+        if (!surface.groupable.has(String(name))) {
+          fail(`Unknown or non-groupable dimension "${String(name)}".`, `${path}.nested.grain[${at}]`);
+        }
+      });
+      const grouping = new Set([...(operation.dimensions ?? []), ...entry.nested.grain].map(String));
+      if (grouping.size > surface.maxDimensions) {
+        fail(`A nested calculation groups by at most ${surface.maxDimensions} dimensions, its grain included.`, `${path}.nested.grain`);
+      }
     }
     if (('shift' in entry || 'window' in entry || 'compare' in entry) && !surface.hasTimeField) {
       fail('This dataset has no time field, so time calculations do not apply.', path);

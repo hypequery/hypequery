@@ -375,7 +375,9 @@ function meta(
   return freezeRecord(result) as unknown as ProtocolSemanticInvocationMeta;
 }
 
-const CALCULATION_COLUMN_KINDS: ReadonlySet<string> = new Set(['filter', 'shift', 'window', 'formula', 'rank', 'share']);
+const CALCULATION_COLUMN_KINDS: ReadonlySet<string> = new Set([
+  'filter', 'shift', 'window', 'formula', 'rank', 'share', 'total', 'nested',
+]);
 const MAX_CALCULATION_COLUMNS = 1000;
 const MAX_CALCULATION_NAME = 512;
 

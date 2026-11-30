@@ -24,14 +24,15 @@ export const metadata: Metadata = {
 };
 
 const subprocessors = [
-  { name: 'Vercel', purpose: 'Hosting the app and this website', location: 'EU (Frankfurt) for the app' },
+  { name: 'Google Cloud', purpose: 'Hosting the app, running queries against your ClickHouse, encryption keys (KMS), and storing files you upload until they are loaded', location: 'EU (Frankfurt)' },
   { name: 'Neon', purpose: 'Postgres database for account, project and log data', location: 'EU (Frankfurt)' },
-  { name: 'Amazon Web Services', purpose: 'Encryption keys (KMS) and running queries against your ClickHouse', location: 'EU (eu-central-1, Frankfurt)' },
+  { name: 'ClickHouse, Inc.', purpose: 'ClickHouse Cloud: the database holding tables loaded from files you upload', location: 'EU (Netherlands), on Google Cloud' },
   { name: 'Anthropic', purpose: 'The AI assistant: chat messages and schema context are sent to it', location: 'United States' },
   { name: 'Resend', purpose: 'Sign-in links and other transactional email', location: 'EU' },
   { name: 'PostHog', purpose: 'Product analytics in the app', location: 'EU (Frankfurt)' },
   { name: 'PostHog', purpose: 'Analytics on this website', location: 'United States' },
   { name: 'Google', purpose: 'Optional "Sign in with Google"; Google Analytics on this website, only with your consent', location: 'United States' },
+  { name: 'Vercel', purpose: 'Hosting this website', location: 'Global (edge network)' },
   { name: 'Umami', purpose: 'Cookieless website analytics', location: 'EU' },
   { name: 'Leadfeeder', purpose: 'Identifying companies that visit this website, only with your consent', location: 'EU' },
 ];
@@ -58,8 +59,9 @@ export default function PrivacyPage() {
         page to name it.
       </p>
       <p>
-        For your account data and website data, we are the controller. For data we handle inside your ClickHouse
-        database on your instructions (query results, schema, sample values), we act on your behalf as a processor.
+        For your account data and website data, we are the controller. For data we handle on your instructions, we
+        act on your behalf as a processor. That covers data from your ClickHouse database (query results, schema,
+        sample values) and the files you upload.
       </p>
 
       <h2>What we collect</h2>
@@ -75,7 +77,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>ClickHouse connection details.</strong> Host, database, username and password. The password is
-          encrypted with a key held in AWS KMS. It is only decrypted to run queries. It is never shown back to you, logged, or
+          encrypted with a key held in Google Cloud KMS. It is only decrypted to run queries. It is never shown back to you, logged, or
           sent to the AI model.
         </li>
         <li>
@@ -83,6 +85,10 @@ export default function PrivacyPage() {
           comments, column statistics, and at most three example values per column (each shortened to 40 characters).
           If you turn on query history, we read only anonymised query shapes from <code>system.query_log</code>, with
           literal values removed.
+        </li>
+        <li>
+          <strong>Uploaded files.</strong> If you upload CSV files, the contents of each file, which we load into a
+          table for your project. See <a href="#uploads">files you upload</a>.
         </li>
         <li>
           <strong>Request logs.</strong> For each API or MCP call: time, project, dataset, status, duration, row count,
@@ -110,6 +116,21 @@ export default function PrivacyPage() {
         these places: the example values and statistics on your model draft; aggregate results of measure checks; query
         results inside assistant chats (bounded as above); and filter values in request logs. Each has the retention
         below.
+      </p>
+
+      <h2 id="uploads">Files you upload</h2>
+      <p>
+        You can upload CSV files to a project and query them like any other data. This is the one case where we store
+        your data in full. Each file goes to Google Cloud Storage in Frankfurt, is loaded into a ClickHouse Cloud
+        database that we run in the Netherlands, and is then deleted from storage. A file that never loads is deleted
+        within 2 days. Each project&apos;s uploaded tables are in their own database, separate from every other
+        project&apos;s.
+      </p>
+      <p>
+        The tables stay until you delete them. A project&apos;s members can delete one table or all of the
+        project&apos;s uploaded data, and deleting a project or organisation deletes its tables. Schema, example
+        values, request logs and the assistant work on uploaded tables as they do on your own ClickHouse database,
+        with the same limits and retention.
       </p>
 
       <h2>Why we use it</h2>
@@ -152,6 +173,14 @@ export default function PrivacyPage() {
             <td>Until you delete the draft, connection or project</td>
           </tr>
           <tr>
+            <td>Uploaded files</td>
+            <td>Deleted once loaded, or within 2 days if they never load</td>
+          </tr>
+          <tr>
+            <td>Tables loaded from uploaded files</td>
+            <td>Until you delete the table, the project or the organisation</td>
+          </tr>
+          <tr>
             <td>Usage counts and audit log</td>
             <td>13 months</td>
           </tr>
@@ -167,7 +196,8 @@ export default function PrivacyPage() {
       </table>
       <p>
         Deleting a project deletes everything in it. Deleted data can stay in database backups for up to [BACKUP
-        RETENTION WINDOW] before it is gone. To delete your account, email{' '}
+        RETENTION WINDOW] before it is gone. Deleted uploaded tables can stay in the upload database&apos;s backups for
+        up to 2 days. To delete your account, email{' '}
         <a href="mailto:luke@hypequery.com">luke@hypequery.com</a>.
       </p>
 
@@ -201,7 +231,7 @@ export default function PrivacyPage() {
         The app uses a cookie to keep you signed in. On this website, we measure visits with cookieless analytics (Umami
         and PostHog) that store nothing on your device. Google Analytics, PostHog cookies and session recording, and
         Leadfeeder (which identifies visiting companies) run only if you accept them in the cookie banner. You can change
-        your choice at any time from the banner&apos;s settings.
+        your choice at any time with the Cookie settings button at the bottom of every page.
       </p>
       <p>
         In the app, PostHog (hosted in the EU) records page views and clicks against your user ID, without page text,
@@ -220,7 +250,7 @@ export default function PrivacyPage() {
 
       <h2>Security</h2>
       <p>
-        Data is encrypted in transit and at rest. ClickHouse passwords are encrypted with keys in AWS KMS. Access to
+        Data is encrypted in transit and at rest. ClickHouse passwords are encrypted with keys in Google Cloud KMS. Access to
         production data is limited to hypequery&apos;s founders.
       </p>
 

@@ -57,8 +57,17 @@ export function calculatedDatasetQueryErrors(
     ...(query.limit === undefined ? {} : { limit: query.limit }),
     ...(query.offset === undefined ? {} : { offset: query.offset }),
   }, context);
+  // RFC 0032: a nested calculation's grain names dimensions the query does
+  // not select, so its inner stage is validated as a query of its own: each
+  // grain dimension exists, may be grouped by, and is visible to this caller.
+  // It repeats the query's filters, so it is checked only once they pass.
+  const nestedErrors = validation.errors.length > 0 ? [] : plan.nested.flatMap(nested => {
+    const output = plan.outputs.find(entry => entry.internal === nested.internal);
+    const label = `Calculation "${output?.name ?? nested.internal}"`;
+    return validateDatasetQueryInput(plan.dataset, nested.inner, context).errors.map(error => `${label}: ${error}`);
+  });
   return {
-    errors: publicCalculationErrors(validation.errors, plan.outputs),
+    errors: publicCalculationErrors([...validation.errors, ...nestedErrors], plan.outputs),
     plan,
   };
 }
@@ -104,15 +113,19 @@ export function prepareCalculatedDatasetQuery(
   }
   // Each statement the stage embeds is planned and rendered on its own, with
   // the same tenancy, filters and segments as the inner one.
-  const denominators = new Map(plan.shares.flatMap(share => (share.denominator === undefined ? [] : [[
-    share.internal,
-    renderStatement(buildDerivedDatasetSql(view, share.denominator, innerOptions, buildDatasetQueryBuilder)),
+  const denominators = new Map([...plan.shares, ...plan.totals].flatMap(entry => (entry.denominator === undefined ? [] : [[
+    entry.internal,
+    renderStatement(buildDerivedDatasetSql(view, entry.denominator, innerOptions, buildDatasetQueryBuilder)),
   ] as const])));
+  const nested = new Map(plan.nested.map(entry => [
+    entry.internal,
+    renderStatement(buildDerivedDatasetSql(view, entry.inner, innerOptions, buildDatasetQueryBuilder)),
+  ] as const));
   const otherTop = plan.other === undefined
     ? undefined
     : renderStatement(otherRankingSql(plan.dataset, plan.other, innerOptions, dialect));
   const outer = buildCalculationStageSql(query, plan, planned, dialect, executionLimit, {
-    denominators, ...(otherTop === undefined ? {} : { otherTop }),
+    denominators, nested, ...(otherTop === undefined ? {} : { otherTop }),
   });
   const statement = withFinalSafety(readsFinal, renderStatement(outer));
   const preflightStatements: DatasetCompiledStatement[] = preflight === undefined

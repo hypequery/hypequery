@@ -269,9 +269,9 @@ export default function BuildVsBuyEmbeddedAnalyticsPage() {
         }
       >
         <p className="text-sm leading-6 text-text-muted">
-          Fifteen platforms are compared in{' '}
+          Fifteen platforms are compared in a guide to{' '}
           <Link href="/compare/embedded-analytics-platforms" className={inlineLink}>
-            best embedded analytics platforms
+            the best embedded analytics tools
           </Link>
           , and their published prices in{' '}
           <Link href="/compare/embedded-analytics-pricing" className={inlineLink}>

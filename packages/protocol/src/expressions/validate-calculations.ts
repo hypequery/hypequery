@@ -55,6 +55,7 @@ const MAX_OTHER = 1000;
 const MAX_LABEL = 64;
 const MAX_ROUND_DECIMALS = 15;
 const COMPARE_SUFFIXES = ['_previous', '_change', '_change_pct'] as const;
+const NESTED_AGGREGATIONS: ReadonlySet<string> = new Set(['sum', 'avg', 'min', 'max']);
 
 const invalid = (path: string): never => expressionError('HQ_EXPRESSION_INVALID_QUERY', path);
 
@@ -164,7 +165,9 @@ class CalculationValidator {
         case 'formula': return this.formula(value, index, path, 3);
         case 'compare': return this.compare(value, index, path);
         case 'rank': return this.rank(value, index, path);
-        case 'share': return this.share(value, index, path);
+        case 'share': return this.partitioned(value, index, path);
+        case 'total': return this.partitioned(value, index, path);
+        case 'nested': return this.nested(value, index, path);
       }
     } finally {
       this.kit.leave(value);
@@ -363,13 +366,36 @@ class CalculationValidator {
     return this.kit.freezeRecord(result);
   }
 
-  private share(value: DataRecord, index: number, path: string): DataRecord {
+  /** `share` and `total`: a selected input and the grain `of` it keeps. */
+  private partitioned(value: DataRecord, index: number, path: string): DataRecord {
     this.kit.exactFields(value, ['measure'], ['of'], path);
     const input = this.reference(value.measure, `${path}.measure`, index, ['filter', 'shift', 'window', 'formula', 'compare'], 'selected');
     const result: Record<string, unknown> = { measure: input.name };
     if (value.of !== undefined) result.of = this.partition(value.of, `${path}.of`);
     this.settle(index, input.output?.timed ?? false);
     return this.kit.freezeRecord(result);
+  }
+
+  /** RFC 0032: any visible measure, or an earlier untimed filter or formula, regrouped by `grain`. */
+  private nested(value: DataRecord, index: number, path: string): DataRecord {
+    this.kit.exactFields(value, ['measure', 'grain', 'then'], [], path);
+    const input = this.reference(value.measure, `${path}.measure`, index, ['filter', 'formula'], 'any');
+    if (input.output?.timed) invalid(`${path}.measure`);
+    const items = this.kit.arrayValue(value.grain, `${path}.grain`);
+    if (items.length === 0) invalid(`${path}.grain`);
+    const seen = new Set<string>();
+    const grain = items.map((item, at) => {
+      const itemPath = `${path}.grain[${at}]`;
+      const name = this.kit.identifier(item, itemPath);
+      // `period` is always kept when `by` is present; it is never a grain.
+      if (name === 'period' || seen.has(name)) invalid(itemPath);
+      seen.add(name);
+      return name;
+    });
+    const then = this.kit.stringValue(value.then, `${path}.then`);
+    if (!NESTED_AGGREGATIONS.has(then)) invalid(`${path}.then`);
+    this.settle(index, false);
+    return this.kit.freezeRecord({ measure: input.name, grain: Object.freeze(grain), then });
   }
 }
 

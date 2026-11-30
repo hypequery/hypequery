@@ -279,7 +279,7 @@ export const QUERY_OUTPUT_SCHEMA = resultSchema({
             additionalProperties: false,
             properties: {
               name: { type: 'string' },
-              kind: { type: 'string', enum: ['filter', 'shift', 'window', 'formula', 'rank', 'share'] },
+              kind: { type: 'string', enum: ['filter', 'shift', 'window', 'formula', 'rank', 'share', 'total', 'nested'] },
               calculation: { type: 'string' },
               measure: { type: 'string' },
               type: { type: 'string', enum: ['number', 'integer'] },
