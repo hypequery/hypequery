@@ -195,6 +195,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: '/docs/cloud/chat-embed',
+        destination: '/docs/cloud/embed',
+        permanent: true,
+      },
+      {
         source: '/docs/roadmap',
         destination: '/changelog',
         permanent: true,

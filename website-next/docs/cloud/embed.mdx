@@ -1,0 +1,291 @@
+---
+title: Embed chat and dashboards
+description: Add Hypequery chat, dashboards, or headless analytics workflows to your product with React, an iframe, or the typed client.
+---
+
+import { CloudWaitlistNotice } from '@/components/docs/cloud-waitlist-notice';
+
+<CloudWaitlistNotice />
+
+`@hypequery/embed` is the customer-facing SDK for Hypequery Cloud. Use it to
+put an analytics chat, a standalone dashboard, or your own interface backed by
+headless hooks inside your product.
+
+The package supports five levels of control:
+
+| Approach | Use it when |
+| --- | --- |
+| Hosted iframe | You want the quickest integration or need CSS and dependency isolation. |
+| React workspace | You want the complete chat, thread list, and dashboard library in your app. |
+| Individual React components | You want Hypequery's chat or dashboard UI inside your own layout. |
+| Headless React hooks | You want to render every control with your own design system. |
+| Typed client | You do not use React, or you want to orchestrate requests yourself. |
+
+The AI SDK tools are a separate path for teams bringing their own agent. They
+expose dataset operations to that agent; they do not replace the embed SDK's
+thread state, streamed chat controller, dashboards, permissions, or UI.
+
+## Install
+
+```bash
+pnpm add @hypequery/embed
+```
+
+For React components, import the scoped stylesheet once:
+
+```tsx
+import '@hypequery/embed/styles.css';
+```
+
+## Mint an end-user token
+
+The browser authenticates as the signed-in user with a short-lived end-user
+token. Your server should derive the user and tenant from its authenticated
+session, then exchange them for a token with the environment API:
+
+```ts title="app/api/hypequery-token/route.ts"
+export async function POST() {
+  const user = await getSignedInUser(); // Your own server-side auth.
+  if (!user) return new Response(null, { status: 401 });
+
+  const response = await fetch(
+    'https://acme-analytics.hypequery.app/embed/tokens',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.HYPEQUERY_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        subject: user.id,
+        tenantId: user.customerId,
+        permissionSet: 'customer-analytics',
+      }),
+    },
+  );
+
+  // Returns { token: string, expiresAt: string }.
+  return Response.json(await response.json(), { status: response.status });
+}
+```
+
+Take `subject` and `tenantId` from the server-side session, never from the
+request body. Keep `HYPEQUERY_API_KEY` on the server. Do not put either token
+in a URL, cookie, or persistent browser storage. `EmbedClient` caches the
+returned token in memory and refreshes it shortly before `expiresAt`.
+
+If Customer access accepts your identity provider's JWT directly, `getToken`
+can instead return that current JWT as a string.
+
+## Add the React workspace
+
+```tsx
+import {
+  EmbedClient,
+  EmbedProvider,
+  EmbedWorkspace,
+} from '@hypequery/embed';
+
+const client = new EmbedClient({
+  baseUrl: 'https://acme-analytics.hypequery.app',
+  getToken: () =>
+    fetch('/api/hypequery-token', { method: 'POST' }).then((response) =>
+      response.json(),
+    ),
+});
+
+export function Analytics() {
+  return (
+    <EmbedProvider client={client}>
+      <EmbedWorkspace
+        starterPrompts={[
+          'How are we trending?',
+          'Which customers changed most this month?',
+        ]}
+      />
+    </EmbedProvider>
+  );
+}
+```
+
+`EmbedWorkspace` can control its own selected thread and dashboard. Pass
+`threadId`, `onThreadChange`, `dashboardId`, and `onDashboardChange` when those
+selections belong in your router or application state.
+
+## Embed chat without the workspace
+
+`EmbedChat` is the complete chat surface without the surrounding thread list
+or dashboard panel. `useChatThreads` lets you place the thread picker anywhere
+in your own shell.
+
+```tsx
+import { EmbedChat, ThreadList, useChatThreads } from '@hypequery/embed';
+
+function AnalyticsChat() {
+  const threads = useChatThreads();
+
+  return (
+    <AppShell sidebar={<ThreadList {...threads.listProps} />}>
+      <EmbedChat key={threads.chatKey} {...threads.chatProps} />
+    </AppShell>
+  );
+}
+```
+
+Use semantic slots when the standard chat behavior is right but its markup is
+not. `Composer`, `UserMessage`, `AssistantMessage`, `Activity`, `EmptyState`,
+`ErrorState`, `UsageNotice`, and `DashboardChange` receive state and actions,
+not Hypequery CSS or private component props. `Answer` replaces the complete
+answer card; `Chart` keeps the standard card and uses your chart library.
+
+```tsx
+<EmbedChat
+  threadId={threadId}
+  slots={{
+    Composer: MyComposer,
+    UserMessage: MyUserBubble,
+    AssistantMessage: MyAssistantBubble,
+    ErrorState: MyErrorNotice,
+  }}
+/>
+```
+
+## Embed a dashboard on its own
+
+Dashboards do not require the chat or the workspace. Inside the
+`EmbedProvider` shown above, render a stored dashboard directly with the end
+user's token and permissions:
+
+```tsx
+import { Dashboard } from '@hypequery/embed';
+
+export function CustomerDashboard({ id }: { id: string }) {
+  return <Dashboard id={id} editable={false} />;
+}
+```
+
+`editable={false}` makes an owner's dashboard read-only on that page. A viewer
+is always read-only. Owners can share dashboards, and viewers can duplicate a
+shared dashboard into an editable copy when the corresponding callbacks are
+available.
+
+Use `DashboardLibrary` when you want Hypequery's searchable “mine” and “shared”
+lists but not the full workspace.
+
+## Build a custom dashboard UI with hooks
+
+The dashboard hooks return data and actions without rendering markup:
+
+```tsx
+import { useDashboards, useEmbedDashboard } from '@hypequery/embed';
+
+function DashboardPicker() {
+  const mine = useDashboards('mine');
+  // Render mine.dashboards, mine.loading, mine.error and mine.reload.
+}
+
+function DashboardEditor({ id }: { id: string }) {
+  const state = useEmbedDashboard(id);
+
+  if (state.status === 'loading') return <Spinner />;
+  if (state.status !== 'ready' || !state.dashboard) return <NotFound />;
+
+  return (
+    <YourDashboardEditor
+      dashboard={state.dashboard}
+      saving={state.saving}
+      error={state.actionError?.message}
+      onSave={state.save}
+      onShare={state.share}
+      onDuplicate={state.duplicate}
+      runTile={state.runTile}
+    />
+  );
+}
+```
+
+`save` includes the revision that was loaded. If someone else saved first,
+the server refuses the stale write instead of overwriting it; reload and apply
+the edit again. `runTile(tileId, body, signal)` runs a saved tile for a custom
+renderer with the same end-user permissions as the complete dashboard.
+
+For a custom chat UI, use `useEmbedChat`. It owns loading a thread, streaming a
+reply, queued messages, stopping, retrying, and usage-limit state. Use
+`useThreads` or `useChatThreads` beside it when your interface also needs
+thread history.
+
+## Use the client without React
+
+`EmbedClient` exposes the same authenticated operations directly. A non-React
+runtime should import the dedicated entry point so it does not load UI
+dependencies:
+
+```ts
+import { EmbedClient } from '@hypequery/embed/client';
+
+const client = new EmbedClient({
+  baseUrl: 'https://acme-analytics.hypequery.app',
+  getToken: () =>
+    fetch('/api/hypequery-token', { method: 'POST' }).then((response) =>
+      response.json(),
+    ),
+});
+
+const dashboards = await client.listDashboards('mine');
+const dashboard = await client.getDashboard(dashboards[0].id);
+const result = await client.runDashboardTile(
+  dashboard.id,
+  dashboard.document.tiles[0].id,
+  {},
+);
+```
+
+It also exposes threads, streamed messages, catalog metadata, usage, ad-hoc
+queries, dashboard versions, sharing, and duplication. The client keeps the
+token in memory, refreshes it before expiry, and retries once with a fresh token
+after a `401`.
+
+## Use the hosted iframe
+
+For non-React applications, mount the hosted surface from
+`@hypequery/embed/iframe`:
+
+```ts
+import { mountEmbed } from '@hypequery/embed/iframe';
+
+const embed = mountEmbed({
+  container: document.getElementById('analytics')!,
+  url: 'https://app.hypequery.com/embed/acme-analytics',
+  view: 'dashboard',
+  dashboardId: 'dashboard-id',
+  getToken: () =>
+    fetch('/api/hypequery-token', { method: 'POST' }).then((response) =>
+      response.json(),
+    ),
+});
+
+embed.openDashboard('another-dashboard-id');
+embed.ask('How are we trending?');
+```
+
+The project must allow the parent page's origin. The iframe exchanges tokens
+with its parent through a checked `postMessage` handshake; framing and browser
+API access are refused for origins outside the allowlist.
+
+Protocol v2 uses `view: 'dashboard'`, `dashboardId`, `openDashboard`, and
+`dashboardChange`. Protocol v1 and its analysis-named aliases are not supported.
+
+## What can be customized
+
+- Theme colors, chart palette, radius, fonts, and density through
+  `EmbedProvider`.
+- The composer, messages, activity, empty/error/usage states, dashboard-change
+  notices, answer card, or chart through semantic chat slots.
+- Thread and dashboard placement through individual components.
+- Every visual element through the headless hooks and typed client.
+- Page-level filters through the dashboard component or iframe context.
+
+All query and dashboard operations run as the end user. Dataset visibility,
+tenant constraints, exports, query display, and usage limits are enforced by
+the Cloud gateway; hiding a control in your UI does not grant or remove access.
+
