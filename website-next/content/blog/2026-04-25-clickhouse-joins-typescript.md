@@ -32,11 +32,11 @@ Two defaults surprise people coming from Postgres. A LEFT JOIN fills the columns
 The examples below use two small tables:
 
 ```sql
--- l: (1,'a'), (1,'a2'), (2,'b'), (3,'c')
 CREATE TABLE l (id UInt32, v String) ENGINE = Memory;
+INSERT INTO l VALUES (1,'a'), (1,'a2'), (2,'b'), (3,'c');
 
--- r: (1,'x',10), (1,'y',20), (2,'z',30), (4,'q',40)
 CREATE TABLE r (id UInt32, w String, n UInt32) ENGINE = Memory;
+INSERT INTO r VALUES (1,'x',10), (1,'y',20), (2,'z',30), (4,'q',40);
 ```
 
 Key 1 appears twice on each side, key 3 exists only on the left and key 4 only on the right.
@@ -291,7 +291,8 @@ The type parameter tells TypeScript what each row looks like. For single-table q
 | RIGHT JOIN | Rewrite as LEFT JOIN for readability |
 | FULL OUTER JOIN | Same default-value behaviour on both sides |
 | ANY INNER JOIN | Keeps one row per key from both sides |
-| LEFT SEMI / ANTI JOIN | Right-side columns come from one matching row |
+| LEFT SEMI JOIN | Right-side columns come from one matching row |
+| LEFT ANTI JOIN | Returns only left rows with no match; right-side columns are defaults |
 | Inequality-only ON | Runs as a cross join plus a filter |
 | ARRAY JOIN | Drops empty arrays; LEFT ARRAY JOIN keeps them |
 
