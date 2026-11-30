@@ -620,6 +620,28 @@
   ],
   "rejected": [
     {
+      "id": "ordered-by-unselected-relationship-measure",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "revenue",
+          "customer.maxCredit"
+        ],
+        "dimensions": [
+          "status"
+        ],
+        "orderBy": [
+          {
+            "field": "customer.segments",
+            "direction": "desc"
+          }
+        ]
+      },
+      "path": "$.operation.orderBy[0].field",
+      "message": "Cannot order by \"customer.segments\""
+    },
+    {
       "id": "belongs-to-sum",
       "operation": {
         "kind": "dataset",

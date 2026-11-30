@@ -350,7 +350,8 @@ export function validateSemanticOperation(
   const orderable = new Set<string>([
     ...allowed.groupable,
     ...allowed.measures,
-    ...allowed.relationshipMeasures,
+    // The executor orders by a joined measure only when the query selects it.
+    ...measures.map(String).filter(name => allowed.relationshipMeasures.has(name)),
     ...outputs,
     ...(operation.by === undefined ? [] : ['period']),
   ]);

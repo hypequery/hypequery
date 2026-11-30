@@ -215,6 +215,38 @@ describe('authorized projection keeps measures a join reaches', () => {
     ]);
   });
 
+  it('rewrites a kept measure\'s filter on a declared filter to the field it reads', () => {
+    // `tier` is a declared filter reading `segment`. Narrowing drops declared
+    // filters, so a kept measure filtering on `tier` must read `segment` itself.
+    const tierFiltered = {
+      ...ordersOnly,
+      datasets: ordersOnly.datasets.map(dataset => (dataset.name !== 'customers' ? dataset : {
+        ...dataset,
+        filters: [{ name: 'tier', field: 'segment', operators: ['eq'] }],
+        measures: (dataset.measures as { name: string; filters?: unknown[] }[]).map(measure => (measure.name !== 'vipCount' ? measure : {
+          ...measure,
+          filters: [{
+            kind: 'logical',
+            operator: 'not',
+            operand: { kind: 'comparison', operator: 'neq', left: { kind: 'reference', name: 'tier' }, right: { kind: 'literal', value: 'vip' } },
+          }],
+        })),
+      })),
+    };
+    expect(() => validateProtocolDeploymentContract(tierFiltered)).not.toThrow();
+    const { contract } = projectAuthorizedDeploymentContract(tierFiltered as never, principal);
+    expect(() => validateProtocolDeploymentContract(contract)).not.toThrow();
+    const customers = contract.datasets.find(dataset => String(dataset.name) === 'customers')!;
+    expect((customers as { filters?: unknown[] }).filters).toEqual([]);
+    const vipCount = (customers.measures as readonly { name: unknown; filters: unknown[] }[])
+      .find(measure => String(measure.name) === 'vipCount')!;
+    expect(vipCount.filters).toEqual([{
+      kind: 'logical',
+      operator: 'not',
+      operand: { kind: 'comparison', operator: 'neq', left: { kind: 'reference', name: 'segment' }, right: { kind: 'literal', value: 'vip' } },
+    }]);
+  });
+
   it('keeps only what the target entry lists under a policy', () => {
     const { contract } = projectAuthorizedDeploymentContract(ordersOnly as never, principal, {
       visibility: vectors.policies['customers-segments-only'],

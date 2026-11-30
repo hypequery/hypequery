@@ -18,9 +18,12 @@ import type {
   ProtocolDeploymentContractAnyVersion,
   ProtocolDeploymentDatasetAnyVersion,
   ProtocolEndpointPolicy,
+  ProtocolExpression,
+  ProtocolQualifiedIdentifier,
   ProtocolVisibleDatasetFields,
 } from '@hypequery/protocol';
 import {
+  datasetAllowedFilters,
   resolveProtocolVisibleDatasetFields,
   validateProtocolDeploymentContractAtLowestVersion,
   validateProtocolFieldVisibility,
@@ -73,6 +76,26 @@ export function isDeploymentEndpointAuthorized(
  * because a relationship names it and the contract would not validate without
  * it.
  */
+/**
+ * A measure filter with each declared-filter name replaced by the field that
+ * filter reads, so it means the same once the declared filters are dropped.
+ */
+function resolveFilterNames(
+  expression: ProtocolExpression,
+  named: ReadonlyMap<string, ProtocolQualifiedIdentifier>,
+): ProtocolExpression {
+  if (expression.kind === 'logical') {
+    return expression.operator === 'not'
+      ? { ...expression, operand: resolveFilterNames(expression.operand, named) }
+      : { ...expression, operands: expression.operands.map(operand => resolveFilterNames(operand, named)) };
+  }
+  if (expression.kind === 'comparison' && expression.left.kind === 'reference') {
+    const field = named.get(String(expression.left.name));
+    return field === undefined ? expression : { ...expression, left: { kind: 'reference', name: field } };
+  }
+  return expression;
+}
+
 function narrowToJoin(
   dataset: ProtocolDeploymentDatasetAnyVersion,
   reachable: boolean,
@@ -89,6 +112,9 @@ function narrowToJoin(
     alternateTimeFields?: unknown;
   };
   const timeField = dataset.timeField === undefined ? undefined : String(dataset.timeField);
+  // The declared filters are dropped below, so a retained measure's fixed
+  // filter that names one is rewritten to the field it reads.
+  const named = new Map(datasetAllowedFilters(dataset).map(filter => [String(filter.name), filter.field]));
   return withDatasetAllowedFilters({
     ...withoutSegments,
     dimensions: reachable
@@ -100,7 +126,11 @@ function narrowToJoin(
       : dataset.dimensions.filter(dimension => String(dimension.name) === timeField),
     // RFC 0015: a base measure a published dataset may select through a join.
     measures: reachable
-      ? (dataset.measures as readonly { readonly name: unknown }[]).filter(measure => traversable.has(String(measure.name)))
+      ? (dataset.measures as readonly { readonly name: unknown; readonly filters?: readonly ProtocolExpression[] }[])
+        .filter(measure => traversable.has(String(measure.name)))
+        .map(measure => (measure.filters === undefined || measure.filters.length === 0
+          ? measure
+          : { ...measure, filters: measure.filters.map(filter => resolveFilterNames(filter, named)) }))
       : [],
   } as unknown as ProtocolDeploymentDatasetAnyVersion, []);
 }
