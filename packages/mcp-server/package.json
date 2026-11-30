@@ -66,10 +66,10 @@
   "devDependencies": {
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/serve": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "ajv": "^8.17.1",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "repository": {
     "type": "git",
