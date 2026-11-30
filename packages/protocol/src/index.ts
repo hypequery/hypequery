@@ -118,6 +118,9 @@ export type {
   ProtocolQueryCalculation,
   ProtocolRankCalculation,
   ProtocolShareCalculation,
+  ProtocolTotalCalculation,
+  ProtocolNestedCalculation,
+  ProtocolNestedAggregation,
   ProtocolShiftCalculation,
   ProtocolWindowCalculation,
 } from './expressions/index.js';

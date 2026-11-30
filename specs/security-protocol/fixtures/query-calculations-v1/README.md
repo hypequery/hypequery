@@ -1,7 +1,9 @@
 # query-calculations-v1
 
-Owned by RFC 0026 (query-scoped calculations). Every case is a semantic query
-validated under expression extension 2.
+Owned by RFC 0026 (query-scoped calculations), including its `total` kind.
+The `nested` cases belong to RFC 0032, which adds that kind to the same
+envelope. Every case is a semantic query validated under expression
+extension 2.
 
 - `success.json` `/queries`: accepted queries, one or more per calculation
   kind and mode, plus `limitBy`, `other`, and `having`/`orderBy` on

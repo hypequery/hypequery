@@ -140,7 +140,7 @@ A server over datasets, local or hosted, also offers the analysis features of th
 | `inDateRange` | both | A relative range on a time field, resolved by the server in the query `timezone`. |
 | `timeKey` | both | The time axis for `grain`, on a dataset with more than one. |
 | `fill` | `query_dataset` | Every `grain` period of the filtered time range, empty ones included. |
-| `calculations` | `query_dataset` | Query-scoped variants of measures: `filter`, `shift`, `window`, `formula`, `compare`, `rank` and `share`. |
+| `calculations` | `query_dataset` | Query-scoped variants of measures: `filter`, `shift`, `window`, `formula`, `compare`, `rank`, `share`, `total` (a measure at a coarser grain on every row) and `nested` (a measure per dimensions plus a finer grain, then averaged, summed, or the min or max taken). |
 | `limitBy` | `query_dataset` | The first `n` rows of each group, in `orderBy` order. |
 | `other` | `query_dataset` | The top `n` values of a dimension, with the rest grouped under one label. |
 

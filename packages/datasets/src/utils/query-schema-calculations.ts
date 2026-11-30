@@ -15,13 +15,18 @@ const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const FORMULA_OPERATORS = [
   'add', 'subtract', 'multiply', 'divide', 'nullIfZero', 'coalesce', 'round', 'floor', 'ceil', 'percentChange',
 ] as const;
+/** RFC 0032: how a nested calculation reduces its per-grain values. */
+const NESTED_AGGREGATIONS = ['sum', 'avg', 'min', 'max'] as const;
 /** RFC 0026 ceilings: shift and trailing amounts, `other.n`, and the remainder label. */
 const MAX_INTERVAL = 1000;
 const MAX_OTHER = 1000;
 const MAX_LABEL = 64;
 
 export interface CalculationSchemaFields {
-  /** Groupable dimensions: what `rank.within`, `share.of` and `limitBy.by` may name. */
+  /**
+   * Groupable dimensions: what `rank.within`, `share.of`, `total.of`,
+   * `nested.grain` and `limitBy.by` may name.
+   */
   readonly dimensions: readonly string[];
   /** Whether the dataset has a time axis, so `period` is a grouping key under a grain. */
   readonly hasTime: boolean;
@@ -123,6 +128,14 @@ function calculationEntry(fields: CalculationSchemaFields): ZodTypeAny {
     formula,
     rank: z.object({ measure: reference, within: partition, direction: z.enum(['asc', 'desc']).optional() }).strict(),
     share: z.object({ measure: reference, of: partition }).strict(),
+    total: z.object({ measure: reference, of: partition }).strict(),
+    ...(fields.dimensions.length > 0 ? {
+      nested: z.object({
+        measure: reference,
+        grain: z.array(fieldEnum(fields.dimensions)).min(1),
+        then: z.enum(NESTED_AGGREGATIONS),
+      }).strict().describe('measure per dimensions+grain, then aggregated per dimensions.'),
+    } : {}),
   };
   const names = Object.keys(kinds);
   return z.object({
@@ -146,7 +159,7 @@ export function calculationShape(fields: CalculationSchemaFields): Record<string
     calculations: (fields.maxCalculations === undefined ? calculations : calculations.max(fields.maxCalculations))
       .optional()
       .describe(
-        'Each is a name and exactly one kind. Inputs name a selected measure or an earlier output; '
+        'Each is a name and exactly one kind. Inputs name a selected measure or an earlier output (nested: any measure); '
         + 'shift, window and compare need grain and a time range filter. Outputs can be ordered by and used in having.',
       ),
     ...(groupKeys.length > 0 ? {

@@ -228,7 +228,9 @@ export function validateSemanticOperation(
   for (const violation of validateSemanticCalculations(operation, dataset, {
     measures: allowed.measures,
     filters: allowed.filters,
+    groupable: allowed.groupable,
     hasTimeField: allowed.grains.size > 0,
+    maxDimensions: limits.maxDimensions,
   })) fail(violation.message, violation.path);
   filters.forEach(({ expression, path, negated }) => {
     const comparison = comparisonField(expression);

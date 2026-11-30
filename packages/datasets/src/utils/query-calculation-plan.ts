@@ -37,7 +37,7 @@ import {
   calculationOutputs,
   type CalculationOutput,
 } from './query-calculation-outputs.js';
-import type { DatasetQueryCalculation, QueryCalculationKind } from './query-calculation-types.js';
+import type { DatasetQueryCalculation, QueryCalculationKind, QueryNestedAggregation } from './query-calculation-types.js';
 
 /** Base aggregations a filter calculation cannot condition, as for model-level filtered measures. */
 const UNFILTERABLE = new Set(['argMax', 'argMin', 'merge']);
@@ -55,13 +55,28 @@ export interface PlannedRank {
   readonly direction: 'asc' | 'desc';
 }
 
-/** A share of total; `denominator` is set when the input is not additive. */
+/**
+ * A share of total, or a total at a coarser grain (a share without the
+ * division); `denominator` is set when the input is not additive.
+ */
 export interface PlannedShare {
   readonly internal: string;
   readonly column: string;
   readonly of: readonly string[];
   /** Re-aggregates the input from source rows at the `of` grain. */
   readonly denominator?: DatasetQuery;
+}
+
+/** RFC 0032: the input per `keys` ∪ grain, reduced with `then` per `keys`. */
+export interface PlannedNested {
+  readonly internal: string;
+  /** The column the inner statement computes the input as. */
+  readonly column: string;
+  /** The result's grouping keys the outer stage keeps and joins on: `period` (with `by`) and the dimensions. */
+  readonly keys: readonly string[];
+  readonly then: QueryNestedAggregation;
+  /** The inner stage: the query's rows, grouped by its dimensions and the grain. */
+  readonly inner: DatasetQuery;
 }
 
 export interface PlannedOther {
@@ -86,6 +101,9 @@ export interface QueryCalculationPlan {
   readonly offset?: number;
   readonly ranks: readonly PlannedRank[];
   readonly shares: readonly PlannedShare[];
+  /** Totals at a coarser grain: planned exactly as shares, without the division. */
+  readonly totals: readonly PlannedShare[];
+  readonly nested: readonly PlannedNested[];
   readonly limitBy?: { readonly n: number; readonly by: readonly string[] };
   readonly other?: PlannedOther;
 }
@@ -183,6 +201,8 @@ class CalculationPlanner {
   private readonly added: Record<string, DatasetMeasureDefinition> = {};
   readonly ranks: PlannedRank[] = [];
   readonly shares: PlannedShare[] = [];
+  readonly totals: PlannedShare[] = [];
+  readonly nested: PlannedNested[] = [];
 
   constructor(
     private readonly ds: AnyDatasetInstance,
@@ -236,7 +256,15 @@ class CalculationPlanner {
       case 'formula': return this.formula(entry as Extract<DatasetQueryCalculation, { formula: unknown }>, internal, label);
       case 'compare': return this.compare(entry as Extract<DatasetQueryCalculation, { compare: unknown }>, internal, label);
       case 'rank': return this.rank(entry as Extract<DatasetQueryCalculation, { rank: unknown }>, internal, label);
-      case 'share': return this.share(entry as Extract<DatasetQueryCalculation, { share: unknown }>, internal, label);
+      case 'share': {
+        const { share } = entry as Extract<DatasetQueryCalculation, { share: unknown }>;
+        return this.coarser('share', entry.name, share.measure, share.of, internal, label, this.shares);
+      }
+      case 'total': {
+        const { total } = entry as Extract<DatasetQueryCalculation, { total: unknown }>;
+        return this.coarser('total', entry.name, total.measure, total.of, internal, label, this.totals);
+      }
+      case 'nested': return this.nest(entry as Extract<DatasetQueryCalculation, { nested: unknown }>, internal, label);
     }
   }
 
@@ -339,36 +367,78 @@ class CalculationPlanner {
     this.available.set(entry.name, { internal, kind: 'rank', timed: input.timed, additive: false });
   }
 
-  private share(entry: Extract<DatasetQueryCalculation, { share: unknown }>, internal: string, label: string): void {
-    const input = this.input(entry.share.measure, label);
+  /**
+   * The query's rows as a further statement reads them: the same filters,
+   * segments, time key and zone, never paged, ordered, conditioned or filled.
+   * A filled period has no source rows, so it is joined as NULL.
+   */
+  private sourceRows(): DatasetQuery {
+    const { calculations: _c, limitBy: _l, other: _o, having: _h, orderBy: _ob, limit: _li, offset: _of, by: _by, dimensions: _d, fill: _fill, measures: _m, ...rest } = this.query;
+    return rest;
+  }
+
+  /** `share` and `total`: the input's value at the coarser grain `of`. */
+  private coarser(
+    kind: 'share' | 'total',
+    name: string,
+    measure: string,
+    ofInput: readonly string[] | undefined,
+    internal: string,
+    label: string,
+    into: PlannedShare[],
+  ): void {
+    const input = this.input(measure, label);
     if (input === undefined) return;
-    const of = [...(entry.share.of ?? [])];
-    this.available.set(entry.name, { internal, kind: 'share', timed: input.timed, additive: false });
+    const of = [...(ofInput ?? [])];
+    this.available.set(name, { internal, kind, timed: input.timed, additive: false });
     if (input.additive) {
-      this.shares.push({ internal, column: input.internal, of });
+      into.push({ internal, column: input.internal, of });
       return;
     }
     // Never approximate: a non-additive input is re-aggregated from source
     // rows at the coarser grain, which a shift or window has no form for here.
     if (input.timed) {
-      this.errors.push(`${label} cannot share "${entry.share.measure}": it is not additive and depends on a shift or window, `
+      this.errors.push(`${label} cannot ${kind} "${measure}": it is not additive and depends on a shift or window, `
         + 'so its total at a coarser grain cannot be computed exactly.');
       return;
     }
-    // The denominator reads the same rows, but is never a filled series: a
-    // filled period has no source rows to total, and is joined as NULL.
-    const { calculations: _c, limitBy: _l, other: _o, having: _h, orderBy: _ob, limit: _li, offset: _of, by: _by, dimensions: _d, fill: _fill, ...rest } = this.query;
     // `period` is the time bucket only when `by` makes one; otherwise it is an
     // ordinary dimension and the denominator groups by it like any other.
     const bucketed = this.query.by !== undefined && of.includes('period');
-    this.shares.push({
+    into.push({
       internal,
       column: input.internal,
       of,
       denominator: {
-        ...rest,
-        dimensions: bucketed ? of.filter(name => name !== 'period') : of,
+        ...this.sourceRows(),
+        dimensions: bucketed ? of.filter(key => key !== 'period') : of,
         ...(bucketed ? { by: this.query.by } : {}),
+        measures: [input.internal],
+      },
+    });
+  }
+
+  /** RFC 0032: the input per dimensions ∪ grain, reduced per dimensions in the outer stage. */
+  private nest(entry: Extract<DatasetQueryCalculation, { nested: unknown }>, internal: string, label: string): void {
+    const { measure, grain, then } = entry.nested;
+    const input = this.input(measure, label);
+    if (input === undefined) return;
+    this.available.set(entry.name, { internal, kind: 'nested', timed: false, additive: false });
+    if (input.timed) {
+      this.errors.push(`${label} cannot nest "${measure}": it depends on a shift or window, which has no value per grain group.`);
+      return;
+    }
+    const dimensions = [...(this.query.dimensions ?? [])];
+    const inner = [...dimensions, ...grain.filter(name => !dimensions.includes(name))];
+    this.nested.push({
+      internal,
+      column: input.internal,
+      keys: [...(this.query.by === undefined ? [] : ['period']), ...dimensions],
+      then,
+      inner: {
+        ...this.sourceRows(),
+        dimensions: inner,
+        ...(this.query.by === undefined ? {} : { by: this.query.by }),
         measures: [input.internal],
       },
     });
@@ -403,7 +473,7 @@ class CalculationPlanner {
       return undefined;
     }
     // The ranking spans the whole range, unbucketed and unfilled.
-    const { calculations: _c, limitBy: _l, other: _o, having: _h, orderBy: _ob, limit: _li, offset: _of, by: _by, dimensions: _d, measures: _m, fill: _fill, ...rest } = this.query;
+    const rest = this.sourceRows();
     return {
       dimension: other.dimension,
       n: other.n,
@@ -462,8 +532,9 @@ export function planQueryCalculations(
     having: _having, orderBy: _orderBy, limit: _limit, offset: _offset,
     ...rest
   } = query;
-  // Rank and share are computed over the inner rows, not by the planners.
-  const planned = outputs.filter(output => output.kind !== 'rank' && output.kind !== 'share');
+  // Rank, share, total and nested are computed over the inner rows, not by the planners.
+  const staged = new Set<QueryCalculationKind>(['rank', 'share', 'total', 'nested']);
+  const planned = outputs.filter(output => !staged.has(output.kind));
   const inner: DatasetQuery = { ...rest, measures: [...selectedMeasures, ...planned.map(output => output.internal)] };
 
   const outerErrors = outerStageErrors(ds, query, selectedMeasures, outputs);
@@ -482,6 +553,8 @@ export function planQueryCalculations(
       ...(query.offset === undefined ? {} : { offset: query.offset }),
       ranks: planner.ranks,
       shares: planner.shares,
+      totals: planner.totals,
+      nested: planner.nested,
       ...(query.limitBy === undefined ? {} : { limitBy: { n: query.limitBy.n, by: [...query.limitBy.by] } }),
       ...(other === undefined ? {} : { other }),
     },

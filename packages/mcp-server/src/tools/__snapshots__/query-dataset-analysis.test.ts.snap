@@ -188,7 +188,7 @@ exports[`query_dataset analysis features > advertised schema > stays provider-sa
   },
   "properties": {
     "calculations": {
-      "description": "Each is a name and exactly one kind. Inputs name a selected measure or an earlier output; shift, window and compare need grain and a time range filter. Outputs can be ordered by and used in having.",
+      "description": "Each is a name and exactly one kind. Inputs name a selected measure or an earlier output (nested: any measure); shift, window and compare need grain and a time range filter. Outputs can be ordered by and used in having.",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -285,6 +285,45 @@ exports[`query_dataset analysis features > advertised schema > stays provider-sa
             "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
             "type": "string",
           },
+          "nested": {
+            "additionalProperties": false,
+            "description": "measure per dimensions+grain, then aggregated per dimensions.",
+            "properties": {
+              "grain": {
+                "items": {
+                  "enum": [
+                    "amount",
+                    "channel",
+                    "country",
+                    "createdAt",
+                    "shippedAt",
+                    "status",
+                  ],
+                  "type": "string",
+                },
+                "minItems": 1,
+                "type": "array",
+              },
+              "measure": {
+                "type": "string",
+              },
+              "then": {
+                "enum": [
+                  "sum",
+                  "avg",
+                  "min",
+                  "max",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "measure",
+              "grain",
+              "then",
+            ],
+            "type": "object",
+          },
           "rank": {
             "additionalProperties": false,
             "properties": {
@@ -374,6 +413,33 @@ exports[`query_dataset analysis features > advertised schema > stays provider-sa
               "measure",
               "amount",
               "unit",
+            ],
+            "type": "object",
+          },
+          "total": {
+            "additionalProperties": false,
+            "properties": {
+              "measure": {
+                "type": "string",
+              },
+              "of": {
+                "items": {
+                  "enum": [
+                    "amount",
+                    "channel",
+                    "country",
+                    "createdAt",
+                    "period",
+                    "shippedAt",
+                    "status",
+                  ],
+                  "type": "string",
+                },
+                "type": "array",
+              },
+            },
+            "required": [
+              "measure",
             ],
             "type": "object",
           },

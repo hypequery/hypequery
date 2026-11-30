@@ -256,6 +256,53 @@ dataset. `priorYearYtd` above recalculates YTD in the prior year. Shifted formul
 recalculate their inputs before applying the formula. Dependencies cannot form
 cycles. Standalone comparison metrics are not supported yet.
 
+## Totals and nested aggregates in a query
+
+Two query-scoped calculations compute a measure at a different grain from the
+result's rows, without a model change. With rows at product × SKU × location
+grain:
+
+<CodeBlock>
+```typescript
+const rows = await analytics.execute(Stock, {
+  dimensions: ['product', 'sku', 'location'],
+  measures: ['units'],
+  calculations: [
+    // Each product's units, repeated on every one of its SKU × location rows.
+    { name: 'productUnits', total: { measure: 'units', of: ['product'] } },
+  ],
+});
+
+const byRegion = await analytics.execute(Stock, {
+  dimensions: ['region'],
+  measures: ['units'],
+  calculations: [
+    // Units per product within each region, then averaged across products.
+    { name: 'avgUnitsPerProduct', nested: { measure: 'units', grain: ['product'], then: 'avg' } },
+  ],
+});
+```
+</CodeBlock>
+
+`total` is a share without the division. `of` lists the selected dimensions
+the total keeps (plus `period` with a grain). Leave it out for the grand total.
+A `sum` or `count` total is a window sum over the grouped rows. Any other
+measure, such as `countDistinct`, `avg` or a formula, is re-aggregated from
+source rows at the coarser grain, so a total is exact and never the sum of
+rows.
+
+`nested` evaluates `measure` per group of the query's dimensions plus `grain`.
+It then aggregates those values per group of the query's dimensions with
+`then`: `sum`, `avg`, `min` or `max`. `grain` may name any dimension you can
+group by, including a related one such as `customer.segment`. `measure` may be
+any measure the dataset publishes, or an earlier `filter` or `formula`
+calculation. Window and shift measures are refused. Both stages apply the
+query's filters, segments and tenant scope. Both outputs can be used in
+`having` and `orderBy`.
+
+A non-additive `total` and every `nested` calculation join a second statement,
+so they need ClickHouse. Calculated queries run uncached.
+
 ## Aggregation helpers
 
 - `measure.shift(measureName, interval, opts?)`

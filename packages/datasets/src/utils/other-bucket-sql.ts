@@ -21,7 +21,8 @@ import { UnsupportedQueryCalculationError } from './query-calculation-errors.js'
 
 /**
  * Why this dialect cannot run the plan's stage, as one message, or undefined.
- * `limitBy`, `other` and joined share denominators rely on ClickHouse SQL.
+ * `limitBy`, `other`, joined share and total denominators and nested
+ * calculations rely on ClickHouse SQL.
  */
 export function unsupportedStageMessage(plan: QueryCalculationPlan, dialect: DatasetSqlDialectRules): string | undefined {
   if (dialect.name === 'clickhouse') return undefined;
@@ -29,6 +30,8 @@ export function unsupportedStageMessage(plan: QueryCalculationPlan, dialect: Dat
     ...(plan.limitBy === undefined ? [] : ['"limitBy"']),
     ...(plan.other === undefined ? [] : ['"other"']),
     ...(plan.shares.some(share => share.denominator !== undefined) ? ['a share of a non-additive measure'] : []),
+    ...(plan.totals.some(total => total.denominator !== undefined) ? ['a total of a non-additive measure'] : []),
+    ...(plan.nested.length === 0 ? [] : ['a nested calculation']),
   ];
   if (reasons.length === 0) return undefined;
   return `${reasons.join(', ')} ${reasons.length === 1 ? 'is' : 'are'} not supported on the "${dialect.name}" dialect.`;

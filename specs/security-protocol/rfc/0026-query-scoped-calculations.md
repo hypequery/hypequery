@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Version: none (additive fields in expression extension 2)
+- Amended: `total` kind added; `nested` kind added by RFC 0032
 
 A semantic query can only select what a model published. Period-over-period,
 a line per filtered variant, a ratio of two measures, Top-N per group, share of
@@ -29,6 +30,8 @@ the datasets package already ships:
 | `compare` | sugar: `shift` + two `formula`s per measure | as above |
 | `rank` | none | window function over the grouped result |
 | `share` | none | window function, or a coarser-grain aggregate |
+| `total` | none | as `share`, without the division |
+| `nested` | none | grouped inner stage, re-aggregated (RFC 0032) |
 
 plus two query fields that change grouping or row selection: `limitBy` (Top-N
 per group) and `other` (Top-N plus a remainder bucket).
@@ -82,7 +85,7 @@ entry is reported as a forward reference.
 
 An array of entries. Each entry is an object with exactly two members: `name`
 and one **kind** member (`filter`, `shift`, `window`, `formula`, `compare`,
-`rank` or `share`). An entry with no kind member, or with two, fails with
+`rank`, `share`, `total` or `nested`). An entry with no kind member, or with two, fails with
 `HQ_EXPRESSION_INVALID_QUERY`; any other member fails with
 `HQ_EXPRESSION_UNKNOWN_FIELD`. A kind outside this list is an unknown member,
 so a future kind is refused by a peer that predates it.
@@ -197,8 +200,8 @@ numeric literals in any operand position. `percentChange` is a **ratio**:
 must be a node, not a bare reference or number, and at least one argument
 somewhere must be a reference. References name a measure selected in
 `measures` or an earlier `filter`, `shift`, `window`, `formula` or `compare`
-output; `rank` and `share` outputs are computed after formulas and cannot be
-formula inputs. Division by zero follows the engine (ClickHouse returns
+output; `rank`, `share`, `total` and `nested` outputs are computed after
+formulas and cannot be formula inputs. Division by zero follows the engine (ClickHouse returns
 `inf`/`nan`); wrap a divisor in `nullIfZero` to get NULL. Nesting counts
 toward the expression depth and node limits.
 
@@ -235,7 +238,8 @@ SQL `rank()` over the grouped result: 1 for the highest (`desc`, the default)
 or lowest (`asc`) value; ties share a rank and the next rank skips; NULL values
 rank last. `within` (default `[]`) lists the partition: selected dimensions,
 plus `period` when `by` is present. `measure` is a selected measure or any
-earlier output other than `rank`/`share`. The output is an integer.
+earlier output other than `rank`/`share`/`total`/`nested`. The output is an
+integer.
 
 #### `share` — percent of total
 
@@ -263,6 +267,37 @@ The denominator is always exact:
 
 Denominators are computed before `having` and before `limitBy`, `limit` and
 `offset`: a share is of everything the filters select, never of the page.
+
+#### `total` — the measure at a coarser grain
+
+```json
+{ "name": "product_units", "total": { "measure": "units", "of": ["product"] } }
+```
+
+`measure` aggregated at the grain `of` and repeated on every row of that
+group: `share` without the division. With `dimensions: ["product", "sku",
+"location"]`, `of: ["product"]` puts each product's total units on every one
+of its SKU × location rows. `of: []` (the default) is the grand total on
+every row. `measure` and `of` accept exactly what `share` accepts, and the
+output is a `number` with no `format`. `of` names the dimensions the total
+**keeps**, so "every dimension but `sku`" is `of` listing the others.
+
+The value is always exact. It is computed as a `share` denominator is:
+
+| Input | How the total is computed | Why it is exact |
+| --- | --- | --- |
+| `sum` or `count` base measure; a `filter`, `shift` or `window` over one; a `compare` `_change` over one | `sum(x) OVER (PARTITION BY of)` over the grouped rows | per-group values add up to the coarser group's value |
+| `countDistinct`, `approxCountDistinct`, `avg`, `min`, `max`, `percentile`, `stddev`, `variance`, `argMax`, `argMin`, `merge`, derived measures, formulas, `_change_pct` | re-aggregated from source rows at the `of` grain, with the same filters, segments, tenancy and `other` bucketing, and joined back on `of` (NULL keys match) | the measure is evaluated at the coarser grain, never combined from finer values |
+| non-additive and depends on a `shift` or `window` | refused | no exact coarser-grain form in this version |
+
+A distinct count shows why a total is never a sum of rows. A customer who
+bought two SKUs of one product counts once in the product's total, while
+summing the SKU rows would count them twice.
+
+Like a share's denominator, a total is computed before `having`, `limitBy`,
+`limit` and `offset`, is never NULL-filled, and is NULL for a filled bucket
+with no source rows. A total over a non-additive input needs the same join a
+non-additive share does, so it has the same dialect requirement (ClickHouse).
 
 ### `limitBy` — Top-N per group
 
@@ -332,8 +367,8 @@ A result for a query with at least one calculation carries
   `name`; for `compare`, the compare entry).
 - `kind`: the planner kind that computed it (`compare` reports `shift` and
   `formula`).
-- `measure`: the input it varies, for `filter`, `shift`, `window`, `rank` and
-  `share`.
+- `measure`: the input it varies, for `filter`, `shift`, `window`, `rank`,
+  `share`, `total` and `nested`.
 - `type`: `number` or `integer`. Cell values are serialized exactly as
   measure values are — a decimal string, or `null` (non-finite results are
   `null`) — so a calculation column reads like any other measure column.
@@ -360,8 +395,9 @@ the offending path:
   operators; `filter.measure` is a base measure that accepts filters.
 - `shift`, `window` and `compare` have `by` and a time field; `window.measure`
   is a base measure; `cumulative` only over `sum`/`count`/`min`/`max`.
-- `rank.within`, `share.of` and `limitBy.by` name selected dimensions (or
-  `period` with `by`); `other.dimension` is a selected string dimension.
+- `rank.within`, `share.of`, `total.of` and `limitBy.by` name selected
+  dimensions (or `period` with `by`); `other.dimension` is a selected string
+  dimension.
 - `measures` plus output columns stay within `maxMeasures`; `filters`,
   `having` and every `filter.where` comparison stay within `maxFilters`.
 
@@ -387,7 +423,7 @@ validator, so no release gate silently drops it. Outline:
 
 - **Success**: one case per kind and mode; `compare` both `to`s; formula with
   every op, nested, literals, `percentChange`, references to earlier entries;
-  `rank`/`share` with and without `within`/`of`, `period` in either; `limitBy`;
+  `rank`/`share`/`total` with and without `within`/`of`, `period` in either; `limitBy`;
   `other` with and without `label`; `having`/`orderBy` on calculation outputs;
   an empty `calculations`.
 - **Rejections**: the fields on a metric query
@@ -399,8 +435,8 @@ validator, so no release gate silently drops it. Outline:
   empty; shift/window amount 0, over 1,000, non-integer, bad unit; window with
   zero or two modes, `toDate: "minute"`, `cumulative: false`; `compare`
   without `by`, empty or duplicate `measures`, a measure not selected,
-  over-long emitted names; `rank`/`share` input that is a `rank`/`share`
-  output; `within`/`of`/`limitBy.by` naming an unselected dimension or
+  over-long emitted names; `rank`/`share`/`total` input that is a
+  `rank`/`share`/`total`/`nested` output; a `total` with an unknown member; `within`/`of`/`limitBy.by` naming an unselected dimension or
   `period` without `by`; `limitBy` without `orderBy`, `n` 0; `other` naming an
   unselected dimension, `n` over 1,000, an empty or over-long `label`;
   `having` naming an unknown output or a `compare` entry's own name.
@@ -421,8 +457,9 @@ validator, so no release gate silently drops it. Outline:
 
 ## Implementation status
 
-- TypeScript implements every kind and field. `limitBy`, `other` and a
-  non-additive `share` (a joined, re-aggregated denominator) need ClickHouse;
+- TypeScript implements every kind and field. `limitBy`, `other`, `nested`
+  and a non-additive `share` or `total` (a joined, re-aggregated
+  denominator) need ClickHouse;
   the datasets client refuses them by name on other dialects, and the
   portable executor as `unsupported-capability` with reason
   `HQ_PORTABLE_QUERY_CALCULATION_DIALECT`.
@@ -444,5 +481,6 @@ an error, never a silently wrong answer.
 | --- | --- |
 | Query-scoped filtered, shifted, windowed and derived measures | Query envelope `calculations` (`filter`, `shift`, `window`, `formula`) |
 | Period-over-period comparison | `calculations[].compare` |
-| Rank and share of total | `calculations[].rank`, `calculations[].share` |
+| Rank, share of total, and total at a coarser grain | `calculations[].rank`, `calculations[].share`, `calculations[].total` |
+| Fixed-grain (nested) aggregation | `calculations[].nested` (RFC 0032) |
 | Top-N per group, Top-N with remainder | Query envelope `limitBy`, `other` |
