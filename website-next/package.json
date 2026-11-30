@@ -3,16 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "seed-posts": "tsx scripts/generate-seed-posts.mts",
+    "predev": "npm run seed-posts",
     "dev": "next dev",
+    "prebuild": "npm run seed-posts",
     "build": "next build",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "start": "next start",
     "lint": "eslint",
     "telemetry:schema": "tsx scripts/telemetry-schema.mjs",
     "telemetry:schema:check": "tsx scripts/telemetry-schema.mjs --check",
+    "pretest": "npm run seed-posts",
     "test": "npm run telemetry:schema:check && tsx --test src/lib/telemetry/*.test.ts src/lib/changelog/*.test.ts src/lib/sitemap/*.test.ts src/lib/*.test.ts src/components/home/*.test.tsx",
     "check:functions": "tsx scripts/check-function-examples.mts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@radix-ui/react-popover": "^1.3.1",
     "@shikijs/rehype": "^4.6.0",
     "@vercel/blob": "^2.9.0",
@@ -54,7 +62,8 @@
     "tailwindcss": "^4",
     "tsx": "~4.23.15",
     "typescript": "^5",
-    "vercel": "^66.6.0"
+    "vercel": "^66.6.0",
+    "wrangler": "^4.169.1"
   },
   "overrides": {
     "@babel/core": "^7.29.6",
@@ -76,6 +85,9 @@
     "minimatch": "^11.0.1",
     "nanoid": "^3.3.18",
     "path-to-regexp": "^8.4.2",
+    "@opennextjs/aws": {
+      "path-to-regexp": "^6.3.0"
+    },
     "picomatch": "^4.0.4",
     "postcss": "^8.5.18",
     "smol-toml": "^1.6.1",

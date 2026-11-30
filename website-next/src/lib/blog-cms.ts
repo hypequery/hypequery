@@ -1,28 +1,30 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import matter from 'gray-matter';
 import { get, put } from '@vercel/blob';
 import { unstable_noStore as noStore } from 'next/cache';
+import bundledSeedPosts from '@/generated/seed-posts.json';
+import {
+  hasSeedPostsOnDisk,
+  normalizeDate,
+  normalizeStatus,
+  readSeedPostsFromDisk,
+  sanitizeSlug,
+  type BlogPostRecord,
+  type BlogStatus,
+} from './blog-seed';
 
-export type BlogStatus = 'draft' | 'review' | 'published';
-export type CmsStorageMode = 'blob' | 'local-json';
+export type { BlogPostRecord, BlogStatus };
+export type CmsStorageMode = 'blob' | 'local-json' | 'seed-only';
 
-export interface BlogPostRecord {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  body: string;
-  status: BlogStatus;
-  author: string | null;
-  tags: string[];
-  seoTitle: string | null;
-  seoDescription: string | null;
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  source: 'seed' | 'cms';
+/**
+ * The Markdown posts in content/blog. Read from disk where the files exist
+ * (build, `next dev`, a Node server). A Cloudflare Worker has no project files
+ * at runtime, so there it uses the copy bundled at build time by
+ * scripts/generate-seed-posts.mts.
+ */
+function createSeedPosts(): BlogPostRecord[] {
+  return hasSeedPostsOnDisk() ? readSeedPostsFromDisk() : (bundledSeedPosts as BlogPostRecord[]);
 }
 
 export interface BlogPost {
@@ -61,21 +63,12 @@ type BlogStoreFile = {
   posts: BlogPostRecord[];
 };
 
-function normalizeStatus(value: unknown): BlogStatus {
-  if (value === 'published' || value === 'review') {
-    return value;
-  }
-
-  return 'draft';
-}
-
 function normalizeSource(value: unknown): BlogPostRecord['source'] {
   return value === 'seed' ? 'seed' : 'cms';
 }
 
 const dataDir = path.join(process.cwd(), 'data');
 const localStorePath = path.join(dataDir, 'blog-posts.local.json');
-const seedBlogDir = path.join(process.cwd(), 'content/blog');
 const blobPathname = 'cms/blog-posts.json';
 let hasWarnedAboutBlobFallback = false;
 
@@ -103,96 +96,23 @@ function warnBlobFallbackOnce(error: unknown) {
 }
 
 export function getCmsStorageMode(): CmsStorageMode {
-  return hasBlobStorage() ? 'blob' : 'local-json';
+  if (hasBlobStorage()) return 'blob';
+  return process.env.NODE_ENV === 'production' ? 'seed-only' : 'local-json';
 }
 
 export function getCmsStorageLabel() {
-  return getCmsStorageMode() === 'blob' ? 'Vercel Blob' : 'Local JSON fallback';
+  switch (getCmsStorageMode()) {
+    case 'blob':
+      return 'Vercel Blob';
+    case 'seed-only':
+      return 'Read-only (Markdown posts in the repository)';
+    default:
+      return 'Local JSON fallback';
+  }
 }
 
 export function isCmsDurableStorageConfigured() {
   return getCmsStorageMode() === 'blob';
-}
-
-function isValidDate(date: Date) {
-  return !Number.isNaN(date.getTime());
-}
-
-function normalizeDate(value: unknown) {
-  if (value instanceof Date) {
-    return isValidDate(value) ? value.toISOString() : null;
-  }
-
-  if (typeof value === 'number') {
-    const date = new Date(value);
-    return isValidDate(date) ? date.toISOString() : null;
-  }
-
-  if (typeof value !== 'string' || value.length === 0) {
-    return null;
-  }
-
-  const date = new Date(value);
-  return isValidDate(date) ? date.toISOString() : null;
-}
-
-function sanitizeSlug(input: string) {
-  return input
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-function getSlugFromFilename(filename: string, explicitSlug?: unknown) {
-  if (typeof explicitSlug === 'string' && explicitSlug.length > 0) {
-    return sanitizeSlug(explicitSlug);
-  }
-
-  return sanitizeSlug(
-    filename
-      .replace(/^\d{4}-\d{2}-\d{2}-/, '')
-      .replace(/\.(md|mdx)$/, ''),
-  );
-}
-
-function createSeedPosts(): BlogPostRecord[] {
-  if (!fs.existsSync(seedBlogDir)) {
-    return [];
-  }
-
-  const files = fs
-    .readdirSync(seedBlogDir)
-    .filter((file) => file.endsWith('.md') || file.endsWith('.mdx'));
-
-  return files.map((filename) => {
-    const filePath = path.join(seedBlogDir, filename);
-    const fileContent = fs.readFileSync(filePath, 'utf-8');
-    const { data, content } = matter(fileContent);
-
-    const slug = getSlugFromFilename(filename, data.slug);
-    const publishedAt = normalizeDate(data.date ?? data.pubDate);
-    const createdAt = publishedAt ?? '1970-01-01T00:00:00.000Z';
-    const updatedAt = normalizeDate(data.updatedAt ?? data.updated ?? data.modifiedAt) ?? createdAt;
-
-    return {
-      // deterministic id so seed posts merged at read time keep a stable identity
-      id: `seed-${slug}`,
-      slug,
-      title: typeof data.title === 'string' ? data.title : slug,
-      description: typeof data.description === 'string' ? data.description : null,
-      body: content,
-      status: normalizeStatus(data.status ?? 'published'),
-      author: typeof data.author === 'string' ? data.author : null,
-      tags: Array.isArray(data.tags) ? data.tags.filter((item): item is string => typeof item === 'string') : [],
-      seoTitle: typeof data.seoTitle === 'string' ? data.seoTitle : null,
-      seoDescription: typeof data.seoDescription === 'string' ? data.seoDescription : null,
-      publishedAt: publishedAt ?? createdAt,
-      createdAt,
-      updatedAt,
-      source: 'seed',
-    };
-  });
 }
 
 function sortPosts(posts: BlogPostRecord[]) {
@@ -365,8 +285,10 @@ async function getAllPostsInternal(): Promise<BlogPostRecord[]> {
     }
   }
 
+  // Production without a blob store (the Cloudflare deployment): the blog is
+  // the Markdown posts in content/blog, and the CMS cannot save.
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('Blog CMS requires BLOB_READ_WRITE_TOKEN environment variable to be set in production.');
+    return sortPosts(createSeedPosts());
   }
 
   return readLocalStore();
@@ -378,6 +300,10 @@ async function saveAllPostsInternal(posts: BlogPostRecord[]) {
   if (hasBlobStorage()) {
     await writeBlobStore(sortedPosts);
     return;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The blog CMS has no storage configured in this deployment. Edit the Markdown posts in content/blog instead.');
   }
 
   writeLocalStore(sortedPosts);

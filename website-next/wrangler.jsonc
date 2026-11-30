@@ -1,0 +1,38 @@
+// Cloudflare Worker for hypequery.com, built with the OpenNext adapter
+// (`npm run cf:deploy`). See CLOUDFLARE.md for the moving parts.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hypequery-website",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // The source maps are over Cloudflare's 60 MiB upload limit.
+  "upload_source_maps": false,
+  // The preview address. Turn off once hypequery.com points at this Worker.
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [
+    // Lets the Worker call itself to refresh a stale page in the background.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "hypequery-website" }
+  ],
+  "r2_buckets": [
+    // Rendered pages and cached data (what Vercel called ISR and the Data Cache).
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "hypequery-website-cache" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      // De-duplicates the hourly page refreshes.
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "ratelimits": [
+    // Replaces the Vercel Firewall rule "CLI telemetry rate limit":
+    // 100 requests per 60 seconds per client IP on POST /api/telemetry.
+    { "name": "TELEMETRY_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 100, "period": 60 } }
+  ]
+  // Secrets, set with `wrangler secret put <NAME>` (never committed):
+  //   POSTHOG_PROJECT_TOKEN, POSTHOG_HOST, TELEMETRY_PROJECT_HMAC_SECRET
+}

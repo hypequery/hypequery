@@ -1,13 +1,13 @@
 import { readTelemetryBody } from './body';
 import { telemetryConfig, type TelemetryEnvironment } from './config';
 import { forwardTelemetry } from './forward';
-import { firewallRateLimit, type RateLimiter } from './rate-limit';
+import { platformRateLimit, type RateLimiter } from './rate-limit';
 import { isPythonEvent, validateBatch } from './validation';
 
 type Schedule = (callback: () => Promise<void>) => void;
 
 export async function handleTelemetry(
-  request: Request, schedule: Schedule, env: TelemetryEnvironment = process.env, rateLimit: RateLimiter = firewallRateLimit,
+  request: Request, schedule: Schedule, env: TelemetryEnvironment = process.env, rateLimit: RateLimiter = platformRateLimit,
 ): Promise<Response> {
   const headers = { 'Cache-Control': 'no-store' };
   const config = telemetryConfig(env);
