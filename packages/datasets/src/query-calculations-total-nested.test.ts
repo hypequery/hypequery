@@ -80,7 +80,7 @@ describe('RFC 0026 total: the measure at a coarser grain on every row', () => {
     expect(sqlOf({
       dimensions: ['product', 'sku'], measures: ['customers'],
       calculations: [{ name: 'product_customers', total: { measure: 'customers', of: ['product'] } }],
-    })).toMatchInlineSnapshot(`"SELECT \`product\`, \`sku\`, \`customers\`, \`_hq_calc_0\` AS \`product_customers\` FROM (SELECT \`_hq_calc\`.*, \`_hq_total__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT stock.product AS \`product\`, stock.sku AS \`sku\`, COUNT(DISTINCT stock.customer_id) AS \`customers\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`, \`sku\`) SELECT \`product\`, \`sku\`, \`customers\` FROM base) AS \`_hq_calc\` LEFT JOIN (SELECT \`product\` AS \`_hq_key_0\`, \`customers\` AS \`_hq_total\` FROM (WITH base AS (SELECT stock.product AS \`product\`, COUNT(DISTINCT stock.customer_id) AS \`customers\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`) SELECT \`product\`, \`customers\` FROM base) AS \`_hq_share_source\`) AS \`_hq_total__hq_calc_0\` ON isNotDistinctFrom(\`_hq_calc\`.\`product\`, \`_hq_total__hq_calc_0\`.\`_hq_key_0\`)) AS \`_hq_calc_windowed\`"`);
+    })).toMatchInlineSnapshot(`"SELECT \`product\`, \`sku\`, \`customers\`, \`_hq_calc_0\` AS \`product_customers\` FROM (SELECT \`_hq_calc\`.*, \`_hq_total__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT stock.product AS \`product\`, stock.sku AS \`sku\`, COUNT(DISTINCT stock.customer_id) AS \`customers\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`, \`sku\`) SELECT \`product\`, \`sku\`, \`customers\` FROM base) AS \`_hq_calc\` LEFT JOIN (SELECT \`product\` AS \`_hq_key_0\`, toNullable(\`customers\`) AS \`_hq_total\` FROM (WITH base AS (SELECT stock.product AS \`product\`, COUNT(DISTINCT stock.customer_id) AS \`customers\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`) SELECT \`product\`, \`customers\` FROM base) AS \`_hq_share_source\`) AS \`_hq_total__hq_calc_0\` ON isNotDistinctFrom(\`_hq_calc\`.\`product\`, \`_hq_total__hq_calc_0\`.\`_hq_key_0\`)) AS \`_hq_calc_windowed\`"`);
   });
 
   it('cross joins a grand total, with the query\'s filters and tenancy in the denominator', async () => {
@@ -91,7 +91,7 @@ describe('RFC 0026 total: the measure at a coarser grain on every row', () => {
       calculations: [{ name: 'all_customers', total: { measure: 'customers' } }],
     };
     const sql = client.toSQL(Stock, query, TENANT);
-    expect(sql).toContain('CROSS JOIN (SELECT `customers` AS `_hq_total` FROM (');
+    expect(sql).toContain('CROSS JOIN (SELECT toNullable(`customers`) AS `_hq_total` FROM (');
     await client.execute(Stock, query, TENANT);
     // Tenant and filter bind once in the query and once in the denominator.
     expect(calls[0].params).toEqual(['t1', 'EU', 't1', 'EU']);
@@ -103,6 +103,21 @@ describe('RFC 0026 total: the measure at a coarser grain on every row', () => {
       calculations: [{ name: 'month_avg', total: { measure: 'avgUnits', of: ['period'] } }],
     });
     expect(sql).toContain('ON isNotDistinctFrom(`_hq_calc`.`period`, `_hq_total__hq_calc_0`.`_hq_key_0`)');
+  });
+
+  it('joins a per-period count total over a filled series, so an empty period is NULL rather than 0', () => {
+    const filled = (measure: string, of: string[], fill = true) => sqlOf({
+      by: 'month', dimensions: ['product'], measures: [measure], filters: RANGE, ...(fill ? { fill: true } : {}),
+      calculations: [{ name: 't', total: { measure, of } }],
+    });
+    // A filled count is 0 in an empty period; the joined total has no row there.
+    expect(filled('rows', ['period'])).toContain(
+      'LEFT JOIN (SELECT `period` AS `_hq_key_0`, toNullable(`rows`) AS `_hq_total` FROM (',
+    );
+    // Without fill, over a sum (NULL when filled), or kept across periods, the window sum is exact.
+    expect(filled('rows', ['period'], false)).toContain('sum(`_hq_calc`.`rows`) OVER (PARTITION BY `_hq_calc`.`period`)');
+    expect(filled('units', ['period'])).toContain('sum(`_hq_calc`.`units`) OVER (PARTITION BY `_hq_calc`.`period`)');
+    expect(filled('rows', ['product'])).toContain('sum(`_hq_calc`.`rows`) OVER (PARTITION BY `_hq_calc`.`product`)');
   });
 
   it('totals a filter calculation additively', () => {
@@ -145,7 +160,7 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
       dimensions: ['region'], measures: ['units'],
       calculations: [{ name: 'avg_product_units', nested: { measure: 'units', grain: ['product'], then: 'avg' } }],
     };
-    expect(client.toSQL(Stock, query, TENANT)).toMatchInlineSnapshot(`"SELECT \`region\`, \`units\`, \`_hq_calc_0\` AS \`avg_product_units\` FROM (SELECT \`_hq_calc\`.*, \`_hq_nested__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT stock.region AS \`region\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`region\`) SELECT \`region\`, \`units\` FROM base) AS \`_hq_calc\` LEFT JOIN (SELECT \`region\` AS \`_hq_key_0\`, avg(\`units\`) AS \`_hq_total\` FROM (WITH base AS (SELECT stock.region AS \`region\`, stock.product AS \`product\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`region\`, \`product\`) SELECT \`region\`, \`product\`, \`units\` FROM base) AS \`_hq_nested_source\` GROUP BY \`region\`) AS \`_hq_nested__hq_calc_0\` ON isNotDistinctFrom(\`_hq_calc\`.\`region\`, \`_hq_nested__hq_calc_0\`.\`_hq_key_0\`)) AS \`_hq_calc_windowed\`"`);
+    expect(client.toSQL(Stock, query, TENANT)).toMatchInlineSnapshot(`"SELECT \`region\`, \`units\`, \`_hq_calc_0\` AS \`avg_product_units\` FROM (SELECT \`_hq_calc\`.*, \`_hq_nested__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT stock.region AS \`region\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`region\`) SELECT \`region\`, \`units\` FROM base) AS \`_hq_calc\` LEFT JOIN (SELECT \`region\` AS \`_hq_key_0\`, toNullable(avg(\`units\`)) AS \`_hq_total\` FROM (WITH base AS (SELECT stock.region AS \`region\`, stock.product AS \`product\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`region\`, \`product\`) SELECT \`region\`, \`product\`, \`units\` FROM base) AS \`_hq_nested_source\` GROUP BY \`region\`) AS \`_hq_nested__hq_calc_0\` ON isNotDistinctFrom(\`_hq_calc\`.\`region\`, \`_hq_nested__hq_calc_0\`.\`_hq_key_0\`)) AS \`_hq_calc_windowed\`"`);
     const result = await client.execute(Stock, query, TENANT);
     // The inner stage is scoped to the tenant as the query is.
     expect(calls[0].params).toEqual(['t1', 't1']);
@@ -158,7 +173,7 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
     expect(sqlOf({
       measures: ['units'],
       calculations: [{ name: 'max_sku_units', nested: { measure: 'units', grain: ['product', 'sku'], then: 'max' } }],
-    })).toMatchInlineSnapshot(`"SELECT \`units\`, \`_hq_calc_0\` AS \`max_sku_units\` FROM (SELECT \`_hq_calc\`.*, \`_hq_nested__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ?) SELECT \`units\` FROM base) AS \`_hq_calc\` CROSS JOIN (SELECT max(\`units\`) AS \`_hq_total\` FROM (WITH base AS (SELECT stock.product AS \`product\`, stock.sku AS \`sku\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`, \`sku\`) SELECT \`product\`, \`sku\`, \`units\` FROM base) AS \`_hq_nested_source\`) AS \`_hq_nested__hq_calc_0\`) AS \`_hq_calc_windowed\`"`);
+    })).toMatchInlineSnapshot(`"SELECT \`units\`, \`_hq_calc_0\` AS \`max_sku_units\` FROM (SELECT \`_hq_calc\`.*, \`_hq_nested__hq_calc_0\`.\`_hq_total\` AS \`_hq_calc_0\` FROM (WITH base AS (SELECT SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ?) SELECT \`units\` FROM base) AS \`_hq_calc\` CROSS JOIN (SELECT toNullable(max(\`units\`)) AS \`_hq_total\` FROM (WITH base AS (SELECT stock.product AS \`product\`, stock.sku AS \`sku\`, SUM(stock.units) AS \`units\` FROM stock WHERE stock.tenant_id = ? GROUP BY \`product\`, \`sku\`) SELECT \`product\`, \`sku\`, \`units\` FROM base) AS \`_hq_nested_source\`) AS \`_hq_nested__hq_calc_0\`) AS \`_hq_calc_windowed\`"`);
   });
 
   it('keeps the period in both stages with by', () => {
@@ -166,7 +181,7 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
       by: 'month', dimensions: ['region'], measures: ['units'], filters: RANGE,
       calculations: [{ name: 'avg_location_units', nested: { measure: 'units', grain: ['location'], then: 'avg' } }],
     });
-    expect(sql).toContain('SELECT `period` AS `_hq_key_0`, `region` AS `_hq_key_1`, avg(`units`) AS `_hq_total` FROM (');
+    expect(sql).toContain('SELECT `period` AS `_hq_key_0`, `region` AS `_hq_key_1`, toNullable(avg(`units`)) AS `_hq_total` FROM (');
     expect(sql).toContain('GROUP BY `period`, `region`) AS `_hq_nested__hq_calc_0` ON isNotDistinctFrom(`_hq_calc`.`period`, `_hq_nested__hq_calc_0`.`_hq_key_0`) AND isNotDistinctFrom(`_hq_calc`.`region`, `_hq_nested__hq_calc_0`.`_hq_key_1`)');
     expect(sql).toMatch(/toStartOfMonth\([^)]*stock\.day[^)]*\).*GROUP BY `period`, `region`, `location`/);
   });
@@ -180,8 +195,8 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
         { name: 'min_web', nested: { measure: 'web', grain: ['product'], then: 'min' } },
       ],
     });
-    expect(sql).toContain('avg(`customers`) AS `_hq_total`');
-    expect(sql).toContain('min(`_hq_calc_0`) AS `_hq_total`');
+    expect(sql).toContain('toNullable(avg(`customers`)) AS `_hq_total`');
+    expect(sql).toContain('toNullable(min(`_hq_calc_0`)) AS `_hq_total`');
     expect(sql).toContain("COUNT(DISTINCT if((stock.location = 'web'), stock.customer_id, NULL)) AS `_hq_calc_0`");
     // The filter calculation is a selected column of the query too.
     expect(sql).toMatch(/^SELECT `region`, `units`, `_hq_calc_0` AS `web`, `_hq_calc_1` AS `avg_customers`, `_hq_calc_2` AS `min_web` FROM/);
@@ -265,5 +280,10 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
     expect(client.toSQL(Stock, {
       dimensions: ['region'], measures: ['units'], calculations: [{ name: 't', total: { measure: 'units' } }],
     }, TENANT)).toContain('OVER ()');
+    // A per-period count total over a filled series needs the join too.
+    expect(() => client.toSQL(Stock, {
+      by: 'month', measures: ['rows'], filters: RANGE, fill: true,
+      calculations: [{ name: 't', total: { measure: 'rows', of: ['period'] } }],
+    }, TENANT)).toThrow(/a per-period total of a count over a filled series is not supported on the "elsewhere" dialect/);
   });
 });

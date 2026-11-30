@@ -173,6 +173,36 @@ describe('RFC 0026 total and RFC 0032 nested against brute-force SQL', () => {
     for (const row of result.data) expect(num(row.avg_user_web)).toBeCloseTo(want.get(country(row))!, 9);
   });
 
+  it('over a filled series, an empty period\'s count total and nested value are NULL, not 0', async () => {
+    // The draft rows leave February empty; the server default join_use_nulls = 0 applies.
+    const result = await execute({
+      by: 'month', dimensions: ['country'], measures: ['orders'], filters: range, fill: true,
+      calculations: [
+        { name: 'month_orders', total: { measure: 'orders', of: ['period'] } },
+        { name: 'avg_user_revenue', nested: { measure: 'revenue', grain: ['user_id'], then: 'avg' } },
+      ],
+    });
+    const totals = await brute(`SELECT toString(toStartOfMonth(created_at)) AS period, count(id) AS n FROM ${table} WHERE ${WHERE} GROUP BY period`);
+    const nested = await brute(`SELECT period, country, avg(r) AS v FROM (SELECT toString(toStartOfMonth(created_at)) AS period, country, user_id, `
+      + `sum(amount) AS r FROM ${table} WHERE ${WHERE} GROUP BY period, country, user_id) GROUP BY period, country`);
+    const wantTotal = new Map(totals.map(row => [month(row.period), num(row.n)]));
+    const wantNested = new Map(nested.map(row => [`${month(row.period)}|${country(row)}`, num(row.v)]));
+    const empty = result.data.filter(row => month(row.period) === '2026-02');
+    expect(empty.length).toBeGreaterThan(0);
+    for (const row of empty) {
+      // The filled count itself is 0; its total and the nested value have no source rows.
+      expect(num(row.orders)).toBe(0);
+      expect(row.month_orders).toBeNull();
+      expect(row.avg_user_revenue).toBeNull();
+    }
+    for (const row of result.data.filter(row => month(row.period) !== '2026-02')) {
+      expect(num(row.month_orders)).toBe(wantTotal.get(month(row.period)));
+      const key = `${month(row.period)}|${country(row)}`;
+      if (wantNested.has(key)) expect(num(row.avg_user_revenue)).toBeCloseTo(wantNested.get(key)!, 9);
+      else expect(row.avg_user_revenue).toBeNull();
+    }
+  });
+
   it('ignores another tenant\'s rows in both stages', async () => {
     const result = await execute({
       measures: ['revenue'],

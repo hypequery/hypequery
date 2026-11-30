@@ -57,7 +57,8 @@ export interface PlannedRank {
 
 /**
  * A share of total, or a total at a coarser grain (a share without the
- * division); `denominator` is set when the input is not additive.
+ * division); `denominator` is set when the input is not additive, or is a
+ * count totalled per period of a filled series.
  */
 export interface PlannedShare {
   readonly internal: string;
@@ -65,6 +66,12 @@ export interface PlannedShare {
   readonly of: readonly string[];
   /** Re-aggregates the input from source rows at the `of` grain. */
   readonly denominator?: DatasetQuery;
+  /**
+   * The input is additive, but a filled series zero-fills its counts, so a
+   * window sum cannot tell an empty period from a real zero: the total is
+   * joined instead, and an empty period has none (RFC 0026).
+   */
+  readonly filledCount?: true;
 }
 
 /** RFC 0032: the input per `keys` ∪ grain, reduced with `then` per `keys`. */
@@ -391,7 +398,14 @@ class CalculationPlanner {
     if (input === undefined) return;
     const of = [...(ofInput ?? [])];
     this.available.set(name, { internal, kind, timed: input.timed, additive: false });
-    if (input.additive) {
+    // A filled series (RFC 0029) gives a count 0 in a period with no source
+    // rows. Summed per period, those zeros would make an empty period's total
+    // 0 rather than NULL, so such a total is re-aggregated and joined. A share
+    // needs no join: its zero denominator already gives NULL.
+    const filledCount = kind === 'total' && this.query.fill === true && this.query.by !== undefined
+      && of.includes('period') && !input.timed
+      && getBaseMeasure(this.measures, input.internal)?.aggregation === 'count';
+    if (input.additive && !filledCount) {
       into.push({ internal, column: input.internal, of });
       return;
     }
@@ -415,6 +429,7 @@ class CalculationPlanner {
         ...(bucketed ? { by: this.query.by } : {}),
         measures: [input.internal],
       },
+      ...(filledCount ? { filledCount: true as const } : {}),
     });
   }
 

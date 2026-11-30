@@ -298,6 +298,11 @@ Like a share's denominator, a total is computed before `having`, `limitBy`,
 `limit` and `offset`, is never NULL-filled, and is NULL for a filled bucket
 with no source rows. A total over a non-additive input needs the same join a
 non-additive share does, so it has the same dialect requirement (ClickHouse).
+So does a per-period total of a count over a filled series: the series gives
+a count 0 in a bucket with no source rows, and a window sum cannot tell that
+bucket from a real zero, so a total of a count (or a `filter` over one) whose
+`of` keeps `period` is re-aggregated and joined there, and an empty bucket
+has no match.
 
 ### `limitBy` — Top-N per group
 

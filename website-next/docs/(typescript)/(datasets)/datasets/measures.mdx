@@ -264,6 +264,20 @@ grain:
 
 <CodeBlock>
 ```typescript
+const Stock = dataset('stock', {
+  source: 'stock',
+  dimensions: {
+    product: dimension.string(),
+    sku: dimension.string(),
+    location: dimension.string(),
+    region: dimension.string(),
+    units: dimension.number(),
+  },
+  measures: {
+    units: measure.sum('units'),
+  },
+});
+
 const rows = await analytics.execute(Stock, {
   dimensions: ['product', 'sku', 'location'],
   measures: ['units'],
@@ -300,8 +314,13 @@ calculation. Window and shift measures are refused. Both stages apply the
 query's filters, segments and tenant scope. Both outputs can be used in
 `having` and `orderBy`.
 
-A non-additive `total` and every `nested` calculation join a second statement,
-so they need ClickHouse. Calculated queries run uncached.
+With `fill: true`, an empty period's `total` and `nested` values are `null`,
+not `0`. A `count` total whose `of` keeps `period` is then re-aggregated rather
+than summed, because the filled series counts an empty period as `0`.
+
+A non-additive `total`, that filled-series `count` total and every `nested`
+calculation join a second statement, so they need ClickHouse. Calculated
+queries run uncached.
 
 ## Aggregation helpers
 

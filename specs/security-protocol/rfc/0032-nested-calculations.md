@@ -133,7 +133,7 @@ FROM (
   SELECT `_hq_calc`.*, `_hq_nested_0`.`_hq_total` AS `_hq_calc_0`
   FROM (<the query's grouped statement>) AS `_hq_calc`
   LEFT JOIN (
-    SELECT `region` AS `_hq_key_0`, avg(`units`) AS `_hq_total`
+    SELECT `region` AS `_hq_key_0`, toNullable(avg(`units`)) AS `_hq_total`
     FROM (<inner statement: GROUP BY region, product>) AS `_hq_nested_source`
     GROUP BY `region`
   ) AS `_hq_nested_0` ON isNotDistinctFrom(`_hq_calc`.`region`, `_hq_nested_0`.`_hq_key_0`)
@@ -146,6 +146,10 @@ Joined key columns are renamed (`_hq_key_<i>`) so no joined column shares a
 name with an inner one. With more than one join, ClickHouse would otherwise
 qualify the duplicate names in `_hq_calc.*`, and the outer stage could not
 read them. Non-additive `share` and `total` denominators use the same rule.
+
+The joined value is selected through `toNullable`, so a result row with no
+match (a `fill`ed bucket) reads NULL whatever the server's `join_use_nulls`
+setting, never the type's default 0. Joined denominators do the same.
 
 Tenant scoping, row policies and filters are applied inside the inner
 statement by the planner that applies them everywhere else, so the outer

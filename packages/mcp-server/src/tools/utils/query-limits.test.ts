@@ -62,6 +62,19 @@ describe('query limits', () => {
     )).toThrow('Invalid orderBy: maximum 1 items');
   });
 
+  it('counts a nested calculation\'s grain against the host dimension limit', () => {
+    const nested = (grain: string[]) => ({
+      dimensions: ['region'],
+      calculations: [{ name: 'n', nested: { measure: 'units', grain, then: 'avg' } }],
+    });
+    // The dataset permits three; the host permits two.
+    expect(() => applyQueryLimits({ limits: { maxDimensions: 3 } }, nested(['product', 'sku']), { maxDimensions: 2 }))
+      .toThrow('Invalid calculations[0].nested.grain: groups by 3 dimensions, its grain included; maximum 2');
+    // A grain dimension the query also selects is counted once.
+    expect(applyQueryLimits({ limits: { maxDimensions: 3 } }, nested(['region', 'product']), { maxDimensions: 2 }))
+      .toEqual({ limit: 100 });
+  });
+
   it('rejects unsafe server and Dataset configuration', () => {
     expect(() => resolveQueryLimits({}, { defaultResultSize: 0 }))
       .toThrow('defaultResultSize must be an integer between 1 and 10000');

@@ -68,7 +68,12 @@ function windowLayer(
    * names in `_hq_calc.*`, and the outer stage could no longer read them.
    */
   const joinKeys = (keys: readonly string[]) => keys.map((name, at) => `${quote(name)} AS ${quote(`${JOIN_KEY}${at}`)}`);
-  /** Joins a statement selecting `joinKeys(keys)` and `_hq_total`, matching keys NULL-safely; returns the value. */
+  /**
+   * Joins a statement selecting `joinKeys(keys)` and `_hq_total`, matching keys
+   * NULL-safely; returns the value. Each statement selects `_hq_total` through
+   * `toNullable`, so a row with no match (a filled period) reads NULL whatever
+   * `join_use_nulls` is, rather than the type's default.
+   */
   const join = (alias: string, keys: readonly string[], select: string): string => {
     joins.push(keys.length === 0
       ? ` CROSS JOIN (${select}) AS ${quote(alias)}`
@@ -82,7 +87,7 @@ function windowLayer(
     const denominator = statements.denominators.get(entry.internal);
     if (denominator === undefined) return `sum(${column(entry.column)}) OVER (${partition(entry.of).trimEnd()})`;
     const marker = inner.parameters.embed(denominator);
-    const select = `SELECT ${[...joinKeys(entry.of), `${quote(entry.column)} AS ${quote(TOTAL)}`].join(', ')} FROM (${marker}) AS ${quote('_hq_share_source')}`;
+    const select = `SELECT ${[...joinKeys(entry.of), `${dialect.toNullable(quote(entry.column))} AS ${quote(TOTAL)}`].join(', ')} FROM (${marker}) AS ${quote('_hq_share_source')}`;
     return join(`${prefix}${entry.internal}`, entry.of, select);
   };
   for (const share of plan.shares) {
@@ -97,7 +102,8 @@ function windowLayer(
     const marker = inner.parameters.embed(statement);
     const keys = nested.keys.map(name => quote(name));
     // RFC 0032: reduce the per-grain values to the result's grain.
-    const select = `SELECT ${[...joinKeys(nested.keys), `${NESTED_AGGREGATES[nested.then]}(${quote(nested.column)}) AS ${quote(TOTAL)}`].join(', ')} `
+    const value = dialect.toNullable(`${NESTED_AGGREGATES[nested.then]}(${quote(nested.column)})`);
+    const select = `SELECT ${[...joinKeys(nested.keys), `${value} AS ${quote(TOTAL)}`].join(', ')} `
       + `FROM (${marker}) AS ${quote('_hq_nested_source')}${keys.length === 0 ? '' : ` GROUP BY ${keys.join(', ')}`}`;
     projections.push(`${join(`_hq_nested_${nested.internal}`, nested.keys, select)} AS ${quote(nested.internal)}`);
   }

@@ -187,7 +187,7 @@ describe('RFC 0026 calculations through the portable runtime', () => {
       ],
     }));
     expect(sql[0]).toContain('sum(`_hq_calc`.`revenue`) OVER () AS `_hq_calc_0`');
-    expect(sql[0]).toContain('max(`orderCount`) AS `_hq_total`');
+    expect(sql[0]).toContain('toNullable(max(`orderCount`)) AS `_hq_total`');
     expect(result.meta.calculations?.map(column => [column.name, column.kind, column.type])).toEqual([
       ['t', 'total', 'number'], ['n', 'nested', 'number'],
     ]);

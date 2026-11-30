@@ -30,7 +30,8 @@ export function unsupportedStageMessage(plan: QueryCalculationPlan, dialect: Dat
     ...(plan.limitBy === undefined ? [] : ['"limitBy"']),
     ...(plan.other === undefined ? [] : ['"other"']),
     ...(plan.shares.some(share => share.denominator !== undefined) ? ['a share of a non-additive measure'] : []),
-    ...(plan.totals.some(total => total.denominator !== undefined) ? ['a total of a non-additive measure'] : []),
+    ...(plan.totals.some(total => total.denominator !== undefined && !total.filledCount) ? ['a total of a non-additive measure'] : []),
+    ...(plan.totals.some(total => total.filledCount) ? ['a per-period total of a count over a filled series'] : []),
     ...(plan.nested.length === 0 ? [] : ['a nested calculation']),
   ];
   if (reasons.length === 0) return undefined;
