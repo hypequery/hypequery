@@ -8,7 +8,11 @@
 
 import type { MetricFilter, TimeGrain } from '../types.js';
 
-export type QueryCalculationKind = 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share';
+export type QueryCalculationKind =
+  | 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share' | 'total' | 'nested';
+
+/** How a `nested` calculation reduces its per-grain values (RFC 0032). */
+export type QueryNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
 
 export type QueryFormulaOperator =
   | 'add' | 'subtract' | 'multiply' | 'divide'
@@ -46,7 +50,17 @@ export type DatasetQueryCalculation =
       readonly name: string;
       readonly rank: { readonly measure: string; readonly within?: readonly string[]; readonly direction?: 'asc' | 'desc' };
     }
-  | { readonly name: string; readonly share: { readonly measure: string; readonly of?: readonly string[] } };
+  | { readonly name: string; readonly share: { readonly measure: string; readonly of?: readonly string[] } }
+  /** The measure at the coarser grain `of`, repeated on every row: `share` without the division. */
+  | { readonly name: string; readonly total: { readonly measure: string; readonly of?: readonly string[] } }
+  | {
+      readonly name: string;
+      /**
+       * RFC 0032: `measure` per group of the query's dimensions plus `grain`,
+       * reduced with `then` per group of the query's dimensions.
+       */
+      readonly nested: { readonly measure: string; readonly grain: readonly string[]; readonly then: QueryNestedAggregation };
+    };
 
 /** Keep the first `n` rows of each `by` group in `orderBy` order. */
 export interface DatasetQueryLimitBy {
@@ -68,7 +82,7 @@ export interface DatasetCalculationColumn {
   readonly kind: Exclude<QueryCalculationKind, 'compare'>;
   /** The calculation entry that produced the column. */
   readonly calculation: string;
-  /** The input the column varies, for filter, shift, window, rank and share. */
+  /** The input the column varies, for filter, shift, window, rank, share, total and nested. */
   readonly measure?: string;
   readonly type: 'number' | 'integer';
   readonly format?: 'ratio';

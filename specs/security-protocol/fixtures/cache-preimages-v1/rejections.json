@@ -471,6 +471,66 @@
     "error": "HQ_CACHE_PREIMAGE_INVALID_QUERY"
   },
   {
+    "id": "query-total-uncacheable",
+    "secretHex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "definitionIdentity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "query": {
+      "kind": "dataset",
+      "dataset": "orders",
+      "dimensions": [
+        "country"
+      ],
+      "measures": [
+        "revenue"
+      ],
+      "calculations": [
+        {
+          "name": "all_revenue",
+          "total": {
+            "measure": "revenue"
+          }
+        }
+      ]
+    },
+    "tenant": {
+      "mode": "none"
+    },
+    "rowLimit": null,
+    "error": "HQ_CACHE_PREIMAGE_INVALID_QUERY"
+  },
+  {
+    "id": "query-nested-uncacheable",
+    "secretHex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "definitionIdentity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "query": {
+      "kind": "dataset",
+      "dataset": "orders",
+      "dimensions": [
+        "country"
+      ],
+      "measures": [
+        "revenue"
+      ],
+      "calculations": [
+        {
+          "name": "avg_store_revenue",
+          "nested": {
+            "measure": "revenue",
+            "grain": [
+              "store"
+            ],
+            "then": "avg"
+          }
+        }
+      ]
+    },
+    "tenant": {
+      "mode": "none"
+    },
+    "rowLimit": null,
+    "error": "HQ_CACHE_PREIMAGE_INVALID_QUERY"
+  },
+  {
     "id": "query-limit-by-uncacheable",
     "secretHex": "1111111111111111111111111111111111111111111111111111111111111111",
     "definitionIdentity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

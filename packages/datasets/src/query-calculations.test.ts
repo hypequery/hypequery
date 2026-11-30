@@ -169,8 +169,8 @@ describe('RFC 0026 calculations in the dataset client', () => {
     expect(sql).toContain('rank() OVER (PARTITION BY `_hq_calc`.`period` ORDER BY `_hq_calc`.`revenue` DESC NULLS LAST) AS `_hq_calc_0`');
     expect(sql).toContain('(toFloat64(`_hq_calc`.`revenue`) / NULLIF(sum(`_hq_calc`.`revenue`) OVER (PARTITION BY `_hq_calc`.`period`), 0)) AS `_hq_calc_1`');
     // countDistinct is re-aggregated at the coarser grain and joined, NULL keys matching.
-    expect(sql).toContain('LEFT JOIN (SELECT `period`, `users` AS `_hq_total`');
-    expect(sql).toContain('isNotDistinctFrom(`_hq_calc`.`period`, `_hq_share__hq_calc_2`.`period`)');
+    expect(sql).toContain('LEFT JOIN (SELECT `period` AS `_hq_key_0`, toNullable(`users`) AS `_hq_total`');
+    expect(sql).toContain('isNotDistinctFrom(`_hq_calc`.`period`, `_hq_share__hq_calc_2`.`_hq_key_0`)');
     expect(sql).toMatch(/WHERE `_hq_calc_0` <= \? ORDER BY `revenue` DESC LIMIT 2 BY `period`$/);
   });
 
@@ -268,8 +268,8 @@ describe('RFC 0026 calculations in the dataset client', () => {
       dimensions: ['period', 'country'], measures: ['users'],
       calculations: [{ name: 's', share: { measure: 'users', of: ['period'] } }],
     }, TENANT);
-    expect(sql).toContain('LEFT JOIN (SELECT `period`, `users` AS `_hq_total` FROM (');
-    expect(sql).toContain('ON isNotDistinctFrom(`_hq_calc`.`period`, `_hq_share__hq_calc_0`.`period`)');
+    expect(sql).toContain('LEFT JOIN (SELECT `period` AS `_hq_key_0`, toNullable(`users`) AS `_hq_total` FROM (');
+    expect(sql).toContain('ON isNotDistinctFrom(`_hq_calc`.`period`, `_hq_share__hq_calc_0`.`_hq_key_0`)');
     expect(sql).toContain('sessions.period AS `period`, COUNT(DISTINCT sessions.user_id) AS `users` FROM sessions WHERE sessions.tenant_id = ? GROUP BY `period`)');
   });
 
@@ -353,7 +353,7 @@ describe('RFC 0026 calculations in the dataset client', () => {
         // An additive share, and a non-additive one with a joined denominator.
         calculations: [{ name: 's', share: { measure: 'revenue', of: ['period'] } }, { name: 'u', share: { measure: 'users', of: ['period'] } }],
       }, TENANT);
-      expect(compilation.sql).toContain('LEFT JOIN (SELECT `period`, `users` AS `_hq_total`');
+      expect(compilation.sql).toContain('LEFT JOIN (SELECT `period` AS `_hq_key_0`, toNullable(`users`) AS `_hq_total`');
       expect(compilation.describe().plan).toBe('time');
       expect(compilation.sql).toContain('_hq_series');
       for (const statement of [compilation, ...compilation.preflightStatements]) {

@@ -1201,6 +1201,21 @@ export type DatasetQueryCalculation = {
         readonly measure: string;
         readonly of?: readonly string[];
     };
+}
+/** The measure at the coarser grain `of`, repeated on every row: `share` without the division. */
+| {
+    readonly name: string;
+    readonly total: {
+        readonly measure: string;
+        readonly of?: readonly string[];
+    };
+} | {
+    readonly name: string;
+    readonly nested: {
+        readonly measure: string;
+        readonly grain: readonly string[];
+        readonly then: QueryNestedAggregation;
+    };
 };
 
 // @public
@@ -2582,7 +2597,7 @@ export interface QueryCalculationInterval {
 }
 
 // @public (undocumented)
-export type QueryCalculationKind = 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share';
+export type QueryCalculationKind = 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share' | 'total' | 'nested';
 
 // @public
 export type QueryFormulaArgument = string | number | QueryFormulaNode;
@@ -2597,6 +2612,9 @@ export interface QueryFormulaNode {
 
 // @public (undocumented)
 export type QueryFormulaOperator = 'add' | 'subtract' | 'multiply' | 'divide' | 'nullIfZero' | 'coalesce' | 'round' | 'floor' | 'ceil' | 'percentChange';
+
+// @public
+export type QueryNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
 
 // @public (undocumented)
 export type QueryWindowCalculation = {

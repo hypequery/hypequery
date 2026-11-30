@@ -584,7 +584,7 @@ export const PROTOCOL_CACHE_KEY_LIMITS: {
 };
 
 // @public
-export const PROTOCOL_CALCULATION_KINDS: readonly ["filter", "shift", "window", "formula", "compare", "rank", "share"];
+export const PROTOCOL_CALCULATION_KINDS: readonly ["filter", "shift", "window", "formula", "compare", "rank", "share", "total", "nested"];
 
 // @public
 export const PROTOCOL_CONTRACT_3_FEATURE_LABELS: Readonly<Record<ProtocolContract3Feature, string>>;
@@ -1666,6 +1666,18 @@ export interface ProtocolMetricQuery extends ProtocolQueryCommon {
 }
 
 // @public
+export type ProtocolNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
+
+// @public
+export interface ProtocolNestedCalculation {
+    readonly grain: readonly string[];
+    // (undocumented)
+    readonly measure: ProtocolIdentifier;
+    // (undocumented)
+    readonly then: ProtocolNestedAggregation;
+}
+
+// @public
 export type ProtocolNullCheckOperator = 'isNull' | 'isNotNull';
 
 // @public (undocumented)
@@ -1717,6 +1729,12 @@ export type ProtocolQueryCalculation = {
 } | {
     readonly name: ProtocolIdentifier;
     readonly share: ProtocolShareCalculation;
+} | {
+    readonly name: ProtocolIdentifier;
+    readonly total: ProtocolTotalCalculation;
+} | {
+    readonly name: ProtocolIdentifier;
+    readonly nested: ProtocolNestedCalculation;
 };
 
 // @public (undocumented)
@@ -2385,6 +2403,13 @@ interface ProtocolTimeMeasureCommon extends ProtocolSemanticMetadata {
     // (undocumented)
     readonly name: ProtocolIdentifier;
     readonly requiresTimeRange: true;
+}
+
+// @public
+export interface ProtocolTotalCalculation {
+    // (undocumented)
+    readonly measure: ProtocolIdentifier;
+    readonly of?: readonly string[];
 }
 
 // @public

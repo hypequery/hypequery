@@ -180,6 +180,10 @@ describe('RFC 0026 calculations through the data plane', () => {
     ['non-additive share', { dimensions: ['plan'], measures: ['visitors'], calculations: [{ name: 's', share: { measure: 'visitors' } }] }, 'CROSS JOIN', 2],
     ['limitBy', { dimensions: ['plan', 'status'], measures: ['revenue'], orderBy: [{ field: 'revenue', direction: 'desc' }], limitBy: { n: 2, by: ['plan'] } }, 'LIMIT 2 BY', 1],
     ['other', { dimensions: ['plan'], measures: ['revenue'], other: { dimension: 'plan', n: 3, measure: 'revenue' } }, '_hq_other_top', 2],
+    ['additive total', { dimensions: ['plan', 'status'], measures: ['revenue'], calculations: [{ name: 't', total: { measure: 'revenue', of: ['plan'] } }] }, 'OVER (PARTITION BY', 1],
+    ['non-additive total', { dimensions: ['plan', 'status'], measures: ['visitors'], calculations: [{ name: 't', total: { measure: 'visitors', of: ['plan'] } }] }, 'LEFT JOIN', 2],
+    ['nested', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenue', grain: ['userId'], then: 'avg' } }] }, 'avg(`revenue`)', 2],
+    ['nested over an unselected measure', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'visitors', grain: ['status'], then: 'max' } }] }, 'max(`visitors`)', 2],
   ] as const)('executes %s, tenant-scoped in every embedded statement', async (_name, operation, marker, statements) => {
     const { plane, sql } = wire();
     await invoke(plane, operation as never);
@@ -187,6 +191,57 @@ describe('RFC 0026 calculations through the data plane', () => {
     expect(text).toContain(marker);
     // The top-N and denominator statements carry tenancy too.
     expect(text.match(/tenant_id/g)).toHaveLength(statements);
+  });
+
+  it('types total and nested outputs in the result metadata', async () => {
+    const result = await invoke(wire().plane, {
+      dimensions: ['plan'], measures: ['revenue'],
+      calculations: [
+        { name: 'all_revenue', total: { measure: 'revenue' } },
+        { name: 'avg_user_revenue', nested: { measure: 'revenue', grain: ['userId'], then: 'avg' } },
+      ],
+    });
+    expect(result.meta.calculations).toEqual([
+      { name: 'all_revenue', kind: 'total', calculation: 'all_revenue', measure: 'revenue', type: 'number' },
+      { name: 'avg_user_revenue', kind: 'nested', calculation: 'avg_user_revenue', measure: 'revenue', type: 'number' },
+    ]);
+  });
+
+  it.each([
+    ['a nested grain naming an unknown dimension', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenue', grain: ['nope'], then: 'avg' } }] }, '$.operation.calculations[0].nested.grain[0]'],
+    ['a nested input that is a window measure', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenue7d', grain: ['userId'], then: 'avg' } }] }, '$.operation.calculations[0].nested.measure'],
+    ['a nested input derived from a shift measure', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenueGrowth', grain: ['userId'], then: 'avg' } }] }, '$.operation.calculations[0].nested.measure'],
+    ['a nested input that is unknown', { dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'nope', grain: ['userId'], then: 'avg' } }] }, '$.operation.calculations[0].nested.measure'],
+  ] as const)('refuses %s as input-invalid at its path', async (_name, operation, path) => {
+    const { plane, sql } = wire();
+    const error = await failure(invoke(plane, operation as never));
+    expect([error.category, error.path]).toEqual(['input-invalid', path]);
+    expect(sql).toHaveLength(0);
+  });
+
+  it('refuses a nested grain the caller may not see exactly as an unknown dimension', async () => {
+    const operation = (grain: string) => ({
+      dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenue', grain: [grain], then: 'avg' } }],
+    });
+    const unknown = await failure(invoke(wire().plane, operation('nope')));
+    const { plane: narrowed, sql } = wire({
+      kind: 'hypequery-field-visibility', version: 1,
+      datasets: { events: { dimensions: ['plan', 'occurredAt'], measures: '*' } },
+    });
+    const hidden = await failure(invoke(narrowed, operation('userId')));
+    expect([hidden.category, hidden.code, hidden.path]).toEqual([unknown.category, unknown.code, unknown.path]);
+    expect(hidden.message).toBe(unknown.message.replace('nope', 'userId'));
+    expect(sql).toHaveLength(0);
+  });
+
+  it('refuses nested on an engine without the join, as unsupported-capability', async () => {
+    const { plane, sql } = wire(undefined, { name: 'elsewhere', quoteIdentifier: identifier => `"${identifier}"` });
+    const error = await failure(invoke(plane, {
+      dimensions: ['plan'], measures: ['revenue'], calculations: [{ name: 'n', nested: { measure: 'revenue', grain: ['userId'], then: 'avg' } }],
+    }));
+    expect([error.category, error.code]).toEqual(['unsupported-capability', 'HQ_SEMANTIC_UNSUPPORTED_CAPABILITY']);
+    expect(error.message).toBe('a nested calculation is not supported on the "elsewhere" dialect.');
+    expect(sql).toHaveLength(0);
   });
 
   it('refuses other on a dimension that is not a string', async () => {

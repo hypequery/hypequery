@@ -7,9 +7,9 @@
 import type { ProtocolIdentifier } from '../identifiers/index.js';
 import type { ProtocolExpression, ProtocolQueryTimeGrain } from './types.js';
 
-/** Every calculation kind, in the order RFC 0026 lists them. */
+/** Every calculation kind, in the order RFC 0026 lists them (`nested` is RFC 0032). */
 export const PROTOCOL_CALCULATION_KINDS = Object.freeze([
-  'filter', 'shift', 'window', 'formula', 'compare', 'rank', 'share',
+  'filter', 'shift', 'window', 'formula', 'compare', 'rank', 'share', 'total', 'nested',
 ] as const);
 
 export type ProtocolCalculationKind = typeof PROTOCOL_CALCULATION_KINDS[number];
@@ -67,6 +67,27 @@ export interface ProtocolShareCalculation {
   readonly of?: readonly string[];
 }
 
+/** The measure at the coarser grain `of`, repeated on every row: `share` without the division. */
+export interface ProtocolTotalCalculation {
+  readonly measure: ProtocolIdentifier;
+  /** The grain the total keeps; absent or empty is the grand total. */
+  readonly of?: readonly string[];
+}
+
+/** How a `nested` calculation reduces its per-grain values (RFC 0032). */
+export type ProtocolNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
+
+/**
+ * RFC 0032: `measure` evaluated per group of the query's dimensions plus
+ * `grain`, then reduced with `then` per group of the query's dimensions.
+ */
+export interface ProtocolNestedCalculation {
+  readonly measure: ProtocolIdentifier;
+  /** Dimensions added to the inner grouping: non-empty, distinct, never `period`. */
+  readonly grain: readonly string[];
+  readonly then: ProtocolNestedAggregation;
+}
+
 export type ProtocolQueryCalculation =
   | { readonly name: ProtocolIdentifier; readonly filter: ProtocolFilterCalculation }
   | { readonly name: ProtocolIdentifier; readonly shift: ProtocolShiftCalculation }
@@ -74,7 +95,9 @@ export type ProtocolQueryCalculation =
   | { readonly name: ProtocolIdentifier; readonly formula: ProtocolFormulaNode }
   | { readonly name: ProtocolIdentifier; readonly compare: ProtocolCompareCalculation }
   | { readonly name: ProtocolIdentifier; readonly rank: ProtocolRankCalculation }
-  | { readonly name: ProtocolIdentifier; readonly share: ProtocolShareCalculation };
+  | { readonly name: ProtocolIdentifier; readonly share: ProtocolShareCalculation }
+  | { readonly name: ProtocolIdentifier; readonly total: ProtocolTotalCalculation }
+  | { readonly name: ProtocolIdentifier; readonly nested: ProtocolNestedCalculation };
 
 /** Keep the first `n` rows of each `by` group in `orderBy` order (`LIMIT n BY`). */
 export interface ProtocolLimitBy {
@@ -97,7 +120,7 @@ export interface ProtocolCalculationColumn {
   readonly kind: Exclude<ProtocolCalculationKind, 'compare'>;
   /** The calculation entry that produced the column. */
   readonly calculation: string;
-  /** The input the column varies, for filter, shift, window, rank and share. */
+  /** The input the column varies, for filter, shift, window, rank, share, total and nested. */
   readonly measure?: string;
   readonly type: 'number' | 'integer';
   readonly format?: 'ratio';

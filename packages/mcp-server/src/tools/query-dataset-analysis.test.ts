@@ -103,7 +103,8 @@ describe('query_dataset analysis features', () => {
         'orderBy', 'limit', 'offset', 'grain', 'timeKey', 'timezone', 'fill',
       ]);
       // The size models read on every call; see the PR for the comparison.
-      expect(JSON.stringify(schema).length).toBeLessThan(8_500);
+      // RFC 0026 `total` and RFC 0032 `nested` added about 90 bytes.
+      expect(JSON.stringify(schema).length).toBeLessThan(8_700);
       expect(schema).toMatchSnapshot();
     });
 

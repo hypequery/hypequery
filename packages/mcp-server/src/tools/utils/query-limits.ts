@@ -140,6 +140,19 @@ export function applyQueryLimits(
       `Invalid measures: ${columns} measures and calculation outputs, maximum ${limits.maxMeasures}`,
     );
   }
+  // RFC 0032: a nested calculation's inner stage groups by the query's
+  // dimensions and its grain, so that union spends the dimension budget too.
+  query.calculations?.forEach((entry, index) => {
+    const grain = (entry as { nested?: { grain?: unknown } } | null)?.nested?.grain;
+    if (!Array.isArray(grain)) return;
+    const grouping = new Set([...(query.dimensions ?? []), ...grain]).size;
+    if (grouping > limits.maxDimensions) {
+      throw new MCPToolError(
+        'MCP_INVALID_ARGUMENTS',
+        `Invalid calculations[${index}].nested.grain: groups by ${grouping} dimensions, its grain included; maximum ${limits.maxDimensions}`,
+      );
+    }
+  });
   // The budget bounds comparisons, not top-level entries: one `or` can hold many.
   const comparisons = filterBudgetUsed(query);
   if (comparisons > limits.maxFilters) {
