@@ -30,6 +30,8 @@ A small shop: customers, their orders, and product events.
 
 <CodeBlock>
 ```sql
+CREATE DATABASE IF NOT EXISTS shop;
+
 CREATE TABLE shop.customers
 (
     customer_id UInt32,
@@ -64,8 +66,7 @@ ENGINE = MergeTree ORDER BY (occurred_at, user_id);
   <Accordion title="Sample data (reproduces every result on this page)">
 
 ```sql
-CREATE DATABASE IF NOT EXISTS shop;
--- run the CREATE TABLE statements above, then:
+-- run the setup statements above first, then:
 
 -- 200 customers across five countries and three tiers
 INSERT INTO shop.customers
