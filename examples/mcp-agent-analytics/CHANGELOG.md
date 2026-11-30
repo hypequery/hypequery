@@ -1,5 +1,18 @@
 # @hypequery-examples/mcp-agent-analytics
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [d178967]
+- Updated dependencies [7fcad57]
+- Updated dependencies [0dfbeb1]
+- Updated dependencies [ca72e94]
+- Updated dependencies [027f75e]
+  - @hypequery/mcp@0.17.0
+  - @hypequery/clickhouse@2.15.3
+  - @hypequery/datasets@0.36.0
+
 ## 0.1.6
 
 ### Patch Changes

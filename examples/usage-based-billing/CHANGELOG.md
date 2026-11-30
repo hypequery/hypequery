@@ -1,5 +1,18 @@
 # @hypequery-examples/usage-based-billing
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [7fcad57]
+- Updated dependencies [7fcad57]
+- Updated dependencies [0dfbeb1]
+- Updated dependencies [ca72e94]
+- Updated dependencies [027f75e]
+  - @hypequery/clickhouse@2.15.3
+  - @hypequery/serve@0.26.5
+  - @hypequery/datasets@0.36.0
+
 ## 0.1.5
 
 ### Patch Changes
