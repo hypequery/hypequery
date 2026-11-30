@@ -123,6 +123,9 @@ export const Orders = dataset('orders', {
   },
 });
 
+// The authenticated user, resolved on your server
+declare const user: { orgId: string; workspaceIds: string[] };
+
 await analytics.execute(Orders, { dimensions: ['status'], measures: ['revenue'] }, {
   runtime: {
     tenant: user.orgId,
