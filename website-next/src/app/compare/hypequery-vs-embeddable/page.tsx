@@ -396,9 +396,9 @@ export default function HypequeryVsEmbeddablePage() {
               <Link href="/compare/embeddable-alternatives" className={inlineLink}>
                 Embeddable alternatives
               </Link>
-              . The full list, grouped by approach, is in{' '}
+              . The full list, grouped by approach, is in our guide to{' '}
               <Link href="/compare/embedded-analytics-platforms" className={inlineLink}>
-                the best embedded analytics platforms
+                the best embedded analytics solutions
               </Link>
               .{' '}
               If you are new to the category, start with{' '}
