@@ -18,9 +18,12 @@ import type {
   ProtocolDeploymentContractAnyVersion,
   ProtocolDeploymentDatasetAnyVersion,
   ProtocolEndpointPolicy,
+  ProtocolExpression,
+  ProtocolQualifiedIdentifier,
   ProtocolVisibleDatasetFields,
 } from '@hypequery/protocol';
 import {
+  datasetAllowedFilters,
   resolveProtocolVisibleDatasetFields,
   validateProtocolDeploymentContractAtLowestVersion,
   validateProtocolFieldVisibility,
@@ -28,6 +31,7 @@ import {
 } from '@hypequery/protocol';
 import type { DeploymentDataPlanePrincipal } from './principal.js';
 import { missing } from './utils/required-access.js';
+import { selectableRelationshipMeasures } from './utils/relationship-measures.js';
 import { concealDimension, narrowDatasetToVisible } from './utils/visibility-projection.js';
 
 /**
@@ -72,10 +76,31 @@ export function isDeploymentEndpointAuthorized(
  * because a relationship names it and the contract would not validate without
  * it.
  */
+/**
+ * A measure filter with each declared-filter name replaced by the field that
+ * filter reads, so it means the same once the declared filters are dropped.
+ */
+function resolveFilterNames(
+  expression: ProtocolExpression,
+  named: ReadonlyMap<string, ProtocolQualifiedIdentifier>,
+): ProtocolExpression {
+  if (expression.kind === 'logical') {
+    return expression.operator === 'not'
+      ? { ...expression, operand: resolveFilterNames(expression.operand, named) }
+      : { ...expression, operands: expression.operands.map(operand => resolveFilterNames(operand, named)) };
+  }
+  if (expression.kind === 'comparison' && expression.left.kind === 'reference') {
+    const field = named.get(String(expression.left.name));
+    return field === undefined ? expression : { ...expression, left: { kind: 'reference', name: field } };
+  }
+  return expression;
+}
+
 function narrowToJoin(
   dataset: ProtocolDeploymentDatasetAnyVersion,
   reachable: boolean,
   joinable?: ReadonlySet<string>,
+  traversable: ReadonlySet<string> = new Set(),
 ): ProtocolDeploymentDatasetAnyVersion {
   // `defaults` describes how to query the dataset directly, which is exactly
   // what this principal may not do. Segments select rows of a direct query too.
@@ -87,6 +112,9 @@ function narrowToJoin(
     alternateTimeFields?: unknown;
   };
   const timeField = dataset.timeField === undefined ? undefined : String(dataset.timeField);
+  // The declared filters are dropped below, so a retained measure's fixed
+  // filter that names one is rewritten to the field it reads.
+  const named = new Map(datasetAllowedFilters(dataset).map(filter => [String(filter.name), filter.field]));
   return withDatasetAllowedFilters({
     ...withoutSegments,
     dimensions: reachable
@@ -96,7 +124,14 @@ function narrowToJoin(
             : concealDimension(dimension)
         ))
       : dataset.dimensions.filter(dimension => String(dimension.name) === timeField),
-    measures: [],
+    // RFC 0015: a base measure a published dataset may select through a join.
+    measures: reachable
+      ? (dataset.measures as readonly { readonly name: unknown; readonly filters?: readonly ProtocolExpression[] }[])
+        .filter(measure => traversable.has(String(measure.name)))
+        .map(measure => (measure.filters === undefined || measure.filters.length === 0
+          ? measure
+          : { ...measure, filters: measure.filters.map(filter => resolveFilterNames(filter, named)) }))
+      : [],
   } as unknown as ProtocolDeploymentDatasetAnyVersion, []);
 }
 
@@ -175,11 +210,20 @@ export function projectAuthorizedDeploymentContract(
   // Each published dataset as the principal sees it. Narrowing comes first,
   // because a relationship it drops must not keep its target in the contract.
   const projected = new Map<string, ProtocolDeploymentDatasetAnyVersion>();
+  // Target dataset -> its measures some published dataset selects through a join.
+  const traversable = new Map<string, Set<string>>();
   for (const dataset of contract.datasets) {
     if (!isDeploymentEndpointAuthorized(dataset.endpoint, principal)) continue;
     const visible = visibleIn(dataset);
     if (visible === null) continue;
-    projected.set(String(dataset.name), visible ? narrowDatasetToVisible(dataset, visible) : dataset);
+    const narrowed = visible ? narrowDatasetToVisible(dataset, visible) : dataset;
+    projected.set(String(dataset.name), narrowed);
+    for (const qualified of selectableRelationshipMeasures(narrowed, byName)) {
+      if (visible && visible.relationshipMeasures?.has(qualified) !== true) continue;
+      const [relationship, measure] = qualified.split('.');
+      const target = String(narrowed.relationships.find(entry => String(entry.name) === relationship)!.target);
+      traversable.set(target, (traversable.get(target) ?? new Set()).add(measure));
+    }
   }
   const published = new Set(projected.keys());
   const relationshipsOf = (name: string) => (
@@ -226,7 +270,9 @@ export function projectAuthorizedDeploymentContract(
     .filter(dataset => required.has(String(dataset.name)))
     .map(dataset => (
       projected.get(String(dataset.name))
-        ?? narrowToJoin(dataset, reachable.has(String(dataset.name)), joinable(dataset))
+        ?? narrowToJoin(
+          dataset, reachable.has(String(dataset.name)), joinable(dataset), traversable.get(String(dataset.name)),
+        )
     ));
 
   return Object.freeze({

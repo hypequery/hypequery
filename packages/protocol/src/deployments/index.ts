@@ -83,6 +83,8 @@ export {
   withDatasetAllowedFilters,
 } from './readers.js';
 export type { ProtocolAnyVersionDataset } from './readers.js';
+export { datasetRelationshipMeasures, relationshipMeasureRefusal } from './relationship-measures.js';
+export type { ProtocolRelationshipMeasure } from './relationship-measures.js';
 export { validateProtocolRowResolution } from './row-resolution.js';
 export { validateProtocolDatasetEvents } from './events.js';
 export { isProtocolSqlSource, validateProtocolSqlSource } from './sql-source.js';

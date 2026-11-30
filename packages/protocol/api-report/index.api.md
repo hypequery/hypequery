@@ -265,6 +265,9 @@ export function datasetContract3Features(dataset: ProtocolDeploymentDatasetAnyVe
 export function datasetGrains(dataset: ProtocolAnyVersionDataset): readonly ProtocolQueryTimeGrain[];
 
 // @public
+export function datasetRelationshipMeasures<TDataset extends ProtocolAnyVersionDataset>(dataset: ProtocolAnyVersionDataset, datasets: ReadonlyMap<string, TDataset>): readonly ProtocolRelationshipMeasure<TDataset['measures'][number]>[];
+
+// @public
 export function datasetSegments(dataset: ProtocolAnyVersionDataset): readonly ProtocolDatasetSegment[];
 
 // @public
@@ -1908,6 +1911,15 @@ export interface ProtocolRankCalculation {
 }
 
 // @public
+export interface ProtocolRelationshipMeasure<TMeasure = ProtocolAnyVersionDataset['measures'][number]> {
+    // (undocumented)
+    readonly measure: TMeasure;
+    readonly name: string;
+    // (undocumented)
+    readonly relationship: ProtocolDatasetRelationship;
+}
+
+// @public
 export type ProtocolRelativeDateRange = {
     readonly kind: 'today';
 } | {
@@ -2401,6 +2413,7 @@ export interface ProtocolVisibleDatasetFields {
     readonly filters: ReadonlySet<string>;
     // (undocumented)
     readonly measures: ReadonlySet<string>;
+    readonly relationshipMeasures?: ReadonlySet<string>;
     readonly relationships: ReadonlySet<string>;
     readonly segments?: ReadonlySet<string>;
     readonly timeField: boolean;
@@ -2420,6 +2433,9 @@ export type ProtocolWindowCalculation = {
     readonly measure: ProtocolIdentifier;
     readonly cumulative: true;
 };
+
+// @public
+export function relationshipMeasureRefusal(relationship: ProtocolDatasetRelationship, target: ProtocolAnyVersionDataset, measure: object): string | undefined;
 
 // @public (undocumented)
 export function resolveProtocolSchemaValueLimits(options?: ProtocolSchemaValueOptions): Readonly<ProtocolSchemaValueLimits>;

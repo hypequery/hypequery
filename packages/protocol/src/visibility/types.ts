@@ -24,6 +24,14 @@ export interface ProtocolVisibleDatasetFields {
   /** Local dimension names and one-hop `relationship.dimension` names. */
   readonly dimensions: ReadonlySet<string>;
   readonly measures: ReadonlySet<string>;
+  /**
+   * One-hop `relationship.measure` names: a base measure of a visible
+   * relationship's target that the target's own entry lists. Whether the
+   * relationship kind and aggregation let it be selected through the join is
+   * decided by the consumer (RFC 0015), not here. Absent from records built
+   * before this field existed; a consumer reads absent as none visible.
+   */
+  readonly relationshipMeasures?: ReadonlySet<string>;
   /** Declared filter names whose field is a visible dimension. */
   readonly filters: ReadonlySet<string>;
   /** Relationships whose join keys and target are visible; only these contribute joined fields. */

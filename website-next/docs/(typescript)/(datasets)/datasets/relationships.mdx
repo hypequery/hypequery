@@ -165,7 +165,7 @@ The target population consists of rows reached by the selected base rows. Tenant
 
 A `belongsTo` join repeats each customer for every matching order, so only duplicate-insensitive aggregations are selectable: `countDistinct`, `approxCountDistinct`, `min`, `max`, `argMax`, and `argMin`. A declared `hasOne` permits all base aggregations, including `sum`, `count`, and `avg`. The declaration is trusted; use `checkRelationships` to validate target key uniqueness.
 
-Derived, window, and shift measures on the target, `hasMany`, multi-hop paths, and SQL-backed target measures or inputs are rejected. Local derived and time-based measures can be selected alongside related base measures. The advanced backend execution path does not support relationship measures.
+Derived, window, and shift measures on the target, `hasMany`, multi-hop paths, and SQL-backed target measures or inputs are rejected. A deployed data plane applies the same rule before execution. A refused measure the caller may see is refused with the reason. One a field-visibility policy hides is refused as unknown. Under a policy, `customer.customerCount` is visible when the `customer` relationship is visible and the customer dataset's own entry lists `customerCount`. Local derived and time-based measures can be selected alongside related base measures. The advanced backend execution path does not support relationship measures.
 
 Catalog relationship entries expose safe qualified measures in `measures`, preserving labels and approximate markers. Generated dataset schemas, Serve inputs, and React hooks include the same names.
 

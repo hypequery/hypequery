@@ -316,6 +316,9 @@ export {
   datasetSegments,
   datasetTimeAxes,
   withDatasetAllowedFilters,
+  // RFC 0015: what a dataset offers as `<relationship>.<measure>`.
+  datasetRelationshipMeasures,
+  relationshipMeasureRefusal,
 } from './deployments/index.js';
 
 export {
@@ -383,6 +386,7 @@ export type {
   ProtocolMetricInput,
   ProtocolAnyVersionDataset,
   ProtocolContract3Feature,
+  ProtocolRelationshipMeasure,
 } from './deployments/index.js';
 
 export type {

@@ -75,6 +75,9 @@ function isTimeMeasure(measure: object): boolean {
  *   has any that must stay hidden; `*` also exposes measures added later.
  * - A contract 3 segment is visible only when every dimension its predicate
  *   reads is a visible local dimension.
+ * - A one-hop `relationship.measure` is visible only when the relationship is
+ *   (its target and local join keys are visible) and the target's own entry
+ *   lists that base measure.
  */
 export function resolveProtocolVisibleDatasetFields(
   dataset: ProtocolDeploymentDatasetAnyVersion,
@@ -90,6 +93,7 @@ export function resolveProtocolVisibleDatasetFields(
   const dimensions = new Set(local);
   const timeField = dataset.timeField !== undefined && local.has(String(dataset.timeField));
   const relationships = new Set<string>();
+  const relationshipMeasures = new Set<string>();
   for (const relationship of dataset.relationships) {
     const target = datasets.get(String(relationship.target));
     const targetEntry = target && Object.hasOwn(visibility.datasets, String(target.name))
@@ -100,6 +104,14 @@ export function resolveProtocolVisibleDatasetFields(
     relationships.add(String(relationship.name));
     const visible = pick(target.dimensions.map(dimension => String(dimension.name)), targetEntry.dimensions);
     for (const name of visible) dimensions.add(`${String(relationship.name)}.${name}`);
+    // Only base measures can be selected through a join, and a base measure
+    // is computed from no other measure, so being listed is enough.
+    const targetBase = (target.measures as readonly object[])
+      .filter(measure => !('uses' in measure) && !isTimeMeasure(measure))
+      .map(measure => String((measure as { name: unknown }).name));
+    for (const name of pick(targetBase, targetEntry.measures)) {
+      relationshipMeasures.add(`${String(relationship.name)}.${name}`);
+    }
   }
 
   const allowList = datasetAllowedFilters(dataset);
@@ -131,5 +143,5 @@ export function resolveProtocolVisibleDatasetFields(
     .filter(segment => expressionReferences(segment.predicate).every(name => local.has(String(name))))
     .map(segment => String(segment.name)));
 
-  return Object.freeze({ dimensions, measures, filters, relationships, timeField, segments });
+  return Object.freeze({ dimensions, measures, relationshipMeasures, filters, relationships, timeField, segments });
 }
