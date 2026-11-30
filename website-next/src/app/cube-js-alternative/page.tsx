@@ -505,7 +505,7 @@ export default function CubeAlternativesPage() {
               analytics, APIs, and AI agents query that same model.” Cube, hypequery and the dbt Semantic Layer are all
               headless in that sense; GoodData pairs its model with its own dashboards. The{' '}
               <Link href="/compare/embedded-analytics-platforms" className={inlineLink}>
-                embedded analytics platforms comparison
+                comparison of embedded analytics software
               </Link>{' '}
               shows where headless layers sit next to embedded BI tools.
             </p>
