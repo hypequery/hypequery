@@ -2401,6 +2401,7 @@ export interface ProtocolVisibleDatasetFields {
     readonly filters: ReadonlySet<string>;
     // (undocumented)
     readonly measures: ReadonlySet<string>;
+    readonly relationshipMeasures?: ReadonlySet<string>;
     readonly relationships: ReadonlySet<string>;
     readonly segments?: ReadonlySet<string>;
     readonly timeField: boolean;

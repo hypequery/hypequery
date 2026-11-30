@@ -268,6 +268,27 @@ Envelope validation only checks that each entry is a qualified identifier.
 The rule is applied by the consumer when it resolves references against the
 contract, where an unknown measure is already rejected, and its message names
 the relationship kind and the aggregation.
+
+The rule has four further parts, each decidable from the contract:
+
+- The relationship is `queryable`, as for qualified dimensions. A
+  relationship that is not reads as unknown.
+- The target measure is a base measure whose aggregation is not `merge`
+  (RFC 0022): joined rows would repeat or drop stored states.
+- No field the target measure reads (`field`, `argField`, or a field its
+  `filters` compare, after resolving a declared filter name to its field) is
+  itself qualified. That would be a second hop.
+- The target measure has no `sql`, and reads no dimension whose source is a
+  SQL expression. SQL-backed fields are not portable across the join.
+
+**Data planes.** A gateway that validates operations against the contract
+(RFC 0014) applies the whole rule before execution, so it accepts a qualified
+measure exactly when an executor can plan it. A refused measure the caller
+may see is reported as `input-invalid` with the rule's reason at
+`$.operation.measures[i]`. One the caller may not see (RFC 0019) is reported
+as an unknown measure, whether or not the rule would also refuse it.
+Qualified measures are not calculation inputs (RFC 0026). Draft vectors are in
+`drafts/relationship-measures-v1/`.
 Symmetric-aggregate lowering, which would make `sum` safe across `belongsTo`,
 is HQ-81's subject and is out of scope here.
 

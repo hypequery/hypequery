@@ -96,13 +96,12 @@ describe('semantic invocation 2 against a contract 2 release (RFC 0030)', () => 
     expect(sql.join('\n')).toContain(marker);
   });
 
-  // Not a contract 2 limit: the data plane resolves only a dataset's own
-  // measures under every contract version, so this reads as unknown on 3 too.
-  it('refuses a relationship measure as unknown, as it does on contract 3', async () => {
+  // RFC 0015: a one-hop relationship measure is a query feature, not a
+  // contract 3 one, so a contract 2 release serves it too.
+  it('runs a relationship measure', async () => {
     const { invoke, sql } = wire();
-    const error = await invoke({ dimensions: ['status'], measures: ['customer.customerCount'] }).catch(caught => caught);
-    expect([error.category, error.message]).toEqual(['input-invalid', 'Unknown measure "customer.customerCount".']);
-    expect(sql).toHaveLength(0);
+    await invoke({ dimensions: ['status'], measures: ['customer.customerCount'] });
+    expect(sql.join('\n')).toContain('customer.customerCount');
   });
 
   it('refuses a segment as unknown, because contract 2 cannot declare one', async () => {

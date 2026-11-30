@@ -1,0 +1,816 @@
+{
+  "contract": {
+    "kind": "hypequery-deployment",
+    "version": 2,
+    "datasets": [
+      {
+        "name": "customers",
+        "source": "shop.customers",
+        "tenant": {
+          "kind": "not-required"
+        },
+        "dimensions": [
+          {
+            "name": "id",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "id"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "segment",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "segment"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "regionCode",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "regionCode"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "creditLimit",
+            "type": "number",
+            "source": {
+              "kind": "column",
+              "column": "creditLimit"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "loudSegment",
+            "type": "string",
+            "source": {
+              "kind": "sql-expression",
+              "dialect": "clickhouse",
+              "sql": "upper(customers.segment)",
+              "output": {
+                "kind": "string"
+              },
+              "dependencies": [
+                "customers.segment"
+              ]
+            },
+            "filterable": true,
+            "groupable": true
+          }
+        ],
+        "measures": [
+          {
+            "kind": "derived",
+            "name": "creditPerCustomer",
+            "uses": [
+              {
+                "alias": "credit",
+                "measure": "totalCredit"
+              },
+              {
+                "alias": "n",
+                "measure": "customerCount"
+              }
+            ],
+            "expression": {
+              "kind": "binary",
+              "operator": "divide",
+              "left": {
+                "kind": "reference",
+                "name": "credit"
+              },
+              "right": {
+                "kind": "reference",
+                "name": "n"
+              }
+            }
+          },
+          {
+            "name": "customerCount",
+            "aggregation": "count",
+            "field": "id",
+            "filters": []
+          },
+          {
+            "name": "euCustomers",
+            "aggregation": "countDistinct",
+            "field": "id",
+            "filters": [
+              {
+                "kind": "comparison",
+                "operator": "eq",
+                "left": {
+                  "kind": "reference",
+                  "name": "region.name"
+                },
+                "right": {
+                  "kind": "literal",
+                  "value": "EU"
+                }
+              }
+            ]
+          },
+          {
+            "name": "loudSegments",
+            "aggregation": "countDistinct",
+            "field": "loudSegment",
+            "filters": []
+          },
+          {
+            "name": "maxCredit",
+            "aggregation": "max",
+            "field": "creditLimit",
+            "filters": []
+          },
+          {
+            "name": "segments",
+            "aggregation": "countDistinct",
+            "field": "segment",
+            "filters": []
+          },
+          {
+            "name": "totalCredit",
+            "aggregation": "sum",
+            "field": "creditLimit",
+            "filters": []
+          },
+          {
+            "name": "vipCount",
+            "aggregation": "countDistinct",
+            "field": "id",
+            "filters": [
+              {
+                "kind": "comparison",
+                "operator": "eq",
+                "left": {
+                  "kind": "reference",
+                  "name": "segment"
+                },
+                "right": {
+                  "kind": "literal",
+                  "value": "vip"
+                }
+              }
+            ]
+          }
+        ],
+        "filters": [],
+        "relationships": [
+          {
+            "name": "region",
+            "kind": "belongsTo",
+            "target": "regions",
+            "from": "regionCode",
+            "to": "code",
+            "queryable": true
+          }
+        ],
+        "endpoint": {
+          "access": {
+            "kind": "public"
+          },
+          "tenant": {
+            "kind": "not-required"
+          }
+        }
+      },
+      {
+        "name": "lines",
+        "source": "shop.order_lines",
+        "tenant": {
+          "kind": "not-required"
+        },
+        "dimensions": [
+          {
+            "name": "orderId",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "orderId"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "sku",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "sku"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "qty",
+            "type": "number",
+            "source": {
+              "kind": "column",
+              "column": "qty"
+            },
+            "filterable": true,
+            "groupable": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "units",
+            "aggregation": "sum",
+            "field": "qty",
+            "filters": []
+          },
+          {
+            "name": "skus",
+            "aggregation": "countDistinct",
+            "field": "sku",
+            "filters": []
+          }
+        ],
+        "filters": [],
+        "relationships": [],
+        "endpoint": {
+          "access": {
+            "kind": "public"
+          },
+          "tenant": {
+            "kind": "not-required"
+          }
+        }
+      },
+      {
+        "name": "orders",
+        "source": "shop.orders",
+        "tenant": {
+          "kind": "not-required"
+        },
+        "timeField": "createdAt",
+        "dimensions": [
+          {
+            "name": "id",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "id"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "status"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "customerId",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "customerId"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "createdAt",
+            "type": "timestamp",
+            "source": {
+              "kind": "column",
+              "column": "createdAt"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "amount",
+            "type": "number",
+            "source": {
+              "kind": "column",
+              "column": "amount"
+            },
+            "filterable": true,
+            "groupable": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "orders",
+            "aggregation": "count",
+            "field": "id",
+            "filters": []
+          },
+          {
+            "name": "revenue",
+            "aggregation": "sum",
+            "field": "amount",
+            "filters": []
+          }
+        ],
+        "filters": [],
+        "relationships": [
+          {
+            "name": "customer",
+            "kind": "belongsTo",
+            "target": "customers",
+            "from": "customerId",
+            "to": "id",
+            "queryable": true
+          },
+          {
+            "name": "lines",
+            "kind": "hasMany",
+            "target": "lines",
+            "from": "id",
+            "to": "orderId",
+            "queryable": false
+          },
+          {
+            "name": "profile",
+            "kind": "hasOne",
+            "target": "profiles",
+            "from": "id",
+            "to": "orderId",
+            "queryable": true
+          }
+        ],
+        "endpoint": {
+          "access": {
+            "kind": "public"
+          },
+          "tenant": {
+            "kind": "not-required"
+          }
+        }
+      },
+      {
+        "name": "profiles",
+        "source": "shop.order_profiles",
+        "tenant": {
+          "kind": "not-required"
+        },
+        "dimensions": [
+          {
+            "name": "orderId",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "orderId"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "tier",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "tier"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "points",
+            "type": "number",
+            "source": {
+              "kind": "column",
+              "column": "points"
+            },
+            "filterable": true,
+            "groupable": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "avgPoints",
+            "aggregation": "avg",
+            "field": "points",
+            "filters": []
+          },
+          {
+            "name": "totalPoints",
+            "aggregation": "sum",
+            "field": "points",
+            "filters": []
+          }
+        ],
+        "filters": [],
+        "relationships": [],
+        "endpoint": {
+          "access": {
+            "kind": "public"
+          },
+          "tenant": {
+            "kind": "not-required"
+          }
+        }
+      },
+      {
+        "name": "regions",
+        "source": "shop.regions",
+        "tenant": {
+          "kind": "not-required"
+        },
+        "dimensions": [
+          {
+            "name": "code",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "code"
+            },
+            "filterable": true,
+            "groupable": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "source": {
+              "kind": "column",
+              "column": "name"
+            },
+            "filterable": true,
+            "groupable": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "regionCount",
+            "aggregation": "countDistinct",
+            "field": "code",
+            "filters": []
+          }
+        ],
+        "filters": [],
+        "relationships": [],
+        "endpoint": {
+          "access": {
+            "kind": "public"
+          },
+          "tenant": {
+            "kind": "not-required"
+          }
+        }
+      }
+    ]
+  },
+  "policies": {
+    "customers-segments-only": {
+      "kind": "hypequery-field-visibility",
+      "version": 1,
+      "datasets": {
+        "orders": {
+          "dimensions": "*",
+          "measures": "*"
+        },
+        "customers": {
+          "dimensions": "*",
+          "measures": [
+            "segments",
+            "totalCredit"
+          ]
+        },
+        "profiles": {
+          "dimensions": "*",
+          "measures": "*"
+        }
+      }
+    },
+    "customer-key-hidden": {
+      "kind": "hypequery-field-visibility",
+      "version": 1,
+      "datasets": {
+        "orders": {
+          "dimensions": [
+            "status",
+            "createdAt",
+            "amount",
+            "id"
+          ],
+          "measures": "*"
+        },
+        "customers": {
+          "dimensions": "*",
+          "measures": "*"
+        },
+        "profiles": {
+          "dimensions": "*",
+          "measures": "*"
+        }
+      }
+    }
+  },
+  "accepted": [
+    {
+      "id": "belongs-to-count-distinct",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.segments"
+        ]
+      }
+    },
+    {
+      "id": "belongs-to-max",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.maxCredit"
+        ]
+      }
+    },
+    {
+      "id": "belongs-to-filtered-count-distinct",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.vipCount"
+        ]
+      }
+    },
+    {
+      "id": "has-one-sum",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "profile.totalPoints"
+        ]
+      }
+    },
+    {
+      "id": "has-one-avg",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "profile.avgPoints"
+        ]
+      }
+    },
+    {
+      "id": "beside-local-measures-ordered",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "revenue",
+          "customer.segments"
+        ],
+        "dimensions": [
+          "status"
+        ],
+        "orderBy": [
+          {
+            "field": "customer.segments",
+            "direction": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "having-on-relationship-measure",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "revenue",
+          "customer.segments"
+        ],
+        "dimensions": [
+          "status"
+        ],
+        "having": [
+          {
+            "measure": "customer.segments",
+            "operator": "gt",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "visible-under-policy",
+      "policy": "customers-segments-only",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.segments"
+        ]
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "id": "belongs-to-sum",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.totalCredit"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "cannot use sum through belongsTo"
+    },
+    {
+      "id": "belongs-to-count",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.customerCount"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "cannot use count through belongsTo"
+    },
+    {
+      "id": "derived-target",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.creditPerCustomer"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "must reference a base aggregate"
+    },
+    {
+      "id": "sql-backed-input",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.loudSegments"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "SQL-backed measure"
+    },
+    {
+      "id": "second-hop-input",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.euCustomers"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "second hop"
+    },
+    {
+      "id": "has-many-sum",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "lines.units"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "cannot traverse hasMany"
+    },
+    {
+      "id": "has-many-count-distinct",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "lines.skus"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "cannot traverse hasMany"
+    },
+    {
+      "id": "unknown-relationship",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "vendor.segments"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "Unknown measure"
+    },
+    {
+      "id": "unknown-target-measure",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.lifetimeValue"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "Unknown measure"
+    },
+    {
+      "id": "second-relationship-position",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "revenue",
+          "customer.totalCredit"
+        ]
+      },
+      "path": "$.operation.measures[1]",
+      "message": "through belongsTo"
+    },
+    {
+      "id": "hidden-by-policy",
+      "policy": "customers-segments-only",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.maxCredit"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "Unknown measure"
+    },
+    {
+      "id": "hidden-and-refused-reads-unknown",
+      "policy": "customers-segments-only",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.customerCount"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "Unknown measure"
+    },
+    {
+      "id": "visible-but-refused-names-rule",
+      "policy": "customers-segments-only",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.totalCredit"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "through belongsTo"
+    },
+    {
+      "id": "join-key-hidden",
+      "policy": "customer-key-hidden",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.segments"
+        ]
+      },
+      "path": "$.operation.measures[0]",
+      "message": "Unknown measure"
+    },
+    {
+      "id": "not-a-calculation-input",
+      "operation": {
+        "kind": "dataset",
+        "dataset": "orders",
+        "measures": [
+          "customer.segments"
+        ],
+        "calculations": [
+          {
+            "name": "s",
+            "share": {
+              "measure": "customer.segments"
+            }
+          }
+        ]
+      },
+      "path": "$.operation",
+      "message": "The invocation record is invalid."
+    }
+  ]
+}
