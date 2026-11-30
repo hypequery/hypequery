@@ -30,12 +30,38 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 /** What the visitor wants to try. `csv` asks for an invite that lands on Cloud's CSV upload step. */
 export type WaitlistIntent = 'deploy' | 'csv';
 
-type OpenDetail = { location: string; intent: WaitlistIntent };
+export type WaitlistOpenDetail = { location: string; intent: WaitlistIntent };
+
+/** Where the dialog was opened from, e.g. `homepage-deploy-hero` or `docs-deploy-cloud-notice`, as tracked on open. */
+export function waitlistOpened(pathname: string, detail: WaitlistOpenDetail) {
+  const page = pathname === '/' ? 'homepage' : pathname.split('/')[1];
+  return { source: `${page}-${detail.intent}-${detail.location}`, page: pathname, intent: detail.intent };
+}
+
+/** Tracked on submit: only the choices, never the email or free text. */
+export function waitlistSubmitted(opened: { source: string; intent: WaitlistIntent }, pathname: string, data: FormData) {
+  return { source: opened.source, intent: opened.intent, page: pathname, design_partner: data.get('design_partner') === 'yes' };
+}
+
+/** The dialog copy for each intent. */
+export function waitlistCopy(intent: WaitlistIntent) {
+  return intent === 'csv'
+    ? {
+        title: 'Try hypequery with a CSV.',
+        intro: "Upload a CSV and ask questions of it, with no ClickHouse setup. Cloud is in private beta, so request access and we'll send an invite that opens on the upload step.",
+        submit: 'Request access →',
+      }
+    : {
+        title: 'Get early access to hypequery cloud.',
+        intro: "Cloud hosts the same model you run in your backend, with a managed API and MCP server, versions, and rollback. We're letting teams in a few at a time. Join the waitlist and we'll reach out when your project can go live.",
+        submit: 'Join the cloud waitlist →',
+      };
+}
 
 /** A button that opens the shared waitlist dialog. `location` records where it was opened from. */
 export function DeployWaitlist({ location, intent = 'deploy', className, children = 'Join the cloud waitlist' }: { location: string; intent?: WaitlistIntent; className?: string; children?: ReactNode }) {
   return (
-    <button type="button" className={className} onClick={() => window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { location, intent } }))}>
+    <button type="button" className={className} onClick={() => window.dispatchEvent(new CustomEvent<WaitlistOpenDetail>(OPEN_EVENT, { detail: { location, intent } }))}>
       {children}
     </button>
   );
@@ -55,14 +81,10 @@ export function WaitlistDialog() {
 
   useEffect(() => {
     const open = (event: Event) => {
-      // Records the page and button, e.g. `homepage-deploy-hero` or `docs-deploy-cloud-notice`.
-      const { pathname } = window.location;
-      const page = pathname === '/' ? 'homepage' : pathname.split('/')[1];
-      const detail = (event as CustomEvent<OpenDetail>).detail;
-      const openedFrom = `${page}-${detail.intent}-${detail.location}`;
-      setSource(openedFrom);
-      setIntent(detail.intent);
-      trackEvent('waitlist_opened', { source: openedFrom, page: pathname, intent: detail.intent });
+      const opened = waitlistOpened(window.location.pathname, (event as CustomEvent<WaitlistOpenDetail>).detail);
+      setSource(opened.source);
+      setIntent(opened.intent);
+      trackEvent('waitlist_opened', opened);
       setStatus('idle');
       dialogRef.current?.showModal();
     };
@@ -73,14 +95,7 @@ export function WaitlistDialog() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    // Only the choices, never the email or free text.
-    const data = new FormData(form);
-    const details = {
-      source,
-      intent,
-      page: window.location.pathname,
-      design_partner: data.get('design_partner') === 'yes',
-    };
+    const details = waitlistSubmitted({ source, intent }, window.location.pathname, new FormData(form));
     setStatus('sending');
     try {
       const response = await fetch(FORM_ACTION, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
@@ -94,11 +109,13 @@ export function WaitlistDialog() {
     }
   }
 
+  const copy = waitlistCopy(intent);
+
   return (
     <dialog ref={dialogRef} aria-labelledby="waitlist-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,560px)] overflow-hidden rounded-2xl border border-border-strong bg-bg-card p-0 text-left text-base font-normal text-text shadow-2xl backdrop:bg-black/40" onClick={(event) => { if (event.target === dialogRef.current) dialogRef.current.close(); }}>
       <div className="flex max-h-[calc(100dvh-2rem-2px)] flex-col">
         <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-8">
-          <h2 id="waitlist-title" className="text-2xl font-semibold tracking-tight">{status === 'sent' ? "You're on the list." : intent === 'csv' ? 'Try hypequery with a CSV.' : 'Get early access to hypequery cloud.'}</h2>
+          <h2 id="waitlist-title" className="text-2xl font-semibold tracking-tight">{status === 'sent' ? "You're on the list." : copy.title}</h2>
           <button type="button" aria-label="Close waitlist form" className="text-text-muted" onClick={() => dialogRef.current?.close()}>✕</button>
         </div>
         {status === 'sent' ? (
@@ -108,7 +125,7 @@ export function WaitlistDialog() {
           </div>
         ) : (
           <>
-            <p className="mt-3 shrink-0 px-6 text-sm leading-6 text-text-muted sm:px-8">{intent === 'csv' ? "Upload a CSV and ask questions of it, with no ClickHouse setup. Cloud is in private beta, so request access and we'll send an invite that opens on the upload step." : <>Cloud hosts the same model you run in your backend, with a managed API and MCP server, versions, and rollback. We&apos;re letting teams in a few at a time. Join the waitlist and we&apos;ll reach out when your project can go live.</>}</p>
+            <p className="mt-3 shrink-0 px-6 text-sm leading-6 text-text-muted sm:px-8">{copy.intro}</p>
             <form action={FORM_ACTION} method="POST" onSubmit={handleSubmit} className="mt-6 flex min-h-0 flex-col">
               <div className="overflow-y-auto px-6 pb-6 sm:px-8">
               <label htmlFor="waitlist-email" className="text-sm font-semibold">Work email</label>
@@ -162,7 +179,7 @@ export function WaitlistDialog() {
               <div className="shrink-0 border-t border-border bg-bg-card px-6 py-4 sm:px-8">
                 <p className="mb-3 text-xs text-text-muted">Only your email is required. All other questions are optional.</p>
                 {status === 'error' && <p role="alert" className="mb-3 text-sm text-[#dc2626]">Something went wrong. Please try again, or <a href="/contact-us" className="underline underline-offset-2">contact us</a>.</p>}
-                <button type="submit" disabled={status === 'sending'} className="w-full rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 dark:text-[#0c0e14]">{status === 'sending' ? 'Joining…' : intent === 'csv' ? 'Request access →' : 'Join the cloud waitlist →'}</button>
+                <button type="submit" disabled={status === 'sending'} className="w-full rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 dark:text-[#0c0e14]">{status === 'sending' ? 'Joining…' : copy.submit}</button>
               </div>
             </form>
           </>
