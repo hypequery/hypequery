@@ -19,11 +19,23 @@ under `website-next/`. Settings (Worker `hypequery-website` → Settings → Bui
 | --- | --- |
 | Repository, branch | `hypequery/hypequery`, `main` |
 | Root directory | `website-next` |
-| Build command | `git fetch --unshallow \|\| true` (Workers Builds clones shallow; see below) |
+| Build command | `git fetch --unshallow \|\| true; npm ci` |
 | Deploy command | `npm run cf:deploy` |
 | Build watch paths | include `website-next/*` |
-| Build variable | `NEXT_PUBLIC_GA_MEASUREMENT_ID` |
+| Build variables | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `SKIP_DEPENDENCY_INSTALL=1`, `NODE_VERSION=22` |
 | Preview builds | off (`preview_urls` is off in `wrangler.jsonc` too) |
+
+Why the build command and variables look like this:
+
+- **`SKIP_DEPENDENCY_INSTALL=1` and `npm ci`.** Workers Builds reads
+  `packageManager` (pnpm) from the repository's top-level `package.json` and runs
+  `pnpm install` for the monorepo workspace. `website-next` is not in that
+  workspace; it has its own `package-lock.json`. Without these, the site's
+  dependencies are never installed and the deploy fails with
+  `opennextjs-cloudflare: not found`.
+- **`git fetch --unshallow`.** Workers Builds clones shallow; sitemap `lastmod`
+  and docs `dateModified` need the full history (see Commands).
+- **`NODE_VERSION=22`** matches the CI `website` job. The build image defaults to Node 24.
 
 Runtime secrets are set on the Worker itself and survive deploys. Build logs are
 under the Worker's Deployments tab.
