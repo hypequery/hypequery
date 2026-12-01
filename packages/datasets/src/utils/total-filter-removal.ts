@@ -78,13 +78,17 @@ export function totalFilterScopes(
   readonly scopes: ReadonlyMap<string, readonly DatasetFilterNode[]>;
   next(scope: string, total: string): string;
 } {
-  const keyOf = (nodes: readonly DatasetFilterNode[]) => JSON.stringify(nodes);
+  // A scope is always a subset of the caller's filters, so it is keyed by the
+  // positions it keeps. Filter values are never serialized: they may hold
+  // values (bigint) that JSON can't represent.
+  const keyOf = (nodes: readonly DatasetFilterNode[]) => nodes.map(node => filters.indexOf(node)).join(',');
   const root = keyOf(filters);
   const scopes = new Map<string, readonly DatasetFilterNode[]>([[root, [...filters]]]);
   const transitions = new Map<string, string>();
   const seen = new Set<string>();
   const visit = (name: string, current: readonly DatasetFilterNode[]) => {
-    const tag = `${name}|${keyOf(current)}`;
+    const scope = keyOf(current);
+    const tag = `${name}|${scope}`;
     if (seen.has(tag) || !Object.hasOwn(ds.measures, name)) return;
     seen.add(tag);
     const definition = ds.measures[name];
@@ -93,7 +97,7 @@ export function totalFilterScopes(
       next = filtersForTotal(ds, definition, current);
       const key = keyOf(next);
       if (!scopes.has(key)) scopes.set(key, next);
-      transitions.set(`${keyOf(current)}|${name}`, key);
+      transitions.set(`${scope}|${name}`, key);
     }
     for (const input of measureDependencies(definition)) visit(input, next);
   };

@@ -9,7 +9,7 @@ import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { createDatasetClient } from './executor.js';
 import { validateDatasetQueryInput } from './utils/dataset-query-validation.js';
 import { datasetCacheKey, resolveProtocolCacheKeySettings } from './cache/protocol-cache-keys.js';
-import { filtersForTotal } from './utils/total-filter-removal.js';
+import { filtersForTotal, totalFilterScopes } from './utils/total-filter-removal.js';
 
 const dimensions = {
   day: dimension.timestamp(), region: dimension.string(), product: dimension.string(),
@@ -169,6 +169,14 @@ describe('nested and total measures (RFC 0034)', () => {
       { field: 'sku', operator: 'eq', value: 'S1' },
     ]);
     expect(kept).toEqual([{ field: 'sku', operator: 'eq', value: 'S1' }]);
+  });
+
+  it('keys filter scopes without serializing filter values', () => {
+    const big = { field: 'sku', operator: 'eq' as const, value: 10n as never };
+    const region = { field: 'region', operator: 'eq' as const, value: 'EU' };
+    const scopes = totalFilterScopes(model(), ['allRegions', 'peakSkuUnits'], [big, region]);
+    expect([...scopes.scopes.values()]).toEqual([[big, region], [big]]);
+    expect(scopes.scopes.get(scopes.next(scopes.root, 'allRegions'))).toEqual([big]);
   });
 
   it('runs a removeFilters total uncached under enforced constraints', () => {
