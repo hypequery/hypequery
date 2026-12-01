@@ -200,8 +200,9 @@ EU P2 S3 20, US P1 S1 5, US P2 S3 15, US P2 S4 25.
   `quarter` or `year`, so that combination is refused with `input-invalid`
   rather than split across periods.
 - **Relationship dimensions in D** group every stage like any dimension.
-  `keep` and `exclude` name local dimensions only, so a total never keeps a
-  qualified one.
+  `keep` and `exclude` name local dimensions only, so a `keep` total drops a
+  qualified one (`keep: []` is still the grand total) and an `exclude` total
+  keeps it.
 
 ### Empty time buckets (`fillTimeGrain`)
 

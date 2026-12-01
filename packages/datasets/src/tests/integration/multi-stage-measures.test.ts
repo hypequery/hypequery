@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { dataset } from '../../dataset.js';
+import { belongsTo } from '../../relationships.js';
 import { dimension } from '../../field.js';
 import { measure } from '../../measure.js';
 import { divide } from '../../formulas.js';
@@ -36,8 +37,16 @@ const rows = [
   ['b', 'US', 'P9', 'S9', '2026-01-08 10:00:00', 500, 'c9'],
 ].map(([tenant, region, product, sku, day, units, customer]) => ({ tenant, region, product, sku, day, units, customer }));
 
+const regionTable = 'hq_rfc0034_regions';
+const Regions = dataset('regions', {
+  source: regionTable, tenantKey: 'tenant',
+  dimensions: { code: dimension.string(), zone: dimension.string() },
+  measures: { regions: measure.count('code') },
+});
+
 const Inventory = dataset('inventory', {
   source: table, timeKey: 'day', tenantKey: 'tenant',
+  relationships: { regionInfo: belongsTo(() => Regions, { from: 'region', to: 'code' }) },
   dimensions: {
     day: dimension.timestamp(), region: dimension.string(), product: dimension.string(),
     sku: dimension.string(), customer: dimension.string(),
@@ -98,8 +107,16 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
     await runSql(`CREATE TABLE ${table} (tenant String, region String, product Nullable(String), sku String, `
       + `day DateTime64(3, 'UTC'), units Float64, customer String) ENGINE = MergeTree ORDER BY (tenant, sku)`);
     await insertRows(table, rows);
+    await runSql(`DROP TABLE IF EXISTS ${regionTable}`);
+    await runSql(`CREATE TABLE ${regionTable} (tenant String, code String, zone String) ENGINE = MergeTree ORDER BY (tenant, code)`);
+    await insertRows(regionTable, ['a', 'b'].flatMap(tenant => [
+      { tenant, code: 'EU', zone: 'Europe' }, { tenant, code: 'US', zone: 'Americas' },
+    ]));
   });
-  afterAll(async () => { await runSql(`DROP TABLE IF EXISTS ${table}`); });
+  afterAll(async () => {
+    await runSql(`DROP TABLE IF EXISTS ${table}`);
+    await runSql(`DROP TABLE IF EXISTS ${regionTable}`);
+  });
 
   it('nested: the busiest SKU\'s units in each region', async () => {
     await expectMatches({ dimensions: ['region'], measures: ['peakSkuUnits'] }, 'peakSkuUnits',
@@ -131,6 +148,21 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
       expect(num(row.productUnits)).toBeCloseTo(num(grand)!, 9);
       expect(num(row.grandUnits)).toBeCloseTo(num(grand)!, 9);
     }
+  });
+
+  it('a relationship dimension: keep drops it, exclude keeps it', async () => {
+    const [{ value: grand }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
+    const byZone = await execute({ dimensions: ['regionInfo.zone'], measures: ['units', 'grandUnits', 'productUnits'] });
+    expect(byZone.data).toHaveLength(2);
+    for (const row of byZone.data) {
+      expect(num(row.grandUnits)).toBeCloseTo(num(grand)!, 9);
+      expect(num(row.productUnits)).toBeCloseTo(num(grand)!, 9);
+      expect(num(row.units)).toBeLessThan(num(grand)!);
+    }
+    const bySku = await execute({ dimensions: ['regionInfo.zone', 'sku'], measures: ['unitsAllSkus'] });
+    const zones = await brute(`SELECT if(region = 'EU', 'Europe', 'Americas') AS zone, sum(units) AS value FROM ${table} WHERE ${A} GROUP BY zone`);
+    const want = new Map(zones.map(row => [row.zone, num(row.value)]));
+    for (const row of bySku.data) expect(num(row.unitsAllSkus)).toBeCloseTo(want.get(row['regionInfo.zone'] as string)!, 9);
   });
 
   it('total exclude: the measure without the SKU on every SKU row', async () => {

@@ -109,6 +109,31 @@ describe('nested and total measures (RFC 0034)', () => {
     expect(validateDatasetQueryInput(limited, { measures: ['filled'] }).errors[0]).toMatch(/bounded time range/);
   });
 
+  it('checks the stages a window or shift calculation reads, even when the input is not selected', () => {
+    const limited = dataset('limited', {
+      source: 'inventory', timeKey: 'day', dimensions, limits: { maxDimensions: 2 },
+      measures: {
+        units: measure.sum('units'),
+        wide: measure.nested('units', { grain: ['sku', 'product', 'region'], then: 'max' }),
+        weekly: measure.nested('units', { timeGrain: 'week', then: 'max' }),
+      },
+    });
+    const range = [
+      { field: 'day', operator: 'gte' as const, value: '2026-01-01T00:00:00Z' },
+      { field: 'day', operator: 'lt' as const, value: '2026-04-01T00:00:00Z' },
+    ];
+    const trailing = validateDatasetQueryInput(limited, {
+      measures: [], by: 'month', filters: range,
+      calculations: [{ name: 'rolling', window: { measure: 'wide', trailing: { amount: 2, unit: 'month' } } }],
+    });
+    expect(trailing.errors.join(' ')).toMatch(/groups a stage by 3 dimensions \(max 2\)/);
+    const shifted = validateDatasetQueryInput(limited, {
+      measures: [], by: 'month', filters: range,
+      calculations: [{ name: 'prior', shift: { measure: 'weekly', amount: 1, unit: 'month' } }],
+    });
+    expect(shifted.errors.join(' ')).toMatch(/week inside month/);
+  });
+
   it('plans every stage from one scoped source', () => {
     const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
     const sql = client.toSQL(model(), { dimensions: ['region'], measures: ['avgProductPeak'] });

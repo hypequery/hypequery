@@ -50,7 +50,8 @@ export function buildCompositeTimeMeasureSql(
     { id: 'period', alias: '_hq_period', expression: '_hq_period' },
     ...source.dimensions.map(dimension => ({
       id: `d:${dimension.name}`, alias: dimension.alias, expression: dimension.alias,
-      ...(dimension.name.includes('.') ? {} : { dimension: dimension.name }),
+      // Relationship dimensions too: only time keys are always kept by a total.
+      dimension: dimension.name,
     })),
   ];
   const inputs = leaves.map(node => {

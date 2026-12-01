@@ -5,7 +5,7 @@
  */
 
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DatasetQuery, TimeGrain } from '../types.js';
-import { getDerivedMeasure, isNestedMeasure, isTotalMeasure } from './dataset-measures.js';
+import { getDerivedMeasure, isNestedMeasure, isShiftMeasure, isTotalMeasure, isWindowMeasure } from './dataset-measures.js';
 import { selectedMultiStageMeasures } from './multi-stage-dataset-sql.js';
 import { resolveTimeAxisRange } from './time-axis-bounds.js';
 
@@ -39,6 +39,9 @@ function walk(
       definition.keep !== undefined ? definition.keep.includes(dimension) : !(definition.exclude ?? []).includes(dimension)
     ));
     walk(measures, definition.measure, { dimensions: new Set(kept), grains: grouping.grains }, visit, depth + 1);
+  } else if (isWindowMeasure(definition) || isShiftMeasure(definition)) {
+    // A query's window or shift calculation evaluates its input at the same grouping.
+    walk(measures, definition.measure, grouping, visit, depth + 1);
   } else {
     const derived = getDerivedMeasure(measures as Record<string, DatasetMeasureDefinition>, name);
     for (const input of Object.values(derived?.uses ?? {})) walk(measures, input, grouping, visit, depth + 1);

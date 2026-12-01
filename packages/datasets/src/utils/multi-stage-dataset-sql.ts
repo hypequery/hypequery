@@ -139,8 +139,9 @@ export function buildMultiStageDatasetSql(
     ...(query.by ? [{ id: 'period', alias: '_hq_period', expression: dialect.truncateTime('_hq_time', query.by), bucket: query.by }] : []),
     ...source.dimensions.map(dimension => ({
       id: `d:${dimension.name}`, alias: dimension.alias, expression: dimension.alias,
-      // A total keeps or drops this dataset's own dimensions by name.
-      ...(dimension.name.includes('.') ? {} : { dimension: dimension.name }),
+      // Every dimension, relationship ones included, is kept or dropped by name;
+      // only time keys are always kept. `keep` never lists a qualified name, so it drops one.
+      dimension: dimension.name,
     })),
   ];
   const groups = evaluator.groups(keys);
