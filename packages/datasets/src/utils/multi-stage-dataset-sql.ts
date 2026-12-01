@@ -12,7 +12,8 @@
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DatasetQuery, TimeGrain } from '../types.js';
-import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
+import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure, isTotalMeasure } from './dataset-measures.js';
+import { filtersForTotal } from './total-filter-removal.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
@@ -30,8 +31,6 @@ import {
   type StageKey,
 } from './multi-stage-evaluation-sql.js';
 import { resolveTimeAxisRange } from './time-axis-bounds.js';
-import { rewriteSelectedDimension } from './dimension-selection-overrides.js';
-import { resolveDimensionExpression } from '../query-planner.js';
 
 /** Every measure `selected` reads, itself included, that is nested or total. */
 export function selectedMultiStageMeasures(ds: AnyDatasetInstance, selected: readonly string[]): string[] {
@@ -70,28 +69,27 @@ export function assertMultiStageDialect(dialect: DatasetSqlDialectRules, names: 
 
 /**
  * The keys of the scoped source a multi-stage evaluation groups by. A grain
- * that the query also selects reuses the selected column unless `other`
- * rewrote it, so the two group identically.
+ * that the query also selects reuses the selected column. With RFC 0026
+ * `other`, that column holds the bucketed value, so the remainder is one
+ * group in every stage, as it is for query-level `nested` (RFC 0032).
  */
 export function multiStageRowSource(
-  ds: AnyDatasetInstance,
   dialect: DatasetSqlDialectRules,
   rows: string,
   source: TimeMeasureSqlSource,
-  fillRange?: MultiStageFillRange,
+  options: {
+    readonly fillRange?: MultiStageFillRange;
+    readonly rowsForTotal?: MultiStageRowSource['rowsForTotal'];
+  } = {},
 ): MultiStageRowSource {
   return {
     rows,
-    fillRange: () => fillRange,
+    fillRange: () => options.fillRange,
+    ...(options.rowsForTotal === undefined ? {} : { rowsForTotal: options.rowsForTotal }),
     bases: new Map(source.bases.map(base => [base.name, base])),
     grainKey(dimension) {
       const selected = source.dimensions.find(entry => entry.name === dimension);
-      if (selected) {
-        const expression = resolveDimensionExpression(ds, dimension, undefined);
-        if (rewriteSelectedDimension(ds, dimension, expression) === expression) {
-          return { id: `d:${dimension}`, alias: selected.alias, expression: selected.alias, dimension };
-        }
-      }
+      if (selected) return { id: `d:${dimension}`, alias: selected.alias, expression: selected.alias, dimension };
       const grain = source.grains.find(entry => entry.name === dimension);
       if (!grain) throw new Error(`Grain dimension "${dimension}" is not in the multi-stage source.`);
       return { id: `g:${dimension}`, alias: grain.alias, expression: grain.alias, dimension };
@@ -114,10 +112,27 @@ export function buildMultiStageDatasetSql(
   const selected = query.measures ?? baseMeasureNames(ds.measures);
   assertMultiStageDialect(dialect, selectedMultiStageMeasures(ds, selected));
   const parameters = new StatementParameters(dialect);
+  const bases = multiStageBaseInputs(ds, selected);
+  const grainDimensions = multiStageGrainDimensions(ds, selected);
   const source = buildTimeMeasureSourceSql(
-    ds, query, multiStageBaseInputs(ds, selected), query.filters ?? [], options, parameters,
-    { grainDimensions: multiStageGrainDimensions(ds, selected), time: 'optional' },
+    ds, query, bases, query.filters ?? [], options, parameters, { grainDimensions, time: 'optional' },
   );
+  // RFC 0034 `removeFilters`: a second scoped source per total, with the same
+  // columns and without the caller's filters that total ignores.
+  const unfiltered = new Map<string, string>();
+  const unfilteredCtes: string[] = [];
+  for (const name of selectedMultiStageMeasures(ds, selected)) {
+    const definition = ds.measures[name];
+    if (!isTotalMeasure(definition) || definition.removeFilters !== true) continue;
+    const filters = filtersForTotal(ds, definition, query.filters ?? []);
+    if (filters.length === (query.filters ?? []).length) continue;
+    const suffix = `_t${unfiltered.size}`;
+    const alternate = buildTimeMeasureSourceSql(
+      ds, { ...query, filters }, bases, filters, options, parameters, { grainDimensions, time: 'optional', suffix },
+    );
+    unfilteredCtes.push(...alternate.ctes);
+    unfiltered.set(name, `_hq_source${suffix}`);
+  }
   // A filled time grain counts calendar buckets in the query's one bounded range.
   const fills = selectedMultiStageMeasures(ds, selected).some(name => {
     const definition = ds.measures[name];
@@ -133,7 +148,10 @@ export function buildMultiStageDatasetSql(
   };
   const evaluator = new MultiStageEvaluator(
     dialect, queryMeasureDefinitions(ds, [...selected]) as Record<string, DatasetMeasureDefinition>,
-    multiStageRowSource(ds, dialect, '_hq_source', source, fillRange), '_hq_ms',
+    multiStageRowSource(dialect, '_hq_source', source, {
+      fillRange,
+      rowsForTotal: name => ({ rows: unfiltered.get(name) ?? '_hq_source' }),
+    }), '_hq_ms',
   );
   const keys: StageKey[] = [
     ...(query.by ? [{ id: 'period', alias: '_hq_period', expression: dialect.truncateTime('_hq_time', query.by), bucket: query.by }] : []),
@@ -156,7 +174,7 @@ export function buildMultiStageDatasetSql(
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
     ...selected.map((name, index) => `m${index}.${STAGE_VALUE} AS ${quote(name)}`),
   ];
-  const ctes = [...source.ctes, ...bounds, ...evaluator.ctes];
+  const ctes = [...source.ctes, ...unfilteredCtes, ...bounds, ...evaluator.ctes];
   let text = `WITH ${ctes.join(',\n')} SELECT * FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
   if (query.having?.length) text += ` WHERE ${datasetHavingSql(query.having, name => quote(name), parameters)}`;
   if (query.orderBy?.length) {

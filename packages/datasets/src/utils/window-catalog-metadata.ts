@@ -34,6 +34,8 @@ export interface WindowCatalogMetadata {
   keep?: string[];
   /** Total: the query dimensions it drops. */
   exclude?: string[];
+  /** Total: the caller's filters on the dimensions it drops don't narrow it. */
+  removeFilters?: true;
 }
 
 type MeasureKindSource =
@@ -49,7 +51,9 @@ function multiStageCatalogMetadata(definition: MeasureKindSource): WindowCatalog
   const nested = typed === 'nested_measure_definition' || kind === 'nested';
   const total = typed === 'total_measure_definition' || kind === 'total';
   if (!nested && !total) return undefined;
-  const value = definition as Partial<NestedMeasureDefinition> & { keep?: readonly string[]; exclude?: readonly string[] };
+  const value = definition as Partial<NestedMeasureDefinition> & {
+    keep?: readonly string[]; exclude?: readonly string[]; removeFilters?: true;
+  };
   if (nested) {
     return {
       kind: 'nested', measure: value.measure!, grain: [...(value.grain ?? [])],
@@ -61,6 +65,7 @@ function multiStageCatalogMetadata(definition: MeasureKindSource): WindowCatalog
   return {
     kind: 'total', measure: value.measure!,
     ...(value.keep !== undefined ? { keep: [...value.keep] } : { exclude: [...(value.exclude ?? [])] }),
+    ...(value.removeFilters === true ? { removeFilters: true } : {}),
   };
 }
 

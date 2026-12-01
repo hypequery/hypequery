@@ -355,6 +355,13 @@ export interface ProtocolDatasetTotalMeasure extends ProtocolMultiStageMeasureCo
   readonly kind: 'total';
   readonly keep?: readonly ProtocolIdentifier[];
   readonly exclude?: readonly ProtocolIdentifier[];
+  /**
+   * The caller's filters on the dimensions the total drops (every dimension
+   * but `keep`, or `exclude`) don't narrow it, so a share of the total stays a
+   * share of everything. Tenant scope, row policies, enforced constraints and
+   * segments still apply.
+   */
+  readonly removeFilters?: true;
 }
 
 export type ProtocolDeploymentMeasureV3 =

@@ -1306,6 +1306,7 @@ export function toSemanticJsonSchema(schema: AnyZodSchema, options?: {
 type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
     readonly __type: 'total_measure_definition';
     readonly measure: TMeasureName;
+    readonly removeFilters?: true;
     readonly label?: string;
     readonly description?: string;
 } & ({
@@ -1330,6 +1331,7 @@ interface WindowCatalogMetadata {
     kind?: 'window' | 'shift' | 'nested' | 'total';
     // (undocumented)
     measure?: string;
+    removeFilters?: true;
     // (undocumented)
     requiresTimeRange?: true;
     // (undocumented)

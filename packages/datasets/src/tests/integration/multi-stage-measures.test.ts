@@ -32,6 +32,8 @@ const rows = [
   ['a', 'US', 'P2', 'S3', '2026-01-07 12:00:00', 15, 'c3'],
   ['a', 'US', 'P2', 'S4', '2026-02-02 08:00:00', 25, 'c4'],
   ['a', 'US', null, 'S5', '2026-02-03 08:00:00', 7, 'c4'],
+  ['a', 'APAC', 'P1', 'S6', '2026-01-09 08:00:00', 3, 'c5'],
+  ['a', 'LATAM', 'P2', 'S7', '2026-01-10 08:00:00', 2, 'c6'],
   ['a', 'EU', 'P1', 'S1', '2026-02-10 08:00:00', 4, 'c1'],
   ['b', 'EU', 'P1', 'S1', '2026-01-05 10:00:00', 1000, 'c9'],
   ['b', 'US', 'P9', 'S9', '2026-01-08 10:00:00', 500, 'c9'],
@@ -60,6 +62,10 @@ const Inventory = dataset('inventory', {
     productUnits: measure.total('units', { keep: ['product'] }),
     unitsAllSkus: measure.total('units', { exclude: ['sku'] }),
     grandUnits: measure.total('units', { keep: [] }),
+    allRegionsUnits: measure.total('units', { exclude: ['region'], removeFilters: true }),
+    regionShareOfAll: measure.derived({ uses: { units: 'units', all: 'allRegionsUnits' }, formula: ({ units, all }) => divide(units, all) }),
+    productUnitsUnfiltered: measure.total('units', { keep: ['product'], removeFilters: true }),
+    regionPeak: measure.nested('units', { grain: ['region'], then: 'max' }),
     productShare: measure.derived({ uses: { units: 'units', total: 'productUnits' }, formula: ({ units, total }) => divide(units, total) }),
     avgCustomersPerProduct: measure.nested('customers', { grain: ['product'], then: 'avg' }),
     sumCustomersPerProduct: measure.nested('customers', { grain: ['product'], then: 'sum' }),
@@ -111,6 +117,7 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
     await runSql(`CREATE TABLE ${regionTable} (tenant String, code String, zone String) ENGINE = MergeTree ORDER BY (tenant, code)`);
     await insertRows(regionTable, ['a', 'b'].flatMap(tenant => [
       { tenant, code: 'EU', zone: 'Europe' }, { tenant, code: 'US', zone: 'Americas' },
+      { tenant, code: 'APAC', zone: 'Asia' }, { tenant, code: 'LATAM', zone: 'Americas' },
     ]));
   });
   afterAll(async () => {
@@ -141,26 +148,25 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
     await expectMatches({ dimensions: ['region', 'product'], measures: ['productUnits'] }, 'productUnits',
       `SELECT g.region AS region, g.product AS product, t.value AS value FROM (SELECT DISTINCT region, product FROM ${table} WHERE ${A}) AS g `
       + `LEFT JOIN (SELECT product, sum(units) AS value FROM ${table} WHERE ${A} GROUP BY product) AS t ON isNotDistinctFrom(g.product, t.product)`);
-    // Without product in the query there is nothing to keep: the grand total.
-    const byRegion = await execute({ dimensions: ['region'], measures: ['productUnits', 'grandUnits'] });
+    // A total per product means nothing without product in the query, so it is refused;
+    // keep: [] is the grand total on every row.
+    await expect(Promise.resolve().then(() => execute({ dimensions: ['region'], measures: ['productUnits'] })))
+      .rejects.toThrow(/must group by product/);
+    const byRegion = await execute({ dimensions: ['region'], measures: ['grandUnits'] });
     const [{ value: grand }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
-    for (const row of byRegion.data) {
-      expect(num(row.productUnits)).toBeCloseTo(num(grand)!, 9);
-      expect(num(row.grandUnits)).toBeCloseTo(num(grand)!, 9);
-    }
+    for (const row of byRegion.data) expect(num(row.grandUnits)).toBeCloseTo(num(grand)!, 9);
   });
 
   it('a relationship dimension: keep drops it, exclude keeps it', async () => {
     const [{ value: grand }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
-    const byZone = await execute({ dimensions: ['regionInfo.zone'], measures: ['units', 'grandUnits', 'productUnits'] });
-    expect(byZone.data).toHaveLength(2);
+    const byZone = await execute({ dimensions: ['regionInfo.zone'], measures: ['units', 'grandUnits'] });
+    expect(byZone.data).toHaveLength(3);
     for (const row of byZone.data) {
       expect(num(row.grandUnits)).toBeCloseTo(num(grand)!, 9);
-      expect(num(row.productUnits)).toBeCloseTo(num(grand)!, 9);
       expect(num(row.units)).toBeLessThan(num(grand)!);
     }
     const bySku = await execute({ dimensions: ['regionInfo.zone', 'sku'], measures: ['unitsAllSkus'] });
-    const zones = await brute(`SELECT if(region = 'EU', 'Europe', 'Americas') AS zone, sum(units) AS value FROM ${table} WHERE ${A} GROUP BY zone`);
+    const zones = await brute(`SELECT multiIf(region = 'EU', 'Europe', region = 'APAC', 'Asia', 'Americas') AS zone, sum(units) AS value FROM ${table} WHERE ${A} GROUP BY zone`);
     const want = new Map(zones.map(row => [row.zone, num(row.value)]));
     for (const row of bySku.data) expect(num(row.unitsAllSkus)).toBeCloseTo(want.get(row['regionInfo.zone'] as string)!, 9);
   });
@@ -204,6 +210,65 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
     expect(num(result.data[0]!.avgProductPeak)).toBeCloseTo(num(want[0]!.value)!, 9);
   });
 
+  describe('removeFilters', () => {
+    const eu = [{ field: 'region', operator: 'eq' as const, value: 'EU' }];
+
+    it('ignores a caller filter on a dimension the total drops', async () => {
+      const result = await execute({ dimensions: ['region'], measures: ['units', 'allRegionsUnits', 'regionShareOfAll'], filters: eu });
+      const [{ value: all }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
+      const [{ value: euUnits }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A} AND region = 'EU'`);
+      expect(result.data).toHaveLength(1);
+      expect(num(result.data[0]!.allRegionsUnits)).toBeCloseTo(num(all)!, 9);
+      expect(num(result.data[0]!.regionShareOfAll)).toBeCloseTo(num(euUnits)! / num(all)!, 9);
+    });
+
+    it('keeps a caller filter on a kept dimension', async () => {
+      // keep: [product] drops region, so the region filter goes; the product filter stays.
+      const result = await execute({
+        dimensions: ['product'], measures: ['productUnitsUnfiltered'],
+        filters: [...eu, { field: 'product', operator: 'eq', value: 'P1' }],
+      });
+      const [{ value: p1 }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A} AND product = 'P1'`);
+      expect(result.data).toHaveLength(1);
+      expect(num(result.data[0]!.productUnitsUnfiltered)).toBeCloseTo(num(p1)!, 9);
+    });
+
+    it('still applies the tenant scope', async () => {
+      const result = await client.execute(Inventory, { dimensions: ['region'], measures: ['allRegionsUnits'], filters: eu }, { runtime: { tenant: { id: 'b' } } });
+      expect(num(result.data[0]!.allRegionsUnits)).toBe(1500);
+    });
+
+    it('still applies an enforced constraint on the same field', async () => {
+      const result = await client.execute(Inventory, { dimensions: ['region'], measures: ['allRegionsUnits'] },
+        { runtime: { tenant: { id: 'a' }, constraints: [{ field: 'region', operator: 'eq', value: 'EU' }] } });
+      const [{ value: euUnits }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A} AND region = 'EU'`);
+      expect(result.data).toHaveLength(1);
+      expect(num(result.data[0]!.allRegionsUnits)).toBeCloseTo(num(euUnits)!, 9);
+    });
+
+    it('ignores the filter in every period of a time series', async () => {
+      const result = await execute({
+        dimensions: ['region'], measures: ['allRegionsUnits'], by: 'month', fill: true,
+        filters: [...eu, { field: 'day', operator: 'gte', value: '2026-01-01T00:00:00Z' }, { field: 'day', operator: 'lt', value: '2026-03-01T00:00:00Z' }],
+      });
+      const months = await brute(`SELECT toStartOfMonth(day) AS period, sum(units) AS value FROM ${table} WHERE ${A} GROUP BY period ORDER BY period`);
+      expect(result.data.map(row => num(row.allRegionsUnits))).toEqual(months.map(row => num(row.value)));
+    });
+  });
+
+  it('groups the remainder of `other` as one group, as query-level nested does', async () => {
+    const result = await execute({
+      dimensions: ['region'], measures: ['units', 'regionPeak'],
+      other: { dimension: 'region', n: 1, measure: 'units', label: 'Other' },
+      calculations: [{ name: 'query_peak', nested: { measure: 'units', grain: ['region'], then: 'max' } }],
+    });
+    expect(result.data.map(row => row.region).sort()).toEqual(['EU', 'Other']);
+    for (const row of result.data) {
+      expect(num(row.regionPeak)).toBeCloseTo(num(row.units)!, 9);
+      expect(num(row.regionPeak)).toBeCloseTo(num(row.query_peak)!, 9);
+    }
+  });
+
   it('never reads another tenant\'s rows in any stage', async () => {
     const result = await execute({ measures: ['avgProductPeak', 'grandUnits'] });
     const scoped = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
@@ -234,7 +299,8 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
       expect(num(overall.data[0]!.calendarDailyUnits)).toBeCloseTo((num(jan!.value)! + num(feb!.value)!) / 59, 9);
       // With a grain, every region × day of the range counts.
       const regions = await execute({ measures: ['regionCalendarDaily'], filters: janFeb });
-      expect(num(regions.data[0]!.regionCalendarDaily)).toBeCloseTo((num(jan!.value)! + num(feb!.value)!) / (59 * 2), 9);
+      const [{ value: regionCount }] = await brute(`SELECT uniqExact(region) AS value FROM ${table} WHERE ${A} AND day < '2026-03-01'`);
+      expect(num(regions.data[0]!.regionCalendarDaily)).toBeCloseTo((num(jan!.value)! + num(feb!.value)!) / (59 * num(regionCount)!), 9);
     });
 
     it('compare and shift re-evaluate every stage in the earlier period', async () => {
@@ -283,7 +349,7 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
         expect(num(row.peak_share)).toBeCloseTo(num(row.avgProductPeak)! / num(overall.data[0]!.avgProductPeak)!, 9);
         expect(num(row.avg_peak_again)).toBeCloseTo(num(row.avgProductPeak)!, 9);
       }
-      expect(result.data.map(row => num(row.peak_rank)).sort()).toEqual([1, 2]);
+      expect(result.data.map(row => num(row.peak_rank)).sort()).toEqual([1, 2, 3, 4]);
     });
 
     it('refuses what has no exact form', async () => {

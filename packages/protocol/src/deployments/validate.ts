@@ -1304,7 +1304,7 @@ function validateMultiStageMeasure(
     value,
     nestedKind ? ['kind', 'name', 'measure', 'grain', 'then'] : ['kind', 'name', 'measure'],
     [
-      ...(nestedKind ? ['timeGrain', 'fillTimeGrain'] : ['keep', 'exclude']),
+      ...(nestedKind ? ['timeGrain', 'fillTimeGrain'] : ['keep', 'exclude', 'removeFilters']),
       'approximate', 'label', 'description', ...SEMANTIC_METADATA_FIELDS,
     ],
     path,
@@ -1351,6 +1351,10 @@ function validateMultiStageMeasure(
       if ((result.exclude as readonly string[]).length === 0) {
         deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.exclude`);
       }
+    }
+    if (value.removeFilters !== undefined) {
+      if (value.removeFilters !== true) deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.removeFilters`);
+      result.removeFilters = true;
     }
   }
   if (value.approximate === true) result.approximate = true;

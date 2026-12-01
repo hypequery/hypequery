@@ -2,10 +2,12 @@ import { queryMeasureDefinitions } from './relationship-measures.js';
 import type { AnyDatasetInstance, DatasetQuery } from '../types.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import type { TimeMeasureAxis } from './time-measure-axis.js';
-import { isDerivedMeasure, isMultiStageMeasure, isWindowMeasure } from './dataset-measures.js';
+import { isDerivedMeasure, isMultiStageMeasure, isTotalMeasure, isWindowMeasure } from './dataset-measures.js';
 import { MultiStageEvaluator, type StageKey } from './multi-stage-evaluation-sql.js';
+import { filtersForTotal } from './total-filter-removal.js';
 import {
   assertMultiStageDialect,
+  selectedMultiStageMeasures,
   multiStageBaseInputs,
   multiStageGrainDimensions,
   multiStageRowSource,
@@ -41,9 +43,24 @@ export function buildCompositeTimeMeasureSql(
     const input = leafInput(node);
     return isMultiStageMeasure(measures[input]) ? multiStageBaseInputs(ds, [input]) : [input];
   }));
-  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, {
-    grainDimensions: multiStageGrainDimensions(ds, multiStage),
-  });
+  const grainDimensions = multiStageGrainDimensions(ds, multiStage);
+  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, { grainDimensions });
+  // RFC 0034 `removeFilters`: a second scoped source per total, with the same
+  // columns and without the caller's (non-time) filters that total ignores.
+  const unfiltered = new Map<string, string>();
+  const unfilteredCtes: string[] = [];
+  for (const name of selectedMultiStageMeasures(ds, multiStage)) {
+    const definition = ds.measures[name];
+    if (!isTotalMeasure(definition) || definition.removeFilters !== true) continue;
+    const filters = filtersForTotal(ds, definition, axis.filters);
+    if (filters.length === axis.filters.length) continue;
+    const suffix = `_t${unfiltered.size}`;
+    const alternate = buildTimeMeasureSourceSql(
+      ds, { ...query, filters }, baseNames, filters, options, parameters, { grainDimensions, suffix },
+    );
+    unfilteredCtes.push(...alternate.ctes);
+    unfiltered.set(name, `_hq_source${suffix}`);
+  }
   const timeAxis = buildTimeMeasureAxisSql(parameters, source, axis);
   const contexts = timeMeasureContextCtes(dialect, graph.contexts, axis);
   const stageKeys: StageKey[] = [
@@ -60,14 +77,25 @@ export function buildCompositeTimeMeasureSql(
     const base = isMultiStageMeasure(measures[input])
       // Stages run over the rows each output period reads: its bucket, its
       // shifted bucket, or its window.
-      ? (rows: string) => {
+      ? (rows: string, rowsOver: (source: string) => string) => {
         // A filled time grain counts buckets in the range this leaf's rows were read from.
         const fillRange = {
           join: `LEFT JOIN _hq_ranges${node.id} AS fb ON fb._hq_period = s._hq_period`,
           lower: 'fb._hq_scan_lower', upper: 'fb._hq_scan_upper', upperInclusive: 'fb._hq_scan_upper_inclusive',
         };
+        // Each total's rows without the filters it ignores, mapped to periods like this leaf's.
+        const mapped = new Map<string, string>();
+        const rowsForTotal = (name: string) => {
+          const alternate = unfiltered.get(name);
+          if (alternate === undefined) return { rows };
+          const known = mapped.get(alternate);
+          if (known !== undefined) return { rows: known };
+          const cte = `${rows}${alternate.replace('_hq_source', '')}`;
+          mapped.set(alternate, cte);
+          return { rows: cte, cte: `${cte} AS (${rowsOver(alternate)})` };
+        };
         const evaluator = new MultiStageEvaluator(
-          dialect, measures, multiStageRowSource(ds, dialect, rows, source, fillRange), `_hq_ms${node.id}`,
+          dialect, measures, multiStageRowSource(dialect, rows, source, { fillRange, rowsForTotal }), `_hq_ms${node.id}`,
         );
         const cte = evaluator.evaluate(input, stageKeys);
         return { ctes: evaluator.ctes, cte };
@@ -77,7 +105,7 @@ export function buildCompositeTimeMeasureSql(
   });
   const keys = source.dimensions.map(dim => dim.alias);
   const combinations = keys.length ? ` CROSS JOIN (SELECT DISTINCT ${keys.join(', ')} FROM (${inputs.map(input => `SELECT ${keys.join(', ')} FROM ${input.population}`).join(' UNION ALL ')})) AS _hq_combinations` : '';
-  const guardCtes = [...source.ctes, ...timeAxis.ctes, ...contexts, ...inputs.flatMap(input => input.ctes)];
+  const guardCtes = [...source.ctes, ...unfilteredCtes, ...timeAxis.ctes, ...contexts, ...inputs.flatMap(input => input.ctes)];
   const ctes = [...guardCtes,
     `_hq_skeleton AS (SELECT * FROM _hq_series${combinations})`];
   let previous = '_hq_skeleton';
