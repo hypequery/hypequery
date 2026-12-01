@@ -17,6 +17,7 @@ The recipes stay small on purpose. For complete apps, see [Examples](/examples).
 | [Rates](#conversion-and-refund-rates) | What share of orders were refunded? | Filtered measures |
 | [Growth](#month-over-month-and-year-over-year-growth) | How did revenue change vs last month and last year? | `measure.shift` |
 | [Rolling windows](#rolling-7-day-month-to-date-and-running-totals) | Trailing 7-day revenue, month to date, running total | `trailing`, `toDate`, `cumulative` |
+| [Per customer and per day](#revenue-per-customer-average-daily-revenue-and-share-of-total) | Average and top revenue per customer, average daily revenue, each status's share | `measure.nested`, `measure.total` |
 | [Active users](#daily-weekly-and-monthly-active-users) | DAU, WAU, MAU and stickiness | `countDistinct` + `trailing` |
 | [Breakdowns](#break-down-by-a-related-table) | Revenue by customer country | `belongsTo` |
 | [Segments](#named-populations-with-segments) | Revenue from large, completed orders only | `segments` |
@@ -319,6 +320,68 @@ await analytics.execute(Orders, {
 | 2026-10-07 00:00:00 | 12530.44 | 90343.09 | 90343.09 | 4097738.43 |
 
 The first row's `revenue7d` already covers September 25 to October 1, and the running total starts from the first order in 2025. The time filter picks which rows come back. Windows still read the history they need. See [Window measures](/docs/datasets/measures#window-measures).
+
+## Revenue per customer, average daily revenue and share of total
+
+**Use it for:** "average revenue per customer", "our biggest customer this month", "average daily revenue", and a share of the total that stays right whatever else you group by.
+
+Each of these aggregates an aggregate: revenue per customer, then the average or the largest; revenue per day, then the average. `measure.nested` works the measure out per its `grain` (or `timeGrain`) first, then reduces those values with `then`. `measure.total` puts a measure at a coarser grouping on every row.
+
+<CodeBlock>
+```typescript
+// Orders.measures
+revenuePerBuyer: measure.nested('revenue', { grain: ['customerId'], then: 'avg' }),
+topBuyerRevenue: measure.nested('revenue', { grain: ['customerId'], then: 'max' }),
+// Every calendar day counts, so a day without orders pulls the average down.
+avgDailyRevenue: measure.nested('revenue', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
+// Revenue across every status, repeated on each status row.
+allStatusRevenue: measure.total('revenue', { exclude: ['status'] }),
+statusShare: measure.derived({
+  uses: { part: 'revenue', whole: 'allStatusRevenue' },
+  formula: ({ part, whole }) => round(divide(part, whole), 4),
+}),
+```
+</CodeBlock>
+
+<CodeBlock>
+```typescript
+await analytics.execute(Orders, {
+  by: 'month',
+  measures: ['revenue', 'buyers', 'revenuePerBuyer', 'topBuyerRevenue', 'avgDailyRevenue'],
+  filters: [gte('createdAt', '2026-08-01'), lt('createdAt', '2026-11-01')],
+});
+```
+</CodeBlock>
+
+| period | revenue | buyers | revenuePerBuyer | topBuyerRevenue | avgDailyRevenue |
+| --- | --- | --- | --- | --- | --- |
+| 2026-08-01 | 358642.08 | 200 | 1793.21 | 3073.58 | 11569.10 |
+| 2026-09-01 | 372218.7 | 200 | 1861.09 | 3231.78 | 12407.29 |
+| 2026-10-01 | 399128.37 | 200 | 1995.64 | 3561.7 | 12875.11 |
+
+Values are rounded to two decimals here.
+
+September's `avgDailyRevenue` is its revenue over 30 days, and October's over 31. Without `fillTimeGrain`, it averages only the days that had orders, and needs no time range.
+
+<CodeBlock>
+```typescript
+await analytics.execute(Orders, {
+  by: 'month',
+  dimensions: ['status'],
+  measures: ['revenue', 'allStatusRevenue', 'statusShare'],
+  filters: [gte('createdAt', '2026-10-01'), lt('createdAt', '2026-11-01')],
+  orderBy: [{ field: 'revenue', direction: 'desc' }],
+});
+```
+</CodeBlock>
+
+| period | status | revenue | allStatusRevenue | statusShare |
+| --- | --- | --- | --- | --- |
+| 2026-10-01 | completed | 351887.29 | 399128.37 | 0.8816 |
+| 2026-10-01 | cancelled | 27410.75 | 399128.37 | 0.0687 |
+| 2026-10-01 | refunded | 19830.33 | 399128.37 | 0.0497 |
+
+The total keeps the month, so each month's statuses add up to that month. These measures need ClickHouse. See [Nested and total measures](/docs/datasets/measures#nested-and-total-measures).
 
 ## Daily, weekly and monthly active users
 
