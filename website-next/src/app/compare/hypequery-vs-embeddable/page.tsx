@@ -125,7 +125,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does hypequery have a dashboard builder like Embeddable?',
     answer:
-      'No. hypequery has no dashboard builder or chart components. It serves typed endpoints, React hooks and MCP tools, and your team builds the UI. Embeddable provides a no-code builder and a production component suite called Remarkable Pro.',
+      'No. hypequery has no dashboard builder, and its open-source libraries ship no chart components: they serve typed endpoints, React hooks and MCP tools, and your team builds the UI. hypequery cloud, in early access, adds an embedded chat that answers with charts. Embeddable provides a no-code builder and a production component suite called Remarkable Pro.',
   },
   {
     question: 'Can I self-host Embeddable?',

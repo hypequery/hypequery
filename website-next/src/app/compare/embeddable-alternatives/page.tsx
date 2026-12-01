@@ -247,8 +247,9 @@ export default function EmbeddableAlternativesPage() {
                 hypequery is our product.
               </p>
               <p>
-                <strong className="text-text">Trade-off:</strong> ClickHouse only, with no dashboard builder or chart
-                components. You build every chart.
+                <strong className="text-text">Trade-off:</strong> ClickHouse only, with no dashboard builder. The libraries
+                ship no chart components, so you build every chart; hypequery cloud, in early access, adds an embedded
+                chat that answers with charts.
               </p>
             </Option>
             <Option name="Cube">
@@ -449,7 +450,7 @@ export default function EmbeddableAlternativesPage() {
             <p>
               It is not a fit if product or customer teams need to assemble dashboards without a deploy, if you want a
               vendor-maintained chart library, or if your data lives in Postgres, Snowflake or BigQuery. hypequery has no
-              dashboard builder and no chart components, and it supports only ClickHouse.
+              dashboard builder, its libraries ship no chart components, and it supports only ClickHouse.
             </p>
           </>
         }

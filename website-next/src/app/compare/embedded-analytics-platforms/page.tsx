@@ -100,7 +100,7 @@ const categories: Category[] = [
         tenancy: 'A tenant key on each dataset. Queries without a trusted tenant throw, and callers cannot filter on the tenant column themselves.',
         pricing: <>Open source (Apache 2.0) and free. A hosted cloud is on a waitlist with no published pricing.</>,
         bestFor: 'Engineering teams on ClickHouse who want one typed model behind in-app dashboards, a public API and agents.',
-        watchOut: 'ClickHouse only: no Postgres, BigQuery or Snowflake. No chart components and no dashboard builder.',
+        watchOut: 'ClickHouse only: no Postgres, BigQuery or Snowflake. No dashboard builder, and the libraries ship no chart components; hypequery cloud, in early access, adds an embedded chat that answers with charts.',
       },
     ],
   },

@@ -58,7 +58,7 @@ The entire stack lives in your existing TypeScript codebase. There is no separat
 | Tenant and access rules | Security context, access policies, and query rewriting in Cube | Dataset `tenantKey`, with tenant context supplied by the backend and missing context rejected |
 | Change workflow | Model changes deploy to Cube separately from the product application | Model changes follow the application's pull request, test, and deploy workflow |
 | BI tool support | Yes — including Tableau, Power BI, Metabase, and Superset | No BI-tool SQL interface |
-| Embedded UI | Hosted dashboards and React Embed SDK on Cube Cloud Premium and Enterprise | No chart components or dashboard builder; use your own UI |
+| Embedded UI | Hosted dashboards and React Embed SDK on Cube Cloud Premium and Enterprise | No dashboard builder; the libraries ship no chart components, so you use your own UI; hypequery cloud (early access) adds an embedded chat that answers with charts |
 | Caching / pre-aggregations | Cube Store caching and managed pre-aggregations | Optional result cache; [ClickHouse materialized views](/blog/a-guide-to-materialized-views-in-clickhouse) or [projections](/blog/clickhouse-projections-vs-materialized-views) for rollups |
 | Operations | Run Cube Core and Cube Store, or use Cube Cloud | Run the libraries in your existing backend and operate ClickHouse |
 | Databases | ClickHouse and many other SQL sources | ClickHouse only |

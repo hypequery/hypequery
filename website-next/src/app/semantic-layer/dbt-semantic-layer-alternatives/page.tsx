@@ -43,7 +43,7 @@ const options: Option[] = [
     name: 'hypequery',
     what: 'A semantic layer defined in TypeScript or Python inside your application. Datasets, measures, relationships and a tenant key are code; the same definition serves a typed HTTP API, React hooks and an MCP server. Apache 2.0.',
     bestFor: 'ClickHouse, which the dbt Semantic Layer does not support, and analytics that live inside your product.',
-    watchOut: 'ClickHouse only. No BI tool integrations, no dashboards. Python is in beta. Metrics live in the app repo, not the dbt project.',
+    watchOut: 'ClickHouse only. No BI tool integrations or dashboard builder. Python is in beta. Metrics live in the app repo, not the dbt project.',
   },
   {
     id: 'lightdash',
