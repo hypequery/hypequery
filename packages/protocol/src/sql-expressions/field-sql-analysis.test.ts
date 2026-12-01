@@ -44,6 +44,7 @@ describe('RFC 0033 field SQL', () => {
     ['"amount" * 2', ['orders.amount']],
     ["format('{} {}', a, b)", ['a', 'b']],
     ["replaceAll(note, '--', '')", ['note']],
+    ['(amount - discount) * 2', ['amount', 'discount']],
   ])('accepts %s', (sql, dependencies) => {
     const analysis = analyzeProtocolFieldSql(sql, { dependencies, qualifiers: ORDERS });
     expect(analysis).toMatchObject({ ok: true });
@@ -76,6 +77,11 @@ describe('RFC 0033 field SQL', () => {
     ['orders.*', [], 'undeclared-column', 'orders.*'],
     ["('tenant-A' AS tenant_id)", ['tenant_id'], 'alias', 'AS'],
     ["'tenant-A' tenant_id", ['tenant_id'], 'alias', 'tenant_id'],
+    // A leading parenthesis must not switch the alias, coverage or qualifier checks off.
+    ["('tenant-A' tenant_id)", ['tenant_id'], 'alias', 'tenant_id'],
+    ['(amount + secret)', ['amount'], 'undeclared-column', 'secret'],
+    ['(other.amount)', ['amount'], 'foreign-qualifier', 'other'],
+    ['((upper(secret)))', ['name'], 'undeclared-column', 'secret'],
     ['if(amount = ?, 1, 0)', ['amount'], 'placeholder', '?'],
     ['amount -- comment', ['amount'], 'comment', undefined],
     ['amount # comment', ['amount'], 'comment', undefined],

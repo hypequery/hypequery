@@ -189,8 +189,10 @@ export function analyzeProtocolFieldSql(
   const columns: string[] = [];
   const qualifiers: string[] = [];
   const frames: Frame[] = [{ fromCall: false, cast: false, type: false }];
-  // Index of a token that names a type (after `::`), so it isn't read as a column.
-  let typeAt = -1;
+  // Index of a token that names a type (after `::`), so it isn't read as a
+  // column. Undefined until a `::` is seen: a numeric sentinel would match
+  // `index - 1` for a `(` at index 0 and mark the whole expression as a type.
+  let typeAt: number | undefined;
 
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index]!;
@@ -202,7 +204,7 @@ export function analyzeProtocolFieldSql(
         frames.push({
           fromCall: FROM_SYNTAX_FUNCTIONS.has(opener),
           cast: opener === 'CAST',
-          type: frame.type || typeAt === index - 1,
+          type: frame.type || (typeAt !== undefined && typeAt === index - 1),
         });
       } else if (token.text === ')') {
         if (frames.length === 1) return refuse('unbalanced-parentheses');
