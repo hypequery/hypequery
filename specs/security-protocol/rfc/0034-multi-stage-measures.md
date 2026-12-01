@@ -35,9 +35,9 @@ disagree, the value can't be reviewed or governed like a measure, and chains
 are impossible, because a `nested` output can't be the input of another
 calculation (RFC 0032).
 
-hypequery Cloud's decision 0032 moves "Per group" off dashboard tiles and into
-the model once Core supports it. Cube's model-level `multi_stage` measures are
-the reference, chaining in particular.
+hypequery Cloud's decision 0032 has already removed "Per group" from dashboard
+tiles: two-stage values belong in the model. Cube's model-level `multi_stage`
+measures are the reference, chaining in particular.
 
 ## Measure kinds
 
@@ -407,9 +407,15 @@ that declares one.
 
 hypequery Cloud's decision 0032 depends on this RFC:
 
-- **Tiles drop "Per group".** Once Cloud can author these measures, the tile
-  editor removes its per-tile "Per group" option. A tile that already holds a
-  `nested` calculation keeps working: query-level `nested` is unchanged.
+- **"Per group" is already gone from tiles** (hypequery-cloud #557, decision
+  0032 §3). Until these measures ship, Cloud's tile editor has no way to build
+  a two-stage value. A tile that already holds a `nested` or `total` query
+  calculation keeps working as a chip, and chat can still write them in
+  queries: the query-level kinds are unchanged.
+- **Once they ship, Cloud needs two things:** drafts that author them (the
+  Data Model editor and the assistant's draft tools, below), and catalog
+  exposure, so they appear as measures in the tile editor, chat, MCP and the
+  API.
 - **Show as and Compare stay on tiles** and work over these measures: Rolling
   (`trailing`), % of total (`share`) and Compare (`compare`) re-evaluate every
   stage. Running (`cumulative`) is refused for them; the tile editor reads the
@@ -425,6 +431,65 @@ hypequery Cloud's decision 0032 depends on this RFC:
   assistant can say what the number means ("the average, over products, of
   each product's busiest SKU").
 
+## Mapping to other semantic layers
+
+Read on 2026-12-01 from:
+
+- **Cube:** [Measures](https://docs.cube.dev/docs/data-modeling/measures). The
+  page shows no version. Multi-stage measures run on Tesseract, on by default
+  from v1.7.0. `grain` replaces `add_group_by`, `group_by` and `reduce_by`,
+  which remain supported.
+- **dbt MetricFlow:** [Metrics overview](https://docs.getdbt.com/docs/build/metrics-overview),
+  dbt v1.12 and later.
+- **Open Semantic Interchange, now Apache Ossie:**
+  [core spec](https://github.com/open-semantic-interchange/OSI/blob/main/core-spec/spec.md)
+  and [expression language](https://github.com/open-semantic-interchange/OSI/blob/main/core-spec/expression_language.md),
+  0.3.0.dev0 (draft). The latest release is 0.1.1.
+
+"Equivalent" means the same value for the same query, "partial" means close
+with a difference noted, and "none" means there is no documented form.
+
+| Core measure kind | Cube | MetricFlow | OSI |
+| --- | --- | --- | --- |
+| Base (`sum`, `count`, `countDistinct`, ...) | Equivalent: `type: sum`, `count`, `count_distinct`, `avg`, ... | Equivalent: `simple` | Equivalent: a metric `expression` such as `SUM(x)`, with `FILTER (WHERE ...)` for fixed filters |
+| Derived (formula over measures) | Equivalent: `type: number` over other measures | Equivalent: `derived`, and `ratio` for a division | Partial: a model-scoped metric may do arithmetic over `AGG(dataset.metric)`; a dataset-scoped metric may not reference another metric |
+| Window `trailing` | Equivalent: `rolling_window: { trailing }` | Equivalent: `cumulative` with `window` | None: windows are not specified (`OVER` exists in expressions, but where it is allowed is still open) |
+| Window `toDate` | Equivalent: `rolling_window: { type: to_date }` | Equivalent: `cumulative` with `grain_to_date` | None |
+| Window `cumulative` | Equivalent: `rolling_window: { trailing: unbounded }` | Equivalent: `cumulative` without a window | None |
+| Shift | Equivalent: `time_shift` (`type: prior`) on a multi-stage measure | Equivalent: a `derived` input with `offset_window`; `offset_to_grain` has no Core form | None |
+| Snapshot (RFC 0031) | None documented | Equivalent: `non_additive_dimension` (`window_agg: max`/`min` ↔ `pick: last`/`first`, `group_by` ↔ `per`) | None |
+| `nested` (`grain`, `then`) | Equivalent: `multi_stage` with `grain.include` (formerly `add_group_by`) and `type: sum`/`avg`/`min`/`max` | None: metrics as dimensions (`Metric(..., group_by=[...])`) only filter, never re-aggregate | None: `GROUP BY` is excluded as "controlled by grain specification", and grain calculations are deferred to their own proposal |
+| `nested` `timeGrain` | Partial: a time dimension in `grain.include` (not shown on the page) | None | None |
+| `nested` `fillTimeGrain` | None documented | None | None |
+| `total` `keep` | Equivalent: `grain.keep_only` (formerly `group_by`) | None | None (see `nested`) |
+| `total` `exclude` | Equivalent: `grain.exclude` (formerly `reduce_by`) | None | None |
+| Chaining | Equivalent: multi-stage measures may combine multi-stage measures. Cube warns that inputs without a shared `grain.include` can cross-join silently; Core evaluates each input at its reader's grouping, so it can't | Partial: derived metrics nest, but nothing nests a grouping | None: no metric references beyond `AGG` |
+| Query-level `rank` (RFC 0026) | Partial: Cube has a model-level `type: rank`; Core has rank only as a query calculation | None | None |
+
+Two Cube features have no Core form. A multi-stage measure can drop query
+filters with `filter: { exclude }`; see Alternatives. A `case` switch picks a
+measure by a dimension's value. MetricFlow `conversion` metrics correspond to
+RFC 0027's funnel operations, which are queries, not measures. This mapping
+agrees with RFC 0032's Cube table: `include` ↔ `nested`, and `keep_only` and
+`exclude` ↔ `total`. `docs/aeo/cube-gap-analysis.md` compares marketing pages,
+not measure kinds, so it has nothing to reconcile.
+
+**OSI export.** Base and derived measures export cleanly. Base measures become
+dataset-scoped metrics with `FILTER (WHERE ...)`, and derived measures become
+model-scoped `AGG` arithmetic, as long as the derived measure reads only base
+measures. Windows, shifts, snapshots, nested and total measures have no
+portable OSI form yet. They would go in `nonportable_extensions` under a
+`hypequery` vendor entry. Nothing in this RFC has to change now to keep a
+later export possible:
+
+- The kinds are declarative records over measure and dimension names, with no
+  SQL. A future OSI grain proposal can be targeted without parsing anything.
+- `grain`, `keep` and `exclude` line up with Cube's `include`, `keep_only` and
+  `exclude`, the most likely model for that proposal.
+
+The one choice worth keeping is to never add measure-level SQL to these kinds,
+so their meaning stays in the record.
+
 ## Alternatives considered
 
 - **Keep them as query calculations only** (the status quo). Rejected by Cloud
@@ -436,8 +501,9 @@ hypequery Cloud's decision 0032 depends on this RFC:
 - **A contract 4.** See Version.
 - **Filters on the measure itself** (Cube allows them). Deferred: put the
   filter on the base measure the chain reads, which already has fixed filters.
-- **A total that ignores the query's filters** (Tableau `FIXED`). Not this
-  RFC: a total here is of what the filters select, as RFC 0026's `total`.
+- **A total that ignores the query's filters** (Tableau `FIXED`, Cube's
+  multi-stage `filter: { exclude }`). Not this RFC: a total here is of what
+  the filters select, as RFC 0026's `total`.
 - **Relationship (qualified) grains.** Deferred: a grain through a `hasMany`
   would fan the first stage out. Local dimensions cover the Cloud use cases.
 
