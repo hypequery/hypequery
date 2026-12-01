@@ -93,6 +93,7 @@ FAMILIES = (
     "deployment-bundles-v1",
     "deployment-releases-v1",
     "business-context-v1",
+    "field-sql-v1",
 )
 HOSTILE_OBJECT_SUITE = {
     "count": 7,
@@ -295,6 +296,22 @@ def _handle_deployment(role: str, case: dict[str, object], version: int) -> dict
         return {"ok": False, "code": error.code}
 
 
+def _handle_field_sql(case: dict[str, object]) -> dict[str, object]:
+    """RFC 0033: one field's SQL envelope, or a contract that carries field SQL.
+
+    Inside a contract an envelope failure keeps its query-implementation code.
+    """
+
+    try:
+        if case.get("surface") == "deployment":
+            validate_protocol_deployment_contract(to_binary64_tree(case.get("value")))
+        else:
+            validate_protocol_sql_expression(case.get("value"))
+        return {"ok": True}
+    except (ProtocolDeploymentError, ProtocolQueryImplementationError) as error:
+        return {"ok": False, "code": error.code}
+
+
 def _fixture_value(
     case: dict[str, object],
     materialize: Callable[[dict[str, object]], object],
@@ -436,6 +453,15 @@ def _handle(family: str, role: str, case: dict[str, object], section: object) ->
     }
     if family in role_handlers:
         return role_handlers[family](role, case)
+    case_handlers = {
+        "query-schemas-v1": _handle_schema,
+        "query-implementations-v1": _handle_implementation,
+        "query-events-v1": _handle_query_event,
+        "query-diagnostics-v1": _handle_query_diagnostics,
+        "field-sql-v1": _handle_field_sql,
+    }
+    if family in case_handlers:
+        return case_handlers[family](case)
     if family == "cache-preimages-v1":
         return _handle_cache_preimage(role, case)
     if family == "tagged-values-v1":
@@ -446,14 +472,6 @@ def _handle(family: str, role: str, case: dict[str, object], section: object) ->
         return _handle_expression(case, section, 1)
     if family == "expressions-v2":
         return _handle_expression(case, section, 2)
-    if family == "query-schemas-v1":
-        return _handle_schema(case)
-    if family == "query-implementations-v1":
-        return _handle_implementation(case)
-    if family == "query-events-v1":
-        return _handle_query_event(case)
-    if family == "query-diagnostics-v1":
-        return _handle_query_diagnostics(case)
     if family == "deployments-v2":
         return _handle_deployment(role, case, 2)
     if family == "deployments-v3":
