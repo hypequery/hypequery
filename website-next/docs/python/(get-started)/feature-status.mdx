@@ -26,6 +26,7 @@ The Python SDK is in beta. This table tracks coverage against the TypeScript pac
 | Derived measures | Available | Available (`measure.derived` with `formula.*`) |
 | Window measures (trailing, to-date, cumulative) | Available | Available locally (`measure.trailing("revenue", 7, "day")`, `measure.to_date(...)`, `measure.cumulative(...)`) with a `by` grain and one bounded time range; not advertised to client endpoints; published in deployment contract 3 |
 | Period comparisons (`shift`) | Available | Available locally (`measure.shift("revenue", 1, "month")`, derived measures over shifts, and shifts of derived, window or shifted measures); same limits as window measures |
+| Nested and total measures (`measure.nested`, `measure.total`) | Available (ClickHouse) | Not yet. A deployment that declares one is refused by Python's contract validator |
 | Segments | Available | Available locally (`dataset(segments={"paid": segment(filter.eq(...))})`, `DatasetQuery(segments=...)`); published in deployment contract 3, like TypeScript |
 | Relationship checks | Available | Available (`check_relationships`) |
 | Cloud publishing | Not yet | hypequery cloud is not live. Bundle export works today (`write_dataset_bundle`); one-step publish is planned |
