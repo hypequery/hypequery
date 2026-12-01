@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient } from '@clickhouse/client';
-import { between, eq } from '@hypequery/datasets';
+import { between, dataset, dimension, eq } from '@hypequery/datasets';
 import { analytics, connection, db } from './client.js';
 import { Events } from './dataset.js';
 import { RANGE, run, runJoined, time, toSQL } from './recipe.js';
@@ -31,6 +31,21 @@ describe('dictionary lookups recipe', () => {
     const sql = toSQL();
     expect(`${sql}\n`).toBe(fs.readFileSync(path.join(root, 'expected.sql'), 'utf8'));
     expect(sql).not.toContain('JOIN');
+    expect(sql).toContain('FROM dictionary_lookups_events');
+  });
+
+  it('refuses dictGet in dimension SQL, which is why the lookup lives in a view', () => {
+    expect(() =>
+      dataset('eventsWithDictGet', {
+        source: 'events',
+        dimensions: {
+          plan: dimension.string({
+            sql: "dictGet('dictionary_lookups_tenants', 'plan', tenant_id)",
+            dependencies: ['tenant_id'],
+          }),
+        },
+      }),
+    ).toThrow(/dictGet/);
   });
 
   it('returns the captured output exactly', async () => {
@@ -50,7 +65,7 @@ describe('dictionary lookups recipe', () => {
     expect(truth.map((t) => [t.plan, t.region, String(t.events), String(t.tenants)])).toEqual(rows);
   });
 
-  it('filters on a dictGet dimension like any other', async () => {
+  it('filters on a dictionary-backed dimension like any other', async () => {
     const result = await analytics.execute(Events, {
       measures: ['events'],
       filters: [eq('plan', 'free'), between('occurredAt', RANGE[0], RANGE[1])],

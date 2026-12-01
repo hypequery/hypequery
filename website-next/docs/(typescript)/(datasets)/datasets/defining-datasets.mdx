@@ -111,7 +111,13 @@ Queries read it as `(SELECT <columns> FROM (<sql>)) AS activity`. Tenant scoping
 - `columns` are the only columns the dataset can reference. Dimensions must match their column's type.
 - Field SQL may qualify columns with the source's alias (`activity.step`). The alias defaults to the dataset name; set `source.alias` to choose another.
 
-Every branch must project each row's real tenant. The planner applies the tenant filter outside the SQL, so it can't detect a branch that labels rows with the wrong tenant.
+With a `tenantKey`, the planner applies the tenant filter outside the SQL, so the SQL must keep every row under its own tenant ([RFC 0033](https://github.com/hypequery/hypequery/blob/main/specs/security-protocol/rfc/0033-row-scoped-field-sql.md)):
+
+- No subqueries or CTEs. Each `UNION ALL` branch is one `SELECT … FROM <one table>`, with no `JOIN` other than `ARRAY JOIN`.
+- No windows (`OVER`), `WITH TOTALS`/`ROLLUP`/`CUBE`, `LIMIT`, `OFFSET` or `DISTINCT ON`. `GROUP BY` is fine.
+- Every branch selects the tenant column at the same position as a plain column: `tenant_id`, `t.tenant_id` or `org_id AS tenant_id`. Nothing else in the branch may be named after it.
+
+The tenant column must still hold each row's real tenant, as it would in a table.
 
 `rowResolution` doesn't apply to a SQL source; write `FROM t FINAL` inside the SQL instead. If the SQL contains `FINAL`, queries send `optimize_move_to_prewhere_if_final = 0`. A SQL-sourced dataset can declare relationships to other datasets but can't yet be a relationship target. It needs the ClickHouse query-builder execution path.
 

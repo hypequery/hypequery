@@ -8,7 +8,10 @@
 export function acceptsClientFieldMetadata(value: string | null | undefined): boolean;
 
 // @public
-export function analyzeProtocolSqlSource(sql: string, dependencies: readonly string[]): ProtocolSqlSourceAnalysis;
+export function analyzeProtocolFieldSql(sql: string, options?: ProtocolFieldSqlAnalysisOptions): ProtocolFieldSqlAnalysis;
+
+// @public
+export function analyzeProtocolSqlSource(sql: string, dependencies: readonly string[], options?: ProtocolSqlSourceAnalysisOptions): ProtocolSqlSourceAnalysis;
 
 // @public (undocumented)
 export function applyProtocolSchemaValue(schema: ProtocolSchema, value: unknown, options?: ProtocolSchemaValueOptions): unknown;
@@ -1553,6 +1556,43 @@ export interface ProtocolExpressionOptions {
     readonly limits?: Partial<ProtocolExpressionLimits>;
 }
 
+// @public (undocumented)
+export type ProtocolFieldSqlAnalysis = {
+    readonly ok: true;
+    readonly columns: readonly string[];
+    readonly qualifiers: readonly string[];
+} | {
+    readonly ok: false;
+    readonly reason: ProtocolFieldSqlRefusal;
+    readonly detail?: string;
+};
+
+// @public (undocumented)
+export interface ProtocolFieldSqlAnalysisOptions {
+    readonly dependencies?: readonly string[];
+    readonly qualifiers?: readonly string[];
+}
+
+// @public
+export function protocolFieldSqlQualifiers(source: string | {
+    readonly alias: string;
+}): readonly string[];
+
+// @public
+export type ProtocolFieldSqlRefusal = 'empty' | 'invalid-character' | 'unterminated-literal' | 'multiple-statements' | 'comment' | 'placeholder' | 'unbalanced-parentheses'
+/** A query keyword (`SELECT`, `FROM`, `JOIN`, `UNION`, …): field SQL is one expression. */
+| 'forbidden-keyword'
+/** An alias (`AS name` outside CAST, or `expr name`): ClickHouse aliases are query-wide. */
+| 'alias'
+/** A function that reads outside the current row, or a qualified function name. */
+| 'forbidden-function'
+/** `x IN t` / `x IN (t)`: the right side of IN must be a list of literals. */
+| 'table-reference'
+/** `q.column` where `q` is neither the dataset's source nor a lambda parameter. */
+| 'foreign-qualifier'
+/** A column the expression reads that its dependencies don't declare. */
+| 'undeclared-column';
+
 // @public
 export interface ProtocolFieldVisibility {
     // (undocumented)
@@ -2398,6 +2438,11 @@ export type ProtocolSqlSourceAnalysis = {
     readonly detail?: string;
 };
 
+// @public
+export interface ProtocolSqlSourceAnalysisOptions {
+    readonly scopedColumns?: readonly string[];
+}
+
 // @public (undocumented)
 export interface ProtocolSqlSourceColumn {
     // (undocumented)
@@ -2407,7 +2452,15 @@ export interface ProtocolSqlSourceColumn {
 }
 
 // @public
-export type ProtocolSqlSourceRefusal = 'empty' | 'too-large' | 'invalid-character' | 'unterminated-literal' | 'multiple-statements' | 'comment' | 'placeholder' | 'not-select' | 'forbidden-clause' | 'table-function' | 'forbidden-function' | 'system-table' | 'unbalanced-parentheses' | 'unsupported-from' | 'undeclared-dependency' | 'unused-dependency';
+export type ProtocolSqlSourceRefusal = 'empty' | 'too-large' | 'invalid-character' | 'unterminated-literal' | 'multiple-statements' | 'comment' | 'placeholder' | 'not-select' | 'forbidden-clause' | 'table-function' | 'forbidden-function' | 'system-table' | 'unbalanced-parentheses' | 'unsupported-from' | 'undeclared-dependency' | 'unused-dependency'
+/** RFC 0033, scoped sources only: a subquery or CTE. */
+| 'scoped-subquery'
+/** RFC 0033, scoped sources only: a branch reads more than one table. */
+| 'scoped-join'
+/** RFC 0033, scoped sources only: a window, totals or block function mixes rows. */
+| 'scoped-cross-row'
+/** RFC 0033, scoped sources only: a branch doesn't pass a scoped column straight through. */
+| 'scoped-projection';
 
 // @public (undocumented)
 export type ProtocolSqlTenantPolicy = {

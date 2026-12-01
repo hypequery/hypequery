@@ -3,6 +3,7 @@
 - Status: Accepted
 - Accepted: 2026-09-21
 - Version: deployment contract 2
+- Amended by: RFC 0033 (row-scoped field SQL)
 
 Acceptance freezes deployment contract version 2. Changing a node's meaning,
 the closed field sets, the constraint rules, the limits, validation accounting,
@@ -89,6 +90,10 @@ Its reported location is still a location in the deployment contract: the
 envelope's own path is appended to the field holding it, so a blank `sql` in
 the second dimension of the first dataset is reported at
 `$.datasets[0].dimensions[1].source.sql`, not `$.sql`.
+
+RFC 0033 adds a dataset-level rule for these expressions: a column qualifier in
+field SQL must name the dataset's own source. Otherwise the result is
+`HQ_DEPLOYMENT_INVALID_REFERENCE` at the field's `sql` path.
 
 The reference limits are 100 datasets; 1,000 items per dataset collection;
 100 examples, synonyms, or default dimensions; 4,096 UTF-8 bytes per text

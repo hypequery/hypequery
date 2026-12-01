@@ -96,4 +96,8 @@ export {
   PROTOCOL_SQL_SOURCE_MAX_DEPENDENCIES,
   analyzeProtocolSqlSource,
 } from './sql-source-analysis.js';
-export type { ProtocolSqlSourceAnalysis, ProtocolSqlSourceRefusal } from './sql-source-analysis.js';
+export type {
+  ProtocolSqlSourceAnalysis,
+  ProtocolSqlSourceAnalysisOptions,
+  ProtocolSqlSourceRefusal,
+} from './sql-source-analysis.js';

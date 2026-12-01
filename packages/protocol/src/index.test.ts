@@ -129,6 +129,9 @@ describe('@hypequery/protocol public surface', () => {
       'validateProtocolSqlSource',
       'isProtocolSqlSource',
       'analyzeProtocolSqlSource',
+      // RFC 0033: row-scoped field SQL.
+      'analyzeProtocolFieldSql',
+      'protocolFieldSqlQualifiers',
       'PROTOCOL_SQL_SOURCE_MAX_BYTES',
       'PROTOCOL_SQL_SOURCE_MAX_DEPENDENCIES',
       'validateProtocolSemanticInvocation',

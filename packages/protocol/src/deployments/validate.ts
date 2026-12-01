@@ -11,6 +11,7 @@ import {
 } from '../identifiers/index.js';
 import { ProtocolQueryImplementationError } from '../query-implementations/errors.js';
 import { validateProtocolSqlExpression } from '../sql-expressions/validate.js';
+import { validateDatasetRowScope } from './row-scope.js';
 import { DeploymentErrorCollector, attempt, collectErrors } from './collect.js';
 import { deploymentError } from './errors.js';
 import { expressionReferences, isSegmentPredicate, isSegmentReference } from './segments.js';
@@ -967,6 +968,8 @@ function validateDataset(
   if (isProtocolSqlSource(result.source)) {
     validateSqlSourceReferences(value, result, path, filtersKey, measureIndices, issues);
   }
+  // RFC 0033: field SQL qualifies only its own source; a scoped SQL source keeps rows in scope.
+  validateDatasetRowScope(result, path, measureIndices, issues);
   field(() => optionalText(value.description, 'description', result, path, limits));
   field(() => optionalText(value.owner, 'owner', result, path, limits));
   validateSemanticMetadata(value, result, path, limits, issues);

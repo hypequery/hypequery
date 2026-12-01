@@ -4,6 +4,7 @@
 - Version: SQL source 1
 - Extends: RFC 0006 (dataset deployment contract), RFC 0013 (cache keys),
   RFC 0020 (row policies), RFC 0021 (resolved-row sources)
+- Amended by: RFC 0033 (scoped SQL sources; `IN (t)` is a table reference)
 
 ## Summary
 
@@ -117,7 +118,8 @@ so the checker never has to decide whether a construct is harmless.
    A comma after `JOIN`, `ON`, `USING` or `SAMPLE` at the same level also
    starts a table reference, so write `USING (a, b)` rather than `USING a, b`.
    A name after `IN` that isn't followed by `(` reads a table and is a table
-   reference wherever it appears, function arguments included. (This
+   reference wherever it appears, function arguments included, and so does a
+   name alone in parentheses after `IN` (`x IN (t)`, RFC 0033). (This
    refuses `position(a IN b)`; write `position(b, a)`.) `FROM` starts a table
    reference at any parenthesis level, including ClickHouse's FROM-first
    `(FROM t SELECT …)`, except directly inside `EXTRACT`, `SUBSTRING`,
@@ -266,9 +268,9 @@ dataset by name and its fields, as for a table.
   trust is the SQL's *labelling*: the tenant column must carry the row's real
   tenant in every branch. A branch that projects a constant or the wrong column
   as `tenant_id` assigns rows to the wrong tenant, just as a table with bad data
-  would. Reviewers must check the tenant column in every `UNION ALL` branch and
-  join. The planner can't detect this, so the RFC says so rather than implying
-  otherwise.
+  would. RFC 0033 makes the checker enforce this on tenant-scoped datasets:
+  no subqueries, one table per branch, no cross-row computation, and the tenant
+  column passed straight through at the same position in every branch.
 - **Injection.** The SQL is static and validated before any query runs. With no
   placeholders, parameters, heredocs, comments or second statement, a value a
   caller supplies can only ever bind to the planner's own predicates. Quoted

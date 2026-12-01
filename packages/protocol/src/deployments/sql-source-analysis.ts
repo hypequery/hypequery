@@ -4,6 +4,17 @@
  * lexer can see, so nothing is ever accepted on a judgement that it looks
  * harmless. Code-first datasets and contract validation share it.
  */
+import {
+  FROM_SYNTAX_FUNCTIONS,
+  hasClickHouseControlCharacter,
+  isNameToken,
+  isOutOfBandFunction,
+  isPunctToken,
+  isWordToken,
+  tokenizeClickHouseSql,
+  type ClickHouseToken,
+} from '../sql-expressions/clickhouse-lexer.js';
+import { checkSqlSourceScope } from './sql-source-scope.js';
 
 /** Why a SQL source was refused. Stable: datasets maps each to a message. */
 export type ProtocolSqlSourceRefusal =
@@ -22,7 +33,26 @@ export type ProtocolSqlSourceRefusal =
   | 'unbalanced-parentheses'
   | 'unsupported-from'
   | 'undeclared-dependency'
-  | 'unused-dependency';
+  | 'unused-dependency'
+  /** RFC 0033, scoped sources only: a subquery or CTE. */
+  | 'scoped-subquery'
+  /** RFC 0033, scoped sources only: a branch reads more than one table. */
+  | 'scoped-join'
+  /** RFC 0033, scoped sources only: a window, totals or block function mixes rows. */
+  | 'scoped-cross-row'
+  /** RFC 0033, scoped sources only: a branch doesn't pass a scoped column straight through. */
+  | 'scoped-projection';
+
+/** Options for `analyzeProtocolSqlSource`. */
+export interface ProtocolSqlSourceAnalysisOptions {
+  /**
+   * RFC 0033: columns the runtime scopes rows by, such as the tenant field.
+   * When non-empty the SQL must keep every row attributable to its own scope:
+   * no subqueries, one table per branch, no cross-row functions, and each
+   * scoped column passed straight through at the same position in every branch.
+   */
+  readonly scopedColumns?: readonly string[];
+}
 
 export type ProtocolSqlSourceAnalysis =
   | {
@@ -44,15 +74,8 @@ export const PROTOCOL_SQL_SOURCE_MAX_BYTES = 16_384;
 export const PROTOCOL_SQL_SOURCE_MAX_DEPENDENCIES = 64;
 
 const FORBIDDEN_WORDS = new Set(['SETTINGS', 'FORMAT', 'INTO', 'OUTFILE']);
-/** Functions that read an object named in a string, the filesystem, or block. */
-const FORBIDDEN_FUNCTIONS = new Set([
-  'joinget', 'joingetornull', 'file', 'getsetting', 'getsettingordefault', 'getserversetting', 'getmacro',
-  'hascolumnintable', 'catboostevaluate', 'sleep', 'sleepeachrow',
-]);
 /** Statements other than SELECT. `DESC` is also a sort direction, so only a frame may not start with it. */
 const STATEMENT_WORDS = new Set(['EXPLAIN', 'DESCRIBE', 'DESC', 'SHOW']);
-/** Functions whose own syntax has FROM in their arguments. */
-const FROM_SYNTAX_FUNCTIONS = new Set(['EXTRACT', 'SUBSTRING', 'SUBSTR', 'TRIM', 'OVERLAY']);
 /** After these, a comma at the same level starts another table reference. */
 const TABLE_LIST_CLAUSES = new Set(['FROM', 'JOIN', 'SAMPLE', 'ON', 'USING']);
 const SYSTEM_DATABASES = new Set(['system', 'information_schema']);
@@ -62,93 +85,17 @@ const CLAUSE_WORDS = new Set([
   'INTERSECT', 'WINDOW', 'QUALIFY', 'JOIN', 'ON', 'USING', 'WITH', 'SAMPLE', 'ARRAY',
 ]);
 
-type Token =
-  | { readonly kind: 'word'; readonly text: string; readonly upper: string }
-  | { readonly kind: 'quoted'; readonly text: string }
-  | { readonly kind: 'string' }
-  | { readonly kind: 'number' }
-  | { readonly kind: 'punct'; readonly text: string };
-
+type Token = ClickHouseToken;
 type Refusal = { readonly ok: false; readonly reason: ProtocolSqlSourceRefusal; readonly detail?: string };
 
 const refuse = (reason: ProtocolSqlSourceRefusal, detail?: string): Refusal => (
   Object.freeze(detail === undefined ? { ok: false, reason } : { ok: false, reason, detail })
 );
 
-const isWordStart = (char: string) => /[A-Za-z_]/.test(char);
-const isWordPart = (char: string) => /[A-Za-z0-9_]/.test(char);
-
-function isForbiddenFunction(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower.startsWith('dict') || FORBIDDEN_FUNCTIONS.has(lower);
-}
-
-/** Reads a quoted span starting at `start`; returns the index after it, or -1 if unterminated. */
-function readQuoted(sql: string, start: number, quote: string): { end: number; text: string } | undefined {
-  let text = '';
-  for (let index = start + 1; index < sql.length; index += 1) {
-    const char = sql[index]!;
-    if (char === '\\') {
-      if (index + 1 >= sql.length) return undefined;
-      text += sql[index + 1];
-      index += 1;
-      continue;
-    }
-    if (char === quote) {
-      if (sql[index + 1] === quote) {
-        text += quote;
-        index += 1;
-        continue;
-      }
-      return { end: index + 1, text };
-    }
-    text += char;
-  }
-  return undefined;
-}
-
 function tokenize(sql: string): Token[] | Refusal {
-  const tokens: Token[] = [];
-  let index = 0;
-  while (index < sql.length) {
-    const char = sql[index]!;
-    if (char === ' ' || char === '\t' || char === '\n' || char === '\r') {
-      index += 1;
-      continue;
-    }
-    if (char === '\'' || char === '`' || char === '"') {
-      const quoted = readQuoted(sql, index, char);
-      if (!quoted) return refuse('unterminated-literal');
-      tokens.push(char === '\'' ? { kind: 'string' } : { kind: 'quoted', text: quoted.text });
-      index = quoted.end;
-      continue;
-    }
-    if ((char === '-' && sql[index + 1] === '-') || (char === '/' && sql[index + 1] === '*') || char === '#') {
-      return refuse('comment');
-    }
-    if (char === ';') return refuse('multiple-statements');
-    if (char === '{' || char === '}' || char === '$') return refuse('placeholder', char);
-    if (isWordStart(char)) {
-      let end = index + 1;
-      while (end < sql.length && isWordPart(sql[end]!)) end += 1;
-      const text = sql.slice(index, end);
-      tokens.push({ kind: 'word', text, upper: text.toUpperCase() });
-      index = end;
-      continue;
-    }
-    if (/[0-9]/.test(char)) {
-      let end = index + 1;
-      while (end < sql.length && /[0-9A-Za-z_.]/.test(sql[end]!)) end += 1;
-      tokens.push({ kind: 'number' });
-      index = end;
-      continue;
-    }
-    const code = char.charCodeAt(0);
-    if (code < 0x21 || code > 0x7e) return refuse('invalid-character');
-    tokens.push({ kind: 'punct', text: char });
-    index += 1;
-  }
-  return tokens;
+  const lexed = tokenizeClickHouseSql(sql);
+  if (Array.isArray(lexed)) return lexed;
+  return refuse(lexed.reason, 'detail' in lexed ? lexed.detail : undefined);
 }
 
 interface Frame {
@@ -164,11 +111,9 @@ interface Frame {
   defines?: string;
 }
 
-const isPunct = (token: Token | undefined, text: string) => token?.kind === 'punct' && token.text === text;
-const isName = (token: Token | undefined): token is Extract<Token, { kind: 'word' | 'quoted' }> => (
-  token?.kind === 'word' || token?.kind === 'quoted'
-);
-const isWord = (token: Token | undefined, upper: string) => token?.kind === 'word' && token.upper === upper;
+const isPunct = isPunctToken;
+const isName = isNameToken;
+const isWord = isWordToken;
 
 /**
  * Check one SQL source against RFC 0028's rules and its declared
@@ -177,18 +122,14 @@ const isWord = (token: Token | undefined, upper: string) => token?.kind === 'wor
 export function analyzeProtocolSqlSource(
   sql: string,
   dependencies: readonly string[],
+  options: ProtocolSqlSourceAnalysisOptions = {},
 ): ProtocolSqlSourceAnalysis {
   if (sql.trim().length === 0) return refuse('empty');
   if (sql.length > PROTOCOL_SQL_SOURCE_MAX_BYTES
     || new TextEncoder().encode(sql).byteLength > PROTOCOL_SQL_SOURCE_MAX_BYTES) {
     return refuse('too-large');
   }
-  for (const character of sql) {
-    const code = character.codePointAt(0)!;
-    if ((code <= 0x1f && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
-      return refuse('invalid-character');
-    }
-  }
+  if (hasClickHouseControlCharacter(sql)) return refuse('invalid-character');
   // The TypeScript client substitutes `?` across the whole statement, literals included.
   if (sql.includes('?')) return refuse('placeholder', '?');
   const lexed = tokenize(sql);
@@ -259,7 +200,7 @@ export function analyzeProtocolSqlSource(
       continue;
     }
     if (!isName(token)) continue;
-    if (isPunct(tokens[index + 1], '(') && isForbiddenFunction(token.text)) {
+    if (isPunct(tokens[index + 1], '(') && isOutOfBandFunction(token.text)) {
       return refuse('forbidden-function', token.text);
     }
     // `name AS (…)` inside WITH defines a CTE, quoted or not; see `defines`.
@@ -271,12 +212,23 @@ export function analyzeProtocolSqlSource(
     const upper = token.upper;
     if (FORBIDDEN_WORDS.has(upper) || (STATEMENT_WORDS.has(upper) && upper !== 'DESC')) return refuse('forbidden-clause', upper);
     if (upper === 'FINAL') readsFinal = true;
-    // `x IN t` reads a table wherever it appears, function arguments included.
-    if (upper === 'IN' && isName(tokens[index + 1])) {
-      const after = readTable(index + 1);
-      if (typeof after !== 'number') return after;
-      index = after - 1;
-      continue;
+    // `x IN t` reads a table wherever it appears, function arguments included,
+    // and so does `x IN (t)`: ClickHouse drops the parentheses around one name.
+    if (upper === 'IN') {
+      let start = index + 1;
+      while (isPunct(tokens[start], '(')) start += 1;
+      if (isName(tokens[start])) {
+        let end = start + 1;
+        while (isPunct(tokens[end], '.') && isName(tokens[end + 1])) end += 2;
+        if (start === index + 1 || isPunct(tokens[end], ')')) {
+          const after = readTable(start);
+          if (typeof after !== 'number') return after;
+          if (start === index + 1) {
+            index = after - 1;
+            continue;
+          }
+        }
+      }
     }
     if (upper === 'JOIN' && isWord(tokens[index - 1], 'ARRAY')) {
       frame.clause = 'ARRAY';
@@ -301,6 +253,10 @@ export function analyzeProtocolSqlSource(
   for (const dependency of dependencies) {
     if (SYSTEM_DATABASES.has(dependency.split('.')[0]!.toLowerCase())) return refuse('system-table', dependency);
     if (!tables.includes(dependency)) return refuse('unused-dependency', dependency);
+  }
+  if (options.scopedColumns !== undefined && options.scopedColumns.length > 0) {
+    const scope = checkSqlSourceScope(tokens, options.scopedColumns);
+    if (scope !== undefined) return refuse(scope.reason, scope.detail);
   }
   return Object.freeze({ ok: true, tables: Object.freeze(tables), readsFinal });
 }
