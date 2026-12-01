@@ -12,8 +12,8 @@
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DatasetQuery, TimeGrain } from '../types.js';
-import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure, isTotalMeasure } from './dataset-measures.js';
-import { filtersForTotal } from './total-filter-removal.js';
+import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
+import { totalFilterScopes } from './total-filter-removal.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
@@ -117,21 +117,21 @@ export function buildMultiStageDatasetSql(
   const source = buildTimeMeasureSourceSql(
     ds, query, bases, query.filters ?? [], options, parameters, { grainDimensions, time: 'optional' },
   );
-  // RFC 0034 `removeFilters`: a second scoped source per total, with the same
-  // columns and without the caller's filters that total ignores.
-  const unfiltered = new Map<string, string>();
+  // RFC 0034 `removeFilters`: one more scoped source per caller-filter scope a
+  // total reads under, with the same columns and fewer caller filters.
+  const scopes = totalFilterScopes(ds, selected, query.filters ?? []);
+  const sourceOf = new Map<string, string>([[scopes.root, '_hq_source']]);
+  const scopeOf = new Map<string, string>([['_hq_source', scopes.root]]);
   const unfilteredCtes: string[] = [];
-  for (const name of selectedMultiStageMeasures(ds, selected)) {
-    const definition = ds.measures[name];
-    if (!isTotalMeasure(definition) || definition.removeFilters !== true) continue;
-    const filters = filtersForTotal(ds, definition, query.filters ?? []);
-    if (filters.length === (query.filters ?? []).length) continue;
-    const suffix = `_t${unfiltered.size}`;
+  for (const [scope, filters] of scopes.scopes) {
+    if (scope === scopes.root) continue;
+    const suffix = `_t${sourceOf.size}`;
     const alternate = buildTimeMeasureSourceSql(
-      ds, { ...query, filters }, bases, filters, options, parameters, { grainDimensions, time: 'optional', suffix },
+      ds, { ...query, filters: [...filters] }, bases, filters, options, parameters, { grainDimensions, time: 'optional', suffix },
     );
     unfilteredCtes.push(...alternate.ctes);
-    unfiltered.set(name, `_hq_source${suffix}`);
+    sourceOf.set(scope, `_hq_source${suffix}`);
+    scopeOf.set(`_hq_source${suffix}`, scope);
   }
   // A filled time grain counts calendar buckets in the query's one bounded range.
   const fills = selectedMultiStageMeasures(ds, selected).some(name => {
@@ -150,7 +150,7 @@ export function buildMultiStageDatasetSql(
     dialect, queryMeasureDefinitions(ds, [...selected]) as Record<string, DatasetMeasureDefinition>,
     multiStageRowSource(dialect, '_hq_source', source, {
       fillRange,
-      rowsForTotal: name => ({ rows: unfiltered.get(name) ?? '_hq_source' }),
+      rowsForTotal: (name, rows) => ({ rows: sourceOf.get(scopes.next(scopeOf.get(rows) ?? scopes.root, name))! }),
     }), '_hq_ms',
   );
   const keys: StageKey[] = [

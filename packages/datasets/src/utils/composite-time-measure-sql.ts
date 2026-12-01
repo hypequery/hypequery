@@ -2,12 +2,11 @@ import { queryMeasureDefinitions } from './relationship-measures.js';
 import type { AnyDatasetInstance, DatasetQuery } from '../types.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import type { TimeMeasureAxis } from './time-measure-axis.js';
-import { isDerivedMeasure, isMultiStageMeasure, isTotalMeasure, isWindowMeasure } from './dataset-measures.js';
+import { isDerivedMeasure, isMultiStageMeasure, isWindowMeasure } from './dataset-measures.js';
 import { MultiStageEvaluator, type StageKey } from './multi-stage-evaluation-sql.js';
-import { filtersForTotal } from './total-filter-removal.js';
+import { totalFilterScopes } from './total-filter-removal.js';
 import {
   assertMultiStageDialect,
-  selectedMultiStageMeasures,
   multiStageBaseInputs,
   multiStageGrainDimensions,
   multiStageRowSource,
@@ -45,21 +44,19 @@ export function buildCompositeTimeMeasureSql(
   }));
   const grainDimensions = multiStageGrainDimensions(ds, multiStage);
   const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, { grainDimensions });
-  // RFC 0034 `removeFilters`: a second scoped source per total, with the same
-  // columns and without the caller's (non-time) filters that total ignores.
-  const unfiltered = new Map<string, string>();
+  // RFC 0034 `removeFilters`: one more scoped source per caller-filter scope a
+  // total reads under, with the same columns and fewer (non-time) caller filters.
+  const scopes = totalFilterScopes(ds, multiStage, axis.filters);
+  const sourceOf = new Map<string, string>([[scopes.root, '_hq_source']]);
   const unfilteredCtes: string[] = [];
-  for (const name of selectedMultiStageMeasures(ds, multiStage)) {
-    const definition = ds.measures[name];
-    if (!isTotalMeasure(definition) || definition.removeFilters !== true) continue;
-    const filters = filtersForTotal(ds, definition, axis.filters);
-    if (filters.length === axis.filters.length) continue;
-    const suffix = `_t${unfiltered.size}`;
+  for (const [scope, filters] of scopes.scopes) {
+    if (scope === scopes.root) continue;
+    const suffix = `_t${sourceOf.size}`;
     const alternate = buildTimeMeasureSourceSql(
-      ds, { ...query, filters }, baseNames, filters, options, parameters, { grainDimensions, suffix },
+      ds, { ...query, filters: [...filters] }, baseNames, filters, options, parameters, { grainDimensions, suffix },
     );
     unfilteredCtes.push(...alternate.ctes);
-    unfiltered.set(name, `_hq_source${suffix}`);
+    sourceOf.set(scope, `_hq_source${suffix}`);
   }
   const timeAxis = buildTimeMeasureAxisSql(parameters, source, axis);
   const contexts = timeMeasureContextCtes(dialect, graph.contexts, axis);
@@ -83,15 +80,17 @@ export function buildCompositeTimeMeasureSql(
           join: `LEFT JOIN _hq_ranges${node.id} AS fb ON fb._hq_period = s._hq_period`,
           lower: 'fb._hq_scan_lower', upper: 'fb._hq_scan_upper', upperInclusive: 'fb._hq_scan_upper_inclusive',
         };
-        // Each total's rows without the filters it ignores, mapped to periods like this leaf's.
-        const mapped = new Map<string, string>();
-        const rowsForTotal = (name: string) => {
-          const alternate = unfiltered.get(name);
-          if (alternate === undefined) return { rows };
-          const known = mapped.get(alternate);
+        // Each scope's rows, mapped to periods like this leaf's own rows.
+        const scopeOf = new Map<string, string>([[rows, scopes.root]]);
+        const mapped = new Map<string, string>([[scopes.root, rows]]);
+        const rowsForTotal = (name: string, reader: string) => {
+          const scope = scopes.next(scopeOf.get(reader) ?? scopes.root, name);
+          const known = mapped.get(scope);
           if (known !== undefined) return { rows: known };
+          const alternate = sourceOf.get(scope)!;
           const cte = `${rows}${alternate.replace('_hq_source', '')}`;
-          mapped.set(alternate, cte);
+          mapped.set(scope, cte);
+          scopeOf.set(cte, scope);
           return { rows: cte, cte: `${cte} AS (${rowsOver(alternate)})` };
         };
         const evaluator = new MultiStageEvaluator(

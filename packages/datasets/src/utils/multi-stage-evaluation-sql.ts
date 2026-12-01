@@ -65,7 +65,7 @@ export interface MultiStageRowSource {
    * without the caller's filters it ignores. `cte` is set the first time, for
    * the evaluator to emit before the stage that reads it.
    */
-  rowsForTotal?(measure: string): { readonly rows: string; readonly cte?: string };
+  rowsForTotal?(measure: string, rows: string): { readonly rows: string; readonly cte?: string };
 }
 
 export const STAGE_VALUE = '_hq_value';
@@ -157,7 +157,8 @@ export class MultiStageEvaluator {
       // caller's filters on the dimensions the total drops.
       let read = rows;
       if (definition.removeFilters === true) {
-        const unfiltered = this.source.rowsForTotal?.(name);
+        // From the reader's rows, so a chained total never restores a removed filter.
+        const unfiltered = this.source.rowsForTotal?.(name, rows);
         if (unfiltered === undefined) throw new Error(`Total measure "${name}" needs rows without the caller's filters.`);
         if (unfiltered.cte !== undefined) this.ctes.push(unfiltered.cte);
         read = unfiltered.rows;

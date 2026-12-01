@@ -9,6 +9,7 @@ import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { createDatasetClient } from './executor.js';
 import { validateDatasetQueryInput } from './utils/dataset-query-validation.js';
 import { datasetCacheKey, resolveProtocolCacheKeySettings } from './cache/protocol-cache-keys.js';
+import { filtersForTotal } from './utils/total-filter-removal.js';
 
 const dimensions = {
   day: dimension.timestamp(), region: dimension.string(), product: dimension.string(),
@@ -152,6 +153,22 @@ describe('nested and total measures (RFC 0034)', () => {
       calculations: [{ name: 'prior', shift: { measure: 'weekly', amount: 1, unit: 'month' } }],
     });
     expect(shifted.errors.join(' ')).toMatch(/week inside month/);
+  });
+
+  it('removes a declared filter on the physical column a dropped dimension reads', () => {
+    const coded = dataset('coded', {
+      source: 'inventory', timeKey: 'day',
+      dimensions: { day: dimension.timestamp(), region: dimension.string({ column: 'region_code' }), sku: dimension.string() },
+      filters: { byRegion: { __type: 'filter_definition', field: 'region_code', operators: ['eq'] } },
+      measures: { units: measure.sum('units'), allRegions: measure.total('units', { exclude: ['region'], removeFilters: true }) },
+    } as never);
+    const total = coded.measures.allRegions as never;
+    const kept = filtersForTotal(coded, total, [
+      { field: 'byRegion', operator: 'eq', value: 'EU' },
+      { field: 'region_code', operator: 'eq', value: 'EU' },
+      { field: 'sku', operator: 'eq', value: 'S1' },
+    ]);
+    expect(kept).toEqual([{ field: 'sku', operator: 'eq', value: 'S1' }]);
   });
 
   it('runs a removeFilters total uncached under enforced constraints', () => {

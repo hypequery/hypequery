@@ -11,11 +11,18 @@ import type { AnyDatasetInstance, DatasetFilterNode, DatasetQuery, TotalMeasureD
 import { filterLeaves, isFilterGroup } from './filter-tree.js';
 import { datasetTimeKeys } from './dataset-time-keys.js';
 import { isTotalMeasure } from './dataset-measures.js';
-import { measureDependencyNames } from './measure-dependencies.js';
+import { measureDependencies, measureDependencyNames } from './measure-dependencies.js';
 
-/** The dimension a filter field reads: a declared filter's field, or the name itself. */
+/**
+ * The dimension a filter reads. A declared filter names its field, which may
+ * be a dimension or the physical column a dimension reads (`region_code`
+ * behind `region`); both resolve to the dimension's name.
+ */
 function filteredDimension(ds: AnyDatasetInstance, field: string): string {
-  return Object.hasOwn(ds.filters ?? {}, field) ? ds.filters[field]!.field ?? field : field;
+  const target = Object.hasOwn(ds.filters ?? {}, field) ? ds.filters[field]!.field ?? field : field;
+  if (Object.hasOwn(ds.dimensions, target)) return target;
+  const byColumn = Object.entries(ds.dimensions).find(([, dimension]) => dimension.column === target);
+  return byColumn?.[0] ?? target;
 }
 
 /** True when the total drops `dimension`, so a caller filter on it doesn't narrow the total. */
@@ -53,4 +60,43 @@ export function selectsFilterRemovingTotal(ds: AnyDatasetInstance, query: Datase
     const definition = ds.measures[name];
     return isTotalMeasure(definition) && definition.removeFilters === true;
   });
+}
+
+/**
+ * The caller-filter scopes a statement needs. Each `removeFilters` total reads
+ * its input under the filters of the stage that reads it, minus the ones it
+ * ignores, so a total read by another total never restores a filter the
+ * outer one removed. `next` gives the scope a total switches to from its
+ * reader's scope.
+ */
+export function totalFilterScopes(
+  ds: AnyDatasetInstance,
+  roots: readonly string[],
+  filters: readonly DatasetFilterNode[],
+): {
+  readonly root: string;
+  readonly scopes: ReadonlyMap<string, readonly DatasetFilterNode[]>;
+  next(scope: string, total: string): string;
+} {
+  const keyOf = (nodes: readonly DatasetFilterNode[]) => JSON.stringify(nodes);
+  const root = keyOf(filters);
+  const scopes = new Map<string, readonly DatasetFilterNode[]>([[root, [...filters]]]);
+  const transitions = new Map<string, string>();
+  const seen = new Set<string>();
+  const visit = (name: string, current: readonly DatasetFilterNode[]) => {
+    const tag = `${name}|${keyOf(current)}`;
+    if (seen.has(tag) || !Object.hasOwn(ds.measures, name)) return;
+    seen.add(tag);
+    const definition = ds.measures[name];
+    let next = current;
+    if (isTotalMeasure(definition) && definition.removeFilters === true) {
+      next = filtersForTotal(ds, definition, current);
+      const key = keyOf(next);
+      if (!scopes.has(key)) scopes.set(key, next);
+      transitions.set(`${keyOf(current)}|${name}`, key);
+    }
+    for (const input of measureDependencies(definition)) visit(input, next);
+  };
+  for (const name of roots) if (!name.includes('.')) visit(name, filters);
+  return { root, scopes, next: (scope, total) => transitions.get(`${scope}|${total}`) ?? scope };
 }

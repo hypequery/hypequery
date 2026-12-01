@@ -66,6 +66,8 @@ const Inventory = dataset('inventory', {
     regionShareOfAll: measure.derived({ uses: { units: 'units', all: 'allRegionsUnits' }, formula: ({ units, all }) => divide(units, all) }),
     productUnitsUnfiltered: measure.total('units', { keep: ['product'], removeFilters: true }),
     regionPeak: measure.nested('units', { grain: ['region'], then: 'max' }),
+    allProductsUnits: measure.total('units', { exclude: ['product'], removeFilters: true }),
+    everythingUnits: measure.total('allProductsUnits', { exclude: ['region'], removeFilters: true }),
     productShare: measure.derived({ uses: { units: 'units', total: 'productUnits' }, formula: ({ units, total }) => divide(units, total) }),
     avgCustomersPerProduct: measure.nested('customers', { grain: ['product'], then: 'avg' }),
     sumCustomersPerProduct: measure.nested('customers', { grain: ['product'], then: 'sum' }),
@@ -231,6 +233,16 @@ describe('RFC 0034 multi-stage measures against brute-force SQL', () => {
       const [{ value: p1 }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A} AND product = 'P1'`);
       expect(result.data).toHaveLength(1);
       expect(num(result.data[0]!.productUnitsUnfiltered)).toBeCloseTo(num(p1)!, 9);
+    });
+
+    it('never restores a filter an outer total removed', async () => {
+      const result = await execute({
+        dimensions: ['region', 'product'], measures: ['everythingUnits'],
+        filters: [...eu, { field: 'product', operator: 'eq', value: 'P1' }],
+      });
+      const [{ value: all }] = await brute(`SELECT sum(units) AS value FROM ${table} WHERE ${A}`);
+      expect(result.data).toHaveLength(1);
+      expect(num(result.data[0]!.everythingUnits)).toBeCloseTo(num(all)!, 9);
     });
 
     it('still applies the tenant scope', async () => {
