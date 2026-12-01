@@ -6,7 +6,27 @@ builds and runs on Vercel, so merging this changes nothing on the live site.
 
 Preview (not indexed): https://hypequery-website.lureilly1.workers.dev
 
-**hypequery.com still points at Vercel. Nothing below under "Cutover" has been done.**
+**hypequery.com still points at Vercel.** The DNS zone is on Cloudflare (DNS-only
+records that still point at Vercel), and the Worker deploys from `main`. See
+"Cutover checklist" for what is left.
+
+## Deploys
+
+Workers Builds deploys the Worker on every push to `main` that changes a file
+under `website-next/`. Settings (Worker `hypequery-website` → Settings → Builds):
+
+| Setting | Value |
+| --- | --- |
+| Repository, branch | `hypequery/hypequery`, `main` |
+| Root directory | `website-next` |
+| Build command | `git fetch --unshallow \|\| true` (Workers Builds clones shallow; see below) |
+| Deploy command | `npm run cf:deploy` |
+| Build watch paths | include `website-next/*` |
+| Build variable | `NEXT_PUBLIC_GA_MEASUREMENT_ID` |
+| Preview builds | off (`preview_urls` is off in `wrangler.jsonc` too) |
+
+Runtime secrets are set on the Worker itself and survive deploys. Build logs are
+under the Worker's Deployments tab.
 
 ## Commands
 
@@ -99,15 +119,18 @@ included). Expected extra cost: none.
 
 Do these in order. Steps marked (you) need a password, token or dashboard login.
 
-1. **Merge this PR.** Vercel keeps serving the site unchanged.
+Steps 1 to 6 are done (2026-12-01).
+
+1. **Merge this PR.** Vercel keeps serving the site unchanged. Done (#1066).
 2. **Set the Worker's secrets** (you), from `website-next/`, pasting the values from Vercel:
    `npx wrangler secret put POSTHOG_PROJECT_TOKEN`, then `POSTHOG_HOST`, then `TELEMETRY_PROJECT_HMAC_SECRET`.
    Check: `POST /api/telemetry` on the preview with a valid event returns 202.
-3. **Rebuild with Google Analytics on:** `NEXT_PUBLIC_GA_MEASUREMENT_ID=<id> npm run cf:deploy`.
-4. **Choose how deploys happen after cutover.** Either connect the repository in
-   Cloudflare (Workers Builds; root directory `website-next`, deploy command
-   `npm run cf:deploy`, full clone) or add a GitHub Action with a Cloudflare API
-   token. Until then, deploys are manual.
+   Done. `POSTHOG_HOST` is not set, so events go to the US default, as on Vercel.
+   `TELEMETRY_PROJECT_HMAC_SECRET` is a new key, so hashed project IDs in PostHog
+   change from the cutover onwards.
+3. **Rebuild with Google Analytics on.** Done; Workers Builds now sets
+   `NEXT_PUBLIC_GA_MEASUREMENT_ID` on every build.
+4. **Choose how deploys happen after cutover.** Done: Workers Builds, see "Deploys".
 5. **Add hypequery.com to Cloudflare** (you). DNS is at Namecheap today. Before
    changing nameservers, copy every record from Namecheap's Advanced DNS page and
    compare Cloudflare's answers with the current ones. Known records:
@@ -118,14 +141,22 @@ Do these in order. Steps marked (you) need a password, token or dashboard login.
    - any DKIM selectors not visible from outside
    Keep the apex and `www` pointing at Vercel (`A 216.198.79.1`, `www` CNAME to
    `vercel-dns`) as DNS-only records, so the nameserver change itself moves nothing.
+   Done: all 17 Namecheap records copied, every record DNS-only, answers match.
+   "Bot Preference Sync" (rewrites `robots.txt`) and "Email Address Obfuscation"
+   (rewrites HTML) are off on the zone.
 6. **Change the nameservers at Namecheap** (you). Wait until Cloudflare shows the zone as active.
-7. **Attach the domain to the Worker**, only after the zone is active: add
+   Done: `elle` and `julian.ns.cloudflare.com` at the registry since 2026-12-01.
+7. **Redirect `www` to the apex** with a Cloudflare redirect rule (301, path and
+   query kept), as Vercel does today. Create it before step 8, so `www` never
+   serves a duplicate copy of the site with a 200 once it points at Cloudflare.
+8. **Attach the domain to the Worker**, only after the zone is active: add
    `"routes": [{ "pattern": "hypequery.com", "custom_domain": true }, { "pattern": "www.hypequery.com", "custom_domain": true }]`
    to `wrangler.jsonc` and deploy. This replaces the Vercel records. Expect a few
    minutes while the certificate is issued; do it at a quiet hour.
-8. **Redirect `www` to the apex** with a Cloudflare redirect rule (301), as Vercel does today.
-9. **Check the live domain:** run the comparison again, submit `sitemap.xml` in
-   Search Console, send one CLI telemetry event, watch the Worker's logs for errors.
+9. **Check the live domain:** run the comparison again, check `robots.txt` and
+   response headers on hypequery.com itself (zone settings apply only there),
+   submit `sitemap.xml` in Search Console, send one CLI telemetry event, watch
+   the Worker's logs for errors.
 10. **Turn off the preview address:** `"workers_dev": false` in `wrangler.jsonc`.
 11. **After a few quiet days:** remove the domain from the Vercel project, then
     decide on the Vercel plan. applyzero.io, appstacked.io and localprime-directory
