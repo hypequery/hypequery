@@ -22,7 +22,7 @@ import type {
   ShiftMeasureDefinition,
   WindowMeasureDefinition,
 } from '../types.js';
-import { baseMeasureNames, derivedMeasuresView, getBaseMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
+import { baseMeasureNames, derivedMeasuresView, getBaseMeasure, isMultiStageMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
 import { validateShiftMeasures } from './shift-measure-validation.js';
 import { validateWindowMeasures } from './window-measure-validation.js';
 import { queryFilterErrors } from './query-filter-errors.js';
@@ -318,8 +318,15 @@ class CalculationPlanner {
     const { measure } = entry.window;
     const input = this.input(measure, label);
     if (input === undefined) return;
-    if (getBaseMeasure(this.measures, input.internal) === undefined) {
-      this.errors.push(`${label} must window a base measure; "${measure}" is not one.`);
+    // RFC 0034: a trailing or to-date window re-evaluates a nested or total
+    // measure over each window's rows. A running one has no bounded rows.
+    const multiStage = isMultiStageMeasure(this.measures[input.internal]);
+    if (multiStage && entry.window.cumulative !== undefined) {
+      this.errors.push(`${label} cannot run a cumulative window over "${measure}": a nested or total measure is re-evaluated over each window's rows, and a running window has no bounded start.`);
+      return;
+    }
+    if (getBaseMeasure(this.measures, input.internal) === undefined && !multiStage) {
+      this.errors.push(`${label} must window a base measure (or a nested or total measure); "${measure}" is not one.`);
       return;
     }
     const mode = entry.window.trailing !== undefined
@@ -481,10 +488,14 @@ class CalculationPlanner {
       this.errors.push(`${label} ranks by unknown measure "${other.measure}".`);
       return undefined;
     }
-    const timed = measureDependencyNames(this.ds.measures, [other.measure])
-      .some(name => isShiftMeasure(this.ds.measures[name]) || isWindowMeasure(this.ds.measures[name]));
+    const dependencies = measureDependencyNames(this.ds.measures, [other.measure]);
+    const timed = dependencies.some(name => isShiftMeasure(this.ds.measures[name]) || isWindowMeasure(this.ds.measures[name]));
     if (timed) {
       this.errors.push(`${label} cannot rank by "${other.measure}", which depends on a shift or window.`);
+      return undefined;
+    }
+    if (dependencies.some(name => isMultiStageMeasure(this.ds.measures[name]))) {
+      this.errors.push(`${label} cannot rank by "${other.measure}", which depends on a nested or total measure.`);
       return undefined;
     }
     // The ranking spans the whole range, unbucketed and unfilled.
@@ -537,7 +548,7 @@ export function planQueryCalculations(
   const view: AnyDatasetInstance = { ...ds, measures, derivedMeasures: derivedMeasuresView(measures) };
   try {
     validateShiftMeasures(ds.name, view.timeKey, measures);
-    validateWindowMeasures(ds.name, view.timeKey, measures);
+    validateWindowMeasures(ds.name, view.timeKey, measures, { multiStageInputs: true });
   } catch (error) {
     return { errors: [publicMessage((error as Error).message, outputs)] };
   }

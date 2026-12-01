@@ -1272,6 +1272,190 @@ function validateTimeMeasure(
   return freezeRecord(result);
 }
 
+/** How a nested measure may reduce its per-grain values (RFC 0034). */
+const NESTED_REDUCTIONS = new Set(['sum', 'avg', 'min', 'max']);
+/** Dimensions a multi-stage measure may name in `grain`, `keep` or `exclude`. */
+const MAX_MULTI_STAGE_DIMENSIONS = 8;
+/** Multi-stage measures on any one dependency path (RFC 0034). */
+const MAX_MULTI_STAGE_DEPTH = 3;
+/** Aggregations whose empty calendar buckets are 0, so `fillTimeGrain` may wrap them. */
+const FILLABLE_AGGREGATIONS = new Set(['sum', 'count']);
+
+function multiStageDimensions(input: unknown, path: string): readonly string[] {
+  const names = requireArray(input, path, MAX_MULTI_STAGE_DIMENSIONS)
+    .map((name, index) => identifier(name, `${path}[${index}]`));
+  if (new Set(names).size !== names.length) deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', path);
+  return Object.freeze(names);
+}
+
+/**
+ * Validates the shape of a contract 3 `nested` or `total` measure (RFC 0034).
+ * Rules that need the rest of the dataset (what the measure reads, the
+ * dimensions it names, the time field, depth, cycles and approximation) are
+ * checked by the dataset.
+ */
+function validateMultiStageMeasure(
+  value: DataRecord,
+  path: string,
+  limits: Readonly<ProtocolDeploymentLimits>,
+): DataRecord {
+  const nestedKind = value.kind === 'nested';
+  exactFields(
+    value,
+    nestedKind ? ['kind', 'name', 'measure', 'grain', 'then'] : ['kind', 'name', 'measure'],
+    [
+      ...(nestedKind ? ['timeGrain', 'fillTimeGrain'] : ['keep', 'exclude']),
+      'approximate', 'label', 'description', ...SEMANTIC_METADATA_FIELDS,
+    ],
+    path,
+  );
+  if (value.approximate !== undefined && value.approximate !== true) {
+    deploymentError('HQ_DEPLOYMENT_TYPE', `${path}.approximate`);
+  }
+  const result: Record<string, unknown> = {
+    kind: value.kind,
+    name: identifier(value.name, `${path}.name`),
+    measure: identifier(value.measure, `${path}.measure`),
+  };
+  if (nestedKind) {
+    result.grain = multiStageDimensions(value.grain, `${path}.grain`);
+    if (value.timeGrain !== undefined) {
+      if (typeof value.timeGrain !== 'string' || !GRAINS_V3.has(value.timeGrain)) {
+        deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.timeGrain`);
+      }
+      result.timeGrain = value.timeGrain;
+    }
+    // A first stage needs something to group by beyond the query's own grouping.
+    if ((result.grain as readonly string[]).length === 0 && result.timeGrain === undefined) {
+      deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.grain`);
+    }
+    if (value.fillTimeGrain !== undefined) {
+      if (value.fillTimeGrain !== true || result.timeGrain === undefined) {
+        deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.fillTimeGrain`);
+      }
+      result.fillTimeGrain = true;
+    }
+    if (typeof value.then !== 'string' || !NESTED_REDUCTIONS.has(value.then)) {
+      deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.then`);
+    }
+    result.then = value.then;
+  } else {
+    // Exactly one of the two: `keep: []` is the grand total, and an empty
+    // `exclude` would be the measure it reads.
+    if ((value.keep === undefined) === (value.exclude === undefined)) {
+      deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', path);
+    }
+    if (value.keep !== undefined) result.keep = multiStageDimensions(value.keep, `${path}.keep`);
+    if (value.exclude !== undefined) {
+      result.exclude = multiStageDimensions(value.exclude, `${path}.exclude`);
+      if ((result.exclude as readonly string[]).length === 0) {
+        deploymentError('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.exclude`);
+      }
+    }
+  }
+  if (value.approximate === true) result.approximate = true;
+  optionalText(value.label, 'label', result, path, limits);
+  optionalText(value.description, 'description', result, path, limits);
+  validateSemanticMetadata(value, result, path, limits);
+  return freezeRecord(result);
+}
+
+function isMultiStageKind(kind: unknown): boolean {
+  return kind === 'nested' || kind === 'total';
+}
+
+/**
+ * RFC 0034 checks that need the whole dataset: what each nested or total
+ * measure reads, the dimensions it names, its time grain, the depth of its
+ * chain, and cycles through derived measures. Returns the names that failed,
+ * so checks that read their properties are skipped rather than repeated.
+ */
+function validateMultiStageReferences(
+  composite: readonly (DataRecord | undefined)[],
+  dataset: ProtocolDatasetContract,
+  baseByName: ReadonlyMap<string, ProtocolDatasetMeasure>,
+  timeByName: ReadonlyMap<string, DataRecord>,
+  multiStageByName: ReadonlyMap<string, DataRecord>,
+  path: string,
+  fail: (code: ProtocolDeploymentErrorCode, at: string) => void,
+): { failed: Set<string> } {
+  const failed = new Set<string>();
+  const derivedByName = new Map<string, ProtocolDatasetDerivedMeasure>();
+  for (const item of composite) {
+    if (item?.kind === 'derived') derivedByName.set(item.name as string, item as unknown as ProtocolDatasetDerivedMeasure);
+  }
+  const dimensions = new Map<string, { readonly groupable: boolean }>(dataset.dimensions.map(dimension => [dimension.name, dimension]));
+  // A time axis names a dimension or the column one reads.
+  const timeFields = new Set<string>([
+    ...(dataset.timeField === undefined ? [] : [dataset.timeField]),
+    ...((dataset as { alternateTimeFields?: readonly string[] }).alternateTimeFields ?? []),
+  ]);
+  const isTimeAxis = (name: string) => {
+    if (timeFields.has(name)) return true;
+    const source = dataset.dimensions.find(dimension => dimension.name === name)?.source;
+    return source?.kind === 'column' && timeFields.has(source.column);
+  };
+  // Edges of the measure graph a multi-stage measure can close a cycle through.
+  const reads = (name: string): readonly string[] => {
+    const multi = multiStageByName.get(name);
+    if (multi) return [multi.measure as string];
+    return derivedByName.get(name)?.uses.map(use => use.measure) ?? [];
+  };
+  // Depth counts multi-stage measures on the longest path; Infinity marks a cycle.
+  const depths = new Map<string, number>();
+  const visiting = new Set<string>();
+  const depthOf = (name: string): number => {
+    const known = depths.get(name);
+    if (known !== undefined) return known;
+    if (visiting.has(name)) return Infinity;
+    visiting.add(name);
+    const inner = Math.max(0, ...reads(name).map(depthOf));
+    visiting.delete(name);
+    const depth = inner + (multiStageByName.has(name) ? 1 : 0);
+    depths.set(name, depth);
+    return depth;
+  };
+  // A derived measure that reads a window or shift measure, at any depth.
+  const usesTimeMeasure = (name: string, seen = new Set<string>()): boolean => {
+    if (timeByName.has(name)) return true;
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return reads(name).some(input => usesTimeMeasure(input, seen));
+  };
+  // A grain, kept or excluded name is a groupable dimension other than a time axis.
+  const groupableDimension = (name: string) => dimensions.get(name)?.groupable === true && !isTimeAxis(name);
+  for (const [index, item] of composite.entries()) {
+    if (!item || !isMultiStageKind(item.kind)) continue;
+    const at = `${path}.measures[${index}]`;
+    const name = item.name as string;
+    const input = item.measure as string;
+    const markFailed = (code: ProtocolDeploymentErrorCode, where: string) => { failed.add(name); fail(code, where); };
+    const known = baseByName.has(input) || derivedByName.has(input) || multiStageByName.has(input);
+    // A window or shift has no value per grain group in this version.
+    if (!known || usesTimeMeasure(input)) markFailed('HQ_DEPLOYMENT_INVALID_REFERENCE', `${at}.measure`);
+    const depth = depthOf(name);
+    if (depth === Infinity) markFailed('HQ_DEPLOYMENT_INVALID_REFERENCE', `${at}.measure`);
+    else if (depth > MAX_MULTI_STAGE_DEPTH) markFailed('HQ_DEPLOYMENT_INVALID_VALUE', `${at}.measure`);
+    const names = item.kind === 'nested'
+      ? { key: 'grain', values: item.grain as readonly string[] }
+      : item.keep !== undefined
+        ? { key: 'keep', values: item.keep as readonly string[] }
+        : { key: 'exclude', values: (item.exclude ?? []) as readonly string[] };
+    names.values.forEach((dimension, position) => {
+      if (!groupableDimension(dimension)) markFailed('HQ_DEPLOYMENT_INVALID_REFERENCE', `${at}.${names.key}[${position}]`);
+    });
+    if (item.timeGrain !== undefined && dataset.timeField === undefined) {
+      markFailed('HQ_DEPLOYMENT_INVALID_REFERENCE', `${at}.timeGrain`);
+    }
+    if (item.fillTimeGrain === true) {
+      const base = baseByName.get(input);
+      // Empty calendar buckets count as 0 only for an additive base measure.
+      if (!base || !FILLABLE_AGGREGATIONS.has(base.aggregation)) markFailed('HQ_DEPLOYMENT_INVALID_VALUE', `${at}.fillTimeGrain`);
+    }
+  }
+  return { failed };
+}
+
 function validateDeploymentDataset(
   input: unknown,
   path: string,
@@ -1301,7 +1485,8 @@ function validateDeploymentDataset(
   // Base measures are validated by the dataset; composite ones (derived, and in
   // contract 3 window and shift) reference them and are validated here.
   const isComposite = (measure: DataRecord) => measure.kind === 'derived'
-    || (version === 3 && (measure.kind === 'window' || measure.kind === 'shift'));
+    || (version === 3 && (measure.kind === 'window' || measure.kind === 'shift'))
+    || (version === 3 && isMultiStageKind(measure.kind));
   // Preserve original indices when validating base measures separately.
   const baseEntries = checked.flatMap((measure, index) => (
     measure === undefined || isComposite(measure) ? [] : [{ measure, index }]
@@ -1319,6 +1504,7 @@ function validateDeploymentDataset(
     if (measure.kind === 'derived') {
       return validateDatasetDerivedMeasure(measure, measurePath, limits, version) as unknown as DataRecord;
     }
+    if (version === 3 && isMultiStageKind(measure.kind)) return validateMultiStageMeasure(measure, measurePath, limits);
     return isComposite(measure) ? validateTimeMeasure(measure, measurePath, limits) : undefined;
   }));
   // Cross-measure checks below assume every measure validated.
@@ -1347,7 +1533,7 @@ function validateDeploymentDataset(
   // read their properties would only repeat that failure.
   const failedTime = new Set<string>();
   for (const [index, item] of composite.entries()) {
-    if (!item || item.kind === 'derived') continue;
+    if (!item || item.kind === 'derived' || isMultiStageKind(item.kind)) continue;
     const timeMeasure = item;
     const before = issues?.count ?? 0;
     const measurePath = `${path}.measures[${index}]`;
@@ -1365,20 +1551,45 @@ function validateDeploymentDataset(
     timeByName.set(timeMeasure.name as string, timeMeasure);
     if ((issues?.count ?? 0) > before) failedTime.add(timeMeasure.name as string);
   }
+  // RFC 0034: nested and total measures read another measure by name.
+  const multiStageByName = new Map<string, DataRecord>();
+  for (const item of composite) {
+    if (item && isMultiStageKind(item.kind)) multiStageByName.set(item.name as string, item);
+  }
   for (const [index, item] of derived.entries()) {
     if (!item) continue;
-    let resolved = true;
     for (const [useIndex, use] of item.uses.entries()) {
-      if (!baseByName.has(use.measure) && !timeByName.has(use.measure)) {
-        resolved = false;
+      if (!baseByName.has(use.measure) && !timeByName.has(use.measure) && !multiStageByName.has(use.measure)) {
         fail('HQ_DEPLOYMENT_INVALID_REFERENCE', `${path}.measures[${index}].uses[${useIndex}].measure`);
       }
     }
-    if (!resolved || item.uses.some(use => failedTime.has(use.measure))) continue;
-    const approximate = item.uses.some(use => (
-      isApproximate(baseByName.get(use.measure) ?? timeByName.get(use.measure))
-    ));
-    if (approximate !== isApproximate(item)) {
+  }
+  const multiStage = validateMultiStageReferences(
+    composite, validated, baseByName, timeByName, multiStageByName, path, fail,
+  );
+  issues?.checkpoint(since);
+  const approximateByName = new Map<string, boolean>();
+  for (const [name, measure] of baseByName) approximateByName.set(name, isApproximate(measure));
+  for (const [name, measure] of timeByName) approximateByName.set(name, isApproximate(measure));
+  // Approximation follows the dependency graph, which the checks above proved acyclic.
+  const approximateOf = (name: string): boolean => {
+    const known = approximateByName.get(name);
+    if (known !== undefined) return known;
+    const measure = multiStageByName.get(name) ?? derived.find(item => item?.name === name);
+    const value = measure === undefined ? false
+      : measure.kind === 'derived'
+        ? (measure as unknown as ProtocolDatasetDerivedMeasure).uses.some(use => approximateOf(use.measure))
+        : approximateOf((measure as DataRecord).measure as string);
+    approximateByName.set(name, value);
+    return value;
+  };
+  for (const [index, item] of composite.entries()) {
+    if (!item || !(item.kind === 'derived' || isMultiStageKind(item.kind))) continue;
+    const reads = item.kind === 'derived'
+      ? (item as unknown as ProtocolDatasetDerivedMeasure).uses.map(use => use.measure)
+      : [item.measure as string];
+    if (reads.some(name => failedTime.has(name) || multiStage.failed.has(name))) continue;
+    if (approximateOf(item.name as string) !== isApproximate(item)) {
       fail('HQ_DEPLOYMENT_INVALID_VALUE', `${path}.measures[${index}].approximate`);
     }
   }

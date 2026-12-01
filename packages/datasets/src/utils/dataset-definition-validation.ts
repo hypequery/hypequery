@@ -39,8 +39,9 @@ import { clickhouseDatasetSqlDialect } from './clickhouse-dataset-sql-dialect.js
 import { rawSqlErrorMessage } from './raw-sql-dialect-check.js';
 import { SEMANTIC_FILTER_OPERATORS, SEMANTIC_NULL_CHECK_OPERATORS, isSemanticFilterOperator } from '../constants.js';
 import { validateDerivedMeasures } from './derived-measure-validation.js';
-import { isDerivedMeasure, isWindowMeasure, isShiftMeasure } from './dataset-measures.js';
+import { isBaseMeasure, isDerivedMeasure, isWindowMeasure, isShiftMeasure, isMultiStageMeasure } from './dataset-measures.js';
 import { validateWindowMeasures } from './window-measure-validation.js';
+import { validateMultiStageMeasures } from './multi-stage-measure-validation.js';
 import { validateDatasetAgentMetadata } from './semantic-metadata-validation.js';
 import { AGGREGATE_STATE_FUNCTIONS, isAggregateStateFunction } from './aggregate-state-functions.js';
 
@@ -261,7 +262,7 @@ function validateMeasures(
     if (typeof definition !== 'object' || definition === null) {
       fail(datasetName, `measure "${name}" must be created with measure.*().`);
     }
-    if (isDerivedMeasure(definition) || isWindowMeasure(definition) || isShiftMeasure(definition)) continue;
+    if (isDerivedMeasure(definition) || isWindowMeasure(definition) || isShiftMeasure(definition) || isMultiStageMeasure(definition)) continue;
     if (definition.__type !== 'measure_definition') {
       fail(datasetName, `measure "${name}" must be created with measure.*().`);
     }
@@ -366,7 +367,7 @@ function validateSqlSourceReferences(
     fieldOrColumn(definition.field, `filter "${name}" field`);
   }
   for (const [name, definition] of Object.entries(config.measures ?? {})) {
-    if (isDerivedMeasure(definition) || isWindowMeasure(definition) || isShiftMeasure(definition)) continue;
+    if (!isBaseMeasure(definition)) continue;
     if (definition.sql !== undefined) {
       for (const dependency of definition.dependencies ?? []) requireColumn(dependency, `measure "${name}" dependency`);
     } else {
@@ -505,6 +506,7 @@ export function validateDatasetDefinition(
   validateWindowMeasures(name, config.timeKey, measures);
   validateShiftMeasures(name, config.timeKey, measures);
   validateDerivedMeasures(name, measures);
+  validateMultiStageMeasures(name, config, measures);
   validateMeasures(name, measures, dimensions, config.filters);
   validateLimits(name, config.limits);
   validateDatasetAgentMetadata(name, config);

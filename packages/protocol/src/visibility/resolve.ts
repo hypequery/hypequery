@@ -47,7 +47,21 @@ function joinKeysVisible(
 
 /** A measure over the dataset's time axis (window or shift), which needs the time field. */
 function isTimeMeasure(measure: object): boolean {
-  return 'measure' in measure && typeof measure.measure === 'string';
+  const kind = (measure as { kind?: unknown }).kind;
+  return kind === 'window' || kind === 'shift';
+}
+
+/**
+ * The dimensions an RFC 0034 nested or total measure groups by, and whether it
+ * buckets the time field. A stage grouped by a hidden dimension would reveal
+ * per-value results of it, so the measure is visible only when they are.
+ */
+function multiStageGrouping(measure: object): { dimensions: readonly string[]; time: boolean } | undefined {
+  const value = measure as { kind?: unknown; grain?: unknown; keep?: unknown; exclude?: unknown; timeGrain?: unknown };
+  if (value.kind !== 'nested' && value.kind !== 'total') return undefined;
+  const names = [value.grain, value.keep, value.exclude]
+    .flatMap(list => (Array.isArray(list) ? list.map(String) : []));
+  return { dimensions: names, time: value.timeGrain !== undefined };
 }
 
 /**
@@ -75,6 +89,9 @@ function isTimeMeasure(measure: object): boolean {
  *   has any that must stay hidden; `*` also exposes measures added later.
  * - A contract 3 segment is visible only when every dimension its predicate
  *   reads is a visible local dimension.
+ * - A nested or total measure (RFC 0034) is visible only when every dimension
+ *   it names (`grain`, `keep`, `exclude`) is a visible local dimension, and
+ *   the time field is visible when it has a `timeGrain`.
  * - A one-hop `relationship.measure` is visible only when the relationship is
  *   (its target and local join keys are visible) and the target's own entry
  *   lists that base measure.
@@ -107,7 +124,7 @@ export function resolveProtocolVisibleDatasetFields(
     // Only base measures can be selected through a join, and a base measure
     // is computed from no other measure, so being listed is enough.
     const targetBase = (target.measures as readonly object[])
-      .filter(measure => !('uses' in measure) && !isTimeMeasure(measure))
+      .filter(measure => !('uses' in measure) && !isTimeMeasure(measure) && multiStageGrouping(measure) === undefined)
       .map(measure => String((measure as { name: unknown }).name));
     for (const name of pick(targetBase, targetEntry.measures)) {
       relationshipMeasures.add(`${String(relationship.name)}.${name}`);
@@ -128,11 +145,13 @@ export function resolveProtocolVisibleDatasetFields(
     const known = decided.get(name);
     if (known !== undefined) return known;
     const measure = byName.get(name);
+    const grouping = measure === undefined ? undefined : multiStageGrouping(measure);
     // A cycle can't occur in a valid contract; refuse rather than recurse.
     const visible = measure !== undefined
       && listed.has(name)
       && !path.has(name)
       && (!isTimeMeasure(measure) || timeField)
+      && (grouping === undefined || (grouping.dimensions.every(dimension => local.has(dimension)) && (!grouping.time || timeField)))
       && measureInputs(measure).every(input => isVisible(input, new Set([...path, name])));
     decided.set(name, visible);
     return visible;

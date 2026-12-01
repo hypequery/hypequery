@@ -38,7 +38,12 @@ type MeasureShape = {
   readonly kind?: string;
   readonly aggregation?: string;
   readonly uses?: readonly { readonly measure: unknown }[];
+  /** A window, shift, nested or total measure's input. */
+  readonly measure?: unknown;
 };
+
+/** RFC 0034 measures, computed in grouped stages. */
+const isMultiStage = (measure: MeasureShape | undefined) => measure?.kind === 'nested' || measure?.kind === 'total';
 
 const UNFILTERABLE = new Set(['argMax', 'argMin', 'merge']);
 const CUMULATIVE = new Set(['sum', 'count', 'min', 'max']);
@@ -120,9 +125,13 @@ export function validateSemanticCalculations(
       if (timed(measure)) fail(`"${measure!.name}" is already a ${measure!.kind} measure.`, `${path}.shift.measure`);
     } else if ('window' in entry) {
       const measure = published(String(entry.window.measure), `${path}.window.measure`);
-      if (measure !== undefined && measure.kind !== undefined) {
+      if (isMultiStage(measure) && 'cumulative' in entry.window) {
+        // RFC 0034: stages are re-evaluated over each window's rows, which a running window never bounds.
+        fail(`A cumulative window cannot read nested or total measure "${measure!.name}".`, `${path}.window.cumulative`);
+      } else if (measure !== undefined && measure.kind !== undefined && !isMultiStage(measure)) {
         fail(`A window calculation must window a base measure; "${measure.name}" is not one.`, `${path}.window.measure`);
-      } else if (measure !== undefined && 'cumulative' in entry.window && !CUMULATIVE.has(String(measure.aggregation))) {
+      } else if (!isMultiStage(measure) && measure !== undefined && 'cumulative' in entry.window
+        && !CUMULATIVE.has(String(measure.aggregation))) {
         fail(`Cannot accumulate ${measure.aggregation}; use sum, count, min, or max.`, `${path}.window.cumulative`);
       }
     } else if ('compare' in entry) {
@@ -162,7 +171,7 @@ export function validateSemanticCalculations(
       fail(`"other" groups a string dimension; "${String(dimension)}" is not one.`, '$.operation.other.dimension');
     }
     const ranked = published(String(measure), '$.operation.other.measure');
-    if (timed(ranked)) fail(`"other" cannot rank by ${ranked!.kind} measure "${ranked!.name}".`, '$.operation.other.measure');
+    if (timed(ranked) || isMultiStage(ranked)) fail(`"other" cannot rank by ${ranked!.kind} measure "${ranked!.name}".`, '$.operation.other.measure');
   }
   return violations;
 }

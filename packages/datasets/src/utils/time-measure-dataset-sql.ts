@@ -3,7 +3,7 @@ import { buildCompositeTimeMeasureSql } from './composite-time-measure-sql.js';
 import { measureDependencyNames } from './measure-dependencies.js';
 import type { AnyDatasetInstance, DatasetQuery } from '../types.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
-import { baseMeasureNames, getBaseMeasure, getDerivedMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
+import { baseMeasureNames, getBaseMeasure, getDerivedMeasure, isMultiStageMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
 import { selectedTimeMeasures } from './time-query-measures.js';
 import { analyzeTimeMeasureAxis } from './time-measure-axis.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
@@ -44,6 +44,8 @@ export function buildTimeMeasureDatasetSql(
   const dependencies = measureDependencyNames(queryMeasureDefinitions(ds, query.measures ?? []), query.measures ?? []);
   const composite = dependencies.some(name => {
     const definition = ds.measures[name];
+    // RFC 0034: a nested or total measure is a leaf evaluated in stages.
+    if (isMultiStageMeasure(definition)) return true;
     if (isShiftMeasure(definition)) return !getBaseMeasure(ds.measures, definition.measure);
     const derived = getDerivedMeasure(ds.measures, name);
     return derived && Object.values(derived.uses).some(input => getDerivedMeasure(ds.measures, input));

@@ -8,6 +8,7 @@ export { dimension } from './field.js';
 
 // Measure helpers
 export { measure } from './measure.js';
+export type { NestedMeasureOptions, TotalMeasureOptions } from './utils/multi-stage-measure-definition.js';
 
 // Relationship helpers
 export { belongsTo, hasMany, hasOne } from './relationships.js';
@@ -327,6 +328,10 @@ export type {
   MeasureTimeInterval,
   WindowMeasureDefinition,
   ShiftMeasureDefinition,
+  NestedMeasureDefinition,
+  NestedMeasureReduction,
+  TotalMeasureDefinition,
+  MultiStageMeasureDefinition,
   DatasetMeasureDefinition,
   DerivedMeasureDefinition,
   DerivedMeasureOptions,

@@ -311,7 +311,7 @@ interface DatasetLimits {
 }
 
 // @public (undocumented)
-type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition;
+type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition | NestedMeasureDefinition | TotalMeasureDefinition;
 
 // @public (undocumented)
 interface DatasetQuery {
@@ -855,6 +855,25 @@ type MetricValueFilterOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'i
 */
 | 'inDateRange';
 
+// @public
+interface NestedMeasureDefinition<TMeasureName extends string = string> extends SemanticMetadata {
+    // (undocumented)
+    readonly __type: 'nested_measure_definition';
+    // (undocumented)
+    readonly description?: string;
+    readonly fillTimeGrain?: true;
+    readonly grain: readonly string[];
+    // (undocumented)
+    readonly label?: string;
+    readonly measure: TMeasureName;
+    // (undocumented)
+    readonly then: NestedMeasureReduction;
+    readonly timeGrain?: TimeGrain;
+}
+
+// @public
+type NestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
+
 // @public (undocumented)
 export interface OpenAIToolDefinition {
     // (undocumented)
@@ -1284,19 +1303,39 @@ export function toSemanticJsonSchema(schema: AnyZodSchema, options?: {
 }): JsonSchema;
 
 // @public
+type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
+    readonly __type: 'total_measure_definition';
+    readonly measure: TMeasureName;
+    readonly label?: string;
+    readonly description?: string;
+} & ({
+    readonly keep: readonly string[];
+    readonly exclude?: never;
+} | {
+    readonly exclude: readonly string[];
+    readonly keep?: never;
+});
+
+// @public
 interface WindowCatalogMetadata {
     // (undocumented)
     cumulative?: true;
+    exclude?: string[];
+    fillTimeGrain?: true;
+    grain?: string[];
     // (undocumented)
     interval?: MeasureTimeInterval;
+    keep?: string[];
     // (undocumented)
-    kind?: 'window' | 'shift';
+    kind?: 'window' | 'shift' | 'nested' | 'total';
     // (undocumented)
     measure?: string;
     // (undocumented)
     requiresTimeRange?: true;
     // (undocumented)
     supportedGrains?: TimeGrain[];
+    then?: NestedMeasureReduction;
+    timeGrain?: TimeGrain;
     // (undocumented)
     toDate?: Exclude<TimeGrain, 'minute'>;
     // (undocumented)

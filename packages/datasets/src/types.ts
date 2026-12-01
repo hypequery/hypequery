@@ -243,7 +243,54 @@ export interface ShiftMeasureDefinition<TMeasureName extends string = string> ex
   readonly description?: string;
 }
 
-export type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition;
+/** How a nested measure reduces its per-grain values (RFC 0034). */
+export type NestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
+
+/**
+ * A measure evaluated per the query's grouping plus `grain` (and a finer time
+ * bucket with `timeGrain`), then reduced to the query's grouping with `then`
+ * (RFC 0034).
+ */
+export interface NestedMeasureDefinition<TMeasureName extends string = string> extends SemanticMetadata {
+  readonly __type: 'nested_measure_definition';
+  /** The measure of this dataset evaluated per grain group: base, derived, nested or total. */
+  readonly measure: TMeasureName;
+  /** Local dimensions the first stage adds to the query's grouping. */
+  readonly grain: readonly string[];
+  /** Also group the first stage by the time key truncated to this grain. */
+  readonly timeGrain?: TimeGrain;
+  /** Count calendar buckets with no rows as 0 (needs `timeGrain`, a sum or count input, and a bounded range). */
+  readonly fillTimeGrain?: true;
+  readonly then: NestedMeasureReduction;
+  readonly label?: string;
+  readonly description?: string;
+}
+
+/**
+ * A measure at a coarser grouping, repeated on every row of it (RFC 0034):
+ * `keep` lists the query dimensions it keeps, `exclude` the ones it drops.
+ * The query's period is always kept.
+ */
+export type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
+  readonly __type: 'total_measure_definition';
+  readonly measure: TMeasureName;
+  readonly label?: string;
+  readonly description?: string;
+} & (
+  | { readonly keep: readonly string[]; readonly exclude?: never }
+  | { readonly exclude: readonly string[]; readonly keep?: never }
+);
+
+/** Nested and total measures: computed in more than one grouped stage (RFC 0034). */
+export type MultiStageMeasureDefinition = NestedMeasureDefinition | TotalMeasureDefinition;
+
+export type DatasetMeasureDefinition =
+  | MeasureDefinition
+  | DerivedMeasureDefinition
+  | WindowMeasureDefinition
+  | ShiftMeasureDefinition
+  | NestedMeasureDefinition
+  | TotalMeasureDefinition;
 
 /** Aggregate measures can back windows, shifts, and standalone metrics. */
 export type BaseMeasureNames<TMeasures> = {
@@ -271,6 +318,8 @@ type CheckedDatasetMeasures<TMeasures> = {
     : TMeasures[Name] extends WindowMeasureDefinition
       ? TMeasures[Name] & { readonly measure: BaseMeasureNames<TMeasures> }
     : TMeasures[Name] extends ShiftMeasureDefinition
+      ? TMeasures[Name] & { readonly measure: Exclude<keyof TMeasures & string, Name> }
+    : TMeasures[Name] extends NestedMeasureDefinition | TotalMeasureDefinition
       ? TMeasures[Name] & { readonly measure: Exclude<keyof TMeasures & string, Name> }
     : TMeasures[Name];
 };

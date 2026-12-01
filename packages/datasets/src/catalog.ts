@@ -251,8 +251,8 @@ export function getGroupableRelationshipFields(catalog: DatasetCatalog): string[
 
 export function getDatasetCatalog(dataset: DatasetCatalogSource): DatasetCatalog {
   const dimensionNames = Object.keys(dataset.dimensions);
-  const { base: baseMeasures, derived, windows, shifts } = splitDatasetMeasures(dataset.measures);
-  const measureNames = [...Object.keys(baseMeasures), ...Object.keys(windows), ...Object.keys(shifts)];
+  const { base: baseMeasures, derived, windows, shifts, multiStage } = splitDatasetMeasures(dataset.measures);
+  const measureNames = [...Object.keys(baseMeasures), ...Object.keys(windows), ...Object.keys(shifts), ...Object.keys(multiStage)];
   const derivedMeasures = Object.entries(derived);
   const derivedMeasureNames = derivedMeasures.map(([name]) => name);
   const metricNames = Object.keys(dataset.metrics ?? {});
@@ -304,6 +304,14 @@ export function getDatasetCatalog(dataset: DatasetCatalogSource): DatasetCatalog
           description: window.description,
           ...windowCatalogMetadata(window),
           supportedGrains: measureSupportedGrains(dataset.measures, name, supportedGrains),
+        }]),
+        // RFC 0034: listed with their kind and grouping, never an aggregation.
+        ...Object.entries(multiStage).map(([name, definition]) => [name, {
+          ...(isApproximateMeasure(dataset.measures, name) ? { approximate: true as const } : {}),
+          ...snapshotSemanticMetadata(definition),
+          label: definition.label,
+          description: definition.description,
+          ...windowCatalogMetadata(definition),
         }]),
       ],
     ),

@@ -2,7 +2,14 @@ import { queryMeasureDefinitions } from './relationship-measures.js';
 import type { AnyDatasetInstance, DatasetQuery } from '../types.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import type { TimeMeasureAxis } from './time-measure-axis.js';
-import { isDerivedMeasure, isWindowMeasure } from './dataset-measures.js';
+import { isDerivedMeasure, isMultiStageMeasure, isWindowMeasure } from './dataset-measures.js';
+import { MultiStageEvaluator, type StageKey } from './multi-stage-evaluation-sql.js';
+import {
+  assertMultiStageDialect,
+  multiStageBaseInputs,
+  multiStageGrainDimensions,
+  multiStageRowSource,
+} from './multi-stage-dataset-sql.js';
 import { buildMeasureEvaluationGraph, evaluationFormula } from './measure-evaluation-graph.js';
 import { buildTimeMeasureSourceSql } from './time-measure-source-sql.js';
 import { buildTimeMeasureAxisSql } from './time-measure-axis-sql.js';
@@ -22,15 +29,49 @@ export function buildCompositeTimeMeasureSql(
   parameters: StatementParameters,
 ): PlannedTimeMeasureStatements {
   const { dialect } = parameters;
-  const graph = buildMeasureEvaluationGraph(queryMeasureDefinitions(ds, query.measures ?? []), query.measures ?? []);
+  const measures = queryMeasureDefinitions(ds, query.measures ?? []);
+  const graph = buildMeasureEvaluationGraph(measures, query.measures ?? []);
   const leaves = graph.nodes.filter(node => !isDerivedMeasure(node.definition));
-  const baseNames = new Set(leaves.map(node => isWindowMeasure(node.definition) ? node.definition.measure : node.name));
-  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters);
+  // A leaf reads a base measure, or (RFC 0034) a nested or total measure whose
+  // stages aggregate base measures over the same rows.
+  const leafInput = (node: (typeof leaves)[number]) => (isWindowMeasure(node.definition) ? node.definition.measure : node.name);
+  const multiStage = leaves.map(leafInput).filter(name => isMultiStageMeasure(measures[name]));
+  assertMultiStageDialect(dialect, multiStage);
+  const baseNames = new Set(leaves.flatMap(node => {
+    const input = leafInput(node);
+    return isMultiStageMeasure(measures[input]) ? multiStageBaseInputs(ds, [input]) : [input];
+  }));
+  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters, {
+    grainDimensions: multiStageGrainDimensions(ds, multiStage),
+  });
   const timeAxis = buildTimeMeasureAxisSql(parameters, source, axis);
   const contexts = timeMeasureContextCtes(dialect, graph.contexts, axis);
+  const stageKeys: StageKey[] = [
+    { id: 'period', alias: '_hq_period', expression: '_hq_period' },
+    ...source.dimensions.map(dimension => ({
+      id: `d:${dimension.name}`, alias: dimension.alias, expression: dimension.alias,
+      ...(dimension.name.includes('.') ? {} : { dimension: dimension.name }),
+    })),
+  ];
   const inputs = leaves.map(node => {
     const window = isWindowMeasure(node.definition) ? node.definition : undefined;
-    const base = source.bases.find(base => base.name === (window?.measure ?? node.name))!;
+    const input = leafInput(node);
+    const base = isMultiStageMeasure(measures[input])
+      // Stages run over the rows each output period reads: its bucket, its
+      // shifted bucket, or its window.
+      ? (rows: string) => {
+        // A filled time grain counts buckets in the range this leaf's rows were read from.
+        const fillRange = {
+          join: `LEFT JOIN _hq_ranges${node.id} AS fb ON fb._hq_period = s._hq_period`,
+          lower: 'fb._hq_scan_lower', upper: 'fb._hq_scan_upper', upperInclusive: 'fb._hq_scan_upper_inclusive',
+        };
+        const evaluator = new MultiStageEvaluator(
+          dialect, measures, multiStageRowSource(ds, dialect, rows, source, fillRange), `_hq_ms${node.id}`,
+        );
+        const cte = evaluator.evaluate(input, stageKeys);
+        return { ctes: evaluator.ctes, cte };
+      }
+      : source.bases.find(base => base.name === input)!;
     return { node, ...timeMeasureLeafSql(dialect, node.id, node.context, base, window, axis, source.dimensions) };
   });
   const keys = source.dimensions.map(dim => dim.alias);

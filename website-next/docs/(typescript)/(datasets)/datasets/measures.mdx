@@ -256,6 +256,60 @@ dataset. `priorYearYtd` above recalculates YTD in the prior year. Shifted formul
 recalculate their inputs before applying the formula. Dependencies cannot form
 cycles. Standalone comparison metrics are not supported yet.
 
+## Nested and total measures
+
+A nested or total measure is a two-stage value declared once in the model, so
+every dashboard, chat answer and API call gets the same number by name.
+
+<CodeBlock>
+```typescript
+const Stock = dataset('stock', {
+  source: 'stock',
+  timeKey: 'day',
+  dimensions: {
+    day: dimension.timestamp(),
+    region: dimension.string(),
+    product: dimension.string(),
+    sku: dimension.string(),
+  },
+  measures: {
+    units: measure.sum('units'),
+    // Units per SKU, then the busiest SKU in each group.
+    peakSkuUnits: measure.nested('units', { grain: ['sku'], then: 'max' }),
+    // The busiest SKU per product, then averaged across products.
+    avgProductPeak: measure.nested('peakSkuUnits', { grain: ['product'], then: 'avg' }),
+    // Each product's units on every row of that product.
+    productUnits: measure.total('units', { keep: ['product'] }),
+    // Units without the SKU split, on every SKU row.
+    unitsAllSkus: measure.total('units', { exclude: ['sku'] }),
+    // Units per day, averaged over every calendar day of the range.
+    avgDailyUnits: measure.nested('units', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
+  },
+});
+```
+</CodeBlock>
+
+`measure.nested(input, { grain, then })` evaluates `input` per group of the
+query's dimensions plus `grain`, then reduces those values with `then`: `sum`,
+`avg`, `min` or `max`. When the query already groups by the grain, the measure
+equals its input. `timeGrain` also groups the first stage by a time bucket in
+the query's time zone. Without `fillTimeGrain`, only buckets with rows count.
+With `fillTimeGrain: true`, every bucket of the query's time range counts and an
+empty one is 0. It needs a `sum` or `count` input and one bounded time range. A
+week bucket can't sit inside a month, quarter or year.
+
+`measure.total(input, { keep })` puts `input` at the part of the query's
+grouping it keeps, on every row. `{ exclude }` drops the named dimensions
+instead. `keep: []` is the grand total, and so is `keep` naming nothing the
+query groups by. The query's period is always kept.
+
+They can read each other, directly or through a derived measure, up to three
+deep. Every stage reads the same filtered, tenant-scoped rows. Query
+calculations read them like any measure: `share`, `rank`, `compare`, `shift`
+and `trailing` or `toDate` windows re-evaluate every stage. A `cumulative`
+window can't. They need ClickHouse. A caller who can't see a dimension a
+measure groups by can't see the measure.
+
 ## Totals and nested aggregates in a query
 
 Two query-scoped calculations compute a measure at a different grain from the
@@ -325,6 +379,8 @@ queries run uncached.
 ## Aggregation helpers
 
 - `measure.shift(measureName, interval, opts?)`
+- `measure.nested(measureName, { grain, timeGrain?, fillTimeGrain?, then, ...opts })`
+- `measure.total(measureName, { keep or exclude, ...opts })`
 - `measure.sum(field, opts?)`
 - `measure.count(field, opts?)`
 - `measure.countDistinct(field, opts?)`

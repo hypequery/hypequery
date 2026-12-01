@@ -130,6 +130,29 @@ describe('field visibility', () => {
     expect([...visible.measures]).toEqual(['shipments']);
   });
 
+  it('hides a nested or total measure that groups by a hidden dimension (RFC 0034)', () => {
+    const withStages = {
+      ...shipments,
+      measures: [
+        ...shipments.measures,
+        { kind: 'nested', name: 'peakCarrier', measure: 'shipments', grain: ['carrier'], then: 'max' },
+        { kind: 'nested', name: 'avgPeak', measure: 'peakCarrier', grain: ['region'], then: 'avg' },
+        { kind: 'total', name: 'regionShipments', measure: 'shipments', keep: ['region'] },
+        { kind: 'nested', name: 'avgDaily', measure: 'shipments', grain: [], timeGrain: 'day', then: 'avg' },
+      ],
+    } as unknown as ProtocolDeploymentDataset;
+    const all = resolveProtocolVisibleDatasetFields(withStages, datasets, visibility({
+      shipments: { dimensions: '*', measures: '*' },
+    }))!;
+    expect([...all.measures]).toEqual(expect.arrayContaining(['peakCarrier', 'avgPeak', 'regionShipments', 'avgDaily']));
+    const narrowed = resolveProtocolVisibleDatasetFields(withStages, datasets, visibility({
+      shipments: { dimensions: ['region', 'accountId'], measures: '*' },
+    }))!;
+    // A hidden carrier hides the measure grouped by it and every measure that reads it;
+    // a hidden time field hides the time-grain measure.
+    expect([...narrowed.measures]).toEqual(['shipments', 'freightCost', 'costPerShipment', 'regionShipments']);
+  });
+
   it('hides a time measure when the time field is hidden', () => {
     const withWindow = {
       ...shipments,

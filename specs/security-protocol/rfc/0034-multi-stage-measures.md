@@ -1,0 +1,474 @@
+# RFC 0034: Multi-stage measures
+
+- Status: Proposed
+- Version: none (two new measure kinds in deployment contract 3)
+- Extends: RFC 0006 (deployment contract), RFC 0015 (deployment contract 3),
+  RFC 0019 (field visibility), RFC 0030 (contract 3 feature registry)
+- Builds on: RFC 0026 (`total`), RFC 0032 (`nested`)
+
+## Summary
+
+A dataset can declare a measure that is computed in grouped stages:
+
+```json
+{ "name": "peakSkuUnits",   "kind": "nested", "measure": "units",        "grain": ["sku"],     "then": "max" }
+{ "name": "avgProductPeak", "kind": "nested", "measure": "peakSkuUnits", "grain": ["product"], "then": "avg" }
+{ "name": "productUnits",   "kind": "total",  "measure": "units",        "keep": ["product"] }
+```
+
+A **nested** measure evaluates another measure per the query's grouping plus
+its `grain`, then reduces those values to the query's grouping with `then`. A
+**total** measure evaluates another measure at the part of the query's
+grouping it keeps, and repeats that value on every row. Together they are
+**multi-stage measures**. One may read another, so "sum per SKU, then max per
+product, then average by region" is two measures by name.
+
+They are the model-level form of RFC 0032's `nested` and RFC 0026's `total`
+query calculations. Every surface (dashboards, chat, MCP, the API) then gets
+one governed number by name instead of rebuilding it per query.
+
+## Motivation
+
+Today a two-stage value exists only as a query calculation. Each dashboard
+tile, chat answer and agent rebuilds it, under no name. Two dashboards can
+disagree, the value can't be reviewed or governed like a measure, and chains
+are impossible, because a `nested` output can't be the input of another
+calculation (RFC 0032).
+
+hypequery Cloud's decision 0032 moves "Per group" off dashboard tiles and into
+the model once Core supports it. Cube's model-level `multi_stage` measures are
+the reference, chaining in particular.
+
+## Measure kinds
+
+Two kinds, not one kind with modes:
+
+| | `nested` | `total` |
+| --- | --- | --- |
+| Value at a grouping X | its input at X plus `grain` (and a `timeGrain` bucket), reduced to X with `then` | its input at the part of X it keeps, repeated on every X row |
+| Fields | `grain`, `timeGrain`, `fillTimeGrain`, `then` | exactly one of `keep`, `exclude` |
+| Groups finer or coarser than the query | finer | coarser |
+| Cube | `add_group_by` / `grain.include` with `type` | `group_by` / `grain.keep_only`, `reduce_by` / `grain.exclude` |
+| Query calculation it corresponds to | `nested` (RFC 0032) | `total` (RFC 0026) |
+
+Their fields don't overlap, they mean opposite things, and each maps one to
+one onto an existing calculation kind. A catalog that says `kind: "nested"`
+already tells an agent the number is a reduction of per-group values.
+
+### Contract records (amends RFC 0006 and RFC 0015)
+
+A contract 3 dataset's `measures` may contain:
+
+```json
+{
+  "kind": "nested",
+  "name": "avgDailyUnits",
+  "measure": "units",
+  "grain": [],
+  "timeGrain": "day",
+  "fillTimeGrain": true,
+  "then": "avg",
+  "label": "Average daily units"
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `kind` | `"nested"` |
+| `measure` | A measure of the same dataset: base, derived, nested or total. It may not be, or depend on, a window or shift measure. Relationship measures are not inputs. |
+| `grain` | Distinct local dimension names, at most 8. Each is a groupable dimension that is not the time field, an alternate time field, or a dimension reading either column. May be empty only beside `timeGrain`. |
+| `timeGrain` | Optional. An extension 2 grain: the first stage also groups by the time field truncated to it, in the query's time zone. Needs `timeField`. |
+| `fillTimeGrain` | Optional, `true` only. Needs `timeGrain` and a `sum` or `count` base measure as `measure`. |
+| `then` | `sum`, `avg`, `min` or `max`. |
+| `approximate` | Present, and `true`, exactly when `measure` is approximate at any depth. |
+| `label`, `description`, semantic metadata | As for every measure. |
+
+```json
+{ "kind": "total", "name": "unitsAllSkus", "measure": "units", "exclude": ["sku"] }
+```
+
+| Field | Rule |
+| --- | --- |
+| `kind` | `"total"` |
+| `measure` | As for `nested`. |
+| `keep` | The query dimensions the total keeps. Distinct local groupable dimensions, at most 8, never a time axis. `[]` is the grand total. |
+| `exclude` | The query dimensions it drops. Same rules, and non-empty. |
+| | Exactly one of `keep` and `exclude`. |
+| `approximate`, `label`, `description`, semantic metadata | As for `nested`. |
+
+A derived measure's `uses` may name a nested or total measure.
+
+### Chaining, depth and cycles
+
+A multi-stage measure may read another one, directly or through a derived
+measure. That is the point of the feature:
+
+```ts
+units: measure.sum('units'),
+peakSkuUnits: measure.nested('units', { grain: ['sku'], then: 'max' }),
+avgProductPeak: measure.nested('peakSkuUnits', { grain: ['product'], then: 'avg' }),
+```
+
+- **Depth.** At most 3 multi-stage measures on any dependency path, derived
+  measures in between not counted. A query-level `nested` or `total`
+  calculation may add one more stage.
+- **Cycles.** This is the first contract measure graph deeper than one level
+  (a derived measure still reads only base, time, nested or total measures).
+  Validators MUST reject a cycle through `measure` and `uses`, including a
+  measure that reads itself.
+
+### Validation
+
+Contract validation uses existing codes at the offending field:
+
+| Failure | Code |
+| --- | --- |
+| Unknown `measure`; a window or shift input, or a derived one that depends on one; a cycle | `HQ_DEPLOYMENT_INVALID_REFERENCE` at `.measure` |
+| Unknown, non-groupable or time-axis dimension in `grain`, `keep`, `exclude` | `HQ_DEPLOYMENT_INVALID_REFERENCE` at the entry |
+| A qualified (`relationship.field`) name | `HQ_DEPLOYMENT_INVALID_IDENTIFIER` at the entry |
+| `timeGrain` on a dataset without `timeField` | `HQ_DEPLOYMENT_INVALID_REFERENCE` at `.timeGrain` |
+| Duplicate names; empty `grain` without `timeGrain`; empty `exclude`; both or neither of `keep` and `exclude`; bad `then` or `timeGrain`; `fillTimeGrain` not `true`, without `timeGrain`, or over a non-additive input; depth over 3; a wrong `approximate` marker | `HQ_DEPLOYMENT_INVALID_VALUE` |
+| More than 8 names | `HQ_DEPLOYMENT_TOO_MANY_ITEMS` |
+| A member of the other kind (`keep` on a nested measure) or unknown | `HQ_DEPLOYMENT_UNKNOWN_FIELD` |
+
+`dataset()` runs the same rules when the model is defined and names the
+measure and the reason, for example `nested measure "n" grain names time key "day";
+use timeGrain to group by a time bucket.`
+
+### Version
+
+Contract 2 has no such kinds. Under the lowest-version rule a dataset that
+declares one is contract 3. RFC 0030's registry gains, after
+`alternateTimeFields`:
+
+| Feature | Contract evidence | Message wording |
+| --- | --- | --- |
+| `nestedMeasures` | a measure with `kind: "nested"` | nested measures |
+| `totalMeasures` | a measure with `kind: "total"` | total measures |
+
+This adds the kinds to contract 3 in place, as RFC 0029 added
+`alternateTimeFields` and RFC 0031 adds snapshot measures. RFC 0032 expected a
+contract 4. A new version would make every target advertise it and every
+consumer adopt it for two kinds, while contract 4 is still reserved for RFC
+0017's fan-out fields. The cost of staying on 3: a contract 3 target that
+predates this RFC refuses the deployment at intake (its closed measure
+validator rejects the unknown `kind`), after upload rather than before. It
+never returns a wrong number.
+
+## Semantics
+
+Let a query group by D: its dimensions, plus `period` when `by` is present.
+Every stage reads the same rows the query reads (see Security). Then:
+
+- **Base measure at X**: the aggregate over each group of X.
+- **Nested measure at X**: evaluate `measure` at X ∪ `grain` (∪ the
+  `timeGrain` bucket), then aggregate those values per X group with `then`.
+  SQL NULL semantics apply: NULLs are skipped, and an all-NULL group is NULL.
+- **Total measure at X**: evaluate `measure` at K, the keys of X it keeps, and
+  join that value onto every X group, matching NULL keys. With `keep`, K is X
+  ∩ `keep`; with `exclude`, X minus `exclude`. Time keys (`period`, a
+  `timeGrain` bucket) are always kept.
+- **Derived measure at X**: each input at X, then the formula.
+
+A query selecting a multi-stage measure evaluates it at D. A measure that
+another reads is evaluated at the grouping its reader asks for, so chains
+compose.
+
+### Worked example
+
+Rows of one tenant (region, product, sku, units): EU P1 S1 10, EU P1 S2 30,
+EU P2 S3 20, US P1 S1 5, US P2 S3 15, US P2 S4 25.
+
+| Query | `peakSkuUnits` | `avgProductPeak` | `productUnits` |
+| --- | --- | --- | --- |
+| by region | EU 30, US 25 | EU 25, US 15 | 105 on both rows (no product to keep) |
+| no dimensions | 35 (S3: 20 + 15) | 32.5 (P1 30, P2 35) | 105 |
+| by product | P1 30, P2 35 | P1 30, P2 35 (grain already grouped) | P1 45, P2 60 |
+| by region, product | per region × product | equals `peakSkuUnits` | each product's units on its rows in every region |
+
+### Against the query's dimensions
+
+- **The grain is already grouped.** A grain inside D leaves one inner group
+  per row, so a nested measure equals its input for every `then`. A tile stays
+  valid as its dimensions change.
+- **No dimensions.** One row: the reduction over every grain group.
+- **`keep` names nothing in D.** K is empty and the total is the grand total
+  on every row, as RFC 0026 `total` with `of: []`.
+- **`by`.** `period` is part of D, so each period's value is computed from that
+  period's rows, and a total is per period. A `timeGrain` finer than `by` is
+  bucketed within each period. A `week` bucket never fits whole in a `month`,
+  `quarter` or `year`, so that combination is refused with `input-invalid`
+  rather than split across periods.
+- **Relationship dimensions in D** group every stage like any dimension.
+  `keep` and `exclude` name local dimensions only, so a total never keeps a
+  qualified one.
+
+### Empty time buckets (`fillTimeGrain`)
+
+Without `fillTimeGrain`, a `timeGrain` reduces over the buckets that have
+rows: "average daily revenue" is the average over days with sales, and needs
+no time range.
+
+With `fillTimeGrain: true`, every bucket of the range counts, and an empty one
+is 0. "Average daily revenue per month" divides January by 31 and February by
+28. Per X group, with n the number of `timeGrain` buckets that intersect the
+query's range narrowed to the group's period, times the number of grain groups
+present:
+
+| `then` | Value |
+| --- | --- |
+| `sum` | the sum (zeros add nothing) |
+| `avg` | the sum divided by n |
+| `min` | the minimum, or 0 when fewer than n buckets have rows |
+| `max` | the maximum, or 0 when fewer than n buckets have rows |
+
+A query selecting one needs exactly one bounded range on the time field, as
+window measures do (RFC 0015), and is refused with `input-invalid` without
+one. It is limited to `sum` and `count` inputs, the ones whose empty bucket is
+0.
+
+### `having`, `orderBy`, `limit`, `other`
+
+- `having`, `orderBy` and `limitBy` treat the measure like any selected
+  measure. They apply to result rows and never filter a stage.
+- `limit` and `offset` apply after every stage. A value is of everything the
+  filters select, never of the page.
+- `other` (RFC 0026) buckets a selected dimension in D. A `grain` always reads
+  the dimension's raw values, so with `country` bucketed and `grain:
+  ["country"]`, the "Other" row reduces over each remaining country, not over
+  one merged group. This differs from RFC 0032's query-level `nested`, which
+  groups by the bucketed value; see open question 5. `other` may not rank by a
+  multi-stage measure in this version.
+- A filled series (RFC 0029 `fill`) reports a multi-stage measure as NULL in a
+  bucket without rows, never 0.
+
+### With query calculations (RFC 0026, RFC 0032)
+
+A multi-stage measure is a column of the grouped result, computed before the
+calculation stage, so calculations read it like any measure:
+
+| Calculation | Reads a multi-stage measure? |
+| --- | --- |
+| `formula`, `rank` | Yes. |
+| `share`, `total` | Yes. Always re-aggregated at the coarser grain and joined, never summed from rows. |
+| `nested` | Yes. It adds one stage beyond the depth limit. |
+| `shift`, `compare` | Yes. Every stage is re-evaluated over the earlier period's rows. |
+| `window` (`trailing`, `toDate`) | Yes. Every stage is re-evaluated over each window's rows: a trailing 3-month "average product peak" groups the three months' rows per product and SKU. |
+| `window` (`cumulative`) | No: a running window has no bounded start to re-evaluate over. |
+| `filter` | No: it filters a base measure. Put the filter on the base measure the chain reads. |
+
+Model-level window, shift and snapshot measures still wrap a base measure in
+the contract (RFC 0015, RFC 0031), so they can't wrap a multi-stage measure.
+Use the query calculations above.
+
+### Additivity
+
+A multi-stage measure is never treated as additive, whatever its `then`. A
+`sum` over an additive input equals the input itself at D, so it adds nothing,
+and over a non-additive input (a sum of per-product distinct customers counts
+a customer once per product) it is not the input's value at a coarser grain.
+Every consumer that needs a coarser value (`share`, `total`, a joined
+denominator) re-evaluates the measure at that grain.
+
+## Security
+
+The S-12 finding (RFC 0033) is that a predicate applied only to the outer read
+does not protect a read nested inside it. Multi-stage measures are built so
+that no stage can read a row outside the caller's scope:
+
+1. **One scoped population.** The statement reads the source exactly once, in
+   a CTE that applies the tenant predicate, row policies (RFC 0020), enforced
+   constraints (RFC 0019), the query's filters and segments, and resolved row
+   sources (RFC 0021). It is built by the same function the time-series
+   planner uses.
+2. **Stages read stages.** Every stage reads that CTE or another stage's
+   output. No stage names the source table. A test pins that the planned SQL
+   reads the source once.
+3. **Filters and constraints apply to every stage.** A caller filter and an
+   identical enforced constraint select the same rows in every stage, so RFC
+   0020's merge of the two in the cache-key preimage stays sound. Unlike RFC
+   0031 snapshot measures, nothing here distinguishes them.
+4. **Visibility (amends RFC 0019).** A nested or total measure is visible only
+   when its input is visible and every dimension it names (`grain`, `keep`,
+   `exclude`) is a visible local dimension, and, with a `timeGrain`, the time
+   field is visible. A stage grouped by a hidden dimension would reveal
+   per-value results for it (its `max` is the largest group). Hidden, the
+   measure fails exactly as an unknown one, and catalogs omit it. Measures
+   that read it are hidden in turn, by RFC 0019's existing input rule.
+
+An execution test runs every kind under two tenants and checks each against
+brute-force SQL over the caller's tenant only.
+
+## Catalog
+
+Local catalogs, the agent-safe projection and MCP's `get_dataset_schema` list
+them as measures with their kind and grouping:
+
+```json
+{ "name": "avgProductPeak", "kind": "nested", "measure": "peakSkuUnits", "grain": ["product"], "then": "avg" }
+{ "name": "unitsAllSkus", "kind": "total", "measure": "units", "exclude": ["sku"] }
+```
+
+`timeGrain` and `fillTimeGrain` appear when set, and `approximate` as for any
+measure. Neither kind carries `requiresTimeRange`: a filled time grain needs a
+range, and a query without one is refused by name. The RFC 0018 client
+contract is unchanged: these are measure columns, `wireType: "string"`,
+`nullable: true`.
+
+## Planner (non-normative)
+
+One evaluator computes every stage over a CTE of scoped rows. Each stage is a
+CTE holding a grouping's key columns and `_hq_value`; a measure at a grouping
+is planned once and shared.
+
+```sql
+WITH _hq_raw AS (<scoped source: tenant, row policies, constraints, filters, segments>),
+     _hq_source AS (SELECT <time>, <dimensions>, <raw grains>, <base inputs> FROM _hq_raw),
+     _hq_ms_base0 AS (SELECT _hq_d0, _hq_g0, _hq_g1, toNullable(sum(_hq_v0)) AS _hq_value
+                      FROM _hq_source GROUP BY _hq_d0, _hq_g0, _hq_g1),           -- units per region, product, sku
+     _hq_ms_nested1 AS (SELECT _hq_d0, _hq_g0, toNullable(maxOrNull(_hq_value)) AS _hq_value
+                        FROM _hq_ms_base0 GROUP BY _hq_d0, _hq_g0),               -- peak per region, product
+     _hq_ms_nested2 AS (SELECT _hq_d0, toNullable(avgOrNull(_hq_value)) AS _hq_value
+                        FROM _hq_ms_nested1 GROUP BY _hq_d0)                      -- average per region
+SELECT ... FROM <groups of D> LEFT JOIN _hq_ms_nested2 ON isNotDistinctFrom(...)
+```
+
+This is RFC 0032's two-stage plan, generalised to any depth and moved below
+the calculation stage. On the time-series planner (shifts, windows, a filled
+series), a multi-stage measure is a leaf: the rows each output period reads
+(its bucket, its shifted bucket, or its window) are mapped to the period
+first, and the same evaluator runs over them grouped by period. That is why
+`shift`, `compare`, `trailing` and `toDate` re-evaluate every stage exactly.
+
+Only ClickHouse is supported in this version. Other dialects refuse the
+measure by name, and the frozen backend path refuses it as it refuses window
+and shift measures. An executor that can't plan a multi-stage measure MUST
+refuse with `unsupported-capability` and never fall back to its input.
+
+Query-time refusals (`input-invalid`, naming the measure): a stage grouped by
+more than `maxDimensions` dimensions; a `week` time grain inside a `month`,
+`quarter` or `year`; a filled time grain without one bounded range; a
+cumulative window over one; `other` ranking by one.
+
+## Compatibility and hashing
+
+- A contract that declares no multi-stage measure keeps its bytes, version and
+  identity.
+- A contract that declares one is contract 3, and the record is part of its
+  canonical bytes and identity. Changing `grain`, `then`, `keep` or `exclude`
+  changes the identity, and so the RFC 0013 cache keys derived from it.
+- Older contract 3 consumers (Python before it adopts this RFC, the portable
+  executor, contract 3 targets that predate it) refuse the unknown kind
+  through the closed record. A new producer talking to an old consumer gets an
+  error, never a wrong number.
+- Queries select the measures by name, so the semantic invocation is unchanged
+  (RFC 0030: query features are gated by invocation version, and this adds
+  none).
+- `@hypequery/protocol`: `ProtocolDeploymentMeasureV3` gains
+  `ProtocolDatasetNestedMeasure` and `ProtocolDatasetTotalMeasure`, and
+  `ProtocolContract3Feature` gains two members. Both widen output types, so the
+  changeset says so in its `Consumer-breaking:` line.
+- `@hypequery/datasets`: `DatasetMeasureDefinition`, the catalog's measure
+  `kind`, and `splitDatasetMeasures` widen the same way.
+
+## Authoring
+
+TypeScript:
+
+```ts
+measure.nested('units', { grain: ['sku'], then: 'max' })
+measure.nested('revenue', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' })
+measure.total('units', { keep: ['product'] })
+measure.total('units', { exclude: ['sku'] })
+```
+
+Python: `nested(measure, grain=(...), time_grain=None, fill_time_grain=False,
+then="avg")` and `total(measure, keep=(...))` / `total(measure,
+exclude=(...))`, mirroring TypeScript (decision 0023). Python parity is a
+follow-up: until then Python's closed contract validator refuses a deployment
+that declares one.
+
+## Conformance (RFC 0012)
+
+- Protocol unit tests cover each validation rule above, chains, cycles, depth,
+  approximation, the lowest-version rule and visibility.
+- An execution corpus against ClickHouse covers every kind, a three-stage
+  chain, a grain inside D, NULL grain values, `keep` with nothing to keep,
+  `exclude`, derived measures on both sides of a stage, distinct counts per
+  group, a time grain, a filled time grain (`avg`, `min`, a grain), filters,
+  `having`, ordering and `limit`, `compare`, a trailing window, a filled
+  series, `share`, `rank` and a query-level `nested` over one, two tenants,
+  and each query-time refusal. Each case is pinned against brute-force SQL.
+- A shared fixture family (`multi-stage-measures-v1`, success and rejection
+  contracts with identities) is added when Python implements the validator,
+  so Python's `--expect-families` gate never runs cases it cannot pass.
+
+## Cloud
+
+hypequery Cloud's decision 0032 depends on this RFC:
+
+- **Tiles drop "Per group".** Once Cloud can author these measures, the tile
+  editor removes its per-tile "Per group" option. A tile that already holds a
+  `nested` calculation keeps working: query-level `nested` is unchanged.
+- **Show as and Compare stay on tiles** and work over these measures: Rolling
+  (`trailing`), % of total (`share`) and Compare (`compare`) re-evaluate every
+  stage. Running (`cumulative`) is refused for them; the tile editor reads the
+  catalog `kind` and disables it with that reason.
+- **Drafts author them as contract records.** A Cloud-authored draft (no code)
+  writes the `nested` and `total` records above directly. The protocol
+  validator is the draft validator, and its error paths point at the field to
+  fix. Draft tools need `kind`, `measure`, `grain`, `timeGrain`,
+  `fillTimeGrain`, `then`, `keep` and `exclude`.
+- **Intake before producers.** Cloud's intake must accept the kinds before
+  code deploys emit them, or a deploy is refused at intake (see Version).
+- **Chat and MCP** read the kind and grouping from `get_dataset_schema`, so the
+  assistant can say what the number means ("the average, over products, of
+  each product's busiest SKU").
+
+## Alternatives considered
+
+- **Keep them as query calculations only** (the status quo). Rejected by Cloud
+  decision 0032: an unnamed per-query number can't be governed or chained.
+- **One `multiStage` kind with modes**, as Cube's single `multi_stage` flag.
+  Rejected: the modes share no fields and mean opposite things (finer or
+  coarser grouping), and two kinds map one to one onto the calculation kinds
+  and their planners.
+- **A contract 4.** See Version.
+- **Filters on the measure itself** (Cube allows them). Deferred: put the
+  filter on the base measure the chain reads, which already has fixed filters.
+- **A total that ignores the query's filters** (Tableau `FIXED`). Not this
+  RFC: a total here is of what the filters select, as RFC 0026's `total`.
+- **Relationship (qualified) grains.** Deferred: a grain through a `hasMany`
+  would fan the first stage out. Local dimensions cover the Cloud use cases.
+
+## Open questions
+
+1. **Calendar-day averages without a range.** `fillTimeGrain` requires a
+   bounded range. Should it default to the data's first and last bucket
+   instead, like a filled series does without one?
+2. **Model-level shift and window over a multi-stage measure.** The planner
+   already evaluates them (query calculations prove it). Allowing a contract
+   window or shift to wrap one needs RFC 0015's wrap-a-base-measure rule
+   relaxed.
+3. **Cumulative windows.** A running "average product peak" needs every row
+   since the start of time per bucket. Worth an unbounded scan, or refuse
+   forever?
+4. **`then: count` and `median`.** "Number of products a region sold" is a
+   `countDistinct` today; a `count` of groups would also count NULL groups.
+5. **RFC 0032 and `other`.** Query-level `nested` groups by the bucketed
+   value; this RFC reads raw grain values. Should RFC 0032 change to match?
+6. **Depth 3.** Enough for every Cloud ask so far. Is a per-dataset limit
+   wanted?
+7. **Snapshot inputs.** "Latest headcount per unit, then average per region"
+   is a nested measure over an RFC 0031 snapshot measure. It needs the
+   snapshot's pick to run inside each stage; deferred until RFC 0031 lands.
+8. **Other dialects.** The SQL is standard apart from `isNotDistinctFrom` and
+   the `-OrNull` combinators, which the dialect rules already abstract.
+   Postgres support needs an execution corpus run, nothing more in the design.
+
+## Feature coverage (amends RFC 0003)
+
+| Datasets feature | Portable representation or boundary |
+| --- | --- |
+| Aggregate of an aggregate (per a grain, then sum/avg/min/max) | Contract 3 `nested` measure kind (`measure`, `grain`, `timeGrain`, `fillTimeGrain`, `then`) |
+| A measure at a fixed coarser grain | Contract 3 `total` measure kind (`measure`, `keep` or `exclude`) |

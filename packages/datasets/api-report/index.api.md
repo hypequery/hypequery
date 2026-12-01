@@ -380,6 +380,8 @@ type CheckedDatasetMeasures<TMeasures> = {
         readonly measure: BaseMeasureNames<TMeasures>;
     } : TMeasures[Name] extends ShiftMeasureDefinition ? TMeasures[Name] & {
         readonly measure: Exclude<keyof TMeasures & string, Name>;
+    } : TMeasures[Name] extends NestedMeasureDefinition | TotalMeasureDefinition ? TMeasures[Name] & {
+        readonly measure: Exclude<keyof TMeasures & string, Name>;
     } : TMeasures[Name];
 };
 
@@ -1087,7 +1089,7 @@ export interface DatasetLimits {
 }
 
 // @public (undocumented)
-export type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition;
+export type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition | NestedMeasureDefinition | TotalMeasureDefinition;
 
 // @public
 export type DatasetMeasureNames<TDataset extends DatasetInstance<any, any, any, any>> = KnownStringKeysOrFallback<TDataset['measures']> | KnownStringKeys<TDataset['derivedMeasures']> | QueryableRelationshipMeasureNames<TDataset['relationships']>;
@@ -1884,6 +1886,8 @@ export const measure: {
     readonly trailing: <const TMeasureName extends string>(baseMeasure: TMeasureName, interval: MeasureTimeInterval, options?: WindowMeasureOptions) => WindowMeasureDefinition<TMeasureName>;
     readonly toDate: <const TMeasureName extends string>(baseMeasure: TMeasureName, grain: Exclude<TimeGrain, "minute">, options?: WindowMeasureOptions) => WindowMeasureDefinition<TMeasureName>;
     readonly cumulative: <const TMeasureName extends string>(baseMeasure: TMeasureName, options?: WindowMeasureOptions) => WindowMeasureDefinition<TMeasureName>;
+    readonly nested: <const TMeasureName extends string>(measure: TMeasureName, options: NestedMeasureOptions) => NestedMeasureDefinition<TMeasureName>;
+    readonly total: <const TMeasureName extends string>(measure: TMeasureName, options: TotalMeasureOptions) => TotalMeasureDefinition<TMeasureName>;
 };
 
 // @public (undocumented)
@@ -2197,8 +2201,41 @@ export function min(field: string): AggregationSpec;
 // @public (undocumented)
 export function multiply(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
 
+// @public
+export type MultiStageMeasureDefinition = NestedMeasureDefinition | TotalMeasureDefinition;
+
+// @public (undocumented)
+type MultiStageMetadata = Pick<NestedMeasureDefinition, 'label' | 'description' | 'examples' | 'synonyms' | 'format' | 'unit' | 'currency' | 'sensitivity'>;
+
 // @public (undocumented)
 export function neq<const TField extends string, const TValue>(field: TField, value: TValue): MetricFilter<TField, TValue, 'neq'>;
+
+// @public
+export interface NestedMeasureDefinition<TMeasureName extends string = string> extends SemanticMetadata {
+    // (undocumented)
+    readonly __type: 'nested_measure_definition';
+    // (undocumented)
+    readonly description?: string;
+    readonly fillTimeGrain?: true;
+    readonly grain: readonly string[];
+    // (undocumented)
+    readonly label?: string;
+    readonly measure: TMeasureName;
+    // (undocumented)
+    readonly then: NestedMeasureReduction;
+    readonly timeGrain?: TimeGrain;
+}
+
+// @public (undocumented)
+export interface NestedMeasureOptions extends MultiStageMetadata {
+    readonly fillTimeGrain?: boolean;
+    readonly grain?: readonly string[];
+    readonly then: NestedMeasureReduction;
+    readonly timeGrain?: TimeGrain;
+}
+
+// @public
+export type NestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
 
 // @public (undocumented)
 type NonNeverStringKeys<T extends Record<string, unknown>> = {
@@ -3356,6 +3393,29 @@ function toSemanticJsonSchema_2(schema: AnyZodSchema, options?: {
     requireSelection?: boolean;
 }): JsonSchema;
 
+// @public
+export type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
+    readonly __type: 'total_measure_definition';
+    readonly measure: TMeasureName;
+    readonly label?: string;
+    readonly description?: string;
+} & ({
+    readonly keep: readonly string[];
+    readonly exclude?: never;
+} | {
+    readonly exclude: readonly string[];
+    readonly keep?: never;
+});
+
+// @public (undocumented)
+export type TotalMeasureOptions = MultiStageMetadata & ({
+    readonly keep: readonly string[];
+    readonly exclude?: never;
+} | {
+    readonly exclude: readonly string[];
+    readonly keep?: never;
+});
+
 // @public (undocumented)
 export type TrustedDebugCatalog = {
     readonly kind: 'dataset-catalog';
@@ -3432,16 +3492,22 @@ export function variance(field: string): AggregationSpec;
 interface WindowCatalogMetadata {
     // (undocumented)
     cumulative?: true;
+    exclude?: string[];
+    fillTimeGrain?: true;
+    grain?: string[];
     // (undocumented)
     interval?: MeasureTimeInterval;
+    keep?: string[];
     // (undocumented)
-    kind?: 'window' | 'shift';
+    kind?: 'window' | 'shift' | 'nested' | 'total';
     // (undocumented)
     measure?: string;
     // (undocumented)
     requiresTimeRange?: true;
     // (undocumented)
     supportedGrains?: TimeGrain[];
+    then?: NestedMeasureReduction;
+    timeGrain?: TimeGrain;
     // (undocumented)
     toDate?: Exclude<TimeGrain, 'minute'>;
     // (undocumented)

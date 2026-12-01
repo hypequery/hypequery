@@ -1,8 +1,20 @@
-import type { MeasureTimeInterval, TimeGrain, WindowMeasureDefinition, ShiftMeasureDefinition } from '../types.js';
+import type {
+  MeasureTimeInterval,
+  NestedMeasureDefinition,
+  NestedMeasureReduction,
+  ShiftMeasureDefinition,
+  TimeGrain,
+  TotalMeasureDefinition,
+  WindowMeasureDefinition,
+} from '../types.js';
 
-/** Additive metadata shared by local catalogs and their agent-safe projection. */
+/**
+ * Additive metadata shared by local catalogs and their agent-safe projection:
+ * a window or shift measure's kind and parameters (RFC 0015), and a nested or
+ * total measure's kind and grouping (RFC 0034).
+ */
 export interface WindowCatalogMetadata {
-  kind?: 'window' | 'shift';
+  kind?: 'window' | 'shift' | 'nested' | 'total';
   interval?: MeasureTimeInterval;
   measure?: string;
   trailing?: MeasureTimeInterval;
@@ -10,11 +22,53 @@ export interface WindowCatalogMetadata {
   cumulative?: true;
   requiresTimeRange?: true;
   supportedGrains?: TimeGrain[];
+  /** Nested: the dimensions the first stage adds to the query's grouping. */
+  grain?: string[];
+  /** Nested: the time bucket the first stage adds. */
+  timeGrain?: TimeGrain;
+  /** Nested: empty calendar buckets count as 0. */
+  fillTimeGrain?: true;
+  /** Nested: how per-group values are reduced. */
+  then?: NestedMeasureReduction;
+  /** Total: the query dimensions it keeps. */
+  keep?: string[];
+  /** Total: the query dimensions it drops. */
+  exclude?: string[];
 }
 
-export function windowCatalogMetadata(definition: WindowMeasureDefinition | ShiftMeasureDefinition | WindowCatalogMetadata): WindowCatalogMetadata {
+type MeasureKindSource =
+  | WindowMeasureDefinition
+  | ShiftMeasureDefinition
+  | NestedMeasureDefinition
+  | TotalMeasureDefinition
+  | WindowCatalogMetadata;
+
+function multiStageCatalogMetadata(definition: MeasureKindSource): WindowCatalogMetadata | undefined {
+  const typed = '__type' in definition ? definition.__type : undefined;
+  const kind = '__type' in definition ? undefined : definition.kind;
+  const nested = typed === 'nested_measure_definition' || kind === 'nested';
+  const total = typed === 'total_measure_definition' || kind === 'total';
+  if (!nested && !total) return undefined;
+  const value = definition as Partial<NestedMeasureDefinition> & { keep?: readonly string[]; exclude?: readonly string[] };
+  if (nested) {
+    return {
+      kind: 'nested', measure: value.measure!, grain: [...(value.grain ?? [])],
+      ...(value.timeGrain !== undefined ? { timeGrain: value.timeGrain } : {}),
+      ...(value.fillTimeGrain === true ? { fillTimeGrain: true } : {}),
+      then: value.then!,
+    };
+  }
+  return {
+    kind: 'total', measure: value.measure!,
+    ...(value.keep !== undefined ? { keep: [...value.keep] } : { exclude: [...(value.exclude ?? [])] }),
+  };
+}
+
+export function windowCatalogMetadata(definition: MeasureKindSource): WindowCatalogMetadata {
   const grains = 'supportedGrains' in definition && definition.supportedGrains
     ? { supportedGrains: [...definition.supportedGrains] } : {};
+  const multiStage = multiStageCatalogMetadata(definition);
+  if (multiStage) return { ...grains, ...multiStage };
   if ('interval' in definition && definition.interval) {
     return { ...grains, kind: 'shift', measure: definition.measure, interval: { ...definition.interval }, requiresTimeRange: true };
   }

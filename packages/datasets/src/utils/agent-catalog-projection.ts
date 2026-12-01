@@ -305,8 +305,9 @@ export function protocolDatasetToAgentDataset(
       dataset.measures.map(measure => ({
         name: measure.name,
         ...optionalText(measure),
-        // Contract 3 window and shift measures.
-        ...('requiresTimeRange' in measure && measure.requiresTimeRange
+        // Contract 3 window, shift, nested and total measures.
+        ...(('requiresTimeRange' in measure && measure.requiresTimeRange)
+          || ('kind' in measure && (measure.kind === 'nested' || measure.kind === 'total'))
           ? windowCatalogMetadata(measure as WindowCatalogMetadata)
           : timeBound.has(String(measure.name)) ? { requiresTimeRange: true as const } : {}),
         ...snapshotSemanticMetadata(measure),

@@ -200,6 +200,9 @@ field.
 
 ## Model-level nested measures (deferred)
 
+RFC 0034 takes this up: contract 3 `nested` and `total` measure kinds, with
+chaining.
+
 A published measure with the same shape is the natural next step:
 
 ```ts
