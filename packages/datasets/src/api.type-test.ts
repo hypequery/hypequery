@@ -148,6 +148,37 @@ type _ExplicitlySelectedWindowIsInResult = Assert<
 >;
 // @ts-expect-error standalone metrics may only target base measures, even in the unified registry.
 _WindowOrders.metric('invalidWindowMetric', { measure: 'runningRevenue' });
+
+// RFC 0034: nested and total measures read another measure of the dataset by name.
+const _StagedOrders = dataset('stagedOrders', {
+  source: 'orders', timeKey: 'createdAt',
+  dimensions: { createdAt: dimension.timestamp(), amount: dimension.number(), sku: dimension.string(), product: dimension.string() },
+  measures: {
+    revenue: measure.sum('amount'),
+    peakSku: measure.nested('revenue', { grain: ['sku'], then: 'max' }),
+    avgPeak: measure.nested('peakSku', { grain: ['product'], then: 'avg' }),
+    productRevenue: measure.total('revenue', { keep: ['product'] }),
+  },
+});
+type _StagedNamesRemainTyped = Assert<
+  Equal<DatasetMeasureNames<typeof _StagedOrders>, 'revenue' | 'peakSku' | 'avgPeak' | 'productRevenue'>
+>;
+type _StagedReferenceRemainsTyped = Assert<Equal<typeof _StagedOrders.measures.avgPeak.measure, 'peakSku'>>;
+type _ExplicitlySelectedStageIsInResult = Assert<
+  Equal<HasKey<DatasetRowFor<typeof _StagedOrders, { measures: readonly ['avgPeak'] }>, 'avgPeak'>, true>
+>;
+dataset('stagedTypos', {
+  source: 'orders', dimensions: { sku: dimension.string() },
+  measures: {
+    revenue: measure.sum('amount'),
+    // @ts-expect-error a nested measure reads a measure this dataset declares.
+    peakSku: measure.nested('revenu', { grain: ['sku'], then: 'max' }),
+  },
+});
+// @ts-expect-error a total keeps or excludes dimensions, never both.
+measure.total('revenue', { keep: ['sku'], exclude: ['sku'] });
+// @ts-expect-error a nested measure reduces with sum, avg, min or max.
+measure.nested('revenue', { grain: ['sku'], then: 'median' });
 dataset('invalidWindowInput', {
   source: 'orders', timeKey: 'createdAt',
   dimensions: { createdAt: dimension.timestamp(), amount: dimension.number() },

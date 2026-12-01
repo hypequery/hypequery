@@ -362,7 +362,7 @@ interface DatasetLimits {
 }
 
 // @public (undocumented)
-type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition;
+type DatasetMeasureDefinition = MeasureDefinition | DerivedMeasureDefinition | WindowMeasureDefinition | ShiftMeasureDefinition | NestedMeasureDefinition | TotalMeasureDefinition;
 
 // @public
 type DatasetMeasureNames<TDataset extends DatasetInstance<any, any, any, any>> = KnownStringKeysOrFallback<TDataset['measures']> | KnownStringKeys<TDataset['derivedMeasures']> | QueryableRelationshipMeasureNames<TDataset['relationships']>;
@@ -1067,6 +1067,25 @@ type MetricValueFilterOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'i
 */
 | 'inDateRange';
 
+// @public
+interface NestedMeasureDefinition<TMeasureName extends string = string> extends SemanticMetadata {
+    // (undocumented)
+    readonly __type: 'nested_measure_definition';
+    // (undocumented)
+    readonly description?: string;
+    readonly fillTimeGrain?: true;
+    readonly grain: readonly string[];
+    // (undocumented)
+    readonly label?: string;
+    readonly measure: TMeasureName;
+    // (undocumented)
+    readonly then: NestedMeasureReduction;
+    readonly timeGrain?: TimeGrain;
+}
+
+// @public
+type NestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
+
 // @public (undocumented)
 type NonNeverStringKeys<T extends Record<string, unknown>> = {
     [K in keyof T]: [T[K]] extends [never] ? never : K;
@@ -1677,6 +1696,20 @@ interface StatementRunner {
 
 // @public (undocumented)
 type TimeGrain = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+// @public
+type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
+    readonly __type: 'total_measure_definition';
+    readonly measure: TMeasureName;
+    readonly label?: string;
+    readonly description?: string;
+} & ({
+    readonly keep: readonly string[];
+    readonly exclude?: never;
+} | {
+    readonly exclude: readonly string[];
+    readonly keep?: never;
+});
 
 // @public (undocumented)
 type TypedDataset<TDatasetName extends string = string> = DatasetInstance<any, any, any, TDatasetName>;

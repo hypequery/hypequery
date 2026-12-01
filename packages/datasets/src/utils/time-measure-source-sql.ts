@@ -31,8 +31,21 @@ export interface TimeMeasureSqlBase {
 export interface TimeMeasureSqlSource {
   ctes: string[];
   dimensions: TimeMeasureSqlDimension[];
+  /** Raw (never `other`-rewritten) local dimensions a multi-stage measure groups by. */
+  grains: TimeMeasureSqlDimension[];
   bases: TimeMeasureSqlBase[];
   rowAlias: string;
+}
+
+/** What a multi-stage plan (RFC 0034) adds to the scoped source rows. */
+export interface TimeMeasureSourceExtras {
+  /** Local dimensions read raw, under their own aliases, for `grain`. */
+  readonly grainDimensions?: readonly string[];
+  /**
+   * `required` (the time-series planner) drops rows without a time and needs a
+   * time key. `optional` keeps them, and reads no time on a dataset without one.
+   */
+  readonly time?: 'required' | 'optional';
 }
 
 /** The query timezone carried by `_hq_source` time, read from a zero-row scalar without scanning. */
@@ -48,21 +61,27 @@ export function buildTimeMeasureSourceSql(
   filters: readonly DatasetFilterNode[],
   options: DatasetQueryExecutionOptions,
   statement: StatementParameters,
+  extras: TimeMeasureSourceExtras = {},
 ): TimeMeasureSqlSource {
   const { dialect } = statement;
   const bases: TimeMeasureSqlBase[] = [];
   const joinCtx = buildRelationshipBuilderContext(ds, query, options.context, dialect);
+  const timeRequired = (extras.time ?? 'required') === 'required';
+  const readsTime = timeRequired || ds.timeKey !== undefined;
   // Keep source expressions in their own SELECT scope: internal aliases cannot
   // capture authored SQL identifiers, even if a physical column shares a name.
   let raw = scopedDatasetSource({
     builderFactory: options.builderFactory, ds, context: options.context, joinCtx, dialect, timezone: query.timezone,
   });
   const dims = (query.dimensions ?? []).map((name, i) => ({ name, alias: `_hq_d${i}` }));
-  const sourceParts = [resolveDimensionExpression(ds, ds.timeKey!, joinCtx)];
+  const grains = (extras.grainDimensions ?? []).map((name, i) => ({ name, alias: `_hq_g${i}` }));
+  const sourceParts = readsTime ? [resolveDimensionExpression(ds, ds.timeKey!, joinCtx)] : [];
   for (const dimension of dims) {
     // RFC 0026 `other` regroups a selected dimension; nothing else reads the rewrite.
     sourceParts.push(rewriteSelectedDimension(ds, dimension.name, resolveDimensionExpression(ds, dimension.name, joinCtx)));
   }
+  // A grain is a fact about the rows, so it reads source values, never the rewrite.
+  for (const grain of grains) sourceParts.push(resolveDimensionExpression(ds, grain.name, joinCtx));
   for (const name of baseNames) {
     const related = name.includes('.') ? resolveRelationshipMeasure(ds, name) : undefined;
     const definition = related?.definition ?? getBaseMeasure(ds.measures, name);
@@ -100,19 +119,29 @@ export function buildTimeMeasureSourceSql(
     }
   }
   const rawSql = statement.embedBuilder(raw);
-  const sourceColumns = [`${queryTimeSql(dialect, dialect.assumeNotNull(dialect.rowElement(rowAlias, 1)), query.timezone)} AS _hq_time`];
-  dims.forEach((dimension, i) => sourceColumns.push(`${dialect.rowElement(rowAlias, i + 2)} AS ${dimension.alias}`));
+  // Row elements are 1-based: the time (when read), dimensions, grains, then a value and arg per base.
+  const first = readsTime ? 2 : 1;
+  const time = dialect.rowElement(rowAlias, 1);
+  const sourceColumns = readsTime
+    ? [`${queryTimeSql(dialect, timeRequired ? dialect.assumeNotNull(time) : time, query.timezone)} AS _hq_time`]
+    : [];
+  dims.forEach((dimension, i) => sourceColumns.push(`${dialect.rowElement(rowAlias, i + first)} AS ${dimension.alias}`));
+  grains.forEach((grain, i) => sourceColumns.push(`${dialect.rowElement(rowAlias, dims.length + i + first)} AS ${grain.alias}`));
   bases.forEach((base, i) => {
-    const valuePosition = dims.length + 2 + i * 2;
+    const valuePosition = dims.length + grains.length + first + i * 2;
     sourceColumns.push(`${dialect.rowElement(rowAlias, valuePosition)} AS ${base.value}`);
     sourceColumns.push(`${dialect.rowElement(rowAlias, valuePosition + 1)} AS ${base.arg}`);
   });
+  // Without a column, the SELECT list is never empty.
+  if (sourceColumns.length === 0) sourceColumns.push('1 AS _hq_one');
+  const where = timeRequired ? ` WHERE ${dialect.isNotNull(time)}` : '';
   return {
     ctes: [
       `_hq_raw AS (${rawSql})`,
-      `_hq_source AS (SELECT ${sourceColumns.join(', ')} FROM _hq_raw WHERE ${dialect.isNotNull(dialect.rowElement(rowAlias, 1))})`,
+      `_hq_source AS (SELECT ${sourceColumns.join(', ')} FROM _hq_raw${where})`,
     ],
     dimensions: dims,
+    grains,
     bases,
     rowAlias,
   };

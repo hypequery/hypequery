@@ -1,9 +1,9 @@
 import type { DatasetMeasureDefinition, MeasureDefinition } from '../types.js';
-import { isBaseMeasure, isDerivedMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
+import { isBaseMeasure, isDerivedMeasure, isMultiStageMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
 
 export function measureDependencies(definition: DatasetMeasureDefinition): string[] {
   if (isDerivedMeasure(definition)) return Object.values(definition.uses);
-  if (isShiftMeasure(definition) || isWindowMeasure(definition)) return [definition.measure];
+  if (isShiftMeasure(definition) || isWindowMeasure(definition) || isMultiStageMeasure(definition)) return [definition.measure];
   return [];
 }
 

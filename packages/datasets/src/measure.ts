@@ -6,8 +6,16 @@ import type {
   TimeGrain,
   WindowMeasureDefinition,
   ShiftMeasureDefinition,
+  NestedMeasureDefinition,
+  TotalMeasureDefinition,
 } from './types.js';
 import { createWindowMeasure, type WindowMeasureOptions } from './utils/window-measure-definition.js';
+import {
+  createNestedMeasure,
+  createTotalMeasure,
+  type NestedMeasureOptions,
+  type TotalMeasureOptions,
+} from './utils/multi-stage-measure-definition.js';
 
 export const measure = {
   sum: createMeasureHelper('sum'),
@@ -60,4 +68,18 @@ export const measure = {
   /** Running sum/count/minimum/maximum over all rows through each bucket. */
   cumulative: <const TMeasureName extends string>(baseMeasure: TMeasureName, options?: WindowMeasureOptions): WindowMeasureDefinition<TMeasureName> =>
     createWindowMeasure(baseMeasure, { cumulative: true }, options),
+  /**
+   * Evaluate a measure per the query's grouping plus `grain`, then reduce those
+   * values with `then` (RFC 0034): `measure.nested('units', { grain: ['sku'], then: 'max' })`
+   * is the busiest SKU's units in each group. May read another nested or total measure.
+   */
+  nested: <const TMeasureName extends string>(measure: TMeasureName, options: NestedMeasureOptions): NestedMeasureDefinition<TMeasureName> =>
+    createNestedMeasure(measure, options),
+  /**
+   * A measure at a coarser grouping, repeated on every row of it (RFC 0034):
+   * `measure.total('units', { keep: ['product'] })` is each product's units on
+   * every row of that product, whatever else the query groups by.
+   */
+  total: <const TMeasureName extends string>(measure: TMeasureName, options: TotalMeasureOptions): TotalMeasureDefinition<TMeasureName> =>
+    createTotalMeasure(measure, options),
 } as const;

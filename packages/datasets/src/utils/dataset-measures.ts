@@ -5,6 +5,9 @@ import type {
   MeasureDefinition,
   WindowMeasureDefinition,
   ShiftMeasureDefinition,
+  NestedMeasureDefinition,
+  TotalMeasureDefinition,
+  MultiStageMeasureDefinition,
 } from '../types.js';
 
 export function isDerivedMeasure(
@@ -29,6 +32,21 @@ export function isShiftMeasure(definition: DatasetMeasureDefinition | null | und
   return definition?.__type === 'shift_measure_definition';
 }
 
+export function isNestedMeasure(definition: DatasetMeasureDefinition | null | undefined): definition is NestedMeasureDefinition {
+  return definition?.__type === 'nested_measure_definition';
+}
+
+export function isTotalMeasure(definition: DatasetMeasureDefinition | null | undefined): definition is TotalMeasureDefinition {
+  return definition?.__type === 'total_measure_definition';
+}
+
+/** A nested or total measure (RFC 0034). */
+export function isMultiStageMeasure(
+  definition: DatasetMeasureDefinition | null | undefined,
+): definition is MultiStageMeasureDefinition {
+  return isNestedMeasure(definition) || isTotalMeasure(definition);
+}
+
 export function baseMeasureNames(measures: Record<string, DatasetMeasureDefinition>): string[] {
   return Object.entries(measures)
     .filter(([, definition]) => isBaseMeasure(definition))
@@ -51,6 +69,7 @@ export function splitDatasetMeasures(
   derived: Record<string, DerivedMeasureDefinition>;
   windows: Record<string, WindowMeasureDefinition>;
   shifts: Record<string, ShiftMeasureDefinition>;
+  multiStage: Record<string, MultiStageMeasureDefinition>;
 } {
   const entries = Object.entries(measures ?? {});
   return {
@@ -58,6 +77,7 @@ export function splitDatasetMeasures(
     derived: Object.fromEntries(entries.filter((entry): entry is [string, DerivedMeasureDefinition] => isDerivedMeasure(entry[1]))),
     shifts: Object.fromEntries(entries.filter((entry): entry is [string, ShiftMeasureDefinition] => isShiftMeasure(entry[1]))),
     windows: Object.fromEntries(entries.filter((entry): entry is [string, WindowMeasureDefinition] => isWindowMeasure(entry[1]))),
+    multiStage: Object.fromEntries(entries.filter((entry): entry is [string, MultiStageMeasureDefinition] => isMultiStageMeasure(entry[1]))),
   };
 }
 

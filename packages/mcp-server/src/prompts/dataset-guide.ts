@@ -34,7 +34,7 @@ ${measures.map((m) => {
   const definition = catalog?.measures[m] ?? catalog?.derivedMeasures?.[m];
   const range = definition?.requiresTimeRange ? ` (requires grain and a bounded ISO time range on ${catalog?.timeKey})` : '';
   const grains = definition?.supportedGrains ? ` [grains: ${definition.supportedGrains.join(', ')}]` : '';
-  return `- ${m}${range}${grains}`;
+  return `- ${m}${range}${grains}${multiStageNote(definition)}`;
 }).join('\n')}
 
 ## Available Metrics
@@ -151,4 +151,20 @@ ${datasetList.map((name) => `- ${name}`).join('\n')}
       },
     ],
   };
+}
+
+/** How a nested or total measure (RFC 0034) groups, so an agent can say what the number means. */
+function multiStageNote(definition: {
+  kind?: string; measure?: string; grain?: string[]; timeGrain?: string; then?: string; keep?: string[]; exclude?: string[];
+} | undefined): string {
+  if (definition?.kind === 'nested') {
+    const per = [...(definition.grain ?? []), ...(definition.timeGrain ? [definition.timeGrain] : [])].join(', ');
+    return ` (${definition.then} over each ${per} of ${definition.measure})`;
+  }
+  if (definition?.kind === 'total') {
+    return definition.keep !== undefined
+      ? ` (${definition.measure} keeping only ${definition.keep.length > 0 ? definition.keep.join(', ') : 'no dimensions'}, repeated on each row)`
+      : ` (${definition.measure} without ${(definition.exclude ?? []).join(', ')}, repeated on each row)`;
+  }
+  return '';
 }

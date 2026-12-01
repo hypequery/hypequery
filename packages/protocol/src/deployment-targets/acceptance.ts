@@ -18,6 +18,8 @@ export const PROTOCOL_CONTRACT_3_FEATURE_LABELS: Readonly<Record<ProtocolContrac
   approxCountDistinct: 'approxCountDistinct',
   subDayDefaultGrain: 'a sub-day default grain',
   alternateTimeFields: 'alternate time keys',
+  nestedMeasures: 'nested measures',
+  totalMeasures: 'total measures',
 });
 
 export interface ProtocolDatasetContract3Features {

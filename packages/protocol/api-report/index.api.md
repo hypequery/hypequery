@@ -834,7 +834,7 @@ export interface ProtocolCompareCalculation {
 export type ProtocolComparisonOperator = ProtocolValueComparisonOperator | ProtocolNullCheckOperator;
 
 // @public
-export type ProtocolContract3Feature = 'segments' | 'windowMeasures' | 'shiftMeasures' | 'approxCountDistinct' | 'subDayDefaultGrain' | 'alternateTimeFields';
+export type ProtocolContract3Feature = 'segments' | 'windowMeasures' | 'shiftMeasures' | 'approxCountDistinct' | 'subDayDefaultGrain' | 'alternateTimeFields' | 'nestedMeasures' | 'totalMeasures';
 
 // @public (undocumented)
 export interface ProtocolDatasetContract extends ProtocolSemanticMetadata {
@@ -1035,6 +1035,17 @@ export interface ProtocolDatasetMetric extends ProtocolSemanticMetadata {
     readonly name: ProtocolIdentifier;
 }
 
+// @public
+export interface ProtocolDatasetNestedMeasure extends ProtocolMultiStageMeasureCommon {
+    readonly fillTimeGrain?: true;
+    readonly grain: readonly ProtocolIdentifier[];
+    // (undocumented)
+    readonly kind: 'nested';
+    // (undocumented)
+    readonly then: ProtocolNestedMeasureReduction;
+    readonly timeGrain?: ProtocolQueryTimeGrain;
+}
+
 // @public (undocumented)
 export interface ProtocolDatasetQuery extends ProtocolQueryCommon {
     readonly calculations?: readonly ProtocolQueryCalculation[];
@@ -1097,6 +1108,16 @@ export type ProtocolDatasetTenantPolicy = {
 } | {
     readonly kind: 'not-required';
 };
+
+// @public
+export interface ProtocolDatasetTotalMeasure extends ProtocolMultiStageMeasureCommon {
+    // (undocumented)
+    readonly exclude?: readonly ProtocolIdentifier[];
+    // (undocumented)
+    readonly keep?: readonly ProtocolIdentifier[];
+    // (undocumented)
+    readonly kind: 'total';
+}
 
 // @public (undocumented)
 export interface ProtocolDatasetVisibility {
@@ -1319,7 +1340,7 @@ export interface ProtocolDeploymentLimits {
 export type ProtocolDeploymentMeasure = ProtocolDatasetMeasure | ProtocolDatasetDerivedMeasure;
 
 // @public (undocumented)
-export type ProtocolDeploymentMeasureV3 = ProtocolDatasetMeasureV3 | ProtocolDatasetDerivedMeasureV3 | ProtocolDatasetWindowMeasure | ProtocolDatasetShiftMeasure;
+export type ProtocolDeploymentMeasureV3 = ProtocolDatasetMeasureV3 | ProtocolDatasetDerivedMeasureV3 | ProtocolDatasetWindowMeasure | ProtocolDatasetShiftMeasure | ProtocolDatasetNestedMeasure | ProtocolDatasetTotalMeasure;
 
 // @public
 export interface ProtocolDeploymentOptions {
@@ -1665,6 +1686,18 @@ export interface ProtocolMetricQuery extends ProtocolQueryCommon {
     readonly metric: ProtocolIdentifier;
 }
 
+// @public (undocumented)
+interface ProtocolMultiStageMeasureCommon extends ProtocolSemanticMetadata {
+    readonly approximate?: true;
+    // (undocumented)
+    readonly description?: string;
+    // (undocumented)
+    readonly label?: string;
+    readonly measure: ProtocolIdentifier;
+    // (undocumented)
+    readonly name: ProtocolIdentifier;
+}
+
 // @public
 export type ProtocolNestedAggregation = 'sum' | 'avg' | 'min' | 'max';
 
@@ -1676,6 +1709,9 @@ export interface ProtocolNestedCalculation {
     // (undocumented)
     readonly then: ProtocolNestedAggregation;
 }
+
+// @public
+export type ProtocolNestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
 
 // @public
 export type ProtocolNullCheckOperator = 'isNull' | 'isNotNull';

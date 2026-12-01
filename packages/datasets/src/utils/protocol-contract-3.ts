@@ -1,6 +1,7 @@
 /**
  * The contract 3 parts of a published dataset (RFC 0015): segments, window and
- * shift measures, and the `approximate` marker on derived measures.
+ * shift measures, nested and total measures (RFC 0034), and the `approximate`
+ * marker on derived measures.
  *
  * Producers follow the lowest-version rule: a deployment is contract 3 only
  * when one of its datasets uses a feature contract 2 cannot express, so every
@@ -11,8 +12,10 @@
 
 import {
   parseProtocolIdentifier,
+  type ProtocolDatasetNestedMeasure,
   type ProtocolDatasetSegment,
   type ProtocolDatasetShiftMeasure,
+  type ProtocolDatasetTotalMeasure,
   type ProtocolDatasetWindowMeasure,
   type ProtocolExpression,
 } from '@hypequery/protocol';
@@ -23,14 +26,14 @@ import type {
 } from '../types.js';
 import { isApproximateBaseMeasure, isApproximateMeasure } from './approximate-measures.js';
 import { byName } from './by-name.js';
-import { splitDatasetMeasures } from './dataset-measures.js';
+import { isNestedMeasure, isTotalMeasure, splitDatasetMeasures } from './dataset-measures.js';
 import { isSubDayTimeGrain } from './portable-grains.js';
 import { filterExpression } from './protocol-metric-expressions.js';
 import { toProtocolSemanticMetadata } from './protocol-semantic-metadata.js';
 
 /** The contract 3 features `dataset` uses, by name, in a fixed order. */
 export function contract3Features(dataset: AnyDatasetInstance): string[] {
-  const { base, windows, shifts } = splitDatasetMeasures(dataset.measures);
+  const { base, windows, shifts, multiStage } = splitDatasetMeasures(dataset.measures);
   return [
     ...(Object.keys(dataset.segments ?? {}).length > 0 ? ['segments'] : []),
     ...(Object.keys(windows).length > 0 ? ['window measures'] : []),
@@ -41,6 +44,9 @@ export function contract3Features(dataset: AnyDatasetInstance): string[] {
       ? ['a sub-day default grain'] : []),
     // RFC 0029: published as `alternateTimeFields`, never silently dropped.
     ...((dataset.timeKeys?.length ?? 0) > 0 ? ['alternate time keys'] : []),
+    // RFC 0034, in the registry order RFC 0030 fixes.
+    ...(Object.values(multiStage).some(isNestedMeasure) ? ['nested measures'] : []),
+    ...(Object.values(multiStage).some(isTotalMeasure) ? ['total measures'] : []),
   ];
 }
 
@@ -112,6 +118,39 @@ export function protocolTimeMeasures(dataset: AnyDatasetInstance): ProtocolTimeM
       entry[1].__type === 'window_measure_definition' || entry[1].__type === 'shift_measure_definition'
     ))
     .map(([name, definition]) => timeMeasure(dataset, name, definition));
+}
+
+/** Nested and total measures (RFC 0034) in the order the dataset declares them. */
+export function protocolMultiStageMeasures(
+  dataset: AnyDatasetInstance,
+): (ProtocolDatasetNestedMeasure | ProtocolDatasetTotalMeasure)[] {
+  return Object.entries(splitDatasetMeasures(dataset.measures).multiStage).map(([name, definition]) => {
+    const common = {
+      name: parseProtocolIdentifier(name),
+      measure: parseProtocolIdentifier(definition.measure),
+      ...(isApproximateMeasure(dataset.measures, definition.measure) ? { approximate: true as const } : {}),
+      ...(definition.label !== undefined ? { label: definition.label } : {}),
+      ...(definition.description !== undefined ? { description: definition.description } : {}),
+      ...toProtocolSemanticMetadata(definition),
+    };
+    if (isNestedMeasure(definition)) {
+      return {
+        kind: 'nested',
+        ...common,
+        grain: definition.grain.map(dimension => parseProtocolIdentifier(dimension)),
+        ...(definition.timeGrain !== undefined ? { timeGrain: definition.timeGrain } : {}),
+        ...(definition.fillTimeGrain === true ? { fillTimeGrain: true as const } : {}),
+        then: definition.then,
+      } satisfies ProtocolDatasetNestedMeasure;
+    }
+    return {
+      kind: 'total',
+      ...common,
+      ...(definition.keep !== undefined
+        ? { keep: definition.keep.map(dimension => parseProtocolIdentifier(dimension)) }
+        : { exclude: (definition.exclude ?? []).map(dimension => parseProtocolIdentifier(dimension)) }),
+    } satisfies ProtocolDatasetTotalMeasure;
+  });
 }
 
 /** The `approximate` marker for a derived measure: set when any input is approximate. */

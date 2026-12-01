@@ -396,6 +396,14 @@ export const Orders = dataset('orders', {
     revenue7d: measure.trailing('revenue', { amount: 7, unit: 'day' }),
     revenueMtd: measure.toDate('revenue', 'month'),
     revenueRunningTotal: measure.cumulative('revenue'),
+    revenuePerBuyer: measure.nested('revenue', { grain: ['customerId'], then: 'avg' }),
+    topBuyerRevenue: measure.nested('revenue', { grain: ['customerId'], then: 'max' }),
+    avgDailyRevenue: measure.nested('revenue', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
+    allStatusRevenue: measure.total('revenue', { exclude: ['status'] }),
+    statusShare: measure.derived({
+      uses: { part: 'revenue', whole: 'allStatusRevenue' },
+      formula: ({ part, whole }) => round(divide(part, whole), 4),
+    }),
     hoursToShip: measure.avg('shippedAt', { sql: "dateDiff('hour', created_at, shipped_at)" }),
     avgHoursToShip: measure.derived({
       uses: { hours: 'hoursToShip' },

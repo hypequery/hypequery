@@ -1,7 +1,7 @@
 import type { ProtocolDeploymentDatasetAnyVersion, ProtocolDeploymentDatasetV3 } from './types.js';
 
 /**
- * What forces a dataset's deployment to contract 3 (RFC 0015, RFC 0029), in
+ * What forces a dataset's deployment to contract 3 (RFC 0015, RFC 0029, RFC 0034), in
  * the registry order RFC 0030 fixes. The `allowedFilters` rename is not one:
  * on its own it never raises the version.
  */
@@ -11,7 +11,9 @@ export type ProtocolContract3Feature =
   | 'shiftMeasures'
   | 'approxCountDistinct'
   | 'subDayDefaultGrain'
-  | 'alternateTimeFields';
+  | 'alternateTimeFields'
+  | 'nestedMeasures'
+  | 'totalMeasures';
 
 /** Registry order, which every message and fixture follows. */
 export const PROTOCOL_CONTRACT_3_FEATURES: readonly ProtocolContract3Feature[] = Object.freeze([
@@ -21,6 +23,8 @@ export const PROTOCOL_CONTRACT_3_FEATURES: readonly ProtocolContract3Feature[] =
   'approxCountDistinct',
   'subDayDefaultGrain',
   'alternateTimeFields',
+  'nestedMeasures',
+  'totalMeasures',
 ]);
 
 /**
@@ -41,6 +45,8 @@ export function datasetContract3Features(
     approxCountDistinct: measures.some(measure => measure.aggregation === 'approxCountDistinct'),
     subDayDefaultGrain: grain === 'minute' || grain === 'hour',
     alternateTimeFields: (v3.alternateTimeFields?.length ?? 0) > 0,
+    nestedMeasures: measures.some(measure => measure.kind === 'nested'),
+    totalMeasures: measures.some(measure => measure.kind === 'total'),
   };
   return Object.freeze(PROTOCOL_CONTRACT_3_FEATURES.filter(feature => used[feature]));
 }

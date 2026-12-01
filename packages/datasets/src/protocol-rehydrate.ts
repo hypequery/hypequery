@@ -23,6 +23,8 @@ import type {
   ProtocolDatasetMetric,
   ProtocolDatasetSegment,
   ProtocolDatasetShiftMeasure,
+  ProtocolDatasetNestedMeasure,
+  ProtocolDatasetTotalMeasure,
   ProtocolDatasetWindowMeasure,
   ProtocolExpression,
   ProtocolMetricDerivation,
@@ -42,6 +44,8 @@ import type {
   SegmentDefinition,
   SemanticFilterDefinition,
   ShiftMeasureDefinition,
+  NestedMeasureDefinition,
+  TotalMeasureDefinition,
   TimeGrain,
   WindowMeasureDefinition,
 } from './types.js';
@@ -52,6 +56,7 @@ import { rehydrateDerivedFormula } from './utils/protocol-rehydrate-derivation.j
 import { rehydrateMeasureFilter, rehydrateMeasureFilterNode } from './utils/protocol-rehydrate-filters.js';
 import { PUBLISHED_TIME_GRAINS } from './utils/portable-grains.js';
 import { createShiftMeasure } from './utils/shift-measure-definition.js';
+import { createNestedMeasure, createTotalMeasure } from './utils/multi-stage-measure-definition.js';
 import { createWindowMeasure } from './utils/window-measure-definition.js';
 import {
   UNSUPPORTED_CONTRACT_REASONS,
@@ -209,6 +214,30 @@ function rehydrateTimeMeasure(measure: ProtocolTimeMeasure): WindowMeasureDefini
       ? { toDate: measure.toDate }
       : { cumulative: true as const };
   return createWindowMeasure(base, mode, options);
+}
+
+type ProtocolMultiStageMeasure = ProtocolDatasetNestedMeasure | ProtocolDatasetTotalMeasure;
+
+/** A contract 3 nested or total measure (RFC 0034), rebuilt through the authoring factories. */
+function rehydrateMultiStageMeasure(measure: ProtocolMultiStageMeasure): NestedMeasureDefinition | TotalMeasureDefinition {
+  const options = {
+    ...snapshotSemanticMetadata(measure),
+    ...(measure.label !== undefined ? { label: measure.label } : {}),
+    ...(measure.description !== undefined ? { description: measure.description } : {}),
+  };
+  const input = String(measure.measure);
+  if (measure.kind === 'nested') {
+    return createNestedMeasure(input, {
+      ...options,
+      grain: measure.grain.map(String),
+      ...(measure.timeGrain !== undefined ? { timeGrain: measure.timeGrain } : {}),
+      ...(measure.fillTimeGrain === true ? { fillTimeGrain: true } : {}),
+      then: measure.then,
+    });
+  }
+  return createTotalMeasure(input, measure.keep !== undefined
+    ? { ...options, keep: measure.keep.map(String) }
+    : { ...options, exclude: (measure.exclude ?? []).map(String) });
 }
 
 /**
@@ -456,7 +485,10 @@ export function rehydrateProtocolDatasets(
       (measure): measure is ProtocolDatasetDerivedMeasure => 'kind' in measure && measure.kind === 'derived',
     );
     const timed = measures.filter(
-      (measure): measure is ProtocolTimeMeasure => 'kind' in measure && measure.kind !== 'derived',
+      (measure): measure is ProtocolTimeMeasure => 'kind' in measure && (measure.kind === 'window' || measure.kind === 'shift'),
+    );
+    const multiStage = (measures as readonly object[]).filter(
+      (measure): measure is ProtocolMultiStageMeasure => 'kind' in measure && (measure.kind === 'nested' || measure.kind === 'total'),
     );
     const base = {
       ...contract,
@@ -464,7 +496,7 @@ export function rehydrateProtocolDatasets(
       filters: datasetAllowedFilters(contract),
       metrics: (contract as ProtocolDatasetContract).metrics ?? [],
     } as ProtocolDatasetContract;
-    return { base, derived, timed, segments: datasetSegments(contract) };
+    return { base, derived, timed, multiStage, segments: datasetSegments(contract) };
   });
   const instances = new Map<string, AnyDatasetInstance>();
   const registry = new Map<string, RehydratedDataset>();
@@ -487,7 +519,7 @@ export function rehydrateProtocolDatasets(
     return instance;
   };
 
-  for (const { base: contract, derived, timed, segments } of normalized) {
+  for (const { base: contract, derived, timed, multiStage, segments } of normalized) {
     const name = String(contract.name);
     const instance = dataset(name, {
       source: isProtocolSqlSource(contract.source) ? sqlSourceFromContract(contract.source) : contract.source,
@@ -520,6 +552,7 @@ export function rehydrateProtocolDatasets(
           String(measure.name), rehydrateMeasure(name, measure),
         ] as const),
         ...timed.map(measure => [String(measure.name), rehydrateTimeMeasure(measure)] as const),
+        ...multiStage.map(measure => [String(measure.name), rehydrateMultiStageMeasure(measure)] as const),
         ...derived.map(measure => [
           String(measure.name), rehydrateDerivedMeasure(name, measure),
         ] as const),

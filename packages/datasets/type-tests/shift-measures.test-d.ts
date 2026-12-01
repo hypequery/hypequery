@@ -19,7 +19,7 @@ type ShiftColumn = Assert<Equal<Row['prior'], string | null | undefined>>;
 type FormulaColumn = Assert<Equal<Row['growth'], string | null | undefined>>;
 type VisibleColumns = Assert<Equal<keyof Row, 'period' | 'prior' | 'growth'>>;
 type DefaultColumns = Assert<Equal<keyof DatasetRowFor<typeof Events, {}>, 'revenue'>>;
-type AgentKind = Assert<Equal<AgentCatalogMeasure['kind'], 'window' | 'shift' | undefined>>;
+type AgentKind = Assert<Equal<AgentCatalogMeasure['kind'], 'window' | 'shift' | 'nested' | 'total' | undefined>>;
 
 // @ts-expect-error There is one public measure registry.
 void Events.shiftMeasures;

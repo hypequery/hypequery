@@ -17,6 +17,7 @@ import { derivedMeasureExpression } from './utils/protocol-metric-expressions.js
 import { toProtocolSemanticMetadata } from './utils/protocol-semantic-metadata.js';
 import {
   derivedApproximateMarker,
+  protocolMultiStageMeasures,
   protocolSegments,
   protocolTimeMeasures,
   usesContract3Features,
@@ -53,7 +54,8 @@ function contract2Dataset(
 
 /**
  * A contract 3 dataset: base measures sorted by name, then window and shift
- * measures and then derived measures, each in declaration order. The filter
+ * measures, nested and total measures, and then derived measures, each in
+ * declaration order. The filter
  * allow-list is `allowedFilters`, and `segments` is present only when declared.
  */
 function contract3Dataset(
@@ -64,7 +66,9 @@ function contract3Dataset(
   const segments = protocolSegments(dataset);
   return {
     ...base,
-    measures: [...base.measures, ...protocolTimeMeasures(dataset), ...derivedMeasures(dataset, 3)],
+    measures: [
+      ...base.measures, ...protocolTimeMeasures(dataset), ...protocolMultiStageMeasures(dataset), ...derivedMeasures(dataset, 3),
+    ],
     allowedFilters: filters,
     ...(segments.length > 0 ? { segments } : {}),
     // RFC 0029: alternate time axes, in authored order.
@@ -76,7 +80,7 @@ function contract3Dataset(
  * Build the deployment contract; local metrics are not carried.
  *
  * The version follows RFC 0015's lowest-version rule. A deployment is contract
- * 2 unless a dataset uses segments, window or shift measures, alternate time keys,
+ * 2 unless a dataset uses segments, window, shift, nested or total measures, alternate time keys,
  * `approxCountDistinct`, or a sub-day default grain, so a deployment that uses
  * none keeps the bytes and identity it had before contract 3.
  */

@@ -314,11 +314,56 @@ export interface ProtocolDatasetShiftMeasure extends ProtocolTimeMeasureCommon {
   readonly interval: ProtocolTimeInterval;
 }
 
+/** How a nested measure reduces its per-grain values (RFC 0034). */
+export type ProtocolNestedMeasureReduction = 'sum' | 'avg' | 'min' | 'max';
+
+interface ProtocolMultiStageMeasureCommon extends ProtocolSemanticMetadata {
+  readonly name: ProtocolIdentifier;
+  /**
+   * The measure of the same dataset this one reads: a base, derived, nested
+   * or total measure. It never depends on a window or shift measure.
+   */
+  readonly measure: ProtocolIdentifier;
+  /** Present, and `true`, exactly when the measure it reads is approximate. */
+  readonly approximate?: true;
+  readonly label?: string;
+  readonly description?: string;
+}
+
+/**
+ * A measure evaluated per the query's grouping plus `grain` (and a finer time
+ * bucket with `timeGrain`), then reduced to the query's grouping with `then`
+ * (RFC 0034).
+ */
+export interface ProtocolDatasetNestedMeasure extends ProtocolMultiStageMeasureCommon {
+  readonly kind: 'nested';
+  /** Distinct local, groupable dimensions; empty only beside `timeGrain`. */
+  readonly grain: readonly ProtocolIdentifier[];
+  /** Also group the first stage by the time field truncated to this grain. */
+  readonly timeGrain?: ProtocolQueryTimeGrain;
+  /** Count calendar buckets with no rows as 0; needs `timeGrain` and a sum or count input. */
+  readonly fillTimeGrain?: true;
+  readonly then: ProtocolNestedMeasureReduction;
+}
+
+/**
+ * A measure at a coarser grouping, repeated on every row of it (RFC 0034).
+ * Exactly one of `keep` (the query dimensions it keeps) and `exclude` (the
+ * ones it drops) is present. The query's period is always kept.
+ */
+export interface ProtocolDatasetTotalMeasure extends ProtocolMultiStageMeasureCommon {
+  readonly kind: 'total';
+  readonly keep?: readonly ProtocolIdentifier[];
+  readonly exclude?: readonly ProtocolIdentifier[];
+}
+
 export type ProtocolDeploymentMeasureV3 =
   | ProtocolDatasetMeasureV3
   | ProtocolDatasetDerivedMeasureV3
   | ProtocolDatasetWindowMeasure
-  | ProtocolDatasetShiftMeasure;
+  | ProtocolDatasetShiftMeasure
+  | ProtocolDatasetNestedMeasure
+  | ProtocolDatasetTotalMeasure;
 
 /**
  * A contract 3 dataset. The filter allow-list is renamed `allowedFilters`, and

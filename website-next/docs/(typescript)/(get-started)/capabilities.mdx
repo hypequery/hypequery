@@ -146,6 +146,7 @@ const statistics = await db
 | Measure-level filters | Shipped |
 | Window measures: running totals (`cumulative`) and trailing windows (`trailing`) | Shipped |
 | Period comparisons (`shift`) and period-to-date (`toDate`) | Shipped |
+| Nested and total measures (`measure.nested`, `measure.total`): an aggregate per a grain, then `sum`/`avg`/`min`/`max`, or a measure at a fixed coarser grain, chained up to three deep | Shipped (ClickHouse) |
 | Approximate distinct counts and pre-aggregated state merges (`approxCountDistinct`, `merge`) | Shipped |
 | Named segments | Shipped |
 | Filters on dimensions or on declared filters with operator allowlists, including `isNull` and `isNotNull` | Shipped |
