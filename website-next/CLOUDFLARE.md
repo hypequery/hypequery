@@ -1,14 +1,42 @@
 # hypequery.com on Cloudflare
 
-The website can run as a Cloudflare Worker, built with the
+The website runs as a Cloudflare Worker, built with the
 [OpenNext adapter](https://opennext.js.org/cloudflare). The same code still
-builds and runs on Vercel, so merging this changes nothing on the live site.
+builds and runs on Vercel, which is kept as a fallback for now.
 
 Preview (not indexed): https://hypequery-website.lureilly1.workers.dev
 
-**hypequery.com still points at Vercel.** The DNS zone is on Cloudflare (DNS-only
-records that still point at Vercel), and the Worker deploys from `main`. See
-"Cutover checklist" for what is left.
+**hypequery.com is served by the Worker since 2026-12-01.** See "How the domain
+reaches the Worker" for the moving parts, how to roll back, and "Cutover
+checklist" for what is left.
+
+## How the domain reaches the Worker
+
+All of this is set in the Cloudflare dashboard (zone `hypequery.com`), not in
+`wrangler.jsonc`:
+
+- **Worker route** `hypequery.com/*` → `hypequery-website` (Worker → Domains).
+  It is a route on the existing apex record, not a custom domain: the apex `A`
+  record still points at Vercel (`216.198.79.1`) but is proxied, so the route
+  answers every request and Vercel is never reached. Wrangler leaves routes it
+  does not know about alone, so deploys do not remove it. If you move it into
+  `wrangler.jsonc`, the Workers Builds API token needs Workers Routes edit on the zone.
+- **`www` redirect:** redirect rule "www to apex", `https://www.hypequery.com/*`
+  → `https://hypequery.com/${1}`, 301, query string kept. The `www` CNAME is
+  proxied, so the rule answers before anything else; it never reaches the Worker.
+- **SSL/TLS → Edge Certificates:** Always Use HTTPS on (http → https, 301);
+  HSTS on, max-age 12 months (the dashboard maximum; Vercel sent 2 years), no
+  `includeSubDomains`, no preload. The Universal certificate covers the apex and `*.hypequery.com`.
+- **DNS-only (not proxied):** `app` (the cloud app), mail, Resend, the newsletter
+  subdomain and verification records. Only the apex and `www` are proxied.
+- **AI Crawl Control:** no crawler is blocked. Bot Preference Sync (rewrites
+  `robots.txt`) and Email Address Obfuscation are off. Keep it that way: both
+  change what search engines and AI crawlers see.
+
+**Roll back to Vercel:** in DNS, set the apex `A` and `www` CNAME back to
+DNS-only. Traffic returns to Vercel within the record TTL (5 minutes); the route
+and redirect rule then do nothing. This works until the domain is removed from
+the Vercel project (checklist step 11).
 
 ## Deploys
 
@@ -104,9 +132,11 @@ cache in `open-next.config.ts` so `revalidatePath` works.
   (`/llms.mdx/pages/...`) were cached by Vercel's CDN for a day; here they are
   rebuilt on each request.
 - **Preview host is `noindex`.** `src/proxy.ts` adds `X-Robots-Tag: noindex, nofollow` on `*.workers.dev`.
-- **No deploy previews per pull request** unless Workers Builds is connected to the repository.
+- **No deploy previews per pull request.** Preview builds are off in Workers Builds.
+- **HSTS is 12 months, not 2 years,** and `http://www` takes two hops (https,
+  then apex) where Vercel took one. Both are harmless for search.
 - **Not yet observed:** an hourly refresh completing on the deployed Worker, and
-  `/api/telemetry` accepting an event (it answers 503 until the secrets are set).
+  a real CLI telemetry event accepted (malformed requests get the same 400/415 as Vercel).
 
 ## Cost
 
@@ -131,7 +161,7 @@ included). Expected extra cost: none.
 
 Do these in order. Steps marked (you) need a password, token or dashboard login.
 
-Steps 1 to 6 are done (2026-12-01).
+Steps 1 to 9 are done (2026-12-01); 10 and 11 are left.
 
 1. **Merge this PR.** Vercel keeps serving the site unchanged. Done (#1066).
 2. **Set the Worker's secrets** (you), from `website-next/`, pasting the values from Vercel:
@@ -161,14 +191,22 @@ Steps 1 to 6 are done (2026-12-01).
 7. **Redirect `www` to the apex** with a Cloudflare redirect rule (301, path and
    query kept), as Vercel does today. Create it before step 8, so `www` never
    serves a duplicate copy of the site with a 200 once it points at Cloudflare.
-8. **Attach the domain to the Worker**, only after the zone is active: add
-   `"routes": [{ "pattern": "hypequery.com", "custom_domain": true }, { "pattern": "www.hypequery.com", "custom_domain": true }]`
-   to `wrangler.jsonc` and deploy. This replaces the Vercel records. Expect a few
-   minutes while the certificate is issued; do it at a quiet hour.
+   Done.
+8. **Attach the domain to the Worker**, only after the zone is active.
+   Done, differently from first planned: a dashboard route `hypequery.com/*` plus
+   proxying the existing apex record, instead of custom domains in
+   `wrangler.jsonc`. That needed no DNS record changes and no certificate wait,
+   and keeps a one-click rollback. See "How the domain reaches the Worker".
 9. **Check the live domain:** run the comparison again, check `robots.txt` and
    response headers on hypequery.com itself (zone settings apply only there),
    submit `sitemap.xml` in Search Console, send one CLI telemetry event, watch
    the Worker's logs for errors.
+   Done on hypequery.com through Cloudflare: all 333 sitemap URLs return 200;
+   `robots.txt` identical; no `X-Robots-Tag`; canonicals on `https://hypequery.com`;
+   Googlebot user agent gets 200; Markdown for agents works; `www` returns 301 to
+   the apex with path and query; HSTS present; time to first byte about
+   0.1–0.3 s on most pages. The sitemap URL is unchanged, so resubmitting it in
+   Search Console is optional; watch Crawl stats and Page indexing for a week or two.
 10. **Turn off the preview address:** `"workers_dev": false` in `wrangler.jsonc`.
 11. **After a few quiet days:** remove the domain from the Vercel project, then
     decide on the Vercel plan. applyzero.io, appstacked.io and localprime-directory
