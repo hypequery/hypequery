@@ -33,7 +33,7 @@ inside its own frame.
 ## Allow your origins
 
 In Hypequery Cloud, add each origin your pages run on to the project's allowed
-origins (**Customer access → Where your app runs**): `https://app.acme.com`,
+origins (**Settings › Embed › Setup → Where your app runs**): `https://app.acme.com`,
 `https://*.acme.com` for its subdomains, or `http://localhost:3000` while you
 develop.
 
@@ -54,7 +54,9 @@ storage.
 
 Take the user and tenant from your server-side session, never from the request
 body. The tenant comes from the token, so an end user only ever sees their own
-tenant's rows, through their permission set.
+tenant's rows, through their permission set. [Customer access](/docs/cloud/customer-access)
+explains when to mint tokens on your server and when to use your identity
+provider's JWTs.
 
 ### With a server API key
 
@@ -112,7 +114,9 @@ export async function POST() {
 
 ### With your identity provider's JWT
 
-If Customer access trusts your issuer, return the user's current JWT instead.
+If the project trusts your issuer (see
+[Customer access](/docs/cloud/customer-access#your-sign-in-providers-tokens)),
+return the user's current JWT instead.
 
 `getToken` resolves to the token string, or to `{ token, expiresAt }`, where
 `expiresAt` is an ISO string, a `Date`, milliseconds, or a JWT `exp` in
