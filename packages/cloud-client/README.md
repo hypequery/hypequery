@@ -13,7 +13,7 @@ import { CloudApiError, createCloudClient } from '@hypequery/cloud-client';
 
 const cloud = createCloudClient({
   token: process.env.HYPEQUERY_API_TOKEN!, // a management token, hqmt_v1_...
-  // baseUrl: 'https://cloud.hypequery.com' (default)
+  // baseUrl: 'https://app.hypequery.com' (default)
 });
 
 const { projects } = await cloud.projects.list();

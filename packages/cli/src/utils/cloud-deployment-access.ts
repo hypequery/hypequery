@@ -87,7 +87,7 @@ function refuseEnvFileDestination(
 /**
  * A management token (`hqmt_`) acts on the whole organisation, so it only goes
  * to its own Cloud origin: `HYPEQUERY_CLOUD_URL` (default
- * https://cloud.hypequery.com). `--endpoint` or `HYPEQUERY_DEPLOYMENT_ENDPOINT`
+ * https://app.hypequery.com). `--endpoint` or `HYPEQUERY_DEPLOYMENT_ENDPOINT`
  * may name another path on that origin, but not another host; a prompt-injected
  * agent could otherwise send the token anywhere with
  * `deployment status --endpoint https://…`. Deploy keys (`hqdp_`) are limited
@@ -165,7 +165,7 @@ async function storedDeployCredential(
  *
  * 1. `HYPEQUERY_API_TOKEN`. A management token (`hqmt_`) or deploy key
  *    (`hqdp_`) goes to the Cloud origin's deployment endpoint
- *    (`HYPEQUERY_CLOUD_URL`, default https://cloud.hypequery.com) unless
+ *    (`HYPEQUERY_CLOUD_URL`, default https://app.hypequery.com) unless
  *    `--endpoint` or `HYPEQUERY_DEPLOYMENT_ENDPOINT` names another. A
  *    management token's explicit endpoint must be on that Cloud origin; a
  *    deploy key's may be anywhere. Any other token needs an explicit

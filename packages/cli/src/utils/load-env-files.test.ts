@@ -35,7 +35,7 @@ describe('loadEnvFiles', () => {
 
   it('does not let an env file turn on dotenv override and replace a shell value', async () => {
     for (const name of NAMES) delete process.env[name];
-    process.env.HYPEQUERY_CLOUD_URL = 'https://cloud.hypequery.com';
+    process.env.HYPEQUERY_CLOUD_URL = 'https://app.hypequery.com';
     recordShellEnvironment();
     const directory = await project({
       '.env.local': 'DOTENV_CONFIG_OVERRIDE=true\nDOTENV_OVERRIDE=true\nHQ_TEST_FROM_LOCAL=local\n',
@@ -44,7 +44,7 @@ describe('loadEnvFiles', () => {
 
     await loadEnvFiles(directory);
 
-    expect(process.env.HYPEQUERY_CLOUD_URL).toBe('https://cloud.hypequery.com');
+    expect(process.env.HYPEQUERY_CLOUD_URL).toBe('https://app.hypequery.com');
     expect(process.env.HQ_TEST_FROM_LOCAL).toBe('local');
     expect(process.env.HQ_TEST_FROM_ENV).toBe('env');
     expect(envFileVariableNames().has('HYPEQUERY_CLOUD_URL')).toBe(false);

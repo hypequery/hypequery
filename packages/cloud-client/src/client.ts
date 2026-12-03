@@ -10,7 +10,7 @@ import type { CallOptions, OperationMeta } from './types.js';
 import { parseErrorEnvelope } from './utils/error-envelope.js';
 import { buildRequest } from './utils/request.js';
 
-export const DEFAULT_CLOUD_URL = 'https://cloud.hypequery.com';
+export const DEFAULT_CLOUD_URL = 'https://app.hypequery.com';
 
 export interface CloudClientOptions {
   /**
@@ -19,7 +19,7 @@ export interface CloudClientOptions {
    * refresh it.
    */
   readonly token: string | (() => string | Promise<string>);
-  /** Cloud's origin. Defaults to https://cloud.hypequery.com. */
+  /** Cloud's origin. Defaults to https://app.hypequery.com. */
   readonly baseUrl?: string;
   /** Defaults to the global `fetch`. */
   readonly fetch?: typeof fetch;

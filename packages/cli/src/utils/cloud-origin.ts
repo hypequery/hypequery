@@ -1,6 +1,6 @@
 import { normalizeCloudOrigin } from './cloud-credential-store.js';
 
-export const DEFAULT_CLOUD_URL = 'https://cloud.hypequery.com';
+export const DEFAULT_CLOUD_URL = 'https://app.hypequery.com';
 
 /** The Cloud origin a command talks to when nothing stored names one. */
 export function cloudOriginFromEnv(env: Readonly<Record<string, string | undefined>>): string {

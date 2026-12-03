@@ -35,7 +35,7 @@ a short code and a URL, and you approve the code from any browser.
 <CodeBlock>
 ```bash
 npx hypequery login --device
-# To sign in to hypequery Cloud, open https://cloud.hypequery.com/cli/device and enter the code: BCDF-GHJK
+# To sign in to hypequery Cloud, open https://app.hypequery.com/cli/device and enter the code: BCDF-GHJK
 npx hypequery login --device --project shop --capabilities workspace:view,deployment:publish
 ```
 </CodeBlock>
@@ -67,7 +67,7 @@ Device sign-in doesn't save a deployment target yet, so pass `--project` and
 `--environment` to deploy, status, pull and diff after it.
 
 `hypequery login` signs in to `--cloud-url`, else `HYPEQUERY_CLOUD_URL`, else
-`https://cloud.hypequery.com`. It refuses a `HYPEQUERY_CLOUD_URL` that came
+`https://app.hypequery.com`. It refuses a `HYPEQUERY_CLOUD_URL` that came
 from a project `.env` file, because that server would receive your sign-in and
 the 30-day token; pass `--cloud-url` or set the variable in your shell. When the
 shell names a Cloud other than the default, the CLI prints it on stderr before
@@ -83,7 +83,7 @@ Every command that talks to Cloud picks its credential in this order:
 
 1. `HYPEQUERY_API_TOKEN`: a management token (`hqmt_…`) or a project deploy
    key (`hqdp_…`). The CLI reads the prefix and sends either to
-   `HYPEQUERY_CLOUD_URL` (default `https://cloud.hypequery.com`), unless
+   `HYPEQUERY_CLOUD_URL` (default `https://app.hypequery.com`), unless
    `--endpoint` or `HYPEQUERY_DEPLOYMENT_ENDPOINT` names another endpoint. Any
    other token needs that explicit endpoint. When `HYPEQUERY_API_TOKEN` is set
    in your shell, the CLI refuses a `HYPEQUERY_CLOUD_URL` or

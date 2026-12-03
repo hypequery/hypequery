@@ -99,10 +99,10 @@ describe('requests', () => {
     expect(calls.map((c) => (c.init.headers as Record<string, string>).authorization)).toEqual(['Bearer t1', 'Bearer t2']);
   });
 
-  it('defaults to https://cloud.hypequery.com', async () => {
+  it('defaults to https://app.hypequery.com', async () => {
     const { fetch, calls } = mockFetch(() => Response.json({ projects: [] }));
     await createCloudClient({ token: 't', fetch }).projects.list();
-    expect(calls[0]!.url.toString()).toBe('https://cloud.hypequery.com/v1/projects');
+    expect(calls[0]!.url.toString()).toBe('https://app.hypequery.com/v1/projects');
   });
 
   it('keeps a base URL path prefix', async () => {
