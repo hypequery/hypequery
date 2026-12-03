@@ -150,28 +150,61 @@ def _at(tokens: list[ClickHouseToken], index: int) -> ClickHouseToken | None:
     return tokens[index] if 0 <= index < len(tokens) else None
 
 
-def _lambda_parameters(tokens: list[ClickHouseToken]) -> set[str]:
-    """Lambda parameters: ``x -> …`` and ``(x, y) -> …``. They aren't column references."""
+@dataclass(frozen=True, slots=True)
+class _LambdaScope:
+    """A lambda's parameters and the token range (parameters through body) they cover."""
 
-    names: set[str] = set()
+    names: frozenset[str]
+    start: int
+    # Exclusive: the `,` or closing bracket that ends the lambda's argument.
+    end: int
+
+
+def _lambda_scopes(tokens: list[ClickHouseToken]) -> list[_LambdaScope]:
+    """Lambdas: ``x -> …`` and ``(x, y) -> …``.
+
+    A parameter isn't a column reference, but only inside its own lambda: the
+    same name after the lambda's argument ends is the source column again.
+    """
+
+    scopes: list[_LambdaScope] = []
     for index in range(1, len(tokens)):
         if not is_punct_token(tokens[index], "->"):
             continue
+        names: set[str] = set()
         previous = tokens[index - 1]
+        start = index - 1
         if is_name_token(previous):
             names.add(previous.text)
+        elif is_punct_token(previous, ")"):
+            back = index - 2
+            while back >= 0 and not is_punct_token(tokens[back], "("):
+                token = tokens[back]
+                if is_name_token(token):
+                    names.add(token.text)
+                elif not is_punct_token(token, ","):
+                    break
+                back -= 1
+            start = max(back, 0)
+        else:
             continue
-        if not is_punct_token(previous, ")"):
-            continue
-        back = index - 2
-        while back >= 0 and not is_punct_token(tokens[back], "("):
-            token = tokens[back]
-            if is_name_token(token):
-                names.add(token.text)
-            elif not is_punct_token(token, ","):
+        # The body runs to the end of the enclosing argument: a `,` or closing
+        # bracket at the lambda's own depth.
+        end = index + 1
+        depth = 0
+        while end < len(tokens):
+            token = tokens[end]
+            if is_punct_token(token, "(") or is_punct_token(token, "["):
+                depth += 1
+            elif is_punct_token(token, ")") or is_punct_token(token, "]"):
+                if depth == 0:
+                    break
+                depth -= 1
+            elif depth == 0 and is_punct_token(token, ","):
                 break
-            back -= 1
-    return names
+            end += 1
+        scopes.append(_LambdaScope(frozenset(names), start, end))
+    return scopes
 
 
 def _ends_operand(token: ClickHouseToken | None) -> bool:
@@ -239,7 +272,7 @@ class _FieldSqlScanner:
         self.tokens = tokens
         self.declared = declared
         self.allowed_qualifiers = allowed_qualifiers
-        self.parameters = _lambda_parameters(tokens)
+        self.lambdas = _lambda_scopes(tokens)
         self.columns: list[str] = []
         self.qualifiers: list[str] = []
         self.frames = [_Frame()]
@@ -357,7 +390,9 @@ class _FieldSqlScanner:
             return index + 1
         if is_punct_token(_at(tokens, end), "("):
             raise _RefusalError("forbidden-function", text)
-        if chain[0] in self.parameters:  # a lambda parameter, or tuple access on one
+        if any(  # a lambda parameter, or tuple access on one, inside its lambda
+            scope.start <= index < scope.end and chain[0] in scope.names for scope in self.lambdas
+        ):
             return end
         keyword = token.kind == "word" and token.upper in _EXPRESSION_KEYWORDS
         if (
