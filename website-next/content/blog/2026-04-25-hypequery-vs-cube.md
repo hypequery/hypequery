@@ -14,7 +14,7 @@ status: published
 
 Cube (formerly Cube.js) is a semantic layer platform: central metric definitions, multiple consumption surfaces, and access control around them. It supports ClickHouse and has a much broader analytics-platform scope than hypequery.
 
-hypequery is not trying to be that category. It is an analytics layer that lives in your codebase, in TypeScript or Python: typed datasets, a composable query builder, typed HTTP APIs, React hooks, and MCP tools for agents. The center of gravity is product code, not a separate analytics platform. You run it in your own backend. A hosted hypequery cloud option is on a waitlist and is not live.
+hypequery is not trying to be that category. It is an analytics layer that lives in your codebase, in TypeScript or Python: typed datasets, a composable query builder, typed HTTP APIs, React hooks, and MCP tools for agents. The center of gravity is product code, not a separate analytics platform. You run it in your own backend. A hosted option, hypequery cloud, is in early access with no published price.
 
 So this is less a feature checklist than a fit question. The tools solve adjacent problems for different team shapes.
 
@@ -58,12 +58,12 @@ The entire stack lives in your existing TypeScript codebase. There is no separat
 | Tenant and access rules | Security context, access policies, and query rewriting in Cube | Dataset `tenantKey`, with tenant context supplied by the backend and missing context rejected |
 | Change workflow | Model changes deploy to Cube separately from the product application | Model changes follow the application's pull request, test, and deploy workflow |
 | BI tool support | Yes — including Tableau, Power BI, Metabase, and Superset | No BI-tool SQL interface |
-| Embedded UI | Hosted dashboards and React Embed SDK on Cube Cloud Premium and Enterprise | No chart components or dashboard builder; use your own UI |
+| Embedded UI | Hosted dashboards and React Embed SDK on Cube Cloud Premium and Enterprise | No dashboard builder; the libraries ship no chart components, so you use your own UI; hypequery cloud (early access) adds an embedded chat that answers with charts |
 | Caching / pre-aggregations | Cube Store caching and managed pre-aggregations | Optional result cache; [ClickHouse materialized views](/blog/a-guide-to-materialized-views-in-clickhouse) or [projections](/blog/clickhouse-projections-vs-materialized-views) for rollups |
 | Operations | Run Cube Core and Cube Store, or use Cube Cloud | Run the libraries in your existing backend and operate ClickHouse |
 | Databases | ClickHouse and many other SQL sources | ClickHouse only |
 | MCP and agents | Hosted MCP server and agents in Cube Cloud | `@hypequery/mcp` or the Python MCP server over datasets |
-| Pricing | Cube Core is Apache 2.0; Cube Cloud has a Free plan, then $40 or $80 per developer per month | Apache 2.0 libraries are free; the hosted option is not live |
+| Pricing | Cube Core is Apache 2.0; Cube Cloud has a Free plan, then $40 or $80 per developer per month | Apache 2.0 libraries are free; hypequery cloud is in early access, with no published price |
 
 The table was rechecked against Cube's data-modeling, access-control, embedding, MCP, and pricing pages on 14 November 2026. hypequery capability links point to the shipped documentation and source below.
 

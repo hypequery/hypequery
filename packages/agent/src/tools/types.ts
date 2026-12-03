@@ -169,8 +169,9 @@ export interface HypequeryInProcessToolsOptions {
   executor: HypequeryToolExecutor;
   /**
    * Only these tools, by name; the rest are neither listed nor callable. For
-   * example `['list_datasets', 'get_dataset_schema', 'query_dataset',
-   * 'get_business_context']`, hypequery Cloud's tenant tool set.
+   * example `['list_datasets', 'get_dataset_schema', 'query_dataset']`, the
+   * data tools hypequery Cloud serves to a tenant (it never serves tenants
+   * `get_business_context`).
    */
   tools?: readonly string[];
   /** Called after every tool call with its result. */
