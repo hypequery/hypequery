@@ -43,6 +43,11 @@ describe('RFC 0033 field SQL at dataset()', () => {
     ['upper(product) || secret', ['product'], 'reads "secret", which its dependencies don\'t declare'],
     ["('x' AS tenant_id)", ['tenant_id'], 'defines an alias ("AS")'],
     ['if(product = ?, 1, 0)', ['product'], 'contains "?"'],
+    ['upper(product)\u0001', ['product'], 'contains a control character'],
+    ["concat(product, 'x)", ['product'], 'has an unterminated quoted literal'],
+    ['upper(product) # note', ['product'], 'contains a comment'],
+    ['upper(product) || {name}', ['product'], 'contains "{"'],
+    ['upper((product)', ['product'], 'has unbalanced parentheses'],
   ])('refuses %s', (sql, dependencies, message) => {
     expect(orders({ tier: dimension.string({ sql, dependencies }) })).toThrow(message);
   });
@@ -95,6 +100,14 @@ describe('RFC 0033 tenant-scoped SQL sources at dataset()', () => {
 
   it('accepts the same SQL without tenancy', () => {
     expect(define(LEAK, ['analytics.orders'])).not.toThrow();
+  });
+
+  it.each([
+    ['a second table in a branch', 'SELECT tenant_id, amount, 0 AS all_total FROM a, b', ['a', 'b'], 'reads more than one table in a branch (,)'],
+    ['a function form of IN', 'SELECT tenant_id, amount, 0 AS all_total FROM a WHERE notIn(amount, b)', ['a'], 'reads more than one table in a branch (notIn)'],
+    ['a window over every tenant', 'SELECT tenant_id, amount, sum(amount) OVER () AS all_total FROM a', ['a'], 'uses OVER, which computes over or selects among rows of every tenant'],
+  ])('refuses %s in a tenant-scoped source', (_name, sql, dependencies, message) => {
+    expect(define(sql, dependencies, 'tenant_id')).toThrow(message);
   });
 
   it('refuses a branch that relabels the tenant', () => {
