@@ -170,5 +170,11 @@ describe('RFC 0033 tenant-scoped SQL sources', () => {
     expect(analyzeProtocolSqlSource('SELECT a FROM t WHERE a IN (u)', ['t']))
       .toEqual({ ok: false, reason: 'undeclared-dependency', detail: 'u' });
     expect(analyzeProtocolSqlSource("SELECT a FROM t WHERE a IN ('x', b)", ['t'])).toMatchObject({ ok: true });
+    expect(analyzeProtocolSqlSource('SELECT a FROM t WHERE a IN (NULL)', ['t'])).toMatchObject({ ok: true });
+    expect(analyzeProtocolSqlSource('SELECT a FROM t WHERE a IN (TRUE, FALSE)', ['t'])).toMatchObject({ ok: true });
+    expect(analyzeProtocolSqlSource('SELECT tenant_id, a FROM t WHERE a IN (NULL)', ['t'], { scopedColumns: ['tenant_id'] }))
+      .toMatchObject({ ok: true });
+    expect(analyzeProtocolSqlSource('SELECT a FROM t WHERE a IN (`NULL`)', ['t']))
+      .toEqual({ ok: false, reason: 'undeclared-dependency', detail: 'NULL' });
   });
 });

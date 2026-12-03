@@ -11,6 +11,7 @@ import {
   BLOCK_ROW_FUNCTIONS,
   FROM_SYNTAX_FUNCTIONS,
   IN_FUNCTIONS,
+  isLiteralWordToken,
   isNameToken,
   isPunctToken,
   isWordToken,
@@ -214,7 +215,7 @@ function checkBranchReads(branch: readonly ClickHouseToken[]): SqlSourceScopeRef
     if (upper === 'IN') {
       let start = index + 1;
       while (isPunctToken(branch[start], '(')) start += 1;
-      if (isNameToken(branch[start]) && !isPunctToken(branch[start + 1], '(')) {
+      if (isNameToken(branch[start]) && !isLiteralWordToken(branch[start]) && !isPunctToken(branch[start + 1], '(')) {
         let end = start + 1;
         while (isPunctToken(branch[end], '.') && isNameToken(branch[end + 1])) end += 2;
         if (start === index + 1 || isPunctToken(branch[end], ')')) return refuse('scoped-join', 'IN');

@@ -189,5 +189,13 @@ export const IN_FUNCTIONS: ReadonlySet<string> = new Set([
   'in', 'notin', 'globalin', 'globalnotin', 'nullin', 'notnullin', 'globalnullin', 'globalnotnullin',
 ]);
 
+/**
+ * True for a name token that can't be a table: the literal words `NULL`,
+ * `TRUE` and `FALSE` (a table with that name has to be quoted).
+ */
+export const isLiteralWordToken = (token: ClickHouseToken | undefined) => (
+  token?.kind === 'word' && (token.upper === 'NULL' || token.upper === 'TRUE' || token.upper === 'FALSE')
+);
+
 /** Functions whose own syntax has FROM in their arguments. Uppercase. */
 export const FROM_SYNTAX_FUNCTIONS: ReadonlySet<string> = new Set(['EXTRACT', 'SUBSTRING', 'SUBSTR', 'TRIM', 'OVERLAY']);

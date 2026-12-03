@@ -8,6 +8,7 @@ import {
   FROM_SYNTAX_FUNCTIONS,
   hasClickHouseControlCharacter,
   isNameToken,
+  isLiteralWordToken,
   isOutOfBandFunction,
   isPunctToken,
   isWordToken,
@@ -217,7 +218,8 @@ export function analyzeProtocolSqlSource(
     if (upper === 'IN') {
       let start = index + 1;
       while (isPunct(tokens[start], '(')) start += 1;
-      if (isName(tokens[start])) {
+      // `x IN (NULL)` is a literal list, not a table.
+      if (isName(tokens[start]) && !isLiteralWordToken(tokens[start])) {
         let end = start + 1;
         while (isPunct(tokens[end], '.') && isName(tokens[end + 1])) end += 2;
         if (start === index + 1 || isPunct(tokens[end], ')')) {
