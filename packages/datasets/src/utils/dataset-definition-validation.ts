@@ -34,9 +34,11 @@ import type {
   SemanticFiltersDefinition,
 } from '../types.js';
 import { escapeRegExp, isSafeSQLIdentifier, stripSqlLiterals } from '../sql-utils.js';
-import { isDatasetSqlSource, resolveDatasetSqlSource } from './sql-dataset-source.js';
+import { assertTenantScopedSqlSource, isDatasetSqlSource, resolveDatasetSqlSource } from './sql-dataset-source.js';
 import { clickhouseDatasetSqlDialect } from './clickhouse-dataset-sql-dialect.js';
 import { rawSqlErrorMessage } from './raw-sql-dialect-check.js';
+import { protocolFieldSqlQualifiers } from '@hypequery/protocol';
+import { fieldSqlError } from './field-sql-validation.js';
 import { SEMANTIC_FILTER_OPERATORS, SEMANTIC_NULL_CHECK_OPERATORS, isSemanticFilterOperator } from '../constants.js';
 import { validateDerivedMeasures } from './derived-measure-validation.js';
 import { isBaseMeasure, isDerivedMeasure, isWindowMeasure, isShiftMeasure, isMultiStageMeasure } from './dataset-measures.js';
@@ -108,11 +110,12 @@ function assertSafeName(
 /**
  * Checks a raw `sql` expression and the dependencies declared alongside it.
  *
- * The dependency check runs in the direction that fails silently: a declared
- * dependency the expression never references means the definition believes it
- * reads a column it does not read. The opposite direction — an identifier used
- * but not declared — would need a SQL parser, and is caught by the protocol
- * adapter when the artifact is produced.
+ * Both directions are checked. A declared dependency the expression never
+ * references means the definition claims a column it does not read. A column
+ * read but not declared (RFC 0033) is refused by the field-SQL check below,
+ * which also refuses anything that reads outside the current row of the
+ * dataset's own source: subqueries, joins, table references, lookups and
+ * other tables' qualifiers.
  */
 function validateRawSql(
   datasetName: string,
@@ -120,6 +123,7 @@ function validateRawSql(
   name: string,
   sql: string,
   dependencies: readonly string[] | undefined,
+  qualifiers: readonly string[],
 ): void {
   if (sql.trim().length === 0) {
     fail(datasetName, `${kind} "${name}" declares an empty sql expression.`);
@@ -151,9 +155,12 @@ function validateRawSql(
       );
     }
   }
+
+  const fieldError = fieldSqlError(kind, name, sql, dependencies, qualifiers);
+  if (fieldError) fail(datasetName, fieldError);
 }
 
-function validateDimensions(datasetName: string, dimensions: AnyDimensions): void {
+function validateDimensions(datasetName: string, dimensions: AnyDimensions, qualifiers: readonly string[]): void {
   for (const [name, definition] of Object.entries(dimensions)) {
     if (name.includes(QUALIFIED_SEPARATOR)) {
       fail(
@@ -170,7 +177,7 @@ function validateDimensions(datasetName: string, dimensions: AnyDimensions): voi
     assertSafeName(datasetName, 'dimension', name);
 
     if (definition.sql !== undefined) {
-      validateRawSql(datasetName, 'dimension', name, definition.sql, definition.dependencies);
+      validateRawSql(datasetName, 'dimension', name, definition.sql, definition.dependencies, qualifiers);
       continue;
     }
 
@@ -255,6 +262,7 @@ function validateMeasures(
   measures: AnyMeasures,
   dimensions: AnyDimensions,
   declaredFilters: SemanticFiltersDefinition | undefined,
+  qualifiers: readonly string[],
 ): void {
   for (const [name, definition] of Object.entries(measures)) {
     assertSafeName(datasetName, 'measure', name);
@@ -268,7 +276,7 @@ function validateMeasures(
     }
 
     if (definition.sql !== undefined) {
-      validateRawSql(datasetName, 'measure', name, definition.sql, definition.dependencies);
+      validateRawSql(datasetName, 'measure', name, definition.sql, definition.dependencies, qualifiers);
     }
 
     validateMeasureFilters(datasetName, name, definition.filters ?? [], dimensions, declaredFilters);
@@ -427,8 +435,10 @@ export function validateDatasetDefinition(
     );
   }
 
+  let sqlSourceAlias: string | undefined;
   if (isDatasetSqlSource(config.source)) {
     const source = resolveDatasetSqlSource(name, config.source);
+    sqlSourceAlias = source.alias;
     if (config.rowResolution !== undefined || config.final) {
       fail(
         name,
@@ -437,6 +447,7 @@ export function validateDatasetDefinition(
       );
     }
     validateSqlSourceReferences(name, config, source.alias, source.columns);
+    if (config.tenantKey !== undefined) assertTenantScopedSqlSource(name, source, config.tenantKey);
   } else {
     if (typeof config.source !== 'string' || config.source.trim().length === 0) {
       fail(name, 'a non-empty source table is required.');
@@ -500,14 +511,16 @@ export function validateDatasetDefinition(
   // measure-only model is a legitimate thing to define.
   const dimensions = config.dimensions ?? {};
 
-  validateDimensions(name, dimensions);
+  // RFC 0033: field SQL may qualify columns only with the dataset's own source.
+  const qualifiers = protocolFieldSqlQualifiers(sqlSourceAlias === undefined ? config.source as string : { alias: sqlSourceAlias });
+  validateDimensions(name, dimensions, qualifiers);
   validateFilters(name, config.filters, dimensions);
   const measures = config.measures ?? {};
   validateWindowMeasures(name, config.timeKey, measures);
   validateShiftMeasures(name, config.timeKey, measures);
   validateDerivedMeasures(name, measures);
   validateMultiStageMeasures(name, config, measures);
-  validateMeasures(name, measures, dimensions, config.filters);
+  validateMeasures(name, measures, dimensions, config.filters, qualifiers);
   validateLimits(name, config.limits);
   validateDatasetAgentMetadata(name, config);
 }

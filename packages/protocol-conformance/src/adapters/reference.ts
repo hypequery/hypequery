@@ -119,6 +119,7 @@ export const REFERENCE_FAMILIES = [
   'semantic-invocations-v1',
   'semantic-invocations-v2',
   'event-operations-v1',
+  'field-sql-v1',
 ] as const;
 
 export function referenceHandle(
@@ -157,6 +158,8 @@ export function referenceHandle(
         validateProtocolQueryDiagnostics(validationInput(c, materializeDiagnostics));
         return ACCEPT;
       });
+    case 'field-sql-v1':
+      return handleFieldSql(c);
     case 'deployments-v2':
       return handleDeploymentV2(role, c);
     case 'deployments-v3':
@@ -322,6 +325,15 @@ function handleImplementation(c: Case): HandlerResult {
     : validateProtocolQueryImplementation;
   return attempt(() => {
     validate(validationInput(c, materializeImplementation));
+    return ACCEPT;
+  });
+}
+
+/** RFC 0033: one field's SQL envelope, or a contract that carries field SQL or a scoped SQL source. */
+function handleFieldSql(c: Case): HandlerResult {
+  const validate = c.surface === 'deployment' ? validateProtocolDeploymentContract : validateProtocolSqlExpression;
+  return attempt(() => {
+    validate(c.value);
     return ACCEPT;
   });
 }

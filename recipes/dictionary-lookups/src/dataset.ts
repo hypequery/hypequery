@@ -23,24 +23,18 @@ const eventMeasures = {
 
 /**
  * Events with the tenant's plan and region as ordinary dimensions, looked up
- * in an in-memory dictionary instead of joined. Callers ask for `plan` like
- * any other column.
+ * in an in-memory dictionary instead of joined. The lookup lives in the
+ * `dictionary_lookups_events` view (sql/setup.sql): hypequery refuses dictGet
+ * in dimension SQL, because a lookup can read any key, not only the current
+ * row's tenant. Callers ask for `plan` like any other column.
  */
 export const Events = dataset('events', {
-  source: 'events',
+  source: 'dictionary_lookups_events',
   timeKey: 'occurred_at',
   dimensions: {
     ...eventDimensions,
-    plan: dimension.string({
-      sql: "dictGet('dictionary_lookups_tenants', 'plan', tenant_id)",
-      dependencies: ['tenant_id'],
-      label: 'Plan',
-    }),
-    region: dimension.string({
-      sql: "dictGet('dictionary_lookups_tenants', 'region', tenant_id)",
-      dependencies: ['tenant_id'],
-      label: 'Region',
-    }),
+    plan: dimension.string({ label: 'Plan' }),
+    region: dimension.string({ label: 'Region' }),
   },
   measures: eventMeasures,
 });

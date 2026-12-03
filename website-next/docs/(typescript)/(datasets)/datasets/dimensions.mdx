@@ -147,6 +147,16 @@ dimensions: {
 ```
 </CodeBlock>
 
+Field SQL is one expression over the current row of the dataset's source. The tenant filter is applied outside it, so `dataset()` refuses anything that could read other rows:
+
+- `SELECT`, `WITH`, `FROM`, `JOIN`, `UNION` and other query clauses, so no subqueries. `FROM` inside `EXTRACT(… FROM …)` and `TRIM(… FROM …)` is fine.
+- A table after `IN`. `IN ('a', 'b')` is fine; `IN t` and `IN (t)` are not.
+- `dictGet` and other `dict*` functions, `joinGet`, `arrayJoin`, `neighbor`, `runningDifference`, `runningAccumulate`, `COLUMNS`, and the function form `in(…)`.
+- Aliases (`AS` outside `CAST`), `?` placeholders and comments.
+- Qualifiers other than the dataset's own table (`orders.amount` or `analytics.orders.amount`).
+
+When you declare `dependencies`, every column the expression reads must be listed. Deployment requires them. To read another table, use a [relationship](/docs/datasets/relationships), a SQL-sourced dataset, or a query calculation. Put dictionary lookups in a view or a materialized column. A column named like a refused keyword (`final`, `group`) needs backticks. The rule is [RFC 0033](https://github.com/hypequery/hypequery/blob/main/specs/security-protocol/rfc/0033-row-scoped-field-sql.md).
+
 Use SQL-backed dimensions sparingly. Schema compatibility checks can inspect simple column references, but complex SQL expressions can only produce warnings because they cannot be fully verified from the table schema.
 
 <Callout type="warn" title="Trusted model code">

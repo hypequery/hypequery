@@ -30,6 +30,16 @@ const REFUSALS: Record<ProtocolSqlSourceRefusal, (detail: string | undefined) =>
   'unsupported-from': () => 'has a FROM or JOIN target that is neither a table name nor a subquery.',
   'undeclared-dependency': detail => `reads "${detail}", which is not in dependencies. Declare every table the SQL reads, spelled as in the SQL.`,
   'unused-dependency': detail => `never reads declared dependency "${detail}".`,
+  'scoped-subquery': detail => `uses ${detail}. A tenant-scoped SQL source can't use subqueries or CTEs: the `
+    + 'tenant filter applies outside the SQL, so a subquery would read every tenant. Use one SELECT per table, '
+    + 'joined with UNION ALL.',
+  'scoped-join': detail => `reads more than one table in a branch (${detail}). In a tenant-scoped SQL source each `
+    + 'branch reads one table; combine tables with UNION ALL, or reach them through relationships.',
+  'scoped-cross-row': detail => `uses ${detail}, which computes over or selects among rows of every tenant. `
+    + 'A tenant-scoped SQL source may only filter, transform and group rows by tenant.',
+  'scoped-projection': detail => `doesn't pass "${detail}" straight through. In a tenant-scoped SQL source every `
+    + 'branch selects the tenant column at the same position as a plain column (tenant_id, t.tenant_id or '
+    + 'org_id AS tenant_id), and nothing else in the branch may be named after it.',
 };
 
 function fail(datasetName: string, message: string): never {
@@ -84,6 +94,16 @@ export function resolveDatasetSqlSource(datasetName: string, source: DatasetSqlS
     columns: Object.freeze({ ...source.columns }),
     readsFinal: analysis.readsFinal,
   });
+}
+
+/**
+ * RFC 0033: the tenant filter applies outside the SQL, so a tenant-scoped
+ * source must keep every row under its own tenant. Run after the tenant key
+ * is known to be a declared column.
+ */
+export function assertTenantScopedSqlSource(datasetName: string, source: ResolvedDatasetSqlSource, tenantKey: string): void {
+  const analysis = analyzeProtocolSqlSource(source.sql, source.dependencies, { scopedColumns: [tenantKey] });
+  if (!analysis.ok) fail(datasetName, `source.sql ${REFUSALS[analysis.reason](analysis.detail)}`);
 }
 
 /**

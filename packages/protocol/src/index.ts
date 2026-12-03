@@ -434,8 +434,16 @@ export {
   PROTOCOL_SQL_SOURCE_MAX_DEPENDENCIES,
   analyzeProtocolSqlSource,
   type ProtocolSqlSourceAnalysis,
+  type ProtocolSqlSourceAnalysisOptions,
   type ProtocolSqlSourceRefusal,
 } from './deployments/sql-source-analysis.js';
+export {
+  analyzeProtocolFieldSql,
+  protocolFieldSqlQualifiers,
+  type ProtocolFieldSqlAnalysis,
+  type ProtocolFieldSqlAnalysisOptions,
+  type ProtocolFieldSqlRefusal,
+} from './sql-expressions/field-sql-analysis.js';
 export {
   PROTOCOL_AGGREGATE_STATE_FUNCTIONS,
   PROTOCOL_APPROXIMATE_STATE_FUNCTIONS,

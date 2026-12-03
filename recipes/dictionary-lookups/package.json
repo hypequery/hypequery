@@ -2,7 +2,7 @@
   "name": "@hypequery-recipes/dictionary-lookups",
   "version": "0.1.6",
   "private": true,
-  "description": "Tenant plan and region from a ClickHouse dictionary via dictGet in a hypequery dataset dimension, compared with a relationship JOIN: same rows, timings from system.query_log",
+  "description": "Tenant plan and region from a ClickHouse dictionary via dictGet in a view behind a hypequery dataset, compared with a relationship JOIN: same rows, timings from system.query_log",
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",

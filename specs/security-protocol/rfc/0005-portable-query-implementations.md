@@ -3,6 +3,7 @@
 - Status: Accepted
 - Accepted: 2026-09-23
 - Version: query implementation extension 1
+- Amended by: RFC 0033 (row-scoped field SQL)
 
 Acceptance freezes query implementation extension 1. Changing the closed kind
 vocabulary, a kind's field set, the tenant policy rules, the trusted-text
@@ -53,6 +54,12 @@ An SQL expression is a fragment, not a complete statement. A backend adapter
 MUST parse or safely compose it in the syntactic position declared by the
 dataset contract. The protocol validator does not claim to be a ClickHouse SQL
 parser.
+
+RFC 0033 narrows the text a dataset field's SQL expression may hold. It reads
+only the current row: no subqueries, joins, table references, lookups or
+aliases, and every column it reads is a declared dependency. Its failures use
+`HQ_QUERY_IMPLEMENTATION_INVALID_VALUE` at `$.sql` and
+`HQ_QUERY_IMPLEMENTATION_INVALID_REFERENCE` at `$.dependencies`.
 
 ## Compiled SQL
 

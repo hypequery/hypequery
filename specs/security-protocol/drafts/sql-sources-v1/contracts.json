@@ -211,7 +211,7 @@
       }
     },
     {
-      "name": "CTE and IN subquery",
+      "name": "CTE and IN subquery, without tenancy",
       "contract": {
         "kind": "hypequery-deployment",
         "version": 2,
@@ -247,8 +247,7 @@
               ]
             },
             "tenant": {
-              "kind": "required",
-              "field": "tenant_id"
+              "kind": "not-required"
             },
             "timeField": "occurred_at",
             "dimensions": [
@@ -4273,6 +4272,95 @@
       },
       "code": "HQ_DEPLOYMENT_INVALID_REFERENCE",
       "path": "$.datasets[0].dimensions[1].source.column"
+    },
+    {
+      "name": "RFC 0033: a tenant-scoped SQL source with a CTE and an IN subquery",
+      "contract": {
+        "kind": "hypequery-deployment",
+        "version": 2,
+        "datasets": [
+          {
+            "name": "activity",
+            "source": {
+              "kind": "sql",
+              "dialect": "clickhouse",
+              "sql": "WITH recent AS (SELECT * FROM app.events WHERE `timestamp` > now() - INTERVAL 30 DAY) SELECT tenant_id, user_id, name AS step, `timestamp` AS occurred_at FROM recent WHERE user_id NOT IN (SELECT user_id FROM app.blocked)",
+              "alias": "activity",
+              "dependencies": [
+                "app.events",
+                "app.blocked"
+              ],
+              "columns": [
+                {
+                  "name": "tenant_id",
+                  "type": "string"
+                },
+                {
+                  "name": "user_id",
+                  "type": "string"
+                },
+                {
+                  "name": "step",
+                  "type": "string"
+                },
+                {
+                  "name": "occurred_at",
+                  "type": "timestamp"
+                }
+              ]
+            },
+            "tenant": {
+              "kind": "required",
+              "field": "tenant_id"
+            },
+            "timeField": "occurred_at",
+            "dimensions": [
+              {
+                "name": "user_id",
+                "type": "string",
+                "source": {
+                  "kind": "column",
+                  "column": "user_id"
+                },
+                "filterable": true,
+                "groupable": true
+              },
+              {
+                "name": "step",
+                "type": "string",
+                "source": {
+                  "kind": "column",
+                  "column": "step"
+                },
+                "filterable": true,
+                "groupable": true
+              },
+              {
+                "name": "occurred_at",
+                "type": "timestamp",
+                "source": {
+                  "kind": "column",
+                  "column": "occurred_at"
+                },
+                "filterable": true,
+                "groupable": true
+              }
+            ],
+            "measures": [
+              {
+                "name": "users",
+                "aggregation": "countDistinct",
+                "field": "user_id",
+                "filters": []
+              }
+            ],
+            "filters": [],
+            "relationships": []
+          }
+        ]
+      },
+      "code": "HQ_DEPLOYMENT_INVALID_VALUE",
+      "path": "$.datasets[0].source.sql"
     }
   ]
 }

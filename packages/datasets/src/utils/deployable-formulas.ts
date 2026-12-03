@@ -12,6 +12,7 @@
 import type { SemanticExpression } from '../semantic-plan.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DerivedMeasureDefinition } from '../types.js';
 import { isDerivedMeasure, splitDatasetMeasures } from './dataset-measures.js';
+import { datasetFieldSqlError } from './field-sql-validation.js';
 
 const LITERAL_POSITIONS = 'literals are only accepted as round decimals or a coalesce fallback';
 
@@ -102,6 +103,9 @@ export function deployableMeasureIssues(
  * (`orders.doubled: ...`) instead of a contract path.
  */
 export function assertDeployable(dataset: AnyDatasetInstance): void {
+  // RFC 0033, re-checked on the built dataset: field SQL reads only the current row.
+  const fieldSql = datasetFieldSqlError(dataset);
+  if (fieldSql !== undefined) throw new Error(`${dataset.name}: ${fieldSql}`);
   const [first] = deployableMeasureIssues(dataset.measures);
   if (first !== undefined) {
     const [name, issue] = first;

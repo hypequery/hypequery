@@ -2,6 +2,7 @@
 import { ProtocolIdentifierError, parseProtocolQualifiedIdentifier } from '../identifiers/index.js';
 import { ProtocolSchemaError, validateProtocolSchema } from '../schemas/index.js';
 import { queryImplementationError } from '../query-implementations/errors.js';
+import { analyzeProtocolFieldSql } from './field-sql-analysis.js';
 import { resolveQueryImplementationLimits } from '../query-implementations/limits.js';
 import type {
   ProtocolQueryImplementationOptions,
@@ -115,10 +116,19 @@ export function validateProtocolSqlExpression(
   if (value.dialect !== 'clickhouse') {
     queryImplementationError('HQ_QUERY_IMPLEMENTATION_INVALID_VALUE', '$.dialect');
   }
+  const sql = sqlText(value.sql, '$.sql', limits.maxExpressionBytes);
+  // RFC 0033: the expression reads only the current row, and only declared columns.
+  const analysis = analyzeProtocolFieldSql(sql, { dependencies });
+  if (!analysis.ok) {
+    if (analysis.reason === 'undeclared-column') {
+      queryImplementationError('HQ_QUERY_IMPLEMENTATION_INVALID_REFERENCE', '$.dependencies');
+    }
+    queryImplementationError('HQ_QUERY_IMPLEMENTATION_INVALID_VALUE', '$.sql');
+  }
   return Object.freeze(Object.assign(Object.create(null), {
     kind: 'sql-expression',
     dialect: 'clickhouse',
-    sql: sqlText(value.sql, '$.sql', limits.maxExpressionBytes),
+    sql,
     output,
     dependencies: Object.freeze(dependencies),
   })) as ProtocolSqlExpression;
