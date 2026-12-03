@@ -102,7 +102,7 @@ const glanceRows = [
     'Yes: libraries in your backend',
     'Hosted in US or EU regions; the Cube layer can be your own',
   ],
-  ['Pricing model', 'Open source, free; hosted cloud not live yet', 'Flat monthly subscription, quote only'],
+  ['Pricing model', 'Open source, free; hypequery cloud in early access, no price yet', 'Flat monthly subscription, quote only'],
   ['Open source', 'Apache 2.0', 'Platform is commercial'],
 ];
 
@@ -331,8 +331,8 @@ export default function HypequeryVsEmbeddablePage() {
             </p>
             <p>
               <strong className="text-text">hypequery:</strong> the libraries are Apache 2.0 and free. You pay for the
-              ClickHouse and servers you already run, plus the engineering time to build the UI. hypequery cloud is on a
-              waitlist and has no price yet.
+              ClickHouse and servers you already run, plus the engineering time to build the UI. hypequery cloud is in
+              early access and has no price yet.
             </p>
             <p>
               Verified {VERIFIED_ON}. For every vendor side by side, see{' '}

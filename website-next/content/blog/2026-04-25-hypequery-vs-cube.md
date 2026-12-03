@@ -14,7 +14,7 @@ status: published
 
 Cube (formerly Cube.js) is a semantic layer platform: central metric definitions, multiple consumption surfaces, and access control around them. It supports ClickHouse and has a much broader analytics-platform scope than hypequery.
 
-hypequery is not trying to be that category. It is an analytics layer that lives in your codebase, in TypeScript or Python: typed datasets, a composable query builder, typed HTTP APIs, React hooks, and MCP tools for agents. The center of gravity is product code, not a separate analytics platform. You run it in your own backend. A hosted hypequery cloud option is on a waitlist and is not live.
+hypequery is not trying to be that category. It is an analytics layer that lives in your codebase, in TypeScript or Python: typed datasets, a composable query builder, typed HTTP APIs, React hooks, and MCP tools for agents. The center of gravity is product code, not a separate analytics platform. You run it in your own backend. A hosted option, hypequery cloud, is in early access with no published price.
 
 So this is less a feature checklist than a fit question. The tools solve adjacent problems for different team shapes.
 
@@ -63,7 +63,7 @@ The entire stack lives in your existing TypeScript codebase. There is no separat
 | Operations | Run Cube Core and Cube Store, or use Cube Cloud | Run the libraries in your existing backend and operate ClickHouse |
 | Databases | ClickHouse and many other SQL sources | ClickHouse only |
 | MCP and agents | Hosted MCP server and agents in Cube Cloud | `@hypequery/mcp` or the Python MCP server over datasets |
-| Pricing | Cube Core is Apache 2.0; Cube Cloud has a Free plan, then $40 or $80 per developer per month | Apache 2.0 libraries are free; the hosted option is not live |
+| Pricing | Cube Core is Apache 2.0; Cube Cloud has a Free plan, then $40 or $80 per developer per month | Apache 2.0 libraries are free; hypequery cloud is in early access, with no published price |
 
 The table was rechecked against Cube's data-modeling, access-control, embedding, MCP, and pricing pages on 14 November 2026. hypequery capability links point to the shipped documentation and source below.
 
