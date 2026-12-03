@@ -181,5 +181,13 @@ export const BLOCK_ROW_FUNCTIONS: ReadonlySet<string> = new Set([
   'neighbor', 'runningaccumulate', 'runningdifference', 'runningdifferencestartingwithfirstvalue',
 ]);
 
+/**
+ * The function forms of IN (`in(x, t)`, `notIn(x, t)`, …). Unlike the `IN`
+ * operator, their second argument can name a table. Lowercase.
+ */
+export const IN_FUNCTIONS: ReadonlySet<string> = new Set([
+  'in', 'notin', 'globalin', 'globalnotin', 'nullin', 'notnullin', 'globalnullin', 'globalnotnullin',
+]);
+
 /** Functions whose own syntax has FROM in their arguments. Uppercase. */
 export const FROM_SYNTAX_FUNCTIONS: ReadonlySet<string> = new Set(['EXTRACT', 'SUBSTRING', 'SUBSTR', 'TRIM', 'OVERLAY']);

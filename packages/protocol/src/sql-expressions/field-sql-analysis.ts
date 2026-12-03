@@ -8,6 +8,7 @@
 import {
   BLOCK_ROW_FUNCTIONS,
   FROM_SYNTAX_FUNCTIONS,
+  IN_FUNCTIONS,
   hasClickHouseControlCharacter,
   isNameToken,
   isOutOfBandFunction,
@@ -81,10 +82,7 @@ const FORBIDDEN_WORDS = new Set([
  * multiplies the rows predicates were applied to; and `COLUMNS`, which reads
  * columns by pattern. Lowercase.
  */
-const ROW_ESCAPING_FUNCTIONS = new Set([
-  'in', 'notin', 'globalin', 'globalnotin', 'nullin', 'notnullin', 'globalnullin', 'globalnotnullin',
-  'arrayjoin', 'columns',
-]);
+const ROW_ESCAPING_FUNCTIONS = new Set([...IN_FUNCTIONS, 'arrayjoin', 'columns']);
 
 const INTERVAL_UNITS = [
   'NANOSECOND', 'MICROSECOND', 'MILLISECOND', 'SECOND', 'MINUTE', 'HOUR', 'DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR',
@@ -133,25 +131,58 @@ interface Frame {
   type: boolean;
 }
 
-/** Lambda parameters: `x -> …` and `(x, y) -> …`. They are not column references. */
-function lambdaParameters(tokens: readonly ClickHouseToken[]): Set<string> {
-  const names = new Set<string>();
+/** A lambda's parameters and the token range, parameters through body, where they are in scope. */
+interface LambdaScope {
+  readonly names: ReadonlySet<string>;
+  readonly start: number;
+  /** Exclusive: the `,` or closing bracket that ends the lambda's argument. */
+  readonly end: number;
+}
+
+/**
+ * Lambdas: `x -> …` and `(x, y) -> …`. A parameter is not a column reference,
+ * but only inside its own lambda: the same name after the lambda's argument
+ * ends is the source column again.
+ */
+function lambdaScopes(tokens: readonly ClickHouseToken[]): LambdaScope[] {
+  const scopes: LambdaScope[] = [];
   for (let index = 1; index < tokens.length; index += 1) {
     if (!isPunctToken(tokens[index], '->')) continue;
+    const names = new Set<string>();
     const previous = tokens[index - 1];
+    let start = index - 1;
     if (isNameToken(previous)) {
       names.add(previous.text);
+    } else if (isPunctToken(previous, ')')) {
+      let back = index - 2;
+      for (; back >= 0 && !isPunctToken(tokens[back], '('); back -= 1) {
+        const token = tokens[back];
+        if (isNameToken(token)) names.add(token.text);
+        else if (!isPunctToken(token, ',')) break;
+      }
+      start = Math.max(back, 0);
+    } else {
       continue;
     }
-    if (!isPunctToken(previous, ')')) continue;
-    for (let back = index - 2; back >= 0 && !isPunctToken(tokens[back], '('); back -= 1) {
-      const token = tokens[back];
-      if (isNameToken(token)) names.add(token.text);
-      else if (!isPunctToken(token, ',')) break;
+    // The body runs to the end of the enclosing argument: a `,` or closing
+    // bracket at the lambda's own depth.
+    let end = index + 1;
+    for (let depth = 0; end < tokens.length; end += 1) {
+      const token = tokens[end];
+      if (isPunctToken(token, '(') || isPunctToken(token, '[')) depth += 1;
+      else if (isPunctToken(token, ')') || isPunctToken(token, ']')) {
+        if (depth === 0) break;
+        depth -= 1;
+      } else if (depth === 0 && isPunctToken(token, ',')) break;
     }
+    scopes.push({ names, start, end });
   }
-  return names;
+  return scopes;
 }
+
+const inLambdaScope = (scopes: readonly LambdaScope[], name: string, index: number) => (
+  scopes.some(scope => index >= scope.start && index < scope.end && scope.names.has(name))
+);
 
 /** True when the token ends an operand: a name, literal, or closing bracket. */
 function endsOperand(token: ClickHouseToken | undefined): boolean {
@@ -178,7 +209,7 @@ export function analyzeProtocolFieldSql(
   if (!Array.isArray(lexed)) return refuse(lexed.reason, 'detail' in lexed ? lexed.detail : undefined);
   const tokens = lexed;
 
-  const parameters = lambdaParameters(tokens);
+  const lambdas = lambdaScopes(tokens);
   const dependencies = options.dependencies;
   const declared = new Set<string>();
   for (const dependency of dependencies ?? []) {
@@ -282,8 +313,9 @@ export function analyzeProtocolFieldSql(
     }
     if (call && chain.length === 1) continue; // a function name
     if (isPunctToken(tokens[end], '(')) return refuse('forbidden-function', chain.join('.'));
+    const at = index;
     index = end - 1;
-    if (parameters.has(chain[0]!)) continue; // a lambda parameter, or tuple access on one
+    if (inLambdaScope(lambdas, chain[0]!, at)) continue; // a lambda parameter, or tuple access on one
     if (chain.length === 1 && keyword && !declared.has(token.text)) continue;
     if (chain.length > 1) {
       const qualifier = chain.slice(0, -1).join('.');

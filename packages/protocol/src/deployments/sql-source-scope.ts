@@ -10,6 +10,7 @@
 import {
   BLOCK_ROW_FUNCTIONS,
   FROM_SYNTAX_FUNCTIONS,
+  IN_FUNCTIONS,
   isNameToken,
   isPunctToken,
   isWordToken,
@@ -127,6 +128,22 @@ function passThrough(item: readonly ClickHouseToken[]): { column: string; output
   return undefined;
 }
 
+/**
+ * True when the item has a top-level `*` or `t.*`. Its expansion depends on
+ * the table's columns, so the item's index says nothing about where the
+ * scoped column lands in a UNION's positional result.
+ */
+function hasStar(item: readonly ClickHouseToken[]): boolean {
+  let depth = 0;
+  for (let index = 0; index < item.length; index += 1) {
+    const token = item[index]!;
+    if (isPunctToken(token, '(') || isPunctToken(token, '[')) depth += 1;
+    if (isPunctToken(token, ')') || isPunctToken(token, ']')) depth -= 1;
+    if (depth === 0 && isPunctToken(token, '*') && (index === 0 || isPunctToken(item[index - 1], '.'))) return true;
+  }
+  return false;
+}
+
 /** Names the branch defines as aliases: after AS, or implicitly after an operand. */
 function branchAliases(branch: readonly ClickHouseToken[]): Map<string, number> {
   const aliases = new Map<string, number>();
@@ -161,6 +178,17 @@ function checkBranchReads(branch: readonly ClickHouseToken[]): SqlSourceScopeRef
       }
       continue;
     }
+    // Function calls, quoted or not: ClickHouse resolves `` `neighbor`(…) `` as neighbor.
+    if (isNameToken(token) && isPunctToken(branch[index + 1], '(')) {
+      const lower = token.text.toLowerCase();
+      if (BLOCK_ROW_FUNCTIONS.has(lower)) return refuse('scoped-cross-row', token.text);
+      // `x IN (…)` is the operator, checked below; `notIn(x, t)` is a function
+      // form whose second argument can name a table.
+      const previous = branch[index - 1];
+      const operator = token.kind === 'word' && token.upper === 'IN'
+        && (endsOperand(previous) || isWordToken(previous, 'NOT') || isWordToken(previous, 'GLOBAL'));
+      if (!operator && IN_FUNCTIONS.has(lower)) return refuse('scoped-join', token.text);
+    }
     if (token.kind !== 'word') continue;
     const upper = token.upper;
     const nested = fromCalls.length > 1;
@@ -193,9 +221,6 @@ function checkBranchReads(branch: readonly ClickHouseToken[]): SqlSourceScopeRef
       }
     }
     if (CROSS_ROW_WORDS.has(upper)) return refuse('scoped-cross-row', upper);
-    if (isPunctToken(branch[index + 1], '(') && BLOCK_ROW_FUNCTIONS.has(token.text.toLowerCase())) {
-      return refuse('scoped-cross-row', token.text);
-    }
     if (PROJECTION_WORDS.has(upper)) return refuse('scoped-projection', upper);
     if (['WHERE', 'PREWHERE', 'GROUP', 'HAVING', 'ORDER', 'SAMPLE', 'ARRAY'].includes(upper)) clause = upper;
   }
@@ -217,6 +242,7 @@ export function checkSqlSourceScope(
     if (reads) return reads;
     const items = projectionItems(branch);
     if (!Array.isArray(items)) return items;
+    if (items.some(hasStar)) return refuse('scoped-projection', '*');
     const aliases = branchAliases(branch);
     for (const scoped of scopedColumns) {
       let position = positions.get(scoped);

@@ -118,6 +118,8 @@ describe('RFC 0033 tenant-scoped SQL sources', () => {
     ['ARRAY JOIN, which stays within the row', 'SELECT tenant_id, tag AS user_id FROM app.events ARRAY JOIN tags AS tag', ['app.events']],
     ['EXTRACT … FROM', 'SELECT tenant_id, toString(EXTRACT(YEAR FROM ts)) AS user_id FROM app.events', ['app.events']],
     ['UNION DISTINCT', 'SELECT tenant_id, user_id FROM a UNION DISTINCT SELECT tenant_id, user_id FROM b', ['a', 'b']],
+    ['the IN operator over literals', "SELECT tenant_id, user_id FROM app.events WHERE user_id NOT IN ('a', 'b') AND kind IN ('x')", ['app.events']],
+    ['multiplication and count(*)', 'SELECT tenant_id, user_id, count(*) * 2 AS n FROM app.events GROUP BY tenant_id, user_id', ['app.events']],
   ])('accepts %s', (_name, sql, tables) => {
     expect(analyzeProtocolSqlSource(sql, tables, { scopedColumns: ['tenant_id'] })).toMatchObject({ ok: true });
   });
@@ -135,6 +137,12 @@ describe('RFC 0033 tenant-scoped SQL sources', () => {
     ['a global LIMIT', 'SELECT tenant_id, user_id FROM app.events ORDER BY amount DESC LIMIT 10', ['app.events'], 'scoped-cross-row'],
     ['WITH TOTALS', 'SELECT tenant_id, count() AS user_id FROM app.events GROUP BY tenant_id WITH TOTALS', ['app.events'], 'scoped-cross-row'],
     ['neighbor()', 'SELECT tenant_id, neighbor(user_id, 1) AS user_id FROM app.events', ['app.events'], 'scoped-cross-row'],
+    ['a quoted neighbor()', 'SELECT tenant_id, `neighbor`(user_id, 1) AS user_id FROM app.events', ['app.events'], 'scoped-cross-row'],
+    ['notIn() naming a table', 'SELECT tenant_id, notIn(user_id, app.blocked) AS user_id FROM app.events', ['app.events'], 'scoped-join'],
+    ['in() naming a table', 'SELECT tenant_id, user_id FROM app.events WHERE in(user_id, app.blocked)', ['app.events'], 'scoped-join'],
+    ['a quoted globalIn()', 'SELECT tenant_id, `globalIn`(user_id, app.blocked) AS user_id FROM app.events', ['app.events'], 'scoped-join'],
+    ['* next to the tenant column', 'SELECT *, tenant_id FROM a UNION ALL SELECT *, tenant_id FROM b', ['a', 'b'], 'scoped-projection'],
+    ['a qualified star', 'SELECT tenant_id, e.* FROM app.events AS e', ['app.events'], 'scoped-projection'],
     ['a constant tenant', "SELECT 'tenant-A' AS tenant_id, user_id FROM app.events", ['app.events'], 'scoped-projection'],
     ['an implicit alias claiming the tenant', "SELECT 'tenant-A' tenant_id, user_id FROM app.events", ['app.events'], 'scoped-projection'],
     ['an alias shadowing the tenant column', "SELECT 'tenant-A' AS tenant_id, tenant_id AS t2, user_id FROM app.events", ['app.events'], 'scoped-projection'],
