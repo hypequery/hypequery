@@ -13,7 +13,7 @@ import type { HypequeryToolExecutor, HypequeryToolResult } from './types.js';
 import { untilAborted } from './utils/abort.js';
 
 const ROWS = [{ region: 'EU', revenue: 340 }];
-const CLOUD_TENANT_TOOLS = ['list_datasets', 'get_dataset_schema', 'query_dataset', 'get_business_context'];
+const CLOUD_TENANT_TOOLS = ['list_datasets', 'get_dataset_schema', 'query_dataset'];
 
 function executorFor(tenantId: string) {
   const execute = vi.fn(async () => ({ data: ROWS, meta: {} }));

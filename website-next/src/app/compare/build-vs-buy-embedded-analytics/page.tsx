@@ -312,8 +312,8 @@ export default function BuildVsBuyEmbeddedAnalyticsPage() {
           <div className={marketing.card}>
             <h3 className="text-[17px] font-medium tracking-tight text-text">What you still build</h3>
             <p className="mt-3 text-sm leading-6 text-text-muted">
-              Charts, filters and layout in your own components. hypequery has no chart components or dashboard
-              builder.
+              Charts, filters and layout in your own components. The hypequery libraries have no chart components or
+              dashboard builder.
             </p>
           </div>
           <div className={marketing.card}>

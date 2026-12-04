@@ -171,7 +171,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does hypequery have a dashboard editor like Luzmo?',
     answer:
-      'No. hypequery has no dashboard editor and no chart components. Luzmo lets your customers create and change dashboards inside your app through its embedded editor. If your customers expect to build their own reports, Luzmo covers that and hypequery does not.',
+      'No. hypequery has no dashboard editor, and its open-source libraries ship no chart components; hypequery cloud, in early access, adds an embedded chat that answers with charts. Luzmo lets your customers create and change dashboards inside your app through its embedded editor. If your customers expect to build their own reports, Luzmo covers that and hypequery does not.',
   },
   {
     question: 'Does Luzmo have an MCP server?',
