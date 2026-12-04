@@ -1120,6 +1120,7 @@ export interface ProtocolDatasetTotalMeasure extends ProtocolMultiStageMeasureCo
     readonly keep?: readonly ProtocolIdentifier[];
     // (undocumented)
     readonly kind: 'total';
+    readonly removeFilters?: true;
 }
 
 // @public (undocumented)

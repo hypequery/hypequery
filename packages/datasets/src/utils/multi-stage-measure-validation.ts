@@ -115,8 +115,9 @@ function problem(
       }
     }
   } else {
-    const { keep, exclude } = definition as { keep?: unknown; exclude?: unknown };
+    const { keep, exclude, removeFilters } = definition as { keep?: unknown; exclude?: unknown; removeFilters?: unknown };
     if ((keep === undefined) === (exclude === undefined)) return 'must declare exactly one of keep or exclude.';
+    if (removeFilters !== undefined && removeFilters !== true) return 'removeFilters must be true when set.';
     const dimensionsProblem = keep !== undefined
       ? dimensionProblem(dataset, keep, 'keep', true)
       : dimensionProblem(dataset, exclude, 'exclude', false);

@@ -235,9 +235,10 @@ function rehydrateMultiStageMeasure(measure: ProtocolMultiStageMeasure): NestedM
       then: measure.then,
     });
   }
+  const filters = measure.removeFilters === true ? { removeFilters: true } : {};
   return createTotalMeasure(input, measure.keep !== undefined
-    ? { ...options, keep: measure.keep.map(String) }
-    : { ...options, exclude: (measure.exclude ?? []).map(String) });
+    ? { ...options, ...filters, keep: measure.keep.map(String) }
+    : { ...options, ...filters, exclude: (measure.exclude ?? []).map(String) });
 }
 
 /**

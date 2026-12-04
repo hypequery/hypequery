@@ -12,7 +12,11 @@ import { STAGE_VALUE } from './multi-stage-evaluation-sql.js';
  * rows mapped to each output period, the CTEs that evaluate it and the CTE
  * holding `_hq_period`, the dimension aliases and `_hq_value`.
  */
-export type TimeMeasureLeafStages = (rows: string) => { ctes: string[]; cte: string };
+export type TimeMeasureLeafStages = (
+  rows: string,
+  /** The same period mapping over another scoped source (RFC 0034 `removeFilters`). */
+  rowsOver: (source: string) => string,
+) => { ctes: string[]; cte: string };
 
 /** Keyed source membership retains distinct/average semantics and row multiplicity. */
 export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, context: number, base: TimeMeasureSqlBase | TimeMeasureLeafStages, window: WindowMeasureDefinition | undefined, axis: TimeMeasureAxis, dims: readonly TimeMeasureSqlDimension[]) {
@@ -55,7 +59,8 @@ export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, 
   const guard = `${fanout} + ${calendarBucketGuardSql(dialect, first, `${count} + ${fanout}`, axis.grain)}`;
   const predicate = shiftRangePredicateSql('r._hq_time', { lower: 'b._hq_scan_lower', upper: 'b._hq_scan_upper', lowerInclusive: 'b._hq_scan_lower_inclusive', upperInclusive: 'b._hq_scan_upper_inclusive' });
   // A multi-stage leaf evaluates its stages over the same period-mapped rows.
-  const evaluated = stages?.(rows);
+  const mapRows = (source: string) => `SELECT r.*, b._hq_period FROM ${source} AS r INNER JOIN _hq_keys${id} AS b ON ${dialect.truncateTime('r._hq_time', axis.grain)} = b._hq_source_period WHERE ${predicate}`;
+  const evaluated = stages?.(rows, mapRows);
   const aggregateSql = evaluated
     ? `${aggregate} AS (SELECT ${group}, ${STAGE_VALUE} AS ${value} FROM ${evaluated.cte})`
     : `${aggregate} AS (SELECT ${group}, ${dialect.toNullable(expression)} AS ${value} FROM ${rows} GROUP BY ${group})`;
@@ -63,7 +68,7 @@ export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, 
     ctes: [
       `${ranges} AS (SELECT _hq_period, ${lower} AS _hq_scan_lower, ${upper} AS _hq_scan_upper, ${lowerInclusive} AS _hq_scan_lower_inclusive, ${upperInclusive} AS _hq_scan_upper_inclusive FROM _hq_context${context})`,
       `_hq_keys${id} AS (SELECT *, ${dialect.addTime(first, dialect.seriesIndex(`${count} + ${guard}`), axis.grain)} AS _hq_source_period FROM ${ranges})`,
-      `${rows} AS (SELECT r.*, b._hq_period FROM _hq_source AS r INNER JOIN _hq_keys${id} AS b ON ${dialect.truncateTime('r._hq_time', axis.grain)} = b._hq_source_period WHERE ${predicate})`,
+      `${rows} AS (${mapRows('_hq_source')})`,
       ...(evaluated?.ctes ?? []),
       aggregateSql,
     ],

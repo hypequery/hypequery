@@ -300,11 +300,33 @@ week bucket can't sit inside a month, quarter or year.
 
 `measure.total(input, { keep })` puts `input` at the part of the query's
 grouping it keeps, on every row. `{ exclude }` drops the named dimensions
-instead. `keep: []` is the grand total, and so is `keep` naming nothing the
-query groups by. The query's period is always kept.
+instead. `keep: []` is the grand total. A query must group by every dimension
+a `keep` total keeps: `productUnits` by region alone is refused, because it
+would otherwise return the grand total under a per-product name. The query's
+period is always kept.
+
+By default a total is of what the query's filters select. Add
+`removeFilters: true` to make the caller's filters on the dimensions the total
+drops not narrow it. A share of all regions then stays a share of all regions
+when a dashboard filters to one:
+
+<CodeBlock>
+```typescript
+allRegionsUnits: measure.total('units', { exclude: ['region'], removeFilters: true }),
+regionShare: measure.derived({
+  uses: { units: 'units', all: 'allRegionsUnits' },
+  formula: ({ units, all }) => divide(units, all),
+}),
+```
+</CodeBlock>
+
+Filters on kept dimensions and on the time key still apply. So do tenant
+scope, row policies, enforced constraints and segments.
 
 They can read each other, directly or through a derived measure, up to three
-deep. Every stage reads the same filtered, tenant-scoped rows. Query
+deep. Every stage reads the same tenant-scoped rows. With `other`, a grain on
+the bucketed dimension groups the remainder as one group, as a query-level
+`nested` calculation does. Query
 calculations read them like any measure: `share`, `rank`, `compare`, `shift`
 and `trailing` or `toDate` windows re-evaluate every stage. A `cumulative`
 window can't. They need ClickHouse. A caller who can't see a dimension a

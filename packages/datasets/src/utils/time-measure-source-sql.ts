@@ -46,6 +46,11 @@ export interface TimeMeasureSourceExtras {
    * time key. `optional` keeps them, and reads no time on a dataset without one.
    */
   readonly time?: 'required' | 'optional';
+  /**
+   * Appended to the CTE names (`_hq_raw`, `_hq_source`), for a second scoped
+   * source with fewer caller filters (RFC 0034 `removeFilters`).
+   */
+  readonly suffix?: string;
 }
 
 /** The query timezone carried by `_hq_source` time, read from a zero-row scalar without scanning. */
@@ -135,10 +140,11 @@ export function buildTimeMeasureSourceSql(
   // Without a column, the SELECT list is never empty.
   if (sourceColumns.length === 0) sourceColumns.push('1 AS _hq_one');
   const where = timeRequired ? ` WHERE ${dialect.isNotNull(time)}` : '';
+  const suffix = extras.suffix ?? '';
   return {
     ctes: [
-      `_hq_raw AS (${rawSql})`,
-      `_hq_source AS (SELECT ${sourceColumns.join(', ')} FROM _hq_raw${where})`,
+      `_hq_raw${suffix} AS (${rawSql})`,
+      `_hq_source${suffix} AS (SELECT ${sourceColumns.join(', ')} FROM _hq_raw${suffix}${where})`,
     ],
     dimensions: dims,
     grains,
