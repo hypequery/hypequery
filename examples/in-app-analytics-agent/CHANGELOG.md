@@ -1,5 +1,17 @@
 # @hypequery-examples/in-app-analytics-agent
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [34c6c94]
+- Updated dependencies [29208f8]
+- Updated dependencies [817509a]
+  - @hypequery/datasets@0.37.0
+  - @hypequery/mcp@0.18.0
+  - @hypequery/clickhouse@2.15.3
+  - @hypequery/agent@0.1.0
+
 ## 0.1.6
 
 ### Patch Changes
