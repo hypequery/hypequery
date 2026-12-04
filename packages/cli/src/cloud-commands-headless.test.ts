@@ -31,7 +31,7 @@ import { generateClientCommand } from './commands/generate-client.js';
 import { setUnattended } from './utils/input-mode.js';
 
 const TOKEN = `hqmt_v1_${'h'.repeat(43)}`;
-const ENDPOINT = 'https://cloud.hypequery.com/v1/deployments/submissions';
+const ENDPOINT = 'https://app.hypequery.com/v1/deployments/submissions';
 const TARGET = { project: 'acme:shop', environment: 'production' };
 const BUNDLE_IDENTITY = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
 const env = { HYPEQUERY_API_TOKEN: TOKEN };
@@ -170,7 +170,7 @@ describe('Cloud commands with HYPEQUERY_API_TOKEN and no terminal', () => {
   it('generate:client --cloud', async () => {
     const dependencies = headless();
     const fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      expect(String(url)).toMatch(/^https:\/\/cloud\.hypequery\.com\/v1\/deployments\/targets\/.+\/client-contract$/);
+      expect(String(url)).toMatch(/^https:\/\/app\.hypequery\.com\/v1\/deployments\/targets\/.+\/client-contract$/);
       expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${TOKEN}`);
       return new Response(null, { status: 404 });
     });
