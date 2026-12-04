@@ -86,7 +86,7 @@
     "@clickhouse/client": "^1.25.0",
     "@clickhouse/client-web": "^1.25.0",
     "@types/node": "^26.6.11",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "ts-node": "^10.9.0",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
