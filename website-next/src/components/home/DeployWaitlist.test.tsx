@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import type { ReactElement } from 'react';
 import {
   DeployWaitlist,
-  TryWithCsv,
   waitlistCopy,
   waitlistOpened,
   waitlistSubmitted,
@@ -37,12 +36,10 @@ function click(element: ReactElement): WaitlistOpenDetail {
   return (events[0] as CustomEvent<WaitlistOpenDetail>).detail;
 }
 
-test('the waitlist button opens with the deploy intent and the CSV button with the csv intent', () => {
+test('the waitlist button opens with the deploy intent', () => {
   assert.deepEqual(click(<DeployWaitlist location="hero" />), { location: 'hero', intent: 'deploy' });
-  assert.deepEqual(click(<TryWithCsv location="hero" />), { location: 'hero', intent: 'csv' });
-  assert.deepEqual(click(<TryWithCsv location="final" />), { location: 'final', intent: 'csv' });
+  assert.deepEqual(click(<DeployWaitlist location="final" intent="csv" />), { location: 'final', intent: 'csv' });
   assert.equal(button(<DeployWaitlist location="hero" />).props.children, 'Join the cloud waitlist');
-  assert.equal(button(<TryWithCsv location="hero" />).props.children, 'Try it with a CSV');
 });
 
 test('opening records the page, intent and button, keeping existing deploy sources', () => {

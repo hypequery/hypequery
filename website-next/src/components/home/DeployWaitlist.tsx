@@ -67,11 +67,6 @@ export function DeployWaitlist({ location, intent = 'deploy', className, childre
   );
 }
 
-/** "Try it with a CSV". During the beta it requests access, tagged `csv`. */
-export function TryWithCsv({ location, className, children = 'Try it with a CSV' }: { location: string; className?: string; children?: ReactNode }) {
-  return <DeployWaitlist location={location} intent="csv" className={className}>{children}</DeployWaitlist>;
-}
-
 /** The one waitlist dialog for the whole site, rendered from the root layout. */
 export function WaitlistDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
