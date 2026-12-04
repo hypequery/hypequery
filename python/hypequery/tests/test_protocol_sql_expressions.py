@@ -99,15 +99,18 @@ def test_control_characters_are_rejected(control: str) -> None:
 def test_formatting_whitespace_is_allowed(whitespace: str) -> None:
     """Formatted SQL legitimately spans lines; only other controls are barred."""
 
-    result = validate_protocol_sql_expression(_expression(sql=f"a{whitespace}b"))
+    sql = f"a +{whitespace}b"
+    result = validate_protocol_sql_expression(_expression(sql=sql, dependencies=["a", "b"]))
 
-    assert result.sql == f"a{whitespace}b"
+    assert result.sql == sql
 
 
 def test_sql_is_bounded_in_utf8_bytes() -> None:
     limits = ProtocolQueryImplementationLimits(max_expression_bytes=8)
 
-    assert validate_protocol_sql_expression(_expression(sql="a" * 8), limits=limits)
+    assert validate_protocol_sql_expression(
+        _expression(sql="a" * 8, dependencies=["a" * 8]), limits=limits
+    )
     with pytest.raises(ProtocolQueryImplementationError) as raised:
         validate_protocol_sql_expression(_expression(sql="é" * 5), limits=limits)
     assert raised.value.code == "HQ_QUERY_IMPLEMENTATION_TOO_LARGE"

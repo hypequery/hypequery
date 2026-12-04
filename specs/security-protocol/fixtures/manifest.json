@@ -422,6 +422,23 @@
           "role": "rejection"
         }
       ]
+    },
+    {
+      "name": "sql-source-row-scope-v1",
+      "rfc": "0033",
+      "codePrefixes": [
+        "HQ_DEPLOYMENT_"
+      ],
+      "files": [
+        {
+          "path": "sql-source-row-scope-v1/success.json",
+          "role": "success"
+        },
+        {
+          "path": "sql-source-row-scope-v1/rejections.json",
+          "role": "rejection"
+        }
+      ]
     }
   ],
   "fuzz": [

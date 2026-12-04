@@ -96,9 +96,9 @@ def test_a_byte_order_mark_inside_text_is_kept() -> None:
         {
             "kind": "sql-expression",
             "dialect": "clickhouse",
-            "sql": "a﻿",
+            "sql": "'a﻿'",
             "output": {"kind": "string"},
             "dependencies": [],
         }
     )
-    assert expression.sql == "a﻿"
+    assert expression.sql == "'a﻿'"
