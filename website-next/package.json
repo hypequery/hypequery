@@ -27,12 +27,12 @@
     "@vercel/firewall": "^1.2.6",
     "class-variance-authority": "^0.7.0",
     "framer-motion": "^14.14.0",
-    "fumadocs-core": "^16.19.7",
-    "fumadocs-ui": "^16.19.7",
+    "fumadocs-core": "^16.19.8",
+    "fumadocs-ui": "^16.19.8",
     "gray-matter": "^4.0.3",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.85.0",
     "motion": "^14.14.0",
-    "posthog-js": "^1.454.2",
+    "posthog-js": "^1.456.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-icons": "^5.7.0",
@@ -43,7 +43,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "shiki": "^4.5.0",
-    "tailwind-merge": "^3.7.1",
+    "tailwind-merge": "^3.7.2",
     "unified": "^11.0.5",
     "vanilla-cookieconsent": "^3.3.0"
   },
@@ -63,7 +63,7 @@
     "tsx": "~4.23.15",
     "typescript": "^5",
     "vercel": "^66.6.0",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.170.0"
   },
   "overrides": {
     "@babel/core": "^7.29.6",
