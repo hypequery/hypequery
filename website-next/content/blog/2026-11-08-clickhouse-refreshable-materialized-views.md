@@ -271,7 +271,7 @@ SHOW CREATE TABLE country_totals_mv;
 
 ## Refreshable vs incremental materialized views: when to use each
 
-An incremental materialized view runs its `SELECT` on each block inserted into the source table and writes the result to the target, so it is current within one insert but only sees new rows. A refreshable view recomputes from all the data on a schedule, so it is stale between refreshes but sees every change to every table it reads.
+An [incremental materialized view](/blog/a-guide-to-materialized-views-in-clickhouse#incremental-materialized-views-how-they-work) runs its `SELECT` on each block inserted into the source table and writes the result to the target, so it is current within one insert but only sees new rows. A refreshable view recomputes from all the data on a schedule, so it is stale between refreshes but sees every change to every table it reads.
 
 Joins show the difference most clearly. I built the same revenue-by-region query both ways over `orders` joined to `customers`, inserted three orders, then moved customer 1 from `EMEA` to `APAC` and refreshed:
 

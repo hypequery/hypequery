@@ -1,10 +1,10 @@
 ---
-title: "ClickHouse Materialized Views: How They Work, With Examples"
+title: "ClickHouse Materialized Views: Incremental vs Refreshable, With Examples"
 description: "A ClickHouse materialized view is an insert trigger: it runs its SELECT on each block of inserted rows and writes the result to a target table. How incremental and refreshable views differ, how to create and backfill one, which engine to use, and the mistakes that cause wrong numbers."
-seoTitle: "ClickHouse Materialized Views: How They Work, With Examples"
-seoDescription: "A ClickHouse materialized view runs its SELECT on each insert and writes to a target table. Incremental vs refreshable, how to refresh, backfills, engines."
+seoTitle: "ClickHouse Materialized Views: Incremental vs Refreshable"
+seoDescription: "ClickHouse materialized views explained: incremental views run on each insert, refreshable ones on a schedule. Create, backfill, refresh, drop, and pitfalls."
 pubDate: 2026-01-11
-updatedAt: 2026-11-14
+updatedAt: 2026-12-08
 heroImage: ""
 slug: a-guide-to-materialized-views-in-clickhouse
 status: published
@@ -13,7 +13,7 @@ tags:
   - Materialized views
 ---
 
-A ClickHouse materialized view is an insert trigger. When rows are inserted into the source table, ClickHouse runs the view's `SELECT` on just those rows and writes the result into a target table; it never re-reads older data, and it doesn't react to updates or deletes. If you need the whole result recomputed on a schedule instead, use a refreshable materialized view (`REFRESH EVERY 1 HOUR`).
+A ClickHouse materialized view comes in two kinds: incremental (the default) and refreshable. An incremental materialized view is an insert trigger. When rows are inserted into the source table, ClickHouse runs the view's `SELECT` on just those rows and writes the result into a target table; it never re-reads older data, and it doesn't react to updates or deletes. If you need the whole result recomputed on a schedule instead, use a refreshable materialized view (`REFRESH EVERY 1 HOUR`).
 
 Every query on this page was run on ClickHouse 26.6.
 
@@ -22,6 +22,10 @@ Every query on this page was run on ClickHouse 26.6.
 ### What is a materialized view in ClickHouse?
 
 A `SELECT` attached to a source table that runs on every inserted block and appends its output to a target table. Reads go to the target table, so they are fast.
+
+### Why use a materialized view instead of a table?
+
+The target of a materialized view is an ordinary table. An incremental view is what keeps it filled: every insert into the source updates the target in the same `INSERT`, so you don't run a separate job to copy or aggregate rows, and dashboards read a small pre-aggregated table instead of scanning the raw one.
 
 ### Does a materialized view see UPDATE and DELETE?
 
@@ -571,6 +575,17 @@ ORDER BY parts DESC;
 ```
 
 `SHOW CREATE TABLE events_daily_mv` prints the view's current definition.
+
+## Disadvantages of materialized views
+
+| Disadvantage | What happens |
+|---|---|
+| Slower inserts | The view's `SELECT` runs inside every insert into the source table, and each extra view adds to it. |
+| Inserts only | Updates, deletes and dropped partitions in the source never reach the target. |
+| Stale joins | An incremental view copies the right-hand table as it was at insert time and misses later changes. |
+| Partial rows | The target holds one partial result per insert until merges combine them, so reads must aggregate again. |
+| No history | A new view starts empty; rows already in the source need a backfill (or `POPULATE`). |
+| Not atomic on errors | If a view fails mid-insert, blocks already written stay in the target, and retries can count them twice. |
 
 ## When not to use a materialized view
 
