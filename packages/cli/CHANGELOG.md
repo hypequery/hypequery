@@ -1,5 +1,18 @@
 # @hypequery/cli
 
+## 1.34.1
+
+### Patch Changes
+
+- e7dc4ea: The default Cloud URL is now `https://app.hypequery.com`, the host production Cloud runs on. The previous default, `https://cloud.hypequery.com`, has no DNS record, so `hypequery login`, `deploy` and the other Cloud commands, and `createCloudClient` without a `baseUrl`, failed unless `HYPEQUERY_CLOUD_URL` or `baseUrl` was set. `DEFAULT_CLOUD_URL` changes value; nothing is removed.
+- Updated dependencies [e7dc4ea]
+- Updated dependencies [34c6c94]
+- Updated dependencies [29208f8]
+- Updated dependencies [817509a]
+  - @hypequery/cloud-client@0.2.1
+  - @hypequery/protocol@0.32.0
+  - @hypequery/deployment@0.17.0
+
 ## 1.34.0
 
 ### Minor Changes
