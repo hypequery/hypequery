@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/serve",
-  "version": "0.26.5",
+  "version": "0.26.6",
   "description": "Code-first TypeScript runtime for validated ClickHouse analytics APIs, OpenAPI, auth, and tenancy",
   "keywords": [
     "clickhouse",
@@ -47,8 +47,8 @@
     "openapi-typescript": "^7.13.0",
     "zod": "^4.6.6",
     "zod-to-json-schema": "^3.25.2",
-    "@hypequery/datasets": "^0.36.0",
-    "@hypequery/protocol": "^0.31.0"
+    "@hypequery/datasets": "^0.37.0",
+    "@hypequery/protocol": "^0.32.0"
   },
   "peerDependencies": {
     "tsx": "^4.0.0",
