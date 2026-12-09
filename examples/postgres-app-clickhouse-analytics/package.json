@@ -13,12 +13,12 @@
     "test": "npm run build && vitest run"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.6.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@hono/node-server": "^2.1.11",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.22",
+    "hono": "^4.13.23",
     "pg": "^8.23.1"
   },
   "devDependencies": {
