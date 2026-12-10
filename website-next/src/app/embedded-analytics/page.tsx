@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import CodeWindow from '@/components/CodeWindow';
 import { HubFaq, HubLinkGrid, HubSection, HubShell, HubTable, type HubLink } from '@/components/hub-page';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { marketing } from '@/components/ui/marketing';
 import { absoluteUrl, ogImage } from '@/lib/site';
 import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
@@ -557,8 +556,7 @@ export default function EmbeddedAnalyticsPage() {
             <h2 className="mt-3 text-2xl font-normal tracking-[-0.03em] text-text">Serve one tenant-scoped chart from your own backend</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
               Define a dataset with a tenant key, serve it over HTTP and render it with a React hook. Open source, and it
-              runs in your own backend. Want it hosted?{' '}
-              <DeployWaitlist location="embedded-analytics-next-step" className="font-medium text-text underline decoration-border-strong underline-offset-4 transition hover:text-accent hover:decoration-accent" />
+              runs in your own backend.
             </p>
           </div>
           <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">

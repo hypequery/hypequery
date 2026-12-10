@@ -57,7 +57,7 @@ The model never writes SQL. It asks for `revenue` by `country`, and hypequery bu
 | How the agent reaches data | Named datasets and measures; no SQL tool | Generates SQL, grounded by skills and context you add |
 | Access control | One customer per conversation, from a signed token or your API auth | Governed by Cloud RBAC, with SSO and sharing permissions |
 | Models | Any model your agent SDK supports | Claude Sonnet and Haiku by default; others per agent |
-| Status | Released (Apache 2.0); hypequery Cloud on a waitlist | Public beta |
+| Status | Released (Apache 2.0) | Public beta |
 | Price | Free and open source | No additional charge during the beta; pricing "available soon" |
 
 ## The question that decides it: who is asking?

@@ -117,7 +117,7 @@ const tools: Tool[] = [
       </>
     ),
     strengths: 'Metric names are type-checked with the app, tenant scope fails closed, and the MCP server has no raw SQL tool.',
-    limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools. The hosted option is not live yet.',
+    limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools.',
     bestFor: 'Product teams on ClickHouse building customer-facing analytics, APIs or in-app agents.',
   },
   {

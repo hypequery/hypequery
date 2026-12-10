@@ -17,8 +17,7 @@ npm install @hypequery/agent ai
 ```
 </CodeBlock>
 
-`ai` 5, 6 and 7 are supported. The endpoint can be one you run with [`hypequery mcp --http`](/docs/mcp/remote), or a
-[hypequery Cloud](/docs/cloud/in-app-agents) tenant endpoint.
+`ai` 5, 6 and 7 are supported. The endpoint is one you run with [`hypequery mcp --http`](/docs/mcp/remote).
 
 ## Stream a chat answer
 
@@ -87,9 +86,8 @@ const { text, steps } = await generateText({
 
 ## What the model gets
 
-The tools are the ones the endpoint serves. A self-hosted `hypequery mcp --http` serves `list_datasets`,
-`get_dataset_schema`, `query_metric` and `query_dataset`. A Cloud tenant endpoint serves `list_datasets`,
-`get_dataset_schema` and `query_dataset`. Each tool's input schema is passed to the AI SDK exactly as the server lists
+The tools are the ones the endpoint serves. `hypequery mcp --http` serves `list_datasets`,
+`get_dataset_schema`, `query_metric` and `query_dataset`. Each tool's input schema is passed to the AI SDK exactly as the server lists
 it, through `jsonSchema()`, so the model sees enums of your real field names. See the [tools reference](/docs/mcp/tools)
 for every argument.
 
@@ -127,9 +125,8 @@ A refused token or an unreachable endpoint throws `HypequeryToolsError` instead,
 ## One customer per conversation
 
 The token decides whose data the model sees, so mint or look it up from the signed-in user in your route, never from
-anything in the messages. With a self-hosted endpoint, run `hypequery mcp --http` with your API's own auth and pass the
-user's credential as `token` ([Remote MCP](/docs/mcp/remote#reuse-your-applications-auth)). With Cloud, mint a token
-per session with `mintAgentToken()` ([In-app agents](/docs/cloud/in-app-agents)).
+anything in the messages. Run `hypequery mcp --http` with your API's own auth and pass the user's credential as
+`token` ([Remote MCP](/docs/mcp/remote#reuse-your-applications-auth)).
 
 ## Close the session yourself
 

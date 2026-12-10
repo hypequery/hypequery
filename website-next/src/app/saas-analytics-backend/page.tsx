@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import CodeWindow from '@/components/CodeWindow';
 import { HubFaq, HubLinkGrid, HubSection, HubShell, HubSources, HubTable, type HubLink } from '@/components/hub-page';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { marketing } from '@/components/ui/marketing';
 import { absoluteUrl, ogImage } from '@/lib/site';
 import { faqJsonLd, techArticleJsonLd, type FaqItem } from '@/lib/structured-data';
@@ -635,9 +634,7 @@ export default function SaasAnalyticsBackendPage() {
               Put one customer metric behind a tenant key
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-              Define one dataset over a ClickHouse table, serve it from your backend and render it with a hook. Want it
-              hosted instead? hypequery cloud is in early access.{' '}
-              <DeployWaitlist location="saas-analytics-backend-next-step" className={inlineLink} />
+              Define one dataset over a ClickHouse table, serve it from your backend and render it with a hook.
             </p>
           </div>
           <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">

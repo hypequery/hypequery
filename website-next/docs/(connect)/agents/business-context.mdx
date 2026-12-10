@@ -132,35 +132,6 @@ Pass it to the executor:
   </Tab>
 </Tabs>
 
-### In hypequery Cloud (coming soon)
-
-Export a publication from your deployment entrypoint instead of a bare `publishToCloud(...)`:
-
-<CodeBlock>
-```ts
-// analytics/cloud.ts
-import { defineCloudPublication, publishToCloud } from '@hypequery/datasets';
-import { businessContext } from './business-context';
-import { Events } from './datasets';
-
-export const cloud = defineCloudPublication({
-  deployment: publishToCloud({ datasets: { events: Events }, access: { roles: [], scopes: [] } }),
-  businessContext,
-});
-```
-</CodeBlock>
-
-`hypequery deploy analytics/cloud.ts` puts the context in the same release as the datasets, so activating or rolling
-back a release moves both together. A glossary-only edit is a new release. Python projects pass
-`business_context=` to `write_dataset_bundle` and release the bundle with the TypeScript CLI: see
-[Deploy from Python](/docs/cloud/deploy-python).
-
-<Callout type="info">
-hypequery Cloud is not live yet. When it launches, it stores the context with each release. Serving it to agents through the tenant endpoint (in
-`list_datasets` and `get_business_context`) follows; until then, add it to your agent's instructions with
-`formatBusinessContext` (below), or run the tools [in your own backend](/docs/agents/quickstart).
-</Callout>
-
 ## What the agent sees
 
 When the server has a context, `list_datasets` returns it beside the datasets. Agents call `list_datasets` first, so

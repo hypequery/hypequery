@@ -6,7 +6,7 @@ import { renderCloudCommandReference } from './reference-docs.js';
 
 describe('the Cloud operation commands reference page', () => {
   it('matches the commands the CLI registers', async () => {
-    const page = await readFile(fileURLToPath(new URL('../../../../../website-next/docs/cloud/cli-operations.mdx', import.meta.url)), 'utf8');
+    const page = await readFile(fileURLToPath(new URL('../../../../../website-next/docs/(typescript)/(reference)/reference/api/cli-operations.mdx', import.meta.url)), 'utf8');
     // Stale? Run `pnpm --filter @hypequery/cli cloud-operations:docs`.
     expect(page).toBe(renderCloudCommandReference(CLOUD_COMMAND_SHAPES));
   });

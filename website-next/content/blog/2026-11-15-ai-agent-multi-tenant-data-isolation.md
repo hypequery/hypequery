@@ -133,37 +133,9 @@ Python raises the same two cases as `tenant-required` and `input-invalid`. A ten
 
 ## Option 3: scoped tokens for the agent's tools
 
-Scoped tools still need to know the tenant on each request. When the agent runs in your product, the cleanest source is a short-lived token your backend signs when the session starts. The agent's tools send it; the tool server verifies it and takes the tenant from it.
+Scoped tools still need to know the tenant on each request. When the agent runs in your product, the cleanest source is the signed-in user's own credential. The agent's tools send it; the tool server verifies it and takes the tenant from it.
 
-```ts
-import { mintAgentToken } from '@hypequery/agent';
-import { hypequeryTools } from '@hypequery/agent/ai-sdk';
-
-const { token, mcpUrl } = await mintAgentToken({
-  signingKey: process.env.HYPEQUERY_AGENT_KEY!,
-  tenant: session.orgId,      // from your auth, never from the conversation
-  subject: session.userId,
-  permissionSet: 'customers',
-});
-
-const tools = await hypequeryTools({ url: mcpUrl, token });
-```
-
-```python
-import os
-from hypequery.agent import mint_agent_token
-
-minted = mint_agent_token(
-    signing_key=os.environ["HYPEQUERY_AGENT_KEY"],
-    tenant=session.org_id,
-    subject=session.user_id,
-    permission_set="customers",
-)
-```
-
-Minting happens in your process with no network call. Tokens last at most 15 minutes, and `constraints` can pin extra filters (a region, a warehouse) that every query must carry. This path targets the hosted endpoint in [hypequery Cloud](/docs/cloud/in-app-agents), which isn't live yet.
-
-If you run the MCP endpoint yourself, use your API's own auth instead. `hypequery mcp --http` without a shared key verifies each caller with the `auth` and `tenant` you configured, so the agent passes the signed-in user's credential and each caller gets their own tenant ([Remote MCP over HTTP](/docs/mcp/remote#reuse-your-applications-auth)). It refuses to start when a dataset-level rule could let a caller query data REST would refuse them.
+`hypequery mcp --http` without a shared key verifies each caller with the `auth` and `tenant` you configured, so the agent passes the signed-in user's credential and each caller gets their own tenant ([Remote MCP over HTTP](/docs/mcp/remote#reuse-your-applications-auth)). It refuses to start when a dataset-level rule could let a caller query data REST would refuse them.
 
 ## What not to rely on
 

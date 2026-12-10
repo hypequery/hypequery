@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { Fragment, type ReactNode } from 'react';
 import CodeWindow from '@/components/CodeWindow';
 import { HubFaq, HubSection, HubShell, HubSources, HubTable } from '@/components/hub-page';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { RelatedPages } from '@/components/related-pages';
 import { marketing } from '@/components/ui/marketing';
 import { softwareApplicationSchema } from '@/data/product';
@@ -238,9 +237,7 @@ export function ComparisonPageView({ page, updated }: { page: ComparisonPage; up
             <p className={marketing.eyebrow}>Next step</p>
             <h2 className="mt-3 text-2xl font-normal tracking-[-0.03em] text-text">Try one tenant-scoped dataset</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-              Define a dataset over a ClickHouse table you already have and serve it from your backend. Want it hosted
-              instead? hypequery Cloud is in early access:{' '}
-              <DeployWaitlist location={`${page.slug}-next-step`} className={inlineLink} />.
+              Define a dataset over a ClickHouse table you already have and serve it from your backend.
             </p>
           </div>
           <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">

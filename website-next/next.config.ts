@@ -189,16 +189,16 @@ const nextConfig: NextConfig = {
         destination: '/docs/python/client-endpoints',
         permanent: true,
       },
-      {
-        source: '/docs/react/cloud',
-        destination: '/docs/cloud/react',
-        permanent: true,
-      },
-      {
-        source: '/docs/cloud/chat-embed',
-        destination: '/docs/cloud/embed',
-        permanent: true,
-      },
+      { source: '/docs/react/cloud', destination: '/docs/react/getting-started', permanent: true },
+      // The Cloud docs section was removed (December 2026). Pages with a counterpart in the
+      // open-source docs go there; the rest go to the docs home. Specific sources come first.
+      { source: '/docs/cloud/cli', destination: '/docs/reference/api/cli', permanent: true },
+      { source: '/docs/cloud/cli-operations', destination: '/docs/reference/api/cli-operations', permanent: true },
+      { source: '/docs/cloud/mcp', destination: '/docs/mcp/overview', permanent: true },
+      { source: '/docs/cloud/react', destination: '/docs/react/getting-started', permanent: true },
+      { source: '/docs/cloud/:slug(ai-sdk|in-app-agents)', destination: '/docs/agents/quickstart', permanent: true },
+      { source: '/docs/cloud/:slug(python|deploy-python)', destination: '/docs/python', permanent: true },
+      { source: '/docs/cloud/:path*', destination: '/docs', permanent: true },
       {
         source: '/docs/roadmap',
         destination: '/changelog',

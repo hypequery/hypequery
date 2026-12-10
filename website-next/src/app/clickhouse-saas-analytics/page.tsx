@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import CodeWindow from '@/components/CodeWindow';
 import { HubFaq, HubLinkGrid, HubSection, HubShell, HubSources, HubTable, type HubLink } from '@/components/hub-page';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { marketing } from '@/components/ui/marketing';
 import { getGithubStars } from '@/lib/github-stars';
 import { getNpmDownloadCounts } from '@/lib/npm-downloads';
@@ -260,7 +259,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Is hypequery free?',
     answer:
-      'Yes, the libraries are. Every hypequery package is Apache 2.0 and you deploy it with your own backend. hypequery cloud, the hosted option, is in early access with a waitlist and no published price.',
+      'Yes, the libraries are. Every hypequery package is Apache 2.0 and you deploy it with your own backend.',
   },
 ];
 
@@ -749,8 +748,7 @@ export default async function ClickHouseEmbeddedAnalyticsPage() {
             Agents are where the tenant rule is easiest to lose. An agent with a SQL tool and a reader user can write a
             query without the tenant filter, and nothing stops it. An agent with generated dataset tools can only name
             datasets, measures and dimensions that exist; an invalid field comes back as an error the model can repair,
-            and the tenant comes from the server, never from the prompt. Hosted embeddable chat and a Slack integration
-            are planned for hypequery cloud and are not available yet; today you build the chat UI yourself.
+            and the tenant comes from the server, never from the prompt. You build the chat UI yourself.
           </p>
         </div>
       </HubSection>
@@ -920,9 +918,7 @@ export default async function ClickHouseEmbeddedAnalyticsPage() {
               Put one customer-facing metric behind a tenant key
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-              Define one dataset over a table you already have, serve it, and render it with a hook. Want it hosted
-              instead? hypequery cloud is in early access:{' '}
-              <DeployWaitlist location="saas-analytics-next-step" className={inlineLink} />
+              Define one dataset over a table you already have, serve it, and render it with a hook.
             </p>
           </div>
           <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">

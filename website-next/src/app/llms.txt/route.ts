@@ -71,7 +71,7 @@ const START_HERE = [
   '/docs/python/feature-status',
 ];
 
-const SECTION_ORDER = ['Guides', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference', 'cloud'];
+const SECTION_ORDER = ['Guides', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference'];
 
 const SECTION_TITLES: Record<string, string> = {
   Guides: 'Guides',
@@ -81,7 +81,6 @@ const SECTION_TITLES: Record<string, string> = {
   react: 'React',
   reference: 'Reference',
   python: 'Python SDK (beta)',
-  cloud: 'Cloud (not live yet: planned hosted service, no sign-up available)',
 };
 
 function entryLine(e: Entry): string {
@@ -121,7 +120,7 @@ export function GET() {
     '',
     `> ${PRODUCT_DEFINITION}`,
     '',
-    `Each link below points to the clean Markdown version of the page where one exists. Any page under /docs, /blog, /compare, /examples, /recipes or /guides, and the homepage and product pages, also serves Markdown when requested with a .md suffix (/index.md for the homepage) or \`Accept: text/markdown\`. The full corpus is one file: [llms-full.txt](${absoluteUrl('/llms-full.txt').toString()}). hypequery cloud, a planned hosted service, is not live yet.`,
+    `Each link below points to the clean Markdown version of the page where one exists. Any page under /docs, /blog, /compare, /examples, /recipes or /guides, and the homepage and product pages, also serves Markdown when requested with a .md suffix (/index.md for the homepage) or \`Accept: text/markdown\`. The full corpus is one file: [llms-full.txt](${absoluteUrl('/llms-full.txt').toString()}).`,
     '',
     '## Start here',
     '',

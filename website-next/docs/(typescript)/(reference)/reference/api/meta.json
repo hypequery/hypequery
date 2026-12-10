@@ -2,6 +2,7 @@
   "title": "API",
   "pages": [
     "cli",
+    "cli-operations",
     "query-builder",
     "query",
     "runtime",
