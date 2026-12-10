@@ -11,6 +11,10 @@ same tools over **Streamable HTTP** instead, so agents on other machines, or sev
 server you run. Both CLIs and both libraries (`@hypequery/mcp`, `hypequery.mcp`) support it, and the tools, schemas and
 errors are the same as over stdio.
 
+The HTTP server is stateless. It speaks MCP **2026-07-28**, where every request stands alone, and still serves clients on
+the 2025 revisions: their `initialize` is answered without an `Mcp-Session-Id`, and each later request is self-contained
+too. Nothing is kept between requests, so you can run as many processes as you like behind any load balancer.
+
 This page is for running the server on your own infrastructure. [hypequery Cloud](/docs/cloud/mcp) hosts it for you
 instead, and adds what a self-hosted server leaves to you: the OAuth sign-in and consent screens, sign-in for your
 customers' users, per-tenant limits and usage, and logs.
@@ -105,8 +109,8 @@ Leave out `--header` for an OAuth server; Claude Code opens the sign-in when you
 
 ## Every request is checked
 
-Both servers apply the same checks in the same order, pinned by a shared test fixture
-(`specs/mcp/http-transport-v1`):
+Both servers apply the same checks in the same order, on every request, pinned by a shared test fixture
+(`specs/mcp/http-transport-v2`):
 
 1. **Host.** The `Host` header must name an allowed host, or the answer is `421`. This stops DNS-rebinding attacks,
    where a web page reaches a server on your machine or network. The default is loopback names only, plus the
@@ -114,15 +118,18 @@ Both servers apply the same checks in the same order, pinned by a shared test fi
 2. **Route.** Only `/mcp` (and the OAuth metadata document, when configured) is served.
 3. **Origin.** A request from a browser page must come from `--allowed-origins`, or the answer is `403`. MCP clients
    send no `Origin` and are unaffected. A browser's preflight (`OPTIONS`) needs no credential, so it is answered here
-   with `204` and the `Access-Control-Allow-*` headers; every reply to an allowed page then carries
-   `Access-Control-Allow-Origin` and exposes `mcp-session-id` and `www-authenticate`, so the page can read the session
-   id and the OAuth challenge. Credentials travel in a header, never a cookie.
+   with `204` and the `Access-Control-Allow-*` headers (which allow the `mcp-method` and `mcp-name` routing headers);
+   every reply to an allowed page then carries `Access-Control-Allow-Origin` and exposes `www-authenticate`, so the page
+   can read the OAuth challenge. Credentials travel in a header, never a cookie.
 4. **Credential.** A missing credential is `401`. A wrong or expired one is `401` with `error="invalid_token"`, and a
    principal without the required scopes is `403` with `error="insufficient_scope"`. Responses never say more than that.
-5. **Session.** An MCP session belongs to the subject and tenant that opened it. A refreshed token for the same caller
-   continues it; anyone else using its id gets `404`, as if it did not exist.
+5. **Executor.** A request that lists or calls tools or prompts gets an executor built for its caller's tenant, for that
+   request only. `initialize`, `server/discover` and notifications never reach your backend. If the executor cannot be
+   built, the answer is `503` without details. `GET` and `DELETE` are `405`: there is no standing stream and no session.
 
-Request bodies (1 MiB), open sessions (100) and idle sessions (30 minutes) are bounded.
+Request bodies (1 MiB) and requests in flight (100, then `503`) are bounded. On 2026-07-28, `tools/list` and
+`prompts/list` results are `cacheScope: private` with a `ttlMs` of 0 unless you set `catalogTtlMs` (`catalog_ttl_ms`
+in Python).
 
 ## Reuse your application's auth
 
@@ -139,8 +146,9 @@ own tenant, exactly as over REST.
   refuse them. Remove them, or serve one trusted principal with `HYPEQUERY_MCP_KEY`.
 - **Python:** the `Api`'s own authentication and tenant resolver. The caller's credential header is forwarded on every
   discovery and query, so the API also checks endpoint policy, scopes and rate limits on each call. Each request sends
-  only its own credential, never another client's, even for the same user. A session keeps the executor it started
-  with; if the API's contract changes, its calls fail with `MCP_STALE_CONTRACT` until the client reconnects. Header-credential
+  only its own credential, never another client's, even for the same user. If the API's contract changes, the next
+  request sees the new tools; a query caught mid-change fails with `MCP_STALE_CONTRACT`, and listing tools again fixes
+  it. Header-credential
   strategies (`bearer_token`, `api_key`, `jwt_strategy`) are supported; `from_context` strategies are not.
 
 <CodeBlock>
@@ -226,7 +234,7 @@ const handler = createMCPHttpHandler({
   authenticate: createMCPServeAuthenticator({
     strategies: createJwtStrategy({ jwksUri, issuer, audience: 'https://mcp.example.com/mcp' }),
   }),
-  // Called once per session, with the verified caller.
+  // Called for each request that lists or calls tools, with the verified caller. Keep it cheap.
   createExecutor: principal => createMCPExecutor({ datasets, analytics, tenantId: principal.tenantId }),
   allowedHosts: ['mcp.example.com'],
   oauth: {
@@ -289,8 +297,8 @@ mcp_app = create_mcp_asgi_app(
   `--allowed-hosts mcp.example.com`.
 - **Use the public URL as the OAuth resource.** `--resource` must be the `https://` URL clients connect to, and your
   JWT strategy's audience must match it exactly.
-- **Run one process, or pin sessions.** Sessions are held in memory, so either run one process per server or route each
-  session's requests (the `mcp-session-id` header) to the process that opened it.
+- **Scale out freely.** No session is held in memory, so any process can answer any request: no sticky routing is
+  needed. `maxConcurrentRequests` (`max_concurrent_requests`) bounds the requests one process serves at once.
 
 <CodeBlock>
 ```text

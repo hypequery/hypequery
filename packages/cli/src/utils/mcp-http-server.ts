@@ -119,7 +119,7 @@ export interface RunMcpHttpServerInput {
   onStarted?: () => void;
 }
 
-/** Listen until SIGINT or SIGTERM, then close every session. */
+/** Listen until SIGINT or SIGTERM, then stop the handler. */
 export async function runMcpHttpServer(input: RunMcpHttpServerInput): Promise<void> {
   const { mcp, settings } = input;
   await runMcpUntilSignal(async () => {

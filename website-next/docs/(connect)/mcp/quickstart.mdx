@@ -356,9 +356,8 @@ mcp.example.com {
 The server answers only allowed host names. With `--resource`, its hostname is allowed automatically; without it, add
 `--allowed-hosts mcp.example.com`. If browser pages call the server directly, list them in `--allowed-origins`.
 
-**4. Run it as a service.** Sessions are held in memory, so run one process per server, or route each session's
-requests (the `mcp-session-id` header) back to the process that opened it. Request bodies (1 MiB), open sessions (100)
-and idle sessions (30 minutes) are already bounded.
+**4. Run it as a service.** The server keeps no sessions, so you can run one process or many behind any load balancer,
+with no sticky routing. Request bodies (1 MiB) and requests in flight (100 per process) are already bounded.
 
 Your agents then connect to `https://mcp.example.com/mcp` with each user's token: Claude and ChatGPT through OAuth, and
 the agent in your own product through the hypequery tools, as in

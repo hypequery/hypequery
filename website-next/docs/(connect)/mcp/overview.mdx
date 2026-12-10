@@ -132,8 +132,8 @@ HYPEQUERY_API_KEY=… hypequery mcp --client-contract-url https://analytics.exam
   other credential. Redirects are refused, so a credential is never forwarded elsewhere.
 - One process serves one principal. Its tenant comes from that principal on the backend; there is no tenant tool
   argument.
-- If the backend's definitions change while the server runs, tools fail with `MCP_STALE_CONTRACT`. Restart it to load
-  the new contract.
+- The bridge reads the backend's contract on every call, so changed definitions show up without a restart: the next
+  `tools/list` has them. A query caught mid-change fails with `MCP_STALE_CONTRACT`; list tools again and retry.
 
 The Python CLI (`pip install "hypequery[mcp]"`) and the Node CLI (`npx hypequery mcp`, with `@hypequery/mcp`
 installed) both run the bridge, with the same tools.

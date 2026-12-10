@@ -3,9 +3,10 @@
 Ports `@hypequery/mcp`'s `HypequeryMCPHttpExecutor`. The backend owns SQL,
 authentication and tenant scope; the executor advertises the contract's
 schemas, validates every call with the shared client-query validator, posts
-the plan, and checks the result against it. It pins the contract it started
-with: a changed contract or a `409` latches `MCP_STALE_CONTRACT` until the
-agent reconnects.
+the plan, and checks the result against it. Every operation re-reads the
+authorized contract, so a revoked principal is refused at once, and a changed
+contract is adopted in place: there is no session to invalidate. A `409` from
+a query is `MCP_STALE_CONTRACT`, which the agent answers by listing tools again.
 
 Optional business context is served as `@hypequery/mcp`'s
 `createMCPExecutor({ businessContext })` serves it: in `list_datasets` and from
@@ -15,6 +16,7 @@ Optional business context is served as `@hypequery/mcp`'s
 from __future__ import annotations
 
 import copy
+import time
 from collections.abc import Mapping
 
 from ..protocol import (
@@ -60,6 +62,9 @@ DEFAULT_MAX_CONTRACT_BYTES = 262_144
 MAX_CONTRACT_BYTES = 1_048_576
 #: A bridged result is never larger than this, whatever the execution budget.
 MAX_BRIDGE_RESPONSE_BYTES = 1_048_576
+#: How long after `create()` its contract still answers for the first operation, so an
+#: executor built for one request reads discovery once.
+CREATED_CONTRACT_REUSE_SECONDS = 1.0
 
 QUERY_ARGUMENTS = (
     "dataset",
@@ -81,7 +86,7 @@ GUIDE_TEXT = (
     "not a query_dataset target. Each endpoint retains its own fields, defaults and "
     "limits. For pagination, request includeMeta=true when metadata is available and "
     "follow pagination.hasMore and offset + limit. Tenant and credentials belong to the "
-    "backend host. Reconnect explicitly after a stale-contract error.\n"
+    "backend host. After a stale-contract error, list tools again.\n"
 )
 
 
@@ -149,21 +154,31 @@ class ClientContractExecutor:
         self._business_context: McpBusinessContext | None = resolve_mcp_business_context(
             business_context
         )
-        self._authorized_hash = contract["contentHash"]
         self._budget = budget
         self._contract_bytes = max_contract_bytes
-        self._schemas: ClientContractToolSchemas = build_client_contract_tool_schemas(
-            mcp_client_profile(contract, query_limits)
+        self._query_limits = query_limits
+        self._catalog_budget = catalog_budget
+        self._adopt(contract)
+        #: When the contract `create()` read arrived; it answers for the first operation soon after.
+        self._loaded_at: float | None = time.monotonic()
+
+    def _adopt(self, contract: ProtocolClientContract) -> None:
+        """Serve *contract* from now on; a manifest over budget leaves the old view in place."""
+
+        schemas = build_client_contract_tool_schemas(
+            mcp_client_profile(contract, self._query_limits)
         )
-        self._manifest = assert_manifest_within_budget(
+        manifest = assert_manifest_within_budget(
             client_tool_manifest(
-                self._schemas,
-                self._authorized_hash,
+                schemas,
+                contract["contentHash"],
                 business_context=self._business_context is not None,
             ),
-            catalog_budget,
+            self._catalog_budget,
         )
-        self._invalidated = False
+        self._schemas: ClientContractToolSchemas = schemas
+        self._manifest = manifest
+        self._authorized_hash = contract["contentHash"]
 
     @classmethod
     async def create(
@@ -176,7 +191,7 @@ class ClientContractExecutor:
         max_contract_bytes: int = DEFAULT_MAX_CONTRACT_BYTES,
         business_context: Mapping[str, object] | None = None,
     ) -> ClientContractExecutor:
-        """Discover the authorized contract once and pin it for the session.
+        """Discover the authorized contract; later operations re-read it.
 
         *business_context* is reviewed guidance from `define_business_context`:
         `list_datasets` carries it (only its summary when over 32 KiB) and
@@ -214,48 +229,34 @@ class ClientContractExecutor:
         )
 
     @property
-    def invalidated(self) -> bool:
-        """True once the authorized view changed; the session must reconnect for a new executor."""
-
-        return self._invalidated
-
-    @property
     def manifest_hash(self) -> str:
         return self._schemas["manifest_hash"]
 
     @property
     def manifest(self) -> dict[str, object]:
-        """The pinned `tools/list` result, without re-reading the contract."""
+        """The current `tools/list` result, without re-reading the contract."""
 
         return copy.deepcopy(self._manifest)
 
     @property
     def contract(self) -> ProtocolClientContract:
-        """The MCP profile of the pinned contract: its limits narrowed to the host's."""
+        """The MCP profile of the current contract: its limits narrowed to the host's."""
 
         return self._schemas["contract"]
 
-    def _assert_active(self) -> None:
-        if self._invalidated:
-            raise stale_contract()
+    async def _current(self) -> bool:
+        """Re-read the contract and adopt it if it changed; True when it did."""
 
-    def _checked(self, response: BackendResponse) -> None:
-        try:
-            _require_success(response)
-        except McpToolError:
-            if response.status == 409:
-                self._invalidated = True
-            raise
-
-    async def _current(self) -> None:
-        """Re-read the contract; any change latches the session stale."""
-
-        self._assert_active()
+        loaded_at, self._loaded_at = self._loaded_at, None
+        if loaded_at is not None and time.monotonic() - loaded_at < CREATED_CONTRACT_REUSE_SECONDS:
+            return False
         response = await self._backend.discover(self._contract_bytes)
-        self._checked(response)
-        if _decode_contract(_json_text(response))["contentHash"] != self._authorized_hash:
-            self._invalidated = True
-        self._assert_active()
+        _require_success(response)
+        contract = _decode_contract(_json_text(response))
+        if contract["contentHash"] == self._authorized_hash:
+            return False
+        self._adopt(contract)
+        return True
 
     async def list_tools(self) -> dict[str, object]:
         await within_budget(self._current, self._budget)
@@ -299,10 +300,28 @@ class ClientContractExecutor:
             raise McpToolError("MCP_NOT_FOUND", "Dataset group not found.")
         return dataset
 
-    async def _execute(
-        self, plan: ClientQueryPlan | None, dataset: str | None, *, context: bool = False
-    ) -> ToolResult:
-        await self._current()
+    def _prepare(
+        self, name: str, arguments: Mapping[str, object] | None
+    ) -> tuple[ClientQueryPlan | None, str | None, bool]:
+        """Validate a call against the contract held now; nothing is fetched."""
+
+        if name in ("query_dataset", "query_metric"):
+            return self._plan(name, arguments), None, False
+        if name == "list_datasets":
+            tool_arguments(arguments, ())
+            return None, None, False
+        if name == "get_dataset_schema":
+            return None, self._dataset_argument(arguments), False
+        if name == "get_business_context" and self._business_context is not None:
+            # Like `@hypequery/mcp`, the tool takes no input and reads none.
+            return None, None, True
+        raise McpToolError("MCP_UNKNOWN_TOOL", "Unknown client tool.")
+
+    async def _execute(self, name: str, arguments: Mapping[str, object] | None) -> ToolResult:
+        # Arguments are checked before any request, then again if the contract changed meanwhile.
+        plan, dataset, context = self._prepare(name, arguments)
+        if await self._current():
+            plan, dataset, context = self._prepare(name, arguments)
         value: dict[str, object]
         if context and self._business_context is not None:
             # The document was bounded when the executor was built (at most 1 MiB
@@ -319,7 +338,7 @@ class ClientContractExecutor:
                 endpoint["schemaHash"],
                 self._budget.max_response_bytes,
             )
-            self._checked(response)
+            _require_success(response)
             value = client_http_result(_json_text(response), plan)
         elif dataset is None:
             value = client_dataset_list(self.contract)
@@ -337,24 +356,9 @@ class ClientContractExecutor:
         """Run one tool; every failure is a tool result, never an exception."""
 
         try:
-            self._assert_active()
-            plan: ClientQueryPlan | None = None
-            dataset: str | None = None
-            context = False
-            if name in ("query_dataset", "query_metric"):
-                plan = self._plan(name, arguments)
-            elif name == "list_datasets":
-                tool_arguments(arguments, ())
-            elif name == "get_dataset_schema":
-                dataset = self._dataset_argument(arguments)
-            elif name == "get_business_context" and self._business_context is not None:
-                # Like `@hypequery/mcp`, the tool takes no input and reads none.
-                context = True
-            else:
-                raise McpToolError("MCP_UNKNOWN_TOOL", "Unknown client tool.")
-            return await within_budget(
-                lambda: self._execute(plan, dataset, context=context), self._budget
-            )
+            # Fail fast on bad arguments, before the budget's clock or any request starts.
+            self._prepare(name, arguments)
+            return await within_budget(lambda: self._execute(name, arguments), self._budget)
         except Exception as error:
             result = error_response(error)
             try:
@@ -381,16 +385,21 @@ class ClientContractExecutor:
         """`dataset_guide`: usage rules plus the authorized profiles. Raises `McpToolError`."""
 
         dataset = tool_arguments(arguments, ("dataset",)).get("dataset")
-        if name != "dataset_guide" or (
-            dataset is not None
-            and (type(dataset) is not str or dataset not in client_dataset_names(self.contract))
-        ):
+
+        def known() -> bool:
+            return dataset is None or (
+                type(dataset) is str and dataset in client_dataset_names(self.contract)
+            )
+
+        if name != "dataset_guide" or not known():
             raise McpToolError("MCP_NOT_FOUND", "Client guide not found.")
-        await within_budget(self._current, self._budget)
+        # A changed contract may no longer have the group asked for.
+        if await within_budget(self._current, self._budget) and not known():
+            raise McpToolError("MCP_NOT_FOUND", "Client guide not found.")
         profiles = (
-            client_dataset_list(self.contract)
-            if dataset is None
-            else client_dataset_profile(self.contract, dataset)
+            client_dataset_profile(self.contract, dataset)
+            if isinstance(dataset, str)
+            else client_dataset_list(self.contract)
         )
         result: dict[str, object] = {
             "messages": [

@@ -114,11 +114,9 @@ class McpToolError(Exception):
 
 
 def stale_contract() -> McpToolError:
-    """The backend's contract changed; the agent must reconnect, not retry."""
+    """The backend's contract changed under a call; the agent lists tools again and retries."""
 
-    return McpToolError(
-        "MCP_STALE_CONTRACT", "Backend client contract changed; reconnect.", retryable=False
-    )
+    return McpToolError("MCP_STALE_CONTRACT", "Backend client contract changed; list tools again.")
 
 
 def result_too_large(message: str) -> McpToolError:

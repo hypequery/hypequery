@@ -14,17 +14,18 @@ export const DEFAULT_ALLOWED_HOSTS: readonly string[] = Object.freeze(['localhos
  * What a browser page on an allowed origin may send and read. Credentials travel in a
  * header, never a cookie, so `Access-Control-Allow-Credentials` is never sent.
  */
-export const ALLOWED_REQUEST_METHODS: readonly string[] = Object.freeze(['GET', 'POST', 'DELETE', 'OPTIONS']);
+export const ALLOWED_REQUEST_METHODS: readonly string[] = Object.freeze(['POST', 'OPTIONS']);
+/** `mcp-method` and `mcp-name` are the 2026-07-28 routing headers; no session headers exist. */
 export const ALLOWED_REQUEST_HEADERS: readonly string[] = Object.freeze([
   'authorization',
   'content-type',
   'accept',
   'mcp-protocol-version',
-  'mcp-session-id',
-  'last-event-id',
+  'mcp-method',
+  'mcp-name',
 ]);
 /** `www-authenticate` lets the page read the OAuth challenge and discover the metadata. */
-export const EXPOSED_RESPONSE_HEADERS: readonly string[] = Object.freeze(['mcp-session-id', 'www-authenticate']);
+export const EXPOSED_RESPONSE_HEADERS: readonly string[] = Object.freeze(['www-authenticate']);
 export const PREFLIGHT_MAX_AGE_SECONDS = 600;
 
 /** Lower-cased host names, without ports, for allow-list comparison. */

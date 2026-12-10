@@ -48,6 +48,13 @@ def call(
     return run(lambda: executor.call_tool(name, arguments))  # type: ignore[arg-type]
 
 
+def settled(executor: ClientContractExecutor) -> ClientContractExecutor:
+    """Use up the one operation that may reuse the contract `create()` read."""
+
+    call(executor, "list_datasets")
+    return executor
+
+
 def error_code(result: dict[str, object]) -> str:
     assert result["isError"] is True
     structured = cast(dict[str, dict[str, str]], result["structuredContent"])
@@ -288,9 +295,12 @@ def test_an_unknown_credential_cannot_connect() -> None:
     assert raised.value.code == "MCP_UNAUTHORIZED"
 
 
-def test_a_changed_contract_latches_the_session_stale() -> None:
+def test_a_changed_contract_is_adopted_without_reconnecting() -> None:
     api, executor_backend = build_api()
-    executor = run(lambda: ClientContractExecutor.create(ApiContractBackend(api, headers=READER)))
+    executor = settled(
+        run(lambda: ClientContractExecutor.create(ApiContractBackend(api, headers=READER)))
+    )
+    before = executor.manifest_hash
     from hypequery.datasets import create_dataset_client
     from mcp_support import orders
 
@@ -304,14 +314,44 @@ def test_a_changed_contract_latches_the_session_stale() -> None:
         policy=EndpointPolicy(tenant="required", required_scopes=frozenset({"read"})),
         client_profile=ClientQueryProfile(),
     )
-    result = call(executor, "list_datasets")
-    assert error_code(result) == "MCP_STALE_CONTRACT"
-    error = cast(dict[str, dict[str, object]], result["structuredContent"])["error"]
-    assert error["retryable"] is False
-    # Latched: even a call that needs no backend reports the stale session.
-    assert (
-        error_code(call(executor, "query_dataset", {"dataset": "orders"})) == "MCP_STALE_CONTRACT"
-    )
+    # The next operation reads the new view; the metric it adds is callable at once.
+    assert "isError" not in call(executor, "list_datasets")
+    assert executor.manifest_hash != before
+    result = call(executor, "query_metric", {"dataset": "orders", "metric": "ordersRevenue"})
+    assert "isError" not in result, result
+
+
+def test_reads_discovery_once_for_the_operation_after_create_then_on_every_operation() -> None:
+    api, _ = build_api()
+
+    @dataclass
+    class Counting:
+        inner: ApiContractBackend
+        discoveries: int = 0
+
+        async def discover(self, max_bytes: int) -> BackendResponse:
+            self.discoveries += 1
+            return await self.inner.discover(max_bytes)
+
+        async def query(self, *args: object) -> BackendResponse:
+            return await self.inner.query(*args)  # type: ignore[arg-type]
+
+    backend = Counting(ApiContractBackend(api, headers=READER))
+    executor = run(lambda: ClientContractExecutor.create(backend))
+    run(executor.list_tools)
+    assert backend.discoveries == 1
+    run(executor.list_tools)
+    run(executor.list_prompts)
+    assert backend.discoveries == 3
+
+
+def test_a_stale_contract_error_is_retryable_and_latches_nothing() -> None:
+    from hypequery.mcp.errors import stale_contract
+
+    error = stale_contract()
+    assert error.code == "MCP_STALE_CONTRACT"
+    assert error.retryable is True
+    assert "reconnect" not in str(error)
 
 
 def test_results_over_budget_become_the_smallest_error() -> None:
@@ -342,7 +382,9 @@ def test_a_slow_backend_times_out() -> None:
             return await self.inner.query(*args)  # type: ignore[arg-type]
 
     slow = Slow(ApiContractBackend(api, headers=READER))
-    executor = run(lambda: ClientContractExecutor.create(slow, budget=ExecutionBudget(0.05)))
+    executor = settled(
+        run(lambda: ClientContractExecutor.create(slow, budget=ExecutionBudget(0.05)))
+    )
     slow.delay = 1.0
     result = call(executor, "list_datasets")
     assert error_code(result) == "MCP_QUERY_TIMEOUT"
