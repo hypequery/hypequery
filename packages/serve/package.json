@@ -43,7 +43,7 @@
     "types": "tsc --project tsconfig.json --noEmit"
   },
   "dependencies": {
-    "jose": "^6.2.18",
+    "jose": "^6.3.0",
     "openapi-typescript": "^7.13.0",
     "zod": "^4.6.6",
     "zod-to-json-schema": "^3.25.2",

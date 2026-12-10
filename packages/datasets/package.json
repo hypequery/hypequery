@@ -76,7 +76,7 @@
   ],
   "dependencies": {
     "@hypequery/protocol": "^0.32.0",
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.0",
     "zod": "^4.6.6",
     "zod-to-json-schema": "^3.25.2"
   },
