@@ -12,9 +12,7 @@
 Allow explicitly enabled one-hop relationship aggregation without repeating
 owner rows. RFC 0015 forbids measures across hasMany and duplicate-sensitive
 aggregates across belongsTo. This proposal does not change that accepted rule.
-No runtime or producer may claim these versions from this draft. The associated
-[design and SQL proof](../../../plans/datasets-fanout-safe-joins.md) are review
-evidence, not protocol conformance.
+No runtime or producer may claim these versions from this draft.
 
 ## Proposed representation
 
