@@ -37,6 +37,9 @@ const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 try {
   await server.connect(serverTransport);
   await client.connect(clientTransport);
+  // A session lists tools before calling one. That first operation may reuse the contract
+  // createMCPHttpExecutor just read; every later one reads discovery again.
+  await client.listTools();
   credential = 'gate-expired-user';
   observed.length = 0;
   const result = await client.callTool({ name: 'query_dataset', arguments: { dataset: 'orders', dimensions: [], measures: ['revenue'] } });

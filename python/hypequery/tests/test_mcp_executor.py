@@ -345,6 +345,59 @@ def test_reads_discovery_once_for_the_operation_after_create_then_on_every_opera
     assert backend.discoveries == 3
 
 
+def test_every_overlapping_call_prepared_before_a_change_is_planned_again() -> None:
+    from hypequery.protocol import prepare_protocol_client_contract
+
+    api, _ = build_api()
+
+    def narrowed(contract: dict[str, object]) -> bytes:
+        endpoints = []
+        for endpoint in cast(list[dict[str, object]], contract["endpoints"]):
+            unsigned = {key: value for key, value in endpoint.items() if key != "schemaHash"}
+            limits = cast(dict[str, object], endpoint["limits"])
+            unsigned["limits"] = {**limits, "maxLimit": 10, "defaultLimit": 10}
+            endpoints.append(unsigned)
+        view = {key: value for key, value in contract.items() if key != "contentHash"}
+        prepared = prepare_protocol_client_contract({**view, "endpoints": endpoints})
+        return json.dumps(prepared["contract"]).encode()
+
+    @dataclass
+    class Changing:
+        inner: ApiContractBackend
+        changed: bool = False
+        posts: int = 0
+
+        async def discover(self, max_bytes: int) -> BackendResponse:
+            response = await self.inner.discover(max_bytes)
+            if not self.changed:
+                return response
+            # Yield so the other call validates against the old view before either adopts.
+            await asyncio.sleep(0)
+            body = narrowed(json.loads(response.body))
+            return BackendResponse(response.status, response.content_type, body)
+
+        async def query(self, *args: object) -> BackendResponse:
+            self.posts += 1
+            return await self.inner.query(*args)  # type: ignore[arg-type]
+
+    backend = Changing(ApiContractBackend(api, headers=READER))
+    executor = settled(run(lambda: ClientContractExecutor.create(backend)))
+    backend.changed = True
+    arguments = {"dataset": "orders", "measures": ["revenue"], "limit": 20}
+
+    async def both() -> list[dict[str, object]]:
+        return list(
+            await asyncio.gather(
+                executor.call_tool("query_dataset", arguments),
+                executor.call_tool("query_dataset", arguments),
+            )
+        )
+
+    results = run(both)
+    assert [error_code(result) for result in results] == ["MCP_INVALID_ARGUMENTS"] * 2
+    assert backend.posts == 0
+
+
 def test_a_stale_contract_error_is_retryable_and_latches_nothing() -> None:
     from hypequery.mcp.errors import stale_contract
 

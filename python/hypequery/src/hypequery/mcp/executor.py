@@ -244,19 +244,21 @@ class ClientContractExecutor:
 
         return self._schemas["contract"]
 
-    async def _current(self) -> bool:
-        """Re-read the contract and adopt it if it changed; True when it did."""
+    async def _current(self) -> None:
+        """Re-read the contract and adopt it if it changed.
+
+        Callers that validated input earlier compare ``_authorized_hash`` with the hash
+        they validated against: a concurrent call may be the one that adopted the change.
+        """
 
         loaded_at, self._loaded_at = self._loaded_at, None
         if loaded_at is not None and time.monotonic() - loaded_at < CREATED_CONTRACT_REUSE_SECONDS:
-            return False
+            return
         response = await self._backend.discover(self._contract_bytes)
         _require_success(response)
         contract = _decode_contract(_json_text(response))
-        if contract["contentHash"] == self._authorized_hash:
-            return False
-        self._adopt(contract)
-        return True
+        if contract["contentHash"] != self._authorized_hash:
+            self._adopt(contract)
 
     async def list_tools(self) -> dict[str, object]:
         await within_budget(self._current, self._budget)
@@ -319,8 +321,10 @@ class ClientContractExecutor:
 
     async def _execute(self, name: str, arguments: Mapping[str, object] | None) -> ToolResult:
         # Arguments are checked before any request, then again if the contract changed meanwhile.
+        prepared_with = self._authorized_hash
         plan, dataset, context = self._prepare(name, arguments)
-        if await self._current():
+        await self._current()
+        if self._authorized_hash != prepared_with:
             plan, dataset, context = self._prepare(name, arguments)
         value: dict[str, object]
         if context and self._business_context is not None:
@@ -394,7 +398,8 @@ class ClientContractExecutor:
         if name != "dataset_guide" or not known():
             raise McpToolError("MCP_NOT_FOUND", "Client guide not found.")
         # A changed contract may no longer have the group asked for.
-        if await within_budget(self._current, self._budget) and not known():
+        await within_budget(self._current, self._budget)
+        if not known():
             raise McpToolError("MCP_NOT_FOUND", "Client guide not found.")
         profiles = (
             client_dataset_profile(self.contract, dataset)

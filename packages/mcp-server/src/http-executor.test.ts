@@ -268,6 +268,18 @@ describe('authorized HTTP MCP executor', () => {
     expect(fetchFn.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
   });
 
+  it('re-plans every overlapping call prepared before a change, not only the one that adopted it', async () => {
+    const changed = authorized(source.endpoints.map((endpoint: any) => ({ ...endpoint, limits: { ...endpoint.limits, maxLimit: 10, defaultLimit: 10 } })));
+    let current = contract;
+    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => init?.method === 'POST' ? json(rows) : json(current));
+    const executor = await settled(await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch }));
+    current = changed;
+    // Both calls validate against the old contract before either discovery read returns.
+    const results = await Promise.all([1, 2].map(() => executor.callTool('query_dataset', { ...args, limit: 20 })));
+    expect(results.map(code)).toEqual(['MCP_INVALID_ARGUMENTS', 'MCP_INVALID_ARGUMENTS']);
+    expect(fetchFn.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(0);
+  });
+
   it.each([401, 403, 409, 429, 500, 307])('maps backend %s without exposing its error body or replaying a POST', async status => {
     const cancel = vi.fn();
     const fetchFn = backend(() => new Response(new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode('PRIVATE_SQL_TOKEN_TENANT')); }, cancel }), {

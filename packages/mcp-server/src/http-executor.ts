@@ -105,17 +105,19 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     throw new MCPToolError('MCP_EXECUTION_FAILED', 'Backend request was refused.', { retryable: response.status === 429 || response.status >= 500 });
   }
 
-  /** Re-read the authorized contract; true when it changed and was adopted. */
-  private async current(signal: AbortSignal): Promise<boolean> {
+  /**
+   * Re-read the authorized contract and adopt it if it changed. Callers that validated
+   * input earlier compare `authorizedHash` against the hash they validated with, since a
+   * concurrent call on the same executor may be the one that adopted the change.
+   */
+  private async current(signal: AbortSignal): Promise<void> {
     const loadedAt = this.loadedAt;
     this.loadedAt = undefined;
-    if (loadedAt !== undefined && Date.now() - loadedAt < CREATED_CONTRACT_REUSE_MS) return false;
+    if (loadedAt !== undefined && Date.now() - loadedAt < CREATED_CONTRACT_REUSE_MS) return;
     const response = await backendRequest(this.backend, this.backend.discovery, signal);
     HypequeryMCPHttpExecutor.requireSuccess(response);
     const contract = HypequeryMCPHttpExecutor.decodeContract(await backendText(response, this.contractBytes, signal));
-    if (contract.contentHash === this.authorizedHash) return false;
-    this.adopt(contract);
-    return true;
+    if (contract.contentHash !== this.authorizedHash) this.adopt(contract);
   }
 
   getManifestHash(): string { return this.schemas.manifestHash; }
@@ -162,9 +164,14 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
   async callTool(name: string, args?: Record<string, unknown>, signal?: AbortSignal): Promise<CallToolResult> {
     try {
       // Arguments are checked before any request, then again if the contract changed meanwhile.
+      let preparedWith = this.authorizedHash;
       let prepared = this.prepare(name, args);
       return await executeWithinBudget(async requestSignal => {
-        if (await this.current(requestSignal)) prepared = this.prepare(name, args);
+        await this.current(requestSignal);
+        if (this.authorizedHash !== preparedWith) {
+          preparedWith = this.authorizedHash;
+          prepared = this.prepare(name, args);
+        }
         let value: Record<string, unknown>;
         const { plan, dataset } = prepared;
         if (plan) {
@@ -194,7 +201,8 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     const known = () => input.dataset === undefined || typeof input.dataset === 'string' && clientDatasetNames(this.schemas.contract).includes(input.dataset);
     if (name !== 'dataset_guide' || !known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
     // A changed contract may no longer have the group asked for.
-    if (await executeWithinBudget(requestSignal => this.current(requestSignal), this.budget, signal) && !known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
+    await executeWithinBudget(requestSignal => this.current(requestSignal), this.budget, signal);
+    if (!known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
     const profiles = input.dataset === undefined ? clientDatasetList(this.schemas.contract) : clientDatasetProfile(this.schemas.contract, input.dataset as string);
     const result: GetPromptResult = { messages: [{ role: 'user', content: { type: 'text', text: 'Use only the authorized endpoints and tool schemas. A metric-only dataset group is not a query_dataset target. Each endpoint retains its own fields, defaults and limits. For pagination, request includeMeta=true when metadata is available and follow pagination.hasMore and offset + limit. Tenant and credentials belong to the backend host. After a stale-contract error, list tools again.\n' + JSON.stringify(profiles) } }] };
     assertWithinBudget(result, this.budget);
