@@ -151,12 +151,14 @@ jobs:
       - name: Build the CLI's scaffold helpers
         if: env.HYPEQUERY_SOURCE == 'latest'
         run: pnpm install --frozen-lockfile --filter '@hypequery/cli...' && pnpm turbo run build --filter='@hypequery/cli'
-      - name: Point the example at published packages
-        if: env.HYPEQUERY_SOURCE == 'latest'
-        run: node scripts/examples/use-published.mjs ${{ matrix.dir }} --tag latest
+      # Before the rewrite: a frozen install checks every workspace manifest
+      # against the lockfile, so it refuses once the example says `latest`.
       - name: Install the seed tooling
         if: env.HYPEQUERY_SOURCE == 'latest'
         run: pnpm install --frozen-lockfile --filter @hypequery-examples/seed
+      - name: Point the example at published packages
+        if: env.HYPEQUERY_SOURCE == 'latest'
+        run: node scripts/examples/use-published.mjs ${{ matrix.dir }} --tag latest
       - name: Install the example standalone
         if: env.HYPEQUERY_SOURCE == 'latest'
         working-directory: ${{ matrix.dir }}
