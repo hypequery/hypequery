@@ -54,7 +54,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
-    "fumadocs-mdx": "^15.6.4",
+    "fumadocs-mdx": "^16.0.1",
     "next": "16.4.6",
     "rehype-code-titles": "^1.2.1",
     "rehype-slug": "^6.0.0",
