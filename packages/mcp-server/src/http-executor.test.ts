@@ -30,6 +30,11 @@ function backend(query: () => Response | Promise<Response> = () => json(rows)) {
   return fetchFn;
 }
 function code(result: any): string { return result.structuredContent.error.code; }
+/** Use up the one operation that may reuse the contract `create()` read, so the next one re-reads it. */
+async function settled<T extends { callTool(name: string): Promise<unknown> }>(executor: T): Promise<T> {
+  await executor.callTool('list_datasets');
+  return executor;
+}
 async function listen(server: Server): Promise<string> {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -209,29 +214,70 @@ describe('authorized HTTP MCP executor', () => {
     expect((await executor.listTools()).tools).toHaveLength(2);
   });
 
-  it('invalidates the session on a changed authorized view before posting, and requires a new executor', async () => {
-    let current = contract;
-    const fetchFn = vi.fn(async () => json(current));
+  it('reads discovery once for the operation that follows create(), then on every operation', async () => {
+    const fetchFn = backend();
     const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
-    const hash = executor.getManifestHash();
-    current = authorized(source.endpoints.filter((endpoint: any) => endpoint.kind === 'metric'));
-    expect(code(await executor.callTool('query_dataset', args))).toBe('MCP_STALE_CONTRACT');
-    const calls = fetchFn.mock.calls.length;
-    current = contract;
-    await expect(executor.listTools()).rejects.toMatchObject({ code: 'MCP_STALE_CONTRACT', retryable: false });
-    expect(code(await executor.callTool('list_datasets'))).toBe('MCP_STALE_CONTRACT');
-    expect(fetchFn).toHaveBeenCalledTimes(calls);
-    expect(executor.getManifestHash()).toBe(hash);
+    await executor.listTools();
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    await executor.listTools();
+    await executor.listPrompts();
+    expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 
-  it('invalidates when limits change even if the endpoint schema pin remains the same', async () => {
+  it('re-reads discovery for an operation that comes long after create()', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchFn = backend();
+      const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
+      vi.advanceTimersByTime(5_000);
+      await executor.listTools();
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('adopts a changed authorized view instead of latching, and validates calls against it before posting', async () => {
+    let current = contract;
+    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => init?.method === 'POST' ? json(rows) : json(current));
+    const executor = await settled(await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch }));
+    const hash = executor.getManifestHash();
+    current = authorized(source.endpoints.filter((endpoint: any) => endpoint.kind === 'metric'));
+    // The dataset target is gone from the new view: refused as a correctable input, never posted.
+    expect(code(await executor.callTool('query_dataset', args))).toBe('MCP_INVALID_ARGUMENTS');
+    expect(fetchFn.mock.calls.some(call => call[1]?.method === 'POST')).toBe(false);
+    expect(executor.getManifestHash()).not.toBe(hash);
+    expect((await executor.listTools()).tools.map(tool => tool.name)).not.toContain('query_dataset');
+    // And when it comes back, so do its tools; no reconnect is needed.
+    current = contract;
+    expect((await executor.listTools()).tools.map(tool => tool.name)).toContain('query_dataset');
+    expect(executor.getManifestHash()).toBe(hash);
+    expect((await executor.callTool('query_dataset', args)).isError).toBeUndefined();
+  });
+
+  it('plans with changed limits even if the endpoint schema pin remains the same', async () => {
     const changed = authorized(source.endpoints.map((endpoint: any) => ({ ...endpoint, limits: { ...endpoint.limits, maxLimit: 10, defaultLimit: 10 } })));
     expect(changed.endpoints.map(endpoint => endpoint.schemaHash)).toEqual(contract.endpoints.map((endpoint: any) => endpoint.schemaHash));
     let current = contract;
-    const fetchFn = vi.fn(async () => json(current));
-    const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
+    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => init?.method === 'POST' ? json(rows) : json(current));
+    const executor = await settled(await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch }));
+    expect((await executor.callTool('query_dataset', { ...args, limit: 20 })).isError).toBeUndefined();
     current = changed;
-    expect(code(await executor.callTool('query_dataset', args))).toBe('MCP_STALE_CONTRACT');
+    // The same call is now over the endpoint's new limit: refused before posting.
+    expect(code(await executor.callTool('query_dataset', { ...args, limit: 20 }))).toBe('MCP_INVALID_ARGUMENTS');
+    expect(fetchFn.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
+  });
+
+  it('re-plans every overlapping call prepared before a change, not only the one that adopted it', async () => {
+    const changed = authorized(source.endpoints.map((endpoint: any) => ({ ...endpoint, limits: { ...endpoint.limits, maxLimit: 10, defaultLimit: 10 } })));
+    let current = contract;
+    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => init?.method === 'POST' ? json(rows) : json(current));
+    const executor = await settled(await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch }));
+    current = changed;
+    // Both calls validate against the old contract before either discovery read returns.
+    const results = await Promise.all([1, 2].map(() => executor.callTool('query_dataset', { ...args, limit: 20 })));
+    expect(results.map(code)).toEqual(['MCP_INVALID_ARGUMENTS', 'MCP_INVALID_ARGUMENTS']);
+    expect(fetchFn.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(0);
   });
 
   it.each([401, 403, 409, 429, 500, 307])('maps backend %s without exposing its error body or replaying a POST', async status => {
@@ -245,7 +291,11 @@ describe('authorized HTTP MCP executor', () => {
     expect(JSON.stringify(result)).not.toContain('PRIVATE');
     expect(fetchFn.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
     expect(cancel).toHaveBeenCalledTimes(1);
-    if (status === 409) await expect(executor.listTools()).rejects.toMatchObject({ code: 'MCP_STALE_CONTRACT' });
+    if (status === 409) {
+      // Retryable, with no latch: the next operation reads discovery again and succeeds.
+      expect((result.structuredContent as any).error).toMatchObject({ retryable: true, message: 'Backend client contract changed; list tools again.' });
+      await expect(executor.listTools()).resolves.toMatchObject({ tools: expect.any(Array) });
+    }
   });
 
   it('honors a newer backend denial even when discovery still advertises the same endpoint', async () => {
@@ -292,7 +342,7 @@ describe('authorized HTTP MCP executor', () => {
         start();
         return new Promise<Response>((_resolve, reject) => upstream!.addEventListener('abort', () => reject(new Error('PRIVATE_CANCEL')), { once: true }));
       });
-      const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
+      const executor = await settled(await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch }));
       const controller = new AbortController();
       const pending = call(executor, controller.signal);
       await started;

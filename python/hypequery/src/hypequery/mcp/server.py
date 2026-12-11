@@ -5,22 +5,24 @@ executor as plain JSON data and are validated into the SDK's types here, so
 the executor stays transport-neutral and testable without a session.
 
 Two transports: `serve_stdio`, and `create_mcp_asgi_app`, a self-hosted
-Streamable HTTP app whose sessions each belong to one verified principal.
+Streamable HTTP app that keeps no sessions: it serves MCP 2026-07-28, where
+each request stands alone, and 2025-era clients statelessly. Every request is
+authenticated on its own and gets an executor built for its principal.
 """
 
 from __future__ import annotations
 
 import contextlib
 import json
-import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 import mcp_types as types
 from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
+from mcp.server.caching import CacheHint
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
@@ -41,19 +43,20 @@ from .utils.http_guards import (
     normalize_allowed_origins,
     origin_allowed,
 )
+from .utils.http_methods import needs_executor
 from .utils.oauth import BearerError, ProtectedResource, bearer_challenge
 
 SERVER_NAME = "hypequery-mcp-server"
 
-#: Where the HTTP app leaves the verified principal and this request's forwarded
-#: credential headers for the tool handlers. Both belong to one HTTP request.
-_PRINCIPAL_SCOPE_KEY = "hypequery.mcp.principal"
+#: Where the HTTP app leaves this request's executor and forwarded credential
+#: headers for the tool handlers. Both belong to one HTTP request.
+_EXECUTOR_SCOPE_KEY = "hypequery.mcp.executor"
 _CREDENTIALS_SCOPE_KEY = "hypequery.mcp.credentials"
 
 #: The forwarded credential headers of the request being served, and nothing else.
 CredentialSource = Callable[[], Mapping[str, str]]
-#: Builds the executor for a new session; *credentials* returns the headers of the
-#: request that is being served right now, never another session's.
+#: Builds the executor for one request; *credentials* returns the headers of the
+#: request that is being served right now, never another request's.
 ExecutorFactory = Callable[[McpPrincipal, CredentialSource], Awaitable[ClientContractExecutor]]
 
 
@@ -81,7 +84,13 @@ def _protocol_error(error: Exception) -> MCPError:
     return MCPError(types.INTERNAL_ERROR, details["message"], data={"error": dict(details)})
 
 
-def _server(resolve: _Resolver, *, name: str, version: str) -> Server[Any]:
+def _server(
+    resolve: _Resolver,
+    *,
+    name: str,
+    version: str,
+    cache_hints: Mapping[Any, CacheHint] | None = None,
+) -> Server[Any]:
     async def list_tools(
         context: Any, _params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
@@ -133,6 +142,7 @@ def _server(resolve: _Resolver, *, name: str, version: str) -> Server[Any]:
         on_call_tool=call_tool,
         on_list_prompts=list_prompts,
         on_get_prompt=get_prompt,
+        cache_hints=cache_hints,
     )
 
 
@@ -175,8 +185,7 @@ def _request_headers(scope: Scope) -> tuple[dict[str, str], set[str]]:
     return headers, duplicated
 
 
-DEFAULT_MAX_SESSIONS = 100
-DEFAULT_SESSION_IDLE_TIMEOUT = 30 * 60.0
+DEFAULT_MAX_CONCURRENT_REQUESTS = 100
 DEFAULT_MAX_REQUEST_BODY_SIZE = 1024 * 1024
 
 
@@ -272,43 +281,22 @@ def _replay(body: bytes, receive: Receive) -> Receive:
     return replay
 
 
-def _is_initialize(body: bytes) -> bool:
-    """Whether *body* is, or batches, a JSON-RPC ``initialize`` request."""
-
-    try:
-        parsed = json.loads(body)
-    except ValueError:
-        return False
-    messages = parsed if isinstance(parsed, list) else [parsed]
-    return any(isinstance(m, dict) and m.get("method") == "initialize" for m in messages)
-
-
-@dataclass(slots=True)
-class _Session:
-    """What the app holds for one open MCP session: its caller and its executor."""
-
-    owner: str
-    executor: ClientContractExecutor
-    #: Requests in flight, including an open SSE stream: such a session is never idle.
-    active: int = 0
-    last_used: float = field(default_factory=time.monotonic)
-
-
 class McpAsgiApp:
-    """A self-hosted Streamable HTTP MCP server, as an ASGI app.
+    """A self-hosted Streamable HTTP MCP server, as an ASGI app, without sessions.
 
     Every request is checked in order: ``Host`` (DNS rebinding), route,
     ``Origin`` (a browser's preflight is answered here, before any
-    credential), credential, then session ownership, exactly as TypeScript's
-    `createMCPHttpHandler`. Each MCP session belongs to the principal that
-    opened it: another principal using its id is answered 404, like an unknown
-    session.
+    credential), then the credential, exactly as TypeScript's
+    `createMCPHttpHandler`. MCP 2026-07-28 requests are self-contained; a
+    2025-era client's ``initialize`` is answered without an ``Mcp-Session-Id``
+    and its later requests stand alone too. Nothing is kept between requests,
+    so any number of processes can serve one client.
 
-    A session owns one executor, built by *executor_factory* when the SDK admits
-    it and dropped when the session is deleted, idle or the app stops. A request
-    with no session (the sessionless protocol) gets an executor of its own. Each
-    request's credentials are bound only while that request is served, so an
-    executor never sends another client's token, even for the same principal.
+    A request that lists or calls tools or prompts gets an executor built by
+    *executor_factory* for its principal, with that request's credentials
+    bound while it is served, so an executor never sends another client's
+    token. ``initialize``, ``server/discover`` and notifications never reach
+    the backend.
 
     Serve it with any ASGI server (it handles the lifespan protocol), or mount
     it in another app and enter `run()` from that app's lifespan.
@@ -325,8 +313,8 @@ class McpAsgiApp:
         allowed_hosts: Iterable[str] | None = None,
         allowed_origins: Iterable[str] | None = None,
         protected_resource: ProtectedResource | None = None,
-        max_sessions: int = DEFAULT_MAX_SESSIONS,
-        session_idle_timeout: float = DEFAULT_SESSION_IDLE_TIMEOUT,
+        max_concurrent_requests: int = DEFAULT_MAX_CONCURRENT_REQUESTS,
+        catalog_ttl_ms: int = 0,
         max_request_body_size: int = DEFAULT_MAX_REQUEST_BODY_SIZE,
     ) -> None:
         if not callable(authenticate):
@@ -336,11 +324,13 @@ class McpAsgiApp:
         if not path.startswith("/") or "?" in path or "#" in path:
             raise ValueError("path must be an absolute path such as /mcp")
         for label, value in (
-            ("max_sessions", max_sessions),
+            ("max_concurrent_requests", max_concurrent_requests),
             ("max_request_body_size", max_request_body_size),
         ):
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{label} must be a positive integer")
+        if type(catalog_ttl_ms) is not int or catalog_ttl_ms < 0:
+            raise ValueError("catalog_ttl_ms must be a non-negative integer")
         if protected_resource is not None and not isinstance(protected_resource, ProtectedResource):
             raise TypeError("protected_resource must be a ProtectedResource")
         self._factory = executor_factory
@@ -349,33 +339,34 @@ class McpAsgiApp:
         self._hosts = normalize_allowed_hosts(allowed_hosts)
         self._origins = normalize_allowed_origins(allowed_origins)
         self._resource = protected_resource
-        self._max_sessions = max_sessions
+        self._max_concurrent = max_concurrent_requests
         self._max_body = max_request_body_size
-        self._idle_timeout = float(session_idle_timeout)
         # A credential read from another header (an API key) must be sendable by a page too.
         self._allowed_request_headers = tuple(
             dict.fromkeys([*ALLOWED_REQUEST_HEADERS, *authenticate.credential_headers])
         )
-        self._sessions: dict[str, _Session] = {}
-        #: Opening requests past the capacity check, whose session is not registered yet.
-        self._opening = 0
+        #: MCP requests being served, from authentication to the end of the response.
+        self._in_flight = 0
         self._credentials: ContextVar[Mapping[str, str]] = ContextVar("hypequery_mcp_credentials")
+        # Each principal has its own catalog, so list results are private to it.
+        hint = CacheHint(ttl_ms=catalog_ttl_ms, scope="private")
         self._manager = StreamableHTTPSessionManager(
-            _server(self._resolve, name=name, version=version),
-            session_idle_timeout=session_idle_timeout,
+            _server(
+                self._resolve,
+                name=name,
+                version=version,
+                cache_hints={"tools/list": hint, "prompts/list": hint},
+            ),
+            stateless=True,
             max_request_body_size=max_request_body_size,
-            max_sessions=max_sessions,
         )
 
     @contextlib.asynccontextmanager
     async def run(self) -> AsyncIterator[None]:
-        """Run the session manager; required before the app serves a request."""
+        """Run the SDK's request manager; required before the app serves a request."""
 
-        try:
-            async with self._manager.run():
-                yield
-        finally:
-            self._sessions.clear()
+        async with self._manager.run():
+            yield
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -423,23 +414,14 @@ class McpAsgiApp:
             return
         forwarded = self._authenticate.credential_headers
         credentials = {name: headers[name] for name in forwarded if name in headers}
-        user = AuthenticatedUser(
-            AccessToken(
-                token=principal.owner, client_id=principal.owner, scopes=sorted(principal.scopes)
-            )
-        )
-        scope = {
-            **scope,
-            "user": user,
-            _PRINCIPAL_SCOPE_KEY: principal,
-            _CREDENTIALS_SCOPE_KEY: credentials,
-        }
-        self._sweep()
-        session_id = headers.get("mcp-session-id")
-        if session_id is None:
-            await self._open(scope, receive, send, principal, credentials)
-        else:
-            await self._continue(scope, receive, send, session_id, principal)
+        if self._in_flight >= self._max_concurrent:
+            await self._refuse(send, 503, [("retry-after", "1")])
+            return
+        self._in_flight += 1
+        try:
+            await self._serve(scope, receive, send, principal, credentials)
+        finally:
+            self._in_flight -= 1
 
     async def _admit(self, scope: Scope, headers: Mapping[str, str], send: Send) -> bool:
         """Steps 1-3: Host, route (answering metadata and preflights itself) and Origin."""
@@ -521,28 +503,9 @@ class McpAsgiApp:
             return None
         return principal
 
-    # --- Sessions -----------------------------------------------------------
+    # --- Serving ------------------------------------------------------------
 
-    async def _continue(
-        self, scope: Scope, receive: Receive, send: Send, session_id: str, principal: McpPrincipal
-    ) -> None:
-        """Step 5 for a request naming a session: the SDK answers for ownership."""
-
-        session = self._sessions.get(session_id)
-        if session is None or session.owner != principal.owner:
-            # Unknown, expired or someone else's: the SDK answers 404 for each.
-            await self._manager.handle_request(scope, receive, send)
-            return
-        session.active += 1
-        try:
-            await self._manager.handle_request(scope, receive, send)
-        finally:
-            session.active -= 1
-            session.last_used = time.monotonic()
-            if scope["method"] == "DELETE":
-                self._sessions.pop(session_id, None)
-
-    async def _open(
+    async def _serve(
         self,
         scope: Scope,
         receive: Receive,
@@ -550,11 +513,13 @@ class McpAsgiApp:
         principal: McpPrincipal,
         credentials: Mapping[str, str],
     ) -> None:
-        """A request without a session: only a valid ``initialize`` may open one."""
+        """Step 5: build this request's executor if it needs one, then let the SDK answer."""
 
         if scope["method"] != "POST":
-            await self._manager.handle_request(scope, receive, send)
+            # No standing GET stream and no session to DELETE: every exchange is one POST.
+            await self._refuse(send, 405, [("allow", ", ".join(ALLOWED_REQUEST_METHODS))])
             return
+        executor: ClientContractExecutor | None = None
         try:
             body = await _read_body(receive, self._max_body)
         except _ClientGoneError:
@@ -562,18 +527,8 @@ class McpAsgiApp:
         except _BodyTooLargeError:
             await self._refuse(send, 413)
             return
-        replay = _replay(body, receive)
-        if not _is_initialize(body):
-            # The SDK refuses it; nothing is built for a request that cannot open a session.
-            await self._manager.handle_request(scope, replay, send)
-            return
-        # A slot is reserved before the backend is asked, so a burst of openings cannot start
-        # more discoveries than there is room for; it is released on every way out.
-        if len(self._sessions) + self._opening >= self._max_sessions:
-            await self._refuse(send, 503)
-            return
-        self._opening += 1
-        try:
+        receive = _replay(body, receive)
+        if needs_executor(body):
             try:
                 with self._bind(credentials):
                     executor = await self._factory(principal, self._credential_source)
@@ -581,36 +536,18 @@ class McpAsgiApp:
                 # Executor errors may name backends or credentials; none reach the client.
                 await self._refuse(send, 503)
                 return
-            await self._manager.handle_request(
-                scope, replay, self._register_on_admission(send, principal, executor)
+        user = AuthenticatedUser(
+            AccessToken(
+                token=principal.owner, client_id=principal.owner, scopes=sorted(principal.scopes)
             )
-        finally:
-            self._opening -= 1
-
-    def _register_on_admission(
-        self, send: Send, principal: McpPrincipal, executor: ClientContractExecutor
-    ) -> Send:
-        """Keep *executor* only if the SDK admits the session, under the id it chose."""
-
-        async def wrapped(message: Message) -> None:
-            if message["type"] == "http.response.start" and message["status"] == 200:
-                for name, value in message.get("headers", ()):
-                    if name.lower() == b"mcp-session-id":
-                        self._sessions[value.decode("latin-1")] = _Session(
-                            principal.owner, executor
-                        )
-            await send(message)
-
-        return wrapped
-
-    def _sweep(self) -> None:
-        """Drop sessions the SDK has expired: idle for its timeout, with nothing in flight."""
-
-        cutoff = time.monotonic() - self._idle_timeout
-        for session_id in [
-            sid for sid, s in self._sessions.items() if s.active == 0 and s.last_used < cutoff
-        ]:
-            del self._sessions[session_id]
+        )
+        scope = {
+            **scope,
+            "user": user,
+            _EXECUTOR_SCOPE_KEY: executor,
+            _CREDENTIALS_SCOPE_KEY: credentials,
+        }
+        await self._manager.handle_request(scope, receive, send)
 
     # --- Credentials --------------------------------------------------------
 
@@ -630,24 +567,11 @@ class McpAsgiApp:
     async def _resolve(self, context: Any) -> _Resolved:
         request = getattr(context, "request", None)
         scope = getattr(request, "scope", None) or {}
-        principal = scope.get(_PRINCIPAL_SCOPE_KEY)
-        if not isinstance(principal, McpPrincipal):
-            raise McpToolError("MCP_EXECUTION_FAILED", "No verified caller.", retryable=False)
-        session_id = request.headers.get("mcp-session-id") if request is not None else None
+        executor = scope.get(_EXECUTOR_SCOPE_KEY)
+        if executor is None:
+            raise McpToolError("MCP_EXECUTION_FAILED", "MCP server unavailable.", retryable=True)
         credentials = scope.get(_CREDENTIALS_SCOPE_KEY, {})
-        if not session_id:
-            # The 2026-era protocol has no session: each request stands alone, so it gets
-            # its own executor, built with its own credentials and kept by no one.
-            with self._bind(credentials):
-                executor = await self._factory(principal, self._credential_source)
-            return _Resolved(executor, lambda: self._bind(credentials))
-        session = self._sessions.get(session_id)
-        if session is None or session.owner != principal.owner:
-            # Never rebuilt silently: a session continues on the executor it started with.
-            raise McpToolError(
-                "MCP_EXECUTION_FAILED", "The MCP session ended; reconnect.", retryable=False
-            )
-        return _Resolved(session.executor, lambda: self._bind(credentials))
+        return _Resolved(executor, lambda: self._bind(credentials))
 
 
 def create_mcp_asgi_app(
@@ -660,14 +584,17 @@ def create_mcp_asgi_app(
     allowed_hosts: Iterable[str] | None = None,
     allowed_origins: Iterable[str] | None = None,
     protected_resource: ProtectedResource | None = None,
-    max_sessions: int = DEFAULT_MAX_SESSIONS,
-    session_idle_timeout: float = DEFAULT_SESSION_IDLE_TIMEOUT,
+    max_concurrent_requests: int = DEFAULT_MAX_CONCURRENT_REQUESTS,
+    catalog_ttl_ms: int = 0,
     max_request_body_size: int = DEFAULT_MAX_REQUEST_BODY_SIZE,
 ) -> McpAsgiApp:
     """A Streamable HTTP MCP app; see `McpAsgiApp`.
 
     *allowed_hosts* defaults to loopback names; *allowed_origins* to none
     (requests without ``Origin``, as MCP clients send, are always allowed).
+    *catalog_ttl_ms* is how long a 2026-07-28 client may reuse ``tools/list``
+    and ``prompts/list`` results (``ttlMs``; always ``cacheScope: private``).
+    *max_concurrent_requests* bounds requests in flight; more are answered 503.
     """
 
     return McpAsgiApp(
@@ -679,7 +606,7 @@ def create_mcp_asgi_app(
         allowed_hosts=allowed_hosts,
         allowed_origins=allowed_origins,
         protected_resource=protected_resource,
-        max_sessions=max_sessions,
-        session_idle_timeout=session_idle_timeout,
+        max_concurrent_requests=max_concurrent_requests,
+        catalog_ttl_ms=catalog_ttl_ms,
         max_request_body_size=max_request_body_size,
     )

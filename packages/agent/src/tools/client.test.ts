@@ -151,7 +151,8 @@ describe('createRemoteToolsClient', () => {
     let loseNext = false;
     const client = connect({
       fetch: async (url, init) => {
-        if (loseNext && init?.method === 'POST' && new Headers(init.headers).has('mcp-session-id')) {
+        // A stateful server that lost the session answers 404; this one is stateless, so fake it.
+        if (loseNext && init?.method === 'POST' && String(init.body).includes('"tools/call"')) {
           loseNext = false;
           return new Response('Session not found', { status: 404 });
         }

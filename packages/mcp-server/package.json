@@ -61,11 +61,13 @@
     "@hypequery/datasets": "^0.37.0",
     "@hypequery/protocol": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/serve": "workspace:*",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.11",
     "ajv": "^8.17.1",
     "typescript": "^6.0.3",
