@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/page';
 import { Card, Cards } from 'fumadocs-ui/components/card';
-import { Cloud } from 'lucide-react';
 import { SiPython, SiTypescript } from 'react-icons/si';
 import { absoluteUrl, ogImage } from '@/lib/site';
 
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title, description },
 };
 
-/** The language-neutral docs entry point: what hypequery is, then a choice of TypeScript, Python, or Cloud. */
+/** The language-neutral docs entry point: what hypequery is, then a choice of TypeScript or Python. */
 export default function DocsHome() {
   // No breadcrumb: fumadocs would label the docs root with its first sidebar folder ("Getting started").
   return (
@@ -53,12 +52,6 @@ export default function DocsHome() {
             title="Python (beta)"
             href="/docs/python"
             description="Datasets and Serve for FastAPI, Django, Flask, or any ASGI or WSGI server, typed DataFrames, and the CLI. The same React hooks and MCP server work against it."
-          />
-          <Card
-            icon={<Cloud className="text-fd-primary" />}
-            title="Cloud (not live yet)"
-            href="/docs/cloud"
-            description="A planned hosted service that serves your datasets as REST and MCP endpoints. You can't sign up yet; join the waitlist."
           />
         </Cards>
 

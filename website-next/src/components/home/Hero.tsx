@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { DeployWaitlist } from './DeployWaitlist';
 import { SetupCommand } from './SetupCommand';
 import { SiClickhouse } from 'react-icons/si';
 import { Inter } from 'next/font/google';
@@ -31,11 +30,9 @@ export function Hero({ npmDownloads }: { npmDownloads: NpmDownloadCounts }) {
           </span>{' '}
           <span className="whitespace-nowrap">Ship analytics.</span>
         </h1>
-        <p className="text-body-lg mt-5 max-w-[660px] text-text-muted">Embedded analytics and agents on a semantic layer you define in code. Run it in your own backend today. hypequery cloud, the hosted option, is in early access.</p>
-        {/* Lead with what works today: the open-source path. Cloud is waitlist-only, so it's the second button. */}
+        <p className="text-body-lg mt-5 max-w-[660px] text-text-muted">Embedded analytics and agents on a semantic layer you define in code. Open source, and it runs in your own backend.</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link href="/docs" className={marketing.primaryButton}>Get started <span aria-hidden="true">→</span></Link>
-          <DeployWaitlist location="hero" className={marketing.secondaryButton} />
         </div>
         <SetupCommand className="mt-4" />
       </div>

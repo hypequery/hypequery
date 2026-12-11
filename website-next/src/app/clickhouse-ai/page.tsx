@@ -220,8 +220,7 @@ npx hypequery mcp --http --tenant acme
           description:
             'The token decides whose data the model sees. Your route reads it from the signed-in user, so a prompt asking for another customer\'s data has nothing to change.',
           bullets: [
-            'Self-hosted: run hypequery mcp --http with your API\'s own auth, and pass the user\'s credential as the token',
-            'hypequery Cloud (not live yet): mint a 15-minute token per session with mintAgentToken(), locally, with no network call',
+            'Run hypequery mcp --http with your API\'s own auth, and pass the user\'s credential as the token',
             'Every tool result carries a request id, so you can trace an answer back to its query',
           ],
         },
@@ -256,11 +255,6 @@ npx hypequery mcp --http --tenant acme
           question: 'Does the model ever see SQL or my ClickHouse credentials?',
           answer:
             'No. The credentials stay in the MCP endpoint, and generated SQL is redacted from tool results by default.',
-        },
-        {
-          question: 'Do I need hypequery Cloud?',
-          answer:
-            'No. Run the MCP endpoint yourself with npx hypequery mcp --http and point hypequeryTools() at it. hypequery Cloud, which is not live yet, will host the endpoint and mint per-tenant tokens for you.',
         },
         {
           question: 'Which AI SDK versions are supported?',

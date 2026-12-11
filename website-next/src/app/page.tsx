@@ -7,7 +7,6 @@ import { AnnouncementBanner, Hero, FinalCTA } from '@/components/home';
 import { FeatureGrid } from '@/components/home/FeatureGrid';
 import { ProductExplainer } from '@/components/home/ProductExplainer';
 import { PatternCallout } from '@/components/home/PatternCallout';
-import { CloudWorkflow } from '@/components/home/CloudWorkflow';
 import { RunsWhereYourAppRuns } from '@/components/home/RunsWhereYourAppRuns';
 import { StaticCode } from '@/components/home/StaticCode';
 import { absoluteUrl } from '@/lib/site';
@@ -95,8 +94,7 @@ export default async function Home() {
         <Hero npmDownloads={npmDownloads} />
         <PatternCallout />
         {/* Hero (what it is) → proof → every interface (what it powers) → runs in your stack (where it lives)
-            → production features (can I trust it) → change safely (what happens next) → CTA.
-            BuildYourWay (model in code or in cloud) is off the page until cloud launches. */}
+            → production features (can I trust it) → CTA. */}
         <ProductExplainer
           modelCode={<StaticCode code={MODEL_CODE} />}
           dashboardCode={<StaticCode code={DASHBOARD_CODE} lang="tsx" className="text-[10.5px]!" />}
@@ -104,7 +102,6 @@ export default async function Home() {
         />
         <RunsWhereYourAppRuns />
         <FeatureGrid />
-        <CloudWorkflow />
         <FinalCTA />
       </main>
       <Footer />

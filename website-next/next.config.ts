@@ -20,6 +20,31 @@ const noindexRoutes = [
   '/llms.mdx/:path*',
 ];
 
+// The Cloud docs section was removed (December 2026). Pages with a counterpart in the
+// open-source docs go there; the rest go to the docs home.
+const REMOVED_CLOUD_DOCS: [slug: string, destination: string][] = [
+  ['cli', '/docs/reference/api/cli'],
+  ['cli-operations', '/docs/reference/api/cli-operations'],
+  ['mcp', '/docs/mcp/overview'],
+  ['react', '/docs/react/getting-started'],
+  [':slug(ai-sdk|in-app-agents)', '/docs/agents/quickstart'],
+  [':slug(python|deploy-python)', '/docs/python'],
+];
+
+// Each page had three URLs: the HTML page, its Markdown twin (`.md`, or `.mdx`) and the
+// `/llms.mdx/...` route that llms.txt links. A Markdown URL goes to the Markdown of the
+// destination. The Markdown sources come before the HTML catch-all, which would match them.
+const removedCloudDocsRedirects = [
+  ...REMOVED_CLOUD_DOCS.flatMap(([slug, destination]) => [
+    { source: `/docs/cloud/${slug}`, destination, permanent: true },
+    { source: `/docs/cloud/${slug}.:extension(md|mdx)`, destination: `${destination}.md`, permanent: true },
+    { source: `/llms.mdx/docs/cloud/${slug}`, destination: `/llms.mdx${destination}`, permanent: true },
+  ]),
+  { source: '/docs/cloud/:path*.:extension(md|mdx)', destination: '/docs.md', permanent: true },
+  { source: '/llms.mdx/docs/cloud/:path*', destination: '/docs.md', permanent: true },
+  { source: '/docs/cloud/:path*', destination: '/docs', permanent: true },
+];
+
 const nextConfig: NextConfig = {
   trailingSlash: false,
   turbopack: {
@@ -189,16 +214,8 @@ const nextConfig: NextConfig = {
         destination: '/docs/python/client-endpoints',
         permanent: true,
       },
-      {
-        source: '/docs/react/cloud',
-        destination: '/docs/cloud/react',
-        permanent: true,
-      },
-      {
-        source: '/docs/cloud/chat-embed',
-        destination: '/docs/cloud/embed',
-        permanent: true,
-      },
+      { source: '/docs/react/cloud', destination: '/docs/react/getting-started', permanent: true },
+      ...removedCloudDocsRedirects,
       {
         source: '/docs/roadmap',
         destination: '/changelog',

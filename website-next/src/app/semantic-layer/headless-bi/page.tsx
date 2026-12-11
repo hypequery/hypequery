@@ -361,7 +361,7 @@ export default function HeadlessBiPage() {
             <h3 className="text-[17px] font-medium tracking-tight text-text">Runs on your laptop</h3>
             <p className="mt-3 text-sm leading-6 text-text-muted">
               Point the same datasets at chDB, embedded ClickHouse, to develop and test with no server or credentials.
-              In production it runs in your own backend. hypequery cloud, the hosted option, is in early access.
+              In production it runs in your own backend.
             </p>
           </div>
         </div>

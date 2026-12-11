@@ -1,6 +1,6 @@
 ---
 title: Tools for your agent
-description: Give the agent in your product hypequery's tenant-scoped ClickHouse analytics tools, using the Vercel AI SDK, the Anthropic SDK or the OpenAI Agents SDK, from hypequery Cloud or your own backend.
+description: Give the agent in your product hypequery's tenant-scoped ClickHouse analytics tools, using the Vercel AI SDK, the Anthropic SDK or the OpenAI Agents SDK, over an MCP endpoint you run.
 ---
 
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
@@ -12,8 +12,8 @@ You don't need an MCP client, and you don't write any tools.
 The token decides the tenant. The model never chooses it, so a prompt asking for another customer's data has nothing
 to change.
 
-The examples on this page use hypequery Cloud's endpoint. To run the same tools inside your own backend instead, with
-no endpoint and no token, see [Tools in your own backend](/docs/agents/quickstart).
+The examples on this page connect to an MCP endpoint you run ([Remote MCP](/docs/mcp/remote)). To run the same tools
+inside your own backend instead, with no endpoint and no token, see [Tools in your own backend](/docs/agents/quickstart).
 
 <CodeBlock>
 ```bash
@@ -146,8 +146,8 @@ several tenants.
 
 ## Request ids
 
-A result has the request id hypequery logged it under when the server supplies one. hypequery Cloud does on every
-result; tools running in your own backend and `hypequery mcp --http` don't. Use `onResult` to record the ids so you
+A result has the request id hypequery logged it under when the server supplies one. Tools running in your own
+backend and `hypequery mcp --http` don't supply one. Use `onResult` to record the ids so you
 can look up the exact query behind an answer later:
 
 <CodeBlock>
@@ -190,6 +190,4 @@ and JSON Schema. `callTool(name, input)` returns `{ ok: true, data, requestId }`
 - [Business context](/docs/agents/business-context): KPI definitions, glossary and caveats the agent reads
 - [In-app analytics agent](/examples/in-app-analytics-agent): a Next.js starter with minting, `hypequeryTools` and two
   demo customers
-- [In-app agents](/docs/cloud/in-app-agents): minting end-user tokens
 - [Tools reference](/docs/mcp/tools): what each tool does and its arguments
-- [Cloud MCP](/docs/cloud/mcp): the hosted endpoint and its tenant rules

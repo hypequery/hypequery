@@ -39,7 +39,6 @@ The other rows are for setups it doesn't fit.
 | A hypequery API that's already deployed | `hypequery mcp --client-contract-url <url>` | [A deployed API](#deployed-api) |
 | TypeScript datasets with no Serve API | `npx @hypequery/mcp --config mcp-config.mjs` | [Configuration](/docs/mcp/configuration) |
 | Your own Node process starts the server | `createMCPServer` (stdio) or `createMCPHttpHandler` (HTTP) | [Programmatic usage](/docs/mcp/programmatic) |
-| hypequery Cloud | Nothing: every release has an `/mcp` endpoint | [Cloud MCP](/docs/cloud/mcp) |
 
 By default the server speaks stdio, so an MCP client starts it on the same machine ([Clients](/docs/mcp/clients)). Add
 `--http` to any `hypequery mcp` command to serve it at a URL instead ([Remote MCP over HTTP](/docs/mcp/remote)).

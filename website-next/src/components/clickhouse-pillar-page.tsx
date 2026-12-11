@@ -4,7 +4,6 @@ import Footer from '@/components/Footer';
 import ExamplesBlock from '@/components/examples/ExamplesBlock';
 import CodeWindow from '@/components/CodeWindow';
 import { RichText } from '@/components/RichText';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { OpenSourceBadge } from '@/components/home/OpenSourceBadge';
 import { SetupCommand, type Language } from '@/components/home/SetupCommand';
 import { marketing } from '@/components/ui/marketing';
@@ -671,10 +670,8 @@ export function ClickhousePillarPage({
               </p>
               <h2 className="mt-3 text-2xl font-normal tracking-[-0.03em] text-text">{nextStep.title}</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted"><RichText text={nextStep.description} /></p>
-              {/* The same two paths as the homepage: open source today, cloud when you want it hosted. */}
               <p className="mt-4 text-xs leading-5 text-text-dim">
-                Open source, and it runs in your own backend. Want it hosted?{' '}
-                <DeployWaitlist location="pillar-next-step" className="font-medium text-text underline decoration-border-strong underline-offset-4 transition hover:text-accent hover:decoration-accent" />
+                Open source, and it runs in your own backend.
               </p>
             </div>
             <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">
