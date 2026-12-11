@@ -86,7 +86,7 @@ npx hypequery dev
 | `hypequery examples list` | List the runnable examples, recipes and guides at hypequery.com/examples |
 | `hypequery create <slug>` | Scaffold an example or recipe into `./<slug>`, pinned to published versions |
 | `hypequery deployment:validate <artifact>` | Verify a deployment bundle or validate contract JSON and report its identity |
-| `hypequery <group> <action>` | Run any hypequery Cloud operation (`releases rollback`, `members invite`, `api-keys create`, …); see [Cloud operation commands](/docs/cloud/cli-operations) |
+| `hypequery <group> <action>` | Run any hypequery Cloud operation (`releases rollback`, `members invite`, `api-keys create`, …); see [Cloud operation commands](/docs/reference/api/cli-operations) |
 | `hypequery help [command]` | Show help for the CLI or a specific command |
 | `hypequery telemetry [status\|enable\|disable]` | Inspect or change anonymous usage telemetry preferences |
 
@@ -610,7 +610,7 @@ non-default Cloud from the shell is printed on stderr before the sign-in starts.
 
 <Callout type="warn" title="hypequery cloud is not live yet">
   `hypequery deploy` and the other Cloud commands need a Cloud account, which you can't create yet. They are
-  documented ahead of launch. Join the waitlist from the [homepage](/).
+  documented ahead of launch.
 </Callout>
 
 Builds the publication module, prepares a release for the logged-in target,

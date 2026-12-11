@@ -21,7 +21,7 @@ export const querypanelComparison: ComparisonPage = {
   ],
   rows: {
     deployment: {
-      hypequery: 'Libraries in your backend; ClickHouse is the only service involved. hypequery Cloud (hosted) is in early access.',
+      hypequery: 'Libraries in your backend; ClickHouse is the only service involved.',
       competitor:
         'Hosted API. With the React embed, QueryPanel holds the database credentials and runs queries; with the headless Node SDK, it generates SQL and your backend runs it.',
     },
@@ -61,12 +61,12 @@ export const querypanelComparison: ComparisonPage = {
     },
     embedding: {
       hypequery:
-        'Headless: typed React hooks and HTTP endpoints, you draw the charts. Embeddable dashboards and chat in hypequery Cloud are coming soon.',
+        'Headless: typed React hooks and HTTP endpoints, you draw the charts.',
       competitor:
         'React component that renders in your React tree (not an iframe), with theming and tenant-level customisation; or headless via the Node SDK',
     },
     pricing: {
-      hypequery: 'Open source and free. Cloud is in early access with no published price.',
+      hypequery: 'Open source and free.',
       competitor:
         'Free (3 tenants, 50 AI charts a month), Starter $49, Growth $249, Scale $999 a month, Enterprise custom. Metered on monthly tenants and AI charts.',
     },
@@ -112,7 +112,7 @@ export const querypanelComparison: ComparisonPage = {
       title: 'What leaves your infrastructure',
       paragraphs: [
         'QueryPanel has two paths. With the React embed, QueryPanel’s API resolves database credentials from its vault and runs the queries itself. With the headless Node SDK, it generates the SQL and your backend runs it through a callback, so rows and credentials stay with you, though questions and schema metadata still go to QueryPanel.',
-        'hypequery has one path. Your backend imports the datasets and talks to ClickHouse directly. Nothing about your schema, questions or results is sent anywhere else. If you want a hosted version, hypequery Cloud is in early access, and it is an option rather than a requirement.',
+        'hypequery has one path. Your backend imports the datasets and talks to ClickHouse directly. Nothing about your schema, questions or results is sent anywhere else.',
       ],
     },
   ],
@@ -138,12 +138,12 @@ export const querypanelComparison: ComparisonPage = {
     {
       question: 'How much does QueryPanel cost?',
       answer:
-        'QueryPanel lists Free (3 tenants, 50 AI charts a month), Starter at $49, Growth at $249 and Scale at $999 a month, plus custom Enterprise pricing, metered on unique tenants per month and AI-generated charts. hypequery is free and open source; hypequery Cloud has no published price yet.',
+        'QueryPanel lists Free (3 tenants, 50 AI charts a month), Starter at $49, Growth at $249 and Scale at $999 a month, plus custom Enterprise pricing, metered on unique tenants per month and AI-generated charts. hypequery is free and open source.',
     },
     {
       question: 'Can I use hypequery for natural-language questions?',
       answer:
-        'Yes, through an agent. hypequery generates tools and an MCP server from your datasets, so a model such as Claude or GPT picks measures, dimensions and filters, and hypequery compiles the SQL. The agent can only ask for measures and dimensions you modelled. An embeddable chat component in hypequery Cloud is coming soon.',
+        'Yes, through an agent. hypequery generates tools and an MCP server from your datasets, so a model such as Claude or GPT picks measures, dimensions and filters, and hypequery compiles the SQL. The agent can only ask for measures and dimensions you modelled.',
     },
   ],
   sources: [

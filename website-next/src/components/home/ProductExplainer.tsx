@@ -4,12 +4,11 @@ import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
 import * as Popover from '@radix-ui/react-popover';
-import { ArrowUpRight, Bot, Braces, ChevronDown, Cloud, Code2, Database, MessagesSquare } from 'lucide-react';
+import { ArrowUpRight, Bot, Braces, ChevronDown, Code2, Database, MessagesSquare } from 'lucide-react';
 import { SiClaude, SiClickhouse, SiGooglegemini, SiModelcontextprotocol, SiOpenapiinitiative, SiPython, SiReact, SiTypescript, SiVercel, SiAnthropic } from 'react-icons/si';
 import { FaSlack } from 'react-icons/fa6';
 import { RiOpenaiFill } from 'react-icons/ri';
 import { AppChat, ClaudeTerminal, useAiAnswers } from './AiAnswers';
-import { DeployWaitlist } from './DeployWaitlist';
 import { HypequeryMascotIcon } from '../HypequeryMascotIcon';
 import { marketing } from '../ui/marketing';
 import './ProductExplainer.css';
@@ -114,7 +113,7 @@ export function ProductExplainer({ modelCode, dashboardCode, aiSdkCode }: { mode
           <button type="button" aria-label="View the model's code" className="explainer-model-trigger relative flex min-w-[260px] items-center gap-3 rounded-xl border border-border-strong bg-bg-card px-5 py-4 text-left shadow-card transition hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
             <HypequeryMascotIcon blink className="h-6 w-6 text-accent" aria-hidden="true" />
             <div><span className="block text-lg font-semibold tracking-tight text-text">hypequery</span><span className="block text-[11px] text-text-muted">Your shared analytics model</span><span className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-medium text-accent"><Code2 className="h-3 w-3" aria-hidden="true" />View the code</span></div>
-            <div className="ml-auto flex flex-col gap-1.5" aria-label="Model built in TypeScript, Python, or cloud"><SiTypescript className="h-3.5 w-3.5 text-[#3178c6]" title="TypeScript" /><SiPython className="h-3.5 w-3.5 text-[#3776ab]" title="Python" /><Cloud className="h-3.5 w-3.5 text-accent" strokeWidth={2} aria-label="Cloud" /></div>
+            <div className="ml-auto flex flex-col gap-1.5" aria-label="Model built in TypeScript or Python"><SiTypescript className="h-3.5 w-3.5 text-[#3178c6]" title="TypeScript" /><SiPython className="h-3.5 w-3.5 text-[#3776ab]" title="Python" /></div>
           </button>
           </Popover.Trigger>
           <Popover.Portal>
@@ -234,7 +233,6 @@ ${countries.map(([country, value]) => `  { "country": "${country}", "revenue": "
               <AppChat elapsed={answers.elapsed} reduced={answers.reduced} className="h-full" />
             </div>
           </div>
-          <DeployWaitlist location="home-embedded-chat" className="explainer-read-more mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-text-muted">Join the waitlist <ArrowUpRight className="h-3 w-3" aria-hidden="true" /></DeployWaitlist>
         </motion.article>
         <motion.article variants={ENTRANCE} initial={reducedMotion ? false : "hidden"} whileInView="visible" viewport={{ once: true, amount: 0.15 }} custom={0.12} className="min-w-0 pb-7 md:pl-6 md:pt-7 lg:pl-8">
           <div className="flex items-center gap-2.5"><FaSlack className="h-5 w-5 text-text" aria-hidden="true" /><h3 className="text-xl font-medium tracking-tight text-text">Slack</h3><ComingSoon /></div>
@@ -248,7 +246,6 @@ ${countries.map(([country, value]) => `  { "country": "${country}", "revenue": "
               </div></div>
             </div>
           </div>
-          <DeployWaitlist location="home-slack" className="explainer-read-more mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-text-muted">Join the waitlist <ArrowUpRight className="h-3 w-3" aria-hidden="true" /></DeployWaitlist>
         </motion.article>
       </div>
     </section>

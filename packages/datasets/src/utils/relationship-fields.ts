@@ -3,8 +3,7 @@
  *
  * v1 supports one hop over to-one relationships (`belongsTo`, `hasOne`) only,
  * addressing dimensions declared on the target dataset. `hasMany` stays
- * metadata-only to avoid fan-out corruption of aggregates. See
- * `plans/relationship-aware-semantics-design.md`.
+ * metadata-only to avoid fan-out corruption of aggregates.
  */
 
 import type {

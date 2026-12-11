@@ -102,7 +102,7 @@ const glanceRows = [
     'Yes: libraries in your backend',
     'Hosted in US or EU regions; the Cube layer can be your own',
   ],
-  ['Pricing model', 'Open source, free; hypequery cloud in early access, no price yet', 'Flat monthly subscription, quote only'],
+  ['Pricing model', 'Open source, free', 'Flat monthly subscription, quote only'],
   ['Open source', 'Apache 2.0', 'Platform is commercial'],
 ];
 
@@ -125,7 +125,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does hypequery have a dashboard builder like Embeddable?',
     answer:
-      'No. hypequery has no dashboard builder, and its open-source libraries ship no chart components: they serve typed endpoints, React hooks and MCP tools, and your team builds the UI. hypequery cloud, in early access, adds an embedded chat that answers with charts. Embeddable provides a no-code builder and a production component suite called Remarkable Pro.',
+      'No. hypequery has no dashboard builder, and its open-source libraries ship no chart components: they serve typed endpoints, React hooks and MCP tools, and your team builds the UI. Embeddable provides a no-code builder and a production component suite called Remarkable Pro.',
   },
   {
     question: 'Can I self-host Embeddable?',
@@ -331,8 +331,7 @@ export default function HypequeryVsEmbeddablePage() {
             </p>
             <p>
               <strong className="text-text">hypequery:</strong> the libraries are Apache 2.0 and free. You pay for the
-              ClickHouse and servers you already run, plus the engineering time to build the UI. hypequery cloud is in
-              early access and has no price yet.
+              ClickHouse and servers you already run, plus the engineering time to build the UI.
             </p>
             <p>
               Verified {VERIFIED_ON}. For every vendor side by side, see{' '}

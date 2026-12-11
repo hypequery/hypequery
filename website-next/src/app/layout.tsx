@@ -5,7 +5,6 @@ import { RootProvider } from "fumadocs-ui/provider/next";
 import DefaultSearchDialog from "@/components/search";
 import CookieConsentBanner from "@/components/CookieConsent";
 import UmamiScript from "@/components/UmamiScript";
-import { WaitlistDialog } from "@/components/home/DeployWaitlist";
 import { CodeCopyTracker } from "@/components/CodeCopyTracker";
 import { DeclarativeEventTracker } from "@/components/DeclarativeEventTracker";
 import { MarkdownAlternate } from "@/components/MarkdownAlternate";
@@ -159,7 +158,6 @@ export default function RootLayout({
         >
           <MarkdownAlternate pages={[...HTML_TWIN_PAGES]} roots={LAYOUT_ALTERNATE_ROOTS} origin={siteUrl.origin} />
           {children}
-          <WaitlistDialog />
           <CodeCopyTracker />
           <DeclarativeEventTracker />
         </RootProvider>

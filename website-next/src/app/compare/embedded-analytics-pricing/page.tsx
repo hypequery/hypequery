@@ -59,7 +59,7 @@ const masterRows = [
   ['Looker', 'Platform plus per user', 'Custom pricing (contact sales); an Embed edition exists', 'Not published', 'Instance plus users; AI usage in data tokens', src('https://cloud.google.com/looker/pricing', 'cloud.google.com/looker/pricing')],
   ['GoodData', 'Platform fee plus per workspace', 'Custom pricing (contact sales)', 'Self-hosting and most AI features are Enterprise', 'Workspaces (usually one per customer)', src('https://www.gooddata.ai/pricing/', 'gooddata.ai/pricing')],
   ['Sisense', 'Not published', 'Custom pricing (contact sales)', 'Multi-tenancy, white-labelling and SSO are listed under Enterprise', 'Not published', src('https://www.sisense.com/plans/', 'sisense.com/plans')],
-  ['hypequery', 'Open source library', 'Free (Apache 2.0); hosted cloud not live, no pricing', 'None', 'Your ClickHouse and servers', <Link key="hq" href="/docs/cloud" className={extLink}>hypequery docs</Link>],
+  ['hypequery', 'Open source library', 'Free (Apache 2.0)', 'None', 'Your ClickHouse and servers', <Link key="hq" href="/docs" className={extLink}>hypequery docs</Link>],
 ];
 
 const scenarioRows = [
@@ -305,8 +305,7 @@ export default function EmbeddedAnalyticsPricingPage() {
           <Note name="hypequery">
             <p>
               No licence fee: the Apache 2.0 libraries run inside your backend against your own ClickHouse. What you pay
-              for is hosting and the engineering time to build the UI. There is no hosted price to compare yet, because
-              hypequery cloud has not launched. See{' '}
+              for is hosting and the engineering time to build the UI. See{' '}
               <Link href="/clickhouse-saas-analytics" className={inlineLink}>
                 ClickHouse embedded analytics
               </Link>{' '}

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { marketing } from '../ui/marketing';
-import { DeployWaitlist } from './DeployWaitlist';
 import { SetupCommand } from './SetupCommand';
 
 // The section hubs for readers still comparing options. The homepage is the
@@ -18,7 +17,7 @@ export function FinalCTA() {
         Ship your analytics layer today
       </h2>
       <p className="mt-3.5 text-body text-text-muted max-w-[560px] mx-auto text-pretty">
-        Start open source in your own backend. hypequery cloud, the hosted option, is in early access.
+        Open source, and it runs in your own backend.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
         <Link
@@ -27,7 +26,6 @@ export function FinalCTA() {
         >
           Get started <span aria-hidden="true">→</span>
         </Link>
-        <DeployWaitlist location="final" className={marketing.secondaryButton} />
       </div>
       <SetupCommand className="mt-4 justify-center" />
       <nav aria-label="Guides for evaluating hypequery" className="mt-8 text-sm text-text-muted">

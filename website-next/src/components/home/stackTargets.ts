@@ -41,16 +41,3 @@ export const DATABASE_GROUPS: StackGroup[] = [
     ],
   },
 ];
-
-/** The other way to run the backend column: hypequery serves it, against your ClickHouse. */
-export const HOSTED_GROUP: StackGroup = {
-  label: 'Or hosted for you',
-  targets: [
-    {
-      id: 'hypequery-cloud',
-      name: 'hypequery Cloud',
-      detail: 'Coming soon: the same APIs and MCP, hosted, querying your ClickHouse with a read-only user',
-      href: '/docs/cloud',
-    },
-  ],
-};

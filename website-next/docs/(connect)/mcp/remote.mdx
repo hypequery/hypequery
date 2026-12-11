@@ -15,10 +15,6 @@ The HTTP server is stateless. It speaks MCP **2026-07-28**, where every request 
 the 2025 revisions: their `initialize` is answered without an `Mcp-Session-Id`, and each later request is self-contained
 too. Nothing is kept between requests, so you can run as many processes as you like behind any load balancer.
 
-This page is for running the server on your own infrastructure. [hypequery Cloud](/docs/cloud/mcp) hosts it for you
-instead, and adds what a self-hosted server leaves to you: the OAuth sign-in and consent screens, sign-in for your
-customers' users, per-tenant limits and usage, and logs.
-
 | You want | Use |
 | --- | --- |
 | One team, one shared key | [Shared key](#quick-start-one-shared-key) |
