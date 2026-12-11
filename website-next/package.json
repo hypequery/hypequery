@@ -31,7 +31,7 @@
     "fumadocs-ui": "^16.19.8",
     "gray-matter": "^4.0.3",
     "lucide-react": "^1.85.0",
-    "motion": "^14.14.0",
+    "motion": "^15.0.2",
     "posthog-js": "^1.456.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
