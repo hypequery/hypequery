@@ -47,12 +47,12 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v6
         if: steps.token.outputs.ok == 'true'
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         if: steps.token.outputs.ok == 'true'
         with:
           node-version: '22'
           cache: pnpm
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.token.outputs.ok == 'true'
       # publish-templates.mjs needs the CLI's scaffold helpers and the examples
       # schema's readPackageVersions; the schema is not a CLI dependency.
