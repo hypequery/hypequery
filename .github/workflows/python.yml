@@ -387,6 +387,10 @@ jobs:
         with:
           version: '0.12.0'
           python-version: ${{ matrix.python-version }}
+      # The locked set is the package and every extra, without any dependency
+      # group. `--no-dev` would drop only `dev`: the `agent-frameworks` test
+      # oracles are a default group too, and no user installs them with
+      # hypequery. The floor set below names extras only, so it has no groups.
       - name: Resolve runtime dependencies without development tools
         env:
           RESOLUTION: ${{ matrix.resolution }}
@@ -394,7 +398,7 @@ jobs:
         run: |
           mkdir -p reports
           if [ "$RESOLUTION" = "locked" ]; then
-            uv export --frozen --all-extras --no-dev --no-emit-project --format requirements.txt --output-file reports/requirements.txt --quiet
+            uv export --frozen --all-extras --no-default-groups --no-emit-project --format requirements.txt --output-file reports/requirements.txt --quiet
           else
             uv pip compile pyproject.toml $(python3 scripts/floor_extras.py) --resolution lowest-direct --python-version "$PYTHON_VERSION" --generate-hashes --output-file reports/requirements.txt --quiet
           fi

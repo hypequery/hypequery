@@ -108,10 +108,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Generate runtime dependency SBOM and audit the release
+        # The published package and its extras only. `--no-default-groups`, not
+        # `--no-dev`: the `agent-frameworks` test oracles are a default group
+        # as well, and they are not part of what this release installs.
         run: |
           mkdir -p reports
-          uv export --frozen --all-extras --no-dev --format cyclonedx1.5 --output-file reports/sbom.cdx.json --quiet
-          uv export --frozen --all-extras --no-dev --no-emit-project --format requirements.txt --output-file reports/requirements.txt --quiet
+          uv export --frozen --all-extras --no-default-groups --format cyclonedx1.5 --output-file reports/sbom.cdx.json --quiet
+          uv export --frozen --all-extras --no-default-groups --no-emit-project --format requirements.txt --output-file reports/requirements.txt --quiet
           uvx --python 3.12 pip-audit==2.10.1 --disable-pip --require-hashes --requirement reports/requirements.txt --format json --output reports/audit.json
           sha256sum dist/*.whl dist/*.tar.gz > reports/SHA256SUMS
       - name: Retain release supply-chain evidence
