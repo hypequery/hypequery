@@ -872,7 +872,12 @@ for row in result.data:
       'count(DISTINCT col) is exact but slow on high-cardinality columns. Use uniq(col) for approximations.',
       'countIf(cond) = count() with a WHERE clause but runs in a single scan — useful for pivot-style queries.',
     ],
-    relatedFunctions: ['uniq', 'countIf', 'sum', 'avg'],
+    relatedFunctions: ['uniq', 'sum', 'avg'],
+    seeAlso: {
+      href: '/clickhouse/functions/sum-if#count-if',
+      label: 'Count rows with a condition',
+      copy: 'Compare countIf and sumIf on the same paid orders and see the expected results.',
+    },
     relatedPillars: [
       { href: '/clickhouse-analytics', label: 'ClickHouse Analytics' },
       { href: '/clickhouse-product-analytics', label: 'Product Analytics' },
@@ -896,7 +901,7 @@ for row in result.data:
       },
       {
         question: 'Should I use count(DISTINCT col) or uniq(col)?',
-        answer: 'Use uniq(col) for large datasets — it uses a HyperLogLog-based approximation that is much faster and uses less memory. count(DISTINCT col) is exact but slow.',
+        answer: 'Use uniq(col) for an approximate distinct count. Use uniqExact(col) when you need an exact result. The implementation of count(DISTINCT col) depends on the count_distinct_implementation setting.',
       },
     ],
   },
@@ -1104,9 +1109,9 @@ for row in result.data:
     name: 'sumIf',
     cluster: 'aggregate',
     tagline: 'Conditional aggregation with the -If combinator: sumIf, countIf, avgIf, quantileIf.',
-    metaTitle: 'ClickHouse sumIf and the -If combinator: countIf, avgIf, quantileIf',
+    metaTitle: 'ClickHouse sumIf and countIf | SQL Examples and Results',
     metaDescription:
-      'sumIf(col, cond) sums only rows where cond is true. The -If combinator for countIf, avgIf and quantileIf, and the sumArrayIf fix for "Illegal type Array".',
+      'Count matching rows with countIf and add their values with sumIf. Run a three-row SQL example, compare the results and fix common array errors.',
     signature: 'sumIf(column, condition)',
     description:
       'Sums only the rows where the condition is true. -If is a combinator, so countIf, avgIf, uniqIf and quantileIf work the same way.',
@@ -1213,7 +1218,7 @@ print(result.data[0])  # {'period': '2026-03-09 00:00:00', 'paid_cents': 4780, '
     ],
     tsType: 'string (Int64/UInt64 sums and countIf)',
     docsUrl: 'https://clickhouse.com/docs/sql-reference/aggregate-functions/combinators#-if',
-    updated: '2026-11-08',
+    updated: '2026-12-13',
   },
 
   {
