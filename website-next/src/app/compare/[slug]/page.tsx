@@ -281,6 +281,11 @@ export default async function ComparePage({
               >
                 Back to comparisons
               </Link>
+              {comparePage.slug === 'clickhouse-cloud-vs-tinybird' && (
+                <Link href="/tinybird-alternative" className="text-sm text-accent underline underline-offset-4">
+                  Compare other Tinybird alternatives for ClickHouse APIs
+                </Link>
+              )}
               {publishDate ? (
                 <p className="text-sm text-text-dim">
                   Published <time dateTime={publishDate}>{formatLongDate(publishDate)}</time>

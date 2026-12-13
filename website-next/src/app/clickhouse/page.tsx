@@ -196,8 +196,13 @@ const servingLinks: HubLink[] = [
   },
   {
     href: '/clickhouse-mcp',
-    title: 'ClickHouse MCP server',
-    description: 'Give AI agents governed tools over your datasets instead of raw SQL.',
+    title: 'Tenant-scoped ClickHouse MCP setup',
+    description: 'Give each agent access to the metrics and dimensions you define for one tenant.',
+  },
+  {
+    href: '/blog/clickhouse-mcp-servers-compared',
+    title: 'Compare ClickHouse MCP servers',
+    description: 'Choose between the official server, ClickHouse Cloud, Altinity and hypequery.',
   },
   {
     href: '/clickhouse-python-mcp',

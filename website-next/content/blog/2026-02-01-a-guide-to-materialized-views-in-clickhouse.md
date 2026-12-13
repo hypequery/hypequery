@@ -4,7 +4,7 @@ description: "A ClickHouse materialized view is an insert trigger: it runs its S
 seoTitle: "ClickHouse Materialized Views: Incremental vs Refreshable"
 seoDescription: "ClickHouse materialized views explained: incremental views run on each insert, refreshable ones on a schedule. Create, backfill, refresh, drop, and pitfalls."
 pubDate: 2026-01-11
-updatedAt: 2026-12-08
+updatedAt: 2026-12-13
 heroImage: ""
 slug: a-guide-to-materialized-views-in-clickhouse
 status: published
@@ -21,7 +21,13 @@ Every query on this page was run on ClickHouse 26.6.
 
 ### What is a materialized view in ClickHouse?
 
-A `SELECT` attached to a source table that runs on every inserted block and appends its output to a target table. Reads go to the target table, so they are fast.
+A materialized view stores a query result for later reads. An **incremental view** processes each block of newly inserted rows. A **refreshable view** reruns its query on a schedule.
+
+| What you need | Start here | Check before shipping |
+| --- | --- | --- |
+| A running daily total as events arrive | [Incremental view and backfill](/blog/clickhouse-create-materialized-view-to-table-backfill) | Compare one historical day and one new day against the source. |
+| A report that reflects corrections to a joined table | [Scheduled refresh](/blog/clickhouse-refreshable-materialized-views) | Change a dimension value and check the next refresh. |
+| A faster filter on a second sort key without changing the table you query | [ClickHouse projections](/blog/clickhouse-projections-vs-materialized-views) | Check the query plan before and after adding the projection. |
 
 ### Why use a materialized view instead of a table?
 
