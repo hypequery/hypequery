@@ -15,7 +15,7 @@ import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
 
 const PATH = '/semantic-layer/dbt-metricflow';
-const TITLE = 'dbt Semantic Layer: How It Works with MetricFlow (2026)';
+const TITLE = 'dbt MetricFlow and the Semantic Layer | Models and Queries';
 const DESCRIPTION =
   'What the dbt Semantic Layer is, how to build one with MetricFlow, what it costs and which warehouses it supports, compared with a semantic layer in code.';
 const VERIFIED_ON = 'November 10, 2026';
@@ -239,8 +239,9 @@ export default function DbtMetricFlowPage() {
       title="The dbt Semantic Layer: how it works with MetricFlow"
       lead={
         <p>
-          How the dbt Semantic Layer defines metrics after the 2026 spec changes, how to build one step by step, how
-          it is queried and priced, which warehouses it runs on, and how the same model looks in application code.
+          MetricFlow is the query engine behind the dbt Semantic Layer. You define measures and dimensions in a
+          dbt project. MetricFlow then builds the SQL for a request such as monthly revenue by customer. Start
+          with the local CLI example to check the result before choosing a hosted integration.
         </p>
       }
       primaryCta={{ href: '#how-it-works', label: 'How it works', target: 'dbt_how_it_works' }}
@@ -438,6 +439,15 @@ export default function DbtMetricFlowPage() {
           </>
         }
       />
+
+      <HubSection eyebrow="Choosing a tool" title="Who needs to query the metric?">
+        <p className="max-w-3xl leading-7 text-text-muted">
+          If analysts work in a dbt project, try the same metric through the CLI and check its compiled SQL.
+          If a customer dashboard also needs it, test how the application passes a tenant identity and handles a
+          missing tenant. Compare the deployment options in our{' '}
+          <Link className={inlineLink} href="/semantic-layer/open-source-tools">open-source semantic layer comparison</Link>.
+        </p>
+      </HubSection>
 
       <HubSection band eyebrow="Questions" title="dbt Semantic Layer FAQ">
         <HubFaq items={faqItems} />

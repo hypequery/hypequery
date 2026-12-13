@@ -40,7 +40,7 @@
     "cloud-operations:docs:check": "pnpm build && node scripts/generate-cloud-command-docs.mjs --check"
   },
   "dependencies": {
-    "@clickhouse/client": "^1.25.0",
+    "@clickhouse/client": "^1.26.0",
     "@hypequery/cloud-client": "workspace:*",
     "@hypequery/deployment": "workspace:*",
     "@hypequery/protocol": "workspace:*",
@@ -70,7 +70,7 @@
   "devDependencies": {
     "@hypequery/mcp": "workspace:*",
     "@hypequery/serve": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/prompts": "^2.4.9",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^6.0.3",

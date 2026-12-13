@@ -15,10 +15,10 @@
     "types": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.test.json"
   },
   "dependencies": {
-    "@clickhouse/client": "^1.25.0"
+    "@clickhouse/client": "^1.26.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
