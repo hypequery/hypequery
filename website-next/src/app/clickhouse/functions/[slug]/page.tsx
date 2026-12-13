@@ -202,6 +202,21 @@ async function ClickHouseFunctionPageInner({ params }: Props) {
               </h2>
               <p className="mt-5 text-base leading-8 text-text-muted">{fn.longDescription}</p>
 
+              {fn.slug === 'sumIf' && (
+                <section id="count-if" className="mt-8 scroll-mt-24">
+                  <h2 className="text-xl font-semibold text-text">ClickHouse countIf vs sumIf</h2>
+                  <p className="mt-3 leading-7 text-text-muted">
+                    For two paid orders worth 10 and 25 and one refunded order worth 8, countIf returns 2
+                    and sumIf returns 35. Try this example without creating a table.
+                  </p>
+                  <pre className="mt-4 overflow-x-auto rounded-lg border border-border p-4 text-sm"><code>{`SELECT
+  countIf(status = 'paid') AS paid_orders,
+  sumIf(amount, status = 'paid') AS paid_total
+FROM values('status String, amount UInt32',
+  ('paid', 10), ('refunded', 8), ('paid', 25))`}</code></pre>
+                </section>
+              )}
+
               {fn.notes.length > 0 && (
                 <div className="mt-8">
                   <p className="text-xs font-semibold uppercase tracking-[0.25em] text-text-dim">Notes</p>
