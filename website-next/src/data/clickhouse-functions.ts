@@ -1109,9 +1109,9 @@ for row in result.data:
     name: 'sumIf',
     cluster: 'aggregate',
     tagline: 'Conditional aggregation with the -If combinator: sumIf, countIf, avgIf, quantileIf.',
-    metaTitle: 'ClickHouse sumIf and the -If combinator: countIf, avgIf, quantileIf',
+    metaTitle: 'ClickHouse sumIf and countIf | SQL Examples and Results',
     metaDescription:
-      'sumIf(col, cond) sums only rows where cond is true. The -If combinator for countIf, avgIf and quantileIf, and the sumArrayIf fix for "Illegal type Array".',
+      'Count matching rows with countIf and add their values with sumIf. Run a three-row SQL example, compare the results and fix common array errors.',
     signature: 'sumIf(column, condition)',
     description:
       'Sums only the rows where the condition is true. -If is a combinator, so countIf, avgIf, uniqIf and quantileIf work the same way.',
