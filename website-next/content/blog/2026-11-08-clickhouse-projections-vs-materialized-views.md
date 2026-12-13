@@ -4,7 +4,7 @@ description: "How projections and materialized views store data in ClickHouse, w
 seoTitle: "ClickHouse Projections: How They Work vs Materialized Views"
 seoDescription: "A ClickHouse projection is a hidden copy inside the same table that queries use automatically. How to add one, prove it is used, and when to use a materialized view."
 pubDate: 2026-11-08
-updatedAt: 2026-11-08
+updatedAt: 2026-12-13
 heroImage: ""
 slug: clickhouse-projections-vs-materialized-views
 status: published
@@ -16,6 +16,10 @@ tags:
 A ClickHouse projection is a hidden, re-sorted or pre-aggregated copy of a table's data stored inside each data part of that same table, and the query optimizer reads from it automatically when it can answer a query with less data. A materialized view is an insert trigger that runs a `SELECT` over each new block and writes the result into a separate table, which you query by name. Use a projection when you want a second sort order or a simple rollup of one table without changing queries; use a materialized view when you need joins, filters, a different schema, a different TTL, or a chain of transformations.
 
 This guide shows how each one stores data, how to prove with `EXPLAIN` that a projection was used, and where projections stop working. Everything below was run on ClickHouse 26.6. For the full treatment of materialized views (engines, `TO` tables, `POPULATE`, monitoring), see the [guide to ClickHouse materialized views](/blog/a-guide-to-materialized-views-in-clickhouse).
+
+## Which one should you test first?
+
+Suppose an events table is sorted by date and most support requests filter by customer. Try a projection ordered by customer and date. Run the same query before and after, then compare rows read as well as elapsed time. If the dashboard only needs a daily total, test an [incremental rollup](/blog/a-guide-to-materialized-views-in-clickhouse) instead. If yesterday’s customer categories must reflect corrections made today, test a [refreshable materialized view](/blog/clickhouse-refreshable-materialized-views).
 
 ## What is the difference between a projection and a materialized view in ClickHouse?
 

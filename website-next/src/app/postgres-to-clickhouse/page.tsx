@@ -367,7 +367,9 @@ export default function PostgresToClickHousePage() {
             <strong className="text-text">ClickPipes</strong> is the shortest path if you are on ClickHouse Cloud. It
             has been generally available since May 2025. It takes an initial snapshot, then streams changes, and it
             supports RDS, Aurora, Cloud SQL, AlloyDB, Azure, Supabase, Neon, PlanetScale and Crunchy Bridge. You pay
-            $0.20 per GB of changes, $0.10 per GB for initial loads, and an hourly compute charge per service.
+            $0.20 per GB of changes, $0.10 per GB for initial loads, and an hourly compute charge per service. Add those charges to the{' '}
+            <Link href="/clickhouse-cloud-pricing" className={inlineLink}>ClickHouse Cloud compute and storage estimate</Link>{' '}
+            to budget for the full pipeline.
           </p>
           <p>
             <strong className="text-text">PeerDB</strong> is the same engine, open source and self-hosted. It runs as a
