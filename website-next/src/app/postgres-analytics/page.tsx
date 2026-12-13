@@ -450,7 +450,9 @@ export default function PostgresAnalyticsPage() {
             transactions. In a test of 50 million rows published by ClickHouse, the vendor behind pg_clickhouse,
             running analytics in plain Postgres cut read-write throughput by 41%, against 0.2% when pg_clickhouse sent
             the same queries to ClickHouse. Treat a vendor’s numbers with care, but the direction matches how the two
-            designs work.
+            designs work. For a separate single-machine test, see our{' '}
+            <Link href="/blog/clickhouse-vs-duckdb" className={inlineLink}>ClickHouse vs DuckDB benchmark</Link>{' '}
+            on Parquet files and native tables.
           </p>
           <p>
             Managed Postgres also limits the choice. Most hosted services allow only the extensions on their list, so
