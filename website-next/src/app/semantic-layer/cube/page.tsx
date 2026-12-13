@@ -231,8 +231,9 @@ export default function CubeSemanticLayerPage() {
       title="The Cube semantic layer: how it works"
       lead={
         <p>
-          How Cube models data with cubes, views, measures and joins, how apps and BI tools query it, how it caches
-          and scopes data per customer, and how the same model looks when it lives in your application code.
+          Cube runs a service between your data warehouse and the tools that query it. Define revenue in a cube,
+          expose it through a view and query the same measure from a dashboard and an app. This guide follows an
+          orders model from YAML to a query and shows where caching and tenant rules apply.
         </p>
       }
       primaryCta={{ href: '#how-it-works', label: 'How it works', target: 'cube_how_it_works' }}

@@ -361,7 +361,8 @@ function ArchitectureDiagram() {
         <div className={box}>
           <p className="font-medium text-text">ClickHouse</p>
           <p className="mt-1 text-text-muted">
-            ClickHouse Cloud, self-hosted, or chDB. A read-only user with a settings profile, quota and row policies.
+            <Link href="/clickhouse-cloud-pricing" className={inlineLink}>Compare Cloud and self-hosted costs</Link>{' '}
+            or use chDB locally. Use a read-only user with a settings profile, quota and row policies.
           </p>
         </div>
       </div>
@@ -856,8 +857,9 @@ export default async function ClickHouseEmbeddedAnalyticsPage() {
                 Postgres data has to be copied into ClickHouse first.
               </li>
               <li>
-                Non-engineers need to build and change customer dashboards in a drag-and-drop editor. Embedded BI tools
-                do that.
+                Non-engineers need to build and change customer dashboards in a drag-and-drop editor. Check{' '}
+                <Link href="/compare/embedded-analytics-pricing" className={inlineLink}>embedded BI pricing</Link>{' '}
+                for plans that include an editor.
               </li>
               <li>Customers expect to explore data freely, building their own charts and queries.</li>
               <li>You have no front-end time to build chart components.</li>
