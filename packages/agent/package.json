@@ -88,7 +88,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@hypequery/mcp": "workspace:*",
-    "@openai/agents": "^0.23.1",
+    "@openai/agents": "^0.23.2",
     "@types/node": "^26.6.11",
     "ai": "^7.1.1",
     "jose": "^6.3.0",

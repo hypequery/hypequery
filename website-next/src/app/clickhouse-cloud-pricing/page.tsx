@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { CostCalculator } from './cost-calculator';
+import { computeRates, storageRate } from '@/lib/utils/cloud-cost';
 import Link from 'next/link';
 import { HubFaq, HubSection, HubShell, HubSources, HubTable } from '@/components/hub-page';
 import { marketing } from '@/components/ui/marketing';
@@ -10,9 +12,9 @@ import { updatedFor } from '@/data/page-dates';
 // (AWS us-east-1, list prices); EC2 and EBS figures come from AWS's us-east-1 on-demand rates. Re-check them, update VERIFIED_ON and this page's date in
 // src/data/page-dates.ts. Next check due: February 2027.
 const PATH = '/clickhouse-cloud-pricing';
-const TITLE = 'ClickHouse Pricing (2026): Cloud Plans vs Self-Hosted Cost';
+const TITLE = 'ClickHouse Pricing Calculator | Cloud vs Self-Hosted Costs';
 const DESCRIPTION =
-  'ClickHouse is free to self-host. ClickHouse Cloud bills compute at $0.2181-$0.3903 per unit-hour plus $25.30 per TB-month. Worked monthly costs for both.';
+  'Estimate monthly ClickHouse Cloud compute and storage charges for Basic, Scale or Enterprise. Compare always-on and part-time workloads with self-hosted costs.';
 const PUBLISHED = '2026-11-14';
 const UPDATED = updatedFor(PATH);
 const VERIFIED_ON = 'November 14, 2026';
@@ -40,9 +42,9 @@ const extLink = 'underline decoration-border-strong underline-offset-4 hover:tex
 const PRICING_URL = 'https://clickhouse.com/pricing';
 
 const planRows = [
-  ['Basic', '$0.2181', '$25.30', 'Up to 1 TB storage, 8 to 12 GiB total memory, 1 availability zone, daily backups kept 1 day', 'Testing ideas and starter projects'],
-  ['Scale', '$0.2985', '$25.30', 'Unlimited storage, configurable memory, 2+ availability zones, compute-compute separation, private networking, automatic vertical scaling', 'Production workloads'],
-  ['Enterprise', '$0.3903', '$25.30', 'Everything in Scale plus SAML SSO, private regions, CMEK, scheduled upgrades, HIPAA and PCI compliance', 'Very large or regulated workloads'],
+  ['Basic', `$${computeRates.Basic}`, `$${storageRate.toFixed(2)}`, 'Up to 1 TB storage, 8 to 12 GiB total memory, 1 availability zone, daily backups kept 1 day', 'Testing ideas and starter projects'],
+  ['Scale', `$${computeRates.Scale}`, `$${storageRate.toFixed(2)}`, 'Unlimited storage, configurable memory, 2+ availability zones, compute-compute separation, private networking, automatic vertical scaling', 'Production workloads'],
+  ['Enterprise', `$${computeRates.Enterprise}`, `$${storageRate.toFixed(2)}`, 'Everything in Scale plus SAML SSO, private regions, CMEK, scheduled upgrades, HIPAA and PCI compliance', 'Very large or regulated workloads'],
 ];
 
 const exampleRows = [
@@ -139,7 +141,7 @@ export default function ClickHouseCloudPricingPage() {
         { label: 'ClickHouse Cloud pricing' },
       ]}
       eyebrow="Pricing"
-      title="ClickHouse Cloud pricing in 2026: what it costs"
+      title="ClickHouse Cloud pricing calculator and self-hosted costs"
       updated={UPDATED}
       lead={
         <p>
@@ -158,13 +160,28 @@ export default function ClickHouseCloudPricingPage() {
           on {VERIFIED_ON}.
         </p>
       }
-      primaryCta={{ href: '#examples', label: 'See worked examples', target: 'ch_pricing_examples' }}
+      primaryCta={{ href: '#calculator', label: 'Estimate monthly cost', target: 'ch_pricing_calculator' }}
       secondaryCta={{ href: '/blog/managed-clickhouse-services-compared', label: 'Compare managed services', target: 'ch_pricing_compare' }}
       jsonLd={[
         techArticleJsonLd({ path: PATH, headline: TITLE, description: DESCRIPTION, datePublished: PUBLISHED, dateModified: UPDATED }),
         faqJsonLd(faqItems),
       ]}
     >
+      <HubSection
+        id="calculator"
+        eyebrow="AWS us-east-1"
+        title="Estimate your monthly ClickHouse Cloud bill"
+        intro={<p>Use the total compute units across all replicas. Two replicas with four units each count as eight.
+          For a service that scales up and down, use its average units while active.</p>}
+      >
+        <CostCalculator />
+        <p className="mt-4 text-sm leading-6 text-text-muted">
+          USD list rates for AWS us-east-1. This estimate covers compute and compressed storage only.
+          Add backup storage, data transfer, ingestion and taxes separately. For other regions, check the{' '}
+          <a href={PRICING_URL} className={inlineLink}>official rates</a>. See the{' '}
+          <a href="#examples" className={inlineLink}>worked examples</a> for the assumptions.
+        </p>
+      </HubSection>
       <HubSection
         eyebrow="Plans"
         title="ClickHouse Cloud plans and prices"

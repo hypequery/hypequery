@@ -1,10 +1,10 @@
 ---
 title: "ClickHouse MCP Servers Compared: Official, Cloud, Altinity and Governed"
 description: "How to connect Claude Code, Claude Desktop, Cursor and other AI agents to ClickHouse over MCP, what the official mcp-clickhouse server, the ClickHouse Cloud remote MCP server and a governed MCP server each expose, and how to lock them down with a read-only user."
-seoTitle: "ClickHouse MCP Servers Compared: Official, Altinity, Governed"
+seoTitle: "ClickHouse MCP Servers Compared | Cloud, Altinity, hypequery"
 seoDescription: "The official mcp-clickhouse server, the ClickHouse Cloud remote MCP, Altinity's altinity-mcp and a governed MCP compared: tools, auth, writes, and when raw SQL is a problem."
 pubDate: 2026-11-08
-updatedAt: 2026-11-17
+updatedAt: 2026-12-13
 heroImage: ""
 slug: clickhouse-mcp-servers-compared
 status: published
@@ -13,7 +13,11 @@ tags:
   - MCP
 ---
 
-To connect Claude, Cursor or another AI agent to ClickHouse, you run an MCP (Model Context Protocol) server that the agent calls as a set of tools. ClickHouse maintains two: the open-source [`mcp-clickhouse`](https://github.com/ClickHouse/mcp-clickhouse) server, which gives the agent a `run_query` SQL tool plus schema discovery and runs queries with `readonly=1` by default, and a managed remote MCP server built into ClickHouse Cloud at `https://mcp.clickhouse.cloud/mcp`, which uses OAuth and only allows `SELECT`. Altinity maintains a third SQL server, [`altinity-mcp`](https://github.com/Altinity/altinity-mcp), built for self-hosted deployments. A fourth kind, governed servers such as `@hypequery/mcp`, exposes predefined datasets and metrics as tools and gives the agent no SQL tool at all.
+Which ClickHouse MCP server should you use? Start with the question your agent needs to answer.
+
+- **“What tables are in my database?”** Use the official [`mcp-clickhouse`](https://github.com/ClickHouse/mcp-clickhouse) for local SQL exploration. For a managed connection to ClickHouse Cloud, use its remote MCP server.
+- **“Can our team run the server on our infrastructure?”** Compare the official server with Altinity’s [`altinity-mcp`](https://github.com/Altinity/altinity-mcp), which can also expose tools from views.
+- **“What was this customer’s revenue last month?”** If your app defines revenue and supplies the customer identity, use a [tenant-scoped ClickHouse MCP server](/clickhouse-mcp). The agent chooses a measure and dimensions from the published dataset.
 
 This guide compares them, shows the setup for Claude Code, Claude Desktop and Cursor using the snippets from each project's own docs, and shows the ClickHouse user you should create before connecting any of them. Server details below come from the `mcp-clickhouse` README at version 0.7.0, the ClickHouse Cloud docs as of November 2026, and `@hypequery/mcp` 0.11.3. SQL was checked on ClickHouse 26.6.
 
