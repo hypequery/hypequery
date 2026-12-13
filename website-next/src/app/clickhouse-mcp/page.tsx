@@ -3,23 +3,23 @@ import { ClickhousePillarPage } from '@/components/clickhouse-pillar-page';
 import { absoluteUrl, ogImage } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'ClickHouse MCP Server for Claude, Cursor and Codex',
+  title: 'Governed ClickHouse MCP Server for Multi-Tenant Apps',
   description:
-    'A ClickHouse MCP server with tenant-scoped dataset tools in place of a SQL tool. Setup for Claude Desktop, Claude Code, Cursor and Codex.',
+    'A governed ClickHouse MCP server for multi-tenant apps in place of a SQL tool. Setup for Claude Desktop, Claude Code, Cursor and Codex.',
   alternates: {
     canonical: absoluteUrl('/clickhouse-mcp'),
   },
   openGraph: {
-    images: ogImage('ClickHouse MCP Server for Claude, Cursor and Codex'),
+    images: ogImage('Governed ClickHouse MCP Server for Multi-Tenant Apps'),
     type: 'website',
     url: absoluteUrl('/clickhouse-mcp'),
-    title: 'ClickHouse MCP Server for Claude, Cursor and Codex | hypequery',
+    title: 'Governed ClickHouse MCP Server for Multi-Tenant Apps | hypequery',
     description:
       'Give Claude, Cursor and Codex named ClickHouse datasets and metrics as MCP tools, never raw SQL, from TypeScript or Python.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ClickHouse MCP Server for Claude, Cursor and Codex | hypequery',
+    title: 'Governed ClickHouse MCP Server for Multi-Tenant Apps | hypequery',
     description:
       'Give AI agents approved ClickHouse datasets instead of raw SQL access.',
   },
@@ -75,6 +75,7 @@ const db = createQueryBuilder({
 const Orders = dataset('orders', {
   source: 'orders',
   description: 'One row per order.',
+  tenantKey: 'tenant_id',
   dimensions: {
     status: dimension.string({ label: 'Status', description: 'completed, refunded or pending' }),
     country: dimension.string({ label: 'Country' }),
@@ -94,15 +95,15 @@ export default function ClickHouseMcpPage() {
     <ClickhousePillarPage
       leadPage="/clickhouse-mcp"
       eyebrow="ClickHouse MCP"
-      title="A ClickHouse MCP server with tenant-scoped dataset tools"
-      description="The official ClickHouse MCP servers give an agent a read-only SQL tool. @hypequery/mcp gives it four tools over the datasets you define in TypeScript or Python: it picks dimensions and measures, the server writes the SQL, and every query is held to one tenant. Claude, Cursor, Codex and other MCP clients connect over stdio or HTTP, and ClickHouse credentials stay in your server."
+      title="A governed ClickHouse MCP server for multi-tenant apps"
+      description="Give Claude, Cursor or Codex access to the same revenue metrics as your dashboard. Define datasets in TypeScript or Python, bind each query to a trusted tenant and let the agent choose from approved dimensions and measures."
       primaryCta={{ href: '/docs/mcp/quickstart', label: 'Start with MCP' }}
-      secondaryCta={{ href: '/docs/mcp/safety', label: 'Read the safety model' }}
+      secondaryCta={{ href: '/blog/clickhouse-mcp-servers-compared', label: 'Compare ClickHouse MCP servers' }}
       quickstart={{
         eyebrow: 'Quickstart',
         title: 'Run a ClickHouse MCP server in five minutes',
         description:
-          'Point it at a ClickHouse table you already have. The agent gets the dimensions and measures you define as tools, not a SQL console.',
+          'This local example uses an orders table with id, tenant_id, status, country and amount. Replace acme with a test tenant ID from your table.',
         steps: [
           {
             title: 'Install the packages',
@@ -122,8 +123,8 @@ npm install -D @hypequery/cli`,
           {
             title: 'Connect your agent',
             description:
-              'Claude Code shown here; run it from your project folder. `npx hypequery mcp --self-test` checks the setup first.',
-            code: `claude mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp"
+              'Claude Code shown here; run it from your project folder. `npx hypequery mcp --tenant acme --self-test` checks the setup first.',
+            code: `claude mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp --tenant acme"
 claude mcp list`,
             filename: 'terminal',
             language: 'bash',
@@ -134,7 +135,7 @@ claude mcp list`,
   "mcpServers": {
     "hypequery": {
       "command": "sh",
-      "args": ["-c", "cd /absolute/path/to/your-project && npx hypequery mcp"]
+      "args": ["-c", "cd /absolute/path/to/your-project && npx hypequery mcp --tenant acme"]
     }
   }
 }`,
@@ -145,7 +146,7 @@ claude mcp list`,
           {
             title: 'Ask a question',
             description:
-              'The agent calls list_datasets, get_dataset_schema and query_dataset, and answers from the rows hypequery returns.',
+              'Compare the result with completed orders for acme in your dashboard. Run the server with a second test tenant and repeat the same question to check the scope.',
             code: `What was revenue by country for completed orders?`,
             filename: 'prompt',
             language: 'text',
@@ -153,49 +154,6 @@ claude mcp list`,
         ],
         footnote:
           'Using Python? The same four steps with `hypequery mcp app:api` are in the MCP quickstart. Add `--http` to serve it over HTTP for your team.',
-      }}
-      comparisonMatrix={{
-        eyebrow: 'Which ClickHouse MCP server',
-        title: 'Official ClickHouse MCP servers and hypequery compared',
-        description:
-          'ClickHouse maintains two MCP servers. Both hand the agent SQL. hypequery hands it named datasets and metrics instead, so the questions it can answer are the ones you defined, for one tenant at a time.',
-        columns: [
-          { label: 'mcp-clickhouse (open source)' },
-          { label: 'ClickHouse Cloud remote MCP' },
-          { label: 'hypequery MCP', highlight: true },
-        ],
-        rows: [
-          {
-            label: 'What the agent sends',
-            cells: ['SQL through run_query', 'SELECT statements through run_select_query', 'Dataset, dimensions, measures and filters; no SQL tool'],
-          },
-          {
-            label: 'Tools',
-            cells: [
-              'run_query, list_databases, list_tables, run_chdb_select_query',
-              'run_select_query, list_databases, list_tables, plus organization and service tools',
-              'list_datasets, get_dataset_schema, query_metric, query_dataset',
-            ],
-          },
-          {
-            label: 'Writes',
-            cells: ['Read-only by default; writes and drops can be switched on', 'All queries read-only', 'Read-only: queries come from dataset definitions'],
-          },
-          {
-            label: 'Tenant scope',
-            cells: ['The ClickHouse user’s grants', 'The ClickHouse user’s grants', 'Tenant key per dataset; unscoped queries are refused'],
-          },
-          {
-            label: 'Where it runs',
-            cells: ['Your machine or server (Python)', 'Hosted by ClickHouse Cloud', 'Your backend (TypeScript or Python), stdio or HTTP'],
-          },
-          {
-            label: 'Best for',
-            cells: ['Exploring a database you own', 'Exploring a ClickHouse Cloud service', 'Agents that answer business questions, including for your customers'],
-          },
-        ],
-        footnote:
-          'ClickHouse columns checked on 2026-11-18 against the mcp-clickhouse README and the ClickHouse Cloud remote MCP guide, both linked in the sources below.',
       }}
       stats={[
         { label: 'Agent surface', value: 'Datasets and measures' },
@@ -261,7 +219,7 @@ claude mcp list`,
           eyebrow: 'Client setup',
           title: 'Connect Claude Desktop, Claude Code, Cursor or Codex',
           description:
-            'Each client launches the same command, `npx hypequery mcp`, from your project folder. Add `--tenant <id>` if any dataset is tenant-scoped. Run `npx hypequery mcp --self-test` first to check which datasets it will serve.',
+            'Each client launches the same command, `npx hypequery mcp`, from your project folder. Add `--tenant <id>` if any dataset is tenant-scoped. Run `npx hypequery mcp --tenant acme --self-test` first to check which datasets it will serve.',
           paragraphs: [
             'Desktop clients start servers from their own working directory, so every entry changes into your project first and uses an absolute path. For a Python API, run `hypequery mcp app:api --print-config` and paste the entry it prints. The clients guide in the docs covers Windows and the config-file server.',
           ],
@@ -270,7 +228,7 @@ claude mcp list`,
               eyebrow: 'Claude Code',
               title: 'Add it from your project folder',
               description: 'The shell expands $PWD, so Claude Code stores an absolute path.',
-              code: `claude mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp"
+              code: `claude mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp --tenant acme"
 claude mcp list`,
               filename: 'terminal',
               language: 'bash',
@@ -284,7 +242,7 @@ claude mcp list`,
   "mcpServers": {
     "hypequery": {
       "command": "sh",
-      "args": ["-c", "cd /absolute/path/to/your-project && npx hypequery mcp"]
+      "args": ["-c", "cd /absolute/path/to/your-project && npx hypequery mcp --tenant acme"]
     }
   }
 }`,
@@ -300,7 +258,7 @@ claude mcp list`,
     "hypequery": {
       "type": "stdio",
       "command": "sh",
-      "args": ["-c", "cd '\${workspaceFolder}' && npx hypequery mcp"]
+      "args": ["-c", "cd '\${workspaceFolder}' && npx hypequery mcp --tenant acme"]
     }
   }
 }`,
@@ -312,7 +270,7 @@ claude mcp list`,
               title: 'Register it with codex mcp add',
               description:
                 'Run it from your project folder. Codex writes the entry to ~/.codex/config.toml, which the CLI, the IDE extension and the ChatGPT desktop app share.',
-              code: `codex mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp"
+              code: `codex mcp add hypequery -- sh -c "cd '$PWD' && npx hypequery mcp --tenant acme"
 codex mcp list`,
               filename: 'terminal',
               language: 'bash',
@@ -357,7 +315,7 @@ codex mcp list`,
         },
         {
           href: '/blog/clickhouse-mcp-servers-compared',
-          title: 'Official ClickHouse MCP vs governed MCP',
+          title: 'ClickHouse MCP servers compared',
           description: 'What the official mcp-clickhouse server, the ClickHouse Cloud remote MCP server and a governed MCP server each expose to agents.',
         },
         {

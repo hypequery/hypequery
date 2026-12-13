@@ -158,7 +158,7 @@ Use the official [mcp-clickhouse](https://github.com/ClickHouse/mcp-clickhouse) 
 
 ## Related
 
-- [ClickHouse MCP overview](/clickhouse-mcp)
+- [Set up tenant-scoped ClickHouse MCP tools](/clickhouse-mcp)
 - [hypequery MCP docs](/docs/mcp/overview)
 - [MCP safety model](/docs/mcp/safety)
 - [ClickHouse MCP in Cursor](/blog/clickhouse-mcp-cursor)

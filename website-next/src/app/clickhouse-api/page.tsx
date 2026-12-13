@@ -182,6 +182,7 @@ export default function ClickHouseApiPage() {
       relatedPillars={[
         { href: '/clickhouse', label: 'ClickHouse with TypeScript and Python' },
         { href: '/clickhouse-openapi', label: 'ClickHouse OpenAPI' },
+        { href: '/clickhouse-audit-log', label: 'Build a paginated audit log API' },
         { href: '/clickhouse-query-builder', label: 'ClickHouse Query Builder' },
         { href: '/clickhouse-typescript', label: 'ClickHouse TypeScript' },
         { href: '/clickhouse-semantic-layer', label: 'ClickHouse Semantic Layer' },

@@ -289,7 +289,16 @@ export default function OpenSourceSemanticLayerToolsPage() {
         id="comparison"
         eyebrow="At a glance"
         title="Open-source semantic layers compared"
-        intro={<p>GitHub stars as of {VERIFIED_ON}, rounded.</p>}
+        intro={
+          <p>
+            Start with where queries need to run. For a shared service, check{' '}
+            <Link href="/semantic-layer/cube" className={inlineLink}>Cube Core</Link>. For a dbt project, try{' '}
+            <Link href="/semantic-layer/dbt-metricflow" className={inlineLink}>MetricFlow</Link>.
+            For a ClickHouse application, compare an in-process library with a separate service.
+            Test the same metric on two tenants and compare the generated SQL, deployment steps and access rules.
+            GitHub stars are rounded as of {VERIFIED_ON}.
+          </p>
+        }
       >
         <HubTable
           caption={`Open-source semantic layer tools compared, checked ${VERIFIED_ON}`}

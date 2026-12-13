@@ -11,7 +11,7 @@ let fullHistory: boolean | undefined;
  * shows every file as added in its oldest commit, so dates read from it would be
  * wrong; VERCEL_DEEP_CLONE=true gives the build a full history.
  */
-function hasFullHistory(): boolean {
+export function hasFullHistory(): boolean {
   if (fullHistory === undefined) {
     try {
       fullHistory =
