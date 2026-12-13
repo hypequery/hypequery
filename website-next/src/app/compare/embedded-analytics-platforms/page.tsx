@@ -12,9 +12,9 @@ import { updatedFor } from '@/data/page-dates';
 
 // Prices and plan gates here repeat /compare/embedded-analytics-pricing. Re-verify both together, quarterly.
 const PATH = '/compare/embedded-analytics-platforms';
-const TITLE = '15 Best Embedded Analytics Tools & Platforms (2026)';
+const TITLE = '15 Embedded Analytics Platforms Compared for SaaS Teams';
 const DESCRIPTION =
-  'Compare 15 embedded analytics tools by multi-tenancy, embedding method, ClickHouse support, self-hosting and pricing, with the best fit for each team.';
+  'Compare 15 embedded analytics tools by who builds the dashboard, how tenants are isolated, ClickHouse support and pricing. Includes a two-tenant evaluation checklist.';
 const PUBLISHED = '2026-11-12';
 const UPDATED = updatedFor(PATH);
 const VERIFIED_ON = 'November 12, 2026';
@@ -385,14 +385,13 @@ export default function EmbeddedAnalyticsPlatformsPage() {
         { label: 'Embedded analytics platforms' },
       ]}
       eyebrow="Embedded analytics platforms"
-      title="15 embedded analytics tools and platforms compared"
+      title="15 embedded analytics platforms compared for SaaS teams"
       updated={UPDATED}
       lead={
         <p>
-          Start with who needs to build the dashboard. If it is your engineers, shortlist Cube, Embeddable or hypequery.
-          If product teams need a visual builder, look at Luzmo, GoodData or Sisense. If you already have an internal BI
-          tool, or need the lowest-cost route, Metabase, Power BI, Looker or Superset may be a better fit. This guide
-          compares all 15 by embedding method, tenant isolation, ClickHouse support and price.
+          Who needs to change a chart after launch? That decision narrows the field faster than a feature list.
+          Compare 15 tools by embedding method, tenant isolation, ClickHouse support and cost. We build hypequery,
+          one of the options below.
         </p>
       }
       primaryCta={{ href: '#master-table', label: 'Compare all 15', target: 'listicle_table' }}
@@ -430,6 +429,64 @@ export default function EmbeddedAnalyticsPlatformsPage() {
         faqJsonLd(faqItems),
       ]}
     >
+      <HubSection
+        eyebrow="Shortlist"
+        title="Who will build and edit the dashboard?"
+      >
+        <div className="grid gap-5 lg:grid-cols-3">
+          <div className={marketing.card}>
+            <h3 className={marketing.cardTitle}>Engineers own the UI</h3>
+            <p className="mt-3 text-sm leading-6 text-text-muted">
+              For a chart that uses your design system, compare <a className={inlineLink} href="#cube">Cube</a> and{' '}
+              <a className={inlineLink} href="#hypequery">hypequery</a>. If you want to reuse coded components in a
+              visual builder, look at <a className={inlineLink} href="#embeddable">Embeddable</a>.
+            </p>
+          </div>
+          <div className={marketing.card}>
+            <h3 className={marketing.cardTitle}>Customers edit reports</h3>
+            <p className="mt-3 text-sm leading-6 text-text-muted">
+              Start with <a className={inlineLink} href="#luzmo">Luzmo</a> or{' '}
+              <a className={inlineLink} href="#gooddata">GoodData</a>. Ask a customer to add a filter, save a copy
+              and share it with a colleague. Check which actions require a paid editor seat.
+            </p>
+          </div>
+          <div className={marketing.card}>
+            <h3 className={marketing.cardTitle}>A BI team maintains reports</h3>
+            <p className="mt-3 text-sm leading-6 text-text-muted">
+              Try embedding a report you already maintain in <a className={inlineLink} href="#metabase">Metabase</a>{' '}
+              or another <a className={inlineLink} href="#bi-with-embedding">BI tool</a>. Check whether customer
+              logins, branding and exports are included in your plan.
+            </p>
+          </div>
+        </div>
+        <p className="mt-6 text-sm leading-6 text-text-muted">
+          <strong className="text-text">Test the same dashboard with two tenants.</strong> Give Acme 12 orders and
+          Beacon 7. Sign in as Acme and check that the chart, drill-down and CSV each show only 12 orders. Switch to
+          Beacon in the same browser and reopen the saved report. Expect 7 orders, even after a refresh. Check the{' '}
+          <Link className={inlineLink} href="/compare/embedded-analytics-pricing">cost of embedding</Link> for both
+          viewers and editors before you commit.
+        </p>
+      </HubSection>
+
+      <HubSection
+        id="master-table"
+        eyebrow="Full comparison"
+        title="Embedded analytics tools: all 15 side by side"
+        intro={<p>Use this table to narrow the list by architecture, tenant model, ClickHouse support and cost.</p>}
+      >
+        <HubTable
+          caption={`15 embedded analytics platforms compared, verified ${VERIFIED_ON} and ${ADDED_VERIFIED_ON}`}
+          columns={['Platform', 'Group', 'Embedding', 'Multi-tenancy', 'ClickHouse', 'Self-host', 'Pricing model']}
+          rows={masterRows.map(([name, ...details]) => {
+            const entry = allEntries.find((item) => item.name === name);
+            return [entry ? <a key={entry.id} className={inlineLink} href={`#${entry.id}`}>{name}</a> : name, ...details];
+          })}
+        />
+        <p className="mt-4 text-xs leading-5 text-text-dim">
+          We checked Qrvey, Databrain and Reveal on {ADDED_VERIFIED_ON}. “Not checked” means the vendor’s pages we read did not answer the question.
+        </p>
+      </HubSection>
+
       <HubSection
         eyebrow="Method"
         title="How we compared these embedded analytics tools"
@@ -491,22 +548,6 @@ export default function EmbeddedAnalyticsPlatformsPage() {
           </div>
         </HubSection>
       ))}
-
-      <HubSection
-        id="master-table"
-        eyebrow="Full comparison"
-        title="Embedded analytics tools: all 15 side by side"
-        intro={<p>Use this table to narrow the list by architecture, tenant model, ClickHouse support and cost. Verified on {VERIFIED_ON}; Qrvey, Databrain and Reveal on {ADDED_VERIFIED_ON}.</p>}
-      >
-        <HubTable
-          caption={`15 embedded analytics platforms compared, verified ${VERIFIED_ON} and ${ADDED_VERIFIED_ON}`}
-          columns={['Platform', 'Group', 'Embedding', 'Multi-tenancy', 'ClickHouse', 'Self-host', 'Pricing model']}
-          rows={masterRows}
-        />
-        <p className="mt-4 text-xs leading-5 text-text-dim">
-          Verified on {VERIFIED_ON}; Qrvey, Databrain and Reveal on {ADDED_VERIFIED_ON}. “Not checked” means the vendor’s pages we read did not answer the question. hypequery is our product.
-        </p>
-      </HubSection>
 
       <HubSection
         band
