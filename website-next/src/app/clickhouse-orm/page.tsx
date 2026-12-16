@@ -5,7 +5,7 @@ import { absoluteUrl, ogImage } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'ClickHouse ORM: Typed Queries in TypeScript',
   description:
-    'An ORM-style workflow built for ClickHouse: generate TypeScript types from your live schema in one command, then write fully typed queries and APIs.',
+    'ClickHouse ORM options compared: clickhouse-orm for Node and Python, GORM, and why TypeORM, Prisma and Drizzle have no ClickHouse driver.',
   alternates: { canonical: absoluteUrl('/clickhouse-orm') },
   openGraph: {
     images: ogImage('ORM for ClickHouse in TypeScript'),
@@ -72,9 +72,63 @@ export default function ClickHouseOrmPage() {
       leadPage="/clickhouse-orm"
       eyebrow="ClickHouse ORM"
       title="The closest thing to an ORM for ClickHouse"
-      description="Most teams searching for an ORM for ClickHouse are not looking for relations or migrations. They want generated types, query composition, and a way to reuse analytics logic without hand-maintaining interfaces. Prisma, Drizzle, and TypeORM were built for transactional databases. hypequery is built for ClickHouse."
+      description="TypeORM, Prisma and Drizzle have no ClickHouse driver. The packages actually named clickhouse-orm (one on npm, one on PyPI) and GORM's ClickHouse driver map model classes to tables. Most TypeScript teams want something else: types generated from the tables they already have, and typed, composable queries. hypequery is built for that."
       primaryCta={{ href: '/docs/quick-start', label: 'Start with hypequery' }}
       secondaryCta={{ href: '/clickhouse-schema', label: 'See schema generation' }}
+      comparisonMatrix={{
+        eyebrow: 'ClickHouse ORM options',
+        title: 'Every ClickHouse ORM option, compared',
+        description:
+          'Model-first ORMs define tables in code and create or sync them. hypequery works the other way round: it reads the schema you already have and types your queries from it.',
+        columns: [
+          { label: 'clickhouse-orm (npm)' },
+          { label: 'clickhouse-orm (PyPI)' },
+          { label: 'GORM ClickHouse driver' },
+          { label: 'TypeORM, Prisma, Drizzle' },
+          { label: 'hypequery', highlight: true },
+        ],
+        rows: [
+          {
+            label: 'Language',
+            cells: ['Node.js, with TypeScript types', 'Python', 'Go', 'TypeScript', 'TypeScript, plus a Python SDK'],
+          },
+          {
+            label: 'ClickHouse support',
+            cells: [
+              'Yes, over HTTP through the community `clickhouse` package',
+              'Yes, a maintained fork of `infi.clickhouse_orm`',
+              'Yes, `gorm.io/driver/clickhouse`',
+              'No ClickHouse driver in any of the three',
+              'Yes, on the official `@clickhouse/client`',
+            ],
+          },
+          {
+            label: 'Where the schema comes from',
+            cells: [
+              'Models you define in code; `autoSync` can create tables and add fields',
+              'Model classes you define in code; it creates the tables',
+              'Go structs; `AutoMigrate` creates and alters tables',
+              'Not applicable',
+              'Generated from your live database with `npx @hypequery/cli generate`',
+            ],
+          },
+          {
+            label: 'Queries',
+            cells: [
+              'Model methods such as `find` and `create`',
+              'Querysets on model classes',
+              'GORM chain methods',
+              'Not applicable',
+              'Typed builder with joins, CTEs and raw SQL, plus typed HTTP APIs and React hooks',
+            ],
+          },
+          {
+            label: 'Latest release',
+            cells: ['3.0.2, Jan 2023', '4.0.0, Sep 2026', 'v0.7.0, May 2025', 'Not applicable', '2.15.3, Nov 2026'],
+          },
+        ],
+        footnote: 'Release dates checked on npm, PyPI and the Go module proxy in December 2026.',
+      }}
       problems={[
         {
           title: 'Transactional ORMs are the wrong abstraction for ClickHouse',
@@ -133,7 +187,7 @@ export default function ClickHouseOrmPage() {
         {
           title: 'Is there an ORM for ClickHouse in TypeScript?',
           copy:
-            'There is no Prisma or Drizzle for ClickHouse, because the data model is too different. hypequery is the schema-driven, type-safe query layer that fills that gap, built specifically for ClickHouse analytics workloads.',
+            'The npm package clickhouse-orm defines models in code and can sync tables, but its last release was in January 2023. There is no Prisma or Drizzle for ClickHouse. hypequery is the maintained, schema-driven alternative: types come from your live database and queries are fully typed.',
         },
         {
           title: 'Does Prisma support ClickHouse?',
@@ -155,6 +209,12 @@ export default function ClickHouseOrmPage() {
           copy:
             'The useful part of the ORM promise is that types come from the database. hypequery gives you exactly that for ClickHouse.',
         },
+      ]}
+      sources={[
+        { href: 'https://www.npmjs.com/package/clickhouse-orm', label: 'clickhouse-orm on npm' },
+        { href: 'https://pypi.org/project/clickhouse-orm/', label: 'clickhouse-orm on PyPI' },
+        { href: 'https://github.com/go-gorm/clickhouse', label: 'GORM ClickHouse driver' },
+        { href: 'https://github.com/ClickHouse/clickhouse-js', label: 'Official ClickHouse JS client' },
       ]}
       readingLinks={[
         {

@@ -49,7 +49,7 @@ const pageUpdated: Record<string, string> = {
   '/clickhouse-audit-log': '2026-11-14',
   '/clickhouse-time-series': '2026-11-14',
   '/clickhouse-semantic-layer': '2026-11-14',
-  '/clickhouse-orm': '2026-11-14',
+  '/clickhouse-orm': '2026-12-16',
   '/clickhouse-openapi': '2026-11-14',
   '/clickhouse-schema': '2026-11-14',
   '/clickhouse-typescript': '2026-11-14',
