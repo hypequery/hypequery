@@ -1,0 +1,156 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 82% 66%, var(--accent-soft), transparent 54%);
+}
+.trails {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--accent-hi);
+  mask-image: linear-gradient(100deg, transparent 4%, #0002 35%, black 73%);
+  pointer-events: none;
+}
+.layout {
+  max-width: 1280px;
+  margin: auto;
+  padding-inline: 32px;
+  padding-bottom: 52px;
+  position: relative;
+}
+.copy {
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(var(--bg), transparent 9%, transparent 90%, var(--bg));
+  z-index: 0;
+}
+.copy h1 {
+  font-size: 5.65cqw;
+  line-height: 1.035;
+  letter-spacing: -.053em;
+  font-weight: 700;
+  text-wrap: balance;
+  color: var(--text);
+}
+.copy sup {
+  position: static;
+  vertical-align: top;
+  display: inline-block;
+  margin: .38em -.69em 0 .09em;
+  font-size: .32em;
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.copy h1 span { white-space: nowrap; }
+.copy > p {
+  margin: 24px 0 28px;
+  font-size: clamp(16px, 1.36vw, 19px);
+  color: var(--text-muted);
+  line-height: 1.6;
+  letter-spacing: -.015em;
+  text-wrap: pretty;
+}
+.actions, .stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.stats { gap: clamp(18px, 2.3vw, 38px); margin-top: 30px; }
+.stats a {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.stats > a strong, .stats > div > a strong {
+  display: block;
+  font-size: 21px;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.stats a:hover strong { color: var(--accent); }
+@media (max-width: 860px) {
+  .layout { padding-inline: 20px; }
+  .copy h1 { font-size: min(9cqw, 64px); }
+  .copy h1 span { display: block; }
+  .copy > p { margin: 18px 0 22px; }
+  .stats { margin-top: 24px; }
+}
+@media (max-width: 530px) {
+  .stats a { font-size: 11px; }
+  .stats > a strong, .stats > div > a strong { font-size: 18px; }
+}
+
+.integrations {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.integrations a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3.6vw, 56px);
+  aspect-ratio: 1;
+  pointer-events: auto;
+  background: white;
+  border-radius: 50%;
+  border: 1px solid #dfe1ed;
+  box-shadow: 0 4px 15px #262d601a;
+}
+.integrations svg { width: 52%; height: auto; }
+.integrations a:first-child { background: #17171b; border-color: #17171b; }
+.integrations a:nth-child(1) { left: 44%; top: 67%; }
+.integrations a:nth-child(2) { left: 54%; top: 81%; }
+.integrations a:nth-child(3) { left: 64%; top: 64%; }
+.integrations a:nth-child(4) { left: 74%; top: 77%; }
+.integrations a:nth-child(5) { left: 83%; top: 63%; }
+.integrations a:nth-child(6) { left: 92%; top: 53%; }
+.integrations a:is(:hover, :focus-visible) {
+  z-index: 1;
+  box-shadow: 0 0 0 6px var(--accent-soft), 0 5px 22px #20257433;
+}
+.hint {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 10px 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: 0 6px 24px #13254d12;
+  border-radius: 10px;
+}
+.hint b { display: block; color: var(--text); }
+.integrations a:last-child .hint { right: 0; }
+.integrations a:is(:hover, :focus-visible) .hint { visibility: visible; }
+@media (max-width: 960px) {
+  .layout { padding-bottom: 0; }
+  .hero { padding-bottom: 150px; }
+  .integrations, .trails { inset: auto 0 0; height: 170px; }
+  .trails { mask-image: linear-gradient(transparent, black 44%, black 86%, transparent); }
+  .integrations a:nth-child(1) { left: 10%; top: 52%; }
+  .integrations a:nth-child(2) { left: 26%; top: 68%; }
+  .integrations a:nth-child(3) { left: 42%; top: 58%; }
+  .integrations a:nth-child(4) { left: 58%; top: 77%; }
+  .integrations a:nth-child(5) { left: 74%; top: 63%; }
+  .integrations a:nth-child(6) { left: 90%; top: 46%; }
+  .integrations a:nth-child(-n+2) .hint { left: 0; }
+  .integrations a:nth-last-child(-n+2) .hint { right: 0; }
+}
