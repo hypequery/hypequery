@@ -466,8 +466,9 @@ export default function PostgresAnalyticsPage() {
               <Link href="/postgres-row-level-security" className={inlineLink}>
                 row-level security
               </Link>{' '}
-              so a query that forgets the filter returns nothing. Views and materialized views skip RLS by default, so
-              rollups need their own tenant filter.
+              so a query that forgets the filter still returns only the current customer’s rows. Views check RLS as
+              their owner unless created with <code className={inlineCode}>security_invoker</code>, and materialized
+              views can’t have RLS at all, so rollups need their own tenant filter.
             </li>
             <li>
               <strong className="font-medium text-text">Index for one customer at a time.</strong> An index on{' '}
