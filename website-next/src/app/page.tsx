@@ -1,3 +1,4 @@
+import { PatternCallout } from '@/components/home/PatternCallout';
 import Footer from '@/components/Footer';
 import Navigation from '@/components/Navigation';
 import { softwareApplicationSchema } from '@/data/product';
@@ -6,7 +7,7 @@ import { getNpmDownloadCounts } from '@/lib/npm-downloads';
 import { AnnouncementBanner, Hero, FinalCTA } from '@/components/home';
 import { FeatureGrid } from '@/components/home/FeatureGrid';
 import { ProductExplainer } from '@/components/home/ProductExplainer';
-import { PatternCallout } from '@/components/home/PatternCallout';
+import { QueryBuilder } from '@/components/home/QueryBuilder';
 import { RunsWhereYourAppRuns } from '@/components/home/RunsWhereYourAppRuns';
 import { StaticCode } from '@/components/home/StaticCode';
 import { absoluteUrl } from '@/lib/site';
@@ -42,35 +43,6 @@ export const orders = dataset('orders', {
 });
 `;
 
-// The React side of the explainer's dashboard card.
-const DASHBOARD_CODE = `
-import { useDataset } from '@/lib/analytics';
-
-export function RevenueByCountry() {
-  const { data, isLoading } =
-    useDataset('orders', {
-      dimensions: ['country'],
-      measures: ['revenue'],
-      limit: 3,
-    });
-
-  if (isLoading) return <Skeleton />;
-  return <BarList rows={data?.data} />;
-}
-`;
-
-const AI_SDK_CODE = `
-const tools = await hypequeryTools({
-  executor: createMCPExecutor({
-    datasets,
-    analytics,
-    tenantId: session.tenantId,
-  }),
-});
-
-streamText({ model, tools, messages });
-`;
-
 const softwareSchema = {
   '@context': 'https://schema.org',
   ...softwareApplicationSchema,
@@ -93,15 +65,10 @@ export default async function Home() {
       <main className={launchPost ? 'pt-[104px]' : 'pt-[62px]'}>
         <Hero npmDownloads={npmDownloads} />
         <PatternCallout />
-        {/* Hero (what it is) → proof → every interface (what it powers) → runs in your stack (where it lives)
-            → production features (can I trust it) → CTA. */}
-        <ProductExplainer
-          modelCode={<StaticCode code={MODEL_CODE} />}
-          dashboardCode={<StaticCode code={DASHBOARD_CODE} lang="tsx" className="text-[10.5px]!" />}
-          aiSdkCode={<StaticCode code={AI_SDK_CODE} className="overflow-x-hidden! text-[10.5px]!" />}
-        />
+        <ProductExplainer modelCode={<StaticCode code={MODEL_CODE} />} />
         <RunsWhereYourAppRuns />
         <FeatureGrid />
+        <QueryBuilder />
         <FinalCTA />
       </main>
       <Footer />
