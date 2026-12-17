@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { DataTrails } from './DataTrails';
+import styles from './QueryBuilder.module.css';
 import { marketing } from '../ui/marketing';
 import { StaticCode } from './StaticCode';
-import { InstallCommand } from './InstallCommand';
 
 const query = `const revenue = await db
   .table('orders')
@@ -21,36 +21,42 @@ WHERE tenant_id = {tenantId:String}
 GROUP BY country
 ORDER BY revenue DESC`;
 
+const examples = [
+  { label: 'TypeScript', lang: 'ts', code: query },
+  { label: 'SQL', lang: 'sql', code: sql },
+];
+
 export function QueryBuilder() {
   return (
-    <section id="query-builder" aria-labelledby="builder-title" className={`mx-auto max-w-[1280px] scroll-mt-28 px-5 sm:px-8 ${marketing.homeSectionSpacing}`}>
-      <div className="grid items-center gap-8 md:grid-cols-[1fr_1.2fr] lg:gap-16">
-        <div>
-          <h2 className="home-section-title text-balance" id="builder-title">Start with the query builder</h2>
+    <section id="query-builder" aria-labelledby="builder-title" className={`scroll-mt-28 overflow-clip ${marketing.homeSectionSpacing}`}>
+      <div className={`${marketing.container} ${styles.layout}`}>
+        <div className={styles.intro}>
+          <h2 className="home-section-title" id="builder-title">Start with the query builder</h2>
           <p className="mt-4 max-w-md leading-7 text-text-muted">
             Generate types from your ClickHouse schema and start with type-safe queries. Reach for more only if you need it.
           </p>
-          <InstallCommand className="mt-6 max-w-full" command="npm install @hypequery/clickhouse" location="homepage_builder" />
-          <Link className="mt-5 flex w-fit items-center gap-2 text-sm font-medium text-accent hover:underline" href="/docs/query-building/basics">
-            Read the query builder docs <ArrowRight size={15} />
+          <code className="mt-6 block w-fit max-w-full select-all rounded-lg border border-border bg-bg-card px-3 py-2 font-mono text-[13px] max-[370px]:text-[11px]">
+            npm install @hypequery/clickhouse
+          </code>
+          <Link className="mt-5 block w-fit text-sm font-semibold text-accent hover:underline" href="/docs/query-building/basics">
+            Read the query builder docs
           </Link>
         </div>
-        <div className="min-w-0 rounded-2xl bg-accent-soft p-3 lg:p-6" style={{ backgroundImage: 'radial-gradient(var(--border-strong) 0.75px, transparent 0.9px)', backgroundSize: '13px 13px' }}>
-          <div className="overflow-hidden rounded-xl border border-border-strong bg-bg-card shadow-card">
-            <fieldset className="group flex min-w-0 flex-wrap items-center" aria-label="Revenue query language">
-              {['TypeScript', 'SQL'].map((lang, i) => (
-                <label key={lang} className="cursor-pointer border-b-2 border-transparent px-5 py-3 text-sm text-text-muted has-checked:border-accent has-checked:text-accent has-focus-visible:outline-2">
-                  <input className="sr-only" type="radio" name="query-language" value={lang} defaultChecked={!i} />{lang}
+        <div className={styles.stage}>
+          <DataTrails className={styles.trails} />
+          <fieldset className={styles.editor} aria-label="Revenue query language">
+            {examples.map(({ label, lang, code }, i) => (
+              <div className={styles.example} key={lang}>
+                <label>
+                  <input className="sr-only" type="radio" name="query-language" value={label} defaultChecked={i === 0} />
+                  {label}
                 </label>
-              ))}
-              <div className="min-h-[184px] sm:min-h-[226px] w-full min-w-0 border-t border-border p-4 sm:p-6 group-has-[input[value=SQL]:checked]:hidden">
-                <StaticCode code={query} className="text-[11px]! sm:text-[13px]!" />
+                <div className={styles.sample}>
+                  <StaticCode code={code} lang={lang} className={styles.code} />
+                </div>
               </div>
-              <div className="hidden min-h-[184px] sm:min-h-[226px] w-full min-w-0 border-t border-border p-4 sm:p-6 group-has-[input[value=SQL]:checked]:block">
-                <StaticCode code={sql} lang="sql" className="text-[11px]! sm:text-[13px]!" />
-              </div>
-            </fieldset>
-          </div>
+            ))}
+          </fieldset>
         </div>
       </div>
     </section>

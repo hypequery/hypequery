@@ -6,18 +6,18 @@ export function PatternCallout() {
   return (
     <section aria-labelledby="pattern-callout-title" className={`mx-auto max-w-[1280px] px-5 sm:px-8 ${marketing.homeSectionSpacing}`}>
       <div className="grid items-center gap-x-12 gap-y-4 border-y border-border max-md:py-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:py-7">
-        <h2 id="pattern-callout-title" className="font-normal leading-snug tracking-[-0.02em] text-text max-md:text-lg md:text-xl">
-          Give your agents numbers you can trust.
+        <h2 id="pattern-callout-title" className="font-semibold leading-snug tracking-[-0.03em] text-text text-xl sm:text-2xl">
+          Why build an analytics layer?
         </h2>
         <div>
           <p className="text-sm leading-6 text-text-muted sm:text-base">
+            Uber, Cloudflare and Instacart each built a layer between ClickHouse and their applications.{' '}
             <Link
               href="/blog/seven-companies-one-pattern-why-every-scaled-clickhouse-deployment-looks-the-same"
-              className="font-medium text-text underline decoration-border-strong underline-offset-4 transition hover:text-accent hover:decoration-accent"
+              className="font-semibold text-accent underline-offset-4 hover:underline"
             >
-              Read why
-            </Link>{' '}
-            Uber, Cloudflare, and Instacart each built their own analytics layer on ClickHouse. hypequery gives you that layer as code you own.
+              See how it works →
+            </Link>
           </p>
         </div>
       </div>
