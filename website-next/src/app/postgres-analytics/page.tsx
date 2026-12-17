@@ -181,6 +181,7 @@ const symptomRows = [
   ['One customer’s dashboard is slow', 'An index that starts with the tenant column, then the time column'],
   ['Every dashboard is slow, in the same few shapes', 'A rollup table or materialized view for those shapes'],
   ['Reports slow down the app for everyone', 'A read replica, or a separate role with a statement timeout'],
+  ['Customers must only see their own data', 'Row-level security plus a tenant filter in the API, and an index on (tenant_id, time)'],
   ['count(DISTINCT), percentiles or window functions dominate the slow log', 'An analytics extension or ClickHouse'],
   ['Customers ask for any range and any breakdown', 'ClickHouse: precomputing every combination does not scale'],
   ['The events table is larger than the rest of the database', 'Move events to ClickHouse and keep Postgres for app data'],
@@ -203,6 +204,16 @@ const faqItems: FaqItem[] = [
       'A replica stops reports from slowing down transactions. It does not make the reports faster, and long queries on a hot standby can be cancelled with "canceling statement due to conflict with recovery" when the primary removes rows the query still needs. hot_standby_feedback and max_standby_streaming_delay trade those cancellations against bloat or replica lag on the primary.',
   },
   {
+    question: 'How do I show analytics to customers from Postgres?',
+    answer:
+      'Run the dashboard queries on a read replica, through a role with a statement_timeout, and scope every query to the signed-in customer, ideally twice: row-level security in Postgres and a tenant filter in your API. Index on (tenant_id, time) so one customer’s dashboard reads only their rows, and cache results per tenant. Customer dashboards are the queries that outgrow Postgres first, because every customer can pick any date range.',
+  },
+  {
+    question: 'Can I let an AI agent query Postgres for my customers?',
+    answer:
+      'Only with the same scoping as a dashboard, and stricter. An agent that writes SQL can read anything its role can, and any role can change a session setting such as app.tenant_id, so a setting-based RLS policy alone does not hold. Connect it as a role per tenant with a policy on current_user, add a statement_timeout and a replica, or give it named measures through an API instead of SQL.',
+  },
+  {
     question: 'Why is REFRESH MATERIALIZED VIEW slow?',
     answer:
       'Core Postgres recomputes the whole view on every refresh, because it has no incremental refresh. REFRESH ... CONCURRENTLY keeps the view readable while it runs, but needs a unique index and is usually slower than a plain refresh. Once the base table is large, the refresh costs as much as the slow query it replaced. The pg_ivm extension adds incremental views, or move the rollup to ClickHouse, where materialized views update on every insert.',
@@ -220,6 +231,11 @@ const faqItems: FaqItem[] = [
 ];
 
 const nextLinks: HubLink[] = [
+  {
+    href: '/postgres-row-level-security',
+    title: 'Postgres row-level security for multi-tenant apps',
+    description: 'Scope every query to one customer, behind a pool, in views and rollups, and for AI agents.',
+  },
   {
     href: '/postgres-to-clickhouse',
     title: 'Postgres to ClickHouse: every replication option',
@@ -431,6 +447,59 @@ export default function PostgresAnalyticsPage() {
       />
 
       <HubSection
+        id="customer-analytics"
+        eyebrow="Customer-facing"
+        title="Showing analytics to your customers"
+        intro={
+          <p>
+            Internal reports have a few users who can wait. Analytics inside your product has every customer as a user,
+            any of whom can pick any date range, and each of whom must only ever see their own data. That changes what
+            the steps above need to cover.
+          </p>
+        }
+      >
+        <div className="max-w-[760px] space-y-4 text-body text-text-muted">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <strong className="font-medium text-text">Scope every query to one customer.</strong> Filter on{' '}
+              <code className={inlineCode}>tenant_id</code> in your API, and add{' '}
+              <Link href="/postgres-row-level-security" className={inlineLink}>
+                row-level security
+              </Link>{' '}
+              so a query that forgets the filter returns nothing. Views and materialized views skip RLS by default, so
+              rollups need their own tenant filter.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Index for one customer at a time.</strong> An index on{' '}
+              <code className={inlineCode}>(tenant_id, occurred_at)</code> keeps a small customer’s dashboard fast
+              however big the table gets. Your largest customer is the one to benchmark.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Put a ceiling on every query.</strong> Run dashboards on a
+              replica, through a role with a <code className={inlineCode}>statement_timeout</code> and a small
+              connection pool, so one customer’s year-long export can’t slow everyone else.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Cache per customer.</strong> A dashboard sends the same queries
+              every time it loads. Cache results keyed by tenant and query, and expire them on a schedule that
+              matches how fresh the data needs to be.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Plan for AI agents.</strong> If customers will query their data
+              through a chat or an MCP client, an agent writing SQL needs a role it can’t escape, and a setting
+              such as <code className={inlineCode}>app.tenant_id</code> isn’t enough on its own because the agent can
+              change it. Named measures served through an API are safer than SQL.
+            </li>
+          </ul>
+          <p>
+            When the largest customer’s dashboards stay slow after all of this, that customer’s data has outgrown
+            Postgres, and the steps below apply.
+          </p>
+        </div>
+      </HubSection>
+
+      <HubSection
+        band
         eyebrow="Step 6"
         title="Postgres analytics extensions"
         intro={
@@ -462,7 +531,6 @@ export default function PostgresAnalyticsPage() {
       </HubSection>
 
       <HubSection
-        band
         eyebrow="Step 7"
         title="Add ClickHouse for the analytical tables"
         intro={
@@ -525,6 +593,7 @@ export default function PostgresAnalyticsPage() {
 
       <HubSection
         id="symptoms"
+        band
         eyebrow="Shortcut"
         title="Match the symptom to the fix"
         intro={<p>If you already know what hurts, start here.</p>}
@@ -536,15 +605,15 @@ export default function PostgresAnalyticsPage() {
         />
       </HubSection>
 
-      <HubSection band eyebrow="Questions" title="Postgres analytics FAQ">
+      <HubSection eyebrow="Questions" title="Postgres analytics FAQ">
         <HubFaq items={faqItems} />
       </HubSection>
 
-      <HubSection eyebrow="Keep reading" title="Benchmarks, examples and next steps">
+      <HubSection band eyebrow="Keep reading" title="Benchmarks, examples and next steps">
         <HubLinkGrid links={nextLinks} />
       </HubSection>
 
-      <section className={`${marketing.container} pb-14`}>
+      <section className={`${marketing.container} py-14`}>
         <div className="rounded-xl border border-border-strong bg-bg-card p-8 shadow-card md:flex md:items-center md:justify-between md:gap-8">
           <div>
             <p className={marketing.eyebrow}>Next step</p>
