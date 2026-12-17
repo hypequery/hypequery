@@ -32,24 +32,24 @@ const displayFont = Space_Grotesk({
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: {
-    default: "hypequery | Embedded analytics on ClickHouse",
+    default: "hypequery | Open-source analytics layer for ClickHouse",
     template: "%s | hypequery",
   },
-  description: "hypequery (not hyperquery) is an open-source embedded analytics toolkit for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.",
+  description: "hypequery (not hyperquery) is an open-source analytics layer for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.",
   alternates: {
     canonical: absoluteUrl('/'),
   },
   openGraph: {
     type: 'website',
     url: absoluteUrl('/'),
-    title: 'hypequery | Embedded analytics on ClickHouse',
-    description: 'hypequery (not hyperquery) is an open-source embedded analytics toolkit for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.',
+    title: 'hypequery | Open-source analytics layer for ClickHouse',
+    description: 'hypequery (not hyperquery) is an open-source analytics layer for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.',
     siteName: 'hypequery',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'hypequery | Embedded analytics on ClickHouse',
-    description: 'hypequery (not hyperquery) is an open-source embedded analytics toolkit for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.',
+    title: 'hypequery | Open-source analytics layer for ClickHouse',
+    description: 'hypequery (not hyperquery) is an open-source analytics layer for ClickHouse: define metrics once in TypeScript or Python, serve dashboards, APIs and agents.',
   },
   manifest: "/site.webmanifest",
   icons: {

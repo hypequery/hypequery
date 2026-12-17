@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { DataTrails } from './DataTrails';
+import { InstallCommand } from './InstallCommand';
 import styles from './QueryBuilder.module.css';
 import { marketing } from '../ui/marketing';
 import { StaticCode } from './StaticCode';
@@ -35,9 +36,11 @@ export function QueryBuilder() {
           <p className="mt-4 max-w-md leading-7 text-text-muted">
             Generate types from your ClickHouse schema and start with type-safe queries. Reach for more only if you need it.
           </p>
-          <code className="mt-6 block w-fit max-w-full select-all rounded-lg border border-border bg-bg-card px-3 py-2 font-mono text-[13px] max-[370px]:text-[11px]">
-            npm install @hypequery/clickhouse
-          </code>
+          <InstallCommand
+            command="npm install @hypequery/clickhouse"
+            location="home_query_builder"
+            className="mt-6 max-w-full max-[370px]:text-[11px]"
+          />
           <Link className="mt-5 block w-fit text-sm font-semibold text-accent hover:underline" href="/docs/query-building/basics">
             Read the query builder docs
           </Link>
