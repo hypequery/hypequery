@@ -215,7 +215,7 @@ A failed tool call returns `isError: true`, a text line such as `Error [MCP_INVA
 | `MCP_NOT_FOUND` | `correctable_input` | fix the call | The dataset or metric doesn't exist |
 | `MCP_UNKNOWN_TOOL` | `correctable_input` | fix the call | The tool name is not one the server exposes |
 | `MCP_UNAUTHORIZED` | `unauthorized` | no | The backend refused the credentials |
-| `MCP_STALE_CONTRACT` | `stale_contract` | after a restart | Definitions changed since the bridge loaded them |
+| `MCP_STALE_CONTRACT` | `stale_contract` | yes, after listing tools again (a local server: after a restart) | Definitions changed under the call |
 | `MCP_REQUEST_CANCELLED` | `budget` | no | The client cancelled the call |
 | `MCP_QUERY_TIMEOUT` | `budget` | yes | The query exceeded its time budget |
 | `MCP_RESULT_TOO_LARGE` | `budget` | no | The response exceeded its byte budget; narrow the query |

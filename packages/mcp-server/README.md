@@ -76,7 +76,7 @@ await connectMCPServerStdio(createMCPProtocolServer({ executor }));
 
 The URL is the full discovery endpoint, including its mount prefix. HTTPS is
 required except for loopback development. URLs cannot contain credentials,
-queries or fragments. Keep one executor/session per principal; a headers resolver
+queries or fragments. Keep one executor per principal; a headers resolver
 may rotate credentials for that same principal. Browser code must never contain
 this server credential. To serve the bridge to remote agents, see "Serve over Streamable HTTP" below.
 
@@ -97,9 +97,10 @@ advertised scalar/null types. Private diagnostics or unexpected fields fail
 closed instead of being forwarded to the agent.
 
 The bridge rechecks its authorized view before discovery, prompts and execution,
-and pins each POST to the validated endpoint schema. View changes or backend 409s
-invalidate the session: construct a new executor/reconnect explicitly. No query
-is automatically replayed with new semantics. Backend authorization is still
+and pins each POST to the validated endpoint schema. A changed view is adopted in
+place: the next `tools/list` shows it, and a call is validated against it before
+anything is posted. A backend 409 during a query returns `MCP_STALE_CONTRACT`
+(retryable): list tools again. No query is automatically replayed with new semantics. Backend authorization is still
 checked on every request, including after discovery.
 
 Budgets default to 30 seconds, 256 KiB discovery/manifests and 1 MiB query responses.
@@ -262,9 +263,20 @@ const handler = createMCPHttpHandler({
 await listenMCPHttpServer(handler, { host: '0.0.0.0', port: 3333 });
 ```
 
+The handler is stateless. It serves MCP 2026-07-28, where every request stands
+alone, and still serves 2025-era clients: `initialize` is answered without an
+`Mcp-Session-Id`, and their later requests are self-contained too. Nothing is
+kept between requests, so run as many processes as you like behind any load
+balancer.
+
 Every request checks `Host` and `Origin` (DNS-rebinding protection), then its
-credential. Each session belongs to the principal that opened it and gets its
-own executor for that principal's tenant. With `oauth`, the server publishes
+credential. A request that lists or calls tools or prompts gets an executor from
+`createExecutor` for its principal's tenant, so keep `createExecutor` cheap.
+`initialize`, `server/discover` and notifications never reach your backend.
+`maxConcurrentRequests` (default 100) bounds requests in flight, and
+`catalogTtlMs` sets the `ttlMs` on 2026-07-28 list results (always
+`cacheScope: private`). `maxSessions`, `sessionIdleTimeoutMs` and `sessionCount`
+are deprecated and have no effect. With `oauth`, the server publishes
 RFC 9728 protected-resource metadata and answers with RFC 6750 challenges that
 point at it; your identity provider remains the authorization server.
 `createMCPStaticKeyAuthenticator({ key, tenantId })` is the shared-key
