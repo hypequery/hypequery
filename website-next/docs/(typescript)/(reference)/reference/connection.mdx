@@ -35,7 +35,27 @@ const db = createQueryBuilder({
 
 **Client Selection:**
 - In Node.js, hypequery can use `@clickhouse/client` automatically
-- In browser or universal setups, pass an explicit `@clickhouse/client-web` client
+- In browser or universal setups, pass an explicit `@clickhouse/client-web` client (deprecated for browsers; see below)
+
+## Parameter binding
+
+By default, 2.x renders query values into the SQL text. Set `parameterBinding: 'server'` to send them as typed ClickHouse query parameters instead:
+
+<CodeBlock>
+```typescript
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  username: process.env.CLICKHOUSE_USER,
+  password: process.env.CLICKHOUSE_PASSWORD,
+  database: process.env.CLICKHOUSE_DATABASE,
+  parameterBinding: 'server',
+  // Optional: report or reject ClickHouse settings outside an allowlist.
+  settingsPolicy: { mode: 'warn' },
+});
+```
+</CodeBlock>
+
+It applies to every query through the connection, including dataset queries, and returns the same results. It becomes the default in 3.0. See [Compiled statements](/docs/query-building/compiled-statements).
 
 **Requirements:**
 - Node.js usage requires `@clickhouse/client`
@@ -62,7 +82,8 @@ const db = createQueryBuilder({
 </CodeBlock>
 
 <Callout type="warn">
-Connecting an end-user browser directly to ClickHouse is not recommended. Any
+Browser use of `@hypequery/clickhouse` is deprecated in 2.16 and planned to be
+dropped in 3.0. Connecting an end-user browser directly to ClickHouse is not recommended. Any
 credentials shipped to the browser — including values in `NEXT_PUBLIC_*` or
 `VITE_*` variables — are public, so anyone can run whatever that ClickHouse user
 is allowed to. If you do it, restrict the user (read-only, quotas, row

@@ -1,6 +1,7 @@
 import { escapeValue } from '../utils.js';
 import { skipNonCode } from './sql-parens.js';
 import { serializeCompoundParameter } from './compound-parameter.js';
+import { parseParameterType } from './parameter-type.js';
 
 const IDENTIFIER_START = /[A-Za-z_]/;
 const IDENTIFIER_CHAR = /[A-Za-z0-9_]/;
@@ -128,9 +129,17 @@ export function bindNamedParameters(
     // The declared type has to survive substitution: a bare escaped literal
     // reaches the server as a String, which breaks any expression that needs
     // the real type — a UUID join key, for instance.
-    bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(placeholder.type)})`;
     const value = values[placeholder.name];
-    parameters.push(serializeCompoundParameter(value, placeholder.type));
+    const serialized = serializeCompoundParameter(value, placeholder.type);
+    if (parseParameterType(placeholder.type).name === 'Map' && typeof serialized === 'string') {
+      // ClickHouse cannot CAST a String to a Map, but it parses the elements
+      // of an Array(Map(...)) from text, so read a one-element array.
+      bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(`Array(${placeholder.type})`)})[1]`;
+      parameters.push(`[${serialized}]`);
+    } else {
+      bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(placeholder.type)})`;
+      parameters.push(serialized);
+    }
     copiedTo = placeholder.end;
     i = placeholder.end;
   }

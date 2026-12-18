@@ -40,6 +40,14 @@ import type { BaseClickHouseClientConfigOptions } from '@clickhouse/client';
 import type { ClickHouseSettings } from '../types/clickhouse-settings.js';
 import type { ClickHouseClient as NodeClickHouseClient } from '@clickhouse/client';
 import type { ClickHouseClient as WebClickHouseClient } from '@clickhouse/client-web';
+import type { SettingsPolicy } from './utils/settings-policy.js';
+import type { CompiledStatement } from './compiled/compiled-statement.js';
+import {
+  commandStatement,
+  queryStatement,
+  streamArrowStatement,
+  streamStatement,
+} from './compiled/execute-statement.js';
 import type { CacheOptions, CacheConfig } from './cache/types.js';
 import type { QueryRuntimeContext } from './cache/runtime-context.js';
 import { executeWithCache } from './cache/cache-manager.js';
@@ -182,6 +190,17 @@ export type IntegerJsonEncoding = 'quoted' | 'server-default';
 
 export type ArrowCompression = 'none' | 'server-default';
 
+/**
+ * Where query values are bound.
+ *
+ * - `client` (the 2.x default): values are escaped and rendered into the SQL text.
+ * - `server`: values are sent as typed ClickHouse query parameters
+ *   (`{hq_p0:UInt8}` plus `query_params`) and never enter the SQL text. Each
+ *   value gets the type ClickHouse gives the literal `client` mode would render,
+ *   so queries return the same results. This becomes the default in 3.0.
+ */
+export type ParameterBinding = 'client' | 'server';
+
 /** Options owned by HypeQuery's built-in ClickHouse adapter. */
 export interface ClickHouseAdapterOptions {
   /**
@@ -211,6 +230,21 @@ export interface ClickHouseAdapterOptions {
    * authoritative in either mode.
    */
   arrowCompression?: ArrowCompression;
+  /**
+   * Where query values are bound; see {@link ParameterBinding}. Applies to
+   * every positional call through this adapter: builder queries, `rawQuery()`,
+   * streams and dataset queries. Compiled statements (`db.query()` and friends)
+   * always bind server-side.
+   *
+   * @default 'client'
+   */
+  parameterBinding?: ParameterBinding;
+  /**
+   * Checks the ClickHouse settings each query sends against an allowlist
+   * (`DEFAULT_ALLOWED_SETTINGS` plus `allow`). `warn` reports each unlisted
+   * setting once; `enforce` rejects the query. Off when omitted.
+   */
+  settingsPolicy?: SettingsPolicy;
 }
 
 /** Configuration accepted by HypeQuery's built-in ClickHouse adapter. */
@@ -602,12 +636,29 @@ export class QueryBuilder<
     ));
   }
 
-  // --- Analytics Helper: Add a raw SQL fragment.
-  raw(sql: string): this {
+  /**
+   * Appends a trusted SQL condition to the HAVING clause.
+   *
+   * @example
+   * ```ts
+   * db.table('orders').sum('amount', 'total').groupBy('customer_id').havingRaw('total > 1000');
+   * ```
+   */
+  havingRaw(sql: string): this {
     return this.updateQuery(query => ({
       ...query,
       having: [...(query.having || []), { kind: 'having' as const, expression: sql }],
     }));
+  }
+
+  /**
+   * Appends a trusted SQL condition to the HAVING clause.
+   *
+   * @deprecated The name hides that this adds to HAVING. Use `havingRaw()`,
+   * which does the same thing. Removed in 3.0.
+   */
+  raw(sql: string): this {
+    return this.havingRaw(sql);
   }
 
   // --- Analytics Helper: Add query settings.
@@ -886,8 +937,33 @@ export class QueryBuilder<
     return this.executor.toSQL();
   }
 
+  /**
+   * Compiles the query to SQL with positional `?` placeholders and its values.
+   *
+   * @deprecated Use `compile()`, which returns typed, named parameters that are
+   * sent to ClickHouse separately from the SQL. Removed in 3.0.
+   */
   toSQLWithParams(): { sql: string, parameters: any[] } {
     return this.executor.toSQLWithParams();
+  }
+
+  /**
+   * Compiles the query to a {@link CompiledStatement}: SQL with typed
+   * `{hq_pN:Type}` placeholders, the values beside it, and the query's
+   * settings. The SQL holds no values, so it is safe to log.
+   *
+   * Run it with `db.query(statement)`, or hand it to any client that supports
+   * ClickHouse query parameters.
+   *
+   * @example
+   * ```ts
+   * const statement = db.table('events').where('account_id', 'eq', 42).select(['id']).compile();
+   * // statement.sql:        SELECT id FROM events WHERE account_id = {hq_p0:UInt8}
+   * // statement.parameters: [{ name: 'hq_p0', type: 'UInt8', value: 42 }]
+   * ```
+   */
+  compile(): CompiledStatement {
+    return this.executor.compile();
   }
 
   /**
@@ -1240,6 +1316,13 @@ export class QueryBuilder<
    * builder.having('COUNT(*) > 5')
    * ```
    */
+  having(condition: string): this;
+  /**
+   * @deprecated Positional HAVING parameters are rendered into the SQL text.
+   * Write the condition with `havingRaw()` and compare against a selected
+   * alias, or filter in an outer query with `db.from(...)`. Removed in 3.0.
+   */
+  having(condition: string, parameters: any[]): this;
   having(condition: string, parameters?: any[]): this {
     return this.updateQuery(() => this.modifiers.addHaving(condition, parameters));
   }
@@ -1564,6 +1647,58 @@ export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
      * See {@link CteScope.withRecursiveCTE}.
      */
     withRecursiveCTE: rootScope.withRecursiveCTE.bind(rootScope),
+    /**
+     * Runs a compiled statement and returns its rows. Values are sent as
+     * ClickHouse query parameters, never as SQL text. Failures are thrown as
+     * `HypequeryError` with a stable `code`.
+     *
+     * @example
+     * ```ts
+     * const rows = await db.query<{ id: string }>(compiled`
+     *   SELECT id FROM events WHERE account_id = ${param('UInt64', accountId)}
+     * `);
+     * const same = await db.query(db.table('events').where('account_id', 'eq', accountId).compile());
+     * ```
+     */
+    async query<TResult = any>(statement: CompiledStatement, options?: QueryExecutionOptions): Promise<TResult[]> {
+      return queryStatement<TResult>(resolvedAdapter, statement, options);
+    },
+    /** Streams a compiled statement's rows in batches. See {@link QueryBuilder.stream}. */
+    async stream<TResult = any>(
+      statement: CompiledStatement,
+      options?: QueryExecutionOptions
+    ): Promise<ReadableStream<TResult[]>> {
+      return streamStatement<TResult>(resolvedAdapter, statement, options);
+    },
+    /**
+     * Streams a compiled statement's result as Arrow IPC stream bytes. Leave
+     * out a `FORMAT` clause. See {@link QueryBuilder.streamArrow}.
+     */
+    async streamArrow(
+      statement: CompiledStatement,
+      options?: QueryExecutionOptions
+    ): Promise<ReadableStream<Uint8Array>> {
+      return streamArrowStatement(resolvedAdapter, statement, options);
+    },
+    /**
+     * Runs a statement that returns no rows: DDL, `SYSTEM`, `OPTIMIZE`,
+     * `KILL QUERY`, and so on.
+     *
+     * @example
+     * ```ts
+     * await db.command(compiled`OPTIMIZE TABLE events FINAL`);
+     * ```
+     */
+    async command(statement: CompiledStatement, options?: QueryExecutionOptions) {
+      return commandStatement(resolvedAdapter, statement, options);
+    },
+    /**
+     * Runs SQL with positional `?` placeholders.
+     *
+     * @deprecated Values are rendered into the SQL text unless the adapter uses
+     * `parameterBinding: 'server'`. Use `db.query(compiled\`...\`)` for queries
+     * and `db.command(...)` for DDL. Removed in 3.0.
+     */
     async rawQuery<TResult = any>(
       sql: string,
       params: unknown[] = [],
@@ -1573,6 +1708,8 @@ export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
     },
     /**
      * Streams a raw statement's rows in batches. See {@link QueryBuilder.stream}.
+     *
+     * @deprecated Use `db.stream(compiled\`...\`)`. Removed in 3.0.
      */
     async rawStream<TResult = any>(
       sql: string,
@@ -1589,6 +1726,8 @@ export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
      * `FORMAT` clause: the adapter appends `FORMAT ArrowStream` itself, after
      * dropping a trailing `;` or comment; ClickHouse rejects a statement that
      * already has another `FORMAT` clause. See {@link QueryBuilder.streamArrow}.
+     *
+     * @deprecated Use `db.streamArrow(compiled\`...\`)`. Removed in 3.0.
      */
     async rawArrowStream(
       sql: string,

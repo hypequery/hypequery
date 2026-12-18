@@ -92,6 +92,13 @@ function getClickHouseClientSync(): ClickHouseClientModule {
  * - @clickhouse/client-web (for browser environments)
  * 
  * **Important**: Browser environments require manual injection because `require()` calls don't work in browsers.
+ *
+ * @deprecated A process-wide mutable connection is hard to reason about and
+ * cannot hold more than one connection. Pass connection options or an adapter
+ * to `createQueryBuilder()` and keep the returned builder. Browser use (an
+ * injected `@clickhouse/client-web` client) is deprecated too: call a
+ * server-side API (Serve, Cloud or your own backend) and keep ClickHouse
+ * credentials on the server. Removed in 3.0.
  */
 export class ClickHouseConnection {
   private static instance: ClickHouseClient | null = null;

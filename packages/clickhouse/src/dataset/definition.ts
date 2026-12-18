@@ -31,6 +31,8 @@ import {
  * @param name - Dataset name
  * @param definition - Dataset definition
  * @throws Error if validation fails
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function validateDatasetDefinition(
   name: string,
@@ -120,6 +122,8 @@ export function validateDatasetDefinition(
  *
  * @param datasets - Map of dataset definitions
  * @throws Error if any dataset is invalid
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function validateDatasets(datasets: DatasetsMap): void {
   if (!datasets || Object.keys(datasets).length === 0) {
@@ -142,6 +146,8 @@ export function validateDatasets(datasets: DatasetsMap): void {
  *
  * @param dimension - Dimension definition (simple or complex)
  * @returns Normalized DimensionDefinition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function normalizeDimension(dimension: Dimension): DimensionDefinition {
   // Simple string column reference
@@ -171,6 +177,8 @@ export function normalizeDimension(dimension: Dimension): DimensionDefinition {
  *
  * @param dimensions - Map of dimension definitions
  * @returns Map of normalized dimension definitions
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function normalizeDimensions(
   dimensions: DimensionsMap
@@ -193,6 +201,8 @@ export function normalizeDimensions(
  *
  * @param dimension - Dimension definition
  * @returns Inferred type name
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function inferDimensionType(dimension: Dimension): DimensionType {
   const normalized = normalizeDimension(dimension);
@@ -204,6 +214,8 @@ export function inferDimensionType(dimension: Dimension): DimensionType {
  *
  * @param dimension - Dimension definition
  * @returns SQL string
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getDimensionSQL(dimension: Dimension): string {
   const normalized = normalizeDimension(dimension);
@@ -215,6 +227,8 @@ export function getDimensionSQL(dimension: Dimension): string {
  *
  * @param metric - Metric definition
  * @returns SQL string
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getMetricSQL(metric: {
   sql: string | SQLExpression;
@@ -233,6 +247,8 @@ export function getMetricSQL(metric: {
  * @param name - Dataset name
  * @returns Dataset definition
  * @throws Error if dataset not found
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getDataset(
   datasets: DatasetsMap,
@@ -255,6 +271,8 @@ export function getDataset(
  *
  * @param datasets - Map of dataset definitions
  * @returns Array of dataset names
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function listDatasets(datasets: DatasetsMap): string[] {
   return Object.keys(datasets);
@@ -266,6 +284,8 @@ export function listDatasets(datasets: DatasetsMap): string[] {
  * @param datasets - Map of dataset definitions
  * @param name - Dataset name
  * @returns True if dataset exists
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function hasDataset(datasets: DatasetsMap, name: string): boolean {
   return name in datasets;
@@ -276,6 +296,8 @@ export function hasDataset(datasets: DatasetsMap, name: string): boolean {
  *
  * @param dataset - Dataset definition
  * @returns Array of dimension names
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getDimensionNames(dataset: DatasetDefinition): string[] {
   return Object.keys(dataset.dimensions);
@@ -286,6 +308,8 @@ export function getDimensionNames(dataset: DatasetDefinition): string[] {
  *
  * @param dataset - Dataset definition
  * @returns Array of metric names
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getMetricNames(dataset: DatasetDefinition): string[] {
   return Object.keys(dataset.metrics);
@@ -297,6 +321,8 @@ export function getMetricNames(dataset: DatasetDefinition): string[] {
  * @param dataset - Dataset definition
  * @param dimensionName - Dimension name
  * @returns True if dimension exists
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function hasDimension(
   dataset: DatasetDefinition,
@@ -311,6 +337,8 @@ export function hasDimension(
  * @param dataset - Dataset definition
  * @param metricName - Metric name
  * @returns True if metric exists
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function hasMetric(
   dataset: DatasetDefinition,
@@ -326,6 +354,8 @@ export function hasMetric(
  * @param dimensionName - Dimension name
  * @returns Normalized dimension definition
  * @throws Error if dimension not found
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getDimension(
   dataset: DatasetDefinition,
@@ -348,6 +378,8 @@ export function getDimension(
  * @param metricName - Metric name
  * @returns Metric definition
  * @throws Error if metric not found
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getMetric(
   dataset: DatasetDefinition,

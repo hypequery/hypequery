@@ -185,6 +185,10 @@ function parseArguments(args) {
  */
 async function main() {
   showBanner();
+  console.error(
+    `${colors.yellow}hypequery-generate-types is deprecated and will be removed in @hypequery/clickhouse 3.0. ` +
+    `Use \`npx hypequery generate\` from @hypequery/cli instead.${colors.reset}\n`
+  );
 
   // Process command line arguments
   const args = process.argv.slice(2);

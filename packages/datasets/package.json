@@ -81,7 +81,7 @@
     "zod-to-json-schema": "^3.25.2"
   },
   "peerDependencies": {
-    "@hypequery/clickhouse": ">=2.13.0"
+    "@hypequery/clickhouse": ">=2.13.0 <3.0.0"
   },
   "peerDependenciesMeta": {
     "@hypequery/clickhouse": {

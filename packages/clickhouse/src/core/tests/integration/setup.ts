@@ -54,11 +54,16 @@ export const initializeTestConnection = async () => {
 
     // Return the query builder from the index file
     const { createQueryBuilder } = await import('../../../index.js');
+    // HYPEQUERY_TEST_PARAMETER_BINDING=server runs the whole suite with values
+    // sent as query parameters, to prove both binding modes return the same rows.
     return createQueryBuilder({
       host: config.host,
       username: config.user,
       password: config.password,
       database: config.database,
+      ...(process.env.HYPEQUERY_TEST_PARAMETER_BINDING === 'server'
+        ? { parameterBinding: 'server' as const }
+        : {}),
     });
   } catch (error) {
     logger.error('Failed to connect to ClickHouse:', error);

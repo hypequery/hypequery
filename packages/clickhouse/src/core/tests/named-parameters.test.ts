@@ -28,6 +28,16 @@ describe('bindNamedParameters', () => {
     expect(bound.parameters).toEqual(['[1,2]']);
   });
 
+  it('reads a top-level Map through a one-element array, since ClickHouse cannot CAST String to Map', () => {
+    const bound = bindNamedParameters('SELECT {flags:Map(String, UInt8)}', { flags: { a: 1, "b'c": 2 } });
+
+    expect(bound.sql).toBe("SELECT CAST(?, 'Array(Map(String, UInt8))')[1]");
+    expect(bound.parameters).toEqual(["[{'a':1,'b''c':2}]"]);
+    expect(substituteParameters(bound.sql, bound.parameters)).toBe(
+      "SELECT CAST('[{''a'':1,''b''''c'':2}]', 'Array(Map(String, UInt8))')[1]"
+    );
+  });
+
   it('serializes nested arrays, nullable elements, and big integers without JSON', () => {
     const bound = bindNamedParameters(
       'SELECT {names:Array(Array(Nullable(String)))}, {ids:Array(UInt64)}, {empty:Array(String)}',

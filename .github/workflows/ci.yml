@@ -145,6 +145,27 @@ jobs:
           CLICKHOUSE_TEST_PASSWORD: hypequery_test
           CLICKHOUSE_TEST_DB: test_db
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
+      # Rerun both live suites with every query's values sent as ClickHouse
+      # query parameters (`parameterBinding: 'server'`), so the opt-in binding
+      # mode is held to the same results as the default.
+      - name: Run ClickHouse integration tests (server-side parameter binding)
+        run: pnpm --filter @hypequery/clickhouse test:integration
+        env:
+          CLICKHOUSE_TEST_HOST: http://localhost:8123
+          CLICKHOUSE_TEST_USER: default
+          CLICKHOUSE_TEST_PASSWORD: hypequery_test
+          CLICKHOUSE_TEST_DB: test_db
+          HYPEQUERY_TEST_PARAMETER_BINDING: server
+          NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
+      - name: Run Datasets integration tests (server-side parameter binding)
+        run: pnpm --filter @hypequery/datasets test:integration
+        env:
+          CLICKHOUSE_TEST_HOST: http://localhost:8123
+          CLICKHOUSE_TEST_USER: default
+          CLICKHOUSE_TEST_PASSWORD: hypequery_test
+          CLICKHOUSE_TEST_DB: test_db
+          HYPEQUERY_TEST_PARAMETER_BINDING: server
+          NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
       - name: Run Serve semantic live integration tests
         run: pnpm --filter @hypequery/serve test:integration
         env:
@@ -155,6 +176,68 @@ jobs:
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
       - name: Run smoke tests
         run: pnpm smoke:consumers
+  # The same live suites against the oldest ClickHouse we test (the 25.8 LTS,
+  # matching the Python matrix), in both parameter-binding modes. Typed query
+  # parameters in some positions are newer server features, so this catches a
+  # server that accepts a literal but not the equivalent parameter. Later steps
+  # run even if an earlier one fails, to tell a binding failure from an
+  # old-server incompatibility that affects both modes.
+  clickhouse-oldest:
+    name: clickhouse integration (25.8, both binding modes)
+    runs-on: ubuntu-latest
+
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:25.8
+        ports:
+          - 8123:8123
+          - 9000:9000
+        env:
+          CLICKHOUSE_USER: default
+          CLICKHOUSE_PASSWORD: hypequery_test
+          CLICKHOUSE_DB: test_db
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CLICKHOUSE_TEST_HOST: http://localhost:8123
+      CLICKHOUSE_TEST_USER: default
+      CLICKHOUSE_TEST_PASSWORD: hypequery_test
+      CLICKHOUSE_TEST_DB: test_db
+      NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the query builder and datasets
+        run: pnpm turbo run build --filter=@hypequery/clickhouse --filter=@hypequery/datasets...
+      - name: ClickHouse integration (client binding)
+        run: pnpm --filter @hypequery/clickhouse test:integration
+      - name: ClickHouse integration (server binding)
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @hypequery/clickhouse test:integration
+        env:
+          HYPEQUERY_TEST_PARAMETER_BINDING: server
+      - name: Datasets integration (client binding)
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @hypequery/datasets test:integration
+      - name: Datasets integration (server binding)
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @hypequery/datasets test:integration
+        env:
+          HYPEQUERY_TEST_PARAMETER_BINDING: server
   # Unit tests for the release scripts, and on PRs the rule that a changed
   # API report comes with a changeset declaring `Consumer-breaking:`.
   release-tooling:
