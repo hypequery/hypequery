@@ -57,11 +57,12 @@ export function inferParameter(value: unknown): InferredParameter {
     // Below 1e21 an integral number prints without an exponent, which is what
     // the rendered literal relied on.
     if (Number.isInteger(value) && Math.abs(value) < 1e21) {
-      const integer = BigInt(value);
-      return {
-        type: integerType(integer),
-        value: Number.isSafeInteger(value) ? value : integer.toString(),
-      };
+      if (Number.isSafeInteger(value)) return { type: integerType(BigInt(value)), value };
+      // Bind the digits the rendered literal sends (`String(2 ** 60)` is
+      // 1152921504606847000), not the double's exact expansion, so a filter
+      // matches the same rows in both binding modes.
+      const text = String(value);
+      return { type: integerType(BigInt(text)), value: text };
     }
     return { type: 'Float64', value };
   }

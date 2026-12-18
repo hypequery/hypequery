@@ -10,7 +10,7 @@ import { isCompiledStatement } from '../compiled/compiled-statement.js';
 import { inferParameter } from '../utils/parameter-inference.js';
 import { HypequeryError, toHypequeryError } from '../errors/hypequery-error.js';
 import { raw } from '../utils/sql-expressions.js';
-import { substituteParameters } from '../utils.js';
+import { escapeValue, substituteParameters } from '../utils.js';
 
 type Schema = {
   events: {
@@ -54,8 +54,10 @@ describe('inferParameter', () => {
     expect(inferParameter(18446744073709551616n)).toEqual({ type: 'UInt128', value: '18446744073709551616' });
   });
 
-  it('keeps unsafe integral numbers exact as text', () => {
-    expect(inferParameter(2 ** 60)).toEqual({ type: 'UInt64', value: '1152921504606846976' });
+  it('binds unsafe integral numbers as the digits the rendered literal sends', () => {
+    expect(inferParameter(2 ** 60)).toEqual({ type: 'UInt64', value: String(2 ** 60) });
+    expect(inferParameter(2 ** 60)).toEqual({ type: 'UInt64', value: escapeValue(2 ** 60) });
+    expect(inferParameter(-(2 ** 60))).toEqual({ type: 'Int64', value: '-1152921504606847000' });
   });
 
   it('types floats, booleans, strings, dates and compound values', () => {
@@ -253,6 +255,35 @@ describe('db.query / stream / command', () => {
     const db = createQueryBuilder<Schema>({ adapter });
     await expect(db.stream(compiled`SELECT 1`)).rejects.toMatchObject({ code: 'UNSUPPORTED' });
     await expect(db.streamArrow(compiled`SELECT 1`)).rejects.toMatchObject({ code: 'UNSUPPORTED' });
+  });
+
+  it('turns failures while reading a stream into HypequeryErrors and forwards cancellation', async () => {
+    const failure = Object.assign(new Error('boom mid-stream'), { code: '395' });
+    let sent = 0;
+    const failing = () => new ReadableStream<unknown[]>({
+      pull(controller) {
+        if (sent++ === 0) controller.enqueue([{ id: 1 }]);
+        else controller.error(failure);
+      },
+    });
+    const adapter: DatabaseAdapter = {
+      name: 'streams',
+      query: vi.fn(),
+      render: (sql: string) => sql,
+      stream: vi.fn(async () => failing()),
+    } as unknown as DatabaseAdapter;
+    const db = createQueryBuilder<Schema>({ adapter });
+
+    const reader = (await db.stream(compiled`SELECT 1`)).getReader();
+    await expect(reader.read()).resolves.toEqual({ done: false, value: [{ id: 1 }] });
+    const error = await reader.read().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HypequeryError);
+    expect(error).toMatchObject({ code: 'QUERY_FAILED', clickhouseCode: 395, cause: failure });
+
+    const cancel = vi.fn();
+    (adapter.stream as ReturnType<typeof vi.fn>).mockResolvedValueOnce(new ReadableStream({ cancel }));
+    await (await db.stream(compiled`SELECT 1`)).cancel('stop');
+    expect(cancel).toHaveBeenCalledWith('stop');
   });
 });
 

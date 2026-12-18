@@ -1,5 +1,6 @@
 import { ClickHouseConnection } from '../../connection.js';
 import { logger as hypeQueryLogger } from '../../utils/logger.js';
+import { compiled } from '../../compiled/template.js';
 import {
   CLICKHOUSE_CONTAINER_NAME,
   TEST_CONNECTION_CONFIG,
@@ -188,3 +189,21 @@ export const setupTestDatabase = async (): Promise<void> => {
     throw error;
   }
 }; 
+
+let serverVersion: Promise<[number, number]> | undefined;
+
+/**
+ * True when the test server is at least `major.minor`. CI also runs the suite
+ * against the oldest supported ClickHouse, where a few server behaviours that
+ * tests pin down did not exist yet.
+ */
+export const serverVersionAtLeast = async (major: number, minor: number): Promise<boolean> => {
+  serverVersion ??= (async () => {
+    const db = await initializeTestConnection();
+    const [row] = await db.query<{ v: string }>(compiled`SELECT version() AS v`);
+    const [maj = 0, min = 0] = row!.v.split('.').map(Number);
+    return [maj, min] as [number, number];
+  })();
+  const [maj, min] = await serverVersion;
+  return maj > major || (maj === major && min >= minor);
+};

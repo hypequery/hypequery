@@ -5,6 +5,7 @@ import type {
   QueryExecutionOptions,
 } from '../adapters/database-adapter.js';
 import { HypequeryError, toHypequeryError } from '../errors/hypequery-error.js';
+import { withHypequeryStreamErrors } from '../errors/stream-errors.js';
 import { isCompiledStatement, type CompiledStatement } from './compiled-statement.js';
 import { toPositionalStatement } from './to-positional.js';
 
@@ -56,13 +57,15 @@ export function streamStatement<T>(
 ): Promise<ReadableStream<T[]>> {
   assertStatement(statement, 'stream');
   const merged = withStatementSettings(statement, options);
-  return run(() => {
-    if (adapter.streamCompiled) return adapter.streamCompiled<T>(statement, merged);
+  return run(async () => {
+    if (adapter.streamCompiled) {
+      return withHypequeryStreamErrors(await adapter.streamCompiled<T>(statement, merged));
+    }
     if (!adapter.stream) {
       throw new HypequeryError('UNSUPPORTED', `Streaming is not supported by adapter "${adapter.name}".`);
     }
     const { sql, parameters } = toPositionalStatement(statement);
-    return adapter.stream<T>(sql, parameters, merged);
+    return withHypequeryStreamErrors(await adapter.stream<T>(sql, parameters, merged));
   });
 }
 
@@ -73,13 +76,15 @@ export function streamArrowStatement(
 ): Promise<ReadableStream<Uint8Array>> {
   assertStatement(statement, 'streamArrow');
   const merged = withStatementSettings(statement, options);
-  return run(() => {
-    if (adapter.streamArrowCompiled) return adapter.streamArrowCompiled(statement, merged);
+  return run(async () => {
+    if (adapter.streamArrowCompiled) {
+      return withHypequeryStreamErrors(await adapter.streamArrowCompiled(statement, merged));
+    }
     if (!adapter.streamArrow) {
       throw new HypequeryError('UNSUPPORTED', `Arrow streaming is not supported by adapter "${adapter.name}".`);
     }
     const { sql, parameters } = toPositionalStatement(statement);
-    return adapter.streamArrow(sql, parameters, merged);
+    return withHypequeryStreamErrors(await adapter.streamArrow(sql, parameters, merged));
   });
 }
 
