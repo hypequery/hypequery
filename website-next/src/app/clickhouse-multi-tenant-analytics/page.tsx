@@ -152,6 +152,11 @@ export default function ClickHouseMultiTenantAnalyticsPage() {
           description: 'Stop an analytics agent reading another customer\'s data: row policies, scoped tools and scoped tokens.',
         },
         {
+          href: '/postgres-row-level-security',
+          title: 'Postgres row-level security',
+          description: 'Tenant policies for the app database: connection pools, views, rollups and AI agents.',
+        },
+        {
           href: '/use-cases/multi-tenant-saas',
           title: 'Multi-tenant SaaS use case',
           description: 'See how the product use case is framed for teams evaluating hypequery.',

@@ -46,6 +46,7 @@ export const seoFooterGroups: SeoLinkGroup[] = [
       { label: 'Multi-Tenant Analytics', href: '/clickhouse-multi-tenant-analytics' },
       { label: 'SaaS Analytics Backend', href: '/saas-analytics-backend' },
       { label: 'Postgres Analytics', href: '/postgres-analytics' },
+      { label: 'Postgres Row-Level Security', href: '/postgres-row-level-security' },
     ],
   },
   {
