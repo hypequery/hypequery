@@ -1,5 +1,12 @@
 # @hypequery-examples/mcp-agent-analytics
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [50ce87c]
+  - @hypequery/mcp@0.19.0
+
 ## 0.1.8
 
 ### Patch Changes
