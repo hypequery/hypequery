@@ -15,7 +15,13 @@ export function createClickHouseClient(config: ClickHouseAdapterConfig): ClickHo
   }
 
   const clientModule: AutoClientModule = getAutoClientModule();
-  const { integerJsonEncoding: _integerOption, arrowCompression: _arrowOption, ...clientConfig } = config;
+  const {
+    integerJsonEncoding: _integerOption,
+    arrowCompression: _arrowOption,
+    parameterBinding: _bindingOption,
+    settingsPolicy: _settingsOption,
+    ...clientConfig
+  } = config;
   return clientModule.createClient(toNodeClientConfig(clientConfig));
 }
 

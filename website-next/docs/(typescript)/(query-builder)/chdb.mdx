@@ -32,14 +32,16 @@ await db.table('trips')
 
 </CodeBlock>
 
-Nothing else changes: `toSQL()`, `rawQuery()`, and streaming all work, and the adapter renders SQL with hypequery's own exported helpers, so the queries are byte-identical to what the built-in HTTP adapter sends to a ClickHouse server.
+Nothing else changes: `toSQL()`, raw SQL, and streaming all work, and the adapter renders SQL with hypequery's own exported helpers, so the queries are byte-identical to what the built-in HTTP adapter sends to a ClickHouse server.
+
+[Compiled statements](/docs/query-building/compiled-statements) (`` db.query(compiled`...`) ``) also run on the current chDB adapter: hypequery converts them to the positional contract the adapter implements, so values are rendered into the SQL as before. `parameterBinding: 'server'` is an option of the built-in HTTP adapter and doesn't apply to chDB.
 
 ## Why Run Embedded?
 
 - **Testing and CI** — run your hypequery analytics against a real ClickHouse engine with no container and no shared staging environment. The builder code your tests exercise is the code you ship.
 - **Local development** — build a dashboard against a local Parquet file or an in-memory database, then point the same code at remote ClickHouse for production by swapping the adapter.
 - **Serverless** — chDB runs in any Node.js environment, including AWS Lambda (note: chDB's native binary is large; verify your deployment package stays within Lambda's 250 MB unzipped limit). Edge runtimes that run in V8 isolates (Cloudflare Workers, Vercel Edge Runtime) cannot load native Node.js addons and are not supported.
-- **Local files and beyond** — chDB reads Parquet, CSV, S3, and more through ClickHouse table functions, queryable via `rawQuery()`.
+- **Local files and beyond** — chDB reads Parquet, CSV, S3, and more through ClickHouse table functions, queryable via `` db.query(compiled`...`) ``.
 
 Working in Python instead? See the [chDB Python tutorial](/blog/chdb-python-tutorial) and [Python datasets on chDB](/docs/python/datasets/chdb).
 

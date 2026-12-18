@@ -57,6 +57,25 @@ const topProducts = await db
 
 See [what hypequery supports today](https://hypequery.com/docs/capabilities) for the exact public surface.
 
+## Values stay out of the SQL
+
+Set `parameterBinding: 'server'` and every value is sent to ClickHouse as a typed query parameter instead of being written into the SQL text. Queries return the same rows; it becomes the default in 3.0. For hand-written SQL, the `compiled` template does the same:
+
+```ts
+import { compiled, param } from '@hypequery/clickhouse';
+
+const db = createQueryBuilder<IntrospectedSchema>({ url, username, password, database, parameterBinding: 'server' });
+
+const rows = await db.query<{ day: string; signups: string }>(compiled`
+  SELECT toDate(created_at) AS day, count() AS signups
+  FROM signups
+  WHERE account_id = ${param('UInt64', accountId)}
+  GROUP BY day
+`);
+```
+
+`rawQuery()`, `toSQLWithParams()` and the other positional-parameter APIs are deprecated in 2.16. See [Compiled statements](https://hypequery.com/docs/query-building/compiled-statements) for the full list and their replacements.
+
 ## Grow beyond one query
 
 When analytics meaning needs to be shared, add `@hypequery/datasets` for a code-first semantic layer, `@hypequery/serve` for validated APIs, `@hypequery/react` for typed hooks, and `@hypequery/mcp` for governed AI-agent access. They all build on this query layer.
@@ -67,6 +86,7 @@ When analytics meaning needs to be shared, add `@hypequery/datasets` for a code-
 - [Query builder guide](https://hypequery.com/clickhouse-query-builder)
 - [Filtering](https://hypequery.com/docs/query-building/where)
 - [Aggregation](https://hypequery.com/docs/query-building/aggregation)
+- [Compiled statements and parameter binding](https://hypequery.com/docs/query-building/compiled-statements)
 - [Schema generation](./README-CLI.md)
 
 ## License

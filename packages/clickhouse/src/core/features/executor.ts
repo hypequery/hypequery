@@ -5,6 +5,8 @@ import { substituteParameters } from '../utils.js';
 import { splitSqlPlaceholders } from '../utils/sql-parens.js';
 import type { DatabaseAdapter } from '../adapters/database-adapter.js';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
+import type { CompiledStatement } from '../compiled/compiled-statement.js';
+import { toCompiledStatement } from '../compiled/from-positional.js';
 
 interface ExecutorRunOptions {
   queryId?: string;
@@ -25,6 +27,11 @@ export class ExecutorFeature<
   toSQLWithParams(): { sql: string, parameters: any[] } {
     const compiled = this.compileQuery();
     return { sql: compiled.query, parameters: [...compiled.parameters] };
+  }
+
+  compile(): CompiledStatement {
+    const { sql, parameters } = this.toSQLWithParams();
+    return toCompiledStatement(sql, parameters, { settings: this.builder.toQueryNode().settings });
   }
 
   toSQLWithPlaceholders(placeholder: (value: unknown) => string): string {

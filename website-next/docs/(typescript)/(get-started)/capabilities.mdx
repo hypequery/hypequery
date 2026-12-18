@@ -31,7 +31,8 @@ This page records the shipped surface of the TypeScript packages; the [changelog
 | Subqueries in `FROM` | Native | `from(queryBuilder)` with the nested output as the outer typed column scope |
 | ClickHouse settings | Native | `settings()` |
 | Streaming | Native | `stream()`, `streamForEach()` |
-| Query SQL inspection | Native | `toSQL()`, `toSQLWithParams()` |
+| Query SQL inspection | Native | `toSQL()`, `compile()` |
+| Server-side query parameters | Native (opt-in in 2.x) | `parameterBinding: 'server'`, `compiled` template |
 | Result caching | Native | `cache()` and cache providers |
 | Window functions | Expression | `selectExpr('... OVER (...)', 'alias')` |
 

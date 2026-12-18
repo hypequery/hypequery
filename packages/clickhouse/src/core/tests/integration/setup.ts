@@ -1,5 +1,6 @@
 import { ClickHouseConnection } from '../../connection.js';
 import { logger as hypeQueryLogger } from '../../utils/logger.js';
+import { compiled } from '../../compiled/template.js';
 import {
   CLICKHOUSE_CONTAINER_NAME,
   TEST_CONNECTION_CONFIG,
@@ -54,11 +55,16 @@ export const initializeTestConnection = async () => {
 
     // Return the query builder from the index file
     const { createQueryBuilder } = await import('../../../index.js');
+    // HYPEQUERY_TEST_PARAMETER_BINDING=server runs the whole suite with values
+    // sent as query parameters, to prove both binding modes return the same rows.
     return createQueryBuilder({
       host: config.host,
       username: config.user,
       password: config.password,
       database: config.database,
+      ...(process.env.HYPEQUERY_TEST_PARAMETER_BINDING === 'server'
+        ? { parameterBinding: 'server' as const }
+        : {}),
     });
   } catch (error) {
     logger.error('Failed to connect to ClickHouse:', error);
@@ -183,3 +189,21 @@ export const setupTestDatabase = async (): Promise<void> => {
     throw error;
   }
 }; 
+
+let serverVersion: Promise<[number, number]> | undefined;
+
+/**
+ * True when the test server is at least `major.minor`. CI also runs the suite
+ * against the oldest supported ClickHouse, where a few server behaviours that
+ * tests pin down did not exist yet.
+ */
+export const serverVersionAtLeast = async (major: number, minor: number): Promise<boolean> => {
+  serverVersion ??= (async () => {
+    const db = await initializeTestConnection();
+    const [row] = await db.query<{ v: string }>(compiled`SELECT version() AS v`);
+    const [maj = 0, min = 0] = row!.v.split('.').map(Number);
+    return [maj, min] as [number, number];
+  })();
+  const [maj, min] = await serverVersion;
+  return maj > major || (maj === major && min >= minor);
+};

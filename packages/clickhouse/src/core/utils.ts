@@ -1,6 +1,14 @@
 import { dateToSqlExpression } from './utils/date-literal.js';
 import { splitSqlPlaceholders } from './utils/sql-parens.js';
 
+/**
+ * Renders a value as a ClickHouse SQL literal.
+ *
+ * @deprecated Rendering values into SQL text is being retired. Adapters should
+ * implement the compiled-statement capabilities (`queryCompiled`, …) and send
+ * values as parameters; `toCompiledStatement()` converts a positional call.
+ * Removed in 3.0.
+ */
 export function escapeValue(value: unknown): string {
   if (value === null) {
     return 'NULL';
@@ -30,6 +38,14 @@ export function escapeValue(value: unknown): string {
   }
 }
 
+/**
+ * Renders positional `?` values into the SQL text.
+ *
+ * @deprecated Rendering values into SQL text is being retired. Adapters should
+ * implement the compiled-statement capabilities (`queryCompiled`, …) and send
+ * values as parameters; `toCompiledStatement()` converts a positional call
+ * into `{name:Type}` placeholders plus values. Removed in 3.0.
+ */
 export function substituteParameters(sql: string, params: readonly unknown[]): string {
   const parts = splitSqlPlaceholders(sql);
   if (parts.length - 1 !== params.length) {
