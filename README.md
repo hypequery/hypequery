@@ -13,7 +13,7 @@
   <a href="https://glama.ai/mcp/servers/hypequery/hypequery"><img src="https://glama.ai/mcp/servers/hypequery/hypequery/badges/score.svg" alt="hypequery/hypequery MCP server" /></a>
 </p>
 
-hypequery is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
+[hypequery](https://hypequery.com) is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
 
 <p align="center">
   <a href="https://hypequery.com/docs/quick-start">TypeScript quick start</a> ·

@@ -1,6 +1,6 @@
 # @hypequery/cloud-client
 
-A typed client for hypequery Cloud's `/v1` operations: one method per
+A typed client for [hypequery](https://hypequery.com) Cloud's `/v1` operations: one method per
 operation the dashboard can do, with input and output types, generated from
 Cloud's operations spec.
 

@@ -1,6 +1,6 @@
 # @hypequery/clickhouse
 
-The type-safe ClickHouse query builder for TypeScript.
+The type-safe ClickHouse query builder for TypeScript from [hypequery](https://hypequery.com).
 
 Generate types from your live ClickHouse schema, write fluent analytics queries, and catch broken table names, columns, joins, filters, and result shapes before production. `@hypequery/clickhouse` keeps the power of ClickHouse without the `any[]`, drifting interfaces, and stringly typed application SQL.
 
