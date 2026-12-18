@@ -32,7 +32,7 @@ const comparisonRows = [
   ['Lightdash', 'MIT, except the commercial ee/ directory', 'dbt YAML or standalone Lightdash YAML', 'A BI application', 'BigQuery, Snowflake, Redshift, Databricks, Postgres, Trino, ClickHouse and more', 'The Lightdash app', 'Lightdash Cloud, or self-hosted with an Enterprise licence', '6.2k'],
   ['dbt MetricFlow', 'Apache 2.0 (from v0.209.0)', 'YAML in a dbt project', 'A Python library and the mf CLI', 'Hosted Semantic Layer: Snowflake, BigQuery, Databricks, Redshift, Postgres, Trino', 'CLI locally; GraphQL, JDBC and Python SDK on paid dbt plans', 'dbt MCP server (Apache 2.0)', '1.9k'],
   ['Malloy', 'MIT', 'Malloy, a modelling and query language that compiles to SQL', 'A compiler, plus Malloy Publisher to serve models', 'BigQuery, Snowflake, DuckDB, MotherDuck, PostgreSQL, MySQL, Trino, Presto, Databricks', 'Malloy queries; REST through Publisher', 'Malloy Publisher (MIT)', '2.6k'],
-  ['hypequery', 'Apache 2.0', 'TypeScript or Python modules (Python in beta)', 'A library inside your backend', 'ClickHouse only', 'In-process calls, HTTP with OpenAPI, React hooks', '@hypequery/mcp, no raw SQL tool', '105'],
+  ['hypequery', 'Apache 2.0', 'TypeScript or Python modules (Python in beta)', 'A library inside your backend', 'ClickHouse and Postgres (Postgres from TypeScript)', 'In-process calls, HTTP with OpenAPI, React hooks', '@hypequery/mcp, no raw SQL tool', '105'],
   ['Boring Semantic Layer', 'MIT', 'Python models on Ibis', 'A Python library', 'Ibis backends such as DuckDB, Snowflake, BigQuery, PostgreSQL', 'Python API', 'Built in', '490'],
   ['AtScale SML', 'Apache 2.0 (the language only)', 'SML: YAML in Git', 'A model format; the AtScale engine is commercial', 'Through AtScale', 'Through AtScale', 'Through AtScale (read-only tools)', '179'],
 ];
@@ -117,7 +117,7 @@ const tools: Tool[] = [
       </>
     ),
     strengths: 'Metric names are type-checked with the app, tenant scope fails closed, and the MCP server has no raw SQL tool.',
-    limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools.',
+    limits: 'ClickHouse and Postgres only (Postgres from TypeScript), and it is a library, not a standalone service for BI tools.',
     bestFor: 'Product teams on ClickHouse building customer-facing analytics, APIs or in-app agents.',
   },
   {

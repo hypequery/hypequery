@@ -41,7 +41,7 @@ const extLink = 'underline decoration-border-strong underline-offset-4 hover:tex
 
 const tableRows = [
   ['Embeddable', 'React components you write plus a no-code builder, on Cube', '14 connection types, including ClickHouse', 'Security context in a token; security filters, SQL-based security or access policies', 'Flat monthly subscription, custom quote', 'Engineers build components, others assemble dashboards'],
-  ['hypequery', 'Semantic layer library in your repo; you build the UI', 'ClickHouse only', 'Tenant key per dataset; queries without a tenant fail', 'Open source, free', 'ClickHouse teams who build their own UI'],
+  ['hypequery', 'Semantic layer library in your repo; you build the UI', 'ClickHouse and Postgres', 'Tenant key per dataset; queries without a tenant fail', 'Open source, free', 'ClickHouse teams who build their own UI'],
   ['Cube', 'Semantic layer with REST, GraphQL and SQL APIs; embedded dashboards on Premium', 'Many SQL sources, including ClickHouse', 'JWT security context with queryRewrite', 'Free plan; Starter $40 and Premium $80 per developer a month, plus hourly infrastructure', 'One model over many databases'],
   ['Luzmo', 'Embedded BI: dashboard editor, editor for your customers', '19 databases, including ClickHouse', 'Embed-token parameter overrides, or a connection per tenant', 'One plan from €1,995 a month, billed annually', 'A complete white-labelled product on one plan'],
   ['GoodData', 'Embedded BI platform', 'Many sources, including ClickHouse', 'A workspace per customer with workspace data filters', 'Platform fee plus per workspace, no published amounts', 'Managed multi-tenant BI'],
@@ -69,7 +69,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Is there an open-source alternative to Embeddable?',
     answer:
-      'Yes. hypequery (ClickHouse only) and Cube Core are Apache 2.0 data layers; you build the dashboards. Apache Superset is Apache 2.0 BI that embeds dashboards through guest tokens. Metabase has an open-source edition whose free embeds carry a “Powered by Metabase” badge.',
+      'Yes. hypequery (ClickHouse and Postgres) and Cube Core are Apache 2.0 data layers; you build the dashboards. Apache Superset is Apache 2.0 BI that embeds dashboards through guest tokens. Metabase has an open-source edition whose free embeds carry a “Powered by Metabase” badge.',
   },
   {
     question: 'Which Embeddable alternatives support ClickHouse?',
@@ -247,7 +247,7 @@ export default function EmbeddableAlternativesPage() {
                 hypequery is our product.
               </p>
               <p>
-                <strong className="text-text">Trade-off:</strong> ClickHouse only, with no dashboard builder. The libraries
+                <strong className="text-text">Trade-off:</strong> ClickHouse and Postgres only, with no dashboard builder. The libraries
                 ship no chart components, so you build every chart.
               </p>
             </Option>
@@ -447,8 +447,8 @@ export default function EmbeddableAlternativesPage() {
             </p>
             <p>
               It is not a fit if product or customer teams need to assemble dashboards without a deploy, if you want a
-              vendor-maintained chart library, or if your data lives in Postgres, Snowflake or BigQuery. hypequery has no
-              dashboard builder, its libraries ship no chart components, and it supports only ClickHouse.
+              vendor-maintained chart library, or if your data lives in Snowflake or BigQuery. hypequery has no
+              dashboard builder, its libraries ship no chart components, and it supports only ClickHouse and Postgres.
             </p>
           </>
         }

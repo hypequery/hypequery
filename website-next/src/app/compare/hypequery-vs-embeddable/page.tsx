@@ -79,7 +79,7 @@ const glanceRows = [
   ],
   [
     'Supported databases',
-    'ClickHouse only (Cloud, self-hosted, chDB)',
+    'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
     'ClickHouse, Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and more',
   ],
   [
@@ -120,7 +120,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does Embeddable support ClickHouse?',
     answer:
-      'Yes. Embeddable lists ClickHouse among its database connections, alongside Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and others. hypequery supports only ClickHouse.',
+      'Yes. Embeddable lists ClickHouse among its database connections, alongside Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and others. hypequery supports ClickHouse and Postgres.',
   },
   {
     question: 'Does hypequery have a dashboard builder like Embeddable?',

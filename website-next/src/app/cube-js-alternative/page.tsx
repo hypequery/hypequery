@@ -76,7 +76,7 @@ const comparisonRows = [
     'hypequery',
     'TypeScript or Python modules imported by your app',
     'Yes',
-    'ClickHouse only',
+    'ClickHouse and Postgres (Postgres from TypeScript)',
     'Tenant key on each dataset; queries without a tenant fail',
     'In-process calls, HTTP with OpenAPI, React hooks',
     '@hypequery/mcp exposes datasets and metrics as tools',
@@ -138,7 +138,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Is there an open-source alternative to Cube?',
     answer:
-      'Cube Core itself is open source (Apache 2.0 backend, MIT client). Open-source alternatives include hypequery (Apache 2.0, ClickHouse only), Boring Semantic Layer (MIT, built on Ibis), MetricFlow (Apache 2.0, though the hosted dbt Semantic Layer APIs need a paid dbt plan) and AtScale’s SML modelling language (Apache 2.0).',
+      'Cube Core itself is open source (Apache 2.0 backend, MIT client). Open-source alternatives include hypequery (Apache 2.0, ClickHouse and Postgres), Boring Semantic Layer (MIT, built on Ibis), MetricFlow (Apache 2.0, though the hosted dbt Semantic Layer APIs need a paid dbt plan) and AtScale’s SML modelling language (Apache 2.0).',
   },
   {
     question: 'Which Cube alternatives support ClickHouse?',
@@ -153,7 +153,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'What is the difference between Cube and hypequery?',
     answer:
-      'Cube is a service with its own APIs and caching that sits between many databases and many consumers, including BI tools. hypequery is a library for ClickHouse only: datasets are TypeScript or Python modules your app imports, so metric names are type-checked and tenant rules ship with the app.',
+      'Cube is a service with its own APIs and caching that sits between many databases and many consumers, including BI tools. hypequery is a library for ClickHouse and Postgres: datasets are TypeScript or Python modules your app imports, so metric names are type-checked and tenant rules ship with the app.',
   },
 ];
 
@@ -411,7 +411,7 @@ export default function CubeAlternativesPage() {
                 and to agents through an MCP server. hypequery is our product.
               </>
             }
-            differs="There is no separate service: the model is a module your backend imports. Metric names are type-checked, and the tenant key on a dataset makes un-scoped queries fail. It supports ClickHouse only, has no SQL API for BI tools, and has no pre-aggregation store of its own; it relies on ClickHouse materialized views and projections."
+            differs="There is no separate service: the model is a module your backend imports. Metric names are type-checked, and the tenant key on a dataset makes un-scoped queries fail. It supports ClickHouse and Postgres (Postgres from TypeScript), has no SQL API for BI tools, and has no pre-aggregation store of its own; it relies on the database’s own materialized views and projections."
             bestFor="Product teams on ClickHouse building customer-facing dashboards, APIs and agent tools."
           />
           <Alternative
@@ -518,7 +518,7 @@ export default function CubeAlternativesPage() {
         title="When to stay on Cube"
         intro={
           <ul className="list-disc space-y-2 pl-5">
-            <li>Your metrics span several databases, not only ClickHouse.</li>
+            <li>Your metrics span warehouses such as Snowflake or BigQuery, not only ClickHouse and Postgres.</li>
             <li>
               Tableau, Power BI or Metabase must read the same metrics as your app, through Cube’s Postgres-compatible
               SQL API.

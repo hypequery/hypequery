@@ -30,7 +30,7 @@ export const querypanelComparison: ComparisonPage = {
       competitor: 'Proprietary service. The React SDK and MCP plugin repos are MIT; the Node SDK is published as UNLICENSED.',
     },
     dataSources: {
-      hypequery: 'ClickHouse only: ClickHouse Cloud, self-hosted ClickHouse, chDB',
+      hypequery: 'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
       competitor: 'PostgreSQL, Redshift, ClickHouse, BigQuery and MySQL; Snowflake marked "Soon"',
     },
     clickhouse: {

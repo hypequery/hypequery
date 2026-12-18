@@ -8,19 +8,23 @@ import { faqJsonLd, techArticleJsonLd, type FaqItem } from '@/lib/structured-dat
 import { updatedFor } from '@/data/page-dates';
 
 // Buyer page for teams whose Postgres analytics queries are getting slow. It
-// walks the fixes in the order a team should try them, and hands off to the
+// walks the fixes in the order a team should try them, shows how to serve
+// metrics from Postgres with @hypequery/postgres, and hands off to the
 // ClickHouse vs Postgres guide (benchmarks) and /saas-analytics-backend
-// (architecture) instead of repeating them.
+// (architecture) instead of repeating them. Targets "postgres analytics",
+// "postgres for analytics" and "postgres olap" (about 50 US searches a month
+// each, DataForSEO, 2026-12-18) and the long AI-style questions Search Console
+// shows for them.
 const PATH = '/postgres-analytics';
-const TITLE = 'Slow Postgres Analytics Queries: What to Do Next';
+const TITLE = 'Postgres Analytics: Fix Slow Queries Without Slowing the App';
 const DESCRIPTION =
-  'Postgres analytics queries getting slow? Find the cause, tune and index, add rollups or a replica, try pg_duckdb or pg_clickhouse, then move to ClickHouse.';
+  'Postgres analytics getting slow? Find the cause, tune and index, add rollups or a replica, serve metrics read-only with a timeout, then move to ClickHouse.';
 const PUBLISHED = '2026-11-24';
 const UPDATED = updatedFor(PATH);
 // Postgres behaviour was checked against postgresql.org/docs/current, and
 // extension status against each project's GitHub page and the ClickHouse
 // extension survey listed in Sources, on this date.
-const VERIFIED_ON = 'November 24, 2026';
+const VERIFIED_ON = 'December 18, 2026';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -98,6 +102,29 @@ GROUP BY 1, 2, 3;
 CREATE UNIQUE INDEX ON events_daily (tenant_id, day, event_type);
 
 REFRESH MATERIALIZED VIEW CONCURRENTLY events_daily;`;
+
+const hypequeryCode = `import pg from 'pg';
+import { createDatasetClient, dataset, dimension, measure } from '@hypequery/datasets';
+import { createPostgresQueryBuilder } from '@hypequery/postgres';
+
+const queryBuilder = createPostgresQueryBuilder({
+  pool: new pg.Pool({ connectionString: process.env.REPLICA_URL }),
+  statementTimeoutMs: 10_000, // every query: READ ONLY, stops after 10s
+});
+
+export const Events = dataset('events', {
+  source: 'events',
+  tenantKey: 'tenant_id',   // every query is scoped to one customer
+  timeKey: 'occurred_at',
+  dimensions: { eventType: dimension.string() },
+  measures: {
+    events: measure.count('id'),
+    activeUsers: measure.countDistinct('user_id'),
+    p95LatencyMs: measure.percentile('latency_ms', 0.95),
+  },
+});
+
+export const analytics = createDatasetClient({ queryBuilder });`;
 
 const ladderRows = [
   [
@@ -181,6 +208,7 @@ const symptomRows = [
   ['One customer’s dashboard is slow', 'An index that starts with the tenant column, then the time column'],
   ['Every dashboard is slow, in the same few shapes', 'A rollup table or materialized view for those shapes'],
   ['Reports slow down the app for everyone', 'A read replica, or a separate role with a statement timeout'],
+  ['Every endpoint defines “revenue” slightly differently', 'Named measures in one place, served read-only (see Serve it)'],
   ['Customers must only see their own data', 'Row-level security plus a tenant filter in the API, and an index on (tenant_id, time)'],
   ['count(DISTINCT), percentiles or window functions dominate the slow log', 'An analytics extension or ClickHouse'],
   ['Customers ask for any range and any breakdown', 'ClickHouse: precomputing every combination does not scale'],
@@ -188,6 +216,26 @@ const symptomRows = [
 ];
 
 const faqItems: FaqItem[] = [
+  {
+    question: 'Can Postgres handle analytics at scale?',
+    answer:
+      'Up to a point that depends on query shape more than table size. Dashboards that read one customer or a short time range through an index stay fast on hundreds of millions of rows. Queries that aggregate most of a large table, such as a year of daily totals, distinct users or percentiles across every customer, slow down roughly in step with the table. Tuning, rollups and a replica move that point out; a column store such as ClickHouse removes it.',
+  },
+  {
+    question: 'How do I run analytics on Postgres without slowing down transactions?',
+    answer:
+      'Separate the two workloads. Send analytics to a read replica, through a role with its own statement_timeout, work_mem and a small connection pool, so a heavy report cannot take CPU, memory or connections from the app. Run each analytics query in a READ ONLY transaction, and precompute the dashboards everyone opens. If reports still hurt, the analytical tables belong in a separate database.',
+  },
+  {
+    question: 'How do I add analytics to a Supabase app?',
+    answer:
+      'Supabase is Postgres, so everything on this page applies. Index event tables on (tenant_id, created_at), keep RLS on for any table the client SDK can read, and run dashboard queries from your server rather than the browser, through a role with a statement_timeout, or a read replica on plans that offer one. To serve the same metrics to dashboards, your API and AI agents, point @hypequery/postgres at the project’s Postgres connection string.',
+  },
+  {
+    question: 'Is Postgres an OLAP database?',
+    answer:
+      'No. Postgres is a row store built for transactions (OLTP): it reads whole rows, which suits lookups and updates. OLAP databases such as ClickHouse and DuckDB store each column separately and compressed, so an aggregate reads only the columns it names. Extensions such as pg_duckdb and Citus columnar add column storage to Postgres, with the trade-offs in the extensions table on this page.',
+  },
   {
     question: 'Is Postgres good for analytics?',
     answer:
@@ -231,6 +279,11 @@ const faqItems: FaqItem[] = [
 ];
 
 const nextLinks: HubLink[] = [
+  {
+    href: '/postgres-mcp',
+    title: 'A read-only Postgres MCP server',
+    description: 'Give Claude, Cursor and Codex named Postgres metrics instead of a SQL tool.',
+  },
   {
     href: '/postgres-row-level-security',
     title: 'Postgres row-level security for multi-tenant apps',
@@ -284,6 +337,7 @@ const sources = [
       'https://www.postgresql.org/docs/current/ddl-partitioning.html',
       'https://www.postgresql.org/docs/current/hot-standby.html',
       'https://www.postgresql.org/docs/current/indexes-index-only-scans.html',
+      'https://www.postgresql.org/docs/current/runtime-config-client.html',
     ],
   },
   {
@@ -489,7 +543,11 @@ export default function PostgresAnalyticsPage() {
               <strong className="font-medium text-text">Plan for AI agents.</strong> If customers will query their data
               through a chat or an MCP client, an agent writing SQL needs a role it can’t escape, and a setting
               such as <code className={inlineCode}>app.tenant_id</code> isn’t enough on its own because the agent can
-              change it. Named measures served through an API are safer than SQL.
+              change it. Named measures served through an API, or a{' '}
+              <Link href="/postgres-mcp" className={inlineLink}>
+                governed Postgres MCP server
+              </Link>
+              , are safer than SQL.
             </li>
           </ul>
           <p>
@@ -500,7 +558,59 @@ export default function PostgresAnalyticsPage() {
       </HubSection>
 
       <HubSection
+        id="serve-metrics"
         band
+        eyebrow="Serve it"
+        title="Serve analytics from Postgres with guard rails built in"
+        intro={
+          <>
+            <p>
+              Most of the advice above comes down to the same few rules for every analytics query: read only, a time
+              limit, one customer at a time, and one definition of each metric. You can enforce them in every endpoint
+              by hand, or define the metrics once and let a library do it.
+            </p>
+            <p>
+              <code className={inlineCode}>@hypequery/postgres</code> runs hypequery datasets on Postgres. Each query is
+              built from a reviewed definition, runs in its own <code className={inlineCode}>READ ONLY</code>{' '}
+              transaction with a <code className={inlineCode}>statement_timeout</code> (30 seconds by default), and is
+              scoped to the tenant your server passes in.
+            </p>
+          </>
+        }
+      >
+        <CodeWindow code={hypequeryCode} filename="analytics/events.ts" language="typescript" />
+        <div className="mt-8 max-w-[760px] space-y-4 text-body text-text-muted">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <strong className="font-medium text-text">One definition, every surface.</strong> The same datasets serve
+              your API, React hooks and AI agents through a{' '}
+              <Link href="/postgres-mcp" className={inlineLink}>
+                Postgres MCP server
+              </Link>
+              , so “active users” means the same thing on every screen.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Built for a database the app also uses.</strong> Statements go
+              over the extended protocol, which rejects more than one statement, and cancelling a request cancels the
+              query on the server. Point the pool at a replica and the app’s primary never sees the load.
+            </li>
+            <li>
+              <strong className="font-medium text-text">Move tables later without rewriting consumers.</strong> The
+              same datasets run on ClickHouse and return the same results. When the events table outgrows Postgres,
+              copy it across (step 7) and swap the query builder; the API, dashboards and agents stay as they are.
+            </li>
+          </ul>
+          <p>
+            It works with any node-postgres pool, including Supabase, Neon, RDS and Cloud SQL connection strings. The{' '}
+            <Link href="/postgres-row-level-security" className={inlineLink}>
+              row-level security guide
+            </Link>{' '}
+            covers keeping RLS on underneath as a second check.
+          </p>
+        </div>
+      </HubSection>
+
+      <HubSection
         eyebrow="Step 6"
         title="Postgres analytics extensions"
         intro={
@@ -532,6 +642,7 @@ export default function PostgresAnalyticsPage() {
       </HubSection>
 
       <HubSection
+        band
         eyebrow="Step 7"
         title="Add ClickHouse for the analytical tables"
         intro={
@@ -581,8 +692,8 @@ export default function PostgresAnalyticsPage() {
             </li>
             <li>
               <strong className="font-medium text-text">One place for metric definitions.</strong> With two databases,
-              “active users” is easy to define twice. A typed layer such as hypequery defines it once over ClickHouse and
-              serves it to dashboards, the API and agents, with the tenant filter applied for you. The{' '}
+              “active users” is easy to define twice. A typed layer such as hypequery defines it once, runs it on Postgres
+              or ClickHouse, and serves it to dashboards, the API and agents, with the tenant filter applied for you. The{' '}
               <Link href="/saas-analytics-backend" className={inlineLink}>
                 SaaS analytics backend guide
               </Link>{' '}
@@ -594,7 +705,6 @@ export default function PostgresAnalyticsPage() {
 
       <HubSection
         id="symptoms"
-        band
         eyebrow="Shortcut"
         title="Match the symptom to the fix"
         intro={<p>If you already know what hurts, start here.</p>}
@@ -606,11 +716,11 @@ export default function PostgresAnalyticsPage() {
         />
       </HubSection>
 
-      <HubSection eyebrow="Questions" title="Postgres analytics FAQ">
+      <HubSection band eyebrow="Questions" title="Postgres analytics FAQ">
         <HubFaq items={faqItems} />
       </HubSection>
 
-      <HubSection band eyebrow="Keep reading" title="Benchmarks, examples and next steps">
+      <HubSection eyebrow="Keep reading" title="Benchmarks, examples and next steps">
         <HubLinkGrid links={nextLinks} />
       </HubSection>
 
