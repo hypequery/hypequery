@@ -1,5 +1,12 @@
 # @hypequery-recipes/cursor-pagination
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [5599c03]
+  - @hypequery/clickhouse@2.16.0
+
 ## 0.1.3
 
 ### Patch Changes

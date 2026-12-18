@@ -1,5 +1,11 @@
 # @hypequery/datasets
 
+## 0.37.1
+
+### Patch Changes
+
+- 5599c03: Cap the optional `@hypequery/clickhouse` peer at `<3.0.0`, so installs of this datasets release never resolve a future clickhouse 3.0 whose execution contract may differ.
+
 ## 0.37.0
 
 ### Minor Changes

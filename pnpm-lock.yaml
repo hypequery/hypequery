@@ -599,7 +599,7 @@ importers:
   packages/mcp-server:
     dependencies:
       '@hypequery/datasets':
-        specifier: ^0.37.0
+        specifier: ^0.37.1
         version: link:../datasets
       '@hypequery/protocol':
         specifier: workspace:*
