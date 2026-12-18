@@ -146,3 +146,34 @@ export function bindNamedParameters(
 
   return { sql: bound + sql.slice(copiedTo), parameters };
 }
+
+/**
+ * Replaces each `{name:Type}` placeholder for which `replace` returns text,
+ * leaving the rest — and anything inside literals, quoted identifiers,
+ * heredocs and comments — untouched.
+ */
+export function replaceNamedPlaceholders(
+  sql: string,
+  replace: (name: string, type: string) => string | undefined,
+): string {
+  let out = '';
+  let copiedTo = 0;
+  let i = 0;
+  while (i < sql.length) {
+    const skippedTo = skipNonCode(sql, i);
+    if (skippedTo !== undefined) {
+      i = skippedTo;
+      continue;
+    }
+    const placeholder = sql[i] === '{' ? matchPlaceholder(sql, i) : undefined;
+    const replacement = placeholder && replace(placeholder.name, placeholder.type);
+    if (!placeholder || replacement === undefined) {
+      i += 1;
+      continue;
+    }
+    out += sql.slice(copiedTo, i) + replacement;
+    copiedTo = placeholder.end;
+    i = placeholder.end;
+  }
+  return out + sql.slice(copiedTo);
+}

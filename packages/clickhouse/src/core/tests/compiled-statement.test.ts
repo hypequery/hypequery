@@ -257,6 +257,33 @@ describe('db.query / stream / command', () => {
     await expect(db.streamArrow(compiled`SELECT 1`)).rejects.toMatchObject({ code: 'UNSUPPORTED' });
   });
 
+  it('reports a custom abort reason as ABORTED before dispatch and during a read', async () => {
+    const reason = new Error('cancelled');
+    const client = mockClient();
+    const db = createQueryBuilder<Schema>({ adapter: new ClickHouseAdapter({ client: client as any }) });
+    const beforeDispatch = await db.query(compiled`SELECT 1`, { abortSignal: AbortSignal.abort(reason) })
+      .catch((e: unknown) => e);
+    expect(beforeDispatch).toBeInstanceOf(HypequeryError);
+    expect(beforeDispatch).toMatchObject({ code: 'ABORTED', cause: reason });
+    expect(client.query).not.toHaveBeenCalled();
+
+    const controller = new AbortController();
+    const adapter = {
+      name: 'streams',
+      query: vi.fn(),
+      stream: vi.fn(async () => new ReadableStream<unknown[]>({
+        pull(c) {
+          controller.abort(reason);
+          c.error(controller.signal.reason);
+        },
+      })),
+    } as unknown as DatabaseAdapter;
+    const stream = await createQueryBuilder<Schema>({ adapter })
+      .stream(compiled`SELECT 1`, { abortSignal: controller.signal });
+    const duringRead = await stream.getReader().read().catch((e: unknown) => e);
+    expect(duringRead).toMatchObject({ code: 'ABORTED', cause: reason });
+  });
+
   it('turns failures while reading a stream into HypequeryErrors and forwards cancellation', async () => {
     const failure = Object.assign(new Error('boom mid-stream'), { code: '395' });
     let sent = 0;
@@ -343,6 +370,28 @@ describe('ClickHouseAdapter parameter binding', () => {
       clickhouse_settings: { max_threads: 2 },
       query_id: 'q',
       abort_signal: undefined,
+    });
+  });
+
+  it('casts tuple-typed parameters from text, since the JS client formats tuples as arrays', async () => {
+    const client = mockClient();
+    const adapter = new ClickHouseAdapter({ client: client as any });
+    const statement = compiled`SELECT ${param('Tuple(UInt8, String)', [1, "a'b"])} AS t,
+      ${param('Map(String, Tuple(UInt8, String))', { k: [2, 'x'] })} AS m,
+      ${param('Nullable(JSON)', { k: 'v' })} AS j, ${param('Array(String)', ['a'])} AS xs, ${param('UInt8', 3)} AS n,
+      '{hq_p0:Tuple(UInt8, String)}' AS literal`;
+    await adapter.queryCompiled(statement);
+    const request = client.query.mock.calls[0]![0];
+    expect(request.query).toBe(`SELECT CAST({hq_p0:String}, 'Tuple(UInt8, String)') AS t,
+      CAST({hq_p1:String}, 'Array(Map(String, Tuple(UInt8, String)))')[1] AS m,
+      {hq_p2:Nullable(JSON)} AS j, {hq_p3:Array(String)} AS xs, {hq_p4:UInt8} AS n,
+      '{hq_p0:Tuple(UInt8, String)}' AS literal`);
+    expect(request.query_params).toEqual({
+      hq_p0: "(1,'a''b')",
+      hq_p1: "[{'k':(2,'x')}]",
+      hq_p2: '{"k":"v"}',
+      hq_p3: ['a'],
+      hq_p4: 3,
     });
   });
 

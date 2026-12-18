@@ -72,6 +72,14 @@ function assertErrors(error: unknown) {
   }
 }
 
+// 2.x callers that forward an optional HAVING argument keep compiling.
+function havingWrapper(condition: string, params?: any[]) {
+  return db.table('events').groupBy(['status']).having(condition, params);
+}
+havingWrapper('count() > 1');
+db.table('events').groupBy(['status']).having('count() > ?', [1]);
+db.table('events').groupBy(['status']).having('count() > 1', undefined);
+
 // A positional-only adapter stays valid: every compiled capability is optional.
 const positionalOnly: DatabaseAdapter = {
   name: 'positional',

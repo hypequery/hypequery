@@ -78,11 +78,19 @@ function serverCode(error: Record<string, unknown>): number | undefined {
 /**
  * Wraps any error from running a statement in a {@link HypequeryError}. Errors
  * that already are one pass through unchanged.
+ *
+ * Pass the call's abort signal: once it has fired, the error is reported as
+ * `ABORTED` whatever its name, because an abort propagates `signal.reason`,
+ * which can be any value (`AbortSignal.abort(new Error('cancelled'))`). The
+ * original error, often that reason, is kept as `cause`.
  */
-export function toHypequeryError(error: unknown): HypequeryError {
+export function toHypequeryError(error: unknown, signal?: AbortSignal): HypequeryError {
   if (error instanceof HypequeryError) return error;
   const message = error instanceof Error ? error.message : String(error);
 
+  if (signal?.aborted) {
+    return new HypequeryError('ABORTED', message, { cause: error });
+  }
   if (typeof error === 'object' && error !== null) {
     const record = error as Record<string, unknown>;
     if (record.name === 'AbortError') {

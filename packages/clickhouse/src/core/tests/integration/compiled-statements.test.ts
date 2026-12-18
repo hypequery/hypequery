@@ -216,6 +216,17 @@ describe('Integration Tests - compiled statements and server-side binding', () =
       const viaFallback = await db.query(statement);
       expect(viaFallback).toEqual(await clientDb.query(statement));
 
+      // Tuples, which the JS client would otherwise format as arrays.
+      const tuples = compiled`
+        SELECT
+          ${param('Tuple(UInt8, String)', [1, "a'b"])} AS t,
+          ${param('Array(Tuple(id UInt8, name String))', [{ id: 2, name: 'x' }])} AS ts,
+          ${param('Map(String, Tuple(UInt8, String))', { k: [3, 'y'] })} AS m,
+          ${param('JSON', { label: "O'Brien" })} AS j`;
+      const expected = [{ t: [1, "a'b"], ts: [{ id: 2, name: 'x' }], m: { k: [3, 'y'] }, j: { label: "O'Brien" } }];
+      expect(await clientDb.query(tuples)).toEqual(expected);
+      expect(await db.query(tuples)).toEqual(expected);
+
       const stream = await db.stream(compiled`SELECT number FROM numbers(${3})`);
       const rows = [];
       for await (const batch of stream) rows.push(...batch);

@@ -14,9 +14,11 @@ import type {
   ParameterBinding,
 } from '../query-builder.js';
 import { substituteParameters } from '../utils.js';
-import { compiledParameterValues, type CompiledStatement } from '../compiled/compiled-statement.js';
+import type { CompiledStatement } from '../compiled/compiled-statement.js';
+import { clickHouseStatementRequest, type ClickHouseStatementRequest } from '../compiled/query-params.js';
 import { toCompiledStatement } from '../compiled/from-positional.js';
 import { createSettingsChecker, type SettingsChecker } from '../utils/settings-policy.js';
+import { settingsFromUrl } from '../utils/url-settings.js';
 import { createJsonEachRowStream } from '../utils/streaming-helpers.js';
 import { createByteStream } from '../utils/byte-stream.js';
 import { EXCEPTION_TAG_HEADER } from '../utils/stream-exception.js';
@@ -65,16 +67,7 @@ interface AdapterSettingsAttempt {
 type ReadonlyGuidance = (error: unknown, adapterDefaultApplied: boolean) => Error | undefined;
 
 /** The SQL text sent to ClickHouse and, with server-side binding, its parameters. */
-interface StatementRequest {
-  query: string;
-  query_params?: Record<string, unknown>;
-}
-
-function compiledRequest(statement: CompiledStatement): StatementRequest {
-  return statement.parameters.length > 0
-    ? { query: statement.sql, query_params: compiledParameterValues(statement) }
-    : { query: statement.sql };
-}
+type StatementRequest = ClickHouseStatementRequest;
 
 export class ClickHouseAdapter implements DatabaseAdapter {
   readonly name = 'clickhouse';
@@ -95,7 +88,12 @@ export class ClickHouseAdapter implements DatabaseAdapter {
     this.arrowCompression = config.arrowCompression ?? 'none';
     this.parameterBinding = config.parameterBinding ?? 'client';
     this.checkSettings = createSettingsChecker(config.settingsPolicy);
-    this.checkSettings(this.configSettings);
+    // The client also takes default settings from `ch_*` and
+    // `clickhouse_setting_*` URL parameters, so check those with the object.
+    this.checkSettings({
+      ...settingsFromUrl('url' in config ? config.url : undefined),
+      ...this.configSettings,
+    } as ClickHouseSettings);
   }
 
   /**
@@ -105,7 +103,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
    */
   private positionalRequest(sql: string, params: unknown[]): StatementRequest {
     if (this.parameterBinding === 'server') {
-      return compiledRequest(toCompiledStatement(sql, params));
+      return clickHouseStatementRequest(toCompiledStatement(sql, params));
     }
     return { query: substituteParameters(sql, params) };
   }
@@ -142,7 +140,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
   async queryCompiled<T>(statement: CompiledStatement, options?: QueryExecutionOptions): Promise<T[]> {
     throwIfAborted(options?.abortSignal);
     this.checkSettings(options?.clickhouseSettings);
-    return this.runJsonQuery<T>(compiledRequest(statement), options);
+    return this.runJsonQuery<T>(clickHouseStatementRequest(statement), options);
   }
 
   private async runJsonQuery<T>(request: StatementRequest, options?: QueryExecutionOptions): Promise<T[]> {
@@ -181,7 +179,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
   async streamCompiled<T>(statement: CompiledStatement, options?: QueryExecutionOptions): Promise<ReadableStream<T[]>> {
     throwIfAborted(options?.abortSignal);
     this.checkSettings(options?.clickhouseSettings);
-    return this.openJsonStream<T>(compiledRequest(statement), options);
+    return this.openJsonStream<T>(clickHouseStatementRequest(statement), options);
   }
 
   private async openJsonStream<T>(request: StatementRequest, options?: QueryExecutionOptions): Promise<ReadableStream<T[]>> {
@@ -216,7 +214,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
   async streamArrowCompiled(statement: CompiledStatement, options?: QueryExecutionOptions): Promise<ReadableStream<Uint8Array>> {
     throwIfAborted(options?.abortSignal);
     this.checkSettings(options?.clickhouseSettings);
-    return this.openArrowStream(compiledRequest(statement), options);
+    return this.openArrowStream(clickHouseStatementRequest(statement), options);
   }
 
   private async openArrowStream(request: StatementRequest, options?: QueryExecutionOptions): Promise<ReadableStream<Uint8Array>> {
@@ -286,7 +284,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
     this.checkSettings(options?.clickhouseSettings);
     const settings = { ...this.configSettings, ...options?.clickhouseSettings };
     const result = await this.client.command({
-      ...compiledRequest(statement),
+      ...clickHouseStatementRequest(statement),
       clickhouse_settings: toClientSettings(settings),
       query_id: options?.queryId,
       abort_signal: options?.abortSignal,

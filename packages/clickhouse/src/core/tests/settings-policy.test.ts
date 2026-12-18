@@ -64,6 +64,25 @@ describe('settings policy', () => {
     expect(client.query).not.toHaveBeenCalled();
   });
 
+  it('checks settings the client reads from the connection URL', () => {
+    for (const key of ['ch_max_partitions_per_insert_block', 'clickhouse_setting_max_partitions_per_insert_block']) {
+      expect(() => new ClickHouseAdapter({
+        url: `http://localhost:8123?${key}=7`,
+        settingsPolicy: { mode: 'enforce' },
+      })).toThrow(/max_partitions_per_insert_block/);
+    }
+    // URL and object settings are checked together; listed names still pass.
+    expect(() => new ClickHouseAdapter({
+      url: new URL('http://localhost:8123/db?ch_max_threads=4&http_header_x=1'),
+      clickhouse_settings: { max_execution_time: 5 },
+      settingsPolicy: { mode: 'enforce' },
+    })).not.toThrow();
+    expect(() => new ClickHouseAdapter({
+      url: 'http://localhost:8123?ch_custom_z=1',
+      settingsPolicy: { mode: 'enforce', allow: ['custom_z'] },
+    })).not.toThrow();
+  });
+
   it('keeps the default list free of duplicates', () => {
     expect(new Set(DEFAULT_ALLOWED_SETTINGS).size).toBe(DEFAULT_ALLOWED_SETTINGS.length);
   });

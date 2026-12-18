@@ -28,11 +28,11 @@ function withStatementSettings(
   return { ...options, clickhouseSettings };
 }
 
-async function run<T>(send: () => Promise<T>): Promise<T> {
+async function run<T>(send: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
   try {
     return await send();
   } catch (error) {
-    throw toHypequeryError(error);
+    throw toHypequeryError(error, signal);
   }
 }
 
@@ -47,7 +47,7 @@ export function queryStatement<T>(
     if (adapter.queryCompiled) return adapter.queryCompiled<T>(statement, merged);
     const { sql, parameters } = toPositionalStatement(statement);
     return adapter.query<T>(sql, parameters, merged);
-  });
+  }, merged?.abortSignal);
 }
 
 export function streamStatement<T>(
@@ -59,14 +59,14 @@ export function streamStatement<T>(
   const merged = withStatementSettings(statement, options);
   return run(async () => {
     if (adapter.streamCompiled) {
-      return withHypequeryStreamErrors(await adapter.streamCompiled<T>(statement, merged));
+      return withHypequeryStreamErrors(await adapter.streamCompiled<T>(statement, merged), merged?.abortSignal);
     }
     if (!adapter.stream) {
       throw new HypequeryError('UNSUPPORTED', `Streaming is not supported by adapter "${adapter.name}".`);
     }
     const { sql, parameters } = toPositionalStatement(statement);
-    return withHypequeryStreamErrors(await adapter.stream<T>(sql, parameters, merged));
-  });
+    return withHypequeryStreamErrors(await adapter.stream<T>(sql, parameters, merged), merged?.abortSignal);
+  }, merged?.abortSignal);
 }
 
 export function streamArrowStatement(
@@ -78,14 +78,14 @@ export function streamArrowStatement(
   const merged = withStatementSettings(statement, options);
   return run(async () => {
     if (adapter.streamArrowCompiled) {
-      return withHypequeryStreamErrors(await adapter.streamArrowCompiled(statement, merged));
+      return withHypequeryStreamErrors(await adapter.streamArrowCompiled(statement, merged), merged?.abortSignal);
     }
     if (!adapter.streamArrow) {
       throw new HypequeryError('UNSUPPORTED', `Arrow streaming is not supported by adapter "${adapter.name}".`);
     }
     const { sql, parameters } = toPositionalStatement(statement);
-    return withHypequeryStreamErrors(await adapter.streamArrow(sql, parameters, merged));
-  });
+    return withHypequeryStreamErrors(await adapter.streamArrow(sql, parameters, merged), merged?.abortSignal);
+  }, merged?.abortSignal);
 }
 
 /**
@@ -107,5 +107,5 @@ export function commandStatement(
     const { sql, parameters } = toPositionalStatement(command);
     await adapter.query(sql, parameters, merged);
     return { queryId: merged?.queryId ?? '' };
-  });
+  }, merged?.abortSignal);
 }

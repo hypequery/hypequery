@@ -1322,7 +1322,7 @@ export class QueryBuilder<
    * Write the condition with `havingRaw()` and compare against a selected
    * alias, or filter in an outer query with `db.from(...)`. Removed in 3.0.
    */
-  having(condition: string, parameters: any[]): this;
+  having(condition: string, parameters?: any[]): this;
   having(condition: string, parameters?: any[]): this {
     return this.updateQuery(() => this.modifiers.addHaving(condition, parameters));
   }
