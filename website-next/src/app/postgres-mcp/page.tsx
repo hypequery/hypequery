@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   },
 };
 
-const quickstartMcp = `// analytics/mcp.ts
+const quickstartMcp = `// analytics/mcp.mts
 import pg from 'pg';
 import { createDatasetClient, dataset, dimension, measure } from '@hypequery/datasets';
 import { createPostgresQueryBuilder } from '@hypequery/postgres';
@@ -126,14 +126,14 @@ npm install -D tsx`,
           {
             title: 'Define what the agent may query',
             description:
-              'Save this as analytics/mcp.ts, with DATABASE_URL in .env. The dataset names the table, the columns an agent can group and filter by, and the measures it can ask for.',
+              'Save this as analytics/mcp.mts (the .mts extension makes it an ES module, so top-level await works in any project), with DATABASE_URL in .env. The dataset names the table, the columns an agent can group and filter by, and the measures it can ask for.',
             code: quickstartMcp,
-            filename: 'analytics/mcp.ts',
+            filename: 'analytics/mcp.mts',
           },
           {
             title: 'Connect your agent',
             description: 'Claude Code shown here; run it from your project folder.',
-            code: `claude mcp add postgres-analytics -- sh -c "cd '$PWD' && TENANT_ID=acme npx tsx --env-file=.env analytics/mcp.ts"
+            code: `claude mcp add postgres-analytics -- sh -c "cd '$PWD' && TENANT_ID=acme npx tsx --env-file=.env analytics/mcp.mts"
 claude mcp list`,
             filename: 'terminal',
             language: 'bash',
@@ -144,7 +144,7 @@ claude mcp list`,
   "mcpServers": {
     "postgres-analytics": {
       "command": "sh",
-      "args": ["-c", "cd /absolute/path/to/your-project && TENANT_ID=acme npx tsx --env-file=.env analytics/mcp.ts"]
+      "args": ["-c", "cd /absolute/path/to/your-project && TENANT_ID=acme npx tsx --env-file=.env analytics/mcp.mts"]
     }
   }
 }`,

@@ -161,7 +161,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does Luzmo support ClickHouse?',
     answer:
-      'Yes. ClickHouse is one of 19 database integrations on Luzmo’s connect page, and Luzmo’s multi-tenant guide lists ClickHouse among the connections whose credentials can be swapped per customer with account_overrides. hypequery supports only ClickHouse.',
+      'Yes. ClickHouse is one of 19 database integrations on Luzmo’s connect page, and Luzmo’s multi-tenant guide lists ClickHouse among the connections whose credentials can be swapped per customer with account_overrides. hypequery supports ClickHouse and Postgres.',
   },
   {
     question: 'How much does Luzmo cost compared with hypequery?',

@@ -611,7 +611,7 @@ export function ClickhousePillarPage({
 
         {leadPage && <ExamplesBlock leadPage={leadPage} />}
         {faq && faq.length > 0 ? (
-          <section id="compare" className={`${marketing.container} scroll-mt-20 pt-14 sm:pt-20`}>
+          <section id="faq" className={`${marketing.container} scroll-mt-20 pt-14 sm:pt-20`}>
             <p className={marketing.eyebrow}>FAQ</p>
             <h2 className={`mt-3 ${marketing.sectionTitle}`}>Frequently asked questions</h2>
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
