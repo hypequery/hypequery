@@ -14,12 +14,13 @@ and write a query your editor autocompletes and checks. There are no datasets to
 shared by APIs, dashboards and agents, start with [Model your data](/docs/quick-start) instead. Datasets run on this
 same builder.
 
-You need a ClickHouse server you can query and Node.js 20.6 or later. The examples use an `orders` table with `id`,
+You need a ClickHouse server you can query and Node.js 22.12.0 or later. The examples use an `orders` table with `id`,
 `status`, `country`, `amount` and `created_at` columns; swap in your own table.
 
 <Callout type="info" title="No ClickHouse to hand?">
-  The builder also runs on [chDB](/docs/chdb), ClickHouse embedded in your Node process, with no server or
-  credentials. `npx hypequery generate:types --database chdb` generates types from it.
+  Follow the [chDB guide](/docs/chdb) to run ClickHouse inside Node.js. Install `chdb`, create tables in an
+  on-disk database and pass that same directory to the CLI with `--chdb-path` when generating types.
+  An in-memory session loses its tables when the process exits.
 </Callout>
 
 <Steps>
@@ -114,9 +115,12 @@ You need a ClickHouse server you can query and Node.js 20.6 or later. The exampl
   <Step>
     ### Run a typed query
 
+    Save this file as `query.mts` in your project root. The `.mts` extension lets you use top-level `await`
+    even if your project uses CommonJS.
+
     <CodeBlock>
       ```typescript
-      // query.ts
+      // query.mts
       import { db } from './analytics/client.js';
 
       const recentOrders = await db
@@ -133,7 +137,7 @@ You need a ClickHouse server you can query and Node.js 20.6 or later. The exampl
 
     <CodeBlock>
       ```bash
-      npx tsx --env-file=.env query.ts
+      npx tsx --env-file=.env query.mts
       ```
     </CodeBlock>
 
