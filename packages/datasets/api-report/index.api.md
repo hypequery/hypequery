@@ -223,6 +223,9 @@ export function asc<const TField extends string>(field: TField): MetricOrderBy<T
 export function assertAgentSafeCatalogBudget(catalog: AgentSafeCatalog, options?: AgentCatalogProjectionOptions): void;
 
 // @public
+export function assertDatasetsSupported(datasets: Iterable<AnyDatasetInstance> | Record<string, AnyDatasetInstance>, queryBuilder: QueryBuilderFactoryInput): void;
+
+// @public
 export function assertDeployable(dataset: AnyDatasetInstance): void;
 
 // @public (undocumented)
@@ -1165,6 +1168,9 @@ export type DatasetQueryableDimensions<TDataset extends DatasetInstance<any, any
 export type DatasetQueryableMeasures<TDataset extends DatasetInstance<any, any, any, any>> = {
     [K in DatasetMeasureNames<TDataset>]: K extends keyof TDataset['measures'] ? TDataset['measures'][K] : RelationshipMeasureDefinition<TDataset, K>;
 };
+
+// @public
+export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: QueryBuilderFactoryInput): string[];
 
 // @public (undocumented)
 export type DatasetQueryCalculation = {
