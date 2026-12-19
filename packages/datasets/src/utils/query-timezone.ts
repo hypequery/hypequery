@@ -2,7 +2,7 @@ import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance } from '../types.js';
 import type { BareColumnPredicate, PlannedFilter, PlannedFilterOperator } from './filter-predicate-tree.js';
 import { resolveDimensionFieldType, resolveFilterFieldType } from './filter-field-type.js';
-import { instantWallClock, parseTimestampInstant } from './timestamp-instants.js';
+import { dstWallClockInstant, instantWallClock, parseTimestampInstant } from './timestamp-instants.js';
 import { mixedInstantListError } from '../validation.js';
 import { datasetTimeKeys } from './dataset-time-keys.js';
 
@@ -125,6 +125,13 @@ export function queryTimeFilter(
       ),
     }
     : undefined;
+  // A local reading inside a DST repeat or gap names no single instant; read
+  // it as ClickHouse does, so every engine compares the same rows.
+  if (timeKey && fieldType === 'timestamp') {
+    const zone = canonicalTimezone(timezone);
+    const spell = (value: unknown) => dstWallClockInstant(value, zone) ?? value;
+    filter = { ...filter, value: Array.isArray(filter.value) ? filter.value.map(spell) : spell(filter.value) };
+  }
   const local: QueryTimePredicate = { expression: localExpression, operator: filter.operator, value: filter.value };
   // A null check has no value to read in any zone.
   if (fieldType !== 'timestamp' || filter.operator === 'like' || filter.operator === 'notLike'
@@ -134,6 +141,7 @@ export function queryTimeFilter(
 
   const values = Array.isArray(filter.value) ? filter.value : [filter.value];
   const instants = values.map(parseTimestampInstant);
+
   if (!instants.some(Boolean)) return [local];
 
   const instantExpression = dialect.toQueryTimezone(expression, INSTANT_ZONE);
