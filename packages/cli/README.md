@@ -1,6 +1,6 @@
 # @hypequery/cli
 
-The fastest way to start a type-safe ClickHouse analytics backend in TypeScript.
+Start a type-safe ClickHouse analytics backend in TypeScript with [hypequery](https://hypequery.com).
 
 `@hypequery/cli` connects to ClickHouse or embedded chDB, generates schema types, scaffolds queries or semantic datasets, and runs a local API with interactive documentation. It also generates React route manifests.
 
