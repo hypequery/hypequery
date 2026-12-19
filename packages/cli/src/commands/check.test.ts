@@ -61,6 +61,20 @@ describe('hypequery check', () => {
     expect(exit).not.toHaveBeenCalled();
   });
 
+  it('passes --tenant when a tenant-less dataset joins a tenant-scoped one', async () => {
+    const compile = vi.fn((_dataset: unknown, query: unknown) => ({ sql: JSON.stringify(query), parameters: [], preflightStatements: [] }));
+    const Accounts = { tenantKey: 'tenant_id', dimensions: { plan: {} }, measures: {} };
+    await checkCommand(await entrypointFile(), { database: 'postgres', tenant: 'acme' }, {
+      loadApi: async () => apiWithDatasets(
+        { events: { dimensions: {}, measures: { n: {} }, relationships: { account: { kind: 'belongsTo', target: () => Accounts } } } },
+        { compileDataset: compile },
+      ),
+      withExplainer: (async (_db: string, _entry: string, work: (explain: ExplainStatement) => Promise<never>) => work(async () => [])) as never,
+    });
+    expect(compile).toHaveBeenCalledWith(expect.anything(), { dimensions: ['account.plan'], measures: ['n'] }, { runtime: { tenant: { id: 'acme' } } });
+    expect(exit).not.toHaveBeenCalled();
+  });
+
   it('exits 1 and names the failing query when one does not plan', async () => {
     const withExplainer = async (_db: string, _entry: string, work: (explain: ExplainStatement) => Promise<never>) =>
       work(async ({ sql }) => { if (sql.includes('status')) throw new Error('column "status" does not exist'); return []; });

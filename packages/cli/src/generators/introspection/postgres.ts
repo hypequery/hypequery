@@ -11,8 +11,9 @@ export interface PostgresIntrospectionClient {
   query<R>(text: string, values?: unknown[]): Promise<{ rows: R[] }>;
 }
 
+// Not `money`: it comes back as locale-formatted text ('$1,234.50') and has no AVG, so it's a string.
 const NUMERIC_TYPES = new Set([
-  'smallint', 'integer', 'bigint', 'numeric', 'real', 'double precision', 'decimal', 'money',
+  'smallint', 'integer', 'bigint', 'numeric', 'real', 'double precision', 'decimal',
 ]);
 const TEMPORAL_TYPES = new Set([
   'date', 'timestamp without time zone', 'timestamp with time zone',

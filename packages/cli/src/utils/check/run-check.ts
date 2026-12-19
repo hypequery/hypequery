@@ -15,7 +15,7 @@ export interface CheckableDataset {
   readonly measures: Readonly<Record<string, unknown>>;
   readonly relationships?: Readonly<Record<string, {
     readonly kind?: string;
-    readonly target?: () => { readonly dimensions?: Readonly<Record<string, unknown>> };
+    readonly target?: () => { readonly tenantKey?: string; readonly dimensions?: Readonly<Record<string, unknown>> };
   }>>;
 }
 
@@ -112,6 +112,17 @@ function timeAxisVariants(dataset: CheckableDataset, query: Record<string, unkno
   ]);
 }
 
+/**
+ * True when compiling *dataset*'s queries needs a runtime tenant: it has a
+ * tenant key, or joins a target that does (a tenant-less dataset may only
+ * reach tenant-scoped rows within a tenant).
+ */
+export function needsTenant(dataset: CheckableDataset): boolean {
+  if (dataset.tenantKey) return true;
+  return Object.values(dataset.relationships ?? {})
+    .some((relationship) => relationship.kind !== 'hasMany' && Boolean(relationship.target?.()?.tenantKey));
+}
+
 function isGroupable(dimension: unknown): boolean {
   return (dimension as { groupable?: boolean } | null)?.groupable !== false;
 }
@@ -139,7 +150,7 @@ async function checkDataset(
   const failures: CheckFinding[] = [];
   const warnings = new Set<string>();
   const grain = checkGrain(dataset);
-  const tenants = dataset.tenantKey && options.tenants?.length ? options.tenants : [undefined];
+  const tenants = needsTenant(dataset) && options.tenants?.length ? options.tenants : [undefined];
   // Settles on the first tenant id the engine accepts for this dataset.
   let tenantIndex = 0;
   let tenantSettled = tenants.length === 1;
