@@ -390,7 +390,6 @@ jobs:
               packages/mcp-server/CHANGELOG.md \
               packages/mcp-server/src/version.ts \
               packages/postgres/package.json \
-              packages/postgres/CHANGELOG.md \
               packages/protocol/package.json \
               packages/protocol/CHANGELOG.md \
               packages/protocol-conformance/package.json \
