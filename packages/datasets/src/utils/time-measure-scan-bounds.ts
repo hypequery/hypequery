@@ -24,7 +24,8 @@ const ZONE_MARGIN_MS = 2 * DAY_MS;
  * The timestamp dimension a scan bound filters on. A time key may name the
  * physical column behind a dimension (`timeKey: 'created_at'` with
  * `createdAt: dimension.timestamp({ column: 'created_at' })`); the bound then
- * goes through that dimension so its instants are read as timestamps.
+ * takes that dimension's type, so its instants are read as timestamps. The
+ * compared expression stays the time key's own column.
  */
 export function scanBoundField(ds: AnyDatasetInstance): string {
   const timeKey = ds.timeKey!;
