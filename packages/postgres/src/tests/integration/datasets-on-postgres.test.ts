@@ -201,7 +201,9 @@ describe.skipIf(!url)('pg driver', () => {
   it('refuses a result beyond the row ceiling and anything but a query', async () => {
     const driver = createPgDriver({ pool, maxRows: 3 });
     expect(await driver.query('SELECT g FROM generate_series(1, 3) g ORDER BY g DESC', [])).toEqual([{ g: 3 }, { g: 2 }, { g: 1 }]);
-    await expect(driver.query('SELECT g FROM generate_series(1, 4) g', [])).rejects.toThrow(/exceeds 3 rows/);
+    // One row past the ceiling passes: a full page over-fetches it to report hasMore.
+    expect(await driver.query('SELECT g FROM generate_series(1, 4) g', [])).toHaveLength(4);
+    await expect(driver.query('SELECT g FROM generate_series(1, 5) g', [])).rejects.toThrow(/exceeds 3 rows/);
     await expect(driver.query('DELETE FROM pg_class', [])).rejects.toThrow();
     expect(() => createPgDriver({ pool, maxRows: 0 })).toThrow(/maxRows/);
   });
