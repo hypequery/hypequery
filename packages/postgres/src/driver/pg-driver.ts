@@ -1,4 +1,5 @@
 import type { PostgresDriver, PostgresQueryOptions } from './driver.js';
+import { cancelBackendOutsidePool, type PgCancelSource } from './cancel-backend.js';
 import { resultValueTypes } from './result-values.js';
 
 /** The subset of a node-postgres `PoolClient` the driver uses. */
@@ -14,8 +15,12 @@ export interface PgClientLike {
   readonly processID?: number | null;
 }
 
-/** The subset of a node-postgres `Pool` the driver uses. */
-export interface PgPoolLike {
+/**
+ * The subset of a node-postgres `Pool` the driver uses. `Client` and `options`
+ * (both on `pg.Pool`) let an aborted query be cancelled on the server; a pool
+ * without them still stops the query by closing its connection.
+ */
+export interface PgPoolLike extends PgCancelSource {
   connect(): Promise<PgClientLike>;
 }
 
@@ -60,12 +65,14 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
       abortSignal?.throwIfAborted();
       const client = await options.pool.connect();
       let releaseError: Error | undefined;
-      // Discard the active connection on abort. A second checkout can block
-      // behind this one, and a delayed PID cancellation can hit a later user.
+      // On abort, cancel the statement over a connection outside the pool (a
+      // busy pool can't hold that up), then discard this connection: it never
+      // returns to the pool, so the cancel can't reach a later caller's statement.
       let discarded = false;
+      let discarding: Promise<void> | undefined;
       const cancel = () => {
         discarded = true;
-        client.release(true);
+        discarding = cancelBackendOutsidePool(options.pool, client.processID).finally(() => client.release(true));
       };
       try {
         abortSignal?.addEventListener('abort', cancel, { once: true });
@@ -83,7 +90,10 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         abortSignal?.throwIfAborted();
         return result.rows as T[];
       } catch (error) {
-        if (discarded) throw abortSignal?.reason ?? error;
+        if (discarded) {
+          await discarding;
+          throw abortSignal?.reason ?? error;
+        }
         try {
           await client.query('ROLLBACK');
         } catch (rollbackError) {
