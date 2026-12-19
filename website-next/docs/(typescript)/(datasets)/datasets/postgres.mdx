@@ -114,7 +114,7 @@ Postgres follows ClickHouse's semantics wherever the two databases differ:
 | `timestamptz` | UTC wall-clock text |
 | `timestamp`, `date` | their wall-clock text (a zone-less `timestamp` is read as UTC) |
 | `json`, `jsonb` | parsed |
-| one-dimensional arrays | arrays |
+| one-dimensional arrays of booleans, integers, floats, `numeric`, text, `uuid`, timestamps or dates | arrays (other arrays, and multi-dimensional ones, stay text) |
 | `uuid`, text, `interval`, others | text |
 
 ## Safe on your production database
