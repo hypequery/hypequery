@@ -57,10 +57,10 @@ export function buildEventSourceSql(
     builderFactory: options.builderFactory, ds, context: options.context, joinCtx, dialect, timezone: request.timezone,
   });
   const parts = [
-    resolveDimensionExpression(ds, ds.timeKey, joinCtx),
-    resolveDimensionExpression(ds, request.entity, joinCtx),
-    ...request.breakdown.map(name => resolveDimensionExpression(ds, name, joinCtx)),
-    ...request.conditionFields.map(name => resolveFilterField(ds, name, joinCtx)),
+    resolveDimensionExpression(ds, ds.timeKey, joinCtx, dialect),
+    resolveDimensionExpression(ds, request.entity, joinCtx, dialect),
+    ...request.breakdown.map(name => resolveDimensionExpression(ds, name, joinCtx, dialect)),
+    ...request.conditionFields.map(name => resolveFilterField(ds, name, joinCtx, dialect)),
   ];
   const identifiers = [
     ...parts,
@@ -71,14 +71,14 @@ export function buildEventSourceSql(
   ];
   let rowAlias = '_hq_row';
   while (identifiers.some(text => text.includes(rowAlias))) rowAlias += '_';
-  raw = raw.select([`${dialect.packRow(parts)} AS ${rowAlias}`]);
+  raw = raw.select(dialect.isolateColumns(rowAlias, parts));
   raw = applyFilterTree(raw, request.filters, filter => (
-    queryTimeFilter(dialect, ds, filter as MetricFilter, resolveFilterField(ds, filter.field, joinCtx), request.timezone)
+    queryTimeFilter(dialect, ds, filter as MetricFilter, resolveFilterField(ds, filter.field, joinCtx, dialect), request.timezone)
   ));
 
   const breakdown = request.breakdown.map((_, index) => `_hq_b${index}`);
   const conditionAliases = new Map(request.conditionFields.map((name, index) => [name, `_hq_f${index}`]));
-  const element = (position: number) => dialect.rowElement(rowAlias, position);
+  const element = (position: number) => dialect.isolatedColumn(rowAlias, position);
   const columns = [
     `${queryTimeSql(dialect, dialect.assumeNotNull(element(1)), request.timezone)} AS _hq_time`,
     `${element(2)} AS _hq_entity`,

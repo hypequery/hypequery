@@ -36,3 +36,32 @@ export function instantWallClock(instant: ParsedTimeBound, timezone: string): st
   const fraction = remainder === 0n ? '' : `.${remainder.toString().padStart(9, '0').replace(/0+$/, '')}`;
   return `${date} ${clock}${fraction}`;
 }
+
+const DAY_MS = 86_400_000;
+
+/** How far `timezone`'s wall clock runs ahead of UTC at an instant, in whole seconds' milliseconds. */
+function zoneOffsetMs(milliseconds: number, timezone: string): number {
+  const instant = Math.floor(milliseconds / 1000) * 1000;
+  const parts = new Intl.DateTimeFormat('en-US', { ...CLOCK_PARTS, timeZone: timezone }).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(entry => entry.type === type)?.value ?? 0);
+  return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) - instant;
+}
+
+/**
+ * The instant ClickHouse reads an offset-free reading as, when the reading
+ * falls inside a DST repeat (two instants) or gap (none) in `timezone`; else
+ * undefined. ClickHouse takes the zone's daylight offset, the larger of the
+ * two, in both cases. Spelling the reading as that instant makes every
+ * engine compare the same rows. The authored sub-second digits are kept.
+ */
+export function dstWallClockInstant(value: unknown, timezone: string): string | undefined {
+  const reading = parseTimeBound(value);
+  if (!reading || reading.hasOffset) return undefined;
+  const clock = reading.milliseconds;
+  const offsets = [...new Set([clock - DAY_MS, clock, clock + DAY_MS].map(at => zoneOffsetMs(at, timezone)))];
+  const valid = offsets.filter(offset => zoneOffsetMs(clock - offset, timezone) === offset);
+  if (valid.length === 1) return undefined;
+  const instant = new Date(clock - Math.max(...offsets)).toISOString();
+  const fraction = /\.(\d+)$/.exec(String(value))?.[1];
+  return fraction && fraction.length > 3 ? instant.replace(/\.\d{3}Z$/, `.${fraction}Z`) : instant;
+}

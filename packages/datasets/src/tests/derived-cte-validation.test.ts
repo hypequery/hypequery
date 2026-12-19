@@ -34,3 +34,10 @@ describe('validateDerivedCteGrouping', () => {
       .toEqual(['Derived metric planner emitted unexpected GROUP BY expressions: t.status']);
   });
 });
+
+describe('validateDerivedCteGrouping with quoted qualified names', () => {
+  it('compares a quoted qualified expression the same on both sides', () => {
+    const sql = 'SELECT "s"."t"."status" AS "status", SUM(x) AS "revenue" FROM "s"."t" GROUP BY "s"."t"."status"';
+    expect(validateDerivedCteGrouping(sql, ['"revenue"'], ['"status"'], ['"s"."t"."status" AS "status"'])).toEqual([]);
+  });
+});

@@ -15,11 +15,30 @@ export interface PlannedFilter {
   readonly value?: unknown;
 }
 
+/** A predicate spelled with the column bare and each bound value converted instead. */
+export interface BareColumnPredicate {
+  readonly column: string;
+  readonly convert: (placeholder: string) => string;
+}
+
 /** One `where` call: the column side, its operator, and the value to bind. */
 export interface PlannedWherePredicate {
   readonly expression: string;
   readonly operator: PlannedFilterOperator;
   readonly value: unknown;
+  /**
+   * The same predicate with the column left bare (so an index on it applies),
+   * used when the builder supports `whereConverted`.
+   */
+  readonly bareColumn?: BareColumnPredicate;
+}
+
+/** AND one predicate onto `builder`, comparing the bare column when the builder allows it. */
+export function applyWherePredicate(builder: QueryBuilderLike, predicate: PlannedWherePredicate): QueryBuilderLike {
+  if (predicate.bareColumn && builder.whereConverted) {
+    return builder.whereConverted(predicate.bareColumn.column, predicate.operator, predicate.value, predicate.bareColumn.convert);
+  }
+  return builder.where(predicate.expression, predicate.operator, predicate.value);
 }
 
 type NormalNode =
@@ -76,10 +95,7 @@ function requireGroups(builder: QueryBuilderLike): GroupBuilder {
 /** AND the node's predicates onto `builder`. */
 function applyAnd(builder: QueryBuilderLike, node: NormalNode, predicates: Predicates): QueryBuilderLike {
   if (node.kind === 'leaf') {
-    return predicates(node.filter).reduce(
-      (current, predicate) => current.where(predicate.expression, predicate.operator, predicate.value),
-      builder,
-    );
+    return predicates(node.filter).reduce(applyWherePredicate, builder);
   }
   if (node.kind === 'and') return node.items.reduce((current, item) => applyAnd(current, item, predicates), builder);
   return requireGroups(builder).whereGroup(group => applyOr(group, node.items, predicates));
@@ -92,8 +108,9 @@ function applyOr(builder: QueryBuilderLike, items: readonly NormalNode[], predic
     const leafPredicates = item.kind === 'leaf' ? predicates(item.filter) : undefined;
     if (leafPredicates?.length === 1) {
       const [predicate] = leafPredicates as [PlannedWherePredicate];
+      // There is no `orWhereConverted`: later alternatives convert the column.
       return index === 0
-        ? groups.where(predicate.expression, predicate.operator, predicate.value)
+        ? applyWherePredicate(groups, predicate)
         : groups.orWhere(predicate.expression, predicate.operator, predicate.value);
     }
     // A multi-predicate leaf, or a nested AND/OR, is one parenthesized alternative.

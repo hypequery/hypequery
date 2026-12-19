@@ -4,6 +4,7 @@ import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import { resolveFilterField } from '../query-planner.js';
 import { FINAL_SAFETY_SETTINGS, datasetSourceBuilder, queryReadsFinal } from './dataset-source.js';
 import { queryTimeFilter } from './query-timezone.js';
+import { applyWherePredicate } from './filter-predicate-tree.js';
 import {
   applyRelationshipJoins,
   qualifyBaseColumn,
@@ -41,13 +42,13 @@ export function scopedDatasetSource(options: ScopedDatasetSourceOptions): QueryB
   let qb = applyRelationshipJoins(datasetSourceBuilder(options.builderFactory, ds), joinCtx);
   // A resolved join target is read with FINAL even when this dataset isn't.
   if (queryReadsFinal(ds, joinCtx) && qb.settings) qb = qb.settings(FINAL_SAFETY_SETTINGS);
-  qb = applyRowScope(qb, datasetRowScope(ds, context), column => qualifyBaseColumn(joinCtx, column, ds.source));
+  qb = applyRowScope(qb, datasetRowScope(ds, context), column => qualifyBaseColumn(joinCtx, column, ds.source, dialect));
   // Constraints are filters in the dataset's vocabulary, applied exactly as a
   // caller filter on the same field would be.
   for (const constraint of runtimeConstraints(context)) {
-    const expression = resolveFilterField(ds, constraint.field, joinCtx);
+    const expression = resolveFilterField(ds, constraint.field, joinCtx, dialect);
     for (const predicate of queryTimeFilter(dialect, ds, constraint, expression, timezone)) {
-      qb = qb.where(predicate.expression, predicate.operator, predicate.value);
+      qb = applyWherePredicate(qb, predicate);
     }
   }
   return qb;
