@@ -114,6 +114,25 @@ describe('checkDatasets', () => {
     expect(tenantsUsed).toEqual(['text', 'int', 'uuid', 'uuid']);
   });
 
+  it('retries tenant types on a scoped join after an unscoped measure plans', async () => {
+    const accounts = { tenantKey: 'tenant_id', dimensions: { plan: {} } };
+    const events = {
+      dimensions: {}, measures: { n: {} },
+      relationships: { account: { kind: 'belongsTo', target: () => accounts } },
+    };
+    const compile: CompileQuery = (_dataset, query, tenant) => ({
+      sql: JSON.stringify(query), parameters: [tenant], preflightStatements: [],
+    });
+    const [result] = await checkDatasets({ events }, compile, async ({ sql, parameters }) => {
+      if (sql.includes('account.plan') && parameters[0] !== 'uuid') {
+        throw new Error('invalid input syntax for type uuid: "text"');
+      }
+      return [];
+    }, { tenants: ['text', 'uuid'] });
+    expect(result!.queries).toBe(2);
+    expect(result!.failures).toEqual([]);
+  });
+
   it('reports a real planning error under the first tenant id without trying others', async () => {
     const compile = vi.fn<CompileQuery>((_dataset, query, tenant) => ({ sql: `${tenant}|${JSON.stringify(query)}`, parameters: [], preflightStatements: [] }));
     const [result] = await checkDatasets(

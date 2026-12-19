@@ -151,13 +151,14 @@ async function checkDataset(
   const warnings = new Set<string>();
   const grain = checkGrain(dataset);
   const tenants = needsTenant(dataset) && options.tenants?.length ? options.tenants : [undefined];
-  // Settles on the first tenant id the engine accepts for this dataset.
-  let tenantIndex = 0;
-  let tenantSettled = tenants.length === 1;
+  // Only a scoped root constrains the tenant type on every query. Otherwise
+  // a measure can plan without ever touching the tenant column of a join.
+  let rootTenantIndex: number | undefined;
   let queries = 0;
 
   /** Compile, falling back to a time grain for measures that need one, then plan. */
   const run = async (label: string, query: Record<string, unknown>): Promise<boolean> => {
+    let tenantIndex = rootTenantIndex ?? 0;
     for (;;) {
       const tenant = tenants[tenantIndex];
       let compiled: CompiledCheckQuery;
@@ -171,17 +172,16 @@ async function checkDataset(
         const found: string[] = [];
         for (const statement of [...compiled.preflightStatements, compiled]) found.push(...await explain(statement));
         queries += 1;
-        tenantSettled = true;
+        if (dataset.tenantKey) rootTenantIndex = tenantIndex;
         for (const warning of found) warnings.add(warning);
         return true;
       } catch (error) {
         const message = messageOf(error);
-        if (!tenantSettled && tenantIndex < tenants.length - 1 && isValueTypeError(message)) {
+        if (rootTenantIndex === undefined && tenantIndex < tenants.length - 1 && isValueTypeError(message)) {
           tenantIndex += 1;
           continue;
         }
         queries += 1;
-        tenantSettled = true;
         failures.push({ label, stage: 'plan', message });
         return false;
       }
