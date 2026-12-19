@@ -133,8 +133,9 @@ export const analytics = createDatasetClient({ queryBuilder: db });
   returns `on`.
 - **P4.3** `createPostgresQueryBuilder({ pool, statementTimeoutMs: 50 })` makes
   `db.rawQuery('SELECT pg_sleep(1)')` fail with a statement-timeout error.
-- **P4.4** `maxRows: 10` makes a query returning 11 rows fail as too large, and the error
-  arrives without the server sending the rest: time it against the full result.
+- **P4.4** `maxRows: 10` returns a query of 11 rows (the one extra row a full page fetches
+  to report `hasMore`) but fails one of 12 rows as too large, and the error arrives without
+  the server sending the rest: time it against the full result.
 - **P4.5** An aborted `AbortSignal` cancels the statement on the server: during
   `pg_sleep(5)`, `pg_stat_activity` no longer shows the `pg_sleep` statement as `active`
   within a second of `abort()`. The pooled backend may stay connected (idle).

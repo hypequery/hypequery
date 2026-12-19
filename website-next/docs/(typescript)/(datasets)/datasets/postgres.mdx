@@ -104,7 +104,7 @@ Analytics queries share your app's database, so each one is constrained:
 
 - It runs in its own **read-only** transaction, through a cursor that admits exactly one `SELECT`.
 - A **statement timeout** applies (30 seconds by default).
-- A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered.
+- A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered. One row past it is allowed, so a page of exactly `maxRows` can still report `hasMore`.
 - **Every value is bound** as a server-side parameter, never written into the SQL.
 - **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server.
 - **Indexes stay usable**: time filters compare the bare time-key column, and time-measure queries scan only the rows their window can read. An index on the time key applies.
