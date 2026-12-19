@@ -58,6 +58,8 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   }
 
   for (const [name, relationship] of Object.entries(ds.relationships ?? {})) {
+    // To-many links are metadata: no query joins them.
+    if (relationship.kind === 'hasMany') continue;
     if (builder && typeof builder.leftAnyJoin !== 'function') {
       errors.push(`relationship "${name}" needs a single-match join (leftAnyJoin), which this query builder does not implement.`);
       continue;
