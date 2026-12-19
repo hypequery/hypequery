@@ -229,10 +229,15 @@ describe.skipIf(!url)('pg driver', () => {
     await expect(createPgDriver({ pool, statementTimeoutMs: 50 }).query('SELECT pg_sleep(2)', [])).rejects.toThrow(/statement timeout/);
     const controller = new AbortController();
     const started = Date.now();
-    const pending = createPgDriver({ pool }).query('SELECT pg_sleep(5)', [], { abortSignal: controller.signal });
+    const pending = createPgDriver({ pool }).query('SELECT pg_sleep(5.0101)', [], { abortSignal: controller.signal });
     setTimeout(() => controller.abort(new Error('stop')), 100);
     await expect(pending).rejects.toThrow('stop');
     expect(Date.now() - started).toBeLessThan(2_000);
+    // Cancelled on the server, not just abandoned by the client.
+    const { rows } = await pool.query(
+      "SELECT pid FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'SELECT pg_sleep(5.0101)%' AND pid <> pg_backend_pid()",
+    );
+    expect(rows).toEqual([]);
     // The pool is still usable afterwards.
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
