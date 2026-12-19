@@ -75,7 +75,8 @@ npx hypequery dev
 | `hypequery dev [file]` | Run the local dev server backed by `@hypequery/serve` with hot reload |
 | `hypequery generate` | Rebuild `analytics/schema.ts` from your current ClickHouse schema |
 | `hypequery generate:types` | Alias for `hypequery generate` |
-| `hypequery generate:datasets` | Generate dataset (semantic layer) definitions from your ClickHouse schema |
+| `hypequery generate:datasets` | Generate dataset (semantic layer) definitions from your ClickHouse or Postgres schema |
+| `hypequery check [file]` | Plan every dataset's queries on the database with `EXPLAIN`, without running them |
 | `hypequery generate:manifest <api>` | Write the route manifest React hooks use to call a TypeScript API |
 | `hypequery generate:client [contract]` | Generate typed React client types and routes from a TypeScript serve or Python client contract, or the live cloud release |
 | `hypequery export:client-contract <api>` | Export a TypeScript serve API's client contract for `hypequery generate:client` |
@@ -261,7 +262,7 @@ npx hypequery init [options]
 - **`--tables <names>`** – With `--style datasets`, generate datasets only for these comma-separated tables
 - **`--exclude-tables <names>`** – With `--style datasets`, exclude these comma-separated tables from generation
 - **`--no-example`** – Skip generating the sample query
-- **`--database <type>`** – Database driver: `clickhouse` (default) or `chdb` to scaffold onto [embedded ClickHouse](/docs/chdb) — no server or credentials, and no `.env` is created or updated
+- **`--database <type>`** – Database driver: `clickhouse` (default) or `chdb` to scaffold onto [embedded ClickHouse](/docs/chdb) — no server or credentials, and no `.env` is created or updated. `postgres` scaffolds a datasets-only project on [Postgres](/docs/datasets/postgres) and writes `DATABASE_URL` to `.env`
 - **`--chdb-path <path>`** – With `--database chdb`, the directory the embedded session stores data in (e.g. `./analytics.chdb`); omit for an in-memory session. Reuse the same flag when later generate commands must see tables created by another process
 - **`--no-interactive`** – Skip prompts and read the ClickHouse URL/database/user/password from `CLICKHOUSE_*` env vars. The command fails if any required variable is missing. With `--database chdb` there are no connection variables to read
 - **`--force`** – Overwrite existing files without asking
@@ -439,7 +440,7 @@ npx hypequery generate:datasets [options]
 ```
 </CodeBlock>
 
-Scaffolds [dataset (semantic layer)](/docs/datasets/overview) definitions from a remote ClickHouse schema, so you don't have to hand-write dimensions and measures for every table. This standalone command currently uses `CLICKHOUSE_*` configuration. For chDB, `hypequery init --database chdb --style datasets` can generate dataset definitions during the initial scaffold, but `generate:datasets` does not currently accept the chDB driver or session path.
+Scaffolds [dataset (semantic layer)](/docs/datasets/overview) definitions from a remote ClickHouse or [Postgres](/docs/datasets/postgres) schema, so you don't have to hand-write dimensions and measures for every table. ClickHouse uses `CLICKHOUSE_*` configuration; Postgres uses `DATABASE_URL` (or `POSTGRES_URL`). For chDB, `hypequery init --database chdb --style datasets` can generate dataset definitions during the initial scaffold, but `generate:datasets` does not currently accept the chDB driver or session path.
 
 **Options:**
 - **`-o, --output <file>`** – Where to write the generated datasets. Defaults to `analytics/datasets.ts`, alongside `hypequery generate`'s `analytics/schema.ts`
@@ -447,13 +448,14 @@ Scaffolds [dataset (semantic layer)](/docs/datasets/overview) definitions from a
 - **`--tables <names>`** – Comma-separated list of tables to include. By default all tables are scaffolded
 - **`--exclude-tables <names>`** – Comma-separated list of tables to exclude
 - **`--tenant-column <column>`** – Set `tenantKey` to this column on every table that has it. Only pass this once a trusted runtime tenant scope is configured
+- **`--database <type>`** – `clickhouse` or `postgres`. Detected from the environment when omitted
 - **`--force`** – Atomically replace an existing output file when generated contents differ
 - **`--check`** – Do not write; exit non-zero when the output file is missing or out of date
 - **`--diff`** – Do not write; print the generated changes and exit non-zero when they differ
 
 **What it does:**
 
-The generator connects to ClickHouse with your `CLICKHOUSE_*` env vars and renders a `datasets` export containing a `dataset(...)` definition per table with inferred dimensions and measures. It creates a missing output file, but refuses to overwrite an existing customized file unless you pass `--force`. Without `--force` the output is created exclusively, so a file another process wrote in the meantime is refused rather than clobbered; with `--force` the replacement is atomic and keeps the existing file's permissions. Use `--check` in CI or `--diff` to review schema-driven changes without writing. Review and customize the output, then import it into your application or `api.ts`.
+The generator connects with your `CLICKHOUSE_*` env vars or `DATABASE_URL` and renders a `datasets` export containing a `dataset(...)` definition per table with inferred dimensions and measures. It creates a missing output file, but refuses to overwrite an existing customized file unless you pass `--force`. Without `--force` the output is created exclusively, so a file another process wrote in the meantime is refused rather than clobbered; with `--force` the replacement is atomic and keeps the existing file's permissions. Use `--check` in CI or `--diff` to review schema-driven changes without writing. Review and customize the output, then import it into your application or `api.ts`.
 
 Column names such as `tenant_id`, `organization_id`, or `customer_id` are reported as possible tenant-key candidates — all of them, not just the first match — but the generator never enables `tenantKey` from a name match. Tenant isolation is a security policy: add it explicitly only after configuring trusted runtime tenant scope in your application or Serve API.
 
@@ -476,6 +478,29 @@ npx @hypequery/cli generate:datasets --path analytics --diff
 
 # Verify generated definitions in CI
 npx @hypequery/cli generate:datasets --path analytics --check
+```
+</CodeBlock>
+
+## `hypequery check [file]`
+
+<CodeBlock>
+```bash
+npx hypequery check [file] [options]
+```
+</CodeBlock>
+
+Loads your API (the same entrypoint `hypequery dev` serves), compiles representative queries for every registered dataset, and has the database plan each one with `EXPLAIN`. Nothing is executed. It catches what would otherwise fail at query time: a column that was renamed or dropped, a type mismatch in a raw `sql` field, a dataset its engine can't run.
+
+For each dataset it plans every measure, every dimension (including to-one relationship dimensions), and the time axis. Failures name the measure or dimension and quote the database's error, and the command exits 1, so it can gate CI. On Postgres it also warns when a large table is read by a filtered sequential scan, where an index on the tenant or time key usually helps.
+
+**Options:**
+- **`--path <dir>`** – Analytics directory (loads `<dir>/api.ts` or `<dir>/queries.ts`)
+- **`--database <type>`** – `clickhouse` or `postgres`. Detected from the environment when omitted
+- **`--tenant <id>`** – Tenant id compiled into tenant-scoped queries, which are only planned. Without it, check tries a text id, `0` and a zero UUID in turn, moving on only when the database rejects the value's type for the tenant column; pass one when your tenant column has another type.
+
+<CodeBlock>
+```bash
+DATABASE_URL=postgres://… npx hypequery check analytics/api.ts
 ```
 </CodeBlock>
 

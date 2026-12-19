@@ -11,7 +11,7 @@ const ZOD_SCAFFOLD_VERSION = '^4.6.6';
 const CHDB_SCAFFOLD_VERSION = '^3.2.0';
 const STABLE_SCAFFOLD_PACKAGES = ['@hypequery/clickhouse', '@hypequery/serve', `zod@${ZOD_SCAFFOLD_VERSION}`] as const;
 type ScaffoldStyle = 'queries' | 'datasets';
-type ScaffoldDatabase = 'clickhouse' | 'chdb';
+type ScaffoldDatabase = 'clickhouse' | 'chdb' | 'postgres';
 const CLI_PACKAGE_PATH = fileURLToPath(new URL('../../package.json', import.meta.url));
 
 type PackageManager = 'pnpm' | 'yarn' | 'npm' | 'bun';
@@ -129,6 +129,18 @@ export function resolveScaffoldPackages(
   const includeDatasets = style === 'datasets';
   const includeChdb = database === 'chdb';
 
+  if (database === 'postgres') {
+    // Datasets over the Postgres engine; no ClickHouse builder.
+    const pin = isCanaryVersion(cliVersion) ? `@${cliVersion}` : '';
+    return [
+      `@hypequery/postgres${pin}`,
+      `@hypequery/datasets${pin}`,
+      `@hypequery/serve${pin}`,
+      'pg',
+      `zod@${ZOD_SCAFFOLD_VERSION}`,
+    ];
+  }
+
   if (isCanaryVersion(cliVersion)) {
     return [
       `@hypequery/clickhouse@${cliVersion}`,
@@ -203,15 +215,21 @@ export async function installScaffoldDependencies(
     readCliPackageJson(),
   ]);
   if (!pkgJson) {
-    const packages = [
+    const packages = database === 'postgres' ? resolveScaffoldPackages(undefined, style, database) : [
       '@hypequery/clickhouse',
       '@hypequery/serve',
       ...(style === 'datasets' ? ['@hypequery/datasets'] : []),
       'zod',
       ...(database === 'chdb' ? ['chdb'] : []),
     ];
-    logger.warn(`package.json not found. Install ${packages.join(', ')} manually.`);
+    const devPackages = database === 'postgres' ? ` (and ${POSTGRES_TYPES} as a dev dependency)` : '';
+    logger.warn(`package.json not found. Install ${packages.join(', ')}${devPackages} manually.`);
     return;
+  }
+
+  // The generated Postgres client imports `pg`, which ships no types of its own.
+  if (database === 'postgres' && shouldInstallPackage(pkgJson, POSTGRES_TYPES)) {
+    await installDevDependency(POSTGRES_TYPES);
   }
 
   const requestedPackages = resolveScaffoldPackages(cliPkgJson?.version, style, database);
@@ -250,6 +268,8 @@ export async function installScaffoldDependencies(
     }
   }
 }
+
+const POSTGRES_TYPES = '@types/pg';
 
 export const installServeDependencies = installScaffoldDependencies;
 

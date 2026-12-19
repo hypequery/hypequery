@@ -39,6 +39,9 @@ describe('detect-database', () => {
     delete process.env.CLICKHOUSE_PASS;
     delete process.env.BIGQUERY_PROJECT_ID;
     delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    delete process.env.HYPEQUERY_POSTGRES_URL;
+    delete process.env.POSTGRES_URL;
+    delete process.env.DATABASE_URL;
   });
 
   afterEach(() => {
