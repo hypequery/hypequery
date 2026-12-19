@@ -89,6 +89,17 @@ describe.skipIf(!url)('datasets on Postgres', () => {
     }]);
   });
 
+  it('keeps grouped alternatives and negated filters inside tenant scope', async () => {
+    const rows = await run({ measures: ['revenue'], filters: [
+      { or: [
+        { field: 'status', operator: 'eq', value: 'shipped' },
+        { not: { field: 'status', operator: 'like', value: 'ref%' } },
+      ] },
+      { not: { field: 'amount', operator: 'between', value: [900, 2600] } },
+    ] });
+    expect(rows).toEqual([{ revenue: '4800' }]);
+  });
+
   it('computes percentile, stddev and variance', async () => {
     const [row] = await run({ measures: ['p95', 'spread', 'variance'] });
     const amounts = acme.map(order => order.amount).sort((a, b) => a - b);
