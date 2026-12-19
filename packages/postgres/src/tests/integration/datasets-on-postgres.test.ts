@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatasetClient, dataset, dimension, measure, type TimeGrain } from '@hypequery/datasets';
-import { createPgDriver, createPostgresQueryBuilder } from '../../index.js';
+import { createPgDriver, createPostgresQueryBuilder, postgresDatasetSqlDialect } from '../../index.js';
 import { Orders, TENANT } from '../fixtures.js';
 
 const url = process.env.POSTGRES_URL;
@@ -171,6 +171,13 @@ describe.skipIf(!url)('pg driver', () => {
   let pool: pg.Pool;
   beforeAll(() => { pool = new pg.Pool({ connectionString: url, max: 2 }); });
   afterAll(async () => { await pool?.end(); });
+
+  it('rounds exact totals away from zero and float ties to even', async () => {
+    const round = (value: string) => postgresDatasetSqlDialect.formulaFunction('round', [value, '-1']);
+    const sql = `SELECT ${round('SUM(25)')} AS total, ${round('-25::numeric')} AS decimal_value,
+      ${round('25::double precision')} AS float_value`;
+    expect(await createPgDriver({ pool }).query(sql, [])).toEqual([{ total: 30, decimal_value: -30, float_value: 20 }]);
+  });
 
   it('runs statements read-only and one at a time', async () => {
     const driver = createPgDriver({ pool });

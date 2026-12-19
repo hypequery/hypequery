@@ -151,6 +151,12 @@ describe('timestamp filter binding', () => {
     });
   });
 
+  it('keeps an all-local IN list valid across a repeated hour', () => {
+    const ny = createDatasetClient({ queryBuilder, timezone: 'America/New_York' });
+    const result = where(ny, 'createdAt', 'in', ['2025-11-02 01:30:00', '2025-11-02 03:30:00.123456']);
+    expect(result.parameters).toEqual(['2025-11-02 05:30:00', '2025-11-02 08:30:00.123456']);
+  });
+
   it('rejects a mixed in list rather than reading its members in one zone', () => {
     const mixed = ['2026-02-01 00:00:00', '2026-02-02T00:00:00Z'];
     for (const field of ['createdAt', 'shippedAt']) {
