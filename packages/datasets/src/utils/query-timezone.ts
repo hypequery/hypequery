@@ -28,7 +28,10 @@ export function canonicalTimezone(timezone: string | undefined): string {
   timezone ??= 'UTC';
   const errors = queryTimezoneErrors(timezone);
   if (errors.length) throw new Error(errors[0]);
-  return new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone;
+  const resolved = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone;
+  // ICU can resolve a current IANA name to a legacy link (Asia/Kathmandu → Asia/Katmandu) that a
+  // database's tzdata may lack, so keep the caller's spelling unless it differs only in case.
+  return resolved.toLowerCase() === timezone.toLowerCase() ? resolved : timezone;
 }
 
 /** The canonical IANA name a query zone is rendered as; `UTC` when absent. */
