@@ -88,8 +88,8 @@ export const analytics = createDatasetClient({ queryBuilder: db });
 - **P1.2** `percentile(0.9)` matches `percentile_cont(0.9) WITHIN GROUP (ORDER BY N)`;
   `stddev`/`variance` match `stddev_samp`/`var_samp` (one-row groups are `null`).
 - **P1.3** A filtered measure (`measure.sum(N, { filters: [eq(C, '<value>')] })`) matches
-  `SUM(N) FILTER (WHERE C = '<value>')`, and is `0`, not `null`, for a group with no
-  matching rows.
+  `SUM(CASE WHEN C = '<value>' THEN N ELSE 0 END)`, so a group with no matching rows is
+  `0`, not `null`.
 - **P1.4** A derived ratio of two integer counts is fractional (Postgres would truncate
   `int / int`), and a zero denominator gives `null`, not an error.
 - **P1.5** Ordering by a measure puts `NULL`s last in both directions.

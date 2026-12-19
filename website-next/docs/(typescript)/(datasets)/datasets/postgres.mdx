@@ -115,12 +115,16 @@ To stop unqualified names resolving through the role's `search_path`, pin it. `p
 
 <CodeBlock>
 ```typescript
-createPostgresQueryBuilder({ pool, searchPath: ['analytics'] });
+import pg from 'pg';
+import { createPostgresQueryBuilder } from '@hypequery/postgres';
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const db = createPostgresQueryBuilder({ pool, searchPath: ['analytics'] });
 ```
 </CodeBlock>
 
 <Callout type="info">
-Point analytics at a read replica if you have one: pass a pool or connection string for the replica. `hypequery init` tells you when the database it connects to is a primary.
+Point analytics at a read replica if you have one: pass a pool that connects to the replica. `hypequery init` tells you when the database it connects to is a primary.
 </Callout>
 
 ## Moving to ClickHouse
@@ -130,8 +134,14 @@ Load the same tables into ClickHouse, then swap the query builder:
 <CodeBlock>
 ```typescript
 import { createQueryBuilder } from '@hypequery/clickhouse';
+import { createDatasetClient } from '@hypequery/datasets';
 
-const db = createQueryBuilder({ url, username, password, database });
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL!,
+  username: process.env.CLICKHOUSE_USER,
+  password: process.env.CLICKHOUSE_PASSWORD,
+  database: process.env.CLICKHOUSE_DATABASE,
+});
 const analytics = createDatasetClient({ queryBuilder: db }); // datasets and callers unchanged
 ```
 </CodeBlock>
