@@ -39,6 +39,16 @@ async function clickhouse(sql: string, body?: string): Promise<void> {
  */
 const KNOWN_CLICKHOUSE_BUGS: Record<string, string> = {};
 
+/**
+ * Cases that must be refused, on both engines, with a message containing the
+ * given text. Every case not listed here must return rows on both.
+ */
+const EXPECTED_GUARDS: Record<string, string> = {
+  'guard-window-fanout': 'would make a row contribute to more than 1,000 buckets',
+  'guard-result-limit': 'Window series exceeds the effective result limit of 10 buckets.',
+  'guard-local-result-limit': 'Window series exceeds the effective result limit of 48 buckets.',
+};
+
 type Row = Record<string, unknown>;
 type Outcome = { rows: Row[] } | { error: string };
 
@@ -141,15 +151,18 @@ describe.skipIf(!postgresUrl || !clickhouseUrl)('ClickHouse ↔ Postgres parity'
 
   it.each(Object.entries({ ...datasetCases, ...parityOnlyCases }))('%s', async (_name, query) => {
     const [onClickHouse, onPostgres] = await Promise.all([run(clickhouseClient, query), run(postgresClient, query)]);
-    if ('error' in onClickHouse || 'error' in onPostgres) {
+    const guard = EXPECTED_GUARDS[_name];
+    if (guard) {
       // A guard must fire on both engines, with the message the planner wrote.
-      if ('error' in onPostgres && process.env.PARITY_DEBUG) console.log(`PGERR ${_name}: ${onPostgres.error}`);
       expect('error' in onPostgres, `Postgres: ${JSON.stringify(onPostgres).slice(0, 400)}`).toBe(true);
       expect('error' in onClickHouse, `ClickHouse: ${JSON.stringify(onClickHouse).slice(0, 400)}`).toBe(true);
-      const message = (onPostgres as { error: string }).error;
-      expect((onClickHouse as { error: string }).error).toContain(message);
+      expect((onPostgres as { error: string }).error).toContain(guard);
+      expect((onClickHouse as { error: string }).error).toContain(guard);
       return;
     }
+    // Every other case must succeed on both: matching errors are not parity.
+    if ('error' in onClickHouse) throw new Error(`ClickHouse failed: ${onClickHouse.error}`);
+    if ('error' in onPostgres) throw new Error(`Postgres failed: ${onPostgres.error}`);
     const ordered = Boolean(query.orderBy?.length) || Boolean(query.by && !query.dimensions?.length);
     const difference = rowsDiffer(sorted(onClickHouse.rows, ordered), sorted(onPostgres.rows, ordered));
     if (KNOWN_CLICKHOUSE_BUGS[_name]) {
