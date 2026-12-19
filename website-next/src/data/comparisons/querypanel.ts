@@ -30,7 +30,7 @@ export const querypanelComparison: ComparisonPage = {
       competitor: 'Proprietary service. The React SDK and MCP plugin repos are MIT; the Node SDK is published as UNLICENSED.',
     },
     dataSources: {
-      hypequery: 'ClickHouse only: ClickHouse Cloud, self-hosted ClickHouse, chDB',
+      hypequery: 'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
       competitor: 'PostgreSQL, Redshift, ClickHouse, BigQuery and MySQL; Snowflake marked "Soon"',
     },
     clickhouse: {
@@ -73,7 +73,7 @@ export const querypanelComparison: ComparisonPage = {
   },
   competitorBetterWhen: [
     'Your customers need to ask open-ended questions in plain English and get a chart back, and you have not decided which metrics matter yet. Text-to-SQL is QueryPanel’s core product and the model writes the query.',
-    'Your data lives in Postgres, Redshift, BigQuery or MySQL. hypequery supports only ClickHouse.',
+    'Your data lives in Redshift, BigQuery or MySQL. hypequery supports only ClickHouse and Postgres.',
     'You want a finished in-app dashboard with an AI assistant this week rather than building chart components. QueryPanel ships a React component that renders dashboards in your app.',
     'You run several tenants per Postgres or Redshift schema and want schema-per-tenant isolation, which QueryPanel supports on those two databases.',
     'Your tenant count is small. The Free plan covers 3 tenants and Starter covers 10 for $49 a month, which is cheap for a pilot.',

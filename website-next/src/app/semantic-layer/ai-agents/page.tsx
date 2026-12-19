@@ -104,7 +104,7 @@ const optionsRows = [
     'list_datasets, get_dataset_schema, query_metric, query_dataset',
     'None',
     'Tenant from server config or the caller’s verified credential; tenant filters from the agent are rejected',
-    'ClickHouse only',
+    'ClickHouse and Postgres (Postgres from TypeScript)',
     'Apache 2.0',
   ],
   [

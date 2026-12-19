@@ -32,6 +32,7 @@ export const marketingPages: readonly string[] = [
   '/saas-analytics-backend',
   '/postgres-analytics',
   '/postgres-row-level-security',
+  '/postgres-mcp',
   '/clickhouse-schema',
   '/clickhouse-typescript',
   '/clickhouse-python',

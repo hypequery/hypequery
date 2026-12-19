@@ -166,6 +166,8 @@ export type ClickhousePillarPageProps = {
   secondaryCta: Cta;
   /** Which SDK the setup command shows first. Python pages pass 'python'. */
   language?: Language;
+  /** Hide the `hypequery init` command under the hero, for pages whose setup it does not cover (such as Postgres). */
+  hideSetupCommand?: boolean;
   stats?: Stat[];
   quickstart?: Quickstart;
   /** Shown right after the hero, before the problem cards. */
@@ -207,6 +209,7 @@ export function ClickhousePillarPage({
   primaryCta,
   secondaryCta,
   language = 'typescript',
+  hideSetupCommand = false,
   stats,
   quickstart,
   comparisonMatrix,
@@ -289,7 +292,7 @@ export function ClickhousePillarPage({
                 {secondaryCta.label}
               </Link>
             </div>
-            <SetupCommand className="mt-4" defaultLanguage={language} />
+            {hideSetupCommand ? null : <SetupCommand className="mt-4" defaultLanguage={language} />}
             {stats && stats.length > 0 && (
               <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {stats.map((stat) => (
@@ -355,7 +358,7 @@ export function ClickhousePillarPage({
         ) : null}
 
         {comparisonMatrix ? (
-          <section className={`${marketing.container} pt-14 sm:pt-20`}>
+          <section id="compare" className={`${marketing.container} scroll-mt-20 pt-14 sm:pt-20`}>
             <p className={marketing.eyebrow}>{comparisonMatrix.eyebrow}</p>
             <h2 className={`mt-3 ${marketing.sectionTitle}`}>{comparisonMatrix.title}</h2>
             <p className="mt-4 max-w-3xl text-sm leading-6 text-text-muted sm:text-base"><RichText text={comparisonMatrix.description} /></p>
@@ -608,7 +611,7 @@ export function ClickhousePillarPage({
 
         {leadPage && <ExamplesBlock leadPage={leadPage} />}
         {faq && faq.length > 0 ? (
-          <section className={`${marketing.container} pt-14 sm:pt-20`}>
+          <section id="faq" className={`${marketing.container} scroll-mt-20 pt-14 sm:pt-20`}>
             <p className={marketing.eyebrow}>FAQ</p>
             <h2 className={`mt-3 ${marketing.sectionTitle}`}>Frequently asked questions</h2>
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">

@@ -47,6 +47,7 @@ export const seoFooterGroups: SeoLinkGroup[] = [
       { label: 'SaaS Analytics Backend', href: '/saas-analytics-backend' },
       { label: 'Postgres Analytics', href: '/postgres-analytics' },
       { label: 'Postgres Row-Level Security', href: '/postgres-row-level-security' },
+      { label: 'Postgres MCP Server', href: '/postgres-mcp' },
     ],
   },
   {

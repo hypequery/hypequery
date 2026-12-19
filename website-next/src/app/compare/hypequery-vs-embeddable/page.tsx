@@ -79,7 +79,7 @@ const glanceRows = [
   ],
   [
     'Supported databases',
-    'ClickHouse only (Cloud, self-hosted, chDB)',
+    'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
     'ClickHouse, Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and more',
   ],
   [
@@ -120,7 +120,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does Embeddable support ClickHouse?',
     answer:
-      'Yes. Embeddable lists ClickHouse among its database connections, alongside Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and others. hypequery supports only ClickHouse.',
+      'Yes. Embeddable lists ClickHouse among its database connections, alongside Postgres, Snowflake, BigQuery, Databricks, Redshift, MySQL and others. hypequery supports ClickHouse and Postgres.',
   },
   {
     question: 'Does hypequery have a dashboard builder like Embeddable?',
@@ -350,7 +350,7 @@ export default function HypequeryVsEmbeddablePage() {
         intro={
           <ul className="list-disc space-y-2 pl-5">
             <li>Product managers or customer success should assemble and change dashboards without a deploy.</li>
-            <li>Your data is in Postgres, Snowflake, BigQuery or another warehouse that hypequery does not support.</li>
+            <li>Your data is in Snowflake, BigQuery or another warehouse that hypequery does not support.</li>
             <li>You want end users to build their own dashboards from templates, which Custom Canvas provides.</li>
             <li>You want a vendor-maintained component suite rather than building charts in-house.</li>
             <li>A predictable flat subscription matters more to you than running everything in your own infrastructure.</li>

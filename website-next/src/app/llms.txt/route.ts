@@ -36,6 +36,7 @@ const PRODUCT_PAGES: Entry[] = [
   { title: 'ClickHouse query builder for TypeScript', url: '/clickhouse-query-builder', description: 'Schema-generated types, native ClickHouse syntax, and a path from one-off queries to reusable API definitions.' },
   { title: 'ClickHouse ORM', url: '/clickhouse-orm', description: 'Why Prisma, Drizzle and TypeORM do not support ClickHouse, and the typed query workflow to use instead.' },
   { title: 'ClickHouse API', url: '/clickhouse-api', description: 'ClickHouse\'s HTTP interface on ports 8123 and 8443 for raw SQL, versus an app-facing REST API with auth, validation and OpenAPI built from typed queries.' },
+  { title: 'Postgres MCP server', url: '/postgres-mcp', description: 'A read-only Postgres MCP server: agents query named datasets and metrics through @hypequery/postgres, never raw SQL, scoped to one tenant.' },
   { title: 'ClickHouse MCP server', url: '/clickhouse-mcp', description: 'A governed MCP server: agents query named datasets and metrics, never raw SQL. Connect Claude, Cursor or Codex from TypeScript or Python.' },
   { title: 'ClickHouse multi-tenant analytics', url: '/clickhouse-multi-tenant-analytics', description: 'Automatic tenant scoping, typed APIs and reusable query definitions for multi-tenant analytics on ClickHouse.' },
   { title: 'ClickHouse Python clients', url: '/clickhouse-python', description: 'clickhouse-connect, the official client, compared with clickhouse-driver, clickhouse-sqlalchemy and hypequery, with safe dynamic queries.' },
