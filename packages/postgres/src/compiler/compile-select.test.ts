@@ -31,7 +31,7 @@ describe('Postgres select compiler', () => {
 
   it('groups by the aliased expression, not a same-named source column', () => {
     const { sql } = qb.table('t').select(['upper(region) AS "region"', 'status']).groupBy(['"region"', 'status']).sum('x', '"total"').toSQLWithParams();
-    expect(sql).toBe('SELECT upper(region) AS "region", status, SUM(x) AS "total" FROM t GROUP BY upper(region), status');
+    expect(sql).toBe('SELECT upper(region) AS "region", status, COALESCE(SUM(x), 0) AS "total" FROM t GROUP BY upper(region), status');
   });
 
   it('orders NULLs last under DESC like ClickHouse', () => {
@@ -44,7 +44,7 @@ describe('Postgres select compiler', () => {
       .argMax('r', 'a', '"top"').quantile('a', 0.5, '"p50"').stddev('a', '"sd"').variance('a', '"v"').approxCountDistinct('u', '"n"')
       .toSQLWithParams();
     expect(sql).toBe(
-      'SELECT (ARRAY_AGG(r ORDER BY a DESC) FILTER (WHERE a IS NOT NULL))[1] AS "top", '
+      'SELECT (ARRAY_AGG(r ORDER BY a DESC) FILTER (WHERE a IS NOT NULL AND r IS NOT NULL))[1] AS "top", '
       + 'percentile_cont(0.5) WITHIN GROUP (ORDER BY a) AS "p50", stddev_samp(a) AS "sd", var_samp(a) AS "v", '
       + 'COUNT(DISTINCT u) AS "n" FROM t',
     );

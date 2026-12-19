@@ -60,10 +60,17 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
       abortSignal?.throwIfAborted();
       const client = await options.pool.connect();
       let releaseError: Error | undefined;
-      const cancel = () => { void cancelBackend(options.pool, client.processID); };
+      // Discard the active connection on abort. A second checkout can block
+      // behind this one, and a delayed PID cancellation can hit a later user.
+      let discarded = false;
+      const cancel = () => {
+        discarded = true;
+        client.release(true);
+      };
       try {
-        await client.query(begin);
         abortSignal?.addEventListener('abort', cancel, { once: true });
+        abortSignal?.throwIfAborted();
+        await client.query(begin);
         abortSignal?.throwIfAborted();
         const result = await client.query({
           text: sql,
@@ -71,9 +78,12 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
           types: resultValueTypes,
           queryMode: 'extended',
         });
+        abortSignal?.throwIfAborted();
         await client.query('COMMIT');
+        abortSignal?.throwIfAborted();
         return result.rows as T[];
       } catch (error) {
+        if (discarded) throw abortSignal?.reason ?? error;
         try {
           await client.query('ROLLBACK');
         } catch (rollbackError) {
@@ -84,22 +94,8 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         throw error;
       } finally {
         abortSignal?.removeEventListener('abort', cancel);
-        client.release(releaseError);
+        if (!discarded) client.release(releaseError);
       }
     },
   };
-}
-
-/** Ask the server to cancel the backend running a statement; best effort. */
-async function cancelBackend(pool: PgPoolLike, processID: number | null | undefined): Promise<void> {
-  if (typeof processID !== 'number') return;
-  let client: PgClientLike | undefined;
-  try {
-    client = await pool.connect();
-    await client.query('SELECT pg_cancel_backend($1)', [processID]);
-  } catch {
-    // The statement may already have finished; its own error path reports.
-  } finally {
-    client?.release();
-  }
 }

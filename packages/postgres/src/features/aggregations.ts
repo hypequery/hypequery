@@ -6,7 +6,7 @@ export class AggregationFeature {
   constructor(private readonly node: () => PostgresSelectNode) {}
 
   sum(column: string, alias?: string) {
-    return this.append(`SUM(${column})`, alias ?? `${column}_sum`);
+    return this.append(`COALESCE(SUM(${column}), 0)`, alias ?? `${column}_sum`);
   }
 
   count(column: string, alias?: string) {
@@ -29,17 +29,17 @@ export class AggregationFeature {
     return this.append(`MAX(${column})`, alias ?? `${column}_max`);
   }
 
-  /** ClickHouse `argMax`: the value on the row whose `argColumn` is greatest, ignoring NULL args. */
+  /** ClickHouse `argMax`: the value on the row whose `argColumn` is greatest, skipping NULL values and args. */
   argMax(column: string, argColumn: string, alias?: string) {
     return this.append(
-      `(ARRAY_AGG(${column} ORDER BY ${argColumn} DESC) FILTER (WHERE ${argColumn} IS NOT NULL))[1]`,
+      `(ARRAY_AGG(${column} ORDER BY ${argColumn} DESC) FILTER (WHERE ${argColumn} IS NOT NULL AND ${column} IS NOT NULL))[1]`,
       alias ?? `${column}_argMax`,
     );
   }
 
   argMin(column: string, argColumn: string, alias?: string) {
     return this.append(
-      `(ARRAY_AGG(${column} ORDER BY ${argColumn} ASC) FILTER (WHERE ${argColumn} IS NOT NULL))[1]`,
+      `(ARRAY_AGG(${column} ORDER BY ${argColumn} ASC) FILTER (WHERE ${argColumn} IS NOT NULL AND ${column} IS NOT NULL))[1]`,
       alias ?? `${column}_argMin`,
     );
   }

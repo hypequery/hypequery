@@ -6,6 +6,9 @@ const parse = (oid: number, text: string) => resultValueTypes.getTypeParser(oid,
 describe('Postgres result values', () => {
   it('keeps 64-bit integers as strings and parses other numbers', () => {
     expect(parse(20, '9007199254740993')).toBe('9007199254740993');
+    expect(parse(1700, '9007199254740993')).toBe('9007199254740993');
+    expect(parse(1700, '-9007199254740993.00')).toBe('-9007199254740993.00');
+    expect(parse(1700, '9007199254740991')).toBe(Number.MAX_SAFE_INTEGER);
     expect(parse(23, '42')).toBe(42);
     expect(parse(1700, '12.50')).toBe(12.5);
     expect(parse(701, 'NaN')).toBeNaN();
