@@ -89,6 +89,21 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     filters: [{ field: 'createdAt', operator: 'gt', value: '2026-02-10T12:00:00Z' }, { field: 'createdAt', operator: 'lt', value: '2026-03-05T00:00:00Z' }],
   },
   'unguarded-division': { dimensions: ['region'], measures: ['unguarded'] },
+  // Offset-free bounds inside a DST repeat (01:30 on 2025-11-02 happens twice
+  // in New York) or gap (02:30 on 2026-03-08 never happens) read as one
+  // instant, the one with the daylight offset, on both engines.
+  'local-bound-dst-repeat-point': {
+    measures: ['orders'], timezone: 'America/New_York',
+    filters: [{ field: 'createdAt', operator: 'between', value: ['2025-11-02 01:30:00', '2025-11-02 01:30:00'] }],
+  },
+  'local-bound-dst-repeat-range': {
+    measures: ['orders'], timezone: 'America/New_York',
+    filters: [{ field: 'createdAt', operator: 'gte', value: '2025-11-02 01:20:00' }, { field: 'createdAt', operator: 'lt', value: '2025-11-02 02:30:00' }],
+  },
+  'local-bound-dst-gap-range': {
+    measures: ['orders'], timezone: 'America/New_York',
+    filters: [{ field: 'createdAt', operator: 'gte', value: '2026-03-08 02:30:00' }, { field: 'createdAt', operator: 'lt', value: '2026-03-08 04:00:00' }],
+  },
   'composite-tokyo-utc-control': { by: 'day', measures: ['monthToDateShareRounded', 'rollingShare'], filters: RANGE },
   'filtered-measures-under-windows': {
     by: 'week', dimensions: ['region'], measures: ['paidRevenue', 'giftOrders'],
