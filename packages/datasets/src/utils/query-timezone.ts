@@ -133,7 +133,15 @@ export function queryTimeFilter(
   if (timeKey && fieldType === 'timestamp') {
     const zone = canonicalTimezone(timezone);
     const spell = (value: unknown) => dstWallClockInstant(value, zone) ?? value;
-    filter = { ...filter, value: Array.isArray(filter.value) ? filter.value.map(spell) : spell(filter.value) };
+    const values = filter.value;
+    let rewritten = Array.isArray(values) ? values.map(spell) : spell(values);
+    // IN needs one comparison zone. A DST rewrite must not turn a valid
+    // all-local list into a mixture of local readings and instants.
+    if (filter.operator === 'in' && Array.isArray(values) && Array.isArray(rewritten)
+      && rewritten.some(parseTimestampInstant) && !values.some(parseTimestampInstant)) {
+      rewritten = values.map(value => dstWallClockInstant(value, zone, true) ?? value);
+    }
+    filter = { ...filter, value: rewritten };
   }
   const local: QueryTimePredicate = { expression: localExpression, operator: filter.operator, value: filter.value };
   // A null check has no value to read in any zone.
