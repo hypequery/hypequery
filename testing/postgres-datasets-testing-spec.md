@@ -138,7 +138,7 @@ export const analytics = createDatasetClient({ queryBuilder: db });
   the server sending the rest: time it against the full result.
 - **P4.5** An aborted `AbortSignal` cancels the statement on the server: during
   `pg_sleep(5)`, `pg_stat_activity` no longer shows the `pg_sleep` statement as `active`
-  within a second of `abort()`. The pooled backend may stay connected (idle).
+  within a second of `abort()`, and the aborted connection is closed rather than returned to the pool.
 - **P4.6** `searchPath: ['<target schema>']` lets an unqualified source name resolve,
   and `current_setting('search_path')` reads `pg_catalog, "<schema>", pg_temp`.
 

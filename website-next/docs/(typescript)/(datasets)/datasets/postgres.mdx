@@ -109,7 +109,7 @@ Analytics queries share your app's database, so when you pass `pool`, the built-
 - **Every value is bound** as a server-side parameter, never written into the SQL.
 - **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server.
 - **Indexes stay usable**: time filters compare the bare time-key column, and time-measure queries scan only the rows their window can read. An index on the time key applies.
-- **Concurrency** is the pool's: node-postgres `max` caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. Cancelling a query borrows one more pooled connection, so leave a spare.
+- **Concurrency** is the pool's: node-postgres `max` caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. Cancelling a query opens one short-lived connection outside the pool and then closes the aborted one, so leave a little headroom under `max_connections`.
 - **Poolers**: nothing outlives a query's transaction and no statement is prepared by name, as a transaction-mode pooler such as PgBouncer requires.
 
 To stop unqualified names resolving through the role's `search_path`, pin it. `pg_catalog` is searched first and `pg_temp` last; list only schemas that untrusted roles can't create objects in:
