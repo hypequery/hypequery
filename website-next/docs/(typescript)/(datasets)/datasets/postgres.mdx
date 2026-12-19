@@ -15,6 +15,7 @@ Install the engine and the `pg` driver:
 <CodeBlock>
 ```bash
 npm install @hypequery/postgres @hypequery/datasets pg
+npm install -D @types/pg
 ```
 </CodeBlock>
 
@@ -100,7 +101,7 @@ Raw values from the driver (dimensions, and `rawQuery` results) take these types
 
 ## Safe on your production database
 
-Analytics queries share your app's database, so each one is constrained:
+Analytics queries share your app's database, so when you pass `pool`, the built-in driver constrains each one as below. A custom `PostgresDriver` gets the SQL directly and must provide its own read-only transaction, timeout, row ceiling, cancellation and transaction-scoped settings.
 
 - It runs in its own **read-only** transaction, through a cursor that admits exactly one `SELECT`.
 - A **statement timeout** applies (30 seconds by default).

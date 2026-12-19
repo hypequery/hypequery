@@ -37,7 +37,7 @@ Every case in the datasets golden corpus, plus DST, sub-second and guard edge ca
 
 ## Safety
 
-Every query runs in its own `READ ONLY` transaction, with `statement_timeout`, a UTC session time zone and `standard_conforming_strings` pinned. Statements use the extended protocol, which rejects more than one statement. Aborting a query's `AbortSignal` cancels it on the server.
+With `pool`, the built-in driver runs every query in its own `READ ONLY` transaction, with `statement_timeout`, a UTC session time zone and `standard_conforming_strings` pinned. Statements use the extended protocol, which rejects more than one statement. Aborting a query's `AbortSignal` cancels it on the server. A custom `PostgresDriver` receives the SQL directly and must supply these protections, and a row ceiling, itself.
 
 Time measures validate their axis inside SQL (result limits, per-row fan-out, skipped local calendar days). Postgres has no expression that raises, so those checks fail as a cast error carrying the message; `createPgDriver` rethrows it as the plain message. A custom `PostgresDriver` should pass errors through `toGuardError` to do the same.
 
