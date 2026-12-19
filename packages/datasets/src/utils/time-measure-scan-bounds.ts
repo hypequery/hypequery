@@ -20,6 +20,20 @@ const UNIT_MS: Record<TimeGrain, number> = {
 /** Covers any query-zone offset (UTC-12 to UTC+14) and a DST shift around it. */
 const ZONE_MARGIN_MS = 2 * DAY_MS;
 
+/**
+ * The timestamp dimension a scan bound filters on. A time key may name the
+ * physical column behind a dimension (`timeKey: 'created_at'` with
+ * `createdAt: dimension.timestamp({ column: 'created_at' })`); the bound then
+ * goes through that dimension so its instants are read as timestamps.
+ */
+export function scanBoundField(ds: AnyDatasetInstance): string {
+  const timeKey = ds.timeKey!;
+  if (ds.dimensions[timeKey]) return timeKey;
+  const match = Object.entries(ds.dimensions)
+    .find(([, dimension]) => dimension.fieldType === 'timestamp' && dimension.column === timeKey);
+  return match?.[0] ?? timeKey;
+}
+
 /** Instant bounds (`Z` timestamps) on the source rows a time-measure query can read. */
 export interface TimeMeasureScanBounds {
   /** Absent when a cumulative measure needs all earlier history. */

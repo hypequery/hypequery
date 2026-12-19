@@ -15,7 +15,7 @@ import { applyFilteredAggregationExpression } from './filtered-aggregation-sql.j
 import { assertNoRawSqlUnderJoins } from './sql-under-joins.js';
 import type { StatementParameters } from './statement-parameters.js';
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
-import type { TimeMeasureScanBounds } from './time-measure-scan-bounds.js';
+import { scanBoundField, type TimeMeasureScanBounds } from './time-measure-scan-bounds.js';
 
 export interface TimeMeasureSqlDimension {
   name: string;
@@ -128,10 +128,11 @@ export function buildTimeMeasureSourceSql(
   // Skip rows no output bucket can read; the planned SQL still filters exactly.
   const { scanBounds } = extras;
   if (scanBounds) {
-    const time = resolveDimensionExpression(ds, ds.timeKey!, joinCtx, dialect);
+    const field = scanBoundField(ds);
+    const time = resolveDimensionExpression(ds, field, joinCtx, dialect);
     const bounds: MetricFilter[] = [
-      ...(scanBounds.lower ? [{ field: ds.timeKey!, operator: 'gte' as const, value: scanBounds.lower }] : []),
-      { field: ds.timeKey!, operator: 'lt' as const, value: scanBounds.upper },
+      ...(scanBounds.lower ? [{ field, operator: 'gte' as const, value: scanBounds.lower }] : []),
+      { field, operator: 'lt' as const, value: scanBounds.upper },
     ];
     for (const bound of bounds) {
       for (const predicate of queryTimeFilter(dialect, ds, bound, time, query.timezone, { field: 'dimension' })) {
