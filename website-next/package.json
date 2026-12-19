@@ -62,7 +62,7 @@
     "tailwindcss": "^4",
     "tsx": "~4.23.16",
     "typescript": "^5",
-    "vercel": "^68.9.0",
+    "vercel": "^69.2.0",
     "wrangler": "^4.173.1"
   },
   "overrides": {
