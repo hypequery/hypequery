@@ -49,7 +49,7 @@ Results follow the hypequery value contract shared with ClickHouse:
 |---|---|---|
 | `bigint` | string | never rounded, like ClickHouse's quoted 64-bit integers |
 | `integer`, `smallint`, `real`, `double precision` | number | |
-| `numeric` (including `SUM`/`AVG` results) | number | as ClickHouse writes Decimals to JSON: digits beyond a double's precision are lost; cast in raw `sql` if you need them exact |
+| `numeric` (including `SUM`/`AVG` results) | number or string | magnitudes above `Number.MAX_SAFE_INTEGER` stay strings. Smaller decimals can lose precision when converted to numbers |
 | `boolean` | boolean | |
 | `timestamptz` | `YYYY-MM-DD HH:MM:SS[.fff]` in UTC | the session runs in UTC |
 | `timestamp`, `date` | their wall-clock text | |

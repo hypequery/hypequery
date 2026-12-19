@@ -44,6 +44,13 @@ describe('env template', () => {
   });
 
   describe('appendToEnv', () => {
+    it('preserves application database settings following a ClickHouse section', () => {
+      const existing = '# Hypequery Configuration\nCLICKHOUSE_URL=http://old\n\nDATABASE_URL=postgres://app/db\n';
+      const next = appendToEnv(existing, '# Hypequery Configuration\nCLICKHOUSE_URL=http://new\n');
+      expect(next).toContain('DATABASE_URL=postgres://app/db');
+      expect(next).not.toContain('http://old');
+    });
+
     it('should append to empty env file', () => {
       const result = appendToEnv('', generateEnvTemplate({
         host: 'http://localhost:8123',

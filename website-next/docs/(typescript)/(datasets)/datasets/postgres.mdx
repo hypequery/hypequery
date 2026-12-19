@@ -54,7 +54,7 @@ npx hypequery check analytics/api.ts                          # plan every datas
 ```
 </CodeBlock>
 
-`hypequery check` plans every dataset's queries with `EXPLAIN` without running them, so a renamed column fails in CI instead of at query time. It also warns when a large table is read by a filtered sequential scan. It covers every non-system schema; tables outside `public` become `schema_table` datasets. It turns single-column foreign keys into `belongsTo` relationships. It suggests measures for numeric columns and report possible tenant columns for review, never applying them.
+`hypequery check` plans every dataset's queries with `EXPLAIN` without running them, so a renamed column fails in CI instead of at query time. It also warns when a large table is read by a filtered sequential scan. It covers every non-system schema; tables outside `public` become `schema_table` datasets. It turns single-column foreign keys into `belongsTo` relationships. It suggests measures for numeric columns and reports possible tenant columns for review, never applying them.
 
 ## What runs on Postgres
 
@@ -92,7 +92,7 @@ Raw values from the driver (dimensions, and `rawQuery` results) take these types
 |---|---|
 | `bigint` | string, never rounded |
 | `integer`, `real`, `double precision` | number |
-| `numeric` (including `SUM` and `AVG` results) | number. As with ClickHouse Decimals in JSON, digits beyond a double's precision are lost |
+| `numeric` (including `SUM` and `AVG` results) | number or string. Values with magnitude above `Number.MAX_SAFE_INTEGER` stay strings. Smaller decimals can lose precision when converted to numbers |
 | `timestamptz` | UTC wall-clock text |
 | `timestamp`, `date` | their wall-clock text (a zone-less `timestamp` is read as UTC) |
 | `json`, `jsonb` | parsed |

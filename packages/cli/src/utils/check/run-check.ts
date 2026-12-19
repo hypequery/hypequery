@@ -190,20 +190,40 @@ async function checkDataset(
 
   const plannable: string[] = [];
   for (const measure of Object.keys(dataset.measures)) {
-    if (await run(`measure ${measure}`, { measures: [measure] })) plannable.push(measure);
+    const dimensions = requiredGrouping(dataset, measure);
+    const sample = { measures: [measure], ...(dimensions.length ? { dimensions } : {}) };
+    if (await run(`measure ${measure}`, sample)) plannable.push(measure);
   }
   // Dimensions are grouped under a measure that plans, so a broken measure
   // isn't reported again against every dimension.
-  const withMeasure = plannable.length > 0 ? { measures: [plannable[0]] } : {};
+  const selected = plannable.find(name => requiredGrouping(dataset, name).length === 0) ?? plannable[0];
+  const required = selected ? requiredGrouping(dataset, selected) : [];
+  const withMeasure = selected ? { measures: [selected] } : {};
   // `groupable: false` dimensions are refused in `dimensions` by design.
   const own = Object.entries(dataset.dimensions).filter(([, dimension]) => isGroupable(dimension)).map(([name]) => name);
   for (const dimension of [...own, ...relatedDimensions(dataset)]) {
-    await run(`dimension ${dimension}`, { dimensions: [dimension], ...withMeasure });
+    await run(`dimension ${dimension}`, { dimensions: [...new Set([...required, dimension])], ...withMeasure });
   }
   if (dataset.timeKey && plannable.length > 0) {
-    await run(`time grain ${grain}`, { by: grain, ...withMeasure });
+    await run(`time grain ${grain}`, { by: grain, ...withMeasure, ...(required.length ? { dimensions: required } : {}) });
   }
   return { dataset: key, queries, failures, warnings: [...warnings] };
+}
+
+/** Totals and formulas using them need their retained dimensions in the sample. */
+function requiredGrouping(dataset: CheckableDataset, name: string, seen = new Set<string>()): string[] {
+  if (seen.has(name)) return [];
+  seen.add(name);
+  const measure = dataset.measures[name] as {
+    keep?: readonly string[];
+    uses?: Record<string, string>;
+    measure?: string;
+    grain?: readonly string[];
+  } | undefined;
+  const inputs = Object.values(measure?.uses ?? {});
+  if (measure?.measure) inputs.push(measure.measure);
+  const inherited = inputs.flatMap(input => requiredGrouping(dataset, input, seen));
+  return [...new Set([...(measure?.keep ?? []), ...inherited.filter(dim => !measure?.grain?.includes(dim))])];
 }
 
 function compileWithGrainFallback(
