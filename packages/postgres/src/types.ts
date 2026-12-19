@@ -12,7 +12,7 @@ export interface SelectionNode {
 
 export type PostgresFilterOperator =
   | 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte'
-  | 'in' | 'notIn' | 'like' | 'between';
+  | 'in' | 'notIn' | 'like' | 'notLike' | 'between';
 
 /** A `column <operator> value` predicate whose value is bound, never inlined. */
 export interface ConditionNode {
@@ -43,13 +43,18 @@ export interface OrderNode {
   readonly direction?: 'ASC' | 'DESC';
 }
 
+export type WhereNode = (ConditionNode | {
+  readonly kind: 'group';
+  readonly conditions: readonly WhereNode[];
+}) & { readonly or?: boolean };
+
 export interface PostgresSelectNode {
   readonly kind: 'select-query';
   /** Table name or subquery, inserted verbatim. */
   readonly from: string;
   readonly select: readonly SelectionNode[];
   readonly joins: readonly JoinNode[];
-  readonly where: readonly ConditionNode[];
+  readonly where: readonly WhereNode[];
   readonly groupBy: readonly string[];
   readonly orderBy: readonly OrderNode[];
   readonly limit?: number;

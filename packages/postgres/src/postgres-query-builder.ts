@@ -93,6 +93,23 @@ export class PostgresQueryBuilder {
     return this.with(this.aggregations.approxCountDistinct(column, alias));
   }
 
+  orWhere(column: string, operator: string, value: unknown): PostgresQueryBuilder {
+    return this.with(this.filtering.orWhere(column, operator, value));
+  }
+
+  whereGroup(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder | void): PostgresQueryBuilder {
+    return this.filterGroup(callback, false);
+  }
+
+  orWhereGroup(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder | void): PostgresQueryBuilder {
+    return this.filterGroup(callback, true);
+  }
+
+  private filterGroup(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder | void, or: boolean): PostgresQueryBuilder {
+    const group = callback(this.with({ ...this.state.node, where: [] }));
+    return this.with(this.filtering.group(group?.getQueryNode().where ?? [], or));
+  }
+
   where(column: string, operator: string, value: unknown): PostgresQueryBuilder {
     return this.with(this.filtering.where(column, operator, value));
   }

@@ -1,7 +1,7 @@
-import type { ConditionNode, PlaceholderWriter } from '../types.js';
+import type { ConditionNode, PlaceholderWriter, WhereNode } from '../types.js';
 
 const COMPARISONS: Record<string, string> = {
-  eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', like: 'LIKE',
+  eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', like: 'LIKE', notLike: 'NOT LIKE',
 };
 
 /** Render one predicate, binding every value through `placeholder`. */
@@ -31,4 +31,15 @@ export function compileCondition(condition: ConditionNode, placeholder: Placehol
 function toList(value: unknown, operator: string): readonly unknown[] {
   if (!Array.isArray(value)) throw new Error(`The ${operator} operator needs an array value.`);
   return value;
+}
+
+/** Walk grouped predicates in binding order, preserving each nested alternative. */
+export function compileWhere(conditions: readonly WhereNode[], bind: PlaceholderWriter): string {
+  return conditions.map((node, index) => {
+    const prefix = index === 0 ? '' : node.or ? ' OR ' : ' AND ';
+    const sql = node.kind === 'group'
+      ? `(${compileWhere(node.conditions, bind)})`
+      : compileCondition(node, bind);
+    return prefix + sql;
+  }).join('');
 }
