@@ -539,7 +539,7 @@ The V1 SQL-differences table was run on 2026-12-19 on PostgreSQL 14.18 (local) a
 confirmed ClickHouse rejects `INSERT ... ON CONFLICT`, that `ReplacingMergeTree` + `FINAL` returns the latest
 version, and that lightweight `UPDATE` works once `enable_block_number_column` and `enable_block_offset_column`
 are set. The V5 cost example is arithmetic on the list prices below (2,000 queries/day × 10 GB × 30 days =
-545.7 TiB; 544.7 × $6.25 = $3,404; 2 × $0.21811 × 730 h = $318), not a measured workload.
+545.7 TiB; 544.7 × $6.25 = $3,404; 1 × $0.21811 × 720 h = $157 for an 8 GiB Basic service), not a measured workload.
 
 ### Competitor claims
 

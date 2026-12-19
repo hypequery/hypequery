@@ -63,7 +63,7 @@ ClickHouse Cloud charges for compute time and storage. In AWS us-east-2, compute
 Take a customer-facing dashboard that sends 2,000 queries a day, each scanning 10 GB of columns, every day for a 30-day month.
 
 - On BigQuery on-demand, that's 2,000 × 30 × 10 GB, about 545.7 TiB a month. After the free TiB, 544.7 TiB × $6.25 is about **$3,404 a month** in query charges, before storage.
-- On ClickHouse Cloud, the bill doesn't depend on bytes scanned. A service with 2 compute units running all month on Basic in us-east-2 costs 2 × $0.21811 × 730 hours, about **$318 a month**, before storage. Whether 2 units are enough depends on your data and latency target, so treat this figure as the formula to fill in, not a quote.
+- On ClickHouse Cloud, an 8 GiB Basic service in AWS us-east-2 uses one compute unit. Running it for the same 30 days costs 1 × $0.21811 × 720 hours, about **$157 a month**, before storage. Benchmark your dashboard to see whether that size meets your latency target.
 
 The scan-based bill also rises if queries read more columns, or if the dashboard gains users, even when the data doesn't grow. A compute-based bill rises only when you add compute. In the other direction, a warehouse that's queried a few times a day costs very little on BigQuery on-demand, and a ClickHouse service sized for peak traffic would sit mostly idle. BigQuery capacity pricing sits between the two, with slots priced by the hour like ClickHouse compute.
 
