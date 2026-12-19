@@ -55,6 +55,6 @@ Results follow the hypequery value contract shared with ClickHouse:
 | `timestamp`, `date` | their wall-clock text | |
 | `uuid`, text types, `interval`, others | text | |
 | `json`, `jsonb` | parsed | |
-| one-dimensional arrays of the above | arrays | multi-dimensional arrays stay text |
+| one-dimensional `boolean[]`, `smallint[]`, `integer[]`, `bigint[]`, `real[]`, `double precision[]`, `numeric[]`, `text[]`, `varchar[]`, `uuid[]`, `timestamptz[]`, `timestamp[]`, `date[]` | arrays, each element as above | other arrays (`json[]`, `jsonb[]`, `char[]`, `interval[]`, …) and multi-dimensional arrays stay text |
 
 Dataset measures are serialized as strings, as on ClickHouse. Time buckets render as `YYYY-MM-DD HH:MM:SS` (minute, hour, day) or `YYYY-MM-DD` (week and coarser).
