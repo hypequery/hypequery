@@ -1,0 +1,199 @@
+{
+  "source": {
+    "repository": "hypequery/hypequery-cloud",
+    "commit": "c7c1294365f514ca36bafd84bf6b79c4e6273350"
+  },
+  "excluded": [
+    {
+      "path": ".github",
+      "reason": "GitHub runs workflows only from the repository root: cloud/'s CI is .github/workflows/cloud.yml, and the rest operated our hosted deployment"
+    },
+    {
+      "path": "infra/gcp",
+      "reason": "Our hosted deployment on Google Cloud"
+    },
+    {
+      "path": "infra/neon",
+      "reason": "Our hosted database: roles, migrations repair"
+    },
+    {
+      "path": "infra/executor",
+      "reason": "Our hosted executor's stacks"
+    },
+    {
+      "path": "infra/web-role",
+      "reason": "Our hosted web tier's cloud role"
+    },
+    {
+      "path": "infra/upload-store/stack.yaml",
+      "reason": "Our hosted upload store's stack"
+    },
+    {
+      "path": "infra/launch-gate",
+      "reason": "Fixtures for our own launch gate"
+    },
+    {
+      "path": "docs/runbooks",
+      "reason": "Operating our hosted deployment"
+    },
+    {
+      "path": "docs/security",
+      "reason": "Internal security assessments"
+    },
+    {
+      "path": ".gcloudignore",
+      "reason": "Our hosted image build"
+    },
+    {
+      "path": "docs/incident-response-platform-compromise.md",
+      "reason": "Runbook for our hosted deployment"
+    },
+    {
+      "path": "docs/secrets-and-rotation.md",
+      "reason": "Rotation runbooks for our hosted deployment"
+    },
+    {
+      "path": "docs/launch-gate-activation-and-executor-loss.md",
+      "reason": "Our own launch gate"
+    },
+    {
+      "path": "docs/launch-gate-audit-records.md",
+      "reason": "Our own launch gate"
+    },
+    {
+      "path": "docs/launch-gate-capacity-rotation-and-react-parity.md",
+      "reason": "Our own launch gate"
+    },
+    {
+      "path": "docs/launch-gate-isolation.md",
+      "reason": "Our own launch gate"
+    },
+    {
+      "path": "docs/deploy-ordering.md",
+      "reason": "How our hosted environments are released"
+    },
+    {
+      "path": "docs/hosted-mcp-production-readiness.md",
+      "reason": "Readiness checklist for our hosted deployment"
+    },
+    {
+      "path": "docs/projects-only-cutover.md",
+      "reason": "A cutover of our hosted database"
+    },
+    {
+      "path": ".git-blame-ignore-revs",
+      "reason": "Names commits the snapshot does not have"
+    },
+    {
+      "path": "plans/chat-redesign.md",
+      "reason": "Our work tracker and session log"
+    },
+    {
+      "path": "plans/market",
+      "reason": "Our notes on other vendors"
+    },
+    {
+      "path": "plans/k01-smoke-test-log.md",
+      "reason": "A test run's log against our own data"
+    },
+    {
+      "path": "plans/queries-descope-pr-stack.md",
+      "reason": "A pull request plan for our private history"
+    },
+    {
+      "path": "plans/onboarding-retest-2026-10-28.md",
+      "reason": "A test run's log"
+    },
+    {
+      "path": "plans/onboarding-retest-2026-11-02.md",
+      "reason": "A test run's log"
+    },
+    {
+      "path": "plans/organisation-review-2026-11-19.md",
+      "reason": "An internal code review"
+    },
+    {
+      "path": "plans/file-size-review-2026-11-18.md",
+      "reason": "An internal code review"
+    },
+    {
+      "path": "plans/project-environment-migration",
+      "reason": "Scripts and counts for migrating our hosted database"
+    },
+    {
+      "path": "CLAUDE.md",
+      "reason": "Instructions for our own coding agents"
+    },
+    {
+      "path": ".claude",
+      "reason": "Our own editor and agent settings"
+    },
+    {
+      "path": "apps/web/scripts/launch-gate",
+      "reason": "Checks we run against a deployed environment before a launch; their fixtures and write-ups are left out too"
+    },
+    {
+      "path": "apps/web/scripts/dr-drill-verify.mjs",
+      "reason": "Verifies a restore of our hosted database"
+    },
+    {
+      "path": "apps/web/scripts/dr-drill-verify.test.ts",
+      "reason": "Verifies a restore of our hosted database"
+    },
+    {
+      "path": "apps/web/scripts/rewrap-kms-context.mjs",
+      "reason": "Re-wraps secrets our hosted deployment stored under a cloud KMS"
+    },
+    {
+      "path": "apps/web/scripts/rewrap-kms-context.test.ts",
+      "reason": "Re-wraps secrets our hosted deployment stored under a cloud KMS"
+    },
+    {
+      "path": "scripts/upload-store-add.mjs",
+      "reason": "Provisions our hosted upload store"
+    },
+    {
+      "path": "scripts/upload-store-add.test.mjs",
+      "reason": "Provisions our hosted upload store"
+    },
+    {
+      "path": "docs/claude-app-readiness.md",
+      "reason": "Checklist for listing our own hosted connector"
+    },
+    {
+      "path": "docs/mcp-better-auth-switch-analysis.md",
+      "reason": "A prelaunch analysis for our hosted deployment"
+    }
+  ],
+  "adapted": {},
+  "files": {
+    ".gitignore": {
+      "mode": "100644",
+      "blob": "c47f797882097af930eedc4651151d9a1d43dfd9"
+    },
+    ".prettierignore": {
+      "mode": "100644",
+      "blob": "8c4ea64ef9f3cf09f948411763f814d83acd27ce"
+    },
+    ".prettierrc.json": {
+      "mode": "100644",
+      "blob": "06ec1cf75631eb0a5d53f674ea1744453a34c18c"
+    },
+    "LICENSE": {
+      "mode": "100644",
+      "blob": "bc7f1e4a911df090b4c4aa1543716474b18c11a1"
+    },
+    "NOTICE": {
+      "mode": "100644",
+      "blob": "a583496464a608a108da9524fec2dba5bcdd6ca1"
+    },
+    "ee/LICENSE": {
+      "mode": "100644",
+      "blob": "2d8964bbe54f2950b7306b75ea2e0e63d09aa5b2"
+    },
+    "ee/README.md": {
+      "mode": "100644",
+      "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    }
+  }
+}

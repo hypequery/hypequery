@@ -1,0 +1,21 @@
+node_modules
+.next
+dist
+.env
+.env.local
+*.tsbuildinfo
+drizzle/meta
+.DS_Store
+.codex/
+*.load.local.json
+*.gate.local.json
+.claude/settings.local.json
+
+# AN-04 live eval reports
+evaluation/analysis/results/
+
+# Local ingest worker env (CSV-03); the committed template is .env.ingest.example
+.env.ingest
+
+# A self-hosted instance's settings and keys (deploy/compose/setup.sh writes them).
+deploy/compose/*.env

@@ -1,0 +1,41 @@
+The hypequery Enterprise Edition (EE) licence
+
+Copyright (c) 2026 hypequery
+
+This licence covers the software and associated documentation files in the
+"ee/" and "apps/web/src/ee/" directories of this repository (the "Software").
+
+1. Production use needs an agreement. You, and any entity you represent, may
+   use the Software in production only if you have agreed to, and comply
+   with, the hypequery subscription terms or another written agreement with
+   hypequery that governs the use of the Software, and hold a valid licence
+   under that agreement for the features you use.
+
+2. Development and testing are free. You may copy and modify the Software
+   for the sole purpose of developing and testing it, without a subscription.
+
+3. Modifications. You may modify the Software and publish patches to it. Any
+   modification or patch you make stays under this licence and may be used,
+   copied, modified, displayed, distributed and otherwise exploited by
+   hypequery without restriction. hypequery and its licensors keep all
+   right, title and interest in the Software and in every modification and
+   patch.
+
+4. No other rights. Except as this licence expressly allows, you may not
+   copy, merge, publish, distribute, sublicense or sell the Software, and you
+   may not remove or alter any licensing, copyright or other notice in it.
+
+5. When a licence ends. The right to use the Software in production ends
+   with the agreement in clause 1. Nothing in the Software may then stand
+   between you and data your instance has already written.
+
+6. Third-party components. A component of the Software that is licensed by a
+   third party under an open-source licence stays under that licence.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
