@@ -14,9 +14,9 @@ import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
 
 const PATH = '/semantic-layer/open-source-tools';
-const TITLE = 'Best Open-Source Semantic Layer Tools (2026): 8 Compared';
+const TITLE = 'Best Open-Source Semantic Layer Tools: 2026 Comparison';
 const DESCRIPTION =
-  'Open-source semantic layers compared: Cube Core, Wren AI, Lightdash, MetricFlow, Malloy, hypequery and more, by licence, databases, ClickHouse support and MCP.';
+  'Semantic layer tools compared for 2026: Cube Core, Wren AI, Lightdash, MetricFlow, Malloy, Boring Semantic Layer and hypequery, by licence, databases and MCP.';
 const UPDATED = updatedFor(PATH);
 // Every vendor claim was checked on the project's own repository, docs or package registry on this date.
 // See seo-verification-log.md. Star counts drift; re-check them with the rest of the page.
