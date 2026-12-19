@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertDatasetsSupported, belongsTo, dataset, datasetQueryBuilderErrors, dimension, measure } from '@hypequery/datasets';
+import { assertDatasetsSupported, belongsTo, dataset, hasMany, datasetQueryBuilderErrors, dimension, measure } from '@hypequery/datasets';
 import { createPostgresQueryBuilder } from './index.js';
 import { Orders } from './tests/fixtures.js';
 
@@ -53,5 +53,21 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     expect(datasetQueryBuilderErrors(Events, pg)).toEqual([
       'Dataset "events": relationship "version" joins final dataset "versions", which the postgres query builder cannot read with FINAL.',
     ]);
+  });
+
+  it('ignores to-many links, which no query joins', () => {
+    const Versions = dataset('versions', {
+      source: 'analytics.versions', final: true,
+      dimensions: { id: dimension.number(), eventId: dimension.number({ column: 'event_id' }) },
+      measures: { n: measure.count('id') },
+    });
+    const Events = dataset('events', {
+      source: 'analytics.events',
+      dimensions: { id: dimension.number() },
+      measures: { n: measure.count('id') },
+      relationships: { versions: hasMany(() => Versions, { from: 'id', to: 'event_id' }) },
+    });
+    expect(datasetQueryBuilderErrors(Events, pg)).toEqual([]);
+    expect(datasetQueryBuilderErrors(Events, { table: () => ({}) } as never)).toEqual([]);
   });
 });
