@@ -1,5 +1,12 @@
 # @hypequery-examples/clickhouse-rest-api-openapi
 
+## 0.1.8
+
+### Patch Changes
+
+- Updated dependencies [5599c03]
+  - @hypequery/clickhouse@2.16.0
+
 ## 0.1.7
 
 ### Patch Changes

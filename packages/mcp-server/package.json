@@ -58,7 +58,7 @@
     "start": "node dist/bin.js"
   },
   "dependencies": {
-    "@hypequery/datasets": "^0.37.0",
+    "@hypequery/datasets": "^0.37.1",
     "@hypequery/protocol": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@modelcontextprotocol/server": "^2.5.0",
