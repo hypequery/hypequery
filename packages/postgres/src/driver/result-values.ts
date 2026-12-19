@@ -59,14 +59,19 @@ const ARRAY_ELEMENTS: Readonly<Record<number, number>> = {
   1115: 1114 /* timestamp */, 1182: 1082 /* date */,
 };
 
+/** The `[lower:upper]=` prefix Postgres writes for a one-dimensional array not starting at 1. */
+const ARRAY_BOUNDS = /^\[-?\d+:-?\d+\]=/;
+
 /**
- * Parse a one-dimensional Postgres array literal (`{a,"b c",NULL}`) into its
- * elements, each through *element*. ClickHouse arrays arrive as JSON arrays;
- * anything multi-dimensional or malformed stays as its text.
+ * Parse a one-dimensional Postgres array literal (`{a,"b c",NULL}`, or
+ * `[0:1]={a,b}` with explicit bounds) into its elements, each through
+ * *element*. ClickHouse arrays arrive as JSON arrays; anything
+ * multi-dimensional or malformed stays as its text.
  */
 export function parseArrayLiteral(text: string, element: TextParser): unknown {
-  if (!text.startsWith('{') || !text.endsWith('}')) return text;
-  const body = text.slice(1, -1);
+  const literal = text.replace(ARRAY_BOUNDS, '');
+  if (!literal.startsWith('{') || !literal.endsWith('}')) return text;
+  const body = literal.slice(1, -1);
   if (body === '') return [];
   const items: unknown[] = [];
   let index = 0;
