@@ -517,3 +517,110 @@ hypequery code samples on P7 and /semantic-layer were type-checked on 2026-11-22
 - QueryPanel: a self-hosted deployment (one passing mention only), a security or SOC 2 page, and a consistent list of
   LLM providers (the home page grid and the FAQ disagree).
 - Metabase: whether row and column security or database routing work on ClickHouse.
+
+
+## ClickHouse vs X comparison cluster (checked 2026-12-19)
+
+New blog posts. Every claim about another product was read live on that vendor's own docs, pricing page or
+GitHub repository on 2026-12-19. Claims about ClickHouse itself were checked on clickhouse.com the same day.
+
+| # | Page | URL |
+|---|---|---|
+| V1 | ClickHouse vs PostgreSQL | /blog/clickhouse-vs-postgres |
+| V2 | ClickHouse vs Snowflake | /blog/clickhouse-vs-snowflake |
+| V3 | ClickHouse vs Databricks | /blog/clickhouse-vs-databricks |
+| V4 | StarRocks vs ClickHouse | /blog/starrocks-vs-clickhouse |
+| V5 | ClickHouse vs BigQuery | /blog/clickhouse-vs-bigquery |
+| V6 | ClickHouse vs Elasticsearch | /blog/clickhouse-vs-elasticsearch |
+| V7 | ClickHouse alternatives | /blog/clickhouse-alternatives |
+
+The V1 SQL-differences table was run on 2026-12-19 on PostgreSQL 14.18 (local) and ClickHouse 26.6.2
+(`clickhouse local`) against the same 5,000 generated rows; all rows returned identical results. The same run
+confirmed ClickHouse rejects `INSERT ... ON CONFLICT`, that `ReplacingMergeTree` + `FINAL` returns the latest
+version, and that lightweight `UPDATE` works once `enable_block_number_column` and `enable_block_offset_column`
+are set. The V5 cost example is arithmetic on the list prices below (2,000 queries/day × 10 GB × 30 days =
+545.7 TiB; 544.7 × $6.25 = $3,404; 2 × $0.21811 × 730 h = $318), not a measured workload.
+
+### Competitor claims
+
+| Page | Claim | Source | Checked |
+|---|---|---|---|
+| V1 | Postgres MVCC: "reading never blocks writing and writing never blocks reading", held even under Serializable Snapshot Isolation | https://www.postgresql.org/docs/current/mvcc-intro.html | 2026-12-19 |
+| V1, V7 | Postgres stores rows in fixed-size pages, usually 8 kB; row header about 23 bytes | https://www.postgresql.org/docs/current/storage-page-layout.html | 2026-12-19 |
+| V1, V7 | Postgres parallel query uses multiple CPUs to answer a query faster; "many queries cannot benefit from parallel query" | https://www.postgresql.org/docs/current/parallel-query.html | 2026-12-19 |
+| V1 | Postgres `percentile_cont(fraction) WITHIN GROUP (ORDER BY ...)`; no built-in approximate distinct count | https://www.postgresql.org/docs/current/functions-aggregate.html | 2026-12-19 |
+| V1, V7 | PostgreSQL License, "similar to the BSD or MIT licenses" | https://www.postgresql.org/about/licence/ | 2026-12-19 |
+| V2, V7 | Snowflake architecture: central storage, virtual warehouses ("a cluster of compute resources"), cloud services layer; hybrid shared-disk/shared-nothing | https://docs.snowflake.com/en/user-guide/intro-key-concepts | 2026-12-19 |
+| V2, V7 | Snowflake can't be installed locally or on private cloud infrastructure; runs on AWS, Azure, Google Cloud | https://docs.snowflake.com/en/user-guide/intro-key-concepts | 2026-12-19 |
+| V2, V7 | Snowflake warehouse credits: X-Small 1/hour, doubling per size to 512 at 6X-Large; per-second billing with 60-second minimum per start; 10 min X-Small ≈ 0.167 credits; auto-suspend and auto-resume on by default | https://docs.snowflake.com/en/user-guide/warehouses-overview | 2026-12-19 |
+| V2 | Snowflake queues queries when a warehouse lacks resources; multi-cluster warehouses are Enterprise Edition, up to 300 clusters for XS–M | https://docs.snowflake.com/en/user-guide/warehouses-multicluster | 2026-12-19 |
+| V2 | Snowflake persisted query results reused for 24 hours | https://docs.snowflake.com/en/user-guide/querying-persisted-results | 2026-12-19 |
+| V2 | Snowflake supports Iceberg tables with Snowflake or an external catalog | https://docs.snowflake.com/en/user-guide/tables-iceberg | 2026-12-19 |
+| V2 | Snowflake DML: INSERT, MERGE, UPDATE, DELETE | https://docs.snowflake.com/en/sql-reference/sql-dml | 2026-12-19 |
+| V3, V7 | Databricks SQL warehouse types Serverless/Pro/Classic; all Photon, Pro adds Predictive IO, Serverless adds IWM; start-up serverless 2–6 s, Pro/Classic about 4 min | https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types | 2026-12-19 |
+| V3 | Lakehouse definition quoted; Delta Lake supports ACID and schema enforcement | https://docs.databricks.com/aws/en/lakehouse/ | 2026-12-19 |
+| V3, V7 | "Delta Lake is the default format for all operations on Databricks"; Delta Lake is open source, Parquet plus a transaction log | https://docs.databricks.com/aws/en/delta/ | 2026-12-19 |
+| V3, V7 | Photon is a native C++ vectorized engine and "the default engine for all SQL warehouses" | https://docs.databricks.com/aws/en/compute/photon | 2026-12-19 |
+| V3 | DBU = "units of processing capability per hour based on VM instance type" | https://docs.databricks.com/aws/en/getting-started/concepts | 2026-12-19 |
+| V3 | SQL bill lines: Serverless SQL Compute, SQL Pro Compute, SQL Compute | https://www.databricks.com/product/pricing/databricks-sql | 2026-12-19 |
+| V4, V7 | StarRocks: MPP database, fully vectorized engine, MySQL protocol and standard SQL compatible, real-time updates/deletes, external catalogs for data lakes | https://docs.starrocks.io/docs/introduction/ | 2026-12-19 |
+| V4 | StarRocks FE + BE (shared-nothing, local disks) or CN (shared-data, object storage S3/GCS/Azure/MinIO or HDFS) | https://docs.starrocks.io/docs/introduction/Architecture/ | 2026-12-19 |
+| V4, V7 | StarRocks CBO picks from "tens of thousands of execution plans"; on by default from 1.19 | https://docs.starrocks.io/docs/using_starrocks/Cost_based_optimizer/ | 2026-12-19 |
+| V4, V7 | StarRocks CBO features include join reorder and distributed join strategy selection; MVs rewrite queries automatically; queries Hive, Iceberg, Hudi, Delta Lake | https://docs.starrocks.io/docs/introduction/Features/ | 2026-12-19 |
+| V4, V7 | StarRocks Primary Key table: same key replaces the row (delete+insert); table types Duplicate Key, Aggregate, Unique Key, Primary Key; Flink CDC binlogs | https://docs.starrocks.io/docs/table_design/table_types/primary_key_table/ | 2026-12-19 |
+| V4, V7 | StarRocks: Apache 2.0, "A Linux Foundation project", about 12.4k stars | https://github.com/StarRocks/starrocks | 2026-12-19 |
+| V5, V7 | BigQuery on-demand $6.25/TiB, first 1 TiB/month free; capacity Standard $0.04, Enterprise $0.06, Enterprise Plus $0.10 per slot-hour PAYG, per second with 1-min minimum; storage example 1 TiB active logical $23.552/month, long-term ~50% less, first 10 GiB free | https://cloud.google.com/bigquery/pricing | 2026-12-19 |
+| V5 | BigQuery bills min 10 MB per query and per table referenced, rounded up to MB; no charge for errors or cached results; LIMIT doesn't reduce bytes billed; maximum bytes billed cap | https://cloud.google.com/bigquery/pricing | 2026-12-19 |
+| V5, V7 | BigQuery fully managed, serverless, columnar, compute and storage independent; Google-hosted only | https://docs.cloud.google.com/bigquery/docs/introduction | 2026-12-19 |
+| V5 | BigQuery on-demand up to 2,000 concurrent slots per project; up to 1,000 queued interactive queries | https://docs.cloud.google.com/bigquery/quotas | 2026-12-19 |
+| V5 | BI Engine is "a fast, in-memory analysis service" | https://docs.cloud.google.com/bigquery/docs/bi-engine-intro | 2026-12-19 |
+| V6, V7 | Elasticsearch stores JSON documents in indices with a mapping; indices split into primary shards plus replica shards | https://www.elastic.co/docs/manage-data/data-store/index-basics | 2026-12-19 |
+| V6 | Elasticsearch refreshes every second by default (indices searched in the last 30 s); refresh makes changes searchable | https://www.elastic.co/docs/manage-data/data-store/near-real-time-search | 2026-12-19 |
+| V6 | Dynamic mapping adds new fields automatically | https://www.elastic.co/docs/manage-data/data-store/mapping/dynamic-mapping | 2026-12-19 |
+| V6, V7 | Default similarity is BM25 | https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity | 2026-12-19 |
+| V6, V7 | Query DSL is "a full-featured JSON-style query language"; metric, bucket, pipeline aggregations; phrase, proximity and fuzzy matches | https://www.elastic.co/docs/explore-analyze/query-filter/languages/querydsl | 2026-12-19 |
+| V6 | Analyzers tokenize and normalize (lowercasing, stemming) for full-text search | https://www.elastic.co/docs/manage-data/data-store/text-analysis | 2026-12-19 |
+| V6 | Elasticsearch SQL: lightweight SQL interface over REST, CLI, JDBC; sub-selects "supported to a small degree" | https://www.elastic.co/docs/explore-analyze/query-filter/languages/sql ; https://www.elastic.co/docs/reference/query-languages/sql/sql-limitations | 2026-12-19 |
+| V6, V7 | ES\|QL is "a piped query language"; `_query` endpoint and Kibana | https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql | 2026-12-19 |
+| V6, V7 | Elasticsearch source under SSPL 1.0, AGPLv3, Elastic License v2; official releases under the Elastic License | https://www.elastic.co/pricing/faq/licensing | 2026-12-19 |
+| V7 | DuckDB "an analytical SQL database that can run in-process", MIT, DuckDB Foundation | https://duckdb.org/ | 2026-12-19 |
+| V7 | DuckDB Quack "is currently in a beta state" | https://duckdb.org/quack/faq | 2026-12-19 |
+| V7 | Druid "a real-time analytics database designed for fast slice-and-dice analytics"; column-oriented; partitions by time first; real-time or batch from Kafka, HDFS, S3 | https://druid.apache.org/docs/latest/design/ | 2026-12-19 |
+| V7 | Druid SQL supports joins; condition must be an equality | https://druid.apache.org/docs/latest/querying/sql | 2026-12-19 |
+| V7 | Druid Apache 2.0, about 14.1k stars | https://github.com/apache/druid | 2026-12-19 |
+| V7 | Pinot "a real-time distributed OLAP datastore purpose-built for low-latency, high-throughput analytics"; user-facing; Kafka and batch | https://docs.pinot.apache.org/ | 2026-12-19 |
+| V7 | Pinot Apache 2.0, about 6.2k stars; upsert during real-time ingestion; vector search | https://github.com/apache/pinot | 2026-12-19 |
+| V7 | Managed ClickHouse providers named (ClickHouse Cloud, Tinybird, Altinity.Cloud, Aiven) | Existing entries for /blog/managed-clickhouse-services-compared (2026-11-08, re-checked 2026-12-13) | 2026-12-19 |
+
+### ClickHouse claims
+
+| Page | Claim | Source | Checked |
+|---|---|---|---|
+| All | "a high-performance, column-oriented SQL database management system (DBMS) for online analytical processing (OLAP)" | https://clickhouse.com/docs/intro | 2026-12-19 |
+| All | Apache 2.0; about 51.6k GitHub stars | https://github.com/ClickHouse/ClickHouse | 2026-12-19 |
+| V4 | ClickHouse, Inc. develops ClickHouse; incorporated 2021 | https://clickhouse.com/company/our-story | 2026-12-19 |
+| V1, V2, V6 | Single INSERT into one partition of a MergeTree table is atomic; multi-statement transactions experimental and not supported in ClickHouse Cloud | https://clickhouse.com/docs/guides/developer/transactional | 2026-12-19 |
+| V1, V2, V4 | Lightweight UPDATE is beta, writes patch parts, designed for ~10% of a table or less, can't update primary/partition/TTL columns, needs block number/offset settings | https://clickhouse.com/docs/sql-reference/statements/update | 2026-12-19 |
+| V1, V4 | Lightweight DELETE marks rows via `_row_exists`; data removed on later merge, "for an unspecified period" | https://clickhouse.com/docs/sql-reference/statements/delete | 2026-12-19 |
+| V1, V2, V4, V6 | Shards, replicas (ClickHouse Keeper), Distributed table | https://clickhouse.com/docs/architecture/horizontal-scaling | 2026-12-19 |
+| V1, V2, V5 | ClickHouse Cloud: Basic/Scale/Enterprise; us-east-2 Basic $0.21811 per compute-unit-hour; storage $25.30/TB-month; compute unit 8 GiB/2 vCPU; per-minute metering; $300 credits for 30 days; scales to zero | https://clickhouse.com/pricing | 2026-12-19 |
+| V3 | Paused service "must become active before it can respond to queries"; idling "isn't recommended for services that power customer-facing features that are used frequently" | https://clickhouse.com/docs/products/cloud/features/autoscaling/idling | 2026-12-19 |
+| V2, V3, V4 | ClickHouse Cloud stores data in object storage; compute-compute separation shares storage | https://clickhouse.com/docs/cloud/reference/architecture | 2026-12-19 |
+| V5 | ClickHouse Cloud on AWS, GCP and Azure | https://clickhouse.com/cloud | 2026-12-19 |
+| V1 | `postgresql()` table function: SELECT and INSERT; simple WHERE pushed down; joins/aggregations in ClickHouse | https://clickhouse.com/docs/sql-reference/table-functions/postgresql | 2026-12-19 |
+| V2, V3, V4, V5 | `iceberg` table function: S3, Azure, HDFS, local; REST, Glue, Unity catalogs; writes from 25.7 behind a setting | https://clickhouse.com/docs/sql-reference/table-functions/iceberg | 2026-12-19 |
+| V3, V4 | `deltaLake` table function reads S3, Azure, local; writes beta, off by default | https://clickhouse.com/docs/sql-reference/table-functions/deltalake | 2026-12-19 |
+| V2 | Query cache turned on with `use_query_cache` | https://clickhouse.com/docs/operations/query-cache | 2026-12-19 |
+| V4, V7 | Join reordering on by default since 25.12; "denormalization is strongly recommended" for latency-sensitive queries; dictionaries for lookups | https://clickhouse.com/docs/best-practices/minimize-optimize-joins | 2026-12-19 |
+| V4 | Interfaces: native TCP, HTTP, MySQL and PostgreSQL wire protocols | https://clickhouse.com/docs/interfaces/overview | 2026-12-19 |
+| V6 | Text index GA from 26.2; hasAnyTokens, hasAllTokens, hasPhrase, LIKE under conditions | https://clickhouse.com/docs/engines/table-engines/mergetree-family/invertedindexes | 2026-12-19 |
+| V6 | JSON type production ready from 25.3; splits paths into sub-columns | https://clickhouse.com/docs/sql-reference/data-types/newjson | 2026-12-19 |
+| V6 | ClickStack: open-source observability platform on ClickHouse with UI and OpenTelemetry collector for logs, traces, metrics, session replay | https://clickhouse.com/docs/use-cases/observability/clickstack/overview | 2026-12-19 |
+
+### Not claimed (could not verify on the vendor's own site, 2026-12-19)
+
+- Snowflake price per credit and storage price: https://www.snowflake.com/en/pricing-options/ returned 403.
+- Databricks DBU rates: the Databricks SQL pricing page loads rates dynamically and showed none.
+- Whether a Databricks workspace can be self-hosted (the concepts page doesn't say), so V3 doesn't claim either way.
+- Elasticsearch SQL join support (the limitations page doesn't mention joins).
+- Any speed comparison between ClickHouse and Snowflake, Databricks, StarRocks, BigQuery or Elasticsearch: no benchmark was run for these pages, and each page says so.

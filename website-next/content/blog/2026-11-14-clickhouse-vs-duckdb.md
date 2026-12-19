@@ -159,7 +159,7 @@ def make_executor():
     return create_chdb_executor("/tmp/shop.chdb")
 ```
 
-These snippets come from the [chDB tutorial](/blog/chdb-python-tutorial#how-do-you-run-the-same-metrics-on-chdb-and-on-a-clickhouse-server), which has the full, tested script and its output on both engines. For the wider Python picture, see [ClickHouse in Python](/clickhouse-python), and for the server-side choice between Postgres and ClickHouse, see [ClickHouse vs Postgres for app analytics](/guides/clickhouse-vs-postgres-app-analytics).
+These snippets come from the [chDB tutorial](/blog/chdb-python-tutorial#how-do-you-run-the-same-metrics-on-chdb-and-on-a-clickhouse-server), which has the full, tested script and its output on both engines. For the wider Python picture, see [ClickHouse in Python](/clickhouse-python), and for the server-side choice between Postgres and ClickHouse, see [ClickHouse vs Postgres for app analytics](/guides/clickhouse-vs-postgres-app-analytics). To compare ClickHouse with other databases, see [ClickHouse vs PostgreSQL](/blog/clickhouse-vs-postgres), [ClickHouse vs Snowflake](/blog/clickhouse-vs-snowflake) and [ClickHouse alternatives](/blog/clickhouse-alternatives).
 
 ## Sources
 
