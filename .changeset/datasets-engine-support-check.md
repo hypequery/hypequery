@@ -9,6 +9,7 @@ Refuse datasets an engine cannot run when an API is set up, not on the first que
 - a ClickHouse SQL source (RFC 0028) on another engine
 - row resolution (`final: true`) without a row-version modifier, including on relationship targets
 - aggregations the builder does not implement, such as `merge` or `percentile`
+- nested and total measures on an engine other than ClickHouse
 - relationships without a single-match join
 
 `createAPI` runs the check over its datasets.
