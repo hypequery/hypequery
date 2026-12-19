@@ -79,6 +79,51 @@ describe('hypequery check', () => {
   });
 
   it('refuses an unknown engine', async () => {
-    await expect(checkCommand(await entrypointFile(), { database: 'mysql' })).rejects.toThrow(/Unsupported database "mysql" for check/);
+    await expect(checkCommand(await entrypointFile(), { database: 'mysql' }, {
+      loadApi: async () => apiWithDatasets({ orders: { dimensions: {}, measures: { n: {} } } }, { compileDataset }),
+    })).rejects.toThrow(/Unsupported database "mysql" for check/);
+  });
+
+  it('detects the engine after loading the API, whose .env may name it', async () => {
+    const previous = { DATABASE_URL: process.env.DATABASE_URL, CLICKHOUSE_URL: process.env.CLICKHOUSE_URL, CLICKHOUSE_HOST: process.env.CLICKHOUSE_HOST };
+    delete process.env.DATABASE_URL; delete process.env.CLICKHOUSE_URL; delete process.env.CLICKHOUSE_HOST;
+    const withExplainer = vi.fn(async (_db: string, _entry: string, work: (explain: ExplainStatement) => Promise<never>) =>
+      work(async () => []));
+    try {
+      await checkCommand(await entrypointFile(), {}, {
+        loadApi: async () => {
+          process.env.DATABASE_URL = 'postgres://user@host/db';
+          return apiWithDatasets({ orders: { dimensions: {}, measures: { n: {} } } }, { compileDataset });
+        },
+        withExplainer: withExplainer as never,
+      });
+      expect(withExplainer).toHaveBeenCalledWith('postgres', expect.any(String), expect.any(Function));
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      }
+    }
+  });
+
+  it('tries typed placeholder tenants when --tenant is not given', async () => {
+    const tenants: unknown[] = [];
+    const compile = vi.fn((_dataset: unknown, query: unknown, context?: { runtime: { tenant: { id: string } } }) => {
+      tenants.push(context?.runtime.tenant.id);
+      return { sql: `${context?.runtime.tenant.id}|${JSON.stringify(query)}`, parameters: [], preflightStatements: [] };
+    });
+    const withExplainer = vi.fn(async (_db: string, _entry: string, work: (explain: ExplainStatement) => Promise<never>) =>
+      work(async ({ sql }) => {
+        if (!sql.startsWith('00000000-')) throw new Error('invalid input syntax for type uuid');
+        return [];
+      }));
+    await checkCommand(await entrypointFile(), { database: 'postgres' }, {
+      loadApi: async () => apiWithDatasets(
+        { orders: { tenantKey: 'tenant_id', dimensions: {}, measures: { n: {} } } },
+        { compileDataset: compile },
+      ),
+      withExplainer: withExplainer as never,
+    });
+    expect(tenants).toEqual(['__hypequery_check__', '0', '00000000-0000-0000-0000-000000000000']);
+    expect(logger.success).toHaveBeenCalledWith('orders: 1 query planned');
   });
 });

@@ -496,7 +496,7 @@ For each dataset it plans every measure, every dimension (including to-one relat
 **Options:**
 - **`--path <dir>`** – Analytics directory (loads `<dir>/api.ts` or `<dir>/queries.ts`)
 - **`--database <type>`** – `clickhouse` or `postgres`. Detected from the environment when omitted
-- **`--tenant <id>`** – Tenant id compiled into tenant-scoped queries. They are only planned, so any value works
+- **`--tenant <id>`** – Tenant id compiled into tenant-scoped queries, which are only planned. Without it, check tries a text id, `0` and a zero UUID in turn, moving on only when the database rejects the value's type for the tenant column; pass one when your tenant column has another type.
 
 <CodeBlock>
 ```bash
