@@ -2,7 +2,7 @@
 
 /** ClickHouse `argMax` / `argMin`: the value on the row with the greatest / least non-NULL `arg`. */
 export function argExtremeSql(value: string, arg: string, direction: 'DESC' | 'ASC'): string {
-  return `(ARRAY_AGG(${value} ORDER BY ${arg} ${direction}) FILTER (WHERE ${arg} IS NOT NULL))[1]`;
+  return `(ARRAY_AGG(${value} ORDER BY ${arg} ${direction}) FILTER (WHERE ${arg} IS NOT NULL AND ${value} IS NOT NULL))[1]`;
 }
 
 /** Interpolated percentile; ClickHouse `quantile` approximates the same value. */
