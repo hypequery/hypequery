@@ -11,11 +11,11 @@
     "test": "npm run build && vitest run"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*",
     "@hypequery/serve": "workspace:*",
-    "hono": "^5.0.0",
+    "hono": "^5.0.3",
     "zod": "^4.6.6"
   },
   "devDependencies": {
