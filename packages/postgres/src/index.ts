@@ -7,6 +7,7 @@ export type { JoinConditionInput, JoinKeyPairs } from './features/joins.js';
 export { createPgDriver } from './driver/pg-driver.js';
 export { toGuardError } from './dialect/guard-errors.js';
 export type { PgClientLike, PgDriverOptions, PgPoolLike } from './driver/pg-driver.js';
+export type { PgCancelClientLike, PgCancelSource } from './driver/cancel-backend.js';
 export type { PostgresDriver, PostgresQueryOptions } from './driver/driver.js';
 export { postgresDatasetSqlDialect } from './dialect/postgres-dataset-sql-dialect.js';
 export type {
