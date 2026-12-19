@@ -83,6 +83,9 @@ Postgres follows ClickHouse's semantics wherever the two databases differ:
 - **Weeks** start on Sunday, as datasets do on ClickHouse.
 - **Buckets** are computed on instants in the query timezone. The hour a DST fall-back repeats stays two buckets, and periods render as `YYYY-MM-DD HH:MM:SS` (minute, hour, day) or `YYYY-MM-DD` (week and coarser).
 - **Relationships** use a single-match join (`LEFT JOIN LATERAL … LIMIT 1`), so a duplicated key on the joined table can't inflate aggregates.
+- **Measures** come back as strings from `execute`, as on ClickHouse, whatever their SQL type (`COUNT`, `SUM`, `AVG`, derived ratios). Convert with `Number(...)` before doing arithmetic. Dimensions keep the types below.
+
+Raw values from the driver (dimensions, and `rawQuery` results) take these types:
 
 | Postgres type | Result |
 |---|---|
