@@ -14,6 +14,19 @@ const orders: CheckableDataset = {
 };
 
 describe('checkDatasets', () => {
+  it('groups total samples by retained dimensions and uses a plain measure for other checks', async () => {
+    const compile = vi.fn<CompileQuery>((_dataset, query) => statement(JSON.stringify(query)));
+    const measures = { perProduct: { measure: 'units', keep: ['product'] }, units: {} };
+    const dimensions = { product: {}, region: {} };
+    await checkDatasets({ sales: { measures, dimensions } }, compile, async () => []);
+    expect(compile.mock.calls.map(call => call[1])).toEqual([
+      { measures: ['perProduct'], dimensions: ['product'] },
+      { measures: ['units'] },
+      { measures: ['units'], dimensions: ['product'] },
+      { measures: ['units'], dimensions: ['region'] },
+    ]);
+  });
+
   it('plans each measure, each dimension under a working measure, related dimensions and the time axis', async () => {
     const compile = vi.fn<CompileQuery>((_dataset, query) => {
       // A time measure needs a time axis; the check retries with one.

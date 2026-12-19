@@ -13,7 +13,7 @@ export function generateClientTemplate(options: ClientTemplateOptions = {}): str
 import { createPostgresQueryBuilder } from '@hypequery/postgres';
 
 // Each query runs read-only with a statement timeout; see @hypequery/postgres.
-export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+export const pool = new pg.Pool({ connectionString: process.env.HYPEQUERY_POSTGRES_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL });
 
 export const db = createPostgresQueryBuilder({ pool });
 `;

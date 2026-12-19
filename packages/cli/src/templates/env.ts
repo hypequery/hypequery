@@ -62,7 +62,7 @@ export function appendToEnv(existingContent: string, newContent: string): string
       while (
         endIndex < lines.length &&
         (lines[endIndex].startsWith('CLICKHOUSE_')
-          || lines[endIndex].startsWith('DATABASE_URL=')
+          || (/^DATABASE_URL=/m.test(newContent) && lines[endIndex].startsWith('DATABASE_URL='))
           || PLACEHOLDER_NOTE.test(lines[endIndex])
           || lines[endIndex].trim() === '')
       ) {
