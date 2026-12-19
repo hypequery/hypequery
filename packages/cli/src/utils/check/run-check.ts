@@ -72,6 +72,46 @@ function isValueTypeError(message: string): boolean {
   return /invalid input syntax for type|out of range for type|cannot parse (?:string|input)|cannot convert/i.test(message);
 }
 
+/** A short ISO range per grain: whole Sunday-started weeks, months and years, so any grain's buckets fit. */
+const SAMPLE_RANGES: Readonly<Record<string, readonly [string, string]>> = {
+  minute: ['2026-01-04', '2026-01-05'],
+  hour: ['2026-01-04', '2026-01-05'],
+  day: ['2026-01-04', '2026-02-01'],
+  week: ['2026-01-04', '2026-02-01'],
+  month: ['2026-01-01', '2026-04-01'],
+  quarter: ['2026-01-01', '2026-07-01'],
+  year: ['2025-01-01', '2027-01-01'],
+};
+
+/** Grains a time measure may be checked at, in the order tried after the preferred one. */
+const FALLBACK_GRAINS = ['day', 'hour', 'week', 'month', 'quarter', 'year', 'minute'];
+
+/** The dimension a caller filter names for the time key: the key itself, or the dimension reading that column. */
+function timeField(dataset: CheckableDataset): string {
+  const timeKey = dataset.timeKey!;
+  if (timeKey in dataset.dimensions) return timeKey;
+  const match = Object.entries(dataset.dimensions)
+    .find(([, dimension]) => (dimension as { column?: string } | null)?.column === timeKey);
+  return match?.[0] ?? timeKey;
+}
+
+/**
+ * Queries to retry with when *query* does not compile: window and shift
+ * measures need a time grain they fit and exactly one bounded time range.
+ */
+function timeAxisVariants(dataset: CheckableDataset, query: Record<string, unknown>, grain: string): Record<string, unknown>[] {
+  if (!dataset.timeKey || 'filters' in query) return [];
+  const allowed = dataset.timeGrains?.length ? dataset.timeGrains : FALLBACK_GRAINS;
+  // Every query here is the check's own, so its grain is free to change too.
+  const preferred = typeof query.by === 'string' ? query.by : grain;
+  const grains = [...new Set([preferred, ...FALLBACK_GRAINS.filter((candidate) => allowed.includes(candidate))])];
+  const field = timeField(dataset);
+  return grains.flatMap((by) => [
+    ...(by === query.by ? [] : [{ ...query, by }]),
+    ...(SAMPLE_RANGES[by] ? [{ ...query, by, filters: [{ field, operator: 'between', value: [...SAMPLE_RANGES[by]!] }] }] : []),
+  ]);
+}
+
 function isGroupable(dimension: unknown): boolean {
   return (dimension as { groupable?: boolean } | null)?.groupable !== false;
 }
@@ -164,13 +204,15 @@ function compileWithGrainFallback(
   try {
     return compile(query);
   } catch (error) {
-    // Time measures need a time axis; try once with one before reporting.
-    if (!dataset.timeKey || 'by' in query) throw error;
-    try {
-      return compile({ ...query, by: grain });
-    } catch {
-      throw error;
+    // Time measures need a time axis they fit; try those before reporting.
+    for (const variant of timeAxisVariants(dataset, query, grain)) {
+      try {
+        return compile(variant);
+      } catch {
+        // Try the next variant; the original error is the one reported.
+      }
     }
+    throw error;
   }
 }
 

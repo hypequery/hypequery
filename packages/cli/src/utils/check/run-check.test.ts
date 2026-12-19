@@ -125,4 +125,25 @@ describe('checkDatasets', () => {
     expect(result!.failures).toEqual([{ label: 'measure n', stage: 'plan', message: 'column "nope" does not exist' }]);
     expect(compile).toHaveBeenCalledTimes(1);
   });
+
+  it('gives window and shift measures a grain they fit and a bounded range on the time dimension', async () => {
+    const planned: string[] = [];
+    // Mirrors the compiler: time measures need a bounded range, and a 7-day window rejects month buckets.
+    const compile = vi.fn<CompileQuery>((_dataset, query) => {
+      if ((query.measures as string[] | undefined)?.includes('rolling')) {
+        if (!query.filters) throw new Error('Window measures require exactly one bounded time range');
+        if (query.by === 'month') throw new Error('Window measure "rolling" must span whole "month" buckets.');
+      }
+      return statement(JSON.stringify(query));
+    });
+    const [result] = await checkDatasets(
+      { events: { timeKey: 'created_at', dimensions: { createdAt: { column: 'created_at' } }, measures: { rolling: {} } } },
+      compile,
+      async ({ sql }) => { planned.push(sql); return []; },
+    );
+    expect(result!.failures).toEqual([]);
+    expect(planned[0]).toBe('{"measures":["rolling"],"by":"day","filters":[{"field":"createdAt","operator":"between","value":["2026-01-04","2026-02-01"]}]}');
+    // The time-axis query falls back to a grain the window fits, too.
+    expect(planned.at(-1)).toBe('{"by":"day","measures":["rolling"],"filters":[{"field":"createdAt","operator":"between","value":["2026-01-04","2026-02-01"]}]}');
+  });
 });
