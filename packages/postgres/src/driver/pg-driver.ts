@@ -1,6 +1,7 @@
 import type { PostgresDriver, PostgresQueryOptions } from './driver.js';
 import { resultValueTypes } from './result-values.js';
 import { toGuardError } from '../dialect/guard-errors.js';
+import { pinnedSearchPath } from '../utils/search-path.js';
 
 /** The subset of a node-postgres `PoolClient` the driver uses. */
 export interface PgClientLike {
@@ -33,26 +34,48 @@ export interface PgDriverOptions {
    * `sql` field can never write even if it slipped past validation.
    */
   readonly readOnly?: boolean;
+  /**
+   * The most rows one query may return (default 100,000). A larger result is
+   * refused rather than buffered: the statement runs through a server-side
+   * cursor and stops one row past the ceiling.
+   */
+  readonly maxRows?: number;
+  /**
+   * Pin `search_path` for every query to these schemas, ignoring the role's or
+   * connection's own setting. `pg_catalog` is always searched first and
+   * `pg_temp` last; list only schemas untrusted roles can't create objects in.
+   * Unset, unqualified names resolve through the session's `search_path`.
+   */
+  readonly searchPath?: readonly string[];
 }
 
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_ROWS = 100_000;
+const CURSOR = '_hq_rows';
 
 /**
  * Adapt a node-postgres pool. Each query runs in its own short transaction
  * that pins the session settings hypequery's SQL relies on: UTC session time
  * zone, standard-conforming strings and a statement timeout. Statements use
  * the extended protocol, which refuses more than one statement per call.
+ * No setting outlives its transaction, as a transaction-mode pooler such as
+ * PgBouncer requires.
  */
 export function createPgDriver(options: PgDriverOptions): PostgresDriver {
   const timeout = options.statementTimeoutMs ?? DEFAULT_STATEMENT_TIMEOUT_MS;
   if (!Number.isSafeInteger(timeout) || timeout < 0) {
     throw new Error('statementTimeoutMs must be a non-negative integer.');
   }
+  const maxRows = options.maxRows ?? DEFAULT_MAX_ROWS;
+  if (!Number.isSafeInteger(maxRows) || maxRows < 1) {
+    throw new Error('maxRows must be a positive integer.');
+  }
   const begin = [
     options.readOnly === false ? 'BEGIN' : 'BEGIN READ ONLY',
     `SET LOCAL statement_timeout = ${timeout}`,
     "SET LOCAL TimeZone = 'UTC'",
     'SET LOCAL standard_conforming_strings = on',
+    ...(options.searchPath ? [`SET LOCAL search_path = ${pinnedSearchPath(options.searchPath)}`] : []),
   ].join('; ');
 
   return {
@@ -66,13 +89,18 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         await client.query(begin);
         abortSignal?.addEventListener('abort', cancel, { once: true });
         abortSignal?.throwIfAborted();
-        const result = await client.query({
-          text: sql,
+        // A cursor admits exactly one SELECT or VALUES and lets the server stop
+        // one row past the ceiling instead of sending the whole result.
+        await client.query({
+          text: `DECLARE ${CURSOR} NO SCROLL CURSOR FOR ${sql}`,
           values: [...parameters],
-          types: resultValueTypes,
           queryMode: 'extended',
         });
+        const result = await client.query({ text: `FETCH FORWARD ${maxRows + 1} FROM ${CURSOR}`, types: resultValueTypes });
         await client.query('COMMIT');
+        if (result.rows.length > maxRows) {
+          throw new Error(`The query result is too large: it exceeds ${maxRows} rows.`);
+        }
         return result.rows as T[];
       } catch (error) {
         try {

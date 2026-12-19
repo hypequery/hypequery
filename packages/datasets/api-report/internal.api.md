@@ -527,7 +527,9 @@ interface DatasetQueryResultFor<TDataset extends DatasetInstance<any, any, any, 
 }
 
 // @public
-type DatasetRawSqlExpressionError = 'unterminated-literal' | 'statement-break';
+type DatasetRawSqlExpressionError = 'unterminated-literal' | 'statement-break'
+/** A construct the engine's lexer can't place a literal boundary for unambiguously (Postgres `$`, glued `E'`). */
+| 'ambiguous-literal';
 
 // @public
 type DatasetRowFor<TDataset extends DatasetInstance<any, any, any, any>, TQuery = DatasetQueryFor<TDataset>> = {
