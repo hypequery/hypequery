@@ -37,6 +37,7 @@ function catalog(): PostgresIntrospectionClient {
       { column_name: 'amount', data_type: 'numeric' },
       { column_name: 'is_gift', data_type: 'boolean' },
       { column_name: 'status', data_type: 'USER-DEFINED' },
+      { column_name: 'payload', data_type: 'json' },
     ],
     'billing.invoices': [
       { column_name: 'id', data_type: 'uuid' },
@@ -69,6 +70,10 @@ describe('Postgres dataset generation', () => {
     expect(postgresToDimensionType('boolean')).toBe('boolean');
     expect(postgresToDimensionType('uuid')).toBe('string');
     expect(postgresToDimensionType('USER-DEFINED')).toBe('string');
+    // jsonb has equality and groups; json and geometric types do not, so they're left out.
+    expect(postgresToDimensionType('jsonb')).toBe('string');
+    expect(postgresToDimensionType('json')).toBeNull();
+    expect(postgresToDimensionType('point')).toBeNull();
   });
 
   it('reads the connection URL only when it is a Postgres URL', () => {
@@ -94,6 +99,8 @@ describe('Postgres dataset generation', () => {
     expect(generated).toContain("createdAt: dimension.timestamp({ label: 'CreatedAt' }),");
     expect(generated).toContain("totalAmount: measure.sum('amount'");
     expect(generated).toContain("isGift: dimension.boolean({ column: 'is_gift'");
+    expect(generated).toContain('// payload (json) is not included');
+    expect(generated).not.toContain("column: 'payload'");
     expect(generated).not.toContain('weird-name');
     expect(generated).not.toContain('gone');
 

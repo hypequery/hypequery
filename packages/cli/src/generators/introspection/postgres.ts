@@ -18,12 +18,18 @@ const TEMPORAL_TYPES = new Set([
   'date', 'timestamp without time zone', 'timestamp with time zone',
 ]);
 
-/** The dataset dimension type for an `information_schema` data type. */
-export function postgresToDimensionType(dataType: string): GeneratedDimensionType {
+/** Types with no equality operator: Postgres cannot group or compare them, so they make no dimension. */
+const UNGROUPABLE_TYPES = new Set([
+  'json', 'xml', 'point', 'line', 'lseg', 'box', 'path', 'polygon', 'circle',
+]);
+
+/** The dataset dimension type for an `information_schema` data type; `null` leaves the column out. */
+export function postgresToDimensionType(dataType: string): GeneratedDimensionType | null {
+  if (UNGROUPABLE_TYPES.has(dataType)) return null;
   if (NUMERIC_TYPES.has(dataType)) return 'number';
   if (TEMPORAL_TYPES.has(dataType)) return 'timestamp';
   if (dataType === 'boolean') return 'boolean';
-  // text, varchar, uuid, enums (USER-DEFINED), json and anything else.
+  // text, varchar, uuid, jsonb, enums (USER-DEFINED) and anything else.
   return 'string';
 }
 

@@ -117,4 +117,18 @@ describe('generatePostgresEnvTemplate', () => {
       .toBe('OTHER=1\n\n# Hypequery Configuration\nDATABASE_URL=postgres://u:p@h/other');
     expect(generatePostgresEnvTemplate('postgres://YOUR_USER@h/db')).toContain('Replace this placeholder');
   });
+
+  it('replaces a placeholder section, its note included, when rerun with a real URL', () => {
+    const placeholder = generatePostgresEnvTemplate('postgres://YOUR_USER:YOUR_PASSWORD@localhost:5432/YOUR_DATABASE');
+    const result = appendToEnv(`OTHER=1\n\n${placeholder}`, generatePostgresEnvTemplate('postgres://u:p@h/db'));
+    expect(result).toBe('OTHER=1\n\n# Hypequery Configuration\nDATABASE_URL=postgres://u:p@h/db');
+    expect(result).not.toContain('YOUR_');
+  });
+
+  it('replaces a ClickHouse placeholder section the same way', () => {
+    const placeholder = generateEnvTemplate({ url: 'YOUR_CLICKHOUSE_URL', database: 'YOUR_DATABASE', username: 'default', password: 'YOUR_PASSWORD' });
+    const result = appendToEnv(placeholder, generateEnvTemplate({ url: 'http://localhost:8123', database: 'db', username: 'default', password: '' }));
+    expect(result).not.toContain('YOUR_');
+    expect(result.match(/CLICKHOUSE_URL=/g)).toHaveLength(1);
+  });
 });
