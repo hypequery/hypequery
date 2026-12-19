@@ -29,11 +29,37 @@ export function postgresToDimensionType(dataType: string): GeneratedDimensionTyp
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-/** A table in `public` keeps its name; any other schema prefixes it. */
-function tableOf(schema: string, table: string): IntrospectedTable {
-  return schema === 'public'
-    ? { name: table, source: table }
-    : { name: `${schema}_${table}`, source: `${schema}.${table}` };
+/**
+ * Dataset names for `[schema, table]` pairs, in order. A table in `public`
+ * keeps its name and any other schema prefixes it (`billing.invoices` →
+ * `billing_invoices`); a name already taken (by `public.billing_invoices`,
+ * say) gets a double underscore and then a number, so every name is unique.
+ * The source is always schema-qualified, so it never depends on the
+ * connection's `search_path`.
+ */
+export function namePostgresTables(pairs: readonly (readonly [string, string])[]): IntrospectedTable[] {
+  const taken = new Set<string>();
+  const claim = (candidates: readonly string[]): string => {
+    for (const candidate of candidates) {
+      if (!taken.has(candidate)) {
+        taken.add(candidate);
+        return candidate;
+      }
+    }
+    const base = candidates[candidates.length - 1]!;
+    let suffix = 2;
+    while (taken.has(`${base}_${suffix}`)) suffix += 1;
+    taken.add(`${base}_${suffix}`);
+    return `${base}_${suffix}`;
+  };
+  // Public tables claim their short names first.
+  const ordered = [...pairs.entries()].sort(([, [a]], [, [b]]) => Number(b === 'public') - Number(a === 'public'));
+  const named = new Map<number, IntrospectedTable>();
+  for (const [index, [schema, table]] of ordered) {
+    const name = schema === 'public' ? claim([table, `public__${table}`]) : claim([`${schema}_${table}`, `${schema}__${table}`]);
+    named.set(index, { name, source: `${schema}.${table}` });
+  }
+  return pairs.map((_, index) => named.get(index)!);
 }
 
 /**
@@ -51,12 +77,12 @@ export function postgresIntrospector(client: PostgresIntrospectionClient): Schem
            AND table_type IN ('BASE TABLE', 'VIEW')
          ORDER BY table_schema = 'public' DESC, table_schema, table_name`,
       );
-      return rows
+      return namePostgresTables(rows
         .filter((row) => IDENTIFIER.test(row.table_schema) && IDENTIFIER.test(row.table_name))
-        .map((row) => tableOf(row.table_schema, row.table_name));
+        .map((row) => [row.table_schema, row.table_name] as const));
     },
     async describeTable(table: IntrospectedTable): Promise<IntrospectedColumn[]> {
-      const [schema, name] = table.source.includes('.') ? table.source.split('.') : ['public', table.source];
+      const [schema, name] = table.source.split('.') as [string, string];
       const { rows } = await client.query<{ column_name: string; data_type: string }>(
         `SELECT column_name, data_type FROM information_schema.columns
          WHERE table_schema = $1 AND table_name = $2 ORDER BY ordinal_position`,
@@ -86,12 +112,12 @@ export function postgresIntrospector(client: PostgresIntrospectionClient): Schem
          WHERE c.contype = 'f' AND cardinality(c.conkey) = 1
          ORDER BY sn.nspname, s.relname, sa.attnum`,
       );
-      const included = new Set(tables.map((table) => table.name));
+      const nameOf = new Map(tables.map((table) => [table.source, table.name]));
       const keys = new Map<string, IntrospectedForeignKey[]>();
       for (const row of rows) {
-        const source = tableOf(row.source_schema, row.source_table).name;
-        const target = tableOf(row.target_schema, row.target_table).name;
-        if (!included.has(source) || !included.has(target)) continue;
+        const source = nameOf.get(`${row.source_schema}.${row.source_table}`);
+        const target = nameOf.get(`${row.target_schema}.${row.target_table}`);
+        if (!source || !target) continue;
         if (!IDENTIFIER.test(row.source_column) || !IDENTIFIER.test(row.target_column)) continue;
         keys.set(source, [...(keys.get(source) ?? []), {
           column: row.source_column, target, targetColumn: row.target_column,

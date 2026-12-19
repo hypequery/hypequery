@@ -38,8 +38,12 @@ export interface CheckDependencies {
   ) => Promise<DatasetCheckResult[]>;
 }
 
-/** Planned only, so any value works; this one is recognisable in server logs. */
-const CHECK_TENANT = '__hypequery_check__';
+/**
+ * Tenant ids tried for tenant-scoped datasets when `--tenant` is not given.
+ * Queries are only planned, but the engine still converts the bound id to the
+ * tenant column's type, so a text id, an integer and a uuid are tried in turn.
+ */
+const CHECK_TENANTS = ['__hypequery_check__', '0', '00000000-0000-0000-0000-000000000000'] as const;
 
 interface DatasetClientLike {
   compileDataset(dataset: unknown, query?: unknown, context?: unknown): {
@@ -75,8 +79,6 @@ export async function checkCommand(
     ?? fail('Could not find a hypequery API file to check.', [
       'Pass it explicitly: hypequery check ./analytics/api.ts',
     ]);
-  const database = await resolveDatasetsDatabase(options.database, 'check');
-
   let api: unknown;
   try {
     api = await (dependencies.loadApi ?? loadApiModule)(entrypoint);
@@ -84,6 +86,8 @@ export async function checkCommand(
     // createAPI refuses datasets its engine can't run, so this includes them.
     fail(`${path.relative(process.cwd(), entrypoint)} failed to load: ${error instanceof Error ? error.message : String(error)}`);
   }
+  // After loading: the API's own .env files may be what names the database.
+  const database = await resolveDatasetsDatabase(options.database, 'check');
   const source = readServeMcpSource(api)
     ?? fail(`${path.relative(process.cwd(), entrypoint)} does not register any datasets.`, [
       'defineServe({ queryBuilder: db, datasets: { orders: Orders } })',
@@ -92,11 +96,11 @@ export async function checkCommand(
   if (Object.keys(datasets).length === 0) fail('No datasets to check.');
 
   const client = source.resolveAnalytics() as DatasetClientLike;
-  const tenant = options.tenant ?? CHECK_TENANT;
-  const compile: CompileQuery = (dataset, query) => client.compileDataset(
+  const tenants = options.tenant ? [options.tenant] : [...CHECK_TENANTS];
+  const compile: CompileQuery = (dataset, query, tenant) => client.compileDataset(
     dataset,
     query,
-    dataset.tenantKey ? { runtime: { tenant: { id: tenant } } } : undefined,
+    dataset.tenantKey ? { runtime: { tenant: { id: tenant ?? tenants[0] } } } : undefined,
   );
 
   const engine = database === 'postgres' ? 'Postgres' : 'ClickHouse';
@@ -105,7 +109,7 @@ export async function checkCommand(
   const results = await (dependencies.withExplainer ?? withExplainer)(
     database,
     entrypoint,
-    (explain) => checkDatasets(datasets, compile, explain),
+    (explain) => checkDatasets(datasets, compile, explain, { tenants }),
   );
 
   let failed = 0;

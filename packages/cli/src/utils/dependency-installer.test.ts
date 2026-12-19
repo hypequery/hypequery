@@ -115,6 +115,32 @@ describe('dependency installer', () => {
     ]);
   });
 
+  it('adds @types/pg as a dev dependency for the Postgres scaffold', async () => {
+    const pkg = JSON.stringify({
+      name: 'fixture-app',
+      packageManager: 'pnpm@10.0.0',
+      dependencies: {
+        '@hypequery/postgres': '^0.1.0',
+        '@hypequery/datasets': '^0.36.0',
+        '@hypequery/serve': '^1.3.0',
+        pg: '^8.13.0',
+        zod: '^3.23.8',
+      },
+    });
+    vi.mocked(readFile)
+      .mockResolvedValueOnce(pkg)
+      .mockResolvedValueOnce(JSON.stringify({ name: '@hypequery/cli', version: '1.3.1' }))
+      .mockResolvedValueOnce(pkg);
+
+    await installScaffoldDependencies('datasets', 'postgres');
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      'pnpm',
+      ['add', '-D', '@types/pg'],
+      expect.objectContaining({ cwd: '/tmp/project' }),
+    );
+  });
+
   it('installs chdb when the other scaffold dependencies already exist', async () => {
     vi.mocked(readFile)
       .mockResolvedValueOnce(JSON.stringify({

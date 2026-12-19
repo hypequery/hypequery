@@ -109,6 +109,71 @@ describe('Postgres dataset generation', () => {
   }, 30_000);
 });
 
+describe('Postgres generation edge cases', () => {
+  function edgeCatalog(): PostgresIntrospectionClient {
+    const tables = [
+      { table_schema: 'public', table_name: 'employees' },
+      { table_schema: 'public', table_name: 'teams' },
+      { table_schema: 'public', table_name: 'billing_invoices' },
+      { table_schema: 'billing', table_name: 'invoices' },
+    ];
+    const columns: Record<string, { column_name: string; data_type: string }[]> = {
+      'public.employees': [
+        { column_name: 'id', data_type: 'bigint' },
+        { column_name: 'manager_id', data_type: 'bigint' },
+        { column_name: 'team_id', data_type: 'bigint' },
+      ],
+      'public.teams': [
+        { column_name: 'id', data_type: 'bigint' },
+        { column_name: 'lead_id', data_type: 'bigint' },
+      ],
+      'public.billing_invoices': [{ column_name: 'id', data_type: 'bigint' }],
+      'billing.invoices': [{ column_name: 'id', data_type: 'bigint' }],
+    };
+    const keys = [
+      { source_schema: 'public', source_table: 'employees', source_column: 'manager_id', target_schema: 'public', target_table: 'employees', target_column: 'id' },
+      { source_schema: 'public', source_table: 'employees', source_column: 'team_id', target_schema: 'public', target_table: 'teams', target_column: 'id' },
+      { source_schema: 'public', source_table: 'teams', source_column: 'lead_id', target_schema: 'public', target_table: 'employees', target_column: 'id' },
+    ];
+    return {
+      async query<R>(text: string, values?: unknown[]): Promise<{ rows: R[] }> {
+        if (text.includes('information_schema.tables')) return { rows: tables as R[] };
+        if (text.includes('information_schema.columns')) return { rows: (columns[`${values![0]}.${values![1]}`] ?? []) as R[] };
+        if (text.includes('pg_constraint')) return { rows: keys as R[] };
+        throw new Error(`Unexpected query: ${text}`);
+      },
+    };
+  }
+
+  it('qualifies public sources, keeps names unique and types cyclic relationships', async () => {
+    const workdir = await mkdtemp(path.join(tmpdir(), 'hq-postgres-edge-'));
+    const outputPath = path.join(workdir, 'datasets.ts');
+    const result = await generateDatasets({ outputPath, introspector: postgresIntrospector(edgeCatalog()) });
+
+    expect(result.tables).toEqual(['employees', 'teams', 'billing_invoices', 'billing__invoices']);
+    expect(result.exports.map((entry) => entry.exportName)).toEqual([
+      'EmployeesDataset', 'TeamsDataset', 'BillingInvoicesDataset', 'BillingInvoices2Dataset',
+    ]);
+    const generated = await readFile(outputPath, 'utf8');
+    expect(generated).toContain("  source: 'public.employees',");
+    expect(generated).toContain("  source: 'billing.invoices',");
+    expect(generated).toContain("import { type AnyDatasetInstance, belongsTo, dataset, dimension, measure } from '@hypequery/datasets';");
+    expect(generated).toContain("manager: belongsTo((): AnyDatasetInstance => EmployeesDataset, { from: 'manager_id', to: 'id' }),");
+    expect(generated).toContain("team: belongsTo((): AnyDatasetInstance => TeamsDataset, { from: 'team_id', to: 'id' }),");
+    expect(generated).toContain("lead: belongsTo((): AnyDatasetInstance => EmployeesDataset, { from: 'lead_id', to: 'id' }),");
+
+    await writeFile(path.join(workdir, 'tsconfig.json'), JSON.stringify({
+      compilerOptions: {
+        target: 'ES2022', module: 'NodeNext', moduleResolution: 'NodeNext',
+        strict: true, skipLibCheck: true, noEmit: true,
+        paths: { '@hypequery/datasets': [path.join(repoRoot, 'packages/datasets/src/index.ts')] },
+      },
+      include: [outputPath],
+    }));
+    await execFileAsync(path.join(repoRoot, 'packages/cli/node_modules/.bin/tsc'), ['--project', path.join(workdir, 'tsconfig.json')], { cwd: repoRoot });
+  }, 30_000);
+});
+
 // Runs the real catalog queries: POSTGRES_URL=postgres://postgres@localhost:55432/postgres
 const url = process.env.POSTGRES_URL;
 describe.skipIf(!url)('Postgres introspection (live)', () => {

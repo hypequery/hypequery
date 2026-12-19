@@ -63,4 +63,66 @@ describe('checkDatasets', () => {
     );
     expect(planned).toEqual(['guard', 'main']);
   });
+
+  it('skips dimensions that are not groupable, here and through relationships', async () => {
+    const planned: string[] = [];
+    await checkDatasets(
+      {
+        events: {
+          dimensions: { status: {}, email: { groupable: false } },
+          measures: { n: {} },
+          relationships: { user: { kind: 'belongsTo', target: () => ({ dimensions: { plan: {}, ssn: { groupable: false } } }) } },
+        },
+      },
+      (_dataset, query) => statement(JSON.stringify(query)),
+      async ({ sql }) => { planned.push(sql); return []; },
+    );
+    expect(planned).toEqual([
+      '{"measures":["n"]}',
+      '{"dimensions":["status"],"measures":["n"]}',
+      '{"dimensions":["user.plan"],"measures":["n"]}',
+    ]);
+  });
+
+  it('uses a time grain the dataset allows', async () => {
+    const planned: string[] = [];
+    await checkDatasets(
+      { events: { timeKey: 'at', timeGrains: ['day', 'week'], dimensions: {}, measures: { n: {} } } },
+      (_dataset, query) => statement(JSON.stringify(query)),
+      async ({ sql }) => { planned.push(sql); return []; },
+    );
+    expect(planned).toContain('{"by":"day","measures":["n"]}');
+  });
+
+  it('tries the next tenant id only when the engine rejects the value type, then keeps it', async () => {
+    const tenantsUsed: (string | undefined)[] = [];
+    const compile = vi.fn<CompileQuery>((_dataset, query, tenant) => {
+      tenantsUsed.push(tenant);
+      return { sql: `${tenant}|${JSON.stringify(query)}`, parameters: [tenant], preflightStatements: [] };
+    });
+    const explain = vi.fn(async ({ sql }: { sql: string }) => {
+      if (sql.startsWith('text|')) throw new Error('invalid input syntax for type uuid: "text"');
+      if (sql.startsWith('int|')) throw new Error('invalid input syntax for type uuid: "0"');
+      return [];
+    });
+    const [result] = await checkDatasets(
+      { orders: { tenantKey: 'tenant_id', dimensions: { status: {} }, measures: { n: {} } } },
+      compile, explain, { tenants: ['text', 'int', 'uuid'] },
+    );
+    expect(result!.failures).toEqual([]);
+    expect(result!.queries).toBe(2);
+    expect(tenantsUsed).toEqual(['text', 'int', 'uuid', 'uuid']);
+  });
+
+  it('reports a real planning error under the first tenant id without trying others', async () => {
+    const compile = vi.fn<CompileQuery>((_dataset, query, tenant) => ({ sql: `${tenant}|${JSON.stringify(query)}`, parameters: [], preflightStatements: [] }));
+    const [result] = await checkDatasets(
+      { orders: { tenantKey: 'tenant_id', dimensions: {}, measures: { n: {} } } },
+      compile,
+      async () => { throw new Error('column "nope" does not exist'); },
+      { tenants: ['text', 'int'] },
+    );
+    expect(result!.failures).toEqual([{ label: 'measure n', stage: 'plan', message: 'column "nope" does not exist' }]);
+    expect(compile).toHaveBeenCalledTimes(1);
+  });
 });

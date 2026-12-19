@@ -222,8 +222,14 @@ export async function installScaffoldDependencies(
       'zod',
       ...(database === 'chdb' ? ['chdb'] : []),
     ];
-    logger.warn(`package.json not found. Install ${packages.join(', ')} manually.`);
+    const devPackages = database === 'postgres' ? ` (and ${POSTGRES_TYPES} as a dev dependency)` : '';
+    logger.warn(`package.json not found. Install ${packages.join(', ')}${devPackages} manually.`);
     return;
+  }
+
+  // The generated Postgres client imports `pg`, which ships no types of its own.
+  if (database === 'postgres' && shouldInstallPackage(pkgJson, POSTGRES_TYPES)) {
+    await installDevDependency(POSTGRES_TYPES);
   }
 
   const requestedPackages = resolveScaffoldPackages(cliPkgJson?.version, style, database);
@@ -262,6 +268,8 @@ export async function installScaffoldDependencies(
     }
   }
 }
+
+const POSTGRES_TYPES = '@types/pg';
 
 export const installServeDependencies = installScaffoldDependencies;
 

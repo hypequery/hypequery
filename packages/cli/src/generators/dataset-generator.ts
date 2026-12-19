@@ -187,9 +187,10 @@ async function generateDatasetForTable(
   table: IntrospectedTable,
   exportNames: ReadonlyMap<string, string>,
   foreignKeys: readonly IntrospectedForeignKey[],
+  reaches: (from: string, to: string) => boolean,
   tenantColumn?: string,
   engine?: EngineMetadata,
-): Promise<{ code: string; warnings: DatasetGenerationWarning[]; usesRelationships: boolean }> {
+): Promise<{ code: string; warnings: DatasetGenerationWarning[]; usesRelationships: boolean; usesCycleType: boolean }> {
   const tableName = table.name;
   const columns = await introspector.describeTable(table);
 
@@ -392,7 +393,7 @@ async function generateDatasetForTable(
   }
 
   // Build the dataset definition
-  const datasetName = tableToPascalCase(tableName);
+  const exportName = exportNames.get(tableName) ?? `${tableToPascalCase(tableName)}Dataset`;
   const configLines: string[] = [];
 
   configLines.push(`  source: '${table.source}',`);
@@ -422,7 +423,7 @@ async function generateDatasetForTable(
   configLines.push(...measureLines);
   configLines.push(`  },`);
 
-  const relationshipLines = relationshipDefinitions(columns, foreignKeys, exportNames);
+  const relationshipLines = relationshipDefinitions(tableName, columns, foreignKeys, exportNames, reaches);
   if (relationshipLines.length > 0) {
     configLines.push(`  relationships: {`);
     configLines.push(...relationshipLines);
@@ -430,12 +431,57 @@ async function generateDatasetForTable(
   }
 
   return {
-    code: `export const ${datasetName}Dataset = dataset('${tableName}', {
+    code: `export const ${exportName} = dataset('${tableName}', {
 ${configLines.join('\n')}
 });
 `,
     warnings,
     usesRelationships: relationshipLines.length > 0,
+    usesCycleType: relationshipLines.some((line) => line.includes(CYCLE_TARGET_TYPE)),
+  };
+}
+
+/**
+ * The return type written on a relationship target that leads back to its own
+ * dataset (a self-reference such as `employees.manager_id`, or mutual keys):
+ * without it, strict TypeScript can't infer a type that depends on itself.
+ */
+const CYCLE_TARGET_TYPE = 'AnyDatasetInstance';
+
+/**
+ * Unique export names (`BillingInvoicesDataset`) for dataset names, in order.
+ * Distinct names can share a PascalCase form (`billing_invoices` and
+ * `billing__invoices`); later ones take a number.
+ */
+function uniqueExportNames(names: readonly string[]): Map<string, string> {
+  const used = new Set<string>();
+  const exports = new Map<string, string>();
+  for (const name of names) {
+    const base = tableToPascalCase(name);
+    let candidate = `${base}Dataset`;
+    for (let suffix = 2; used.has(candidate); suffix += 1) candidate = `${base}${suffix}Dataset`;
+    used.add(candidate);
+    exports.set(name, candidate);
+  }
+  return exports;
+}
+
+/** Whether a chain of foreign keys leads from table *from* to table *to*. */
+function foreignKeyReach(foreignKeys: ReadonlyMap<string, readonly IntrospectedForeignKey[]>) {
+  return (from: string, to: string): boolean => {
+    const seen = new Set<string>();
+    const stack = [from];
+    while (stack.length > 0) {
+      const table = stack.pop()!;
+      for (const key of foreignKeys.get(table) ?? []) {
+        if (key.target === to) return true;
+        if (!seen.has(key.target)) {
+          seen.add(key.target);
+          stack.push(key.target);
+        }
+      }
+    }
+    return false;
   };
 }
 
@@ -446,9 +492,11 @@ ${configLines.join('\n')}
  * Keys are physical columns on both sides.
  */
 function relationshipDefinitions(
+  tableName: string,
   columns: readonly ColumnInfo[],
   foreignKeys: readonly IntrospectedForeignKey[],
   exportNames: ReadonlyMap<string, string>,
+  reaches: (from: string, to: string) => boolean,
 ): string[] {
   const taken = new Set(columns.map((column) => columnToCamelCase(column.name)));
   const lines: string[] = [];
@@ -460,7 +508,10 @@ function relationshipDefinitions(
     if (taken.has(name)) name = columnToCamelCase(key.target);
     if (taken.has(name)) continue;
     taken.add(name);
-    lines.push(`    ${name}: belongsTo(() => ${target}, { from: '${key.column}', to: '${key.targetColumn}' }),`);
+    // A target that leads back here is typed explicitly, or its type is circular.
+    const cyclic = key.target === tableName || reaches(key.target, tableName);
+    const targetFn = cyclic ? `(): ${CYCLE_TARGET_TYPE} => ${target}` : `() => ${target}`;
+    lines.push(`    ${name}: belongsTo(${targetFn}, { from: '${key.column}', to: '${key.targetColumn}' }),`);
   }
   return lines;
 }
@@ -521,21 +572,30 @@ export async function generateDatasets(options: DatasetGeneratorOptions) {
   // Generate dataset definitions
   const datasetDefinitions: string[] = [];
   const warnings: DatasetGenerationWarning[] = [];
-  const exportNames = new Map(tables.map((table) => [table.name, `${tableToPascalCase(table.name)}Dataset`]));
-  const foreignKeys = introspector.foreignKeys ? await introspector.foreignKeys(tables) : new Map();
+  const exportNames = uniqueExportNames(tables.map((table) => table.name));
+  const foreignKeys: Map<string, IntrospectedForeignKey[]> = introspector.foreignKeys
+    ? await introspector.foreignKeys(tables)
+    : new Map();
+  const reaches = foreignKeyReach(foreignKeys);
   let usesRelationships = false;
+  let usesCycleType = false;
 
   for (const table of tables) {
     const generated = await generateDatasetForTable(
-      introspector, table, exportNames, foreignKeys.get(table.name) ?? [], options.tenantColumn, engines.get(table.name),
+      introspector, table, exportNames, foreignKeys.get(table.name) ?? [], reaches, options.tenantColumn, engines.get(table.name),
     );
     datasetDefinitions.push(generated.code);
     warnings.push(...generated.warnings);
     usesRelationships ||= generated.usesRelationships;
+    usesCycleType ||= generated.usesCycleType;
   }
 
   // Build the complete output file
-  const imports = usesRelationships ? 'belongsTo, dataset, dimension, measure' : 'dataset, dimension, measure';
+  const imports = [
+    ...(usesCycleType ? [`type ${CYCLE_TARGET_TYPE}`] : []),
+    ...(usesRelationships ? ['belongsTo'] : []),
+    'dataset', 'dimension', 'measure',
+  ].join(', ');
   const header = `// Generated by @hypequery/cli
 // This file defines dataset definitions based on your ${introspector.engine} database schema
 
@@ -546,7 +606,7 @@ import { ${imports} } from '@hypequery/datasets';
   const footer = `
 // Export all datasets as a registry
 export const datasets = {
-${tables.map((table) => `  ${table.name}: ${tableToPascalCase(table.name)}Dataset,`).join('\n')}
+${tables.map((table) => `  ${table.name}: ${exportNames.get(table.name)},`).join('\n')}
 };
 `;
 
@@ -567,7 +627,7 @@ ${tables.map((table) => `  ${table.name}: ${tableToPascalCase(table.name)}Datase
     tables: tables.map((table) => table.name),
     exports: tables.map((table) => ({
       table: table.name,
-      exportName: `${tableToPascalCase(table.name)}Dataset`,
+      exportName: exportNames.get(table.name)!,
     })),
     warnings,
     contents: output,
