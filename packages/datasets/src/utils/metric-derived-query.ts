@@ -99,7 +99,7 @@ export function buildDerivedMetricSql(
   // Check the builder's own SQL: embedded text may be an opaque block marker.
   // Replaced by a plan-level check in HQ-197.
   const cteStatement = cteBuilder.toSQLWithParams();
-  const groupingErrors = validateDerivedCteGrouping(cteStatement.sql, aggregateAliases, groupByParts);
+  const groupingErrors = validateDerivedCteGrouping(cteStatement.sql, aggregateAliases, groupByParts, selectParts);
   if (groupingErrors.length > 0) {
     throw new Error(groupingErrors.join('; '));
   }
