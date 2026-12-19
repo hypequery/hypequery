@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkDatasets, type CheckableDataset, type CompileQuery } from './run-check.js';
+import { checkDatasets, needsTenant, type CheckableDataset, type CompileQuery } from './run-check.js';
 
 const statement = (sql: string) => ({ sql, parameters: [], preflightStatements: [] });
 
@@ -124,6 +124,22 @@ describe('checkDatasets', () => {
     );
     expect(result!.failures).toEqual([{ label: 'measure n', stage: 'plan', message: 'column "nope" does not exist' }]);
     expect(compile).toHaveBeenCalledTimes(1);
+  });
+
+  it('compiles a tenant-less dataset that joins a tenant-scoped target with a tenant', async () => {
+    const Accounts = { tenantKey: 'tenant_id', dimensions: { plan: {} }, measures: {} };
+    const Events = { dimensions: {}, measures: { n: {} }, relationships: { account: { kind: 'belongsTo', target: () => Accounts } } };
+    const tenantsUsed: (string | undefined)[] = [];
+    const compile = vi.fn<CompileQuery>((_dataset, query, tenant) => {
+      tenantsUsed.push(tenant);
+      return { sql: JSON.stringify(query), parameters: [], preflightStatements: [] };
+    });
+    const [result] = await checkDatasets({ events: Events }, compile, async () => [], { tenants: ['acme'] });
+    expect(result!.failures).toEqual([]);
+    expect(tenantsUsed).toEqual(['acme', 'acme']);
+    expect(needsTenant(Events)).toBe(true);
+    // A to-many link is never joined, so it doesn't call for a tenant.
+    expect(needsTenant({ ...Events, relationships: { account: { kind: 'hasMany', target: () => Accounts } } })).toBe(false);
   });
 
   it('gives window and shift measures a grain they fit and a bounded range on the time dimension', async () => {

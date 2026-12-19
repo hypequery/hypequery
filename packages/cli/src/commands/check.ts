@@ -12,6 +12,7 @@ import { getClickHouseConfigFromEnv } from '../utils/clickhouse-client.js';
 import { clickhouseExplainer, postgresExplainer } from '../utils/check/explain.js';
 import {
   checkDatasets,
+  needsTenant,
   type CheckableDataset,
   type CompileQuery,
   type DatasetCheckResult,
@@ -100,7 +101,7 @@ export async function checkCommand(
   const compile: CompileQuery = (dataset, query, tenant) => client.compileDataset(
     dataset,
     query,
-    dataset.tenantKey ? { runtime: { tenant: { id: tenant ?? tenants[0] } } } : undefined,
+    needsTenant(dataset) ? { runtime: { tenant: { id: tenant ?? tenants[0] } } } : undefined,
   );
 
   const engine = database === 'postgres' ? 'Postgres' : 'ClickHouse';
