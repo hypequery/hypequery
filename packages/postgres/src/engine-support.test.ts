@@ -39,6 +39,22 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     expect(() => assertDatasetsSupported([Orders, Rollups], pg)).toThrow(/cannot run on this query builder:\n- Dataset "rollups"/);
   });
 
+  it('reports nested and total measures, which only the ClickHouse planner evaluates', () => {
+    const Sales = dataset('sales', {
+      source: 'analytics.sales',
+      dimensions: { sku: dimension.string(), product: dimension.string() },
+      measures: {
+        units: measure.sum('units'),
+        peakSkuUnits: measure.nested('units', { grain: ['sku'], then: 'max' }),
+        productUnits: measure.total('units', { keep: ['product'] }),
+      },
+    });
+    expect(datasetQueryBuilderErrors(Sales, pg)).toEqual([
+      'Dataset "sales": measure "peakSkuUnits" is a nested measure, which the postgres query builder does not support.',
+      'Dataset "sales": measure "productUnits" is a total measure, which the postgres query builder does not support.',
+    ]);
+  });
+
   it('reports a relationship to a final dataset', () => {
     const Versions = dataset('versions', {
       source: 'analytics.versions', final: true,

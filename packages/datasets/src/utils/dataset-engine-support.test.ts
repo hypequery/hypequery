@@ -18,6 +18,7 @@ const Orders = dataset('orders', {
     revenue: measure.sum('amount'),
     p95: measure.percentile('amount', 0.95),
     users: measure.merge('uniq', 'users'),
+    peakCustomerRevenue: measure.nested('revenue', { grain: ['customerId'], then: 'max' }),
   },
   relationships: { customer: belongsTo(() => Customers, { from: 'customer_id', to: 'id' }) },
 });

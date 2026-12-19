@@ -1,6 +1,7 @@
 import type { QueryBuilderFactoryInput, QueryBuilderLike } from '../query-builder-protocol.js';
 import { toQueryBuilderFactory } from '../query-builder-protocol.js';
 import type { AggregationType, AnyDatasetInstance } from '../types.js';
+import { isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { rawSqlErrorMessage } from './raw-sql-dialect-check.js';
 
@@ -19,7 +20,8 @@ const AGGREGATION_METHODS: Partial<Record<AggregationType, keyof QueryBuilderLik
  * Everything about *ds* the engine behind *queryBuilder* cannot run, found
  * without a query: raw `sql` that is not one expression under the engine's
  * lexer, a ClickHouse SQL source, row resolution without a row-version
- * modifier, and aggregations and relationships the builder does not implement. Empty when it can run them all.
+ * modifier, nested and total measures off ClickHouse, and aggregations and
+ * relationships the builder does not implement. Empty when it can run them all.
  */
 export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: QueryBuilderFactoryInput): string[] {
   const factory = toQueryBuilderFactory(queryBuilder);
@@ -50,6 +52,11 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   }
 
   for (const [name, definition] of Object.entries(ds.measures)) {
+    // Mirrors assertMultiStageDialect: only the ClickHouse planner evaluates nested and total measures.
+    if (isMultiStageMeasure(definition) && dialect.name !== 'clickhouse') {
+      errors.push(`measure "${name}" is a ${isNestedMeasure(definition) ? 'nested' : 'total'} measure, which ${engine} does not support.`);
+      continue;
+    }
     const aggregation = 'aggregation' in definition ? definition.aggregation as AggregationType : undefined;
     const method = aggregation ? AGGREGATION_METHODS[aggregation] : undefined;
     if (builder && method && typeof builder[method] !== 'function') {

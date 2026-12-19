@@ -29,6 +29,10 @@ describe('Postgres result values', () => {
     expect(parse(1009, '{a,"b c","NULL","q\\"x",NULL}')).toEqual(['a', 'b c', 'NULL', 'q"x', null]);
     expect(parse(1009, '{}')).toEqual([]);
     expect(parse(1007, '{{1,2},{3,4}}')).toBe('{{1,2},{3,4}}');
+    // Explicit bounds on a one-dimensional array are dropped; multi-dimensional ones stay text.
+    expect(parse(1007, '[0:1]={1,2}')).toEqual([1, 2]);
+    expect(parse(1007, '[-2:-2]={7}')).toEqual([7]);
+    expect(parse(1007, '[0:1][1:2]={{1,2},{3,4}}')).toBe('[0:1][1:2]={{1,2},{3,4}}');
     expect(parse(1185, '{"2026-01-02 10:05:07+00"}')).toEqual(['2026-01-02 10:05:07']);
   });
 

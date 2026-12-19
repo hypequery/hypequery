@@ -37,7 +37,8 @@ export interface PgDriverOptions {
   /**
    * The most rows one query may return (default 100,000). A larger result is
    * refused rather than buffered: the statement runs through a server-side
-   * cursor and stops one row past the ceiling.
+   * cursor and stops just past the ceiling. One row beyond it is allowed, the
+   * row a dataset page of exactly `maxRows` fetches to report `hasMore`.
    */
   readonly maxRows?: number;
   /**
@@ -90,15 +91,16 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         abortSignal?.addEventListener('abort', cancel, { once: true });
         abortSignal?.throwIfAborted();
         // A cursor admits exactly one SELECT or VALUES and lets the server stop
-        // one row past the ceiling instead of sending the whole result.
+        // just past the ceiling instead of sending the whole result.
         await client.query({
           text: `DECLARE ${CURSOR} NO SCROLL CURSOR FOR ${sql}`,
           values: [...parameters],
           queryMode: 'extended',
         });
-        const result = await client.query({ text: `FETCH FORWARD ${maxRows + 1} FROM ${CURSOR}`, types: resultValueTypes });
+        // maxRows + 1 rows pass: a dataset page of maxRows over-fetches one to set hasMore.
+        const result = await client.query({ text: `FETCH FORWARD ${maxRows + 2} FROM ${CURSOR}`, types: resultValueTypes });
         await client.query('COMMIT');
-        if (result.rows.length > maxRows) {
+        if (result.rows.length > maxRows + 1) {
           throw new Error(`The query result is too large: it exceeds ${maxRows} rows.`);
         }
         return result.rows as T[];
