@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from hypequery.datasets import (
     Dataset,
@@ -181,6 +182,22 @@ def test_a_sql_backed_dimension_keeps_its_expression_inside_one_operand() -> Non
     assert "(fare * 1.5\n) AS `surge`" in compiled.sql
 
 
+def _unchecked(dataset: Dataset, **update: object) -> Dataset:
+    """Replace definitions without definition-time checks, to test the planner's own containment.
+
+    ``dataset()`` refuses comments in field SQL (RFC 0033); the planner still
+    contains an expression that reached it some other way.
+    """
+
+    fields = {name: getattr(dataset, name) for name in type(dataset).model_fields}
+    return type(dataset).model_construct(**{**fields, **update})
+
+
+def test_a_comment_in_field_sql_is_refused_when_defined() -> None:
+    with pytest.raises(ValidationError, match="contains a comment"):
+        _trips(dimensions={"surge": dimension("number", sql="fare -- note")})
+
+
 @pytest.mark.parametrize(
     "expression",
     [
@@ -192,10 +209,9 @@ def test_a_sql_backed_dimension_keeps_its_expression_inside_one_operand() -> Non
     ],
 )
 def test_a_trusted_expression_cannot_reach_past_its_own_operand(expression: str) -> None:
-    dataset = _trips(
+    dataset = _unchecked(
+        _trips(tenant_key="tenant_id", filters={}),
         dimensions={"vendor": dimension("string"), "surge": dimension("number", sql=expression)},
-        tenant_key="tenant_id",
-        filters={},
     )
     compiled = plan_dataset_query(
         dataset,
@@ -209,11 +225,9 @@ def test_a_trusted_expression_cannot_reach_past_its_own_operand(expression: str)
 
 
 def test_a_trusted_measure_expression_is_contained_too() -> None:
-    dataset = _trips(
-        dimensions={"vendor": dimension("string")},
+    dataset = _unchecked(
+        _trips(dimensions={"vendor": dimension("string")}, tenant_key="tenant_id", filters={}),
         measures={"revenue": measure(sum_("total_amount"), sql="amount -- note")},
-        tenant_key="tenant_id",
-        filters={},
     )
     compiled = plan_dataset_query(
         dataset,

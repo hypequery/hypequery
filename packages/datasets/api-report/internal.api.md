@@ -1701,6 +1701,7 @@ type TimeGrain = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'yea
 type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
     readonly __type: 'total_measure_definition';
     readonly measure: TMeasureName;
+    readonly removeFilters?: true;
     readonly label?: string;
     readonly description?: string;
 } & ({

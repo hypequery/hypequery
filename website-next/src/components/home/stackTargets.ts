@@ -1,18 +1,19 @@
-// The agent and database columns of the "Runs where your app runs" section, each linking to its docs.
+// The agent and database groups of the "Runs where your app runs" section, each linking to its docs.
 
 export type StackTarget = {
   id: string;
   name: string;
-  /** Shown as the chip's tooltip. */
+  /** Shown as the link’s tooltip. */
   detail: string;
   href: string;
 };
 
 export type StackGroup = { label: string; targets: StackTarget[] };
 
-export const AGENT_GROUPS: StackGroup[] = [
+export const AGENT_GROUPS: Array<StackGroup & { id: 'sdk' | 'mcp' }> = [
   {
-    label: 'In your app',
+    id: 'sdk',
+    label: 'Agent SDKs',
     targets: [
       { id: 'ai-sdk', name: 'Vercel AI SDK', detail: 'TypeScript: tools for streamText and generateText', href: '/docs/agents/quickstart' },
       { id: 'pydantic-ai', name: 'Pydantic AI', detail: 'Python: tools for Agent(tools=...)', href: '/clickhouse-pydantic' },
@@ -21,7 +22,8 @@ export const AGENT_GROUPS: StackGroup[] = [
     ],
   },
   {
-    label: 'Over MCP',
+    id: 'mcp',
+    label: 'MCP clients',
     targets: [
       { id: 'claude', name: 'Claude', detail: 'Claude Code and Claude Desktop', href: '/blog/clickhouse-mcp-claude-code' },
       { id: 'cursor', name: 'Cursor', detail: 'One project or every project', href: '/blog/clickhouse-mcp-cursor' },
@@ -33,7 +35,7 @@ export const AGENT_GROUPS: StackGroup[] = [
 
 export const DATABASE_GROUPS: StackGroup[] = [
   {
-    label: 'Where your data lives',
+    label: 'ClickHouse',
     targets: [
       { id: 'clickhouse-cloud', name: 'ClickHouse Cloud', detail: 'Connect over HTTPS', href: '/docs/reference/connection' },
       { id: 'self-hosted', name: 'Self-hosted', detail: 'Your own servers or cluster', href: '/docs/reference/connection' },
@@ -41,16 +43,3 @@ export const DATABASE_GROUPS: StackGroup[] = [
     ],
   },
 ];
-
-/** The other way to run the backend column: hypequery serves it, against your ClickHouse. */
-export const HOSTED_GROUP: StackGroup = {
-  label: 'Or hosted for you',
-  targets: [
-    {
-      id: 'hypequery-cloud',
-      name: 'hypequery Cloud',
-      detail: 'Coming soon: the same APIs and MCP, hosted, querying your ClickHouse with a read-only user',
-      href: '/docs/cloud',
-    },
-  ],
-};

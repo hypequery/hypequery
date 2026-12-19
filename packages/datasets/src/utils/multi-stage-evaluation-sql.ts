@@ -60,6 +60,12 @@ export interface MultiStageRowSource {
   timeKey(grain: TimeGrain): StageKey;
   /** The bounded range for `fillTimeGrain`; absent when the query has none. */
   fillRange?(): MultiStageFillRange | undefined;
+  /**
+   * RFC 0034 `removeFilters`: the rows a total reads, scoped like `rows` but
+   * without the caller's filters it ignores. `cte` is set the first time, for
+   * the evaluator to emit before the stage that reads it.
+   */
+  rowsForTotal?(measure: string, rows: string): { readonly rows: string; readonly cte?: string };
 }
 
 export const STAGE_VALUE = '_hq_value';
@@ -79,25 +85,25 @@ export class MultiStageEvaluator {
   ) {}
 
   /** The CTE holding `name` at grouping `keys`: key aliases and `_hq_value`. */
-  evaluate(name: string, keys: readonly StageKey[]): string {
-    const memoKey = `${name}@${keys.map(key => key.id).sort().join(',')}`;
+  evaluate(name: string, keys: readonly StageKey[], rows: string = this.source.rows): string {
+    const memoKey = `${name}@${keys.map(key => key.id).sort().join(',')}@${rows}`;
     const known = this.memo.get(memoKey);
     if (known !== undefined) return known;
-    const cte = this.build(name, keys);
+    const cte = this.build(name, keys, rows);
     this.memo.set(memoKey, cte);
     return cte;
   }
 
   /** Every group of `keys` the rows hold, once each. */
-  groups(keys: readonly StageKey[]): string {
-    const memoKey = keys.map(key => key.id).sort().join(',');
+  groups(keys: readonly StageKey[], rows: string = this.source.rows): string {
+    const memoKey = `${keys.map(key => key.id).sort().join(',')}@${rows}`;
     const known = this.groupsMemo.get(memoKey);
     if (known !== undefined) return known;
     const name = this.name('groups');
     // With no keys there is exactly one group, as an aggregate without GROUP BY has.
     this.ctes.push(keys.length === 0
       ? `${name} AS (SELECT 1 AS _hq_one)`
-      : `${name} AS (SELECT ${keys.map(key => `${key.expression} AS ${key.alias}`).join(', ')} FROM ${this.source.rows}${this.groupBy(keys)})`);
+      : `${name} AS (SELECT ${keys.map(key => `${key.expression} AS ${key.alias}`).join(', ')} FROM ${rows}${this.groupBy(keys)})`);
     this.groupsMemo.set(memoKey, name);
     return name;
   }
@@ -122,16 +128,16 @@ export class MultiStageEvaluator {
     return `LEFT JOIN ${table} AS ${alias} ON ${on.join(' AND ')}`;
   }
 
-  private build(name: string, keys: readonly StageKey[]): string {
+  private build(name: string, keys: readonly StageKey[], rows: string): string {
     const definition = Object.hasOwn(this.measures, name) ? this.measures[name] : undefined;
     const base = this.source.bases.get(name);
-    if (base) return this.base(base, keys);
+    if (base) return this.base(base, keys, rows);
     if (isNestedMeasure(definition)) {
       const inner = withKeys(keys, [
         ...definition.grain.map(dimension => this.source.grainKey(dimension)),
         ...(definition.timeGrain === undefined ? [] : [this.source.timeKey(definition.timeGrain)]),
       ]);
-      const values = this.evaluate(definition.measure, inner);
+      const values = this.evaluate(definition.measure, inner, rows);
       if (definition.fillTimeGrain === true && definition.timeGrain !== undefined) {
         return this.filled(definition.then, definition.timeGrain, values, keys, inner.filter(key => (
           key.dimension !== undefined && !keys.some(existing => existing.id === key.id)
@@ -147,9 +153,19 @@ export class MultiStageEvaluator {
       // Time keys are always kept; `keep` and `exclude` name dimensions.
       const kept = keys.filter(key => key.dimension === undefined
         || (definition.keep !== undefined ? definition.keep.includes(key.dimension) : !(definition.exclude ?? []).includes(key.dimension)));
-      if (kept.length === keys.length) return this.evaluate(definition.measure, keys);
-      const values = this.evaluate(definition.measure, kept);
-      const groups = this.groups(keys);
+      // With `removeFilters`, the input is evaluated over rows without the
+      // caller's filters on the dimensions the total drops.
+      let read = rows;
+      if (definition.removeFilters === true) {
+        // From the reader's rows, so a chained total never restores a removed filter.
+        const unfiltered = this.source.rowsForTotal?.(name, rows);
+        if (unfiltered === undefined) throw new Error(`Total measure "${name}" needs rows without the caller's filters.`);
+        if (unfiltered.cte !== undefined) this.ctes.push(unfiltered.cte);
+        read = unfiltered.rows;
+      }
+      if (kept.length === keys.length && read === rows) return this.evaluate(definition.measure, keys, rows);
+      const values = this.evaluate(definition.measure, kept, read);
+      const groups = this.groups(keys, rows);
       const cte = this.name('total');
       const columns = keys.length === 0 ? '' : `${this.keyColumns(keys, 'g')}, `;
       this.ctes.push(`${cte} AS (SELECT ${columns}t.${STAGE_VALUE} AS ${STAGE_VALUE} FROM ${groups} AS g ${this.joinOn('g', values, 't', kept)})`);
@@ -158,8 +174,8 @@ export class MultiStageEvaluator {
     const derived = getDerivedMeasure(this.measures as Record<string, DatasetMeasureDefinition>, name);
     if (derived) {
       const inputs = [...new Set(Object.values(derived.uses))];
-      const groups = this.groups(keys);
-      const joins = inputs.map((input, index) => this.joinOn('g', this.evaluate(input, keys), `u${index}`, keys));
+      const groups = this.groups(keys, rows);
+      const joins = inputs.map((input, index) => this.joinOn('g', this.evaluate(input, keys, rows), `u${index}`, keys));
       const formula = derivedExpressionSql(this.dialect, derived, input => `u${inputs.indexOf(input)}.${STAGE_VALUE}`);
       const cte = this.name('formula');
       const columns = keys.length === 0 ? '' : `${this.keyColumns(keys, 'g')}, `;
@@ -215,11 +231,11 @@ export class MultiStageEvaluator {
     return cte;
   }
 
-  private base(base: TimeMeasureSqlBase, keys: readonly StageKey[]): string {
+  private base(base: TimeMeasureSqlBase, keys: readonly StageKey[], rows: string): string {
     const cte = this.name('base');
     const aggregate = this.dialect.toNullable(this.dialect.windowAggregate(base.definition, base.value, base.arg));
     const columns = keys.length === 0 ? '' : `${keys.map(key => `${key.expression} AS ${key.alias}`).join(', ')}, `;
-    this.ctes.push(`${cte} AS (SELECT ${columns}${aggregate} AS ${STAGE_VALUE} FROM ${this.source.rows}${this.groupBy(keys)})`);
+    this.ctes.push(`${cte} AS (SELECT ${columns}${aggregate} AS ${STAGE_VALUE} FROM ${rows}${this.groupBy(keys)})`);
     return cte;
   }
 }

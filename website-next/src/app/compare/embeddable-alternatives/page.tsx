@@ -41,7 +41,7 @@ const extLink = 'underline decoration-border-strong underline-offset-4 hover:tex
 
 const tableRows = [
   ['Embeddable', 'React components you write plus a no-code builder, on Cube', '14 connection types, including ClickHouse', 'Security context in a token; security filters, SQL-based security or access policies', 'Flat monthly subscription, custom quote', 'Engineers build components, others assemble dashboards'],
-  ['hypequery', 'Semantic layer library in your repo; you build the UI', 'ClickHouse only', 'Tenant key per dataset; queries without a tenant fail', 'Open source, free; hypequery cloud in early access, no price yet', 'ClickHouse teams who build their own UI'],
+  ['hypequery', 'Semantic layer library in your repo; you build the UI', 'ClickHouse only', 'Tenant key per dataset; queries without a tenant fail', 'Open source, free', 'ClickHouse teams who build their own UI'],
   ['Cube', 'Semantic layer with REST, GraphQL and SQL APIs; embedded dashboards on Premium', 'Many SQL sources, including ClickHouse', 'JWT security context with queryRewrite', 'Free plan; Starter $40 and Premium $80 per developer a month, plus hourly infrastructure', 'One model over many databases'],
   ['Luzmo', 'Embedded BI: dashboard editor, editor for your customers', '19 databases, including ClickHouse', 'Embed-token parameter overrides, or a connection per tenant', 'One plan from €1,995 a month, billed annually', 'A complete white-labelled product on one plan'],
   ['GoodData', 'Embedded BI platform', 'Many sources, including ClickHouse', 'A workspace per customer with workspace data filters', 'Platform fee plus per workspace, no published amounts', 'Managed multi-tenant BI'],
@@ -248,8 +248,7 @@ export default function EmbeddableAlternativesPage() {
               </p>
               <p>
                 <strong className="text-text">Trade-off:</strong> ClickHouse only, with no dashboard builder. The libraries
-                ship no chart components, so you build every chart; hypequery cloud, in early access, adds an embedded
-                chat that answers with charts.
+                ship no chart components, so you build every chart.
               </p>
             </Option>
             <Option name="Cube">
@@ -444,8 +443,7 @@ export default function EmbeddableAlternativesPage() {
               <Link href="/clickhouse-mcp" className={inlineLink}>
                 MCP
               </Link>
-              . The libraries are Apache 2.0 and free; hypequery cloud, the hosted option, is in early access with no
-              published price.
+              . The libraries are Apache 2.0 and free.
             </p>
             <p>
               It is not a fit if product or customer teams need to assemble dashboards without a deploy, if you want a

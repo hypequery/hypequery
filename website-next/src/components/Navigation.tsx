@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { DeployWaitlist } from './home/DeployWaitlist';
 import { ProductMenu } from './ProductMenu';
 
 export default function Navigation({ hasBanner = false }: { hasBanner?: boolean }) {
@@ -36,7 +35,9 @@ export default function Navigation({ hasBanner = false }: { hasBanner?: boolean 
         >
           GitHub
         </a>
-        <DeployWaitlist location="nav" className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 text-xs font-semibold text-white transition hover:opacity-85 dark:text-[#0c0e14]" />
+        <Link href="/docs" className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 text-xs font-semibold text-white transition hover:opacity-85 dark:text-[#0c0e14]">
+          Get started
+        </Link>
         </div>
       </div>
     </nav>

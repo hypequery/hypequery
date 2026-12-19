@@ -1,3 +1,4 @@
+import { hasFullHistory } from '@/lib/sitemap/git-dates';
 import { source } from '@/lib/meta';
 import {
   DocsPage,
@@ -65,8 +66,8 @@ export default async function Page({
   if (!page) notFound();
 
   const Body = page.data.body;
-  // The page's last Git commit (source.config.ts), shown on the page and as dateModified.
-  const lastModified = page.data.lastModified ? new Date(page.data.lastModified) : undefined;
+  // The page's last Git commit (Fumadocs collection), shown on the page and as dateModified.
+  const lastModified = hasFullHistory() && page.data.lastModified ? new Date(page.data.lastModified) : undefined;
   const title = docsPageTitle(page);
   const articleSchema = {
     '@context': 'https://schema.org',

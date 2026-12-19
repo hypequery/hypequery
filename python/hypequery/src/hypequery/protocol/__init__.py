@@ -175,6 +175,12 @@ from .expression_models import (
     semantic_query_to_data,
 )
 from .expressions import validate_protocol_expression, validate_protocol_semantic_query
+from .field_sql_analysis import (
+    ProtocolFieldSqlAnalysis,
+    ProtocolFieldSqlRefusal,
+    analyze_protocol_field_sql,
+    protocol_field_sql_qualifiers,
+)
 from .identifiers import (
     PROTOCOL_IDENTIFIER_LIMITS,
     ProtocolIdentifier,
@@ -353,6 +359,8 @@ __all__ = [
     "ProtocolExpressionErrorCode",
     "ProtocolExpressionExtension",
     "ProtocolExpressionLimits",
+    "ProtocolFieldSqlAnalysis",
+    "ProtocolFieldSqlRefusal",
     "ProtocolFunctionName",
     "ProtocolHavingComparisonOperator",
     "ProtocolHavingCondition",
@@ -408,6 +416,7 @@ __all__ = [
     "SchemaDefault",
     "TaggedValue",
     "accepts_client_field_metadata",
+    "analyze_protocol_field_sql",
     "array_value",
     "build_client_contract_tool_schemas",
     "build_protocol_cache_preimage",
@@ -456,6 +465,7 @@ __all__ = [
     "prepare_protocol_deployment_contract_any_version",
     "prepare_protocol_deployment_contract_v3",
     "prepare_protocol_deployment_release_envelope",
+    "protocol_field_sql_qualifiers",
     "query_implementation_to_data",
     "schema_to_data",
     "semantic_query_to_data",

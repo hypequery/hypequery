@@ -17,6 +17,7 @@ import { getMetricGrain, getMetricRef, type MetricHandle } from '../utils/metric
 import { runtimeConstraints } from '../utils/row-scope.js';
 import { localDefinitionIdentity, scopedDefinitionIdentity } from './definition-identity.js';
 import { selectsAlternateTimeKey } from '../utils/dataset-time-keys.js';
+import { selectsFilterRemovingTotal } from '../utils/total-filter-removal.js';
 
 /** Namespace defaults, so caching works without any configuration. */
 export const DEFAULT_CACHE_PROJECT = 'hypequery';
@@ -204,6 +205,10 @@ export function datasetCacheKey(
   if (query.having !== undefined && query.having.length > 0) return undefined;
   // RFC 0026: calculations, limitBy and other have no portable key either.
   if (hasQueryCalculations(query)) return undefined;
+  // RFC 0034: a total with removeFilters ignores a caller filter but never an
+  // enforced constraint on the same field, so the two no longer select the
+  // same rows and can't share the merged preimage filter list.
+  if (runtimeConstraints(context).length > 0 && selectsFilterRemovingTotal(ds, query)) return undefined;
   try {
     const wire = {
       kind: 'dataset',

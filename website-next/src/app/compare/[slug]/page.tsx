@@ -6,7 +6,6 @@ import { notFound } from 'next/navigation';
 import PageWrapper from '@/components/PageWrapper';
 import MarkdownContent from '@/components/MarkdownContent';
 import RelatedContent from '@/components/RelatedContent';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { HubSources } from '@/components/hub-page';
 import { RelatedPages } from '@/components/related-pages';
 import { softwareApplicationSchema } from '@/data/product';
@@ -282,6 +281,11 @@ export default async function ComparePage({
               >
                 Back to comparisons
               </Link>
+              {comparePage.slug === 'clickhouse-cloud-vs-tinybird' && (
+                <Link href="/tinybird-alternative" className="text-sm text-accent underline underline-offset-4">
+                  Compare other Tinybird alternatives for ClickHouse APIs
+                </Link>
+              )}
               {publishDate ? (
                 <p className="text-sm text-text-dim">
                   Published <time dateTime={publishDate}>{formatLongDate(publishDate)}</time>
@@ -351,12 +355,7 @@ export default async function ComparePage({
                 {links.nextStep.title}
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-                {links.nextStep.description} Want it hosted instead? hypequery Cloud is in early access:{' '}
-                <DeployWaitlist
-                  location={`compare-${comparePage.slug}-next-step`}
-                  className="font-medium text-text underline decoration-border-strong underline-offset-4 hover:text-accent"
-                />
-                .
+                {links.nextStep.description}
               </p>
             </div>
             <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">

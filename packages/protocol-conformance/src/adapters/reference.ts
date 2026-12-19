@@ -120,6 +120,7 @@ export const REFERENCE_FAMILIES = [
   'semantic-invocations-v2',
   'event-operations-v1',
   'field-sql-v1',
+  'sql-source-row-scope-v1',
 ] as const;
 
 export function referenceHandle(
@@ -159,6 +160,7 @@ export function referenceHandle(
         return ACCEPT;
       });
     case 'field-sql-v1':
+    case 'sql-source-row-scope-v1':
       return handleFieldSql(c);
     case 'deployments-v2':
       return handleDeploymentV2(role, c);

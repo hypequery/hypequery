@@ -7,7 +7,7 @@ description: 'hypequery query builder helpers: inspect generated SQL, run raw SQ
 import { Callout } from 'fumadocs-ui/components/callout';
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
-These are the query builder methods for seeing and adjusting what hypequery sends to ClickHouse: print the generated SQL with `toSQL()` and `toSQLWithParams()`, use raw SQL with `raw()` where the builder has no method, pass ClickHouse query settings per query with `settings()`, and inspect a query with `debug()` and `getQueryNode()`.
+These are the query builder methods for seeing and adjusting what hypequery sends to ClickHouse: print the generated SQL with `toSQL()` and `compile()`, add raw HAVING conditions with `havingRaw()` where the builder has no method, pass ClickHouse query settings per query with `settings()`, and inspect a query with `debug()` and `getQueryNode()`.
 
 For which ClickHouse settings an application backend should set, and why, see [ClickHouse settings for application backends](/blog/clickhouse-settings-for-application-backends).
 
@@ -32,9 +32,9 @@ console.log(sql); // SELECT id, name FROM users WHERE active = true
 
 </CodeBlock>
 
-### toSQLWithParams
+### compile
 
-Get the SQL string and parameters separately:
+Get the SQL with typed placeholders and the values separately. This is what ClickHouse receives with server-side parameter binding, and the SQL contains no values, so it is safe to log:
 
 <CodeBlock>
 
@@ -43,19 +43,22 @@ const query = db
   .table('orders')
   .where('amount', 'gt', 1000);
 
-const { sql, parameters } = query.toSQLWithParams();
-console.log(sql); // SELECT * FROM orders WHERE amount > ?
-console.log(parameters); // [1000]
+const statement = query.compile();
+console.log(statement.sql); // SELECT * FROM orders WHERE amount > {hq_p0:UInt16}
+console.log(statement.parameters); // [{ name: 'hq_p0', type: 'UInt16', value: 1000 }]
 
+const rows = await db.query(statement);
 ```
 
 </CodeBlock>
 
+`toSQLWithParams()`, which returns `?` placeholders and a value array, is deprecated in favour of `compile()`. See [Compiled statements](/docs/query-building/compiled-statements).
+
 ## Raw SQL
 
-### Raw Expressions
+### Raw HAVING conditions
 
-`QueryBuilder.raw()` currently appends raw SQL to the `HAVING` clause. Use it for grouped-query filters that are easier to express directly in SQL:
+`havingRaw()` appends trusted SQL to the `HAVING` clause. Use it for grouped-query filters that are easier to express directly in SQL. (`raw()` does the same thing but is deprecated, because its name hides that it adds to `HAVING`.)
 
 <CodeBlock>
 
@@ -64,7 +67,7 @@ const results = await db
   .table('orders')
   .groupBy('account_id')
   .count('id', 'order_count')
-  .raw('COUNT(*) > 10')
+  .havingRaw('COUNT(*) > 10')
   .execute();
 
 ```
@@ -73,7 +76,7 @@ const results = await db
 
 ### Complex Raw SQL
 
-Use `having()` or `raw()` for advanced aggregate filters:
+Use `having()` or `havingRaw()` for advanced aggregate filters:
 
 <CodeBlock>
 
@@ -83,7 +86,7 @@ const results = await db
   .select(['event_type'])
   .count('id', 'event_count')
   .groupBy(['event_type'])
-  .raw('COUNT(*) > 100 AND uniq(user_id) > 10')
+  .havingRaw('COUNT(*) > 100 AND uniq(user_id) > 10')
   .execute();
 
 ```
@@ -220,7 +223,7 @@ const db = createQueryBuilder<Schema>();
 // TypeScript will catch these errors:
 db.table('users')
   .groupBy('status')
-  .raw('COUNT(*) > invalid_column') // No type checking for raw SQL
+  .havingRaw('COUNT(*) > invalid_column') // No type checking for raw SQL
   .settings({ invalid_setting: true }); // Error: invalid setting
 
 ```
@@ -238,7 +241,7 @@ db.table('users')
 db.table('users').where('age', 'gt', 18) // Good
 
 // Use raw HAVING fragments only when necessary
-db.table('users').groupBy('status').raw('COUNT(*) > 10') // Less ideal
+db.table('users').groupBy('status').havingRaw('COUNT(*) > 10') // Less ideal
 ```
 
 </CodeBlock>

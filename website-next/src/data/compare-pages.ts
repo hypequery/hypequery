@@ -306,7 +306,7 @@ export const comparePages: ComparePageConfig[] = [
       },
       {
         label: 'Setup',
-        hypequery: 'A package install with no separate infrastructure, and optional hosting on hypequery cloud',
+        hypequery: 'A package install with no separate infrastructure',
         alternative: 'Cube API instances, a refresh worker, and Cube Store router and worker nodes, or Cube Cloud',
       },
       {
@@ -413,7 +413,7 @@ export const comparePages: ComparePageConfig[] = [
       {
         question: 'Does hypequery replace Tinybird?',
         answer:
-          'Not directly. They solve the same problem in different ways. Tinybird is a managed platform that handles ClickHouse infrastructure, ingestion, endpoint hosting, and auth for you. hypequery is an open-source library you add to your own project, assuming you already run ClickHouse. If you want zero ops and are comfortable with your data living in a third-party platform, Tinybird is compelling. If you want someone else to run the layer but keep the data in your own ClickHouse, hypequery cloud (in early access) hosts the same definitions. If you want data sovereignty, schema-generated TypeScript types, and code-first control, hypequery is the better fit.',
+          'Not directly. They solve the same problem in different ways. Tinybird is a managed platform that handles ClickHouse infrastructure, ingestion, endpoint hosting, and auth for you. hypequery is an open-source library you add to your own project, assuming you already run ClickHouse. If you want zero ops and are comfortable with your data living in a third-party platform, Tinybird is compelling. If you want data sovereignty, schema-generated TypeScript types, and code-first control, hypequery is the better fit.',
       },
       {
         question: 'When should I choose Tinybird over hypequery?',
@@ -887,7 +887,7 @@ export const comparePages: ComparePageConfig[] = [
       },
       {
         label: 'Deployment model',
-        hypequery: 'Libraries in your backend; hypequery Cloud is in early access',
+        hypequery: 'Libraries in your backend',
         alternative: 'Open Source is self-hosted; Starter is cloud only; Pro and Enterprise run on Metabase Cloud or self-hosted',
       },
       {
@@ -1237,7 +1237,7 @@ export const comparePages: ComparePageConfig[] = [
       },
       {
         label: 'Status and pricing',
-        hypequery: 'Released, open source (Apache 2.0); hypequery Cloud is on a waitlist',
+        hypequery: 'Released, open source (Apache 2.0)',
         alternative: 'Public beta, at no additional charge; pricing "will be available soon"',
       },
       {

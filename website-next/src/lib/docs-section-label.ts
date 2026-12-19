@@ -8,7 +8,6 @@ const SECTION_LABELS: [pathPrefix: string, label: string][] = [
   ['python/(serve)/', 'Python Serve'],
   ['python/reference/', 'Python reference'],
   ['python/', 'Python'],
-  ['cloud/', 'Cloud'],
   ['(typescript)/(get-started)/', 'TypeScript SDK'],
   ['(typescript)/(datasets)/', 'Datasets'],
   ['(typescript)/(query-builder)/', 'Query builder'],

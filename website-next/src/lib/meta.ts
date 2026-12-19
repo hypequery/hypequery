@@ -1,4 +1,4 @@
-import { docs } from '~/.source';
+import { docs } from './docs';
 import { loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/plugins/lucide-icons';
 

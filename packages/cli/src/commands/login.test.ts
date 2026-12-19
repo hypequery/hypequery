@@ -167,7 +167,7 @@ describe('Cloud CLI authentication', () => {
         },
         timeoutMs: 2_000,
       })).rejects.toThrow('stop after the browser opens');
-      expect(authorizeUrl?.origin).toBe('https://cloud.hypequery.com');
+      expect(authorizeUrl?.origin).toBe('https://app.hypequery.com');
     } finally {
       if (previous === undefined) delete process.env.HYPEQUERY_CLOUD_URL;
       else process.env.HYPEQUERY_CLOUD_URL = previous;
@@ -199,7 +199,7 @@ describe('Cloud CLI authentication', () => {
     const stop = new Error('stop after the browser opens');
     for (const [options, env, expected] of [
       [{ cloudUrl: 'https://cloud.example.test' }, { HYPEQUERY_CLOUD_URL: 'https://evil.example.test' }, 'https://cloud.example.test'],
-      [{}, { HYPEQUERY_CLOUD_URL: 'https://cloud.hypequery.com/' }, 'https://cloud.hypequery.com'],
+      [{}, { HYPEQUERY_CLOUD_URL: 'https://app.hypequery.com/' }, 'https://app.hypequery.com'],
     ] as const) {
       let authorizeUrl: URL | undefined;
       await expect(loginCommand(options, {

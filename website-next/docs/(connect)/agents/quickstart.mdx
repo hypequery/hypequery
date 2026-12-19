@@ -209,7 +209,7 @@ neither listed nor callable:
       ```
     </CodeBlock>
 
-    `onResult` is called with each tool's result, and its request id when the server supplies one (hypequery Cloud does).
+    `onResult` is called with each tool's result, and its request id when the server supplies one.
   </Tab>
 
   <Tab value="Python">
@@ -222,7 +222,7 @@ neither listed nor callable:
       ```
     </CodeBlock>
 
-    `on_result=` is called with each tool's result, and its request id when the server supplies one (hypequery Cloud does).
+    `on_result=` is called with each tool's result, and its request id when the server supplies one.
   </Tab>
 </Tabs>
 
@@ -268,10 +268,10 @@ later without changing your agent loop.
 
 | | In your backend (executor) | Over MCP (URL and token) |
 |---|---|---|
-| Use it when | The agent runs in the app that holds the ClickHouse connection and the user's session | The tools should live elsewhere: a shared service, or hypequery Cloud |
+| Use it when | The agent runs in the app that holds the ClickHouse connection and the user's session | The tools should live elsewhere, in a shared service |
 | Typical case | A web app with a chat feature | A separate agent service, several apps sharing one endpoint, or one endpoint for your in-app agent and for Claude and Cursor |
 | Tenant from | Your session, in the same process | A per-user token the MCP server verifies |
-| Extra infrastructure | None | An MCP server you run, or hypequery Cloud (coming soon) |
+| Extra infrastructure | None | An MCP server you run |
 | Datasets live in | Your app's code | The MCP server's project, which can deploy on its own |
 
 Start in your backend: it is the simplest, with no extra service. Move to MCP when more than one app or agent needs
@@ -323,23 +323,16 @@ How the server authenticates decides the tenant:
 To run that server for real users (TLS, the public hostname, per-user auth, OAuth for Claude and ChatGPT), follow
 [Take it to production](/docs/mcp/quickstart#take-it-to-production).
 
-### On hypequery Cloud (coming soon)
-
-hypequery Cloud is not live yet. When it launches, it will host the same MCP endpoint against your ClickHouse, using a
-read-only user, so your data stays where it is. Your server mints a short-lived end-user token per session
-(`mintAgentToken` in TypeScript, `mint_agent_token` in Python), and Cloud adds permission sets, release history for
-datasets and business context, and request logs. See [Tools for your agent](/docs/agents/tools).
-
 ### Why not your framework's own MCP client?
 
 The AI SDK (`@ai-sdk/mcp`), Pydantic AI and the OpenAI Agents SDK can each connect to an MCP server themselves. The
 hypequery tools add what hypequery's tools need: errors the model can act on (code, hint, retryable), a token
-function called before every request so short-lived tokens refresh, the request id of each result when the server supplies one (hypequery Cloud does) for explaining an
+function called before every request so short-lived tokens refresh, the request id of each result when the server supplies one, for explaining an
 answer later, and the same tool shape in your backend or over MCP, so you can switch without changing your code.
 
 ## Related
 
-- [Tools for your agent](/docs/agents/tools): the same tools from hypequery Cloud
+- [Tools for your agent](/docs/agents/tools): the same tools over an MCP endpoint, for each SDK
 - [Connect via MCP](/docs/mcp/quickstart): the same dataset for MCP clients, and taking it to production
 - [Business context](/docs/agents/business-context)
 - [Programmatic MCP](/docs/mcp/programmatic): `createMCPExecutor` and its options

@@ -1,6 +1,6 @@
 {
   "name": "@hypequery-recipes/replacingmergetree-upserts",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Upserts and deletes in ClickHouse with ReplacingMergeTree: version and is_deleted columns, FINAL vs argMax, and a typed hypequery dataset that reads FINAL, pinned before and after OPTIMIZE",
   "type": "module",
@@ -13,12 +13,12 @@
     "test": "npm run build && vitest run"
   },
   "dependencies": {
-    "@clickhouse/client": "^1.25.0",
+    "@clickhouse/client": "^1.26.0",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

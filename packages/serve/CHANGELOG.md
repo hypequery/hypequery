@@ -1,5 +1,15 @@
 # @hypequery/serve
 
+## 0.26.6
+
+### Patch Changes
+
+- Updated dependencies [34c6c94]
+- Updated dependencies [29208f8]
+- Updated dependencies [817509a]
+  - @hypequery/protocol@0.32.0
+  - @hypequery/datasets@0.37.0
+
 ## 0.26.5
 
 ### Patch Changes

@@ -387,6 +387,4 @@ The mistake is giving one agent a single raw SQL tool and using it for both.
 
 The open-source path is everything in the build section above: [the quick start](/docs/quick-start#route-2-datasets) gets you a dataset over your own tables, and [the MCP docs](/docs/mcp/overview) cover the server, its tools and its safety model. Everything is Apache-2.0 and runs in your own infrastructure.
 
-If you'd rather not run an MCP process per tenant, [hypequery Cloud](/docs/cloud/mcp) hosts the same tools. An organisation admin approves each client and limits it to specific tenants, and tool arguments and chat messages can't change which tenant a query runs as. It's the same catalog and the same `tools/list`, without the process management.
-
 Whichever you choose, run the experiment on your own schema before you trust any agent with your ClickHouse, including one built on hypequery. The harness is linked above.

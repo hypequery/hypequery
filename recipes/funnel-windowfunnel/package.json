@@ -1,6 +1,6 @@
 {
   "name": "@hypequery-recipes/funnel-windowfunnel",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "A login -> query -> export funnel per tenant with ClickHouse windowFunnel behind a hypequery dataset: the view, the dataset, the SQL it generates, and the output on the seed",
   "type": "module",
@@ -12,12 +12,12 @@
     "test": "npm run build && vitest run"
   },
   "dependencies": {
-    "@clickhouse/client": "^1.25.0",
+    "@clickhouse/client": "^1.26.0",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

@@ -19,6 +19,7 @@ from .row_resolution import RowResolution
 from .segments import Segment
 from .time_measures import ShiftMeasure, WindowMeasure
 from .utils.derived_measures import validate_derived_measures
+from .utils.field_sql_validation import dataset_field_sql_error
 from .utils.segments import segment_errors
 from .utils.time_measure_validation import time_measure_errors
 from .validation import (
@@ -167,6 +168,10 @@ class Dataset(DefinitionModel):
             raise ValueError(segment_error)
         if self.source in self.relationships:
             raise ValueError("relationship name must not match the dataset source")
+        # RFC 0033: field SQL reads only the current row of this dataset's source.
+        field_sql_error = dataset_field_sql_error(self.source, self.dimensions, self.measures)
+        if field_sql_error is not None:
+            raise ValueError(field_sql_error)
         validate_derived_measures(self.measures, self.dimensions)
         time_measure_error = time_measure_errors(self.measures, self.time_key)
         if time_measure_error is not None:

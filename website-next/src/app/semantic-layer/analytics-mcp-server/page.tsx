@@ -341,7 +341,11 @@ export default function AnalyticsMcpServerPage() {
               <code className={inlineCode}>mcp-clickhouse</code> runs queries with{' '}
               <code className={inlineCode}>readonly=1</code> by default and needs auth over HTTP by default, which suits
               engineers exploring a cluster they can already query. Its docs call the drop guard a best-effort guard,
-              not a security boundary, and recommend limiting the ClickHouse user&rsquo;s grants.
+              not a security boundary, and recommend limiting the ClickHouse user&rsquo;s grants. See how the{' '}
+              <Link href="/blog/clickhouse-mcp-servers-compared" className={inlineLink}>
+                ClickHouse MCP servers compare
+              </Link>{' '}
+              on authentication and available tools.
             </p>
             <p>
               For an agent that answers your customers, or one whose numbers must match the product,{' '}

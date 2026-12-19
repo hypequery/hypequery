@@ -1,11 +1,12 @@
-"""RFC 0005 SQL expression validation.
+"""RFC 0005 SQL expression validation, with RFC 0033's row-scope rules.
 
 A SQL-backed dataset field and a named-query implementation carry the same
 shape: trusted-local SQL text, the schema of what it produces, and the logical
-identifiers it reads. It is trusted because an author wrote it during a build,
-never because it was checked — this validator bounds and structures it, it does
-not parse or sanitize SQL. Anything portable goes through the expression AST
-instead.
+identifiers it reads. The SQL is the author's, but it is emitted inside a query
+whose tenant predicate sits outside it, so RFC 0033 requires it to read only
+the current row and only declared columns. The check is lexical (see
+``field_sql_analysis``); it doesn't sanitize SQL. Anything portable goes
+through the expression AST instead.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .errors import ProtocolSchemaError, query_implementation_error
+from .field_sql_analysis import analyze_protocol_field_sql
 from .identifiers import ProtocolQualifiedIdentifier
 from .query_implementation_primitives import (
     DEFAULT_PROTOCOL_QUERY_IMPLEMENTATION_LIMITS,
@@ -70,10 +72,20 @@ def validate_protocol_sql_expression(
     if field["dialect"] != "clickhouse":
         query_implementation_error("HQ_QUERY_IMPLEMENTATION_INVALID_VALUE", "$.dialect")
 
+    sql = bounded_text(
+        field["sql"], "$.sql", limits.max_expression_bytes, allow_sql_whitespace=True
+    )
+    # RFC 0033: the expression reads only the current row, and only declared columns.
+    analysis = analyze_protocol_field_sql(sql, dependencies=dependencies)
+    if not analysis.ok:
+        if analysis.reason == "undeclared-column":
+            query_implementation_error(
+                "HQ_QUERY_IMPLEMENTATION_INVALID_REFERENCE", "$.dependencies"
+            )
+        query_implementation_error("HQ_QUERY_IMPLEMENTATION_INVALID_VALUE", "$.sql")
+
     return ProtocolSqlExpression(
-        sql=bounded_text(
-            field["sql"], "$.sql", limits.max_expression_bytes, allow_sql_whitespace=True
-        ),
+        sql=sql,
         output=output,
         dependencies=dependencies,
     )

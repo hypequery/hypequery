@@ -149,6 +149,7 @@ export function protocolMultiStageMeasures(
       ...(definition.keep !== undefined
         ? { keep: definition.keep.map(dimension => parseProtocolIdentifier(dimension)) }
         : { exclude: (definition.exclude ?? []).map(dimension => parseProtocolIdentifier(dimension)) }),
+      ...(definition.removeFilters === true ? { removeFilters: true as const } : {}),
     } satisfies ProtocolDatasetTotalMeasure;
   });
 }

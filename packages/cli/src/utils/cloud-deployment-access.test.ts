@@ -55,7 +55,7 @@ describe('resolveDeploymentCredential', () => {
       env: { HYPEQUERY_API_TOKEN: MANAGEMENT_TOKEN },
       ...stores,
     })).resolves.toEqual({
-      endpoint: 'https://cloud.hypequery.com/v1/deployments/submissions',
+      endpoint: 'https://app.hypequery.com/v1/deployments/submissions',
       token: MANAGEMENT_TOKEN,
       source: 'env',
       tokenKind: 'management',

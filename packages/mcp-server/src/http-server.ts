@@ -1,19 +1,21 @@
 /**
- * Self-hosted remote MCP over Streamable HTTP.
+ * Self-hosted remote MCP over Streamable HTTP, stateless.
  *
  * `createMCPHttpHandler` answers Fetch `Request`s, so it runs on Node (through
  * `listenMCPHttpServer`), Bun, Deno, Cloudflare Workers (with `nodejs_compat`:
- * the package imports Node built-ins) or inside an existing router. Each
- * MCP session belongs to the principal that opened it and gets its own
- * executor, created for that principal's tenant.
+ * the package imports Node built-ins) or inside an existing router.
+ *
+ * It serves MCP 2026-07-28, where every request is self-contained, and falls
+ * back to stateless serving for 2025-era clients (`initialize` is answered
+ * without an `Mcp-Session-Id`). Every request is authenticated on its own and
+ * gets an executor created for its principal's tenant, so nothing is kept
+ * between requests and any process can answer any request.
  */
 
-import { randomUUID } from 'node:crypto';
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
+import { createMcpHandler, Server, type McpHttpHandler as SdkMcpHttpHandler, type McpRequestContext } from '@modelcontextprotocol/server';
 import type { MCPToolExecutor } from './executor.js';
 import { assertPrincipal, MCPHttpAuthError, type MCPHttpAuthenticator, type MCPPrincipal } from './http-auth.js';
-import { HypequeryMCPProtocolServer } from './protocol-server.js';
+import { MCP_PACKAGE_VERSION } from './version.js';
 import {
   ALLOWED_REQUEST_HEADERS,
   ALLOWED_REQUEST_METHODS,
@@ -38,6 +40,8 @@ import {
   plainResponse,
   readBoundedBody,
 } from './utils/http-server/responses.js';
+import { needsExecutor } from './utils/http-server/methods.js';
+import { registerExecutorHandlers } from './utils/http-server/executor-handlers.js';
 
 export type { MCPProtectedResourceOptions } from './utils/http-server/oauth.js';
 
@@ -45,8 +49,9 @@ export interface MCPHttpHandlerOptions {
   /** Verifies each request's credential. Every request must authenticate. */
   authenticate: MCPHttpAuthenticator;
   /**
-   * Creates the executor for a new session's principal. Use the principal's
-   * `tenantId` as the trusted tenant: it came from a verified credential.
+   * Creates the executor for one request's principal. It runs for every request that lists
+   * or calls tools or prompts, so keep it cheap (cache inside it if building is expensive).
+   * Use the principal's `tenantId` as the trusted tenant: it came from a verified credential.
    */
   createExecutor: (principal: MCPPrincipal, signal?: AbortSignal) => MCPToolExecutor | Promise<MCPToolExecutor>;
   /** Server name reported to clients. */
@@ -67,9 +72,20 @@ export interface MCPHttpHandlerOptions {
   allowedRequestHeaders?: readonly string[];
   /** OAuth resource-server settings: metadata, challenges and required scopes. */
   oauth?: MCPProtectedResourceOptions;
-  /** Concurrent sessions; more are refused with 503. @default 100 */
+  /** MCP requests served at once; more are refused with 503. @default 100 */
+  maxConcurrentRequests?: number;
+  /**
+   * How long, in milliseconds, a 2026-07-28 client may reuse a `tools/list` or
+   * `prompts/list` result (`ttlMs`). Results are always `cacheScope: 'private'`: each
+   * principal has its own catalog. @default 0
+   */
+  catalogTtlMs?: number;
+  /**
+   * @deprecated The handler keeps no sessions; this is validated and otherwise ignored.
+   * Use `maxConcurrentRequests` to bound load.
+   */
   maxSessions?: number;
-  /** A session with no request in flight for this long is closed. @default 30 minutes */
+  /** @deprecated The handler keeps no sessions; this is validated and otherwise ignored. */
   sessionIdleTimeoutMs?: number;
   /** Largest accepted request body. @default 1 MiB */
   maxRequestBodyBytes?: number;
@@ -78,24 +94,20 @@ export interface MCPHttpHandlerOptions {
 export interface MCPHttpHandler {
   /** Answer one HTTP request. */
   handle(request: Request): Promise<Response>;
-  /** Number of open MCP sessions. */
+  /** @deprecated The handler keeps no sessions; this is always 0. */
   readonly sessionCount: number;
-  /** Close every session and stop accepting requests. */
+  /** Stop accepting requests and end the ones in flight. */
   close(): Promise<void>;
 }
 
-interface Session {
-  readonly owner: string;
-  readonly server: HypequeryMCPProtocolServer;
-  readonly transport: WebStandardStreamableHTTPServerTransport;
-  active: number;
-  lastActivity: number;
+/** What the route hands the SDK's per-request server factory, through `authInfo.extra`. */
+interface Resolved {
+  readonly executor?: MCPToolExecutor;
 }
 
-const DEFAULT_MAX_SESSIONS = 100;
-const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const RESOLVED_KEY = 'io.hypequery/mcp-request';
+const DEFAULT_MAX_CONCURRENT_REQUESTS = 100;
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
-const MAX_SWEEP_INTERVAL_MS = 60 * 1000;
 
 function positiveInteger(value: number | undefined, fallback: number, label: string): number {
   if (value === undefined) return fallback;
@@ -103,9 +115,10 @@ function positiveInteger(value: number | undefined, fallback: number, label: str
   return value;
 }
 
-/** Sessions belong to a subject and tenant, so a refreshed token keeps its session. */
-function ownerKey(principal: MCPPrincipal): string {
-  return JSON.stringify([principal.subject, principal.tenantId ?? null]);
+function nonNegativeInteger(value: number | undefined, label: string): number {
+  if (value === undefined) return 0;
+  if (!Number.isSafeInteger(value) || value < 0) throw new TypeError(`${label} must be a non-negative integer.`);
+  return value;
 }
 
 function missingScopes(principal: MCPPrincipal, required: readonly string[]): string[] {
@@ -113,22 +126,17 @@ function missingScopes(principal: MCPPrincipal, required: readonly string[]): st
   return required.filter(scope => !granted.has(scope));
 }
 
-function containsInitialize(body: unknown): boolean {
-  return Array.isArray(body) ? body.some(message => isInitializeRequest(message)) : isInitializeRequest(body);
-}
-
 class HypequeryMCPHttpHandler implements MCPHttpHandler {
-  private readonly sessions = new Map<string, Session>();
   private readonly allowedHosts: ReadonlySet<string>;
   private readonly allowedOrigins: ReadonlySet<string>;
   private readonly allowedRequestHeaders: string;
   private readonly resource?: ProtectedResource;
   private readonly path: string;
-  private readonly maxSessions: number;
-  private readonly idleTimeoutMs: number;
+  private readonly maxConcurrent: number;
   private readonly maxBodyBytes: number;
-  private readonly sweeper: ReturnType<typeof setInterval>;
-  private opening = 0;
+  private readonly catalogTtlMs: number;
+  private readonly sdk: SdkMcpHttpHandler;
+  private inFlight = 0;
   private closed = false;
 
   constructor(private readonly options: MCPHttpHandlerOptions) {
@@ -149,15 +157,24 @@ class HypequeryMCPHttpHandler implements MCPHttpHandler {
       ...(options.allowedRequestHeaders ?? []).map(header => header.toLowerCase()),
     ])].join(', ');
     this.resource = options.oauth ? protectedResource(options.oauth) : undefined;
-    this.maxSessions = positiveInteger(options.maxSessions, DEFAULT_MAX_SESSIONS, 'maxSessions');
-    this.idleTimeoutMs = positiveInteger(options.sessionIdleTimeoutMs, DEFAULT_IDLE_TIMEOUT_MS, 'sessionIdleTimeoutMs');
+    // The deprecated session options are still checked, so a typo keeps failing loudly.
+    positiveInteger(options.maxSessions, 1, 'maxSessions');
+    positiveInteger(options.sessionIdleTimeoutMs, 1, 'sessionIdleTimeoutMs');
+    this.maxConcurrent = positiveInteger(options.maxConcurrentRequests, DEFAULT_MAX_CONCURRENT_REQUESTS, 'maxConcurrentRequests');
     this.maxBodyBytes = positiveInteger(options.maxRequestBodyBytes, DEFAULT_MAX_BODY_BYTES, 'maxRequestBodyBytes');
-    this.sweeper = setInterval(() => this.sweep(), Math.min(this.idleTimeoutMs, MAX_SWEEP_INTERVAL_MS));
-    (this.sweeper as { unref?: () => void }).unref?.();
+    this.catalogTtlMs = nonNegativeInteger(options.catalogTtlMs, 'catalogTtlMs');
+    this.sdk = createMcpHandler(context => this.instance(context), {
+      legacy: 'stateless',
+      maxRequestBodySize: this.maxBodyBytes,
+      // Reporting only; the SDK has already answered the client.
+      onerror: () => undefined,
+      logger: { debug: () => undefined, warn: () => undefined },
+    });
   }
 
+  /** @deprecated Always 0: no sessions are kept. */
   get sessionCount(): number {
-    return this.sessions.size;
+    return 0;
   }
 
   async handle(request: Request): Promise<Response> {
@@ -187,7 +204,7 @@ class HypequeryMCPHttpHandler implements MCPHttpHandler {
     if (!originAllowed(origin, this.allowedOrigins)) return plainResponse(403, 'Forbidden');
     if (request.method === 'OPTIONS') return this.preflight(origin);
 
-    // 4. Credentials.
+    // 4. Credentials, on every request: there is no session to remember them.
     let principal: MCPPrincipal | null;
     try {
       principal = await this.options.authenticate(request);
@@ -204,17 +221,68 @@ class HypequeryMCPHttpHandler implements MCPHttpHandler {
     const missing = missingScopes(principal, this.resource?.requiredScopes ?? []);
     if (missing.length > 0) return this.challenge('insufficient_scope', this.resource?.requiredScopes);
 
-    // 5. Sessions.
-    const sessionId = request.headers.get('mcp-session-id');
-    if (sessionId !== null) {
-      const session = this.sessions.get(sessionId);
-      // Another principal's session answers exactly like an unknown one.
-      if (!session || session.owner !== ownerKey(principal)) {
-        return jsonRpcErrorResponse(404, -32001, 'Session not found');
-      }
-      return this.dispatch(session, request);
+    // 5. Serve, within the concurrency bound.
+    if (this.inFlight >= this.maxConcurrent) {
+      return jsonRpcErrorResponse(503, -32603, 'Too many concurrent requests', { 'retry-after': '1' });
     }
-    return this.open(principal, request);
+    this.inFlight += 1;
+    let response: Response;
+    try {
+      response = await this.serve(principal, request);
+    } catch (error) {
+      this.inFlight -= 1;
+      throw error;
+    }
+    return onBodyEnd(response, () => {
+      this.inFlight -= 1;
+    });
+  }
+
+  private async serve(principal: MCPPrincipal, request: Request): Promise<Response> {
+    // No standing GET stream and no session to DELETE: every exchange is one POST.
+    if (request.method !== 'POST') return plainResponse(405, 'Method Not Allowed', { allow: ALLOWED_REQUEST_METHODS.join(', ') });
+    const { body, refusal } = await this.parsedBody(request);
+    if (refusal) return refusal;
+
+    // Only requests that list or call tools and prompts get an executor; initialize,
+    // server/discover and notifications never reach the backend.
+    let executor: MCPToolExecutor | undefined;
+    if (needsExecutor(body)) {
+      try {
+        executor = await this.options.createExecutor(principal, request.signal);
+      } catch {
+        // Executor errors may name backends or credentials; none reach the client.
+        return jsonRpcErrorResponse(503, -32603, 'MCP server unavailable');
+      }
+      // close() may have run while the backend was answering.
+      if (this.closed) return jsonRpcErrorResponse(503, -32603, 'MCP server unavailable');
+    }
+    const resolved: Resolved = { executor };
+
+    return this.sdk.fetch(request, {
+      ...(body === undefined ? {} : { parsedBody: body }),
+      authInfo: {
+        token: '',
+        clientId: principal.subject,
+        scopes: [...(principal.scopes ?? [])],
+        extra: { [RESOLVED_KEY]: resolved },
+      },
+    });
+  }
+
+  /** One SDK server per request, around the executor this request resolved. */
+  private instance(context: McpRequestContext): Server {
+    const resolved = context.authInfo?.extra?.[RESOLVED_KEY] as Resolved | undefined;
+    const hint = { ttlMs: this.catalogTtlMs, cacheScope: 'private' as const };
+    const server = new Server(
+      { name: this.options.name ?? 'hypequery-mcp-server', version: this.options.version ?? MCP_PACKAGE_VERSION },
+      {
+        capabilities: { tools: {}, prompts: {} },
+        cacheHints: { 'tools/list': hint, 'prompts/list': hint },
+      },
+    );
+    registerExecutorHandlers(server, () => resolved?.executor);
+    return server;
   }
 
   private preflight(origin: string | null): Response {
@@ -264,121 +332,18 @@ class HypequeryMCPHttpHandler implements MCPHttpHandler {
     }
   }
 
-  private async dispatch(session: Session, request: Request): Promise<Response> {
-    // Active while the body is still uploading, so the idle sweep cannot close the session under it.
-    session.active += 1;
-    session.lastActivity = Date.now();
-    const release = () => {
-      session.active -= 1;
-      session.lastActivity = Date.now();
-    };
-    let response: Response;
-    try {
-      const { body, refusal } = await this.parsedBody(request);
-      if (refusal) {
-        release();
-        return refusal;
-      }
-      response = await session.transport.handleRequest(request, body === undefined ? undefined : { parsedBody: body });
-    } catch (error) {
-      release();
-      throw error;
-    }
-    return onBodyEnd(response, () => {
-      session.active -= 1;
-      session.lastActivity = Date.now();
-    });
-  }
-
-  private async open(principal: MCPPrincipal, request: Request): Promise<Response> {
-    if (request.method !== 'POST') {
-      return jsonRpcErrorResponse(400, -32000, 'Bad Request: Mcp-Session-Id header is required');
-    }
-    const { body, refusal } = await this.parsedBody(request);
-    if (refusal) return refusal;
-    // Only an initialize request may open a session, and nothing is built for anything else.
-    if (!containsInitialize(body)) {
-      return jsonRpcErrorResponse(400, -32000, 'Bad Request: Server not initialized');
-    }
-    if (this.sessions.size + this.opening >= this.maxSessions) {
-      return jsonRpcErrorResponse(503, -32603, 'Too many open sessions');
-    }
-
-    this.opening += 1;
-    let session: Session | undefined;
-    try {
-      let executor: MCPToolExecutor;
-      try {
-        executor = await this.options.createExecutor(principal, request.signal);
-      } catch {
-        // Executor errors may name backends or credentials; none reach the client.
-        return jsonRpcErrorResponse(503, -32603, 'MCP server unavailable');
-      }
-      // close() may have run while the backend was answering: nothing may be opened after it.
-      if (this.closed) return jsonRpcErrorResponse(503, -32603, 'MCP server unavailable');
-      const server = new HypequeryMCPProtocolServer({
-        executor,
-        name: this.options.name,
-        version: this.options.version,
-      });
-      const owner = ownerKey(principal);
-      const transport: WebStandardStreamableHTTPServerTransport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: () => randomUUID().replaceAll('-', ''),
-        maxRequestBodySize: this.maxBodyBytes,
-        onsessioninitialized: (id) => {
-          if (session && !this.closed) this.sessions.set(id, session);
-        },
-        onsessionclosed: (id) => {
-          this.sessions.delete(id);
-        },
-      });
-      session = { owner, server, transport, active: 1, lastActivity: Date.now() };
-      transport.onclose = () => {
-        if (transport.sessionId) this.sessions.delete(transport.sessionId);
-      };
-      await server.connect(transport);
-      const response = await transport.handleRequest(request, { parsedBody: body });
-      if (transport.sessionId === undefined || !this.sessions.has(transport.sessionId)) {
-        // The initialize request was refused, or the handler closed meanwhile; nothing may linger.
-        session.active -= 1;
-        await server.close().catch(() => undefined);
-        return this.closed ? jsonRpcErrorResponse(503, -32603, 'MCP server unavailable') : response;
-      }
-      const opened = session;
-      return onBodyEnd(response, () => {
-        opened.active -= 1;
-        opened.lastActivity = Date.now();
-      });
-    } finally {
-      this.opening -= 1;
-    }
-  }
-
-  private sweep(): void {
-    const cutoff = Date.now() - this.idleTimeoutMs;
-    for (const [id, session] of this.sessions) {
-      if (session.active === 0 && session.lastActivity < cutoff) {
-        this.sessions.delete(id);
-        void session.server.close().catch(() => undefined);
-      }
-    }
-  }
-
   async close(): Promise<void> {
     this.closed = true;
-    clearInterval(this.sweeper);
-    const sessions = [...this.sessions.values()];
-    this.sessions.clear();
-    await Promise.all(sessions.map(session => session.server.close().catch(() => undefined)));
+    await this.sdk.close();
   }
 }
 
 /**
- * A Fetch handler serving MCP over Streamable HTTP.
+ * A Fetch handler serving MCP over Streamable HTTP, without sessions.
  *
  * Every request is checked in order: `Host` (DNS rebinding), route, `Origin`,
- * credential, then session ownership. Sessions are held in memory, so run one
- * process per server or route each session's requests to the same process.
+ * then the credential. Nothing is held between requests, so the handler can run
+ * in any number of processes behind any load balancer.
  */
 export function createMCPHttpHandler(options: MCPHttpHandlerOptions): MCPHttpHandler {
   return new HypequeryMCPHttpHandler(options);

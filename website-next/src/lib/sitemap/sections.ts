@@ -13,7 +13,7 @@ import { getChangelog } from '@/lib/changelog/load';
 import { getCompareArticle } from '@/lib/compare-article';
 import { maybeUpdatedFor } from '@/data/page-dates';
 import { blogLastModified } from './dates';
-import { gitLastModified } from './git-dates';
+import { gitLastModified, hasFullHistory } from './git-dates';
 
 /**
  * One child sitemap per page type. `/sitemap.xml` is the index
@@ -66,7 +66,7 @@ async function compareEntries(): Promise<MetadataRoute.Sitemap> {
 function docsEntries(): MetadataRoute.Sitemap {
   return source.generateParams().map((params) => {
     const slug = Array.isArray(params.slug) ? params.slug : [];
-    const lastModified = source.getPage(slug)?.data.lastModified;
+    const lastModified = hasFullHistory() ? source.getPage(slug)?.data.lastModified : undefined;
     return {
       url: absoluteUrl(slug.length > 0 ? `/docs/${slug.join('/')}` : '/docs').toString(),
       lastModified: lastModified ? new Date(lastModified) : undefined,

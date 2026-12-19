@@ -117,7 +117,7 @@ const tools: Tool[] = [
       </>
     ),
     strengths: 'Metric names are type-checked with the app, tenant scope fails closed, and the MCP server has no raw SQL tool.',
-    limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools. The hosted option is not live yet.',
+    limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools.',
     bestFor: 'Product teams on ClickHouse building customer-facing analytics, APIs or in-app agents.',
   },
   {
@@ -289,7 +289,16 @@ export default function OpenSourceSemanticLayerToolsPage() {
         id="comparison"
         eyebrow="At a glance"
         title="Open-source semantic layers compared"
-        intro={<p>GitHub stars as of {VERIFIED_ON}, rounded.</p>}
+        intro={
+          <p>
+            Start with where queries need to run. For a shared service, check{' '}
+            <Link href="/semantic-layer/cube" className={inlineLink}>Cube Core</Link>. For a dbt project, try{' '}
+            <Link href="/semantic-layer/dbt-metricflow" className={inlineLink}>MetricFlow</Link>.
+            For a ClickHouse application, compare an in-process library with a separate service.
+            Test the same metric on two tenants and compare the generated SQL, deployment steps and access rules.
+            GitHub stars are rounded as of {VERIFIED_ON}.
+          </p>
+        }
       >
         <HubTable
           caption={`Open-source semantic layer tools compared, checked ${VERIFIED_ON}`}

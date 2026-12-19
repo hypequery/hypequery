@@ -7,8 +7,7 @@ import json
 import socket
 from collections.abc import AsyncIterator, Callable, Mapping
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import anyio
 import pytest
@@ -37,15 +36,13 @@ from hypequery.mcp.server import McpAsgiApp
 from hypequery.serve import create_api, jwt_strategy
 
 FIXTURE = json.loads(
-    (Path(__file__).parents[3] / "specs/mcp/http-transport-v1/cases.json").read_text("utf-8")
+    (Path(__file__).parents[3] / "specs/mcp/http-transport-v2/cases.json").read_text("utf-8")
 )
 FIXTURE_IDS = [case["id"] for case in FIXTURE["cases"]]
 
 
 class FakeExecutor:
     """Stands in for a `ClientContractExecutor`: the fixture pins HTTP, not tools."""
-
-    invalidated = False
 
     async def list_tools(self) -> dict[str, object]:
         return {"tools": []}
@@ -95,40 +92,46 @@ def fixture_app(profile: Mapping[str, Any]) -> McpAsgiApp:
     )
 
 
+def fixture_message(text: str) -> Any:
+    """The JSON-RPC message in a JSON or single-event SSE body."""
+
+    data = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")]
+    return json.loads(data[0] if data else text)
+
+
 @pytest.mark.parametrize("case", FIXTURE["cases"], ids=FIXTURE_IDS)
 def test_http_transport_fixture(case: Mapping[str, Any]) -> None:
-    assert FIXTURE["version"] == 1
+    assert FIXTURE["version"] == 2
     app = fixture_app(FIXTURE["profiles"][case["profile"]])
 
     async def run() -> None:
-        sessions: list[str | None] = []
         async with app.run():
             transport = httpx2.ASGITransport(app=app)
             base = "http://mcp.example.test"
             async with httpx2.AsyncClient(transport=transport, base_url=base) as client:
                 for index, step in enumerate(case["steps"]):
                     request = step["request"]
-                    headers = dict(request["headers"])
-                    if "session" in request:
-                        headers["mcp-session-id"] = sessions[request["session"]] or ""
                     body = request.get("body")
                     response = await client.request(
                         request["method"],
                         request["path"],
-                        headers=headers,
+                        headers=dict(request["headers"]),
                         content=None if body is None else json.dumps(body).encode(),
                     )
-                    sessions.append(response.headers.get("mcp-session-id"))
                     expect = step["expect"]
                     assert response.status_code == expect["status"], (index, response.text)
                     for name, value in expect.get("headers", {}).items():
                         assert response.headers.get(name) == value, (index, name)
+                    for name in expect.get("absentHeaders", []):
+                        assert name not in response.headers, (index, name)
                     if "json" in expect:
                         assert response.json() == expect["json"]
-                    if expect.get("session"):
-                        session = response.headers.get("mcp-session-id") or ""
-                        assert len(session) == 32
-                        assert int(session, 16) >= 0
+                    if "result" in expect or "resultLacks" in expect:
+                        result = fixture_message(response.text)["result"]
+                        for key, value in expect.get("result", {}).items():
+                            assert result.get(key) == value, (index, key, result)
+                        for key in expect.get("resultLacks", []):
+                            assert key not in result, (index, key)
 
     anyio.run(run)
 
@@ -154,6 +157,45 @@ async def listening(app: McpAsgiApp) -> AsyncIterator[str]:
 async def connect(url: str, headers: Mapping[str, str]) -> Any:
     http = httpx2.AsyncClient(headers=dict(headers), timeout=10)
     return http, streamable_http_client(f"{url}/mcp", http_client=http)
+
+
+@pytest.mark.parametrize("mode", ["legacy", "2026-07-28", "auto"])
+def test_both_protocol_eras_are_served_by_real_clients_without_a_session(mode: str) -> None:
+    api, _ = build_api()
+    built: list[object] = []
+    factory = ApiExecutorFactory(api)
+
+    async def counting(principal: McpPrincipal, credentials: Any) -> ClientContractExecutor:
+        executor = await factory(principal, credentials)
+        built.append(executor)
+        return executor
+
+    app = create_mcp_asgi_app(counting, ApiAuthenticator(api), allowed_hosts=("127.0.0.1",))
+    session_ids: list[str | None] = []
+
+    async def record(response: httpx2.Response) -> None:
+        session_ids.append(response.headers.get("mcp-session-id"))
+
+    async def run() -> None:
+        async with listening(app) as url:
+            http = httpx2.AsyncClient(
+                headers=dict(READER), timeout=10, event_hooks={"response": [record]}
+            )
+            transport = streamable_http_client(f"{url}/mcp", http_client=http)
+            async with http, Client(transport, mode=mode) as client:
+                expected = "2025-11-25" if mode == "legacy" else "2026-07-28"
+                assert client.protocol_version == expected
+                # Connecting (initialize or server/discover) never reaches the backend.
+                assert built == []
+                tools = await client.list_tools()
+                assert "query_dataset" in [tool.name for tool in tools.tools]
+                result = await client.call_tool("list_datasets", {})
+                assert not result.is_error
+        assert len(built) == 2
+        assert session_ids
+        assert all(sid is None for sid in session_ids)
+
+    anyio.run(run)
 
 
 def test_an_api_is_served_over_http_with_its_own_auth_and_tenancy() -> None:
@@ -225,8 +267,9 @@ def test_an_unservable_backend_is_refused_without_details() -> None:
                         "authorization": "Bearer " + "k" * 20,
                         "accept": "application/json, text/event-stream",
                         "content-type": "application/json",
+                        "mcp-protocol-version": "2025-11-25",
                     },
-                    content=INITIALIZE,
+                    content=rpc("tools/list"),
                 )
                 assert response.status_code == 503
                 assert "secret" not in response.text
@@ -235,7 +278,7 @@ def test_an_unservable_backend_is_refused_without_details() -> None:
     anyio.run(run)
 
 
-# --- Sessions, credentials and CORS: behavior the shared fixture cannot show -----
+# --- Executors, credentials, limits and CORS: what the shared fixture cannot show --
 
 JSON_HEADERS = {"accept": "application/json, text/event-stream", "content-type": "application/json"}
 CLIENT = {"name": "unit", "version": "1"}
@@ -251,8 +294,21 @@ def rpc(method: str, request_id: int | None = 1, params: Mapping[str, Any] | Non
 
 INITIALIZE = rpc(
     "initialize",
-    params={"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": CLIENT},
+    params={"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": CLIENT},
 )
+LEGACY = {"mcp-protocol-version": "2025-11-25"}
+MODERN_META = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {},
+}
+
+
+def modern_headers(method: str) -> dict[str, str]:
+    return {"mcp-protocol-version": "2026-07-28", "mcp-method": method}
+
+
+def modern_rpc(method: str) -> bytes:
+    return rpc(method, params={"_meta": MODERN_META})
 
 
 def sse_result(text: str) -> Any:
@@ -315,29 +371,13 @@ class Harness:
                 yield c
 
     async def post(
-        self,
-        client: httpx2.AsyncClient,
-        body: bytes,
-        bearer: str = "a",
-        session: str | None = None,
-        **extra: str,
+        self, client: httpx2.AsyncClient, body: bytes, bearer: str = "a", **extra: str
     ) -> httpx2.Response:
         headers = {**JSON_HEADERS, "authorization": f"Bearer {bearer}", **extra}
-        if session is not None:
-            headers["mcp-session-id"] = session
         return await client.post("/mcp", headers=headers, content=body)
 
-    async def open(self, client: httpx2.AsyncClient, bearer: str = "a") -> str:
-        response = await self.post(client, INITIALIZE, bearer)
-        assert response.status_code == 200
-        session = response.headers["mcp-session-id"]
-        await self.post(client, rpc("notifications/initialized", None), bearer, session)
-        return session
-
-    async def tool(
-        self, client: httpx2.AsyncClient, session: str, bearer: str = "a"
-    ) -> Mapping[str, Any]:
-        response = await self.post(client, rpc("tools/list", 2), bearer, session)
+    async def tool(self, client: httpx2.AsyncClient, bearer: str = "a") -> Mapping[str, Any]:
+        response = await self.post(client, rpc("tools/list", 2), bearer, **LEGACY)
         assert response.status_code == 200
         return sse_result(response.text)  # type: ignore[no-any-return]
 
@@ -347,97 +387,85 @@ def test_each_request_sends_its_own_credentials_never_another_clients() -> None:
 
     async def run() -> None:
         async with harness.client() as client:
-            first = await harness.open(client, "a")
-            second = await harness.open(client, "b")
-            # Same subject and tenant, so one slot per owner would let the clients overwrite
-            # each other; each call must carry the token of the request that made it.
-            await harness.tool(client, first, "a")
-            await harness.tool(client, second, "b")
-            await harness.tool(client, first, "b")
-            await harness.tool(client, second, "a")
-        one, two = harness.executors
-        assert one.seen == [{"authorization": "Bearer a"}, {"authorization": "Bearer b"}]
-        assert two.seen == [{"authorization": "Bearer b"}, {"authorization": "Bearer a"}]
+            # Same subject and tenant, so nothing keyed by owner may mix them up: each call
+            # carries the token of the request that made it.
+            for bearer in ("a", "b", "b", "a"):
+                await harness.tool(client, bearer)
+        assert [executor.seen for executor in harness.executors] == [
+            [{"authorization": "Bearer a"}],
+            [{"authorization": "Bearer b"}],
+            [{"authorization": "Bearer b"}],
+            [{"authorization": "Bearer a"}],
+        ]
         # Outside a request there is nothing to send, so a stray call fails closed.
-        assert one.source() == {}
+        assert harness.executors[0].source() == {}
 
     anyio.run(run)
 
 
-def test_a_session_keeps_the_executor_it_started_with() -> None:
+def test_every_request_that_needs_one_gets_an_executor_of_its_own() -> None:
     harness = Harness()
 
     async def run() -> None:
         async with harness.client() as client:
-            first = await harness.open(client)
-            second = await harness.open(client)
-            for _ in range(2):
-                one = await harness.tool(client, first)
-                two = await harness.tool(client, second)
-                assert one["result"]["tools"][0]["name"] == "executor-1"
-                assert two["result"]["tools"][0]["name"] == "executor-2"
-        assert len(harness.executors) == 2
-
-    anyio.run(run)
-
-
-def test_a_sessionless_request_gets_an_executor_of_its_own_with_its_own_credentials() -> None:
-    harness = Harness()
-    principal = McpPrincipal(subject="alice", tenant_id="acme")
-
-    class Context:
-        def __init__(self, token: str) -> None:
-            credentials = {"authorization": f"Bearer {token}"}
-            self.request = SimpleNamespace(
-                scope={
-                    "hypequery.mcp.principal": principal,
-                    "hypequery.mcp.credentials": credentials,
-                },
-                headers={},
+            names = [(await harness.tool(client))["result"]["tools"][0]["name"] for _ in range(3)]
+            modern = await harness.post(
+                client, modern_rpc("tools/list"), **modern_headers("tools/list")
             )
-
-    async def run() -> None:
-        async with harness.app.run():
-            one = await harness.app._resolve(Context("a"))
-            two = await harness.app._resolve(Context("b"))
-            first = cast(RecordingExecutor, one.executor)
-            second = cast(RecordingExecutor, two.executor)
-            assert first is not second
-            with one.bind():
-                assert first.source() == {"authorization": "Bearer a"}
-            with two.bind():
-                assert second.source() == {"authorization": "Bearer b"}
-            # Nothing is kept: no session, and nothing shared between the requests.
-            assert harness.app._sessions == {}
-            with one.bind(), two.bind():
-                assert second.source() == {"authorization": "Bearer b"}
+            assert modern.status_code == 200
+        assert names == ["executor-1", "executor-2", "executor-3"]
+        assert len(harness.executors) == 4
 
     anyio.run(run)
 
 
-def test_nothing_is_built_or_kept_for_a_request_that_does_not_open_a_session() -> None:
+def test_protocol_only_requests_build_nothing_and_refusals_say_nothing() -> None:
     harness = Harness(max_request_body_size=512)
 
     async def run() -> None:
         async with harness.client() as client:
-            not_initialize = await harness.post(client, rpc("tools/list"))
-            assert not_initialize.status_code == 400
+            assert (await harness.post(client, INITIALIZE)).status_code == 200
+            discover = await harness.post(
+                client, modern_rpc("server/discover"), **modern_headers("server/discover")
+            )
+            assert discover.status_code == 200
+            initialized = rpc("notifications/initialized", None)
+            assert (await harness.post(client, initialized, **LEGACY)).status_code == 202
             malformed = await harness.post(client, b"{not json")
             assert malformed.status_code == 400
             oversized = await harness.post(client, INITIALIZE + b" " * 1024)
             assert oversized.status_code == 413
+            assert harness.executors == []
             harness.fail = True
-            unservable = await harness.post(client, INITIALIZE)
-            assert unservable.status_code == 503
-            assert "secret" not in unservable.text
-            assert "PRIVATE" not in unservable.text
-        assert harness.executors == []
-        assert harness.app._sessions == {}
+            for body, headers in (
+                (rpc("tools/list"), LEGACY),
+                (modern_rpc("tools/list"), modern_headers("tools/list")),
+            ):
+                unservable = await harness.post(client, body, **headers)
+                assert unservable.status_code == 503
+                assert "secret" not in unservable.text
+                assert "PRIVATE" not in unservable.text
 
     anyio.run(run)
 
 
-def test_a_burst_of_openings_cannot_start_more_discoveries_than_there_is_room_for() -> None:
+def test_list_results_carry_the_configured_catalog_ttl_privately() -> None:
+    harness = Harness(catalog_ttl_ms=30_000)
+
+    async def run() -> None:
+        async with harness.client() as client:
+            for method in ("tools/list", "prompts/list"):
+                response = await harness.post(client, modern_rpc(method), **modern_headers(method))
+                result = sse_result(response.text)["result"]
+                assert result["ttlMs"] == 30_000
+                assert result["cacheScope"] == "private"
+            # A 2025-era response has no cache fields.
+            assert "ttlMs" not in (await harness.tool(client))["result"]
+
+    anyio.run(run)
+
+
+def test_concurrent_requests_are_capped_before_the_backend_is_asked() -> None:
     gate = anyio.Event()
     started = 0
 
@@ -447,14 +475,14 @@ def test_a_burst_of_openings_cannot_start_more_discoveries_than_there_is_room_fo
         await gate.wait()
         return RecordingExecutor(f"executor-{started}", source)
 
-    app = create_mcp_asgi_app(slow, TokenAuthenticator(), max_sessions=2)
+    app = create_mcp_asgi_app(slow, TokenAuthenticator(), max_concurrent_requests=2)
 
     async def run() -> None:
         statuses: list[int] = []
 
-        async def open_one(client: httpx2.AsyncClient) -> None:
-            headers = {**JSON_HEADERS, "authorization": "Bearer a"}
-            response = await client.post("/mcp", headers=headers, content=INITIALIZE)
+        async def list_once(client: httpx2.AsyncClient) -> None:
+            headers = {**JSON_HEADERS, **LEGACY, "authorization": "Bearer a"}
+            response = await client.post("/mcp", headers=headers, content=rpc("tools/list"))
             statuses.append(response.status_code)
 
         async with app.run():
@@ -464,7 +492,7 @@ def test_a_burst_of_openings_cannot_start_more_discoveries_than_there_is_room_fo
                 anyio.create_task_group() as tasks,
             ):
                 for _ in range(6):
-                    tasks.start_soon(open_one, c)
+                    tasks.start_soon(list_once, c)
                 # What fits has started; the rest was refused before the backend was asked.
                 with anyio.fail_after(10):
                     while started < 2 or statuses.count(503) < 4:
@@ -472,95 +500,37 @@ def test_a_burst_of_openings_cannot_start_more_discoveries_than_there_is_room_fo
                 assert started == 2
                 gate.set()
         assert sorted(statuses) == [200, 200, 503, 503, 503, 503]
-        assert app._opening == 0
+        assert app._in_flight == 0
 
     anyio.run(run)
 
 
-def test_a_failed_discovery_releases_its_slot() -> None:
-    harness = Harness(max_sessions=1)
+def test_a_failed_executor_releases_its_slot() -> None:
+    harness = Harness(max_concurrent_requests=1)
 
     async def run() -> None:
         async with harness.client() as client:
             harness.fail = True
-            assert (await harness.post(client, INITIALIZE)).status_code == 503
+            assert (await harness.post(client, rpc("tools/list"), **LEGACY)).status_code == 503
             harness.fail = False
-            # The failure did not leave the only slot reserved.
-            assert (await harness.post(client, INITIALIZE)).status_code == 200
-        assert harness.app._opening == 0
+            # The failure did not leave the only slot taken.
+            await harness.tool(client)
+        assert harness.app._in_flight == 0
 
     anyio.run(run)
 
 
-def test_a_refused_opening_request_leaves_no_executor_behind() -> None:
-    harness = Harness(max_sessions=1)
-
-    async def run() -> None:
-        async with harness.client() as client:
-            await harness.open(client)
-            refused = await harness.post(client, INITIALIZE)
-            assert refused.status_code == 503
-            # The app is full, so it did not even ask the backend.
-            assert len(harness.executors) == 1
-            # A request the SDK itself refuses (no Accept) is not kept either.
-            bad = await client.post(
-                "/mcp",
-                headers={"authorization": "Bearer a", "content-type": "application/json"},
-                content=INITIALIZE,
-            )
-            assert bad.status_code != 200
-            assert len(harness.app._sessions) == 1
-
-    anyio.run(run)
-
-
-def test_a_session_is_forgotten_when_it_ends_and_never_silently_rebuilt() -> None:
+def test_there_is_no_stream_or_session_to_open_or_delete() -> None:
     harness = Harness()
 
     async def run() -> None:
         async with harness.client() as client:
-            deleted = await harness.open(client)
-            await client.delete(
-                "/mcp", headers={"authorization": "Bearer a", "mcp-session-id": deleted}
-            )
-            assert deleted not in harness.app._sessions
-
-            idle = await harness.open(client)
-            # The SDK has not expired it, but this app has dropped its executor.
-            harness.app._sessions[idle].last_used -= 10_000
-            kept = await harness.open(client)
-            assert idle not in harness.app._sessions
-            assert kept in harness.app._sessions
-            reply = await harness.tool(client, idle)
-            assert "reconnect" in reply["error"]["message"]
-            assert len(harness.executors) == 3
-
-    anyio.run(run)
-
-
-def test_a_session_with_a_request_in_flight_is_never_idle() -> None:
-    harness = Harness()
-
-    async def run() -> None:
-        async with harness.client() as client:
-            session = await harness.open(client)
-            held = harness.app._sessions[session]
-            held.last_used -= 10_000
-            held.active = 1
-            harness.app._sweep()
-            assert session in harness.app._sessions
-
-    anyio.run(run)
-
-
-def test_stopping_the_app_drops_every_session() -> None:
-    harness = Harness()
-
-    async def run() -> None:
-        async with harness.client() as client:
-            await harness.open(client)
-            assert len(harness.app._sessions) == 1
-        assert harness.app._sessions == {}
+            auth = {"authorization": "Bearer a"}
+            assert (
+                await client.get("/mcp", headers={**auth, "accept": "text/event-stream"})
+            ).status_code == 405
+            assert (await client.delete("/mcp", headers=auth)).status_code == 405
+        assert harness.executors == []
 
     anyio.run(run)
 
@@ -586,13 +556,14 @@ def test_an_allowed_browser_page_can_preflight_call_and_read_replies() -> None:
             assert preflight.status_code == 204
             assert preflight.headers["access-control-allow-origin"] == ORIGIN
             allowed = preflight.headers["access-control-allow-headers"].split(", ")
-            assert {"authorization", "content-type", "mcp-session-id"} <= set(allowed)
-            assert preflight.headers["access-control-allow-methods"] == "GET, POST, DELETE, OPTIONS"
+            assert {"authorization", "content-type", "mcp-method", "mcp-name"} <= set(allowed)
+            assert "mcp-session-id" not in allowed
+            assert preflight.headers["access-control-allow-methods"] == "POST, OPTIONS"
 
             opened = await harness.post(client, INITIALIZE, **CORS)
             assert opened.headers["access-control-allow-origin"] == ORIGIN
             exposed = opened.headers["access-control-expose-headers"].split(", ")
-            assert exposed == ["mcp-session-id", "www-authenticate"]
+            assert exposed == ["www-authenticate"]
 
             challenge = await client.post("/mcp", headers={**JSON_HEADERS, **CORS}, content=b"{}")
             assert challenge.status_code == 401
@@ -612,7 +583,11 @@ def test_configuration_is_validated() -> None:
     with pytest.raises(ValueError, match="absolute path"):
         create_mcp_asgi_app(fake_factory, static_key_authenticator("k" * 20), path="mcp")
     with pytest.raises(ValueError, match="positive integer"):
-        create_mcp_asgi_app(fake_factory, static_key_authenticator("k" * 20), max_sessions=0)
+        create_mcp_asgi_app(
+            fake_factory, static_key_authenticator("k" * 20), max_concurrent_requests=0
+        )
+    with pytest.raises(ValueError, match="non-negative integer"):
+        create_mcp_asgi_app(fake_factory, static_key_authenticator("k" * 20), catalog_ttl_ms=-1)
     with pytest.raises(ValueError, match="bare origins"):
         create_mcp_asgi_app(
             fake_factory, static_key_authenticator("k" * 20), allowed_origins=("https://a/b",)

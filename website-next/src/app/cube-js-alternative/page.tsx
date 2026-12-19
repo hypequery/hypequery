@@ -80,7 +80,7 @@ const comparisonRows = [
     'Tenant key on each dataset; queries without a tenant fail',
     'In-process calls, HTTP with OpenAPI, React hooks',
     '@hypequery/mcp exposes datasets and metrics as tools',
-    'A library inside your backend; hosted cloud not live yet',
+    'A library inside your backend',
     'Apache 2.0',
   ],
   [

@@ -62,8 +62,7 @@ rule; review references to a previously generated `totalCount` before replacing
 definitions for an all-nullable table.
 
 `--skip-connection` explicitly creates the offline orders demo with `seed.sql`.
-Existing output paths are never overwritten. See the
-[TypeScript reference and parity contract](https://github.com/hypequery/hypequery/blob/main/plans/python-cli-schema-generation-parity.md).
+Existing output paths are never overwritten.
 
 ## Getting started
 
@@ -329,8 +328,7 @@ invalid command usage. No Node tooling is required.
 Python keeps `-h` for help; use `--hostname` for the bind address.
 Shared CLI commands and supported options use the TypeScript names.
 Python entrypoints use `module:attribute`, and scaffolding defaults to the current
-directory. See the [cross-language naming audit](https://github.com/hypequery/hypequery/blob/main/plans/python-typescript-naming-parity.md)
-for the SDK and pending beta features.
+directory.
 
 ## Install extras
 
@@ -1865,7 +1863,7 @@ and asserts each one's exact expected family list before running its cases.
 `pnpm conformance` runs this Python gate together with the TypeScript
 reference and SQL-portability adapters.
 
-See the [implementation plan](https://github.com/hypequery/hypequery/blob/main/plans/python-datasets-serve-pr-level-plan.md) and [security protocol](https://github.com/hypequery/hypequery/blob/main/specs/security-protocol/README.md).
+See the [security protocol](https://github.com/hypequery/hypequery/blob/main/specs/security-protocol/README.md).
 
 For dataset coverage, CI gates, and remaining gaps, see the
 [testing review](https://github.com/hypequery/hypequery/blob/main/python/hypequery/TESTING_REVIEW.md).

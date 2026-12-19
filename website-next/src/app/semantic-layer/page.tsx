@@ -462,9 +462,10 @@ export default function SemanticLayerPage() {
       updated={updatedFor(PATH)}
       lead={
         <p>
-          A semantic layer defines your metrics once so every dashboard, API and AI agent returns the same number. This
-          guide covers how one works, why agents need one more than people do, where one can live, and how dbt
-          MetricFlow, Snowflake, Databricks, Cube and a semantic layer written in code compare.
+          A semantic layer gives dashboards, APIs and AI agents a shared definition of each business metric.
+          Suppose a shop has three orders worth £50 each and one is cancelled. A dashboard that sums every order
+          shows £150. An API that counts only completed sales shows £100. Define revenue once as the sum of
+          completed orders and both can use the same £100 figure.
         </p>
       }
       primaryCta={{ href: '#how-it-works', label: 'How it works', target: 'semantic_layer_how' }}

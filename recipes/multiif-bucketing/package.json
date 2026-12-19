@@ -1,6 +1,6 @@
 {
   "name": "@hypequery-recipes/multiif-bucketing",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Latency and status buckets in ClickHouse with multiIf as dataset dimensions, compared with CASE, transform and roundDown, pinned on the seed",
   "type": "module",
@@ -15,7 +15,7 @@
     "@hypequery/datasets": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

@@ -20,9 +20,7 @@
     ],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "~/.source": [".source/server"],
-      "~/.source/*": [".source/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [

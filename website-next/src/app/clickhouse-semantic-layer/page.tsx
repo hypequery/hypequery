@@ -6,7 +6,6 @@ import Footer from '@/components/Footer';
 import Navigation from '@/components/Navigation';
 import { OpenSourceBadge } from '@/components/home/OpenSourceBadge';
 import { SetupCommand } from '@/components/home/SetupCommand';
-import { DeployWaitlist } from '@/components/home/DeployWaitlist';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { HubDefinition, HubFaq, HubLinkGrid, HubTable, type HubLink } from '@/components/hub-page';
 import { marketing } from '@/components/ui/marketing';
@@ -166,7 +165,7 @@ const comparisonRows = [
   {
     label: 'Operate',
     detail: 'What you deploy and maintain in production',
-    hypequery: 'A library in your stack (a hosted option is coming soon)',
+    hypequery: 'A library in your stack',
     platform: 'A platform to run',
     hypequeryYes: true,
     platformYes: false,
@@ -512,7 +511,7 @@ export default function ClickHouseSemanticLayerPage() {
               The usual answer to “ClickHouse semantic layer” is a separate platform such as Cube, which is modeled outside your application stack and runs alongside your code. (dbt’s semantic layer doesn’t support ClickHouse today; see the options below.) That is the right tool when centralized BI metrics for non-engineers is the job.
             </p>
             <p>
-              For a team shipping product features, it is often the wrong shape. Your semantic layer should live in your codebase as typed code and ship with your deploys. Datasets put it there, with one definition in TypeScript or Python that is governed everywhere. Run it in your own backend; a hosted hypequery cloud is on a waitlist and not live yet.
+              For a team shipping product features, it is often the wrong shape. Your semantic layer should live in your codebase as typed code and ship with your deploys. Datasets put it there, with one definition in TypeScript or Python that is governed everywhere. Run it in your own backend.
             </p>
             <p>
               Serving one set of definitions over APIs to front ends you build yourself is often called{' '}
@@ -656,7 +655,7 @@ export default function ClickHouseSemanticLayerPage() {
             Define your first dataset in 30 seconds.
           </h2>
           <p className="mx-auto mt-3.5 max-w-[560px] text-body text-pretty text-text-muted">
-            Start open source in your own backend. A hosted option, hypequery cloud, is coming soon.
+            Open source, and it runs in your own backend.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -668,7 +667,6 @@ export default function ClickHouseSemanticLayerPage() {
             >
               Get started <span aria-hidden="true">→</span>
             </Link>
-            <DeployWaitlist location="semantic-layer-final" className={marketing.secondaryButton} />
           </div>
           <SetupCommand className="mt-4 justify-center" />
         </section>

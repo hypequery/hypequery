@@ -25,6 +25,7 @@ By the end of this page you'll have an `orders` dataset you can query by name. T
 | [Serve an API and a dashboard](/docs/quick-start/api-and-dashboard) | An HTTP endpoint with OpenAPI, and a React chart over it |
 | [Connect via MCP](/docs/mcp/quickstart) | MCP tools an agent queries instead of writing SQL |
 | [Add AI chat to your app](/docs/agents/quickstart) | AI SDK tools for a chat in your product, scoped to each customer |
+| [Type-safe queries](/docs/quick-start/type-safe-queries) (TypeScript) | Typed ClickHouse queries from a generated schema, without datasets |
 
 Pick your language once: every code block on these pages follows it.
 
@@ -394,7 +395,7 @@ You need a ClickHouse server you can query and Node.js 20+ or Python 3.11+. The 
 
     Pass it to the executor in [Add AI chat to your app](/docs/agents/quickstart), or to an MCP server you build
     (`createMCPServer` in TypeScript, `create_mcp_server` or `create_mcp_asgi_app` in Python), and agents read it from
-    `list_datasets` and `get_business_context`. The `hypequery mcp` command doesn't read it yet. You'll also be able to edit it, glossary included, in hypequery Cloud (coming soon). See
+    `list_datasets` and `get_business_context`. The `hypequery mcp` command doesn't read it yet. See
     [Business context](/docs/agents/business-context) for every field.
   </Step>
 </Steps>
@@ -411,7 +412,7 @@ You need a ClickHouse server you can query and Node.js 20+ or Python 3.11+. The 
   <Card title="Add AI chat to your app" href="/docs/agents/quickstart">
     AI SDK tools for a chat in your product, scoped to the signed-in customer.
   </Card>
-  <Card title="Only need typed SQL?" href="/docs/query-building/setup">
+  <Card title="Only need typed SQL?" href="/docs/quick-start/type-safe-queries">
     Skip datasets and write type-safe ClickHouse queries with the TypeScript query builder.
   </Card>
 </Cards>

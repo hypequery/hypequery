@@ -18,33 +18,30 @@ The fluent query builder covers most workflows, but you can always run raw SQL o
 
 ## Raw SQL Queries
 
-Execute raw SQL when you need complete control:
+Run raw SQL with the `compiled` template when you need complete control. Interpolated values are sent to ClickHouse as typed query parameters, never as SQL text:
 
 <CodeBlock>
 
 ```typescript
-const results = await db.rawQuery<{ day: string; signups: number }>(
-  `SELECT toStartOfDay(created_at) AS day, count(*) AS signups
-   FROM signups
-   WHERE account_id = ?
-   GROUP BY day
-   ORDER BY day`,
-  [accountId]
-);
+import { compiled, param } from '@hypequery/clickhouse';
+
+const results = await db.query<{ day: string; signups: number }>(compiled`
+  SELECT toStartOfDay(created_at) AS day, count(*) AS signups
+  FROM signups
+  WHERE account_id = ${param('UInt64', accountId)}
+  GROUP BY day
+  ORDER BY day
+`);
 
 ```
 
 </CodeBlock>
 
-**Standalone:**
-<CodeBlock>
+Use `` db.command(compiled`...`) `` for statements that return no rows, such as DDL, `OPTIMIZE` or mutations. [Compiled statements](/docs/query-building/compiled-statements) covers type inference, `param()`, streams and errors.
 
-```typescript
-const results = await db.rawQuery(sql, [accountId]);
-
-```
-
-</CodeBlock>
+<Callout type="info" title="rawQuery() is deprecated">
+  `db.rawQuery(sql, [values])` with `?` placeholders still works in 2.x, but it writes values into the SQL text unless the adapter uses `parameterBinding: 'server'`. Move to `` db.query(compiled`...`) ``.
+</Callout>
 
 ## Expression Helpers
 
@@ -171,12 +168,12 @@ The alias (`'total_revenue'`) shows up on the result type with the specified gen
 
 ### Type raw queries
 
-`rawQuery` returns `unknown[]` by default. Pass a type argument for type safety:
+`db.query` returns `any[]` by default. Pass a type argument for type safety:
 
 <CodeBlock>
 
 ```typescript
-const rows = await db.rawQuery<{ day: string; signups: number }>(sql, [accountId]);
+const rows = await db.query<{ day: string; signups: number }>(statement);
 
 ```
 
@@ -187,5 +184,6 @@ const rows = await db.rawQuery<{ day: string; signups: number }>(sql, [accountId
 - **Keep raw SQL static**: Build raw expressions from trusted SQL snippets rather than interpolating user input
 - **Prefer fluent API**: Use expression helpers only when the fluent API doesn't support your use case
 - **Alias all expressions**: Computed columns need aliases for type safety
-- **Type raw queries**: Always provide type arguments to `rawQuery()`
+- **Type raw queries**: Always provide type arguments to `db.query()`
+- **Interpolate values, not SQL**: Pass values through `compiled` so they are bound as parameters; use `raw()` only for trusted SQL fragments
 - **Use semantic APIs for runtime input**: Dataset, metric, Serve, MCP, and generated tool schemas are the constrained public surfaces

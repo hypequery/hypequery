@@ -1,5 +1,17 @@
 # @hypequery-examples/nextjs-dashboard
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [34c6c94]
+- Updated dependencies [29208f8]
+- Updated dependencies [817509a]
+  - @hypequery/datasets@0.37.0
+  - @hypequery/serve@0.26.6
+  - @hypequery/clickhouse@2.15.3
+  - @hypequery/react@0.9.0
+
 ## 0.1.6
 
 ### Patch Changes

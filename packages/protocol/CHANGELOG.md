@@ -1,5 +1,54 @@
 # @hypequery/protocol
 
+## 0.32.0
+
+### Minor Changes
+
+- 34c6c94: Datasets can declare multi-stage measures (RFC 0034, Proposed): a two-stage value now has one name and one definition, instead of a `nested` or `total` calculation rebuilt on every query.
+
+  - `measure.nested(input, { grain, then })` evaluates `input` per the query's grouping plus `grain`, then reduces those values with `then` (`sum`, `avg`, `min` or `max`). `measure.nested('units', { grain: ['sku'], then: 'max' })` is the busiest SKU's units in each group. `timeGrain: 'day'` also groups the first stage by day, for "average daily revenue per month". `fillTimeGrain: true` counts days with no rows as 0 (sum or count inputs, with one bounded time range).
+  - `measure.total(input, { keep })` or `{ exclude }` puts `input` at a coarser grouping on every row. `measure.total('units', { keep: ['product'] })` is each product's units, whatever else the query groups by. `keep: []` is the grand total.
+  - They chain: a nested or total measure may read another one, directly or through a derived measure, up to three deep. Cycles are refused when the dataset is defined.
+  - Every stage reads one scoped population (tenant, row policies, enforced constraints, filters, segments). No stage reads the source table, so none can see another tenant's rows.
+  - Query calculations read them like any measure. `formula`, `rank`, `share`, `total` and `nested` work, and `shift`, `compare`, `trailing` and `toDate` windows re-evaluate every stage over the earlier period's or the window's rows. A `cumulative` window, a `filter` calculation and `other` ranking refuse them by name.
+  - Contract 3 gains `kind: "nested"` and `kind: "total"` records, and the contract 3 feature registry gains `nestedMeasures` and `totalMeasures`. A deployment that declares neither keeps its version, bytes and identity.
+  - RFC 0019: a nested or total measure is visible only when every dimension it groups by is visible (and the time field, with a `timeGrain`).
+  - Catalogs, the agent-safe projection, MCP `get_dataset_schema` and the MCP dataset guide list them with their kind and grouping. The deployment data plane accepts them as `window` inputs, except `cumulative`, and refuses them as `other` rankings.
+  - ClickHouse only in this version. Other dialects and the backend execution path refuse them by name. Python parity is a follow-up; until then Python's contract validator refuses a deployment that declares one.
+
+  Consumer-breaking: `ProtocolDeploymentMeasureV3` may now be a `ProtocolDatasetNestedMeasure` or `ProtocolDatasetTotalMeasure`, and `ProtocolContract3Feature` gains `nestedMeasures` and `totalMeasures`. In `@hypequery/datasets`, `DatasetMeasureDefinition` gains `NestedMeasureDefinition` and `TotalMeasureDefinition`, catalog measure `kind` may be `nested` or `total`, and `splitDatasetMeasures` returns a `multiStage` record. Migration: handle the new kinds in any exhaustive `switch` over measure kinds or `Record` over contract 3 features. A contract 3 consumer on an older `@hypequery/protocol` refuses a deployment that declares one, so upgrade it (for hypequery Cloud, deployment intake) before publishing such a model.
+
+- 29208f8: Review fixes for nested and total measures (RFC 0034):
+
+  - **`removeFilters` on total measures.** `measure.total('units', { exclude: ['region'], removeFilters: true })` ignores the caller's filters on the dimensions the total drops: every dimension but `keep`, or `exclude`. A modelled share of all regions then stays a share of all regions when a dashboard filters to one. Filters on kept dimensions and on the time key still apply, as do tenant scope, row policies, enforced constraints and segments. A query that reads such a total under enforced constraints runs uncached, because a filter and an identical constraint no longer select the same rows.
+  - **A total must group by what it keeps.** A query that selects a `keep` total without grouping by every kept dimension is refused, instead of silently returning a coarser number. `keep: []` stays the grand total.
+  - **A `timeGrain` coarser than the query's buckets is refused**, for example `timeGrain: 'day'` with `by: 'hour'`.
+  - **The `other` row.** A nested measure's grain on a dimension bucketed by `other` now groups by the bucketed value, as a query-level `nested` calculation does. Moving a question from one to the other no longer changes the Other row.
+  - MCP `get_dataset_schema` lists `removeFilters`.
+
+  Consumer-breaking: `ProtocolDatasetTotalMeasure` gains an optional `removeFilters: true`. A consumer that evaluates total measures must apply it; one that ignores it returns a filtered total where the model asks for an unfiltered one. Migration: honour `removeFilters` as RFC 0034 describes, or refuse contracts that set it.
+
+- 817509a: Security fix: field SQL can no longer read rows outside a dataset's tenant scope (RFC 0033).
+
+  A dimension's or measure's `sql` is emitted inside a query whose tenant filter, enforced constraints and row policies apply to the dataset's source. A subquery or table reference in that SQL read rows those predicates exclude. Field SQL now reads only the current row of its dataset's own source. `dataset()`, `assertDeployable`, `buildProtocolDeploymentContract` and protocol deployment validation all refuse:
+
+  - `SELECT`, `WITH`, `FROM`, `JOIN`, `UNION` and other query clauses, so subqueries, CTEs and table functions are refused;
+  - a table after `IN` (`x IN t`, `x IN (t)`), and the function forms of `in`;
+  - `dictGet` and other `dict*` functions, `joinGet`, `file`, `getSetting`, `arrayJoin`, `neighbor`, `runningDifference`, `runningAccumulate` and `COLUMNS`;
+  - aliases (`AS` outside `CAST`, and implicit aliases), `?` placeholders, `#` comments and malformed numbers;
+  - column qualifiers other than the dataset's own table or SQL-source alias;
+  - a column the SQL reads that its `dependencies` don't declare. A lambda parameter is exempt only inside its own lambda. This check runs when dependencies are declared, and deployment requires them.
+
+  A SQL source (RFC 0028) on a dataset with a `tenantKey` must now keep every row under its own tenant. It may not use subqueries or CTEs. Each `UNION ALL` branch reads one table, with no join other than `ARRAY JOIN`. Windows, totals, row limits, `neighbor` and the other block-row functions (quoted or not), and the function forms of `in` are refused. Every branch passes the tenant column through as a plain column at the same position, and no branch may select `*` or `t.*`, whose expansion would move that position. Separately, `x IN (t)` now counts as a table reference in every SQL source.
+
+  Errors name the field and the offending token, for example `dimension "tier" sql uses SELECT.` In contracts, an envelope failure is `HQ_QUERY_IMPLEMENTATION_INVALID_VALUE` at the field's `sql` path. An undeclared column is `HQ_QUERY_IMPLEMENTATION_INVALID_REFERENCE` at `dependencies`. A foreign qualifier is `HQ_DEPLOYMENT_INVALID_REFERENCE`. A scoped SQL source failure is `HQ_DEPLOYMENT_INVALID_VALUE` at `source.sql`.
+
+  **Migration.** Models that deploy today may now be refused. Read another table through a relationship. Use a SQL-sourced dataset (one `SELECT` per table, combined with `UNION ALL`). Compare against totals with a `total` or `nested` query calculation. Move dictionary lookups into a view or a materialized column. Write `tupleElement(t, 'f')` instead of `t.f` on tuple columns. Quote a column named like a refused keyword.
+
+  New protocol exports: `analyzeProtocolFieldSql`, `protocolFieldSqlQualifiers`, the types `ProtocolFieldSqlAnalysis`, `ProtocolFieldSqlAnalysisOptions` and `ProtocolFieldSqlRefusal`, and `analyzeProtocolSqlSource`'s optional `scopedColumns` option (`ProtocolSqlSourceAnalysisOptions`). `@hypequery/protocol-conformance` adds the `field-sql-v1` fixture family.
+
+  Consumer-breaking: `ProtocolSqlSourceRefusal` gains `scoped-subquery`, `scoped-join`, `scoped-cross-row` and `scoped-projection`, so an exhaustive map over it needs four entries. `validateProtocolSqlExpression` and the deployment validators refuse field SQL and tenant-scoped SQL sources they accepted before, including stored releases on load. Migration: add messages for the new refusal reasons, and change refused models as described above.
+
 ## 0.31.0
 
 ### Minor Changes

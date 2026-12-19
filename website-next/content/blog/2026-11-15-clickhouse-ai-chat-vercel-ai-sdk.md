@@ -281,57 +281,17 @@ The message lists the valid fields, so on the next step the model retries with `
 
 ## How do I make it multi-tenant, so each customer only sees their data?
 
-With one shared key, everyone who uses the chat is the same caller and sees the same data. That's fine for an internal tool. In a SaaS product, the tenant has to come from the signed-in user, never from the prompt ([why a prompt is not a tenant boundary](/blog/ai-agent-multi-tenant-data-isolation)). There are two ways to do it.
+With one shared key, everyone who uses the chat is the same caller and sees the same data. That's fine for an internal tool. In a SaaS product, the tenant has to come from the signed-in user, never from the prompt ([why a prompt is not a tenant boundary](/blog/ai-agent-multi-tenant-data-isolation)).
 
-**Self-hosted.** Run `npx hypequery mcp --http` without `HYPEQUERY_MCP_KEY`, and it verifies callers with the `auth` and `tenant` you passed to `defineServe`, exactly as over REST. Give each dataset a `tenantKey`, then pass the signed-in user's token as `token` in the route. [Remote MCP over HTTP](/docs/mcp/remote#reuse-your-applications-auth) covers the rules.
+Run `npx hypequery mcp --http` without `HYPEQUERY_MCP_KEY`, and it verifies callers with the `auth` and `tenant` you passed to `defineServe`, exactly as over REST. Give each dataset a `tenantKey`, then pass the signed-in user's token as `token` in the route. [Remote MCP over HTTP](/docs/mcp/remote#reuse-your-applications-auth) covers the rules.
 
-**hypequery Cloud** (not live yet; [join the waitlist](/docs/cloud)). Cloud hosts the MCP endpoint, and your backend mints a short-lived token per session with a project signing key. Minting happens in your process with no network call:
-
-```typescript
-// app/api/chat/route.ts (hypequery Cloud)
-import { anthropic } from '@ai-sdk/anthropic';
-import { convertToModelMessages, isStepCount, streamText, type UIMessage } from 'ai';
-import { mintAgentToken } from '@hypequery/agent';
-import { hypequeryTools } from '@hypequery/agent/ai-sdk';
-import { getSession } from '@/lib/auth'; // your auth
-
-export async function POST(req: Request) {
-  const session = await getSession(req); // who is asking, and for which customer
-  const { messages }: { messages: UIMessage[] } = await req.json();
-
-  // Signed locally. The tenant is in the token, so no prompt can change it.
-  const { token, mcpUrl } = await mintAgentToken({
-    signingKey: process.env.HYPEQUERY_AGENT_KEY!,
-    tenant: session.orgId,
-    subject: session.userId,
-    permissionSet: 'customers',
-  });
-
-  const tools = await hypequeryTools({
-    url: mcpUrl,
-    token,
-    onResult: (r) => console.log(r.tool, r.ok ? 'ok' : r.error.code, r.requestId),
-  });
-
-  const result = streamText({
-    model: anthropic('claude-sonnet-5-5'),
-    instructions: "Answer questions about this customer's data using the hypequery tools.",
-    messages: await convertToModelMessages(messages),
-    tools,
-    stopWhen: isStepCount(8),
-  });
-
-  return result.toUIMessageStreamResponse();
-}
-```
-
-A prompt that asks for another customer's revenue has nothing to change: the endpoint reads the tenant from the signed token and scopes every query to it. `onResult` logs the request id of each call, which you can look up in Cloud to see the exact query behind an answer. [In-app agents](/docs/cloud/in-app-agents) covers signing keys, permission sets and rotation.
+A prompt that asks for another customer's revenue has nothing to change: the endpoint reads the tenant from the user's token and scopes every query to it.
 
 ## Production checklist
 
 - **Use a read-only ClickHouse user** for the MCP endpoint. The [read-only users guide](/docs/reference/readonly-users) recommends `readonly = 2`.
-- **Keep keys on the server.** `HYPEQUERY_MCP_KEY` and `HYPEQUERY_AGENT_KEY` belong in the route handler's environment, never in a `NEXT_PUBLIC_` variable.
-- **Refresh long sessions.** If your tokens expire (Cloud's last at most 15 minutes), pass a function as `token`. It's called before every request, so you can return a cached token and re-mint near expiry.
+- **Keep keys on the server.** `HYPEQUERY_MCP_KEY` belongs in the route handler's environment, never in a `NEXT_PUBLIC_` variable.
+- **Refresh long sessions.** If your tokens expire, pass a function as `token`. It's called before every request, so you can return a cached token and re-mint near expiry.
 - **Cap the loop.** Keep `stopWhen` and `maxDuration` set so a confused model can't run tool calls forever.
 - **Serve over HTTPS.** `hypequeryTools()` refuses a plain `http` URL anywhere but localhost, so the token is never sent unencrypted.
 

@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./website-next/public/logo-on-dark.png" />
-    <img src="./website-next/public/logo.png" alt="hypequery, embedded analytics on ClickHouse" width="300" />
+    <img src="./website-next/public/logo.png" alt="hypequery, open-source analytics layer for ClickHouse" width="300" />
   </picture>
 </p>
 
-<p align="center"><strong>Embedded analytics on ClickHouse.</strong></p>
+<p align="center"><strong>Open-source analytics layer for ClickHouse.</strong></p>
 
 <p align="center">A <a href="https://clickhouse.com/docs/integrations/connectors/data-visualization/community-integrations/hypequery-and-clickhouse">ClickHouse</a> community integration.</p>
 
@@ -13,9 +13,7 @@
   <a href="https://glama.ai/mcp/servers/hypequery/hypequery"><img src="https://glama.ai/mcp/servers/hypequery/hypequery/badges/score.svg" alt="hypequery/hypequery MCP server" /></a>
 </p>
 
-Define your metrics once, in the codebase you already have. Dashboards, APIs, and AI agents all answer from that one definition. Run it in your own backend today. A hosted option, hypequery cloud, is coming soon.
-
-hypequery is an open-source embedded analytics toolkit for ClickHouse that runs inside your own application. You define datasets in TypeScript or Python (beta), with their dimensions, measures, metrics, and tenant rules, then query them by name and serve them as authenticated HTTP endpoints with OpenAPI, typed React hooks, and MCP tools for AI agents. The TypeScript SDK also includes a type-safe ClickHouse query builder. It is for engineers building dashboards, APIs, and agent tools on their own ClickHouse. hypequery is not a hosted BI tool, not a database, and not a separate semantic-layer server: it is a set of Apache 2.0 libraries you install and deploy with your backend.
+[hypequery](https://hypequery.com) is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
 
 <p align="center">
   <a href="https://hypequery.com/docs/quick-start">TypeScript quick start</a> ·
@@ -25,7 +23,7 @@ hypequery is an open-source embedded analytics toolkit for ClickHouse that runs 
   <a href="https://hypequery.com/clickhouse-mcp">MCP</a>
 </p>
 
-## One definition, every surface
+## Define a metric once
 
 ```ts
 import { dataset, dimension, measure } from '@hypequery/datasets';
@@ -51,7 +49,7 @@ export const revenue = Orders.metric('revenue', {
 });
 ```
 
-That dataset can run in a worker, become a validated HTTP endpoint, power a typed React dashboard, or appear as a bounded MCP tool. Tenant scope and metric meaning stay in one place.
+Use the same revenue calculation in a React dashboard, an authenticated HTTP endpoint or an MCP tool for an AI agent. Pass the tenant ID from your backend so each customer sees only their own orders.
 
 ## Start in minutes (TypeScript)
 
@@ -121,7 +119,7 @@ claude mcp add clickhouse -- npx -y @hypequery/mcp --config "$PWD/mcp-config.mjs
 
 Setup for Claude Desktop, Cursor and Codex, and how it compares with ClickHouse's own MCP servers, is on [hypequery.com/clickhouse-mcp](https://hypequery.com/clickhouse-mcp).
 
-## Built for product analytics
+## What the analytics layer handles
 
 - **ClickHouse-native:** generated types plus `FINAL`, `LIMIT BY`, percentiles, `argMax`, arrays, CTEs, streaming, and window expressions.
 - **Governed in code:** dimensions, measures, metrics, relationships, and time grains live beside your application.

@@ -15,9 +15,8 @@ Use `@hypequery/react` for type-safe hooks (`useQuery`, `useMutation`, `useDatas
 | TypeScript `serve` in the same repo | `InferApiType<typeof api>` with `import type` | `hypequery generate:manifest` |
 | TypeScript `serve` in another repo | `hypequery generate:client` from a contract exported with `hypequery export:client-contract` | Generated with the types |
 | Python (`hypequery.serve`) | `hypequery generate:client` from an exported client contract | Generated with the types |
-| hypequery cloud | `hypequery generate:client --cloud` | Generated with the types |
 
-Each path is covered below: [TypeScript](#setup), [TypeScript in another repo](#datasets-served-from-typescript-in-another-repo), [Python](#datasets-served-from-python) and [cloud](/docs/cloud/react).
+Each path is covered below: [TypeScript](#setup), [TypeScript in another repo](#datasets-served-from-typescript-in-another-repo) and [Python](#datasets-served-from-python).
 
 <Callout type="info" title="What about OpenAPI?">
   Serve's [OpenAPI document](/docs/http-openapi) describes request bodies, but not the rows a dataset query

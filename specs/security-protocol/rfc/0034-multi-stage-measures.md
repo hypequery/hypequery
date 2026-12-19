@@ -94,6 +94,7 @@ A contract 3 dataset's `measures` may contain:
 | `keep` | The query dimensions the total keeps. Distinct local groupable dimensions, at most 8, never a time axis. `[]` is the grand total. |
 | `exclude` | The query dimensions it drops. Same rules, and non-empty. |
 | | Exactly one of `keep` and `exclude`. |
+| `removeFilters` | Optional, `true` only. The caller's filters on the dimensions the total drops don't narrow it (see Filters). |
 | `approximate`, `label`, `description`, semantic metadata | As for `nested`. |
 
 A derived measure's `uses` may name a nested or total measure.
@@ -127,7 +128,7 @@ Contract validation uses existing codes at the offending field:
 | Unknown, non-groupable or time-axis dimension in `grain`, `keep`, `exclude` | `HQ_DEPLOYMENT_INVALID_REFERENCE` at the entry |
 | A qualified (`relationship.field`) name | `HQ_DEPLOYMENT_INVALID_IDENTIFIER` at the entry |
 | `timeGrain` on a dataset without `timeField` | `HQ_DEPLOYMENT_INVALID_REFERENCE` at `.timeGrain` |
-| Duplicate names; empty `grain` without `timeGrain`; empty `exclude`; both or neither of `keep` and `exclude`; bad `then` or `timeGrain`; `fillTimeGrain` not `true`, without `timeGrain`, or over a non-additive input; depth over 3; a wrong `approximate` marker | `HQ_DEPLOYMENT_INVALID_VALUE` |
+| Duplicate names; empty `grain` without `timeGrain`; empty `exclude`; both or neither of `keep` and `exclude`; bad `then` or `timeGrain`; `fillTimeGrain` not `true`, without `timeGrain`, or over a non-additive input; `removeFilters` not `true`; depth over 3; a wrong `approximate` marker | `HQ_DEPLOYMENT_INVALID_VALUE` |
 | More than 8 names | `HQ_DEPLOYMENT_TOO_MANY_ITEMS` |
 | A member of the other kind (`keep` on a nested measure) or unknown | `HQ_DEPLOYMENT_UNKNOWN_FIELD` |
 
@@ -158,7 +159,9 @@ never returns a wrong number.
 ## Semantics
 
 Let a query group by D: its dimensions, plus `period` when `by` is present.
-Every stage reads the same rows the query reads (see Security). Then:
+Every stage reads the same rows the query reads (see Security), except that a
+total with `removeFilters` reads them without some of the caller's filters
+(see Filters). Then:
 
 - **Base measure at X**: the aggregate over each group of X.
 - **Nested measure at X**: evaluate `measure` at X ∪ `grain` (∪ the
@@ -181,8 +184,8 @@ EU P2 S3 20, US P1 S1 5, US P2 S3 15, US P2 S4 25.
 
 | Query | `peakSkuUnits` | `avgProductPeak` | `productUnits` |
 | --- | --- | --- | --- |
-| by region | EU 30, US 25 | EU 25, US 15 | 105 on both rows (no product to keep) |
-| no dimensions | 35 (S3: 20 + 15) | 32.5 (P1 30, P2 35) | 105 |
+| by region | EU 30, US 25 | EU 25, US 15 | refused: the query doesn't group by product |
+| no dimensions | 35 (S3: 20 + 15) | 32.5 (P1 30, P2 35) | refused |
 | by product | P1 30, P2 35 | P1 30, P2 35 (grain already grouped) | P1 45, P2 60 |
 | by region, product | per region × product | equals `peakSkuUnits` | each product's units on its rows in every region |
 
@@ -192,17 +195,78 @@ EU P2 S3 20, US P1 S1 5, US P2 S3 15, US P2 S4 25.
   per row, so a nested measure equals its input for every `then`. A tile stays
   valid as its dimensions change.
 - **No dimensions.** One row: the reduction over every grain group.
-- **`keep` names nothing in D.** K is empty and the total is the grand total
-  on every row, as RFC 0026 `total` with `of: []`.
+- **`keep` names a dimension D lacks.** The query is refused with
+  `input-invalid`, naming the measure and the missing dimension. Without it,
+  `productUnits` read by region would be the grand total under a name that
+  says "per product", which is a different number. `keep: []` is the grand
+  total on every row. The rule applies at every stage, so a nested measure
+  whose `grain` adds the kept dimension can read the total (`avg` over
+  products of `productUnits` is valid with no dimensions). Malloy's `all()`
+  has the same rule: its kept dimensions must be in the query's `group_by`.
+- **`exclude` names a dimension D lacks.** Nothing is dropped and the total
+  equals its input. That is still the number its name describes ("units
+  across all SKUs"), so it is allowed.
+- **A nested measure's grain inside D** is the first bullet: the value is
+  still "the reduction over the grain groups in this row", one group, so it
+  is allowed.
 - **`by`.** `period` is part of D, so each period's value is computed from that
   period's rows, and a total is per period. A `timeGrain` finer than `by` is
-  bucketed within each period. A `week` bucket never fits whole in a `month`,
-  `quarter` or `year`, so that combination is refused with `input-invalid`
-  rather than split across periods.
+  bucketed within each period. Two cases are refused with `input-invalid`
+  rather than given a different meaning:
+  - A `timeGrain` coarser than `by` (`timeGrain: "day"` with `by: "hour"`).
+    Each hour would hold part of a day, so "average daily revenue" would
+    return hourly revenue.
+  - A `week` bucket inside a `month`, `quarter` or `year`, which it never
+    fits in whole.
+- **Time zone.** `timeGrain` buckets are cut in the query's time zone, as
+  `by` buckets are, so "average daily revenue" in Europe/Madrid averages
+  Madrid days. That is the same rule every time bucket follows. It doesn't
+  change the measure's meaning, only where days begin. A model-level time
+  zone pin is open question 9.
 - **Relationship dimensions in D** group every stage like any dimension.
   `keep` and `exclude` name local dimensions only, so a `keep` total drops a
   qualified one (`keep: []` is still the grand total) and an `exclude` total
   keeps it.
+
+### Filters (`removeFilters`)
+
+By default every stage reads the rows the caller's filters select, so a total
+is "of what the filters select", as RFC 0026's `total` is. That is the wrong
+default for a modelled share: `units / allRegionsUnits` would read 100% the
+moment a dashboard filters `region = EU`. Being independent of such filters is
+the main reason to model a total. Tableau's `FIXED`, Power BI's `REMOVEFILTERS`
+and `ALLEXCEPT`, and Cube's multi-stage `filter: { exclude }` all exist for
+it.
+
+A total with `removeFilters: true` ignores the caller's filters on the
+dimensions it drops: every dimension but `keep`, or the `exclude` list.
+
+```ts
+allRegionsUnits: measure.total('units', { exclude: ['region'], removeFilters: true }),
+regionShare: measure.derived({ uses: { units: 'units', all: 'allRegionsUnits' }, formula: ... }),
+```
+
+With `filters: [region = EU, product = P1]`:
+- `allRegionsUnits` ignores the region filter and keeps the product filter;
+- a `keep: ["product"]` total with `removeFilters` keeps the product filter
+  and ignores every other one, as `ALLEXCEPT(product)` does.
+
+Rules:
+- Only the caller's `filters` are removed. The tenant predicate, row
+  policies, enforced constraints (RFC 0019), segments and resolved row sources
+  always apply, so `removeFilters` can never widen what a caller may read.
+- A filter on the time field is never removed. The period is always kept, and
+  windows and series need their range.
+- A top-level filter, or a top-level `and`/`or`/`not` group, is removed only
+  when every comparison in it reads a dropped dimension. A group mixing
+  dropped and kept fields stays whole, because removing part of an `or` would
+  widen it.
+- A filter named by a declared filter reads that filter's field. A
+  relationship field is dropped by a `keep` total, and kept by an `exclude`
+  total, as the dimension itself is.
+- The rows each result row comes from are unchanged: the total's value is
+  joined onto the filtered groups. A filtered query by region shows only the
+  EU row, with the all-regions total on it.
 
 ### Empty time buckets (`fillTimeGrain`)
 
@@ -212,7 +276,7 @@ no time range.
 
 With `fillTimeGrain: true`, every bucket of the range counts, and an empty one
 is 0. "Average daily revenue per month" divides January by 31 and February by
-28. Per X group, with n the number of `timeGrain` buckets that intersect the
+28. Per X group, n is the number of `timeGrain` buckets that intersect the
 query's range narrowed to the group's period, times the number of grain groups
 present:
 
@@ -228,18 +292,31 @@ window measures do (RFC 0015), and is refused with `input-invalid` without
 one. It is limited to `sum` and `count` inputs, the ones whose empty bucket is
 0.
 
+Two caveats:
+- **Grain groups come from the rows.** With a `grain`, the groups counted are
+  the ones that have rows in the group's range. A SKU with no sales at all in
+  the range is not in the denominator, because nothing in the dataset says it
+  exists. A calendar of entities would need a dimension table (open question
+  10).
+- **Partial edge buckets count whole.** A range that starts or ends inside a
+  bucket counts that bucket as a full one. Align the range to the `timeGrain`
+  (whole days for `day`), as dashboards' relative date ranges already are.
+
 ### `having`, `orderBy`, `limit`, `other`
 
 - `having`, `orderBy` and `limitBy` treat the measure like any selected
   measure. They apply to result rows and never filter a stage.
 - `limit` and `offset` apply after every stage. A value is of everything the
   filters select, never of the page.
-- `other` (RFC 0026) buckets a selected dimension in D. A `grain` always reads
-  the dimension's raw values, so with `country` bucketed and `grain:
-  ["country"]`, the "Other" row reduces over each remaining country, not over
-  one merged group. This differs from RFC 0032's query-level `nested`, which
-  groups by the bucketed value; see open question 5. `other` may not rank by a
-  multi-stage measure in this version.
+- `other` (RFC 0026) buckets a selected dimension in D. A `grain` that names
+  the bucketed dimension groups by the bucketed value in every stage, so the
+  "Other" row is one group. Model-level and query-level `nested` (RFC 0032)
+  agree: when chat moves a question from a calculation to a measure, the Other
+  row's value doesn't change. Reading the raw values instead (the Other row
+  reducing over each remaining country) was considered and rejected. It would
+  change query-level `nested`, which has shipped, and RFC 0026 already treats
+  the remainder as one member for every measure in the row. `other` may not
+  rank by a multi-stage measure in this version.
 - A filled series (RFC 0029 `fill`) reports a multi-stage measure as NULL in a
   bucket without rows, never 0.
 
@@ -277,18 +354,25 @@ The S-12 finding (RFC 0033) is that a predicate applied only to the outer read
 does not protect a read nested inside it. Multi-stage measures are built so
 that no stage can read a row outside the caller's scope:
 
-1. **One scoped population.** The statement reads the source exactly once, in
+1. **One scoped population.** The source table is named once in the SQL, in
    a CTE that applies the tenant predicate, row policies (RFC 0020), enforced
    constraints (RFC 0019), the query's filters and segments, and resolved row
    sources (RFC 0021). It is built by the same function the time-series
-   planner uses.
-2. **Stages read stages.** Every stage reads that CTE or another stage's
-   output. No stage names the source table. A test pins that the planned SQL
-   reads the source once.
-3. **Filters and constraints apply to every stage.** A caller filter and an
-   identical enforced constraint select the same rows in every stage, so RFC
-   0020's merge of the two in the cache-key preimage stays sound. Unlike RFC
-   0031 snapshot measures, nothing here distinguishes them.
+   planner uses. A total with `removeFilters` adds a second CTE built the same
+   way, with only the caller's filters it ignores left out.
+2. **Stages read stages.** Every stage reads a scoped CTE or another stage's
+   output, and no stage names the source table. A test pins that the planned
+   SQL names the table once. This is a property of the SQL text, which is
+   what matters for scope. It is not a property of execution: ClickHouse
+   inlines CTEs, so the scoped CTE is scanned once per stage that reads it
+   (each base stage and each grouping), not once per statement.
+3. **Constraints apply to every stage.** A caller filter and an identical
+   enforced constraint select the same rows in every stage, except under
+   `removeFilters`, which ignores the filter but never the constraint. A query
+   that reads a `removeFilters` total and carries enforced constraints
+   therefore derives no RFC 0013 cache key and runs uncached. RFC 0031
+   applies the same rule to snapshot measures. Every other multi-stage query
+   keys as today.
 4. **Visibility (amends RFC 0019).** A nested or total measure is visible only
    when its input is visible and every dimension it names (`grain`, `keep`,
    `exclude`) is a visible local dimension, and, with a `timeGrain`, the time
@@ -346,10 +430,17 @@ measure by name, and the frozen backend path refuses it as it refuses window
 and shift measures. An executor that can't plan a multi-stage measure MUST
 refuse with `unsupported-capability` and never fall back to its input.
 
-Query-time refusals (`input-invalid`, naming the measure): a stage grouped by
-more than `maxDimensions` dimensions; a `week` time grain inside a `month`,
-`quarter` or `year`; a filled time grain without one bounded range; a
-cumulative window over one; `other` ranking by one.
+Query-time refusals (`input-invalid`, naming the measure):
+- a total whose `keep` names a dimension the stage doesn't group by;
+- a stage grouped by more than `maxDimensions` dimensions;
+- a `timeGrain` coarser than the buckets around it;
+- a `week` time grain inside a `month`, `quarter` or `year`;
+- a filled time grain without one bounded range;
+- a cumulative window over one;
+- `other` ranking by one.
+
+The checks follow a query's window and shift calculations to the measure they
+read.
 
 ## Compatibility and hashing
 
@@ -425,7 +516,9 @@ hypequery Cloud's decision 0032 depends on this RFC:
   writes the `nested` and `total` records above directly. The protocol
   validator is the draft validator, and its error paths point at the field to
   fix. Draft tools need `kind`, `measure`, `grain`, `timeGrain`,
-  `fillTimeGrain`, `then`, `keep` and `exclude`.
+  `fillTimeGrain`, `then`, `keep`, `exclude` and `removeFilters`.
+- **Shares on dashboards** should read a total with `removeFilters`, so a
+  dashboard filter doesn't turn every share into 100%.
 - **Intake before producers.** Cloud's intake must accept the kinds before
   code deploys emit them, or a deploy is refused at intake (see Version).
 - **Chat and MCP** read the kind and grouping from `get_dataset_schema`, so the
@@ -465,7 +558,24 @@ with a difference noted, and "none" means there is no documented form.
 | `total` `keep` | Equivalent: `grain.keep_only` (formerly `group_by`) | None | None (see `nested`) |
 | `total` `exclude` | Equivalent: `grain.exclude` (formerly `reduce_by`) | None | None |
 | Chaining | Equivalent: multi-stage measures may combine multi-stage measures. Cube warns that inputs without a shared `grain.include` can cross-join silently; Core evaluates each input at its reader's grouping, so it can't | Partial: derived metrics nest, but nothing nests a grouping | None: no metric references beyond `AGG` |
+| `total` `removeFilters` | Partial: `filter: { exclude: [...] }` names the filters to drop; Core drops the ones on the dimensions the total drops | None | None |
 | Query-level `rank` (RFC 0026) | Partial: Cube has a model-level `type: rank`; Core has rank only as a query calculation | None | None |
+
+Two more layers, read on 2026-12-01:
+- **Malloy:** [Ungrouped aggregates](https://docs.malloydata.dev/documentation/language/ungrouped-aggregates). The page shows no version.
+- **LookML:** [Measure types](https://docs.cloud.google.com/looker/docs/reference/param-measure-types), latest release.
+
+| Core measure kind | Malloy | LookML |
+| --- | --- | --- |
+| Base, derived | Equivalent: aggregate measures, and measures over measures | Equivalent: `sum`, `count_distinct`, ..., and `type: number` over measures |
+| Windows | Partial: window functions in a query's `calculate:`, over result rows | Partial: `running_total` is computed on the returned rows, so it depends on sort order and row limits |
+| Shift | Partial: `lag()` in `calculate:` | Equivalent: `period_over_period` (generated in SQL, on supported dialects) |
+| Snapshot (RFC 0031) | None | None |
+| `nested` | None: `nest:` returns a nested table, not a reduced value | None: needs a derived table |
+| `total` `keep` | Equivalent: `all(expr, dims...)`. Its dimensions must be in the query's `group_by`, the same rule as this RFC's refusal | Partial: `percent_of_total` is computed on the returned rows (NULL past the row limit), with no fixed grain |
+| `total` `exclude` | Equivalent: `exclude(expr, dims...)` | None |
+| `removeFilters` | Not stated on the page used | None |
+| Chaining | Partial: measures over `all()`/`exclude()` | None: post-SQL measures must not be referenced by other measures |
 
 Two Cube features have no Core form. A multi-stage measure can drop query
 filters with `filter: { exclude }`; see Alternatives. A `case` switch picks a
@@ -502,9 +612,16 @@ so their meaning stays in the record.
 - **A contract 4.** See Version.
 - **Filters on the measure itself** (Cube allows them). Deferred: put the
   filter on the base measure the chain reads, which already has fixed filters.
-- **A total that ignores the query's filters** (Tableau `FIXED`, Cube's
-  multi-stage `filter: { exclude }`). Not this RFC: a total here is of what
-  the filters select, as RFC 0026's `total`.
+- **Totals that always ignore the caller's filters**, as Tableau `FIXED`
+  does. Rejected as the default: an unmarked total matches RFC 0026's query
+  `total`, which is of what the filters select. `removeFilters` makes the
+  choice explicit per measure.
+- **A list of filters to remove** (Cube's `filter: { exclude: [...] }`).
+  `removeFilters` follows the total's own `keep`/`exclude` instead, so a
+  measure can't drop a filter on a dimension it still groups by.
+- **Silently treating a missing kept dimension as dropped** (the first
+  version of this RFC). Rejected: `productUnits` by region returned the grand
+  total under a per-product name.
 - **Relationship (qualified) grains.** Deferred: a grain through a `hasMany`
   would fan the first stage out. Local dimensions cover the Cloud use cases.
 
@@ -522,8 +639,8 @@ so their meaning stays in the record.
    forever?
 4. **`then: count` and `median`.** "Number of products a region sold" is a
    `countDistinct` today; a `count` of groups would also count NULL groups.
-5. **RFC 0032 and `other`.** Query-level `nested` groups by the bucketed
-   value; this RFC reads raw grain values. Should RFC 0032 change to match?
+5. **RFC 0032 and `other`.** Settled: both group by the bucketed value (see
+   `having`, `orderBy`, `limit`, `other`).
 6. **Depth 3.** Enough for every Cloud ask so far. Is a per-dataset limit
    wanted?
 7. **Snapshot inputs.** "Latest headcount per unit, then average per region"
@@ -532,6 +649,15 @@ so their meaning stays in the record.
 8. **Other dialects.** The SQL is standard apart from `isNotDistinctFrom` and
    the `-OrNull` combinators, which the dialect rules already abstract.
    Postgres support needs an execution corpus run, nothing more in the design.
+9. **A time zone per measure.** `timeGrain` follows the query's time zone.
+   Should a measure be able to pin one ("business days in New York") so every
+   caller gets the same buckets?
+10. **Entity calendars for `fillTimeGrain`.** Counting a SKU with no sales in
+    the range needs the set of SKUs from somewhere: a relationship to a
+    dimension table, or a declared value list.
+11. **Fewer scans.** Each base stage and each grouping rescans the scoped CTE.
+    A planner could aggregate once at the finest grouping and roll up from
+    there when every input is additive.
 
 ## Feature coverage (amends RFC 0003)
 

@@ -150,6 +150,7 @@ export const DATASET_SCHEMA_OUTPUT_SCHEMA = resultSchema({
           then: { type: 'string', enum: ['sum', 'avg', 'min', 'max'] },
           keep: { type: 'array', items: { type: 'string' } },
           exclude: { type: 'array', items: { type: 'string' } },
+          removeFilters: { const: true },
           interval: { type: 'object', properties: { amount: { type: 'integer', minimum: 1 }, unit: { type: 'string', enum: [...SUPPORTED_TIME_GRAINS] } }, required: ['amount', 'unit'], additionalProperties: false },
           trailing: { type: 'object', properties: { amount: { type: 'integer', minimum: 1 }, unit: { type: 'string', enum: [...SUPPORTED_TIME_GRAINS] } }, required: ['amount', 'unit'], additionalProperties: false },
           toDate: { type: 'string', enum: SUPPORTED_TIME_GRAINS.filter(grain => grain !== 'minute') },

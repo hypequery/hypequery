@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/protocol",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "Portable analytics contracts and TypeScript reference implementation for Hypequery",
   "keywords": [
     "hypequery",
@@ -27,7 +27,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@noble/hashes": "^2.4.0"
+    "@noble/hashes": "^2.5.0"
   },
   "scripts": {
     "build": "tsc --project tsconfig.json",
@@ -37,7 +37,7 @@
     "types": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.test.json"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

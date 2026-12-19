@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { HypequeryMascotIcon } from './HypequeryMascotIcon';
 import * as Popover from '@radix-ui/react-popover';
 import { ChevronDown } from 'lucide-react';
 import { SiPython, SiTypescript } from 'react-icons/si';
@@ -13,11 +12,10 @@ type Offering = {
   pitch: string;
   href: string;
   icon: ReactNode;
-  badge?: string;
   links: { label: string; href: string }[];
 };
 
-// Three offerings, given equal weight: the query builder, the analytics layer in code, and cloud.
+// Two offerings, given equal weight: the query builder and the analytics layer in code.
 const OFFERINGS: Offering[] = [
   {
     name: 'Query builder',
@@ -41,18 +39,6 @@ const OFFERINGS: Offering[] = [
       { label: 'React hooks', href: '/docs/react/getting-started' },
     ],
   },
-  {
-    name: 'Cloud',
-    pitch: 'Describe your business, and AI builds and hosts your analytics layer.',
-    href: '/docs/cloud',
-    badge: 'Waitlist',
-    icon: <HypequeryMascotIcon className="h-5 w-5 text-accent" aria-hidden="true" />,
-    links: [
-      { label: 'AI authoring', href: '/docs/cloud/ai-authoring' },
-      { label: 'Drafts and rollback', href: '/docs/cloud/releases' },
-      { label: 'Hosted REST and MCP', href: '/docs/cloud/mcp' },
-    ],
-  },
 ];
 
 /** One offering. On wider screens its three rows join the menu's shared grid, so separators line up across columns. */
@@ -64,7 +50,6 @@ function OfferingColumn({ offering }: { offering: Offering }) {
           <span className="flex h-10 w-10 items-center justify-center gap-1 rounded-lg border border-border bg-bg-alt/70">{offering.icon}</span>
           <span className="mt-3 flex items-center gap-2 text-sm font-semibold text-text">
             {offering.name}
-            {offering.badge && <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">{offering.badge}</span>}
           </span>
           <span className="mt-1 block text-xs leading-5 text-text-muted">{offering.pitch}</span>
         </Link>
@@ -92,8 +77,8 @@ export function ProductMenu() {
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={10} className="z-[60] max-h-[calc(100vh-80px)] w-[min(760px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-border-strong bg-bg-card p-2 text-text shadow-xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out">
-          <div className="grid gap-1 sm:grid-cols-3 sm:grid-rows-[auto_auto_auto] sm:divide-x sm:divide-border">
+        <Popover.Content align="end" sideOffset={10} className="z-[60] max-h-[calc(100vh-80px)] w-[min(560px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-border-strong bg-bg-card p-2 text-text shadow-xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out">
+          <div className="grid gap-1 sm:grid-cols-2 sm:grid-rows-[auto_auto_auto] sm:divide-x sm:divide-border">
             {OFFERINGS.map((offering) => <OfferingColumn key={offering.name} offering={offering} />)}
           </div>
           <div className="mx-3 my-1 border-t border-border" />

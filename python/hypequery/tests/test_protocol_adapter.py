@@ -39,6 +39,7 @@ def test_adapter_announces_pinned_families_and_hostile_suite() -> None:
         "deployment-bundles-v1",
         "deployment-releases-v1",
         "business-context-v1",
+        "field-sql-v1",
     ]
     suite = cast(dict[str, object], hello["hostileObjectSuite"])
     assert suite["count"] == 7

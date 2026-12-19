@@ -120,12 +120,37 @@ See [Joins](/docs/query-building/joins) for patterns and examples.
 - `final()`
 - `whereNull()` / `whereNotNull()`
 - `settings()`
-- `raw()`
-- `rawQuery()`
+- `havingRaw()`
 - `withCTE()`
 - `withRecursiveCTE()`
 - `from()`
 - `toSQL()`
-- `toSQLWithParams()`
+- `compile()`
+
+## Compiled statements
+
+Run raw SQL and compiled builder queries with values sent as ClickHouse query parameters. See [Compiled statements](/docs/query-building/compiled-statements).
+
+- `` compiled`...` `` and `param(type, value)` build a `CompiledStatement`
+- `db.query(statement)`, `db.stream(statement)`, `db.streamArrow(statement)`
+- `db.command(statement)` for statements that return no rows
+- `parameterBinding: 'server'` (connection option) binds every builder query server-side
+- `settingsPolicy` (connection option) checks query settings against an allowlist
+- `HypequeryError` with a stable `code`
+- `quoteIdentifier()`, `isPlainIdentifier()`
+
+## Deprecated in 2.16
+
+These still work in 2.x and are expected to be removed in 3.0:
+
+| Deprecated | Use instead |
+| --- | --- |
+| `rawQuery()`, `rawStream()`, `rawArrowStream()` | `db.query()`, `db.stream()`, `db.streamArrow()`, `db.command()` with `compiled` |
+| `toSQLWithParams()` | `compile()` |
+| `raw()` (adds to HAVING) | `havingRaw()` |
+| `having(condition, params)` | `havingRaw()` |
+| `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
+| `ClickHouseConnection`, `logger` | builder-owned connections; an injected logger in 3.0 |
+| `generateTypes`, `hypequery-generate-types` | `npx hypequery generate` (`@hypequery/cli`) |
 
 Use the dedicated guides above for examples and edge cases.

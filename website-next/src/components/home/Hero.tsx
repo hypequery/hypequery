@@ -1,44 +1,57 @@
-'use client';
-
 import Link from 'next/link';
-import { DeployWaitlist } from './DeployWaitlist';
-import { SetupCommand } from './SetupCommand';
-import { SiClickhouse } from 'react-icons/si';
-import { Inter } from 'next/font/google';
-import { NpmDownloadsBadge } from './NpmDownloadsBadge';
+import { SiClaude, SiClickhouse, SiModelcontextprotocol, SiPython, SiReact, SiTypescript } from 'react-icons/si';
+import { ArrowRight } from 'lucide-react';
 import type { NpmDownloadCounts } from '@/lib/npm-downloads';
-import { OpenSourceBadge } from './OpenSourceBadge';
 import { marketing } from '../ui/marketing';
+import { NpmDownloadsBadge } from './NpmDownloadsBadge';
+import { DataTrails } from './DataTrails';
+import styles from './Hero.module.css';
 
-// ClickHouse's wordmark is set in Inter; load just the bold weight for it.
-const clickhouseWordmark = Inter({ subsets: ['latin'], weight: '700', display: 'swap' });
+const integrations = [
+  { icon: SiClickhouse, color: '#faff69', title: 'ClickHouse', copy: 'Connect your database', href: '/docs/reference/connection' },
+  { icon: SiTypescript, color: '#3178c6', title: 'TypeScript', copy: 'Define typed datasets', href: '/docs/datasets/overview' },
+  { icon: SiPython, color: '#306998', title: 'Python', copy: 'Model data in Python', href: '/docs/python' },
+  { icon: SiReact, color: '#0a98c8', title: 'React', copy: 'Build dashboards with hooks', href: '/docs/react/getting-started' },
+  { icon: SiClaude, color: '#d9704e', title: 'Claude', copy: 'Ask about your metrics', href: '/docs/mcp/quickstart' },
+  { icon: SiModelcontextprotocol, color: '#161625', title: 'MCP', copy: 'Expose tools to agents', href: '/docs/mcp/overview' },
+];
 
-export function Hero({ npmDownloads }: { npmDownloads: NpmDownloadCounts }) {
+export function Hero({ npmDownloads, stars }: { npmDownloads: NpmDownloadCounts; stars: number | null }) {
   return (
-    <section className={`mx-auto max-w-[1280px] px-5 sm:px-8 ${marketing.homeSectionSpacing}`}>
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <NpmDownloadsBadge counts={npmDownloads} />
-          <OpenSourceBadge />
+    <section className={styles.hero} aria-labelledby="home-title">
+      <DataTrails className={styles.trails} />
+      <div className={`${styles.layout} ${marketing.homeSectionSpacing}`}>
+        <div className={styles.copy}>
+          <h1 id="home-title">Connect ClickHouse<sup>®</sup>. <span>Ship analytics.</span></h1>
+          <p>
+            Define metrics once in code. Serve them to dashboards, APIs and AI agents from your own backend.
+          </p>
+          <div className={styles.actions}>
+            <Link href="/docs" className={marketing.primaryButton}>
+              Get started <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className={styles.stats}>
+            {npmDownloads && <NpmDownloadsBadge counts={npmDownloads} variant="stat" />}
+            {stars !== null && (
+              <a href="https://github.com/hypequery/hypequery/stargazers">
+                <strong>{stars.toLocaleString('en-US')}</strong>GitHub stars
+              </a>
+            )}
+            <a href="https://github.com/hypequery/hypequery">
+              <strong>Apache 2.0</strong>open source
+            </a>
+          </div>
         </div>
-        <h1 className="mt-5 text-[clamp(2.25rem,4.6vw,4rem)] font-normal leading-[1.04] tracking-[-0.05em] text-text">Connect{' '}
-          <span className="whitespace-nowrap">
-            {/* ClickHouse yellow on a black tile, like its app icon, so the brand colour shows in light mode too. */}
-            <span className="mr-[0.14em] inline-flex h-[0.86em] w-[0.86em] items-center justify-center rounded-[0.16em] bg-[#161517] align-[0.065em]" aria-hidden="true">
-              <SiClickhouse className="h-[0.6em] w-[0.6em] text-[#faff69]" />
-            </span>
-            <span className={`${clickhouseWordmark.className} font-bold tracking-[-0.045em]`}>ClickHouse</span>.
-          </span>{' '}
-          <span className="whitespace-nowrap">Ship analytics.</span>
-        </h1>
-        <p className="text-body-lg mt-5 max-w-[660px] text-text-muted">Embedded analytics and agents on a semantic layer you define in code. Run it in your own backend today. hypequery cloud, the hosted option, is in early access.</p>
-        {/* Lead with what works today: the open-source path. Cloud is waitlist-only, so it's the second button. */}
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Link href="/docs" className={marketing.primaryButton}>Get started <span aria-hidden="true">→</span></Link>
-          <DeployWaitlist location="hero" className={marketing.secondaryButton} />
-        </div>
-        <SetupCommand className="mt-4" />
       </div>
+      <nav className={styles.integrations} aria-label="Explore hypequery integrations">
+        {integrations.map(({ icon: Icon, color, title, copy, href }) => (
+          <Link key={title} href={href} aria-label={`${title} — ${copy}`} style={{ color }}>
+            <Icon aria-hidden="true" />
+            <span className={styles.hint}><b>{title} ↗</b>{copy}</span>
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }

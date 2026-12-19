@@ -34,7 +34,7 @@ jobs:
           # newest commit touching a published package.
           fetch-depth: 0
           filter: blob:none
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
       - name: Check canary freshness

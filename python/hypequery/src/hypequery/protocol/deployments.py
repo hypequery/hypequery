@@ -46,6 +46,7 @@ from .deployment_primitives import (
     semantic_metadata,
     unique_strings,
 )
+from .deployment_row_scope import validate_dataset_row_scope
 from .deployment_targets import contract_3_features
 from .deployment_v3_nodes import segment, time_measure
 from .errors import deployment_error
@@ -370,6 +371,8 @@ def _dataset(
             node.get("timeField"),
             limits,
         )
+    # RFC 0033: field SQL qualifies columns only with the dataset's own source.
+    validate_dataset_row_scope(result, path, measure_indices)
     optional_text(node, "description", result, path, limits)
     optional_text(node, "owner", result, path, limits)
     semantic_metadata(node, result, path, limits)

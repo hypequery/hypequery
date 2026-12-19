@@ -42,7 +42,7 @@ FROM numbers(100000);
 
 ## What kinds of views does ClickHouse have?
 
-The four kinds of views you will use in ClickHouse are normal views, parameterized views, incremental materialized views and refreshable materialized views. Only the materialized kinds store data.
+The four kinds of views you will use in ClickHouse are normal views, parameterized views, [incremental materialized views](/blog/a-guide-to-materialized-views-in-clickhouse) and refreshable materialized views. Only the materialized kinds store data.
 
 | Kind | Created with | Stores data | When the query runs |
 |---|---|---|---|

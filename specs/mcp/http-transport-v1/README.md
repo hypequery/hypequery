@@ -1,5 +1,9 @@
 # MCP HTTP transport fixture v1
 
+> **Superseded by [v2](../http-transport-v2/README.md).** v1 pinned the session-stateful
+> servers (2025 revisions, `Mcp-Session-Id`). Both servers are stateless now, and no test
+> replays these cases. Kept for history.
+
 Shared cases for the self-hosted Streamable HTTP MCP servers in
 `@hypequery/mcp` (`createMCPHttpHandler`) and `hypequery.mcp`
 (`create_mcp_asgi_app`). Both test suites replay every case in

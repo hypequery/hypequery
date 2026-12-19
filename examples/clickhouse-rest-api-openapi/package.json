@@ -1,6 +1,6 @@
 {
   "name": "@hypequery-examples/clickhouse-rest-api-openapi",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "A typed REST API over ClickHouse with named endpoints, API-key auth, rate limiting, caching and a generated OpenAPI document with interactive docs",
   "type": "module",
@@ -14,11 +14,11 @@
     "@hono/node-server": "^2.1.11",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/serve": "workspace:*",
-    "hono": "^4.13.22",
+    "hono": "^5.0.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

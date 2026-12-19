@@ -145,7 +145,7 @@ const glanceRows = [
   ],
   [
     'Where it runs',
-    'Your infrastructure; hypequery cloud is in early access',
+    'Your infrastructure',
     'Luzmo’s EU or US hosts, or a VPC; private infrastructure on enterprise contracts',
   ],
   ['Pricing', 'Open source, free; no published cloud price', 'From €1,995 a month, billed annually'],
@@ -166,12 +166,12 @@ const faqItems: FaqItem[] = [
   {
     question: 'How much does Luzmo cost compared with hypequery?',
     answer:
-      'Luzmo publishes one plan, Embedded Everywhere, from €1,995 a month billed annually, checked November 18, 2026. It includes 500 AI conversations and 100 million Warp rows a month, and extra Warp rows cost €0.25 per million. hypequery’s libraries are Apache 2.0 and free; hypequery cloud is in early access with no published price.',
+      'Luzmo publishes one plan, Embedded Everywhere, from €1,995 a month billed annually, checked November 18, 2026. It includes 500 AI conversations and 100 million Warp rows a month, and extra Warp rows cost €0.25 per million. hypequery’s libraries are Apache 2.0 and free.',
   },
   {
     question: 'Does hypequery have a dashboard editor like Luzmo?',
     answer:
-      'No. hypequery has no dashboard editor, and its open-source libraries ship no chart components; hypequery cloud, in early access, adds an embedded chat that answers with charts. Luzmo lets your customers create and change dashboards inside your app through its embedded editor. If your customers expect to build their own reports, Luzmo covers that and hypequery does not.',
+      'No. hypequery has no dashboard editor, and its open-source libraries ship no chart components. Luzmo lets your customers create and change dashboards inside your app through its embedded editor. If your customers expect to build their own reports, Luzmo covers that and hypequery does not.',
   },
   {
     question: 'Does Luzmo have an MCP server?',
@@ -393,8 +393,7 @@ export default function HypequeryVsLuzmoPage() {
             </p>
             <p>
               <strong className="text-text">hypequery:</strong> the libraries are Apache 2.0 and free. You pay for the
-              ClickHouse and servers you already run, plus the engineering time to build the UI. hypequery cloud, the
-              hosted option, is in early access with no published price.
+              ClickHouse and servers you already run, plus the engineering time to build the UI.
             </p>
             <p>
               Verified {VERIFIED_ON}. For every vendor side by side, see{' '}

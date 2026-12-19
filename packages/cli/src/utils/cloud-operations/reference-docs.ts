@@ -2,7 +2,7 @@ import type { CloudCommandField, CloudCommandShape } from './command-shape.js';
 
 /**
  * The docs page for every `hypequery <group> <action>` command
- * (website-next/docs/cloud/cli-operations.mdx), rendered from the same command
+ * (website-next/docs/(typescript)/(reference)/reference/api/cli-operations.mdx), rendered from the same command
  * shapes the CLI registers, so the reference can't drift from the commands.
  * `pnpm --filter @hypequery/cli cloud-operations:docs` writes it; a test fails
  * when it is stale.
@@ -102,7 +102,7 @@ export function renderCloudCommandReference(shapes: readonly CloudCommandShape[]
     '## How the commands behave',
     '',
     '- **Credentials.** The same as every Cloud command: `HYPEQUERY_API_TOKEN`, then the management token from',
-    '  `hypequery login` or `hypequery login --device`, then the browser sign-in. See [CLI commands](/docs/cloud/cli).',
+    '  `hypequery login` or `hypequery login --device`, then the browser sign-in. See [CLI commands](/docs/reference/api/cli#hypequery-login).',
     '- **Project.** `--project <slug>` names the project. Project operations default to the project your sign-in names.',
     '- **Output.** Each command prints the operation\'s output as JSON on stdout. With `--json` stdout carries exactly',
     '  that document, or the error envelope (`code`, `message`, `hint`, `docsUrl`, `requestId`, `issues`).',

@@ -1,0 +1,196 @@
+---
+title: Type-safe queries
+seoTitle: 'Quick start: type-safe ClickHouse queries in TypeScript'
+description: Generate TypeScript types from your ClickHouse schema with the hypequery CLI, then write queries that autocomplete table and column names and fail type checking when they're wrong.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import { CodeBlock } from 'fumadocs-ui/components/codeblock';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+
+This quick start is TypeScript only. You generate types from your ClickHouse schema, create a query builder from them,
+and write a query your editor autocompletes and checks. There are no datasets to define: if you want named measures
+shared by APIs, dashboards and agents, start with [Model your data](/docs/quick-start) instead. Datasets run on this
+same builder.
+
+You need a ClickHouse server you can query and Node.js 22.12.0 or later. The examples use an `orders` table with `id`,
+`status`, `country`, `amount` and `created_at` columns; swap in your own table.
+
+<Callout type="info" title="No ClickHouse to hand?">
+  Follow the [chDB guide](/docs/chdb) to run ClickHouse inside Node.js. Install `chdb`, create tables in an
+  on-disk database and pass that same directory to the CLI with `--chdb-path` when generating types.
+  An in-memory session loses its tables when the process exits.
+</Callout>
+
+<Steps>
+  <Step>
+    ### Install
+
+    <CodeBlock>
+      ```bash
+      npm install @hypequery/clickhouse
+      npm install -D @hypequery/cli tsx
+      ```
+    </CodeBlock>
+
+    `@hypequery/clickhouse` is the query builder. `@hypequery/cli` generates the types; it's only needed at
+    development time. `tsx` runs the TypeScript example at the end. With pnpm, yarn or bun, swap `npm install` for
+    `pnpm add`, `yarn add` or `bun add`.
+  </Step>
+
+  <Step>
+    ### Connect to ClickHouse
+
+    Create `.env` in your project folder:
+
+    <CodeBlock>
+      ```bash
+      CLICKHOUSE_URL=https://your-host.clickhouse.cloud:8443
+      CLICKHOUSE_DATABASE=default
+      CLICKHOUSE_USERNAME=default
+      CLICKHOUSE_PASSWORD=your-password
+      ```
+    </CodeBlock>
+
+    The `hypequery` CLI reads `.env.local` and `.env` from the folder it runs in. A variable already set in your shell
+    wins over either file.
+  </Step>
+
+  <Step>
+    ### Generate your schema types
+
+    <CodeBlock>
+      ```bash
+      npx hypequery generate:types
+      ```
+    </CodeBlock>
+
+    The CLI reads every table in `CLICKHOUSE_DATABASE` and writes `analytics/schema.ts`. It exports an
+    `IntrospectedSchema` interface with each column's ClickHouse type:
+
+    <CodeBlock>
+      ```typescript
+      // analytics/schema.ts (generated)
+      export interface IntrospectedSchema {
+        orders: {
+          'id': "UInt64";
+          'status': "String";
+          'country': "LowCardinality(String)";
+          'amount': "Decimal(18, 2)";
+          'created_at': "DateTime";
+        };
+      }
+      ```
+    </CodeBlock>
+
+    Re-run the command whenever your schema changes, and commit the file. `--output <path>` writes it somewhere else,
+    and `--tables orders,users` limits it to the tables you name.
+  </Step>
+
+  <Step>
+    ### Create a client
+
+    Pass `IntrospectedSchema` to `createQueryBuilder`. That type parameter is what makes every query typed.
+
+    <CodeBlock>
+      ```typescript
+      // analytics/client.ts
+      import { createQueryBuilder } from '@hypequery/clickhouse';
+      import type { IntrospectedSchema } from './schema.js';
+
+      export const db = createQueryBuilder<IntrospectedSchema>({
+        url: process.env.CLICKHOUSE_URL!,
+        username: process.env.CLICKHOUSE_USERNAME,
+        password: process.env.CLICKHOUSE_PASSWORD,
+        database: process.env.CLICKHOUSE_DATABASE,
+      });
+      ```
+    </CodeBlock>
+
+    The client reads the same variables as the CLI. Unlike the CLI, your app doesn't load `.env` for you; the next
+    step passes it to Node.
+  </Step>
+
+  <Step>
+    ### Run a typed query
+
+    Save this file as `query.mts` in your project root. The `.mts` extension lets you use top-level `await`
+    even if your project uses CommonJS.
+
+    <CodeBlock>
+      ```typescript
+      // query.mts
+      import { db } from './analytics/client.js';
+
+      const recentOrders = await db
+        .table('orders')
+        .select(['id', 'country', 'amount', 'created_at'])
+        .where('status', 'eq', 'completed')
+        .orderBy('created_at', 'DESC')
+        .limit(10)
+        .execute();
+
+      console.log(recentOrders);
+      ```
+    </CodeBlock>
+
+    <CodeBlock>
+      ```bash
+      npx tsx --env-file=.env query.mts
+      ```
+    </CodeBlock>
+
+    As you type, your editor suggests `orders` and every other table in the schema for `table()`, and only that
+    table's columns for `select()`, `where()` and `orderBy()`. The result is typed from the columns you selected:
+
+    <CodeBlock>
+      ```typescript
+      // typeof recentOrders
+      { id: string; country: string; amount: number; created_at: string }[]
+      ```
+    </CodeBlock>
+
+    `UInt64` comes back as a string, because a JavaScript number can't hold every 64-bit integer exactly.
+  </Step>
+
+  <Step>
+    ### See a type error
+
+    Mistakes fail type checking before the query reaches ClickHouse. Each of these is an error in your editor and in
+    `tsc`:
+
+    <CodeBlock>
+      ```typescript
+      db.table('order');
+      // Argument of type '"order"' is not assignable to parameter of type '"orders"'.
+
+      db.table('orders').select(['id', 'countryy']);
+      // No overload matches this call.
+
+      recentOrders[0].status;
+      // Property 'status' does not exist on type '{ id: string; created_at: string; amount: number; country: string; }'.
+      ```
+    </CodeBlock>
+
+    The last one is easy to miss in plain SQL: `status` is a real column, but this query didn't select it, so it isn't
+    in the result.
+  </Step>
+</Steps>
+
+## Next
+
+<Cards>
+  <Card title="Query basics" href="/docs/query-building/basics">
+    Filters, projections, ordering and the rest of the builder.
+  </Card>
+  <Card title="Joins" href="/docs/query-building/joins">
+    Join tables with columns checked on both sides.
+  </Card>
+  <Card title="Connecting to ClickHouse" href="/docs/reference/connection">
+    Every connection option, including custom clients and request settings.
+  </Card>
+  <Card title="Model your data" href="/docs/quick-start">
+    Define measures once and share them with APIs, dashboards and AI agents.
+  </Card>
+</Cards>

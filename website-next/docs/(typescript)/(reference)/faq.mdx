@@ -29,7 +29,7 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
   </Accordion>
 
   <Accordion title="Is there a hosted version?">
-    Not yet. [hypequery cloud](/docs/cloud), a hosted option that serves your datasets as REST and MCP endpoints, is planned but not live. You can join the waitlist from the homepage. Today, hypequery runs in your own backend.
+    No. hypequery runs in your own backend, against your own ClickHouse.
   </Accordion>
 </Accordions>
 
@@ -37,11 +37,11 @@ import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 <Accordions type="single">
   <Accordion title="Can I use raw SQL?">
-    Yes. Use `raw()` for SQL fragments or `rawQuery()` when you need a full raw SQL query.
+    Yes. Use `raw()` for SQL fragments, or `` db.query(compiled`...`) `` when you need a full raw SQL query; interpolated values are sent as query parameters. See [Compiled statements](/docs/query-building/compiled-statements).
   </Accordion>
 
   <Accordion title="How do I handle mutations (INSERT/UPDATE/DELETE)?">
-    Inserts have a type-safe API: row shapes come from your schema and are checked at compile time. See [Inserts](/docs/query-building/inserts). hypequery is built for analytics, so for `UPDATE` and `DELETE` (ClickHouse mutations) use `rawQuery()`.
+    Inserts have a type-safe API: row shapes come from your schema and are checked at compile time. See [Inserts](/docs/query-building/inserts). hypequery is built for analytics, so for `UPDATE` and `DELETE` (ClickHouse mutations) use `` db.command(compiled`...`) ``.
   </Accordion>
 
   <Accordion title="Does hypequery support ClickHouse materialized views?">

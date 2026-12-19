@@ -52,12 +52,13 @@ const PRODUCT_PAGES: Entry[] = [
   { title: 'Internal product APIs', url: '/use-cases/internal-product-apis', description: 'Add ClickHouse analytics to the backend you already run without rewriting your public API surface first.' },
 ];
 
-// The pages an agent should read first, in order: the definition, the four quick starts (each with TypeScript
+// The pages an agent should read first, in order: the definition, the quick starts (most with TypeScript
 // and Python), then the dataset and MCP entry points. They are listed once, under "Start here", and left out of the sections below.
 const START_HERE = [
   '/docs/what-is-hypequery',
   '/docs/quick-start',
   '/docs/quick-start/api-and-dashboard',
+  '/docs/quick-start/type-safe-queries',
   '/docs/mcp/quickstart',
   '/docs/agents/quickstart',
   '/docs/why-hypequery',
@@ -71,7 +72,7 @@ const START_HERE = [
   '/docs/python/feature-status',
 ];
 
-const SECTION_ORDER = ['Guides', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference', 'cloud'];
+const SECTION_ORDER = ['Guides', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference'];
 
 const SECTION_TITLES: Record<string, string> = {
   Guides: 'Guides',
@@ -81,7 +82,6 @@ const SECTION_TITLES: Record<string, string> = {
   react: 'React',
   reference: 'Reference',
   python: 'Python SDK (beta)',
-  cloud: 'Cloud (not live yet: planned hosted service, no sign-up available)',
 };
 
 function entryLine(e: Entry): string {
@@ -121,7 +121,7 @@ export function GET() {
     '',
     `> ${PRODUCT_DEFINITION}`,
     '',
-    `Each link below points to the clean Markdown version of the page where one exists. Any page under /docs, /blog, /compare, /examples, /recipes or /guides, and the homepage and product pages, also serves Markdown when requested with a .md suffix (/index.md for the homepage) or \`Accept: text/markdown\`. The full corpus is one file: [llms-full.txt](${absoluteUrl('/llms-full.txt').toString()}). hypequery cloud, a planned hosted service, is not live yet.`,
+    `Each link below points to the clean Markdown version of the page where one exists. Any page under /docs, /blog, /compare, /examples, /recipes or /guides, and the homepage and product pages, also serves Markdown when requested with a .md suffix (/index.md for the homepage) or \`Accept: text/markdown\`. The full corpus is one file: [llms-full.txt](${absoluteUrl('/llms-full.txt').toString()}).`,
     '',
     '## Start here',
     '',

@@ -59,6 +59,7 @@ describe('multi-stage measures (RFC 0034)', () => {
       peak, avgPeak, productUnits,
       { name: 'unitsAllSkus', kind: 'total', measure: 'units', exclude: ['sku'] },
       { name: 'grandUnits', kind: 'total', measure: 'units', keep: [] },
+      { name: 'allRegionsUnits', kind: 'total', measure: 'units', exclude: ['region'], removeFilters: true },
       { name: 'avgDailyUnits', kind: 'nested', measure: 'units', grain: [], timeGrain: 'day', fillTimeGrain: true, then: 'avg' },
       {
         name: 'productShare', kind: 'derived',
@@ -69,7 +70,7 @@ describe('multi-stage measures (RFC 0034)', () => {
     ]);
     const [dataset] = validateProtocolDeploymentContractV3(value).datasets;
     expect(dataset!.measures.map(measure => (measure as { kind?: string }).kind ?? 'base'))
-      .toEqual(['base', 'base', 'base', 'nested', 'nested', 'total', 'total', 'total', 'nested', 'derived', 'nested']);
+      .toEqual(['base', 'base', 'base', 'nested', 'nested', 'total', 'total', 'total', 'total', 'nested', 'derived', 'nested']);
     expect(datasetContract3Features(dataset!)).toEqual(['approxCountDistinct', 'nestedMeasures', 'totalMeasures']);
   });
 
@@ -135,6 +136,8 @@ describe('multi-stage measures (RFC 0034)', () => {
     ['a total with both keep and exclude', [{ ...productUnits, exclude: ['sku'] }], 'HQ_DEPLOYMENT_INVALID_VALUE', 'measures[3]'],
     ['a total with neither', [{ name: 't', kind: 'total', measure: 'units' }], 'HQ_DEPLOYMENT_INVALID_VALUE', 'measures[3]'],
     ['an empty exclude', [{ name: 't', kind: 'total', measure: 'units', exclude: [] }], 'HQ_DEPLOYMENT_INVALID_VALUE', 'measures[3].exclude'],
+    ['removeFilters that is not true', [{ ...productUnits, removeFilters: false }], 'HQ_DEPLOYMENT_INVALID_VALUE', 'measures[3].removeFilters'],
+    ['removeFilters on a nested measure', [{ ...peak, removeFilters: true }], 'HQ_DEPLOYMENT_UNKNOWN_FIELD', 'measures[3].removeFilters'],
     ['an unknown kept dimension', [{ ...productUnits, keep: ['shelf'] }], 'HQ_DEPLOYMENT_INVALID_REFERENCE', 'measures[3].keep[0]'],
     ['a grain on a total', [{ ...productUnits, grain: ['sku'] }], 'HQ_DEPLOYMENT_UNKNOWN_FIELD', 'measures[3].grain'],
     ['keep on a nested measure', [{ ...peak, keep: ['sku'] }], 'HQ_DEPLOYMENT_UNKNOWN_FIELD', 'measures[3].keep'],

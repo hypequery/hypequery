@@ -20,7 +20,14 @@ export interface NestedMeasureOptions extends MultiStageMetadata {
   readonly then: NestedMeasureReduction;
 }
 
-export type TotalMeasureOptions = MultiStageMetadata & (
+export type TotalMeasureOptions = MultiStageMetadata & {
+  /**
+   * Ignore the caller's filters on the dimensions this total drops (every
+   * dimension but `keep`, or `exclude`), as Tableau's FIXED or Power BI's
+   * ALLEXCEPT do. Tenant scope, row policies, constraints and segments still apply.
+   */
+  readonly removeFilters?: boolean;
+} & (
   | { readonly keep: readonly string[]; readonly exclude?: never }
   | { readonly exclude: readonly string[]; readonly keep?: never }
 );
@@ -54,12 +61,14 @@ export function createTotalMeasure<const TMeasureName extends string>(
   measure: TMeasureName,
   options: TotalMeasureOptions,
 ): TotalMeasureDefinition<TMeasureName> {
-  const { keep, exclude } = options ?? ({} as TotalMeasureOptions);
+  const { keep, exclude, removeFilters } = options ?? ({} as TotalMeasureOptions);
   return {
     __type: 'total_measure_definition',
     measure,
     ...(keep === undefined ? {} : { keep: Array.isArray(keep) ? [...keep] : keep }),
     ...(exclude === undefined ? {} : { exclude: Array.isArray(exclude) ? [...exclude] : exclude }),
+    // Kept as given, so validation can name a value that is not `true`.
+    ...(removeFilters === undefined || removeFilters === false ? {} : { removeFilters: removeFilters as true }),
     ...metadata(options ?? {}),
   } as TotalMeasureDefinition<TMeasureName>;
 }

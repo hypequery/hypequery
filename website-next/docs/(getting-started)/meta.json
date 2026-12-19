@@ -9,6 +9,7 @@
     "---Quick start---",
     "quick-start/index",
     "quick-start/api-and-dashboard",
+    "quick-start/type-safe-queries",
     "[Connect via MCP](/docs/mcp/quickstart)",
     "[Add AI chat to your app](/docs/agents/quickstart)"
   ]

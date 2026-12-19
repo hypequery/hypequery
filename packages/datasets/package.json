@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/datasets",
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "Code-first TypeScript semantic layer for ClickHouse datasets, metrics, multi-tenancy, and AI agents",
   "keywords": [
     "semantic-layer",
@@ -75,13 +75,13 @@
     "!dist/**/type-tests/**"
   ],
   "dependencies": {
-    "@hypequery/protocol": "^0.31.0",
-    "@noble/hashes": "^2.4.0",
+    "@hypequery/protocol": "^0.32.0",
+    "@noble/hashes": "^2.5.0",
     "zod": "^4.6.6",
     "zod-to-json-schema": "^3.25.2"
   },
   "peerDependencies": {
-    "@hypequery/clickhouse": ">=2.13.0"
+    "@hypequery/clickhouse": ">=2.13.0 <3.0.0"
   },
   "peerDependenciesMeta": {
     "@hypequery/clickhouse": {
@@ -90,7 +90,7 @@
   },
   "devDependencies": {
     "@hypequery/protocol-conformance": "workspace:^",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "@vitest/coverage-v8": "^5.1.2",
     "vitest": "^5.1.2"

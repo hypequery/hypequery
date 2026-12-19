@@ -1,5 +1,5 @@
 import { buildClientContractQuerySchemas, type ClientContractQuerySchemas } from '@hypequery/datasets/schemas';
-import { decodeProtocolClientContract, ProtocolClientContractError, validateProtocolClientQuery, type ClientQueryPlan, type ProtocolClientContract } from '@hypequery/protocol';
+import { decodeProtocolClientContract, ProtocolClientContractError, validateProtocolClientQuery, type ClientQueryPlan, type ProtocolClientContract, type ProtocolClientEndpoint } from '@hypequery/protocol';
 import type { CallToolResult, GetPromptResult, ListPromptsResult, ListToolsResult } from '@modelcontextprotocol/sdk/types.js';
 import type { MCPToolExecutor } from './executor.js';
 import { MCPToolError } from './errors.js';
@@ -29,22 +29,38 @@ export interface MCPHttpExecutorConfig {
   maxContractBytes?: number;
 }
 
-/** Execute client tools through an authorized HTTP backend; Python retains SQL/auth/tenant ownership. */
+const STALE_MESSAGE = 'Backend client contract changed; list tools again.';
+/** How long after `create()` its contract still answers for the first operation. */
+const CREATED_CONTRACT_REUSE_MS = 1_000;
+
+/** A validated call: the query plan, or the dataset group to describe, or neither for list_datasets. */
+interface PreparedCall { plan?: ClientQueryPlan; dataset?: string }
+
+/**
+ * Execute client tools through an authorized HTTP backend; Python retains SQL/auth/tenant ownership.
+ *
+ * Every operation re-reads the authorized contract, so a revoked principal is refused at once.
+ * A changed contract is adopted in place: there is no session to invalidate, and the next
+ * `tools/list` shows the new catalog. The contract `create()` read is reused once, for an
+ * operation that follows within a second, so a per-request executor reads discovery once.
+ */
 export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
-  private readonly schemas: ClientContractQuerySchemas;
-  private readonly manifest: ListToolsResult;
-  private invalidated = false;
+  private schemas!: ClientContractQuerySchemas;
+  private manifest!: ListToolsResult;
+  private authorizedHash!: string;
+  /** When `create()` read the contract; it counts as the check for the first operation soon after. */
+  private loadedAt: number | undefined = Date.now();
+  private readonly catalogBudget: ReturnType<typeof resolveCatalogBudget>;
 
   private constructor(
     private readonly backend: HttpBackend,
-    private readonly authorizedHash: string,
     private readonly budget: EffectiveExecutionBudget,
     private readonly contractBytes: number,
     contract: ProtocolClientContract,
-    config: MCPHttpExecutorConfig,
+    private readonly config: MCPHttpExecutorConfig,
   ) {
-    this.schemas = buildClientContractQuerySchemas(mcpClientProfile(contract, config.queryLimits));
-    this.manifest = assertManifestWithinBudget(clientHttpManifest(this.schemas, authorizedHash), resolveCatalogBudget(config.catalogBudget));
+    this.catalogBudget = resolveCatalogBudget(config.catalogBudget);
+    this.adopt(contract);
   }
 
   static async create(config: MCPHttpExecutorConfig, signal?: AbortSignal): Promise<HypequeryMCPHttpExecutor> {
@@ -60,8 +76,17 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
       const response = await backendRequest(backend, backend.discovery, requestSignal);
       HypequeryMCPHttpExecutor.requireSuccess(response);
       const contract = HypequeryMCPHttpExecutor.decodeContract(await backendText(response, maximum, requestSignal));
-      return new HypequeryMCPHttpExecutor(backend, contract.contentHash, budget, maximum, contract, config);
+      return new HypequeryMCPHttpExecutor(backend, budget, maximum, contract, config);
     }, budget, signal);
+  }
+
+  /** Build the schemas and manifest for *contract*; a manifest over budget leaves the old view in place. */
+  private adopt(contract: ProtocolClientContract): void {
+    const schemas = buildClientContractQuerySchemas(mcpClientProfile(contract, this.config.queryLimits));
+    const manifest = assertManifestWithinBudget(clientHttpManifest(schemas, contract.contentHash), this.catalogBudget);
+    this.schemas = schemas;
+    this.manifest = manifest;
+    this.authorizedHash = contract.contentHash;
   }
 
   private static decodeContract(text: string): ProtocolClientContract {
@@ -76,25 +101,23 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     if (response.status === 200) return;
     discardBackendBody(response);
     if (response.status === 401 || response.status === 403) throw new MCPToolError('MCP_UNAUTHORIZED', 'Backend access denied.');
-    if (response.status === 409) throw new MCPToolError('MCP_STALE_CONTRACT', 'Backend client contract changed; reconnect.', { retryable: false });
+    if (response.status === 409) throw new MCPToolError('MCP_STALE_CONTRACT', STALE_MESSAGE);
     throw new MCPToolError('MCP_EXECUTION_FAILED', 'Backend request was refused.', { retryable: response.status === 429 || response.status >= 500 });
   }
 
-  private assertActive(): void {
-    if (this.invalidated) throw new MCPToolError('MCP_STALE_CONTRACT', 'Backend client contract changed; reconnect.', { retryable: false });
-  }
-
+  /**
+   * Re-read the authorized contract and adopt it if it changed. Callers that validated
+   * input earlier compare `authorizedHash` against the hash they validated with, since a
+   * concurrent call on the same executor may be the one that adopted the change.
+   */
   private async current(signal: AbortSignal): Promise<void> {
-    this.assertActive();
+    const loadedAt = this.loadedAt;
+    this.loadedAt = undefined;
+    if (loadedAt !== undefined && Date.now() - loadedAt < CREATED_CONTRACT_REUSE_MS) return;
     const response = await backendRequest(this.backend, this.backend.discovery, signal);
-    try { HypequeryMCPHttpExecutor.requireSuccess(response); }
-    catch (error) { if (response.status === 409) this.invalidated = true; throw error; }
+    HypequeryMCPHttpExecutor.requireSuccess(response);
     const contract = HypequeryMCPHttpExecutor.decodeContract(await backendText(response, this.contractBytes, signal));
-    if (contract.contentHash !== this.authorizedHash) {
-      this.invalidated = true;
-      this.assertActive();
-    }
-    this.assertActive();
+    if (contract.contentHash !== this.authorizedHash) this.adopt(contract);
   }
 
   getManifestHash(): string { return this.schemas.manifestHash; }
@@ -106,7 +129,7 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
 
   private plan(name: string, args: unknown): ClientQueryPlan {
     const input = httpToolArguments(args, ['dataset', 'metric', 'dimensions', 'measures', 'filters', 'having', 'grain', 'timezone', 'orderBy', 'limit', 'offset', 'includeMeta']);
-    const endpoint = this.schemas.contract.endpoints.find(item => name === 'query_dataset'
+    const endpoint = this.schemas.contract.endpoints.find((item: ProtocolClientEndpoint) => name === 'query_dataset'
       ? item.kind === 'dataset' && item.id === input.dataset
       : item.kind === 'metric' && item.dataset === input.dataset && item.id === input.metric);
     if (!endpoint) {
@@ -123,26 +146,38 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     }
   }
 
+  /** Validate a call against the contract held now; nothing is fetched. */
+  private prepare(name: string, args: unknown): PreparedCall {
+    if (name === 'query_dataset' || name === 'query_metric') return { plan: this.plan(name, args) };
+    if (name === 'list_datasets') {
+      httpToolArguments(args, []);
+      return {};
+    }
+    if (name === 'get_dataset_schema') {
+      const input = httpToolArguments(args, ['dataset']);
+      if (typeof input.dataset !== 'string' || !clientDatasetNames(this.schemas.contract).includes(input.dataset)) throw new MCPToolError('MCP_NOT_FOUND', 'Dataset group not found.');
+      return { dataset: input.dataset };
+    }
+    throw new MCPToolError('MCP_UNKNOWN_TOOL', 'Unknown client tool.');
+  }
+
   async callTool(name: string, args?: Record<string, unknown>, signal?: AbortSignal): Promise<CallToolResult> {
     try {
-      this.assertActive();
-      let plan: ClientQueryPlan | undefined;
-      let dataset: string | undefined;
-      if (name === 'query_dataset' || name === 'query_metric') plan = this.plan(name, args);
-      else if (name === 'list_datasets') httpToolArguments(args, []);
-      else if (name === 'get_dataset_schema') {
-        const input = httpToolArguments(args, ['dataset']);
-        if (typeof input.dataset !== 'string' || !clientDatasetNames(this.schemas.contract).includes(input.dataset)) throw new MCPToolError('MCP_NOT_FOUND', 'Dataset group not found.');
-        dataset = input.dataset;
-      } else throw new MCPToolError('MCP_UNKNOWN_TOOL', 'Unknown client tool.');
+      // Arguments are checked before any request, then again if the contract changed meanwhile.
+      let preparedWith = this.authorizedHash;
+      let prepared = this.prepare(name, args);
       return await executeWithinBudget(async requestSignal => {
         await this.current(requestSignal);
+        if (this.authorizedHash !== preparedWith) {
+          preparedWith = this.authorizedHash;
+          prepared = this.prepare(name, args);
+        }
         let value: Record<string, unknown>;
+        const { plan, dataset } = prepared;
         if (plan) {
           const url = new URL(plan.endpoint.path, this.backend.discovery.origin);
           const response = await backendRequest(this.backend, url, requestSignal, plan.body, plan.endpoint.schemaHash);
-          try { HypequeryMCPHttpExecutor.requireSuccess(response); }
-          catch (error) { if (response.status === 409) this.invalidated = true; throw error; }
+          HypequeryMCPHttpExecutor.requireSuccess(response);
           value = clientHttpResult(await backendText(response, this.budget.maxResponseBytes, requestSignal), plan);
         } else value = dataset === undefined ? clientDatasetList(this.schemas.contract) : clientDatasetProfile(this.schemas.contract, dataset);
         const result = createMCPToolResponse(value);
@@ -163,10 +198,13 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
 
   async getPrompt(name: string, args?: Record<string, string>, signal?: AbortSignal): Promise<GetPromptResult> {
     const input = httpToolArguments(args, ['dataset']);
-    if (name !== 'dataset_guide' || input.dataset !== undefined && (typeof input.dataset !== 'string' || !clientDatasetNames(this.schemas.contract).includes(input.dataset))) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
+    const known = () => input.dataset === undefined || typeof input.dataset === 'string' && clientDatasetNames(this.schemas.contract).includes(input.dataset);
+    if (name !== 'dataset_guide' || !known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
+    // A changed contract may no longer have the group asked for.
     await executeWithinBudget(requestSignal => this.current(requestSignal), this.budget, signal);
+    if (!known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
     const profiles = input.dataset === undefined ? clientDatasetList(this.schemas.contract) : clientDatasetProfile(this.schemas.contract, input.dataset as string);
-    const result: GetPromptResult = { messages: [{ role: 'user', content: { type: 'text', text: 'Use only the authorized endpoints and tool schemas. A metric-only dataset group is not a query_dataset target. Each endpoint retains its own fields, defaults and limits. For pagination, request includeMeta=true when metadata is available and follow pagination.hasMore and offset + limit. Tenant and credentials belong to the backend host. Reconnect explicitly after a stale-contract error.\n' + JSON.stringify(profiles) } }] };
+    const result: GetPromptResult = { messages: [{ role: 'user', content: { type: 'text', text: 'Use only the authorized endpoints and tool schemas. A metric-only dataset group is not a query_dataset target. Each endpoint retains its own fields, defaults and limits. For pagination, request includeMeta=true when metadata is available and follow pagination.hasMore and offset + limit. Tenant and credentials belong to the backend host. After a stale-contract error, list tools again.\n' + JSON.stringify(profiles) } }] };
     assertWithinBudget(result, this.budget);
     return result;
   }

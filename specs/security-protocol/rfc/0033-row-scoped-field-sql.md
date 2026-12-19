@@ -186,10 +186,13 @@ query builder and named queries, outside any dataset's tenant scope.
 ## Conformance
 
 `fixtures/field-sql-v1` pins accepted field SQL drawn from real models, one
-rejection per field rule, and contract cases for foreign qualifiers and scoped
-SQL sources. The TypeScript reference implementation announces it. Python
-doesn't implement RFC 0028 SQL sources yet, and gains this family when its
-SQL-expression validator is extended.
+rejection per field rule, and contract cases for foreign qualifiers on table
+sources. `fixtures/sql-source-row-scope-v1` holds the cases that need an
+RFC 0028 SQL source: a SQL source's alias as a qualifier, and scoped SQL
+sources. They are a separate family so that an implementation without SQL
+sources can announce the field-SQL rules. The TypeScript reference
+implementation announces both families. Python announces `field-sql-v1`, and
+gains `sql-source-row-scope-v1` when it implements RFC 0028.
 
 ## Implementations
 
@@ -201,3 +204,8 @@ SQL-expression validator is extended.
   sources by these rules, with a message that names the field and the
   offending token. `assertDeployable`, and so `buildProtocolDeploymentContract`
   and `hypequery deploy`, re-checks the built dataset.
+- `hypequery` (Python): `analyze_protocol_field_sql` and
+  `protocol_field_sql_qualifiers` in `hypequery.protocol`.
+  `validate_protocol_sql_expression` and the deployment validators apply them.
+  `dataset()` refuses field SQL by these rules, with a message that names the
+  field and the offending token.
