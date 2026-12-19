@@ -32,7 +32,11 @@ const PARSERS: Readonly<Record<number, TextParser>> = {
   [FLOAT8]: parseFloatText,
   // AVG over integers and every ROUND produce numeric; ClickHouse returns
   // Float64 and unquoted Decimals as JSON numbers.
-  [NUMERIC]: parseFloatText,
+  [NUMERIC]: value => {
+    // SUM(bigint) returns NUMERIC. Preserve magnitudes beyond JS integer precision.
+    const parsed = Number(value);
+    return Math.abs(parsed) > Number.MAX_SAFE_INTEGER && /^-?\d/.test(value) ? value : parsed;
+  },
   [TIMESTAMPTZ]: utcWallClock,
   [JSON_OID]: value => JSON.parse(value),
   [JSONB]: value => JSON.parse(value),
