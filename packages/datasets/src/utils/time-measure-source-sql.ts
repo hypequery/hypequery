@@ -128,8 +128,10 @@ export function buildTimeMeasureSourceSql(
   // Skip rows no output bucket can read; the planned SQL still filters exactly.
   const { scanBounds } = extras;
   if (scanBounds) {
+    // The bounds compare the time key the source reads; the dimension behind
+    // it only says the values are timestamps.
     const field = scanBoundField(ds);
-    const time = resolveDimensionExpression(ds, field, joinCtx, dialect);
+    const time = resolveDimensionExpression(ds, ds.timeKey!, joinCtx, dialect);
     const bounds: MetricFilter[] = [
       ...(scanBounds.lower ? [{ field, operator: 'gte' as const, value: scanBounds.lower }] : []),
       { field, operator: 'lt' as const, value: scanBounds.upper },
