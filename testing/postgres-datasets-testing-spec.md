@@ -24,7 +24,7 @@ dump of every compiled statement, and a vitest suite).
 ## 0. Prerequisites & discovery
 
 ### 0.1 Connection
-- Node ≥ 18, `tsx`, `vitest`, and Postgres 14 or newer.
+- Node ≥ 22.12.0 (the CLI's minimum), `tsx`, `vitest`, and Postgres 14 or newer.
 - Set `DATABASE_URL=postgres://user:password@host:5432/db`. A read-only role is enough
   and preferred; note in Appendix B whether the role is a superuser and whether the
   server is a primary (`SELECT pg_is_in_recovery()` is `false`).
@@ -97,9 +97,12 @@ export const analytics = createDatasetClient({ queryBuilder: db });
 ## 2. Time
 
 - **P2.1** For each grain (`hour`, `day`, `week`, `month`, `quarter`, `year`) with
-  `timezone: 'America/New_York'`, buckets and counts match
-  `date_trunc(grain, T, 'America/New_York')` grouped and counted in raw SQL. Weeks start
-  on **Sunday**: compare with `date_trunc('week', T + interval '1 day', zone) - interval '1 day'`.
+  `timezone: 'America/New_York'`, buckets and counts match raw SQL grouped by
+  `to_char(date_trunc(grain, Tz, zone) AT TIME ZONE zone, F)`, where `Tz` is the time key as
+  `timestamptz` (a zone-less `timestamp` is read as UTC: `T AT TIME ZONE 'UTC'`; a `date`
+  as UTC midnight) and `F` is `'YYYY-MM-DD HH24:MI:SS'` for sub-day grains and
+  `'YYYY-MM-DD'` for `week` and coarser, matching the dataset's period text. Weeks start
+  on **Sunday**: truncate `Tz + interval '1 day'` to the week, then subtract a day.
 - **P2.2** Period labels are `YYYY-MM-DD HH:MM:SS` for sub-day grains and `YYYY-MM-DD`
   for `week` and coarser.
 - **P2.3** If the data spans a DST fall-back night, the repeated hour is **two**
@@ -133,7 +136,8 @@ export const analytics = createDatasetClient({ queryBuilder: db });
 - **P4.4** `maxRows: 10` makes a query returning 11 rows fail as too large, and the error
   arrives without the server sending the rest: time it against the full result.
 - **P4.5** An aborted `AbortSignal` cancels the statement on the server: during
-  `pg_sleep(5)`, `pg_stat_activity` shows the backend gone within a second of `abort()`.
+  `pg_sleep(5)`, `pg_stat_activity` no longer shows the `pg_sleep` statement as `active`
+  within a second of `abort()`. The pooled backend may stay connected (idle).
 - **P4.6** `searchPath: ['<target schema>']` lets an unqualified source name resolve,
   and `current_setting('search_path')` reads `pg_catalog, "<schema>", pg_temp`.
 

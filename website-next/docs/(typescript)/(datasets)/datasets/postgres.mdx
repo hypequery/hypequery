@@ -41,31 +41,9 @@ const result = await analytics.execute(Orders, { by: 'day', measures: ['revenue'
 
 `createAPI({ queryBuilder: db, datasets })` serves the same datasets over HTTP and MCP. At startup it refuses any dataset Postgres cannot run; see [What runs on Postgres](#what-runs-on-postgres).
 
-## Python
-
-<CodeBlock>
-```bash
-pip install "hypequery[postgres]"
-```
-</CodeBlock>
-
-<CodeBlock>
-```python
-from hypequery.datasets import create_dataset_client
-from hypequery.execution import create_postgres_executor
-
-client = create_dataset_client(
-    executor=create_postgres_executor("postgresql://user@host/db"),  # or HYPEQUERY_POSTGRES_URL
-    registry=registry,
-)
-```
-</CodeBlock>
-
-The client compiles Postgres SQL because the executor runs Postgres. `create_async_postgres_executor` is the async equivalent. To reuse connections, pass a `psycopg_pool` pool as `pool=`.
-
 ## Generate datasets from your schema
 
-Both CLIs read the Postgres catalog and write dataset definitions:
+The CLI reads the Postgres catalog and write dataset definitions:
 
 <CodeBlock>
 ```bash
@@ -75,7 +53,7 @@ npx hypequery check analytics/api.ts                          # plan every datas
 ```
 </CodeBlock>
 
-`hypequery check` plans every dataset's queries with `EXPLAIN` without running them, so a renamed column fails in CI instead of at query time. It also warns when a large table is read by a filtered sequential scan. The TypeScript CLI covers every non-system schema; tables outside `public` become `schema_table` datasets. It turns single-column foreign keys into `belongsTo` relationships. The Python CLI (`hypequery init --database postgres`) reads the current schema. Both suggest measures for numeric columns and report possible tenant columns for review, never applying them.
+`hypequery check` plans every dataset's queries with `EXPLAIN` without running them, so a renamed column fails in CI instead of at query time. It also warns when a large table is read by a filtered sequential scan. It covers every non-system schema; tables outside `public` become `schema_table` datasets. It turns single-column foreign keys into `belongsTo` relationships. It suggests measures for numeric columns and report possible tenant columns for review, never applying them.
 
 ## What runs on Postgres
 
@@ -122,12 +100,12 @@ Postgres follows ClickHouse's semantics wherever the two databases differ:
 Analytics queries share your app's database, so each one is constrained:
 
 - It runs in its own **read-only** transaction, through a cursor that admits exactly one `SELECT`.
-- A **statement timeout** applies (30 seconds by default). In Python it comes from the query settings and deadline.
+- A **statement timeout** applies (30 seconds by default).
 - A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered.
 - **Every value is bound** as a server-side parameter, never written into the SQL.
-- **Cancellation**: aborting a query (`AbortSignal`, or a Python deadline or cancellation) cancels it on the server.
+- **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server.
 - **Indexes stay usable**: time filters compare the bare time-key column, and time-measure queries scan only the rows their window can read. An index on the time key applies.
-- **Concurrency** is the pool's: node-postgres `max` (or `psycopg_pool` `max_size`) caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. In TypeScript, cancelling a query borrows one more pooled connection, so leave a spare.
+- **Concurrency** is the pool's: node-postgres `max` caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. Cancelling a query borrows one more pooled connection, so leave a spare.
 - **Poolers**: nothing outlives a query's transaction and no statement is prepared by name, as a transaction-mode pooler such as PgBouncer requires.
 
 To stop unqualified names resolving through the role's `search_path`, pin it. `pg_catalog` is searched first and `pg_temp` last; list only schemas that untrusted roles can't create objects in:
@@ -137,8 +115,6 @@ To stop unqualified names resolving through the role's `search_path`, pin it. `p
 createPostgresQueryBuilder({ pool, searchPath: ['analytics'] });
 ```
 </CodeBlock>
-
-In Python, pass `search_path=("analytics",)` to `create_postgres_executor`.
 
 <Callout type="info">
 Point analytics at a read replica if you have one: pass a pool or connection string for the replica. `hypequery init` tells you when the database it connects to is a primary.
