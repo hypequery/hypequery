@@ -24,7 +24,7 @@
     "@radix-ui/react-popover": "^1.3.4",
     "@shikijs/rehype": "^4.6.1",
     "@vercel/blob": "^2.9.0",
-    "@vercel/firewall": "^1.2.6",
+    "@vercel/firewall": "^2.0.0",
     "class-variance-authority": "^0.7.0",
     "framer-motion": "^15.0.3",
     "fumadocs-core": "^16.20.6",
