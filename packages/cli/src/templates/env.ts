@@ -43,6 +43,9 @@ DATABASE_URL=${url}
 `;
 }
 
+/** The note a placeholder section carries, which a rerun with real settings replaces too. */
+const PLACEHOLDER_NOTE = /^# Replace (?:these placeholder values|this placeholder) with /;
+
 /**
  * Append to existing .env file
  */
@@ -60,6 +63,7 @@ export function appendToEnv(existingContent: string, newContent: string): string
         endIndex < lines.length &&
         (lines[endIndex].startsWith('CLICKHOUSE_')
           || lines[endIndex].startsWith('DATABASE_URL=')
+          || PLACEHOLDER_NOTE.test(lines[endIndex])
           || lines[endIndex].trim() === '')
       ) {
         endIndex++;
