@@ -106,4 +106,25 @@ describe('scan bounds on a time key that names a physical column', () => {
     expect(physical.sql).toBe(named.sql);
     expect(physical.parameters).toEqual(named.parameters);
   });
+
+  it('bounds the physical column, not a dimension expression over it', () => {
+    const Shifted = dataset('shifted', {
+      source: 'events',
+      timeKey: 'created_at',
+      dimensions: {
+        createdAt: dimension.timestamp({ column: 'created_at', sql: 'addYears(created_at, 1)' }),
+        amount: dimension.number(),
+      },
+      measures: { revenue: measure.sum('amount'), rolling: measure.trailing('revenue', { amount: 7, unit: 'day' }) },
+    });
+    const db = createQueryBuilder({ adapter: { name: 'recording', async query<T>() { return [] as T[]; } } });
+    const client = createDatasetClient({ queryBuilder: db });
+    const { sql } = client.compileDataset(Shifted, {
+      by: 'day', measures: ['rolling'],
+      filters: [{ field: 'createdAt', operator: 'between', value: [LOWER, UPPER] }],
+    } as never);
+    const source = sql.slice(sql.indexOf('_hq_raw AS ('), sql.indexOf('_hq_source AS ('));
+    expect(source).toContain("toDateTime64(events.created_at, 9, 'UTC') >= ?");
+    expect(source).not.toContain('toDateTime64(addYears(created_at, 1)');
+  });
 });
