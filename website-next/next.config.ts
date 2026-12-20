@@ -2,8 +2,6 @@ import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 import { comparePages } from "./src/data/compare-pages";
 import { retiredBlogPosts } from "./src/data/retired-blog-posts";
-import { analyticsRelayRewrites } from "./src/lib/analytics-relay";
-
 const withMDX = createMDX();
 
 /**
@@ -347,8 +345,8 @@ const nextConfig: NextConfig = {
         source: '/docs/:path*.mdx',
         destination: '/llms.mdx/docs/:path*',
       },
-      // Umami and PostHog from our own domain, so ad blockers don't drop visits.
-      ...analyticsRelayRewrites(),
+      // The analytics relay (/_hq/...) is rewritten in src/proxy.ts, not here, so it
+      // can drop our cookies and auth headers before the request leaves the site.
     ];
   },
   images: {
