@@ -66,7 +66,8 @@ function route(request: NextRequest) {
 }
 
 export const config = {
-  // Every route except Next internals, API routes and the twins themselves.
+  // Every route except Next internals, API routes, the twins themselves and the
+  // analytics relay (lib/analytics-relay.ts), which must reach the vendors untouched.
   // Static files are skipped in the function body.
-  matcher: ['/((?!_next/|api/|llms\\.mdx/).*)'],
+  matcher: ['/((?!_next/|api/|llms\\.mdx/|_hq/).*)'],
 };
