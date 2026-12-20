@@ -66,7 +66,10 @@ jobs:
         # Images from 26.11 on ship no shell, so a container --health-cmd
         # (always run through /bin/sh) can't work. Readiness is checked from
         # the runner in the "Wait for ClickHouse" step instead.
-        image: clickhouse/clickhouse-server:latest
+        # Pinned: 26.12 changes the 30-minute DST window-measure result in
+        # packages/datasets window-measures.test.ts. Move to latest once that
+        # is understood.
+        image: clickhouse/clickhouse-server:26.11
         ports:
           - 8123:8123
           - 9000:9000
