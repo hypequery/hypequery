@@ -240,6 +240,14 @@ describe('window execution against ClickHouse', () => {
     expect(await offServerHourGrid(db, result.data.map(row => row.period), 'Australia/Lord_Howe')).toEqual([]);
   });
 
+  it('runs an hourly trailing window at the 1000-bucket fan-out limit', async () => {
+    const ds = dataset('longHourWindows', { source: table, timeKey: 'time', tenantKey: 'tenant', dimensions: Events.dimensions,
+      measures: { revenue: measure.sum('value'), long: measure.trailing('revenue', { amount: 1000, unit: 'hour' }) } });
+    const result = await client.execute(ds, { by: 'hour', measures: ['long'], limit: 1,
+      filters: [{ field: 'time', operator: 'gte', value: '2026-01-04T12:00:00' }, { field: 'time', operator: 'lt', value: '2026-01-04T13:00:00' }] }, context);
+    expect(result.data.map(row => row.long)).toEqual(['77']);
+  });
+
   it('rejects a skipped calendar date in the output axis or trailing lookback', async () => {
     const ds = dataset('skippedDateWindows', {
       source: `${table}_skipped_date`, timeKey: 'time',

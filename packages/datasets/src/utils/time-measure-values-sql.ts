@@ -24,11 +24,14 @@ function contributionSql(dialect: DatasetSqlDialectRules, window: WindowMeasureD
   if (!window) return bucket;
   if (window.cumulative) return dialect.greatest(bucket, '_hq_first');
   let count: string;
+  // A bucket shorter than an hour (see addBucketsSql) lets a trailing row reach
+  // one bucket further; the trailing predicate drops it when it does not. The
+  // spare bucket stays outside the fan-out limit, which counts real buckets.
+  let spare = '';
   if (window.trailing) {
     const end = dialect.addTime(bucket, window.trailing.amount, window.trailing.unit);
-    // A bucket shorter than an hour (see addBucketsSql) lets a row reach one
-    // bucket further; the trailing predicate drops it when it does not.
-    count = `${dialect.timeDiff(grain, bucket, end)}${grain === 'hour' ? ' + 1' : ''}`;
+    count = dialect.timeDiff(grain, bucket, end);
+    if (grain === 'hour') spare = ' + 1';
   } else if (window.toDate) {
     const calendarStart = dialect.truncateTime('_hq_time', window.toDate);
     const end = dialect.addTime(calendarStart, 1, window.toDate);
@@ -38,7 +41,7 @@ function contributionSql(dialect: DatasetSqlDialectRules, window: WindowMeasureD
   }
   const fanoutGuard = dialect.guard(`${count} > 1000`, 'A window row contributes to more than 1000 buckets.');
   const calendarGuard = calendarBucketGuardSql(dialect, bucket, `${count} + ${fanoutGuard}`, grain);
-  const bucketIndices = dialect.seriesIndex(`${count} + ${fanoutGuard} + ${calendarGuard}`);
+  const bucketIndices = dialect.seriesIndex(`${count}${spare} + ${fanoutGuard} + ${calendarGuard}`);
   return addBucketsSql(dialect, bucket, bucketIndices, grain);
 }
 
