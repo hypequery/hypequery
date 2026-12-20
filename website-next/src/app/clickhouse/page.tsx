@@ -238,6 +238,11 @@ const comparisonLinks: HubLink[] = [
     description: 'A server or an engine inside your process, with a 50-million-row test on both.',
   },
   {
+    href: '/blog/clickhouse-alternatives',
+    title: 'ClickHouse alternatives',
+    description: 'Postgres, Snowflake, BigQuery, StarRocks and five more, and when each one fits.',
+  },
+  {
     href: '/clickhouse-cloud-pricing',
     title: 'ClickHouse Cloud pricing',
     description: 'Per-minute compute, storage per TB and worked monthly costs, next to self-hosting.',
