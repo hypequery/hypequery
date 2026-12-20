@@ -55,7 +55,7 @@ const rows = await db
 
 const typedResultsCode = `import { createClient } from '@clickhouse/client';
 import { createQueryBuilder } from '@hypequery/clickhouse';
-import type { IntrospectedSchema } from './schema'; // npx hypequery generate:types
+import type { IntrospectedSchema } from './schema'; // npx @hypequery/cli generate:types
 
 // Keep the client you already configured
 const client = createClient({ url: process.env.CLICKHOUSE_URL });
@@ -203,7 +203,7 @@ export default function ClickHouseJSPage() {
         {
           question: 'How do I get typed results from @clickhouse/client?',
           answer:
-            "@clickhouse/client lets you pass a row type: query with format: 'JSONEachRow' and call result.json<Row>(). That type is an assertion. Nothing checks it against the table, and ClickHouse JSON output returns UInt64 and Int64 as strings and DateTime as a string, so hand-written number or Date fields are often wrong at runtime. For types that come from the schema, run npx hypequery generate:types and pass your existing client to createQueryBuilder<IntrospectedSchema>({ client }). Query results are then typed from the live ClickHouse columns.",
+            "@clickhouse/client lets you pass a row type: query with format: 'JSONEachRow' and call result.json<Row>(). That type is an assertion. Nothing checks it against the table, and ClickHouse JSON output returns UInt64 and Int64 as strings and DateTime as a string, so hand-written number or Date fields are often wrong at runtime. For types that come from the schema, run npx @hypequery/cli generate:types and pass your existing client to createQueryBuilder<IntrospectedSchema>({ client }). Query results are then typed from the live ClickHouse columns.",
         },
         {
           question: 'Can I use hypequery with my existing @clickhouse/client instance?',

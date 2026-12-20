@@ -152,7 +152,7 @@ export default function ClickHouseNextJsPage() {
         {
           question: 'Should I use @clickhouse/client or @clickhouse/client-web in Next.js?',
           answer:
-            "Use @clickhouse/client in the Node.js runtime, which is the default for Server Components and Route Handlers. @clickhouse/client-web uses fetch and suits edge runtimes. hypequery's createQueryBuilder({ client }) accepts either, so the typed query layer does not change when the runtime does.",
+            "Use @clickhouse/client in the Node.js runtime, which is the default for Server Components and Route Handlers. @clickhouse/client-web uses fetch and suits edge runtimes when you call the client directly. hypequery currently needs the Node.js runtime: set export const runtime = 'nodejs' on routes that use it, even if you pass it a client-web instance."
         },
       ]}
       readingLinks={[

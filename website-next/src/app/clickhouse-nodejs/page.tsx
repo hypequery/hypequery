@@ -156,7 +156,7 @@ export default function ClickHouseNodejsPage() {
         {
           question: 'How do I build an analytics API on ClickHouse with Node.js?',
           answer:
-            'Connect with @clickhouse/client, then keep each analytics query in one typed definition with validated inputs, and mount those definitions behind your HTTP framework instead of writing SQL inside route handlers. With hypequery: generate schema types with npx hypequery generate:types, write queries with the typed builder, define endpoints with initServe and zod input schemas, and mount them in Express, Fastify, Hono or a fetch handler. The same definitions also produce OpenAPI docs and power React hooks. Always bind user input as query parameters and enforce the tenant filter on the server.',
+            'Connect with @clickhouse/client, then keep each analytics query in one typed definition with validated inputs, and mount those definitions behind your HTTP framework instead of writing SQL inside route handlers. With hypequery: generate schema types with npx @hypequery/cli generate:types, write queries with the typed builder, define endpoints with initServe and zod input schemas, and mount them in Express, Fastify, Hono or a fetch handler. The same definitions also produce OpenAPI docs and power React hooks. Always bind user input as query parameters and enforce the tenant filter on the server.',
         },
         {
           question: 'How do I connect to ClickHouse from Node.js?',
