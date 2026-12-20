@@ -9,6 +9,7 @@ import { buildTimeMeasureDatasetSql } from '../../utils/time-measure-dataset-sql
 import { renderStatement } from '../../utils/statement-parameters.js';
 import { toQueryBuilderFactory } from '../../query-builder-protocol.js';
 import { createDatasetClient } from '../../executor.js';
+import { offServerHourGrid } from '../support/server-hour-grid.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
 
 const table = 'hq78_window_execution';
@@ -232,8 +233,11 @@ describe('window execution against ClickHouse', () => {
         { field: 'time', operator: 'lt', value: '2026-10-04T05:00:00' },
       ],
     });
+    // The values hold on either hour grid; the periods must be the ones the
+    // server groups rows into, or rows after the jump miss their bucket.
     expect(result.data.map(row => [row.daily, row.running]))
       .toEqual([['10', '10'], ['10', '10'], ['20', '30'], ['50', '60'], ['50', '60']]);
+    expect(await offServerHourGrid(db, result.data.map(row => row.period), 'Australia/Lord_Howe')).toEqual([]);
   });
 
   it('rejects a skipped calendar date in the output axis or trailing lookback', async () => {
