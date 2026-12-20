@@ -7,6 +7,7 @@ import { markdownFaq } from '@/lib/markdown-faq';
 import { faqPageSchema } from '@/lib/faq-schema';
 import RelatedContent, { type RelatedContentLink } from '@/components/RelatedContent';
 import { ArticleCta, ArticleIntroCta } from '@/components/ArticleCta';
+import { hasQueryExamples } from '@/lib/query-examples';
 import type { Metadata } from 'next';
 import { getPosts } from '@/lib/blog';
 import { absoluteUrl } from '@/lib/site';
@@ -218,6 +219,7 @@ export default async function BlogPostPage({
   const relatedLinks = getRelatedLinks(post.slug);
   const hub = hubForPost(data.tags);
   const language = /python/i.test(`${post.slug} ${data.title}`) ? 'python' : 'typescript';
+  const hasQueries = hasQueryExamples(content);
   // A "Quick answers" or "FAQ" section in the post, as FAQPage data.
   const faqItems = markdownFaq(post.content);
   const articleSchema = {
@@ -317,7 +319,7 @@ export default async function BlogPostPage({
               {hub.label}
             </Link>
           </p>
-          <ArticleIntroCta language={language} />
+          <ArticleIntroCta language={language} hasQueries={hasQueries} />
         </div>
 
         <div className="prose prose-gray dark:prose-invert max-w-none">
@@ -326,7 +328,7 @@ export default async function BlogPostPage({
       </article>
       {/* Outside the article, so readers and agents that extract the main content get the post alone. */}
       <aside aria-label="More from hypequery">
-        <ArticleCta language={language} />
+        <ArticleCta language={language} hasQueries={hasQueries} />
         <Newsletter className="mt-14" />
         <RelatedContent links={relatedLinks} />
       </aside>

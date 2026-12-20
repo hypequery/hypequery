@@ -44,6 +44,8 @@ type Tool = {
   strengths: string;
   limits: string;
   bestFor: string;
+  /** A tracked next step, for our own project only. */
+  cta?: { href: string; label: string; target: string };
 };
 
 const tools: Tool[] = [
@@ -119,6 +121,7 @@ const tools: Tool[] = [
     strengths: 'Metric names are type-checked with the app, tenant scope fails closed, and the MCP server has no raw SQL tool.',
     limits: 'ClickHouse only, and it is a library, not a standalone service for BI tools.',
     bestFor: 'Product teams on ClickHouse building customer-facing analytics, APIs or in-app agents.',
+    cta: { href: '/docs/quick-start', label: 'Define a first dataset in the quick start', target: 'docs_quick_start' },
   },
   {
     name: 'Boring Semantic Layer',
@@ -244,6 +247,19 @@ function ToolCard({ tool, index }: { tool: Tool; index: number }) {
         <p>
           <strong className="text-text">Best for:</strong> {tool.bestFor}
         </p>
+        {tool.cta ? (
+          <p>
+            <Link
+              href={tool.cta.href}
+              data-umami-event="cta_click"
+              data-umami-event-target={tool.cta.target}
+              data-umami-event-location="oss_sl_tool_card"
+              className="font-semibold text-accent hover:underline"
+            >
+              {tool.cta.label} <span aria-hidden="true">→</span>
+            </Link>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -265,7 +281,7 @@ export default function OpenSourceSemanticLayerToolsPage() {
         </p>
       }
       primaryCta={{ href: '#comparison', label: 'Compare all eight', target: 'oss_sl_table' }}
-      secondaryCta={{ href: '#choose', label: 'How to choose', target: 'oss_sl_choose' }}
+      secondaryCta={{ href: '/clickhouse-semantic-layer', label: 'On ClickHouse? See hypequery', target: 'clickhouse_semantic_layer' }}
       definition={{
         term: 'What counts as an open-source semantic layer?',
         body: (
@@ -361,7 +377,17 @@ export default function OpenSourceSemanticLayerToolsPage() {
               <strong className="text-text">Python notebooks and a quick MCP server:</strong> Boring Semantic Layer.
             </li>
             <li>
-              <strong className="text-text">ClickHouse, inside your product, with agents:</strong> hypequery. See{' '}
+              <strong className="text-text">ClickHouse, inside your product, with agents:</strong> hypequery. Try it in the{' '}
+              <Link
+                href="/docs/quick-start"
+                data-umami-event="cta_click"
+                data-umami-event-target="docs_quick_start"
+                data-umami-event-location="oss_sl_choose_list"
+                className={inlineLink}
+              >
+                quick start
+              </Link>
+              , and see{' '}
               <Link href="/semantic-layer/ai-agents" className={inlineLink}>
                 semantic layers for AI agents
               </Link>{' '}
