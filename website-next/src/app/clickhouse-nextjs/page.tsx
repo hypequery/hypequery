@@ -138,6 +138,23 @@ export default function ClickHouseNextJsPage() {
             'Use the React page when the client hook layer is the next problem, not the current one.',
         },
       ]}
+      faq={[
+        {
+          question: "What's the best way to use ClickHouse in a Next.js app?",
+          answer:
+            "Query ClickHouse only from server code: Server Components, Server Actions and Route Handlers, never the browser, so credentials stay on the server. Create one client at module scope instead of one per request, and set export const runtime = 'nodejs' on routes that use @clickhouse/client. Keep each query in a shared module rather than in page or route files. hypequery gives you that shared definition with types generated from your ClickHouse schema: server components call it directly with api.run(), and createFetchHandler exposes the same query to client components over HTTP.",
+        },
+        {
+          question: 'Can I call ClickHouse from a Next.js Client Component?',
+          answer:
+            "Not directly. A client component runs in the browser and would need your ClickHouse credentials. Expose the query through a Route Handler instead, for example with hypequery's createFetchHandler, and fetch it from the client component or with @hypequery/react hooks. The query definition and its types stay the same on both paths.",
+        },
+        {
+          question: 'Should I use @clickhouse/client or @clickhouse/client-web in Next.js?',
+          answer:
+            "Use @clickhouse/client in the Node.js runtime, which is the default for Server Components and Route Handlers. @clickhouse/client-web uses fetch and suits edge runtimes. hypequery's createQueryBuilder({ client }) accepts either, so the typed query layer does not change when the runtime does.",
+        },
+      ]}
       readingLinks={[
         {
           href: '/blog/building-dashboards-clickhouse-hypequery-nextjs',
