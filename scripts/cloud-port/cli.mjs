@@ -5,8 +5,10 @@
 //
 //   node scripts/cloud-port/cli.mjs check
 //       cloud/ against the manifest. Needs no access to the source; CI runs it.
-//   node scripts/cloud-port/cli.mjs copy --from <hypequery-cloud checkout> <path>...
-//       Copies files at the pinned commit into cloud/ and records them.
+//   node scripts/cloud-port/cli.mjs copy --from <hypequery-cloud checkout> [--overwrite] <path>...
+//       Copies files at the pinned commit into cloud/ and records them. It
+//       refuses, writing nothing, when a file already in cloud/ differs from
+//       the source, unless --overwrite is passed.
 //   node scripts/cloud-port/cli.mjs verify --from <hypequery-cloud checkout>
 //       check, plus: the manifest matches the pinned commit itself.
 //   node scripts/cloud-port/cli.mjs status --from <hypequery-cloud checkout> [--depth N]
@@ -22,10 +24,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { gitBlobId } from "./lib/blob.mjs";
 import { portProblems, remainingPaths, sourceProblems } from "./lib/check.mjs";
+import { planCopy } from "./lib/copy-plan.mjs";
 import { readSourceBlob, sourceTree, workingTree } from "./lib/git.mjs";
 import { manifestShapeProblems, readManifest, writeManifest } from "./lib/manifest.mjs";
-import { exclusionFor, isUnder } from "./lib/paths.mjs";
 import { countByDirectory } from "./lib/status.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -64,42 +67,26 @@ function check(manifest) {
   console.log(`cloud/ matches the manifest: ${copies} copied, ${adapted} adapted.`);
 }
 
-function copy(manifest, from, requested) {
+function existingBlob(file) {
+  const target = path.join(ROOT, PORT_DIRECTORY, file);
+  return fs.existsSync(target) ? gitBlobId(fs.readFileSync(target)) : undefined;
+}
+
+function copy(manifest, from, requested, overwrite) {
   if (!requested.length) fail(["Name at least one source path to copy."]);
   const source = requireSource(from, manifest);
-  const problems = [];
-  let copied = 0;
-  let skipped = 0;
-  for (const request of requested.map((value) => value.replace(/\/+$/, ""))) {
-    const exclusion = exclusionFor(manifest.excluded, request);
-    if (exclusion) {
-      problems.push(`${request} is excluded (${exclusion.path}: ${exclusion.reason}).`);
-      continue;
-    }
-    const matches = [...source.keys()].filter((file) => isUnder(file, request));
-    if (!matches.length) problems.push(`${request} matches nothing at the pinned commit.`);
-    for (const file of matches) {
-      if (exclusionFor(manifest.excluded, file)) {
-        skipped += 1;
-        continue;
-      }
-      if (file in manifest.adapted) {
-        problems.push(`${file} is adapted; copying would overwrite the adaptation.`);
-        continue;
-      }
-      const { mode, blob } = source.get(file);
-      const target = path.join(ROOT, PORT_DIRECTORY, file);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, readSourceBlob(from, blob));
-      fs.chmodSync(target, mode === "100755" ? 0o755 : 0o644);
-      manifest.files[file] = { mode, blob };
-      copied += 1;
-    }
+  const { problems, writes, skipped } = planCopy({ manifest, source, requested, existingBlob, overwrite });
+  if (problems.length) fail([...problems, "Nothing was copied."]);
+  for (const { file, mode, blob } of writes) {
+    const target = path.join(ROOT, PORT_DIRECTORY, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, readSourceBlob(from, blob));
+    fs.chmodSync(target, mode === "100755" ? 0o755 : 0o644);
+    manifest.files[file] = { mode, blob };
   }
   writeManifest(MANIFEST, manifest);
-  if (problems.length) fail(problems);
   const files = (count) => `${count} file${count === 1 ? "" : "s"}`;
-  console.log(`Copied ${files(copied)} into cloud/${skipped ? `, skipped ${files(skipped)} excluded` : ""}.`);
+  console.log(`Copied ${files(writes.length)} into cloud/${skipped ? `, skipped ${files(skipped)} excluded` : ""}.`);
 }
 
 function verify(manifest, from) {
@@ -119,7 +106,11 @@ function status(manifest, from, depth) {
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { from: { type: "string" }, depth: { type: "string", default: "2" } },
+  options: {
+    from: { type: "string" },
+    depth: { type: "string", default: "2" },
+    overwrite: { type: "boolean", default: false },
+  },
 });
 const [command, ...rest] = positionals;
 const manifest = loadManifest();
@@ -129,7 +120,7 @@ switch (command) {
     check(manifest);
     break;
   case "copy":
-    copy(manifest, values.from, rest);
+    copy(manifest, values.from, rest, values.overwrite);
     break;
   case "verify":
     verify(manifest, values.from);
@@ -138,5 +129,5 @@ switch (command) {
     status(manifest, values.from, Number(values.depth));
     break;
   default:
-    fail(["Usage: cli.mjs check | copy --from <dir> <path>... | verify --from <dir> | status --from <dir>"]);
+    fail(["Usage: cli.mjs check | copy --from <dir> [--overwrite] <path>... | verify --from <dir> | status --from <dir>"]);
 }
