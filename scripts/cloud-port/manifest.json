@@ -217,6 +217,1102 @@
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
     },
+    "packages/embed/LICENSE": {
+      "mode": "100644",
+      "blob": "98ab137a0c5767e462ca9561cdff23f469111f64"
+    },
+    "packages/embed/README.md": {
+      "mode": "100644",
+      "blob": "a8e5b75b043a4a90e6fe8739200eb58544e8e30e"
+    },
+    "packages/embed/consumer-tests/nodenext/index.html": {
+      "mode": "100644",
+      "blob": "769613151f97e96420f68f64f2ae77065b78b801"
+    },
+    "packages/embed/consumer-tests/nodenext/index.ts": {
+      "mode": "100644",
+      "blob": "17469bc7a27d17fc1d3c8a65b8cbdb1649170505"
+    },
+    "packages/embed/consumer-tests/nodenext/main.tsx": {
+      "mode": "100644",
+      "blob": "dae43fbb5ba0c866b8c11fd1d260abd94a294190"
+    },
+    "packages/embed/consumer-tests/nodenext/next/app/layout.tsx": {
+      "mode": "100644",
+      "blob": "f5fd0b8420127b47155e49966eca244606f64518"
+    },
+    "packages/embed/consumer-tests/nodenext/next/app/page.tsx": {
+      "mode": "100644",
+      "blob": "80fa009a913e161afb05379cb36efe1ef116532f"
+    },
+    "packages/embed/consumer-tests/nodenext/next/tsconfig.json": {
+      "mode": "100644",
+      "blob": "c4a53aba8892cd167d0255deb6f539b2bf358cec"
+    },
+    "packages/embed/consumer-tests/nodenext/tsconfig.json": {
+      "mode": "100644",
+      "blob": "974456fdaffa77feb6a6117716128506ebb203ab"
+    },
+    "packages/embed/consumer-tests/plain/index.html": {
+      "mode": "100644",
+      "blob": "0bc6b16ecc9e83496a352aa1bdc82191a58d6ac4"
+    },
+    "packages/embed/consumer-tests/plain/main.ts": {
+      "mode": "100644",
+      "blob": "6ee9eef435e29ef6e96bde2a7782e90c53f202d2"
+    },
+    "packages/embed/consumer-tests/plain/tsconfig.json": {
+      "mode": "100644",
+      "blob": "6324d7980f66087cc36359a5c9f278f9ddf6dfbb"
+    },
+    "packages/embed/package.json": {
+      "mode": "100644",
+      "blob": "ed25d0157fefa9655e87bd41e401014c757985aa"
+    },
+    "packages/embed/scripts/build-css.mjs": {
+      "mode": "100644",
+      "blob": "89c2e8606f8ffb643c857309cefe1e78005ae94d"
+    },
+    "packages/embed/scripts/build-script.d.mts": {
+      "mode": "100644",
+      "blob": "5e7abd1a2c451f5ae74c2f39bd0aaa495c857f71"
+    },
+    "packages/embed/scripts/build-script.mjs": {
+      "mode": "100644",
+      "blob": "834949109fbccc1ab428adc4a23422f097c9a406"
+    },
+    "packages/embed/scripts/clean-dist.mjs": {
+      "mode": "100644",
+      "blob": "e32436127e0a1aaf3abd388b28cb0e0a80de9f0e"
+    },
+    "packages/embed/scripts/fix-esm-imports.mjs": {
+      "mode": "100644",
+      "blob": "23cf8e384fedf6bce78ecc5632117dc4cd7838b2"
+    },
+    "packages/embed/scripts/verify-consumer.mjs": {
+      "mode": "100644",
+      "blob": "8f9cf9c0b7c2c2602d40abcf6b61487013febe0d"
+    },
+    "packages/embed/src/bridge/bridge.test.ts": {
+      "mode": "100644",
+      "blob": "bd77be8343184dcc373a5679be0691fadcf4f375"
+    },
+    "packages/embed/src/bridge/frame.ts": {
+      "mode": "100644",
+      "blob": "79e633f70272fa10bb51f222e54b6db55c7e194b"
+    },
+    "packages/embed/src/bridge/host.ts": {
+      "mode": "100644",
+      "blob": "e4e7bcdc95df15bf1b43b8ac66d9c8a9b5790bc5"
+    },
+    "packages/embed/src/bridge/messages.ts": {
+      "mode": "100644",
+      "blob": "5f9e2d999ccc24552699d23cb4ca46cacc910f96"
+    },
+    "packages/embed/src/charts/event-results.ts": {
+      "mode": "100644",
+      "blob": "3b7a4197f87d0e1366bd86a3d03c462e075f1cbd"
+    },
+    "packages/embed/src/charts/index.ts": {
+      "mode": "100644",
+      "blob": "2e4fe5a19647a21be2f8a9aeccb3ceaf65aad475"
+    },
+    "packages/embed/src/charts/kinds.ts": {
+      "mode": "100644",
+      "blob": "e0d8ee22053129028ec0e08da1942cc0cc9080b0"
+    },
+    "packages/embed/src/charts/results.test.ts": {
+      "mode": "100644",
+      "blob": "5f38d9ac6face4ae3b38c14b5f56d48822c3af7f"
+    },
+    "packages/embed/src/charts/results.ts": {
+      "mode": "100644",
+      "blob": "ab34bc1075d4c9cf564320f739a04eeff86676f2"
+    },
+    "packages/embed/src/charts/shape.test.ts": {
+      "mode": "100644",
+      "blob": "1388a45458a622023b3baf0aaaedcea39003c4e1"
+    },
+    "packages/embed/src/charts/shape.ts": {
+      "mode": "100644",
+      "blob": "c5d8b7eab187a68ff201affb941b278986879981"
+    },
+    "packages/embed/src/charts/types.ts": {
+      "mode": "100644",
+      "blob": "5f539aea874e943dd61856b6ecbe7ef422ab98fe"
+    },
+    "packages/embed/src/charts/workbook.ts": {
+      "mode": "100644",
+      "blob": "20cc85ec440af85dc296ae1007c8da74f0cad533"
+    },
+    "packages/embed/src/client.test.ts": {
+      "mode": "100644",
+      "blob": "c86fd257e0eaba47cf77d2ba107f3e3fa66c360b"
+    },
+    "packages/embed/src/client.ts": {
+      "mode": "100644",
+      "blob": "de19012fb5f6b4e520ec3b295eb202fb09e5a7df"
+    },
+    "packages/embed/src/components.test.tsx": {
+      "mode": "100644",
+      "blob": "8175e6e6febaae9a941c7728718ebb55f8ba4347"
+    },
+    "packages/embed/src/components.tsx": {
+      "mode": "100644",
+      "blob": "3d3f102581242d21f536d713d1047291ef381be7"
+    },
+    "packages/embed/src/context.tsx": {
+      "mode": "100644",
+      "blob": "d5f2e62046b17348b927434c362aaf1eddc0b096"
+    },
+    "packages/embed/src/controls.test.tsx": {
+      "mode": "100644",
+      "blob": "e2263c63ce6cd6d184d72c0243648983139c5611"
+    },
+    "packages/embed/src/embed-dashboard.test.ts": {
+      "mode": "100644",
+      "blob": "1d814c6834cac77ea70d4cc9718713f1da325faa"
+    },
+    "packages/embed/src/embed-dashboard.tsx": {
+      "mode": "100644",
+      "blob": "3d0c42fcdd697dce1e3191cffc635f011de29f2e"
+    },
+    "packages/embed/src/embed-theme.ts": {
+      "mode": "100644",
+      "blob": "6f543eb8c6d060d8a8392f00cef3a7d828161885"
+    },
+    "packages/embed/src/format.test.ts": {
+      "mode": "100644",
+      "blob": "64e25844dfa0f0dc0045d8282071114acc77e864"
+    },
+    "packages/embed/src/format.ts": {
+      "mode": "100644",
+      "blob": "5a114d9b29b99da97c65c67cf20953ecc5d58303"
+    },
+    "packages/embed/src/frame.tsx": {
+      "mode": "100644",
+      "blob": "46ec467e54047f2978dd2885751819fc31a82bcf"
+    },
+    "packages/embed/src/hooks.test.tsx": {
+      "mode": "100644",
+      "blob": "9b92c447dd3922f10804e9672e673162184ccc58"
+    },
+    "packages/embed/src/hooks.ts": {
+      "mode": "100644",
+      "blob": "67eddb80a59a7ca1031ffb5291249ebba8600f1d"
+    },
+    "packages/embed/src/index.ts": {
+      "mode": "100644",
+      "blob": "7563eabe1fa660ff83ecaf171ef5b50bbfe46b7b"
+    },
+    "packages/embed/src/library.test.tsx": {
+      "mode": "100644",
+      "blob": "3330c412f98d07a0b04284d2257559049a61b91a"
+    },
+    "packages/embed/src/library.tsx": {
+      "mode": "100644",
+      "blob": "77172c9564d5ad7890c5b175ff87bbf248eeaa8e"
+    },
+    "packages/embed/src/panel.test.tsx": {
+      "mode": "100644",
+      "blob": "080a87997acc0802f4531df8018985d0fc2b94a6"
+    },
+    "packages/embed/src/protocol.test.ts": {
+      "mode": "100644",
+      "blob": "fb950494500d3b5b6e528e43953734a3dfe53def"
+    },
+    "packages/embed/src/protocol.ts": {
+      "mode": "100644",
+      "blob": "2f285891f3cf2286f04a1925eec76ffcb3b44ee6"
+    },
+    "packages/embed/src/public-api.test.ts": {
+      "mode": "100644",
+      "blob": "4b6d60ee44a6c7b735a48905bf9611ffa26be183"
+    },
+    "packages/embed/src/react.ts": {
+      "mode": "100644",
+      "blob": "2b0f41129bf25c87edbef7698235ddcc343ef345"
+    },
+    "packages/embed/src/script.test.ts": {
+      "mode": "100644",
+      "blob": "9309b0d6ac7805fddf23ee4efdd79808ad2356f1"
+    },
+    "packages/embed/src/script.ts": {
+      "mode": "100644",
+      "blob": "7aaefb8468e1ecb9b508faed2366cbd1a5792d0d"
+    },
+    "packages/embed/src/styles.css": {
+      "mode": "100644",
+      "blob": "bd0e5c7f6fd1989a47d53d502849886677568ad0"
+    },
+    "packages/embed/src/theme.ts": {
+      "mode": "100644",
+      "blob": "ef90b6bd5eaa51921273a5f2a475f5aae9a07187"
+    },
+    "packages/embed/src/token.ts": {
+      "mode": "100644",
+      "blob": "568e841116fc66a17ff9382f14b9f05153e10c75"
+    },
+    "packages/embed/src/ui/action-menu.tsx": {
+      "mode": "100644",
+      "blob": "f4ba8b3b530c33b514a2037cc215ec47068406c1"
+    },
+    "packages/embed/src/ui/answer-card.test.tsx": {
+      "mode": "100644",
+      "blob": "fd2998c384eab50841fc934952854193b50eeb0e"
+    },
+    "packages/embed/src/ui/answer-card.tsx": {
+      "mode": "100644",
+      "blob": "80a5feb39e463e40fe9164be16014fb4e85f969a"
+    },
+    "packages/embed/src/ui/answer-controls.tsx": {
+      "mode": "100644",
+      "blob": "a5c62cc35598aa79e7595880268a9fb890aa54ee"
+    },
+    "packages/embed/src/ui/answer-menu.tsx": {
+      "mode": "100644",
+      "blob": "640a490e636a3dc804612fe4eebf832c5bf4ae16"
+    },
+    "packages/embed/src/ui/answer-reading.test.tsx": {
+      "mode": "100644",
+      "blob": "399a116e1de389b0d42da09b627f309cf0f7659e"
+    },
+    "packages/embed/src/ui/answer-reading.tsx": {
+      "mode": "100644",
+      "blob": "a55533d4b3d44b0c17d1f73b7124287864de84c8"
+    },
+    "packages/embed/src/ui/answer-source.tsx": {
+      "mode": "100644",
+      "blob": "977b939549148a93e125b5234de83c8238a755a2"
+    },
+    "packages/embed/src/ui/assistant-chat.tsx": {
+      "mode": "100644",
+      "blob": "2d3c1d01fe6ce05751da3aacf8b7c338dabd35de"
+    },
+    "packages/embed/src/ui/assistant-mark.test.tsx": {
+      "mode": "100644",
+      "blob": "86f591e58950010fca0596d7834fa1b1f3fc60e0"
+    },
+    "packages/embed/src/ui/assistant-mark.tsx": {
+      "mode": "100644",
+      "blob": "712dbde6afa0c5fe657a8454ec698f7cf2d5abd9"
+    },
+    "packages/embed/src/ui/button.tsx": {
+      "mode": "100644",
+      "blob": "52dc331c717df4955e3656366629e0fc27370fe4"
+    },
+    "packages/embed/src/ui/chart-rules.test.ts": {
+      "mode": "100644",
+      "blob": "04146f902d7896ac1c423a7d20ef784b3bf713e1"
+    },
+    "packages/embed/src/ui/chart-rules.ts": {
+      "mode": "100644",
+      "blob": "559fa358bd3cbd527660ffae166001feb8fb79f1"
+    },
+    "packages/embed/src/ui/chart-type-menu.tsx": {
+      "mode": "100644",
+      "blob": "069af07a8381909d5101e589638cc809e9ebed34"
+    },
+    "packages/embed/src/ui/charts/__snapshots__/comparisons.test.tsx.snap": {
+      "mode": "100644",
+      "blob": "3983d995b7353435bc5ce3b1b6bab8e6a5cd9b4e"
+    },
+    "packages/embed/src/ui/charts/answer-chart.test.tsx": {
+      "mode": "100644",
+      "blob": "cc82a3a65ee1480774b4f1133bc125a78d4a6404"
+    },
+    "packages/embed/src/ui/charts/answer-chart.tsx": {
+      "mode": "100644",
+      "blob": "10cc4a8fa74cc7fb300fc8ea941a218acf136dc3"
+    },
+    "packages/embed/src/ui/charts/cartesian-layout.test.ts": {
+      "mode": "100644",
+      "blob": "2dae83651ea182c10ff383b9f06e0b2ac8ff580b"
+    },
+    "packages/embed/src/ui/charts/cartesian-layout.ts": {
+      "mode": "100644",
+      "blob": "05812edba6a7745f7d40faaa86c392b3816f9f47"
+    },
+    "packages/embed/src/ui/charts/cartesian.test.tsx": {
+      "mode": "100644",
+      "blob": "3257b7f7916e81dfe2f01e10efd6df782feebe58"
+    },
+    "packages/embed/src/ui/charts/cartesian.tsx": {
+      "mode": "100644",
+      "blob": "b8d2564fed1f7eeaca1a408eeedcdba60c7abb6a"
+    },
+    "packages/embed/src/ui/charts/charts.test.tsx": {
+      "mode": "100644",
+      "blob": "8193d792899bfbad0344e07a4ad52bbf11dfe184"
+    },
+    "packages/embed/src/ui/charts/comparisons.test.tsx": {
+      "mode": "100644",
+      "blob": "44d531417e760bd8404b3382b56d27ef94610296"
+    },
+    "packages/embed/src/ui/charts/conditional.ts": {
+      "mode": "100644",
+      "blob": "2901f9c75bd8b4882b335d5ae45694a69d56fab1"
+    },
+    "packages/embed/src/ui/charts/data.test.ts": {
+      "mode": "100644",
+      "blob": "0ad5589cfdfeb31eaf5e2cb46cfde4a6bd41d5b1"
+    },
+    "packages/embed/src/ui/charts/data.ts": {
+      "mode": "100644",
+      "blob": "5d0a63a2a2a0681b727d09156e9a9dff79bfcfba"
+    },
+    "packages/embed/src/ui/charts/event-analysis.tsx": {
+      "mode": "100644",
+      "blob": "0d26ad9c1ed8b7690470a7d37c4a4f2c05f9781a"
+    },
+    "packages/embed/src/ui/charts/event-funnel.tsx": {
+      "mode": "100644",
+      "blob": "fc4ceb80b9656be8ed54d99facc66d7b00414b8e"
+    },
+    "packages/embed/src/ui/charts/event-views.test.tsx": {
+      "mode": "100644",
+      "blob": "2620eeb8707eaf9d9fa765531f37a2531ab4b15a"
+    },
+    "packages/embed/src/ui/charts/export-menu.test.tsx": {
+      "mode": "100644",
+      "blob": "e2eca865bf3124347bca6535c9c6efd9862c8dd2"
+    },
+    "packages/embed/src/ui/charts/export-menu.tsx": {
+      "mode": "100644",
+      "blob": "fefbf56775ac28d7dcba794963fafb72bbe08e0a"
+    },
+    "packages/embed/src/ui/charts/export.test.ts": {
+      "mode": "100644",
+      "blob": "d6e5d9d520af589e3d4484df84c2285a37cf3fd5"
+    },
+    "packages/embed/src/ui/charts/export.ts": {
+      "mode": "100644",
+      "blob": "dc1fc6812a8e5373a1f8ec2aed70beca6ebd5f43"
+    },
+    "packages/embed/src/ui/charts/frame.tsx": {
+      "mode": "100644",
+      "blob": "3090e31db8b834c2b2db73c39139f42db824724a"
+    },
+    "packages/embed/src/ui/charts/heatmap.tsx": {
+      "mode": "100644",
+      "blob": "5664cd32e04d5b271409de5337a66c40243537db"
+    },
+    "packages/embed/src/ui/charts/index.ts": {
+      "mode": "100644",
+      "blob": "ea699b4a06470d8749db36326580799390eaa899"
+    },
+    "packages/embed/src/ui/charts/kpi.tsx": {
+      "mode": "100644",
+      "blob": "8615d444b98cbb52e6ae60510054198f3c21e6a4"
+    },
+    "packages/embed/src/ui/charts/parts.tsx": {
+      "mode": "100644",
+      "blob": "5260afa63ad230fc8f9ba70f72e4e29a2269e0ed"
+    },
+    "packages/embed/src/ui/charts/pivot-table.tsx": {
+      "mode": "100644",
+      "blob": "6473985eb16bca687acc9cc23bf02b3ea5cf1da4"
+    },
+    "packages/embed/src/ui/charts/registry.tsx": {
+      "mode": "100644",
+      "blob": "8aabf3016a4b01937f974b28fb8b4e6b5073db14"
+    },
+    "packages/embed/src/ui/charts/retention-heatmap.tsx": {
+      "mode": "100644",
+      "blob": "0c10eae640d60405ad972fe4af452ea621d23a0b"
+    },
+    "packages/embed/src/ui/charts/series.ts": {
+      "mode": "100644",
+      "blob": "77a734a5e526d8ec78235ebbddf96387e24ae5a9"
+    },
+    "packages/embed/src/ui/charts/skeleton.tsx": {
+      "mode": "100644",
+      "blob": "feb0fd79a15326ee42337743d72db6a9a9d08563"
+    },
+    "packages/embed/src/ui/charts/table-parts.tsx": {
+      "mode": "100644",
+      "blob": "2c8d50677eeb27e9f317aa8bb334bcb31ec2f79f"
+    },
+    "packages/embed/src/ui/charts/tables.test.tsx": {
+      "mode": "100644",
+      "blob": "fba86c7eb537eb6266cecf3641ce80cb66151e46"
+    },
+    "packages/embed/src/ui/charts/tables.tsx": {
+      "mode": "100644",
+      "blob": "2ec6e43d8b8f01231d5de4feaeef99cbde1e40f2"
+    },
+    "packages/embed/src/ui/charts/view.ts": {
+      "mode": "100644",
+      "blob": "2f3581029c7357be18dc9341e69342f6e2232241"
+    },
+    "packages/embed/src/ui/chat-thread-model.ts": {
+      "mode": "100644",
+      "blob": "4bf065ebe4336dfb926c66e12a9fa97bdeb7cc24"
+    },
+    "packages/embed/src/ui/chat.test.tsx": {
+      "mode": "100644",
+      "blob": "107a81b9a4d10e597e8f5c09b7c8e7bf0c7c8b52"
+    },
+    "packages/embed/src/ui/chat.tsx": {
+      "mode": "100644",
+      "blob": "c12baa468e2b56c43e215526b97823d26a62e1f0"
+    },
+    "packages/embed/src/ui/checkbox.tsx": {
+      "mode": "100644",
+      "blob": "e914b434c21d3bbe7236f4bac40cc457aedcb2b3"
+    },
+    "packages/embed/src/ui/client-directive.test.ts": {
+      "mode": "100644",
+      "blob": "761d3a8c406524dc0194ac9022c2d32454d3a2f3"
+    },
+    "packages/embed/src/ui/code-block.tsx": {
+      "mode": "100644",
+      "blob": "a7279c026339627e5e897c19f09d4bdedcd036f9"
+    },
+    "packages/embed/src/ui/collapsible.tsx": {
+      "mode": "100644",
+      "blob": "b887bf5c36b2d7ceb38edad4c1c7f9948628aa10"
+    },
+    "packages/embed/src/ui/composer.test.tsx": {
+      "mode": "100644",
+      "blob": "094a704ce4506fa6eebea81166f39a5f69e9a777"
+    },
+    "packages/embed/src/ui/composer.tsx": {
+      "mode": "100644",
+      "blob": "8242c205690b83a324e3dab4f3f8599b469a7aec"
+    },
+    "packages/embed/src/ui/conversation.test.tsx": {
+      "mode": "100644",
+      "blob": "e7de781500bad8acbe113a67e3b8c842e7cb61c6"
+    },
+    "packages/embed/src/ui/conversation.tsx": {
+      "mode": "100644",
+      "blob": "4b432d4b858817fa6d7dc34aefab6d5f473ad7a5"
+    },
+    "packages/embed/src/ui/dashboard/copy-present-link.tsx": {
+      "mode": "100644",
+      "blob": "a8adf040e6b5ad85f6b7465589878db6fdb19515"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-actions.tsx": {
+      "mode": "100644",
+      "blob": "5c3b6af91795137d6ebfef2d4544f36804148da6"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-header.tsx": {
+      "mode": "100644",
+      "blob": "e4943338c25d9868588470adb0c5065f7ea4659f"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-settings.tsx": {
+      "mode": "100644",
+      "blob": "13b80e12e1e16a692cedbacee50ea3acc6ce148f"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-sharing.tsx": {
+      "mode": "100644",
+      "blob": "be5485bb82cd324f1c01d1e87db919f14a18e2b2"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "05ccf13b8e692b475b1ace599d98d15c9ebd3c68"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-tile.tsx": {
+      "mode": "100644",
+      "blob": "a490c254254771e1c80950fca2ceb1044e8fec22"
+    },
+    "packages/embed/src/ui/dashboard/dashboard-view.tsx": {
+      "mode": "100644",
+      "blob": "59870dccb6d43b9fe552083eef24cc5e46b80359"
+    },
+    "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": {
+      "mode": "100644",
+      "blob": "2fddd63df4da024c8b323de0a8f7275f49d5b0bb"
+    },
+    "packages/embed/src/ui/dashboard/filter-bar.test.tsx": {
+      "mode": "100644",
+      "blob": "e8a3fd658c691ec39a626adc370e4904ee17cefc"
+    },
+    "packages/embed/src/ui/dashboard/filter-bar.tsx": {
+      "mode": "100644",
+      "blob": "c346caeb0642bb9831fc434aa698ab2d63c81a5c"
+    },
+    "packages/embed/src/ui/dashboard/filters/calendar.test.ts": {
+      "mode": "100644",
+      "blob": "1c189a5657e4a0110376320a93e3183bd16872ff"
+    },
+    "packages/embed/src/ui/dashboard/filters/calendar.ts": {
+      "mode": "100644",
+      "blob": "7b8acf75b5d5594c8fa18e65d0cec2fc6db28cd2"
+    },
+    "packages/embed/src/ui/dashboard/filters/chip.tsx": {
+      "mode": "100644",
+      "blob": "521c9348e332d826a5ff3bf23c59654acecaa013"
+    },
+    "packages/embed/src/ui/dashboard/filters/condition-menu.tsx": {
+      "mode": "100644",
+      "blob": "ce4d48d3b9f36575c4f807b6e7792a0f865d540d"
+    },
+    "packages/embed/src/ui/dashboard/filters/date-chip.tsx": {
+      "mode": "100644",
+      "blob": "26b381085d7b3a435fe5ef370010802f8c1c9f26"
+    },
+    "packages/embed/src/ui/dashboard/filters/date-menu.tsx": {
+      "mode": "100644",
+      "blob": "39b63930bf57448cf063dc70a6869b870a5d49d7"
+    },
+    "packages/embed/src/ui/dashboard/filters/field-menu.tsx": {
+      "mode": "100644",
+      "blob": "37b92142b014263475f744314580b549aa70f0ce"
+    },
+    "packages/embed/src/ui/dashboard/filters/filter-chip.tsx": {
+      "mode": "100644",
+      "blob": "3671b1f3a79f876d73f7b37c9f25d152c611785b"
+    },
+    "packages/embed/src/ui/dashboard/filters/list-keys.ts": {
+      "mode": "100644",
+      "blob": "79fb089c6f99ac2ca8c95d53292052a01d854277"
+    },
+    "packages/embed/src/ui/dashboard/filters/menu.tsx": {
+      "mode": "100644",
+      "blob": "29428c6d993e8d62abd031f1c524c6c374f27e5f"
+    },
+    "packages/embed/src/ui/dashboard/filters/range-value.tsx": {
+      "mode": "100644",
+      "blob": "7d429cfea4d0f5e3e9486a69e7de7f792252c0d1"
+    },
+    "packages/embed/src/ui/dashboard/filters/types.ts": {
+      "mode": "100644",
+      "blob": "53ee35906b4c8060f72dca2aa95a2ebb951d5149"
+    },
+    "packages/embed/src/ui/dashboard/filters/use-dashboard-view.ts": {
+      "mode": "100644",
+      "blob": "05975e671a428f6e1b639314d75085a458adb7dd"
+    },
+    "packages/embed/src/ui/dashboard/filters/value-list.tsx": {
+      "mode": "100644",
+      "blob": "82e6f77ba7dd01a7e8a9391b52d561f9d7d393b4"
+    },
+    "packages/embed/src/ui/dashboard/filters/value-loader.ts": {
+      "mode": "100644",
+      "blob": "b397b4dc8c878e6c6d238f2898bb4e661f42699e"
+    },
+    "packages/embed/src/ui/dashboard/index.ts": {
+      "mode": "100644",
+      "blob": "d7afbf0ec280bbfea4fc1fe8afbeb97ded8070fe"
+    },
+    "packages/embed/src/ui/dashboard/inline-title.tsx": {
+      "mode": "100644",
+      "blob": "6ccfd0a46c342e578f46634c14f3680569d910a9"
+    },
+    "packages/embed/src/ui/dashboard/internal.ts": {
+      "mode": "100644",
+      "blob": "2205e0fbc599e01adf9c01f574781514e605614a"
+    },
+    "packages/embed/src/ui/dashboard/lib/calculations.test.ts": {
+      "mode": "100644",
+      "blob": "cc451d733bbefa1a583eb587a9fdb68d3cc57bb2"
+    },
+    "packages/embed/src/ui/dashboard/lib/calculations.ts": {
+      "mode": "100644",
+      "blob": "64a9ae20fa33c19888f733c9c561f89a307eda78"
+    },
+    "packages/embed/src/ui/dashboard/lib/chart-labels.ts": {
+      "mode": "100644",
+      "blob": "7f35e94dea2b48295c4e6c08dc9e0a2850db8a6c"
+    },
+    "packages/embed/src/ui/dashboard/lib/chart-rules.ts": {
+      "mode": "100644",
+      "blob": "da143e7df6c3b6ba841a8092c64531518383cbbc"
+    },
+    "packages/embed/src/ui/dashboard/lib/copy-title.ts": {
+      "mode": "100644",
+      "blob": "4886491d47e7e9149ac1ef732a6f9fc0f4c0f425"
+    },
+    "packages/embed/src/ui/dashboard/lib/date-range.ts": {
+      "mode": "100644",
+      "blob": "8f59d9d12439e5d6b1fd6ead4fe85664bccfe86c"
+    },
+    "packages/embed/src/ui/dashboard/lib/document.ts": {
+      "mode": "100644",
+      "blob": "136d8ab2e2109d8444446d6c353240c59e799b57"
+    },
+    "packages/embed/src/ui/dashboard/lib/drawn-values.ts": {
+      "mode": "100644",
+      "blob": "5eb19b28fb2e5d833f9b115f8b64c7e89eb34066"
+    },
+    "packages/embed/src/ui/dashboard/lib/edits.ts": {
+      "mode": "100644",
+      "blob": "f283b51c5ff8f1d40f9ad06227dc865e621b02e7"
+    },
+    "packages/embed/src/ui/dashboard/lib/event-tile-draft.ts": {
+      "mode": "100644",
+      "blob": "a4dc0341aeea704b3db6f38159fb3bdb69b0ee26"
+    },
+    "packages/embed/src/ui/dashboard/lib/event-tile.test.ts": {
+      "mode": "100644",
+      "blob": "37e587dc653025fac14b9fd47f56f52d545a042d"
+    },
+    "packages/embed/src/ui/dashboard/lib/event-tile.ts": {
+      "mode": "100644",
+      "blob": "5fe39dfc799286223ea9d00a4c86bfa48fc0fa69"
+    },
+    "packages/embed/src/ui/dashboard/lib/field-catalog.ts": {
+      "mode": "100644",
+      "blob": "bf1441d910ddb061f968b8129aebb5de6bf53569"
+    },
+    "packages/embed/src/ui/dashboard/lib/filter-catalog.ts": {
+      "mode": "100644",
+      "blob": "3c9e5a8acc5d46ebc531bff23965dea254b9cb35"
+    },
+    "packages/embed/src/ui/dashboard/lib/filter-groups.ts": {
+      "mode": "100644",
+      "blob": "9e5e17f93916cbe9035bf6738c7e9f7c00eb3611"
+    },
+    "packages/embed/src/ui/dashboard/lib/filter-value.ts": {
+      "mode": "100644",
+      "blob": "bfcd3eb3055fa3e56f7b26ed3560b615e32f1e2d"
+    },
+    "packages/embed/src/ui/dashboard/lib/filters.ts": {
+      "mode": "100644",
+      "blob": "8bbdc31ca114dcfadb21b9d4371dc3825a0c0444"
+    },
+    "packages/embed/src/ui/dashboard/lib/pin-answer.ts": {
+      "mode": "100644",
+      "blob": "c8435ff7be3c8c198f344a713966a720554e401b"
+    },
+    "packages/embed/src/ui/dashboard/lib/query-protocol.test.ts": {
+      "mode": "100644",
+      "blob": "833661701963eed39dae453e497ad0be98705b96"
+    },
+    "packages/embed/src/ui/dashboard/lib/query-protocol.ts": {
+      "mode": "100644",
+      "blob": "d1da7c2c52f3678f8225949e0b7a114b5cbe4337"
+    },
+    "packages/embed/src/ui/dashboard/lib/record.ts": {
+      "mode": "100644",
+      "blob": "b8be28dfad63449b6988c4ae770c37746d2c782b"
+    },
+    "packages/embed/src/ui/dashboard/lib/theme.ts": {
+      "mode": "100644",
+      "blob": "3f266a0ba15c89dd0cfefd79f481f6386f543fca"
+    },
+    "packages/embed/src/ui/dashboard/lib/tile-dates.test.ts": {
+      "mode": "100644",
+      "blob": "b9da12284f5c0d5e44c26498d262f2174995efa0"
+    },
+    "packages/embed/src/ui/dashboard/lib/tile-dates.ts": {
+      "mode": "100644",
+      "blob": "9a9391eda6e420aadd5d9077db4d1697f7fb2182"
+    },
+    "packages/embed/src/ui/dashboard/lib/tile-query.ts": {
+      "mode": "100644",
+      "blob": "efc955c3bc41effa591a336207b0e89d898c62a6"
+    },
+    "packages/embed/src/ui/dashboard/lib/tile-result.ts": {
+      "mode": "100644",
+      "blob": "6e898b73b075d39b07e2f0dca1226d4b8ec9b9dd"
+    },
+    "packages/embed/src/ui/dashboard/lib/timezone.ts": {
+      "mode": "100644",
+      "blob": "900ed3e43bc60ecb540ac3e785e2b7a2d3f5f570"
+    },
+    "packages/embed/src/ui/dashboard/lib/transforms.test.ts": {
+      "mode": "100644",
+      "blob": "2e0b1e4cdf6fdf23c706c340a289394a29631b37"
+    },
+    "packages/embed/src/ui/dashboard/lib/transforms.ts": {
+      "mode": "100644",
+      "blob": "f6a82b9f0d88680d6e206aa2ac7cb5017a671fc6"
+    },
+    "packages/embed/src/ui/dashboard/lib/view-state.ts": {
+      "mode": "100644",
+      "blob": "8af2f7ea0fa36b7a7e2932b42696843f8ef1ab4c"
+    },
+    "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": {
+      "mode": "100644",
+      "blob": "ae104046666750b8043e786acaf5ac46f97b0b25"
+    },
+    "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": {
+      "mode": "100644",
+      "blob": "0ce86dcc35c586414c4d68ef8257d094bb3eddc6"
+    },
+    "packages/embed/src/ui/dashboard/library/dashboard-card.tsx": {
+      "mode": "100644",
+      "blob": "c6dc5849398e322a52539f48f9f2ca79b2c6c525"
+    },
+    "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": {
+      "mode": "100644",
+      "blob": "6fcb4a9fcd350d47ec1cd5c95ae19ead7fb8cdb4"
+    },
+    "packages/embed/src/ui/dashboard/library/use-card-actions.ts": {
+      "mode": "100644",
+      "blob": "142336d9d8b99bbb77f8bc69f649c316f80ad639"
+    },
+    "packages/embed/src/ui/dashboard/source.tsx": {
+      "mode": "100644",
+      "blob": "606f863e19a08924398517fb737f4aca0eb351ee"
+    },
+    "packages/embed/src/ui/dashboard/tile-body.tsx": {
+      "mode": "100644",
+      "blob": "467f8700b5269bebfde16f8c799a7e806068a9c1"
+    },
+    "packages/embed/src/ui/dashboard/tile-drag.ts": {
+      "mode": "100644",
+      "blob": "a3087b5253aa2aa438ea3983ab504a6e46429abd"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/add-tile-button.tsx": {
+      "mode": "100644",
+      "blob": "fbc44636c1367bb1aa03400a10a00fff23124656"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": {
+      "mode": "100644",
+      "blob": "4091a185a3be4a1edd3e788f960b334ceea5b1c2"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.test.ts": {
+      "mode": "100644",
+      "blob": "7c9c25e01cabb63d7a0a72a8c376f7965c113f9c"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.ts": {
+      "mode": "100644",
+      "blob": "c03dd18e3055a86ebdcfea6f65d31f4ace3abdb4"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/chart-types.tsx": {
+      "mode": "100644",
+      "blob": "d696da22cd0b8ceba144775143797af8856a04a9"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": {
+      "mode": "100644",
+      "blob": "ce50693c0293fe5b76a22c3ea6b5c97655fdf69d"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/date-condition.tsx": {
+      "mode": "100644",
+      "blob": "cd7186b6ed4ee645e8ff15d78d525268fe69f7a0"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/display-controls.tsx": {
+      "mode": "100644",
+      "blob": "9fd46d556c9cffafe3ff0d47577547be55053274"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": {
+      "mode": "100644",
+      "blob": "083e3310307a579e01dbbde4c762d6ed590a49ef"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": {
+      "mode": "100644",
+      "blob": "b65171ca3bf6ead1075a5dcc1285137424fc3be8"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": {
+      "mode": "100644",
+      "blob": "2f5c9057c5f8d94f8929883d5f552e2847055d48"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/field-options.ts": {
+      "mode": "100644",
+      "blob": "7a09861d158a8cc43c4b73b64694fdbc9906b432"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/field-picker.tsx": {
+      "mode": "100644",
+      "blob": "2e8d8b1fcb542c22e497caaf54df6405f8e2e004"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/measure-options-panel.tsx": {
+      "mode": "100644",
+      "blob": "d23ea057556fcef914b9127d6b97902c28a351ca"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/measure-options.test.ts": {
+      "mode": "100644",
+      "blob": "33252714e925fd254d9923d56af86de36314f06e"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/measure-options.ts": {
+      "mode": "100644",
+      "blob": "5938c4ba8102b85e6f476dd2288c9f544e188aa6"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/missing-notice.tsx": {
+      "mode": "100644",
+      "blob": "b30286571fb554773d9559abe672476c0b61a683"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/option-controls.tsx": {
+      "mode": "100644",
+      "blob": "9bf871892cc041b1fee3654846b69633a69ae9e6"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/query-controls.tsx": {
+      "mode": "100644",
+      "blob": "3172d0cdad8aaa490000762e87c38acee1079b39"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/reference-lines-option.test.tsx": {
+      "mode": "100644",
+      "blob": "cc381b8e6aed6e5c587384e238668ac1a5e927eb"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/reference-lines-option.tsx": {
+      "mode": "100644",
+      "blob": "031e4ede180e5b33a3631ab6b5c162aa299c6343"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/result-controls.tsx": {
+      "mode": "100644",
+      "blob": "2ac11cfe31ad6a9922b02ab4fa04d504b4649263"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/result-draft.ts": {
+      "mode": "100644",
+      "blob": "d0398383e6e4da86fd7edbc4f451def3aba5a758"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/save-as-measure.tsx": {
+      "mode": "100644",
+      "blob": "f361ec1b201f6fd11a24e6eb5308e28a843ae61c"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": {
+      "mode": "100644",
+      "blob": "a396d1319a9727e2b0e673f6a3d2540547752211"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": {
+      "mode": "100644",
+      "blob": "d72e8297995eed39d96e1af2e2b187e0bd97e37f"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": {
+      "mode": "100644",
+      "blob": "7a6bcd1564766658245b961586581766fd2828f8"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-kind-menu.tsx": {
+      "mode": "100644",
+      "blob": "576e6c81c4f3b57ad6d6dfc25a22cfbc8a8b07c8"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-preview.tsx": {
+      "mode": "100644",
+      "blob": "8f5f1fb61cbd4e632c525b5469b2eb74c6d00c10"
+    },
+    "packages/embed/src/ui/dashboard/tile-editor/tile-sql-view.tsx": {
+      "mode": "100644",
+      "blob": "8c7d4cd93c2ac51ed1025aa689a546de103a3b6d"
+    },
+    "packages/embed/src/ui/dashboard/tile-menu.tsx": {
+      "mode": "100644",
+      "blob": "da5830a536da3fca782538d9eff5cabef3df1900"
+    },
+    "packages/embed/src/ui/dashboard/updated-ago.tsx": {
+      "mode": "100644",
+      "blob": "5a6c1c47aa72107405878a2388a76d34ad86e100"
+    },
+    "packages/embed/src/ui/dashboard/use-dashboard.ts": {
+      "mode": "100644",
+      "blob": "a522615dec9417131005bc1411a4d73e2a733fd3"
+    },
+    "packages/embed/src/ui/dashboard/use-present-mode.ts": {
+      "mode": "100644",
+      "blob": "30eb00e1d5ffdea340fdf0566d96ffb7bc17c8a0"
+    },
+    "packages/embed/src/ui/dashboard/use-tile-flip.ts": {
+      "mode": "100644",
+      "blob": "793ac881a413889700337827718769b6d41b053f"
+    },
+    "packages/embed/src/ui/dashboard/use-tile-resize.ts": {
+      "mode": "100644",
+      "blob": "d4f2777d86c935f7f338f95ca1bd51d0bdcf97c6"
+    },
+    "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": {
+      "mode": "100644",
+      "blob": "7f1aaa90756fdd61c5b1d19fad477b64cf315cb6"
+    },
+    "packages/embed/src/ui/dashboard/use-tile-result.ts": {
+      "mode": "100644",
+      "blob": "6d51d91ee8fdae036a1cfed70ce2d077415a16ff"
+    },
+    "packages/embed/src/ui/dashboard/versions.tsx": {
+      "mode": "100644",
+      "blob": "d945a9eb8416326645cc6cadc352b213242f7642"
+    },
+    "packages/embed/src/ui/describe-query.test.ts": {
+      "mode": "100644",
+      "blob": "6f5d9a88c2aa58d3ea50fc5f7816cf6fc969785c"
+    },
+    "packages/embed/src/ui/describe-query.ts": {
+      "mode": "100644",
+      "blob": "90aeee2350d8081899f2d249e41121bc21a84405"
+    },
+    "packages/embed/src/ui/dialog.tsx": {
+      "mode": "100644",
+      "blob": "d2989118461938c9cfc77fe0e260c81c09ec3c07"
+    },
+    "packages/embed/src/ui/error-notice.tsx": {
+      "mode": "100644",
+      "blob": "af3d6569a5c2ba7164ce9eb385e0de298b454702"
+    },
+    "packages/embed/src/ui/event-answer-card.tsx": {
+      "mode": "100644",
+      "blob": "2c9e14f5df01267b376610aa383b9d421ee801a5"
+    },
+    "packages/embed/src/ui/hypequery-mark.tsx": {
+      "mode": "100644",
+      "blob": "cfa057d23a6cda78b96c2b05e04d44f824c86ca6"
+    },
+    "packages/embed/src/ui/index.ts": {
+      "mode": "100644",
+      "blob": "7f28c5892871f681436a0e75f174670c20d419bb"
+    },
+    "packages/embed/src/ui/input.tsx": {
+      "mode": "100644",
+      "blob": "a42b4abc6d3939a2e322599392e34a07f074e6d0"
+    },
+    "packages/embed/src/ui/markdown.test.tsx": {
+      "mode": "100644",
+      "blob": "ea974892fb2a961322a79a4e491989e44f7317fb"
+    },
+    "packages/embed/src/ui/markdown.tsx": {
+      "mode": "100644",
+      "blob": "d0a48936cf2ddcd6226b6abf27f63a8d119c73ac"
+    },
+    "packages/embed/src/ui/mentions.ts": {
+      "mode": "100644",
+      "blob": "79eb97e85093dd65759358081328fc1fe0eb4494"
+    },
+    "packages/embed/src/ui/menu-item.tsx": {
+      "mode": "100644",
+      "blob": "35fe89779f30ebd22807aa299f125e6b6da57302"
+    },
+    "packages/embed/src/ui/motion.css": {
+      "mode": "100644",
+      "blob": "90b72070c412030bd7a9456b5192eb1fa935cd3c"
+    },
+    "packages/embed/src/ui/popover.tsx": {
+      "mode": "100644",
+      "blob": "b33dd83edf6edc512ab738ac99e3bc55f5987a56"
+    },
+    "packages/embed/src/ui/portal.tsx": {
+      "mode": "100644",
+      "blob": "36bfadf9cf61db290f26527422728228850ca87a"
+    },
+    "packages/embed/src/ui/query-edit.test.ts": {
+      "mode": "100644",
+      "blob": "308d0c736dd2ef21b30bdf76f3657c65d0bd2232"
+    },
+    "packages/embed/src/ui/query-edit.ts": {
+      "mode": "100644",
+      "blob": "34e749946c2869cc77d45545acac80ec079ae539"
+    },
+    "packages/embed/src/ui/query-error.test.tsx": {
+      "mode": "100644",
+      "blob": "baa65ab043640de5587cded3abdc99a9ded7c4e2"
+    },
+    "packages/embed/src/ui/query-error.tsx": {
+      "mode": "100644",
+      "blob": "123516adede665749aa46b8ad24d278fe715ef24"
+    },
+    "packages/embed/src/ui/report-problem.test.tsx": {
+      "mode": "100644",
+      "blob": "c8dd96f43176ebe7d792ad9d52109033c8432215"
+    },
+    "packages/embed/src/ui/report-problem.tsx": {
+      "mode": "100644",
+      "blob": "fd3e7ece3dc77dc258b42ea861577514f7d2eab2"
+    },
+    "packages/embed/src/ui/result-frame.test.tsx": {
+      "mode": "100644",
+      "blob": "cc7421a55739db7b4baaaf23ee38a72eaa60c451"
+    },
+    "packages/embed/src/ui/result-frame.tsx": {
+      "mode": "100644",
+      "blob": "c96cf2bd9f9f1e6e9124eb51a5fee3b9cc2d2ddf"
+    },
+    "packages/embed/src/ui/retry-when-busy.test.ts": {
+      "mode": "100644",
+      "blob": "c3211360b2f344d1632c014f4357e7bde11cb24e"
+    },
+    "packages/embed/src/ui/retry-when-busy.ts": {
+      "mode": "100644",
+      "blob": "afe2800ea00fb7538374d3d7bd6c9be17b4fe2bc"
+    },
+    "packages/embed/src/ui/search-input.tsx": {
+      "mode": "100644",
+      "blob": "d0c7c283b9ad6658a5ff5e86294359d7016762dc"
+    },
+    "packages/embed/src/ui/select.tsx": {
+      "mode": "100644",
+      "blob": "26a5d9b4e7047df09987b4338f37cf59c8b305cb"
+    },
+    "packages/embed/src/ui/shared-notice.ts": {
+      "mode": "100644",
+      "blob": "a54995e759c7572951e86b80ea63c71c468d60e2"
+    },
+    "packages/embed/src/ui/skeleton.tsx": {
+      "mode": "100644",
+      "blob": "0f4c2d759c79692db7b47f04cf8070880757cba8"
+    },
+    "packages/embed/src/ui/table.tsx": {
+      "mode": "100644",
+      "blob": "20a43a7a90715c6e17034083e6304d31610d55f1"
+    },
+    "packages/embed/src/ui/tabs.tsx": {
+      "mode": "100644",
+      "blob": "b97215998720b729b3e275f9d37727c899189f15"
+    },
+    "packages/embed/src/ui/textarea.tsx": {
+      "mode": "100644",
+      "blob": "1ba3dfc306d97f954dc341a37d591b6c75d5d01b"
+    },
+    "packages/embed/src/ui/thread-groups.test.ts": {
+      "mode": "100644",
+      "blob": "5e8d802063df369db1e2c224c87f0043559f38bc"
+    },
+    "packages/embed/src/ui/thread-groups.ts": {
+      "mode": "100644",
+      "blob": "de74942635e51c44d95b66d465abfcaa98f081e6"
+    },
+    "packages/embed/src/ui/thread-list.tsx": {
+      "mode": "100644",
+      "blob": "5ca55731a537ab8af1a8840cda21e1a6114ddee3"
+    },
+    "packages/embed/src/ui/tooltip.tsx": {
+      "mode": "100644",
+      "blob": "13116f8d66e580ab0c2b5d3e98143f723badcc55"
+    },
+    "packages/embed/src/ui/turn-steps.tsx": {
+      "mode": "100644",
+      "blob": "8dc85793f4c814a6e6e7225adae999896b3a526d"
+    },
+    "packages/embed/src/ui/type-scale.css": {
+      "mode": "100644",
+      "blob": "63980ee35e83aa3ab75f5693cbef22bd87364b82"
+    },
+    "packages/embed/src/ui/types.ts": {
+      "mode": "100644",
+      "blob": "e7e95eb4ee60aa096f082b58e3b2e85f770d4c83"
+    },
+    "packages/embed/src/ui/use-chat-thread.test.tsx": {
+      "mode": "100644",
+      "blob": "3461e57d934a606405db06ba7991cc23593bbf43"
+    },
+    "packages/embed/src/ui/use-chat-thread.ts": {
+      "mode": "100644",
+      "blob": "a0bd014d0d5e2f8a727483e197224dc7c4c2e917"
+    },
+    "packages/embed/src/ui/use-near-viewport.ts": {
+      "mode": "100644",
+      "blob": "476c0263a088dc3959f3238fcaa2c619c54f11f4"
+    },
+    "packages/embed/src/ui/use-queued-query.test.tsx": {
+      "mode": "100644",
+      "blob": "2510b0129114b811de45ee65a610207c7388c0c8"
+    },
+    "packages/embed/src/ui/use-queued-query.ts": {
+      "mode": "100644",
+      "blob": "9e6252c8e45fa9c96c4d39812bc139ae21bc1f22"
+    },
+    "packages/embed/src/ui/utils.ts": {
+      "mode": "100644",
+      "blob": "a5ef193506d07d0459fec4f187af08283094d7c8"
+    },
+    "packages/embed/src/workspace.test.tsx": {
+      "mode": "100644",
+      "blob": "15d2a4400c08105791d19789ca80ff404303722b"
+    },
+    "packages/embed/src/workspace.tsx": {
+      "mode": "100644",
+      "blob": "a65c18c62d472ef0669ddd3992e6945926858b52"
+    },
+    "packages/embed/tsconfig.json": {
+      "mode": "100644",
+      "blob": "3ce0d10025ccb01a4d5c72d1f6946cde2fa553a1"
+    },
+    "packages/embed/tsconfig.typecheck.json": {
+      "mode": "100644",
+      "blob": "ecc0fa0e9763b84571d3d6d1969d05ec9bbf8818"
+    },
+    "packages/embed/vitest.config.ts": {
+      "mode": "100644",
+      "blob": "20cf895014636d3eb99a9f02447a6d5e8263e76e"
+    },
     "packages/execution-contract/package.json": {
       "mode": "100644",
       "blob": "a297159616a8a61713e3cc9a1da92cfba702a520"

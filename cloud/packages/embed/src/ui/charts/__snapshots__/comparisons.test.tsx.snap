@@ -1,0 +1,167 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a number's change (AN-V1) > falls in red, and reads short in a tile 1`] = `"<div><div class="text-4xl font-semibold leading-tight tabular-nums text-foreground" title="$900,000.00"><span aria-hidden="true">$900.0K</span><span class="sr-only">$900,000.00</span></div><div data-slot="kpi-delta" data-direction="down" class="mt-1 flex items-center gap-1 text-xs tabular-nums"><span class="font-medium text-destructive"><span aria-hidden="true">▼ </span><span class="sr-only">Down </span>10.0%</span><span class="text-muted-foreground">vs previous month</span></div><div data-slot="kpi-delta" data-direction="up" class="mt-1 flex items-center gap-1 text-xs tabular-nums"><span class="font-medium text-success"><span aria-hidden="true">▲ </span><span class="sr-only">Up </span>200.0%</span><span class="text-muted-foreground">vs previous year</span></div></div>"`;
+
+exports[`a number's change (AN-V1) > shows the latest period's value, ▲ or ▼ with the %, and what it is against 1`] = `"<div><div class="text-4xl font-semibold leading-tight tabular-nums text-foreground">$1,600.00</div><div class="mt-1 text-base text-muted-foreground">Revenue</div><div data-slot="kpi-delta" data-direction="up" class="mt-1 flex items-center gap-1 text-xs tabular-nums"><span class="font-medium text-success"><span aria-hidden="true">▲ </span><span class="sr-only">Up </span>14.3%</span><span class="text-muted-foreground">vs previous month</span></div></div><div data-slot="kpi-period" class="-mt-2 basis-full text-xs text-muted-foreground">Apr 2026</div>"`;
+
+exports[`overlay (AN-V1) > draws several measures on one chart, a % on a second axis 1`] = `
+{
+  "charts": [
+    {
+      "bars": 0,
+      "legend": [
+        {
+          "dashed": false,
+          "name": "events",
+        },
+        {
+          "dashed": false,
+          "name": "activation",
+        },
+      ],
+      "lines": [
+        {
+          "dash": null,
+          "name": "events",
+          "stroke": "var(--chart-1)",
+        },
+        {
+          "dash": null,
+          "name": "activation",
+          "stroke": "var(--chart-2)",
+        },
+      ],
+      "referenceLabels": [],
+      "references": [],
+      "rightTicks": [
+        "0%",
+        "10%",
+        "20%",
+        "30%",
+        "40%",
+      ],
+      "valueAxes": 2,
+    },
+  ],
+  "figures": 1,
+}
+`;
+
+exports[`reference lines (AN-V2) > draw dashed across a line chart, with the value axis reaching a target above the data 1`] = `
+{
+  "charts": [
+    {
+      "bars": 0,
+      "legend": [],
+      "lines": [
+        {
+          "dash": null,
+          "name": "Revenue",
+          "stroke": "var(--chart-1)",
+        },
+      ],
+      "referenceLabels": [
+        "Target $3K",
+        "Average Revenue $1.3K",
+      ],
+      "references": [
+        "3 3",
+        "3 3",
+      ],
+      "rightTicks": [],
+      "valueAxes": 1,
+    },
+  ],
+  "figures": 1,
+}
+`;
+
+exports[`table colour rules (AN-V2) > colour a table's calculation columns: green and red for a change, shades for a scale 1`] = `"<tr data-slot="table-row" class="border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0">EU</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums" style="background: color-mix(in srgb, var(--chart-1) 32%, transparent);">$1,200.00</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums text-success" data-tone="positive">+20.0%</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums">30</td></tr><tr data-slot="table-row" class="border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0">US</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums" style="background: color-mix(in srgb, var(--chart-1) 4%, transparent);">$800.00</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums text-destructive" data-tone="negative">-10.0%</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums text-draft bg-draft-soft" data-tone="warning">4</td></tr><tr data-slot="table-row" class="border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0">APAC</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums" style="background: color-mix(in srgb, var(--chart-1) 18%, transparent);">$1,000.00</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums">–</td><td data-slot="table-cell" class="px-3 py-1 align-middle text-base text-foreground [&amp;:has([role=checkbox])]:pr-0 text-right tabular-nums">12</td></tr>"`;
+
+exports[`the dashboard's comparison (AN-V2) > draws a saved trend tile beside its previous year, dashed, without changing the tile 1`] = `
+{
+  "charts": [
+    {
+      "bars": 0,
+      "legend": [
+        {
+          "dashed": false,
+          "name": "Revenue",
+        },
+        {
+          "dashed": true,
+          "name": "Revenue (previous year)",
+        },
+      ],
+      "lines": [
+        {
+          "dash": null,
+          "name": "Revenue",
+          "stroke": "var(--chart-1)",
+        },
+        {
+          "dash": "6 4",
+          "name": "Revenue (previous year)",
+          "stroke": "var(--chart-1)",
+        },
+      ],
+      "referenceLabels": [],
+      "references": [],
+      "rightTicks": [],
+      "valueAxes": 1,
+    },
+  ],
+  "figures": 1,
+}
+`;
+
+exports[`the previous period (AN-V1) > draws dashed beside its measure, in its colour, on one chart with the % change on the right 1`] = `
+{
+  "charts": [
+    {
+      "bars": 0,
+      "legend": [
+        {
+          "dashed": false,
+          "name": "Revenue",
+        },
+        {
+          "dashed": true,
+          "name": "Revenue (previous month)",
+        },
+        {
+          "dashed": false,
+          "name": "Revenue % change",
+        },
+      ],
+      "lines": [
+        {
+          "dash": null,
+          "name": "Revenue",
+          "stroke": "var(--chart-1)",
+        },
+        {
+          "dash": "6 4",
+          "name": "Revenue (previous month)",
+          "stroke": "var(--chart-1)",
+        },
+        {
+          "dash": null,
+          "name": "Revenue % change",
+          "stroke": "var(--chart-2)",
+        },
+      ],
+      "referenceLabels": [],
+      "references": [],
+      "rightTicks": [
+        "0%",
+        "+10%",
+        "+20%",
+        "+30%",
+      ],
+      "valueAxes": 2,
+    },
+  ],
+  "figures": 1,
+}
+`;

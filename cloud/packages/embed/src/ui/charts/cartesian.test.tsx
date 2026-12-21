@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+import { cloneElement, isValidElement, type ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import type { ChartSpec } from "../../protocol";
+import { AnswerChart } from "./answer-chart";
+
+// jsdom lays nothing out, so a responsive chart would be 0 wide: draw it at a fixed size.
+vi.mock("recharts", async (original) => {
+  const recharts = await original<typeof import("recharts")>();
+  return {
+    ...recharts,
+    ResponsiveContainer: ({ children, height }: { children: ReactNode; height: number }) =>
+      isValidElement(children)
+        ? cloneElement(children as React.ReactElement<{ width: number; height: number }>, {
+            width: 600,
+            height,
+          })
+        : null,
+  };
+});
+
+afterEach(cleanup);
+
+const months = ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01"];
+const overTime = months.map((period, index) => ({
+  period,
+  revenue: 100 + index * 37,
+  orders: 2 + index,
+}));
+const regions = ["EU", "US", "APAC", "LATAM"].map((region, index) => ({
+  region,
+  revenue: 40 + index * 25,
+}));
+
+function drawn(spec: ChartSpec, rows: readonly Record<string, unknown>[]) {
+  const { container } = render(<AnswerChart spec={spec} rows={rows} title="Revenue" />);
+  const lines = (direction: "horizontal" | "vertical") =>
+    [...container.querySelectorAll(`.recharts-cartesian-grid-${direction} line`)].map((line) => ({
+      x: line.getAttribute("x1"),
+      y: line.getAttribute("y1"),
+      dash: line.getAttribute("stroke-dasharray"),
+    }));
+  const ticks = (axis: "yAxis" | "xAxis") =>
+    container.querySelectorAll(`.recharts-${axis} .recharts-cartesian-axis-tick`).length;
+  return { horizontal: lines("horizontal"), vertical: lines("vertical"), ticks };
+}
+
+describe("chart gridlines", () => {
+  it.each<ChartSpec["type"]>(["line", "area", "bar"])(
+    "run across a %s chart at every value tick by default",
+    (type) => {
+      const { horizontal, vertical, ticks } = drawn(
+        { type, x: "period", y: ["revenue"] },
+        overTime,
+      );
+      expect(horizontal.length).toBeGreaterThan(2);
+      expect(horizontal.length).toBe(ticks("yAxis"));
+      expect(new Set(horizontal.map((line) => line.y)).size).toBe(horizontal.length);
+      expect(vertical).toHaveLength(0);
+    },
+  );
+
+  it("follow the left axis on a combo chart with a right one", () => {
+    const { horizontal, ticks } = drawn(
+      { type: "combo", x: "period", y: ["revenue", "orders"], rightAxis: ["orders"] },
+      overTime,
+    );
+    expect(horizontal.length).toBeGreaterThan(2);
+    expect(horizontal.length).toBe(
+      drawn({ type: "bar", x: "period", y: ["revenue"] }, overTime).horizontal.length,
+    );
+    expect(ticks("yAxis")).toBeGreaterThan(horizontal.length);
+  });
+
+  it("run down a horizontal bar chart at every value tick", () => {
+    const { horizontal, vertical, ticks } = drawn(
+      { type: "bar", x: "region", y: ["revenue"], orientation: "horizontal" },
+      regions,
+    );
+    expect(vertical.length).toBeGreaterThan(2);
+    expect(vertical.length).toBe(ticks("xAxis"));
+    expect(horizontal).toHaveLength(0);
+  });
+
+  it("draw both ways, dashed, when asked, and none when turned off", () => {
+    const both = drawn(
+      {
+        type: "line",
+        x: "period",
+        y: ["revenue"],
+        display: { grid: "both", gridStyle: "dashed" },
+      },
+      overTime,
+    );
+    expect(both.horizontal.length).toBeGreaterThan(2);
+    expect(both.vertical.length).toBeGreaterThan(2);
+    expect(both.horizontal.every((line) => line.dash === "5 4")).toBe(true);
+    cleanup();
+    const across = drawn(
+      {
+        type: "bar",
+        x: "region",
+        y: ["revenue"],
+        orientation: "horizontal",
+        display: { grid: "both" },
+      },
+      regions,
+    );
+    expect(across.horizontal.length).toBe(regions.length);
+    expect(across.vertical.length).toBeGreaterThan(2);
+    cleanup();
+    const none = drawn(
+      { type: "bar", x: "period", y: ["revenue"], display: { grid: "none" } },
+      overTime,
+    );
+    expect(none.horizontal).toHaveLength(0);
+    expect(none.vertical).toHaveLength(0);
+  });
+});
+
+describe("a smooth line (B8)", () => {
+  it("never runs past its neighbouring points: each segment's curve stays between its ends", () => {
+    // A dip between two highs, and a spike: a spline would overshoot both.
+    const values = [120, 118, 40, 125, 124, 300, 130];
+    const rows = values.map((revenue, index) => ({
+      period: `2026-${String(index + 1).padStart(2, "0")}-01`,
+      revenue,
+    }));
+    const { container } = render(
+      <AnswerChart
+        spec={{ type: "line", x: "period", y: ["revenue"] }}
+        rows={rows}
+        title="Revenue"
+      />,
+    );
+    const d = container.querySelector("path.recharts-line-curve")?.getAttribute("d") ?? "";
+    // M x,y then one C c1x,c1y,c2x,c2y,x,y per segment: the curve stays within its
+    // control points' hull, so each segment's controls must lie between its ends.
+    const numbers = [...d.matchAll(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g)].map((match) => Number(match[0]));
+    expect(d).toMatch(/^M[^C]*(C[^C]*){6}$/);
+    let start = numbers[1]!;
+    for (let at = 2; at + 5 < numbers.length + 1; at += 6) {
+      const [, c1, , c2, , end] = numbers.slice(at, at + 6) as number[];
+      const low = Math.min(start, end!) - 0.01;
+      const high = Math.max(start, end!) + 0.01;
+      expect(c1).toBeGreaterThanOrEqual(low);
+      expect(c1).toBeLessThanOrEqual(high);
+      expect(c2).toBeGreaterThanOrEqual(low);
+      expect(c2).toBeLessThanOrEqual(high);
+      start = end!;
+    }
+  });
+});
+
+describe("a chart with more periods than fit", () => {
+  it("scrolls sideways at a readable width, its value axis fixed beside it", () => {
+    // The chart's frame is 300px wide.
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          this.callback(
+            [{ contentRect: { width: 300 } } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          );
+        }
+        disconnect() {}
+      },
+    );
+    const days = Array.from({ length: 120 }, (_, index) => ({
+      period: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
+      revenue: 100 + (index % 9) * 10,
+    }));
+    const { container } = render(
+      <AnswerChart
+        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        rows={days}
+        grain="day"
+        title="Revenue"
+      />,
+    );
+    const scroller = container.querySelector('[data-slot="chart-scroll"]') as HTMLElement;
+    expect(scroller).toBeTruthy();
+    // 120 days at 10px each: wider than the 300px frame, so it scrolls.
+    expect(scroller.querySelector("svg")?.getAttribute("width")).toBe("1200");
+    // The value axis sits outside the scrolling plot, so it stays put.
+    expect(scroller.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick")).toHaveLength(
+      0,
+    );
+    expect(
+      container.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick").length,
+    ).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+
+  it("fits its width when the periods do", () => {
+    const { container } = render(
+      <AnswerChart
+        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        rows={overTime}
+        title="Revenue"
+      />,
+    );
+    expect(container.querySelector('[data-slot="chart-scroll"]')).toBeNull();
+  });
+});
+
+describe("a table's skeleton", () => {
+  it("takes the loaded table's size: a page of rows, its columns and the pager", async () => {
+    const { ChartSkeleton } = await import("./skeleton");
+    const { container } = render(<ChartSkeleton type="table" table={{ rows: 10, columns: 3 }} />);
+    const rows = container.querySelectorAll('[data-slot="table-skeleton-row"]');
+    expect(rows).toHaveLength(10);
+    expect(rows[0]!.children).toHaveLength(3);
+    // Each cell one text line high, as a loaded row is.
+    expect(rows[0]!.querySelector(".h-\\[1lh\\]")).toBeTruthy();
+    expect(container.querySelector(".h-6")).toBeTruthy();
+  });
+});
