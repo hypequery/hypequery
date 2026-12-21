@@ -70,8 +70,9 @@ const isoDay = (instant: string) => instant.slice(0, 10);
 export function dateRangeDays(range: DateRange, now: Date): { from: string; to: string } {
   if ("from" in range) return { from: range.from, to: range.to };
   const { from, to } = resolveDateRange(range, now);
-  const last = new Date(to);
-  last.setUTCDate(last.getUTCDate() - 1);
+  // `to` is exclusive and not always midnight ("last hour"), so the last
+  // covered day is the one holding the instant just before it.
+  const last = new Date(Date.parse(to) - 1);
   return { from: isoDay(from), to: isoDay(last.toISOString()) };
 }
 

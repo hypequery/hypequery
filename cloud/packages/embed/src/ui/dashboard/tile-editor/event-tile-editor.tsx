@@ -302,21 +302,18 @@ function EventPreview({
   const key = JSON.stringify([dataset, operation]);
   const settled = useSettled(operation, key, PREVIEW_DELAY_MS);
   const current = settled && JSON.stringify([dataset, settled]) === key ? settled : null;
-  const { rows, error, requestId, loading, retry } = useEventAnalysisData(
-    runEventTile
-      ? {
-          runEventOperation: (name, run, signal) =>
-            runEventTile(
-              null,
-              { id: "preview", title: title || "Preview", dataset: name, operation: run },
-              signal,
-            ),
-        }
-      : {},
-    dataset,
-    current ?? IDLE,
-    { enabled: Boolean(current) },
-  );
+  const operationToRun = current ?? IDLE;
+  const { rows, error, requestId, loading, retry } = useEventAnalysisData({
+    runner: runEventTile,
+    key: ["preview", dataset, operationToRun],
+    run: (signal) =>
+      runEventTile!(
+        null,
+        { id: "preview", title: title || "Preview", dataset, operation: operationToRun },
+        signal,
+      ),
+    enabled: Boolean(current),
+  });
   return (
     <section aria-label="Preview" className="rounded-xl border border-border bg-card px-3.5 py-3">
       <h3 className="truncate text-lg font-semibold text-foreground">{title || "Preview"}</h3>

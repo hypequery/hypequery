@@ -62,19 +62,12 @@ export function EventDashboardTile({
   const [element, setElement] = useState<HTMLElement | null>(null);
   const visible = useNearViewport(element, { live: true }) || eager;
   const runEventTile = source.runEventTile;
-  const { rows, error, requestId, loading, retry } = useEventAnalysisData(
-    {
-      ...(runEventTile
-        ? {
-            runEventOperation: (_dataset, _operation, signal) =>
-              runEventTile(dashboardId, tile, signal),
-          }
-        : {}),
-    },
-    tile.dataset,
-    tile.operation,
-    { enabled: visible },
-  );
+  const { rows, error, requestId, loading, retry } = useEventAnalysisData({
+    runner: runEventTile,
+    key: ["tile", dashboardId, tile.id, tile.dataset, tile.operation],
+    run: (signal) => runEventTile!(dashboardId, tile, signal),
+    enabled: visible,
+  });
   const height = tile.layout?.h === 2 ? 440 : 220;
   return (
     <section

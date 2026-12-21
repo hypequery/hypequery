@@ -167,6 +167,16 @@
   ],
   "adapted": {
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
+    "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
+    "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
+    "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
+    "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
+    "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
+    "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: two runners asking for the same operation each get their own rows.",
+    "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: funnel and retention results are cached per runner, so a chat answer, a saved tile and an editor preview never share rows; useEventAnalysisData takes { runner, key, run } (PR #1147 review).",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/network.test.ts": "Covers the Alibaba Cloud metadata address added to network.ts.",
@@ -296,10 +306,6 @@
     "packages/embed/src/bridge/bridge.test.ts": {
       "mode": "100644",
       "blob": "bd77be8343184dcc373a5679be0691fadcf4f375"
-    },
-    "packages/embed/src/bridge/frame.ts": {
-      "mode": "100644",
-      "blob": "79e633f70272fa10bb51f222e54b6db55c7e194b"
     },
     "packages/embed/src/bridge/host.ts": {
       "mode": "100644",
@@ -721,10 +727,6 @@
       "mode": "100644",
       "blob": "59870dccb6d43b9fe552083eef24cc5e46b80359"
     },
-    "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": {
-      "mode": "100644",
-      "blob": "2fddd63df4da024c8b323de0a8f7275f49d5b0bb"
-    },
     "packages/embed/src/ui/dashboard/filter-bar.test.tsx": {
       "mode": "100644",
       "blob": "e8a3fd658c691ec39a626adc370e4904ee17cefc"
@@ -785,10 +787,6 @@
       "mode": "100644",
       "blob": "05975e671a428f6e1b639314d75085a458adb7dd"
     },
-    "packages/embed/src/ui/dashboard/filters/value-list.tsx": {
-      "mode": "100644",
-      "blob": "82e6f77ba7dd01a7e8a9391b52d561f9d7d393b4"
-    },
     "packages/embed/src/ui/dashboard/filters/value-loader.ts": {
       "mode": "100644",
       "blob": "b397b4dc8c878e6c6d238f2898bb4e661f42699e"
@@ -824,10 +822,6 @@
     "packages/embed/src/ui/dashboard/lib/copy-title.ts": {
       "mode": "100644",
       "blob": "4886491d47e7e9149ac1ef732a6f9fc0f4c0f425"
-    },
-    "packages/embed/src/ui/dashboard/lib/date-range.ts": {
-      "mode": "100644",
-      "blob": "8f59d9d12439e5d6b1fd6ead4fe85664bccfe86c"
     },
     "packages/embed/src/ui/dashboard/lib/document.ts": {
       "mode": "100644",
@@ -993,10 +987,6 @@
       "mode": "100644",
       "blob": "083e3310307a579e01dbbde4c762d6ed590a49ef"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": {
-      "mode": "100644",
-      "blob": "b65171ca3bf6ead1075a5dcc1285137424fc3be8"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": {
       "mode": "100644",
       "blob": "2f5c9057c5f8d94f8929883d5f552e2847055d48"
@@ -1128,10 +1118,6 @@
     "packages/embed/src/ui/error-notice.tsx": {
       "mode": "100644",
       "blob": "af3d6569a5c2ba7164ce9eb385e0de298b454702"
-    },
-    "packages/embed/src/ui/event-answer-card.tsx": {
-      "mode": "100644",
-      "blob": "2c9e14f5df01267b376610aa383b9d421ee801a5"
     },
     "packages/embed/src/ui/hypequery-mark.tsx": {
       "mode": "100644",
