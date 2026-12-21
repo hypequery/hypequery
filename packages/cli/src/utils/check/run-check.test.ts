@@ -77,14 +77,14 @@ describe('checkDatasets', () => {
     expect(planned).toEqual(['guard', 'main']);
   });
 
-  it('skips dimensions that are not groupable, here and through relationships', async () => {
+  it('skips dimensions that are not groupable, here and through relationships, and SQL-backed related ones', async () => {
     const planned: string[] = [];
     await checkDatasets(
       {
         events: {
           dimensions: { status: {}, email: { groupable: false } },
           measures: { n: {} },
-          relationships: { user: { kind: 'belongsTo', target: () => ({ dimensions: { plan: {}, ssn: { groupable: false } } }) } },
+          relationships: { user: { kind: 'belongsTo', target: () => ({ dimensions: { plan: {}, ssn: { groupable: false }, displayName: { sql: 'upper(name)' } } }) } },
         },
       },
       (_dataset, query) => statement(JSON.stringify(query)),
