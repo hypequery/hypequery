@@ -277,7 +277,9 @@ function relatedDimensions(dataset: CheckableDataset): string[] {
     if (definition.kind === 'hasMany') continue;
     const target = definition.target?.();
     for (const [dimension, definition_] of Object.entries(target?.dimensions ?? {})) {
-      if (isGroupable(definition_)) names.push(`${relationship}.${dimension}`);
+      // As listGroupableRelationshipFields: a SQL-backed target dimension is
+      // queryable on its own dataset only, never through a relationship.
+      if (isGroupable(definition_) && !(definition_ as { sql?: unknown } | null)?.sql) names.push(`${relationship}.${dimension}`);
     }
   }
   return names;
