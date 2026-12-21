@@ -50,4 +50,10 @@ describe('golden datasets SQL (Postgres)', () => {
     const { sql } = client.compileDataset(Orders, parityOnlyCases['calc-other-bucket'] as never, TENANT);
     expect(sql).toContain('ORDER BY "revenue" DESC NULLS LAST, "region" ASC LIMIT 2');
   });
+
+  it('orders limitBy rows by the period bucket, not its repeatable wall-clock rendering', () => {
+    const { sql } = client.compileDataset(Orders, parityOnlyCases['calc-limit-by-hour-dst-fall'] as never, TENANT);
+    expect(sql).toMatch(/^SELECT "period", "orders" FROM \(SELECT row_number\(\) OVER \(PARTITION BY "period" ORDER BY "period" DESC NULLS LAST\) AS "_hq_limit_by_rank", "_hq_calc"\."period" AS "_hq_limit_by_period", /);
+    expect(sql).toMatch(/WHERE "_hq_limit_by_rank" <= 1 ORDER BY "_hq_limit_by_period" DESC/);
+  });
 });
