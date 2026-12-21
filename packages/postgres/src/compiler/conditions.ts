@@ -1,7 +1,7 @@
 import type { ConditionNode, PlaceholderWriter, WhereNode } from '../types.js';
 
 const COMPARISONS: Record<string, string> = {
-  eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', like: 'LIKE',
+  eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=', like: 'LIKE', notLike: 'NOT LIKE',
 };
 
 /** Render one predicate, binding every value through `placeholder`. */

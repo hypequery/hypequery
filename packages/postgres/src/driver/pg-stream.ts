@@ -28,9 +28,10 @@ export interface CursorStreamOptions {
 /**
  * Stream *sql*'s rows through a server-side cursor, one `FETCH` per pull, so
  * at most one batch is in memory. The connection is held, inside one
- * transaction, until the last batch is read, the reader cancels, or the
- * signal aborts. The statement opens before this resolves, so a bad query
- * rejects here instead of erroring the stream.
+ * transaction, until the last batch is read (then committed, as `query()`
+ * commits), the reader cancels, or the signal aborts. The statement opens
+ * before this resolves, so a bad query rejects here instead of erroring the
+ * stream.
  */
 export async function openCursorStream<T>(options: CursorStreamOptions): Promise<ReadableStream<T[]>> {
   const { pool, abortSignal } = options;
@@ -39,27 +40,36 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
   let finished = false;
   let controller: ReadableStreamDefaultController<T[]> | undefined;
 
-  /** Return the connection once: rolled back to the pool, or discarded. */
-  const finish = async (discard: boolean): Promise<void> => {
+  /** Is a FETCH on the wire? A reader that cancels then must not queue behind it. */
+  let fetching = false;
+
+  /**
+   * End the transaction and return the connection, once: committed after the
+   * last batch (as `query()` commits), rolled back on a failure or an idle
+   * cancel, or discarded after a server-side cancel when a statement is running.
+   */
+  const finish = async (ending: 'commit' | 'rollback' | 'discard'): Promise<void> => {
     if (finished) return;
     finished = true;
     abortSignal?.removeEventListener('abort', onAbort);
-    if (discard) {
+    if (ending === 'discard') {
       await cancelBackendOutsidePool(pool, client.processID);
       client.release(true);
       return;
     }
     try {
-      await client.query('ROLLBACK');
+      await client.query(ending === 'commit' ? 'COMMIT' : 'ROLLBACK');
       client.release();
     } catch (error) {
-      client.release(error instanceof Error ? error : new Error(String(error)));
+      const failure = error instanceof Error ? error : new Error(String(error));
+      client.release(failure);
+      if (ending === 'commit') throw failure;
     }
   };
   // The running FETCH is cancelled on the server and the connection never
   // returns to the pool, so the cancel can't reach a later caller's statement.
   const onAbort = () => {
-    void finish(true).then(() => controller?.error(abortSignal?.reason));
+    void finish('discard').then(() => controller?.error(abortSignal?.reason));
   };
 
   try {
@@ -75,7 +85,7 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     abortSignal?.throwIfAborted();
   } catch (error) {
     const aborted = abortSignal?.aborted ?? false;
-    await finish(aborted);
+    await finish(aborted ? 'discard' : 'rollback');
     throw aborted ? abortSignal?.reason ?? error : toGuardError(error);
   }
 
@@ -85,26 +95,37 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     },
     async pull(streamController) {
       if (finished) return;
+      let rows: unknown[];
+      fetching = true;
       try {
-        const { rows } = await (client as PgClientLike).query({
+        ({ rows } = await (client as PgClientLike).query({
           text: `FETCH FORWARD ${options.batchRows} FROM ${CURSOR}`,
           types: resultValueTypes,
-        });
-        if (finished) return;
-        if (rows.length > 0) streamController.enqueue(rows as T[]);
-        if (rows.length < options.batchRows) {
-          await finish(false);
-          streamController.close();
-        }
+        }));
       } catch (error) {
         if (finished) return;
-        await finish(false);
+        await finish('rollback');
         // A guard raised mid-stream surfaces with its planner message.
         streamController.error(toGuardError(error));
+        return;
+      } finally {
+        fetching = false;
+      }
+      if (finished) return;
+      if (rows.length > 0) streamController.enqueue(rows as T[]);
+      if (rows.length < options.batchRows) {
+        try {
+          await finish('commit');
+        } catch (error) {
+          streamController.error(toGuardError(error));
+          return;
+        }
+        streamController.close();
       }
     },
     async cancel() {
-      await finish(false);
+      // Mid-FETCH, a ROLLBACK would wait for the batch: stop the FETCH instead.
+      await finish(fetching ? 'discard' : 'rollback');
     },
   }, { highWaterMark: 0 });
 }
