@@ -6,6 +6,7 @@ import { calendarBucketGuardSql } from './time-axis-calendar-guard.js';
 import { shiftWallTimeGuardSql } from './shift-wall-time-sql.js';
 import { anchoredCalendarShiftSql } from './calendar-shift-sql.js';
 import { addBucketsSql } from './time-bucket-step-sql.js';
+import { isSubDayTimeGrain } from './portable-grains.js';
 
 /** Keep output coordinates separate from each shifted evaluation interval. */
 export function timeMeasureContextCtes(dialect: DatasetSqlDialectRules, contexts: readonly MeasureEvaluationContext[], axis: TimeMeasureAxis): string[] {
@@ -20,7 +21,10 @@ export function timeMeasureContextCtes(dialect: DatasetSqlDialectRules, contexts
       ? anchoredCalendarShiftSql(dialect, `p.${value}`, 'p._hq_eval_period', interval)
       : shift(value);
     const period = shift('_hq_eval_period');
-    const shiftedEnd = calendar ? dialect.addTime(period, 1, axis.grain) : shift('_hq_eval_end');
+    // A shortened hour bucket (fractional offset change) keeps its real width; see shiftRangeSql.
+    const wholeBucketEnd = dialect.addTime(period, 1, axis.grain);
+    const calendarEnd = isSubDayTimeGrain(axis.grain) ? dialect.least(wholeBucketEnd, shiftBound('_hq_eval_end')) : wholeBucketEnd;
+    const shiftedEnd = calendar ? calendarEnd : shift('_hq_eval_end');
     const upper = dialect.ifElse('p._hq_eval_upper = p._hq_eval_end', shiftedEnd, shiftBound('_hq_eval_upper'));
     return `_hq_context${context.id} AS (SELECT p._hq_period, ${period} AS _hq_eval_period, ${shiftedEnd} AS _hq_eval_end, ${shiftBound('_hq_eval_lower')} AS _hq_eval_lower, ${upper} AS _hq_eval_upper, p._hq_lower_inclusive, p._hq_upper_inclusive FROM _hq_context${context.parent} AS p)`;
   })];
