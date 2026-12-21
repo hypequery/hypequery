@@ -6,6 +6,7 @@ import { calendarShiftAtFineGrain } from './shift-measure-grains.js';
 import { shiftWallTimeGuardSql } from './shift-wall-time-sql.js';
 import { anchoredCalendarShiftSql } from './calendar-shift-sql.js';
 import { addBucketsSql } from './time-bucket-step-sql.js';
+import { isSubDayTimeGrain } from './portable-grains.js';
 
 /** Preserve the selected portion of a bucket and both authored endpoint operators. */
 export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasureDefinition, axis: TimeMeasureAxis, period?: string) {
@@ -21,7 +22,10 @@ export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasu
     ? anchoredCalendarShiftSql(dialect, point, anchor, shift.interval)
     : dialect.subtractTime(point, shift.interval.amount, shift.interval.unit);
   const upper = shiftBound(dialect.least(end, '_hq_upper'), last);
-  const shiftedEnd = dialect.addTime(dialect.subtractTime(last, shift.interval.amount, shift.interval.unit), 1, axis.grain);
+  const wholeBucketEnd = dialect.addTime(dialect.subtractTime(last, shift.interval.amount, shift.interval.unit), 1, axis.grain);
+  // An hour bucket can be shorter than an hour where a fractional offset change
+  // restarts the wall-clock grid (ClickHouse 26.12+): keep its real width.
+  const shiftedEnd = isSubDayTimeGrain(axis.grain) ? dialect.least(wholeBucketEnd, shiftBound(end, last)) : wholeBucketEnd;
   return {
     lower: shiftBound(dialect.greatest(first, '_hq_lower'), first),
     upper: calendar ? dialect.ifElse(`_hq_upper >= ${end}`, shiftedEnd, upper) : upper,

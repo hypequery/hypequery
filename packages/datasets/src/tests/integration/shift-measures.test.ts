@@ -73,6 +73,8 @@ describe('shift execution against ClickHouse', () => {
     await runSql(`CREATE TABLE ${table}_half (event_at DateTime64(9, 'Australia/Lord_Howe'), value Float64) ENGINE=Memory`);
     await insertRows(`${table}_half`, ['00:45', '01:45', '02:15', '02:45', '03:15', '03:45', '04:15', '04:45']
       .map((time, i) => ({ event_at: `2026-10-03 ${time}:00`, value: i + 1 })));
+    // A month before the half-hour DST change: 02:45 lies inside 02:30–03:00, 03:15 does not.
+    await insertRows(`${table}_half`, [{ event_at: '2026-09-04 02:45:00', value: 100 }, { event_at: '2026-09-04 03:15:00', value: 1000 }]);
 
   });
   afterAll(async () => { for (const name of [table, `${table}_timezones`, `${table}_calendar`, `${table}_users`, `${table}_skipped_date`, `${table}_endpoints`, `${table}_half`]) await runSql(`DROP TABLE IF EXISTS ${name}`); });
@@ -167,6 +169,15 @@ describe('shift execution against ClickHouse', () => {
     const expected = await hasWallClockHourGrid(db) ? ['1', '5', '4', '11', '15'] : ['1', '5', '9', '13', '8'];
     expect(result.data.map(row => row.prior)).toEqual(expected);
     expect(await offServerHourGrid(db, result.data.map(row => row.period), 'Australia/Lord_Howe')).toEqual([]);
+  });
+
+  it('keeps the width of a shortened hour bucket under a calendar shift', async () => {
+    const ds = dataset('halfHourMonthComparisons', { source: `${table}_half`, timeKey: 'time', dimensions: Events.dimensions,
+      measures: { revenue: measure.sum('value'), prior: measure.shift('revenue', { amount: 1, unit: 'month' }) } });
+    // On a wall-clock hour grid the 02:30 bucket ends at 03:00, so the whole
+    // bucket maps to September 4 02:30–03:00, not a full hour to 03:30.
+    const result = await client.execute(ds, { timezone: 'Australia/Lord_Howe', by: 'hour', measures: ['prior'], filters: [{ field: 'time', operator: 'gte', value: '2026-10-04T02:30:00' }, { field: 'time', operator: 'lt', value: '2026-10-04T03:00:00' }] });
+    expect(result.data.map(row => row.prior)).toEqual(['100']);
   });
 
   it('orders and paginates after comparisons and rejects an oversized empty series', async () => {
