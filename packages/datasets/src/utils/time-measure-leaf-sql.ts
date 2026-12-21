@@ -6,6 +6,7 @@ import { calendarBucketGuardSql } from './time-axis-calendar-guard.js';
 import { shiftRangePredicateSql } from './shift-measure-sql.js';
 import { isCountAggregation } from './count-aggregations.js';
 import { STAGE_VALUE } from './multi-stage-evaluation-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /**
  * A leaf whose value is not one aggregate of its rows (RFC 0034): given the
@@ -67,7 +68,7 @@ export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, 
   return {
     ctes: [
       `${ranges} AS (SELECT _hq_period, ${lower} AS _hq_scan_lower, ${upper} AS _hq_scan_upper, ${lowerInclusive} AS _hq_scan_lower_inclusive, ${upperInclusive} AS _hq_scan_upper_inclusive FROM _hq_context${context})`,
-      `_hq_keys${id} AS (SELECT *, ${dialect.addTime(first, dialect.seriesIndex(`${count} + ${guard}`), axis.grain)} AS _hq_source_period FROM ${ranges})`,
+      `_hq_keys${id} AS (SELECT *, ${addBucketsSql(dialect, first, dialect.seriesIndex(`${count} + ${guard}`), axis.grain)} AS _hq_source_period FROM ${ranges})`,
       `${rows} AS (${mapRows('_hq_source')})`,
       ...(evaluated?.ctes ?? []),
       aggregateSql,

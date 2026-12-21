@@ -15,9 +15,9 @@ import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
 
 const PATH = '/semantic-layer/cube';
-const TITLE = 'Cube Semantic Layer: How It Works, With Examples (2026)';
+const TITLE = 'Cube Semantic Layer Explained: Cube Core, Views, APIs (2026)';
 const DESCRIPTION =
-  'How the Cube semantic layer works: cubes, views, measures and joins in YAML, the REST, GraphQL and SQL APIs, pre-aggregations and access control, with examples.';
+  'How the Cube semantic layer (Cube Core) works: cubes, views and joins in YAML, REST, GraphQL and SQL APIs, pre-aggregations and access control, with examples.';
 const VERIFIED_ON = 'November 26, 2026';
 
 export const metadata = spokeMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });

@@ -17,6 +17,7 @@ import { timeMeasureScanBounds } from './time-measure-scan-bounds.js';
 import { buildTimeMeasureAxisSql } from './time-measure-axis-sql.js';
 import { buildTimeMeasureValuesSql, windowMeasureRowsSql, windowScanStartSql } from './time-measure-values-sql.js';
 import { buildTimeMeasureResultSql } from './time-measure-result-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /** A time-measure statement and the axis check that must run before it. */
 export interface PlannedTimeMeasureStatements {
@@ -78,7 +79,7 @@ export function buildTimeMeasureDatasetSql(
   });
 
   // Scan only requested populations: intervening rows must not introduce dimensions.
-  const end = dialect.addTime('_hq_last', 1, axis.grain);
+  const end = addBucketsSql(dialect, '_hq_last', 1, axis.grain);
   const populations: string[] = [];
   if (timeMeasures.size === 0) {
     // A plain filled series (RFC 0029) reads the exact range, measures or
