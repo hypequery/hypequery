@@ -52,10 +52,16 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     if (finished) return;
     finished = true;
     abortSignal?.removeEventListener('abort', onAbort);
-    client.removeListener?.('error', onClientError);
+    // The error listener stays on until the connection is released: a session
+    // that drops during the cancel, COMMIT or ROLLBACK still emits `error`,
+    // and the pool listens only while the connection is idle in it.
     if (ending === 'discard') {
-      await cancelBackendOutsidePool(pool, client.processID);
-      client.release(true);
+      try {
+        await cancelBackendOutsidePool(pool, client.processID);
+      } finally {
+        client.release(true);
+        client.removeListener?.('error', onClientError);
+      }
       return;
     }
     try {
@@ -65,6 +71,8 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
       const failure = error instanceof Error ? error : new Error(String(error));
       client.release(failure);
       if (ending === 'commit') throw failure;
+    } finally {
+      client.removeListener?.('error', onClientError);
     }
   };
   // The running FETCH is cancelled on the server and the connection never
@@ -79,8 +87,8 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     if (finished) return;
     finished = true;
     abortSignal?.removeEventListener('abort', onAbort);
-    client.removeListener?.('error', onClientError);
     client.release(error);
+    client.removeListener?.('error', onClientError);
     controller?.error(toGuardError(error));
   };
   client.on?.('error', onClientError);
