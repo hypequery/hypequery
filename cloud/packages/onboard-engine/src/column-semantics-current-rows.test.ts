@@ -25,6 +25,8 @@ const table: DiscoveredTable = {
     { name: "currency", type: "LowCardinality(String)", supported: true, comment: "" },
     { name: "version", type: "UInt64", supported: true, comment: "" },
     { name: "deleted", type: "UInt8", supported: true, comment: "" },
+    // MATERIALIZED: stored, but left out of SELECT *.
+    { name: "currency_code", type: "String", supported: true, comment: "" },
   ],
 };
 const contract = validateProtocolDeploymentContract({
@@ -52,6 +54,8 @@ describe("unit and status breakdowns of a current-rows dataset", () => {
   it("read the rows the measure reads: FINAL, without deleted rows", () => {
     const sql = groupingSql(table, table.columns[2]!, scope, dataset, measure);
     expect(sql).toContain("FROM `orders` FINAL WHERE 1 AND `deleted` = 0");
+    // Named columns, never SELECT *, which drops ALIAS and MATERIALIZED columns.
+    expect(sql).not.toContain("SELECT *");
   });
 
   it("keep raw rows for a dataset that serves every row", () => {
@@ -77,7 +81,7 @@ describe.skipIf(!binary)("current-rows breakdown on real ClickHouse", () => {
     directory = mkdtempSync(join(tmpdir(), "hq-current-rows-"));
     // Two inserts make two parts; with merges stopped, both versions stay on disk.
     query(
-      "CREATE TABLE orders(id UInt64, amount Decimal(20,2), currency LowCardinality(String), version UInt64, deleted UInt8) ENGINE=ReplacingMergeTree(version, deleted) ORDER BY id; SYSTEM STOP MERGES orders; INSERT INTO orders VALUES (1, 10, 'USD', 1, 0), (2, 20, 'USD', 1, 0); INSERT INTO orders VALUES (1, 10, 'EUR', 2, 0), (2, 20, 'EUR', 2, 0);",
+      "CREATE TABLE orders(id UInt64, amount Decimal(20,2), currency LowCardinality(String), version UInt64, deleted UInt8, currency_code String MATERIALIZED lower(currency)) ENGINE=ReplacingMergeTree(version, deleted) ORDER BY id; SYSTEM STOP MERGES orders; INSERT INTO orders VALUES (1, 10, 'USD', 1, 0), (2, 20, 'USD', 1, 0); INSERT INTO orders VALUES (1, 10, 'EUR', 2, 0), (2, 20, 'EUR', 2, 0);",
     );
   });
   afterAll(() => {
@@ -90,5 +94,11 @@ describe.skipIf(!binary)("current-rows breakdown on real ClickHouse", () => {
     );
     expect(parsed.groups.map((group) => group.value)).toEqual(["EUR"]);
     expect(parsed.sampledRows).toBe(2);
+  });
+
+  it("can break down a MATERIALIZED column", () => {
+    const column = table.columns.find((item) => item.name === "currency_code")!;
+    const parsed = parseGroups(query(groupingSql(table, column, scope, dataset, measure)));
+    expect(parsed.groups.map((group) => group.value)).toEqual(["eur"]);
   });
 });

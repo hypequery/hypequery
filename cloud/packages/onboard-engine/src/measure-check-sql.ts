@@ -151,16 +151,13 @@ export function sampleOf(
   };
 }
 
-export function source(
-  schema: DiscoveredSchema,
-  dataset: Dataset,
-  resolved: boolean,
-  sample?: Sample,
-  /** The executor's tenant filter, applied to this dataset's own rows. */
-  tenant?: string,
-) {
-  const table = schema.tables.find((item) => item.name === dataset.source && item.supported);
-  if (!table) throw new Error("Source was not discovered.");
+/**
+ * How a table is read: the table, with FINAL when `resolved` and its engine
+ * resolves rows, and the deletion or sign filter FINAL needs. Callers put the
+ * filters in their own WHERE, so the query can name ALIAS and MATERIALIZED
+ * columns, which `SELECT *` leaves out.
+ */
+export function tableRead(table: DiscoveredTable, resolved: boolean) {
   const family =
     table.engineMetadata?.family ?? table.engine?.replace(/^(?:Shared|Replicated)/, "");
   if (
@@ -177,15 +174,33 @@ export function source(
   const final = resolved && family !== "MergeTree";
   const deleted = final ? table.engineMetadata?.deletedColumn : undefined;
   const sign = final && !deleted ? table.engineMetadata?.signColumn : undefined;
+  return {
+    from: `${quoteTableName(table.name)}${final ? " FINAL" : ""}`,
+    filters: [
+      ...(deleted ? [`${quote(deleted)} = 0`] : []),
+      ...(sign ? [`${quote(sign)} = 1`] : []),
+    ],
+  };
+}
+
+export function source(
+  schema: DiscoveredSchema,
+  dataset: Dataset,
+  resolved: boolean,
+  sample?: Sample,
+  /** The executor's tenant filter, applied to this dataset's own rows. */
+  tenant?: string,
+) {
+  const table = schema.tables.find((item) => item.name === dataset.source && item.supported);
+  if (!table) throw new Error("Source was not discovered.");
+  const read = tableRead(table, resolved);
   const where = [
     ...(tenant ? [tenant] : []),
     ...(sample ? [sample.predicate] : []),
-    ...(deleted ? [`${quote(deleted)} = 0`] : []),
-    ...(sign ? [`${quote(sign)} = 1`] : []),
+    ...read.filters,
   ];
-  const from = `${quoteTableName(table.name)}${final ? " FINAL" : ""}`;
   return {
-    text: where.length ? `(SELECT * FROM ${from} WHERE ${where.join(" AND ")})` : from,
+    text: where.length ? `(SELECT * FROM ${read.from} WHERE ${where.join(" AND ")})` : read.from,
     table,
   };
 }

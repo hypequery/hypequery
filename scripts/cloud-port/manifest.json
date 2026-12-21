@@ -176,12 +176,13 @@
     "packages/execution-contract/src/rejected-keys.test.ts": "New in Core: no parser quotes a rejected key in its error.",
     "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
-    "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions (also on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
-    "packages/onboard-engine/src/column-semantics-sql.ts": "Fixed in Core after the port: unit and status breakdowns of a current-rows dataset read FINAL rows with the deletion or sign filter, as the measure verifier does (PR #1145 review).",
+    "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions and can read a MATERIALIZED column (on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
+    "packages/onboard-engine/src/column-semantics-sql.ts": "Fixed in Core after the port: unit and status breakdowns of a current-rows dataset read FINAL rows with the deletion or sign filter, as the measure verifier does, in their own WHERE so ALIAS and MATERIALIZED columns stay readable (PR #1145 review).",
     "packages/onboard-engine/src/grain-checks.test.ts": "New in Core: grain checks run against a qualified table and still refuse an unsafe source.",
     "packages/onboard-engine/src/grain-checks.ts": "Fixed in Core after the port: G2, G3 and M6 accept a database-qualified table (isSafeSource) instead of skipping it (PR #1145 review).",
     "packages/onboard-engine/src/measure-check-composite.test.ts": "New in Core: J1 on a composite key, sampled and unsampled.",
     "packages/onboard-engine/src/measure-check-plan.ts": "Fixed in Core after the port: J1 joins and narrows the parent on every pair of a composite relationship key (PR #1145 review).",
+    "packages/onboard-engine/src/measure-check-sql.ts": "Changed in Core after the port: the FINAL and deletion/sign rules move out of source() into tableRead(), which column-semantics-sql.ts also uses (PR #1145 review).",
     "packages/onboard-engine/src/query-history.test.ts": "Covers the composite-join rule added to query-history.ts.",
     "packages/onboard-engine/src/query-history.ts": "Fixed in Core after the port: a join is recorded only when its whole ON condition is one equality (PR #1145 review).",
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
@@ -579,10 +580,6 @@
     "packages/onboard-engine/src/measure-check-sql.test.ts": {
       "mode": "100644",
       "blob": "69c5f32f07bc9f9e51f93ea20661ff63d8d652ee"
-    },
-    "packages/onboard-engine/src/measure-check-sql.ts": {
-      "mode": "100644",
-      "blob": "883ad57edd36c55faa2375b8e724695a26ad062f"
     },
     "packages/onboard-engine/src/measure-check-tenants.ts": {
       "mode": "100644",

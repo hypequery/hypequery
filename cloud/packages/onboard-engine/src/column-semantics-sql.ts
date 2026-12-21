@@ -1,7 +1,7 @@
 import { quoteTable } from "./table-ref";
 import type { BaseMeasure } from "./contract-versions";
 import { measureRowsFrom } from "./measure-checks";
-import { source } from "./measure-check-sql";
+import { tableRead } from "./measure-check-sql";
 import { resolveFieldColumn, type DiscoveredColumn, type DiscoveredTable } from "./introspection";
 import { quoteSampleIdentifier as quote, sampleWhere, type SampleScope } from "./bounded-sample";
 import { samplePatterns } from "./sample-policy";
@@ -63,14 +63,13 @@ export function groupingSql(
     populated = `count(${quote(value)})`;
     // A dataset that serves current rows is read as the measure verifier reads
     // it: FINAL plus the deletion or sign filter. Raw rows would count an old
-    // version's currency the measure never sees. The partition goes inside,
-    // where the virtual column exists; source() refuses an engine it can't resolve.
+    // version's currency the measure never sees. The filters join this query's
+    // own WHERE rather than a SELECT * subquery, which would drop ALIAS and
+    // MATERIALIZED columns. tableRead refuses an engine it can't resolve.
     if (dataset.rowResolution) {
-      from = source({ database: "", truncated: false, tables: [table] }, dataset, true, {
-        with: "",
-        predicate: partition,
-      }).text;
-      partition = "1";
+      const read = tableRead(table, true);
+      from = read.from;
+      partition = [partition, ...read.filters].join(" AND ");
     }
     from = measureRowsFrom(dataset, measure, from);
   }
