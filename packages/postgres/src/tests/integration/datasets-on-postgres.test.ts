@@ -298,6 +298,40 @@ describe.skipIf(!url)('pg driver', () => {
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
 
+  it('cancels a FETCH in flight when the reader stops, instead of queueing behind it', async () => {
+    const driver = createPgDriver({ pool, streamBatchRows: 2 });
+    const stream = await driver.stream!('SELECT pg_sleep(5.0303), g FROM generate_series(1, 3) g', []);
+    const reader = stream.getReader();
+    const pending = reader.read();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const started = Date.now();
+    await reader.cancel();
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect((await pending).done).toBe(true);
+    const { rows } = await pool.query(
+      "SELECT pid FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%FETCH%' AND pid <> pg_backend_pid()",
+    );
+    // Behind a transaction-mode pooler the cancel can't name the server backend.
+    if (!pooled) expect(rows).toEqual([]);
+    if (!pooled) expect(await idleConnections()).toBe(0);
+  });
+
+  it('commits a fully read stream, as query() does, so a writable read keeps its writes', async () => {
+    await pool.query('CREATE TABLE IF NOT EXISTS hq_stream_writes (n int)');
+    await pool.query('TRUNCATE hq_stream_writes');
+    await pool.query('CREATE OR REPLACE FUNCTION hq_stream_write(n int) RETURNS int LANGUAGE sql AS $$ INSERT INTO hq_stream_writes VALUES (n) RETURNING n $$');
+    try {
+      const driver = createPgDriver({ pool, readOnly: false, streamBatchRows: 2 });
+      const batches = await drain(await driver.stream!<{ n: number }>('SELECT hq_stream_write(g) AS n FROM generate_series(1, 3) g', []));
+      expect(batches.flat()).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
+      expect(Number((await pool.query('SELECT count(*) AS n FROM hq_stream_writes')).rows[0].n)).toBe(3);
+      expect(await idleConnections()).toBe(0);
+    } finally {
+      await pool.query('DROP FUNCTION IF EXISTS hq_stream_write(int)');
+      await pool.query('DROP TABLE IF EXISTS hq_stream_writes');
+    }
+  });
+
   it('refuses a query whose planner cost exceeds maxPlanCost, before running it', async () => {
     const capped = createPgDriver({ pool, maxPlanCost: 1_000 });
     expect(await capped.query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);

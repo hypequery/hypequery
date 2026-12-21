@@ -81,6 +81,10 @@ describe('Postgres select compiler', () => {
     expect(base.toSQLWithParams().sql).toBe('SELECT * FROM "t"');
   });
 
+  it('negates like as NOT LIKE', () => {
+    expect(qb.table('t').where('a', 'notLike', 'E%').toSQLWithParams()).toEqual({ sql: 'SELECT * FROM "t" WHERE a NOT LIKE $1', parameters: ['E%'] });
+  });
+
   it('rejects unknown operators and execution without a driver', async () => {
     expect(() => qb.table('t').where('a', 'globalIn', [1])).toThrow(/Unsupported filter operator/);
     await expect(async () => qb.table('t').execute()).rejects.toThrow(/no driver/);

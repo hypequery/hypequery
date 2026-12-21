@@ -12,7 +12,7 @@ export interface SelectionNode {
 
 export type PostgresFilterOperator =
   | 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte'
-  | 'in' | 'notIn' | 'like' | 'between'
+  | 'in' | 'notIn' | 'like' | 'notLike' | 'between'
   | 'isNull' | 'isNotNull';
 
 /** A `column <operator> value` predicate whose value is bound, never inlined. */
