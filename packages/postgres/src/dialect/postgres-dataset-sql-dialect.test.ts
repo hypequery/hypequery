@@ -35,6 +35,12 @@ describe('Postgres datasets SQL rules', () => {
     expect(() => pg.formulaFunction('round', ['x', 'y'])).toThrow(/decimal places/);
   });
 
+  it('rounds a round of a float as a float, not as the numeric it returns', () => {
+    const inner = pg.formulaFunction('round', ['x', '2']);
+    const outer = pg.formulaFunction('round', [inner, '1']);
+    expect(outer.startsWith("(CASE WHEN pg_typeof(x) IN ('real'::regtype, 'double precision'::regtype) THEN")).toBe(true);
+  });
+
   it('spells guards as a cast that fails with the message', () => {
     expect(pg.guard('n > 3', "it's too many")).toBe(
       "CAST(CASE WHEN n > 3 THEN '[hypequery] it''s too many' ELSE '0' END AS integer)",
