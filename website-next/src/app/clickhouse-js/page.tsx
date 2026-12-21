@@ -26,16 +26,20 @@ export const metadata: Metadata = {
 };
 
 const rawClientCode = `// @clickhouse/client — what most teams start with
+type RevenueRow = { order_date: string; revenue: number }; // written by hand
+
 const result = await client.query({
-  query: \`SELECT order_date, sum(total) as revenue
+  query: \`SELECT order_date, sum(total) AS revenue
           FROM orders
           WHERE tenant_id = {tenant_id: String}
           GROUP BY order_date\`,
   query_params: { tenant_id: ctx.tenantId },
+  format: 'JSONEachRow',
 });
 
-const rows = await result.json();
-// rows: { data: any[] } — no types, no safety`;
+const rows = await result.json<RevenueRow>();
+// The generic is a promise, not a check. Nothing compares RevenueRow
+// with the table, and ClickHouse returns 64-bit sums as strings by default.`;
 
 const hypequerCode = `// hypequery — generated from your ClickHouse schema
 const rows = await db
@@ -48,6 +52,25 @@ const rows = await db
 
 // rows: { order_date: string; revenue: string }[]
 // correct ClickHouse-to-JS type mappings, always`;
+
+const typedResultsCode = `import { createClient } from '@clickhouse/client';
+import { createQueryBuilder } from '@hypequery/clickhouse';
+import type { IntrospectedSchema } from './schema'; // npx @hypequery/cli generate:types
+
+// Keep the client you already configured
+const client = createClient({ url: process.env.CLICKHOUSE_URL });
+
+// Pass it in. Types now come from the live schema, not from hand-written interfaces
+const db = createQueryBuilder<IntrospectedSchema>({ client });
+
+const rows = await db
+  .table('orders')
+  .select(['order_date'])
+  .sum('total', 'revenue')
+  .where('tenant_id', 'eq', tenantId)
+  .groupBy(['order_date'])
+  .execute();
+// rows: { order_date: string; revenue: string }[]`;
 
 const serveCode = `import { initServe } from '@hypequery/serve';
 import { z } from 'zod';
@@ -137,13 +160,22 @@ export default function ClickHouseJSPage() {
           'That is the practical difference between this page and the raw-client story. The client gives you transport. The named query layer gives you something the rest of the product can safely call.',
           'If you are evaluating the tradeoffs, the comparison page spells out where @clickhouse/client stays the simpler option and where it starts leaving too much work to application code.',
         ],
-        codePanel: {
+        codePanels: [
+          {
+            eyebrow: 'Typed results',
+            title: 'Typed results from the @clickhouse/client instance you already have',
+            description:
+              'createQueryBuilder accepts an existing @clickhouse/client (or @clickhouse/client-web) instance, so you can add schema-generated types without changing how you connect. Move one query at a time.',
+            code: typedResultsCode,
+          },
+          {
           eyebrow: 'Named query',
           title: 'A reusable query definition instead of another raw string',
           description:
             'This is the step that makes the JavaScript story scale. The query stops being “whatever this file does” and becomes something the rest of the app can depend on.',
           code: serveCode,
-        },
+          },
+        ],
       }}
       searchIntentCards={[
         {
@@ -165,6 +197,28 @@ export default function ClickHouseJSPage() {
           title: 'Where to branch next',
           copy:
             'Use the Node.js page for server and job concerns, Next.js for App Router concerns, and React for browser consumption.',
+        },
+      ]}
+      faq={[
+        {
+          question: 'How do I get typed results from @clickhouse/client?',
+          answer:
+            "@clickhouse/client lets you pass a row type: query with format: 'JSONEachRow' and call result.json<Row>(). That type is an assertion. Nothing checks it against the table, and ClickHouse JSON output returns UInt64 and Int64 as strings and DateTime as a string, so hand-written number or Date fields are often wrong at runtime. For types that come from the schema, run npx @hypequery/cli generate:types and pass your existing client to createQueryBuilder<IntrospectedSchema>({ client }). Query results are then typed from the live ClickHouse columns.",
+        },
+        {
+          question: 'Can I use hypequery with my existing @clickhouse/client instance?',
+          answer:
+            'Yes. createQueryBuilder({ client }) accepts a @clickhouse/client or @clickhouse/client-web instance, so connection settings, TLS and pooling stay as they are. hypequery runs queries through that client and adds generated schema types and a typed query builder. You can migrate one query at a time and keep raw client.query calls where you prefer SQL.',
+        },
+        {
+          question: 'Is hypequery a replacement for the official ClickHouse JS client?',
+          answer:
+            'No. hypequery is built on top of @clickhouse/client. The official client handles transport: connections, inserts, streaming and settings. hypequery adds the layer above it: types generated from your ClickHouse schema, composable queries, reusable named queries, HTTP endpoints and React hooks.',
+        },
+        {
+          question: 'Does Drizzle or Kysely support ClickHouse?',
+          answer:
+            'Drizzle ORM does not support ClickHouse. Kysely has no official ClickHouse dialect; the community dialect @founderpath/kysely-clickhouse handles the connection but leaves ClickHouse runtime type mapping (UInt64, DateTime, Nullable) to you. hypequery is a ClickHouse-only TypeScript query builder with types generated from the live schema.',
         },
       ]}
       readingLinks={[
