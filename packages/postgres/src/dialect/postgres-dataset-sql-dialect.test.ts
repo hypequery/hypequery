@@ -27,9 +27,9 @@ describe('Postgres datasets SQL rules', () => {
   it('divides in floating point and rounds half to even like ClickHouse floats', () => {
     expect(pg.formulaBinary('divide', '"a"', '"b"')).toBe('(CAST("a" AS double precision) / NULLIF("b", 0))');
     expect(pg.formulaFunction('round', ['x', '2']))
-      .toContain('(ROUND(CAST(x AS double precision) * CAST(1e2 AS double precision)) / CAST(1e2 AS double precision))');
+      .toContain('(ROUND(x * CAST(1e2 AS numeric)) / CAST(1e2 AS numeric))');
     expect(pg.formulaFunction('round', ['x', '-1']))
-      .toContain('(ROUND(CAST(x AS double precision) / CAST(1e1 AS double precision)) * CAST(1e1 AS double precision))');
+      .toContain('(ROUND(x / CAST(1e1 AS numeric)) * CAST(1e1 AS numeric))');
     expect(pg.formulaFunction('round', ['x'])).toContain('ELSE ROUND(CAST(x AS numeric), 0)');
     expect(pg.formulaFunction('round', ['x', '-1'])).toContain('ELSE ROUND(CAST(x AS numeric), -1)');
     expect(() => pg.formulaFunction('round', ['x', 'y'])).toThrow(/decimal places/);
@@ -38,7 +38,9 @@ describe('Postgres datasets SQL rules', () => {
   it('rounds a round of a float as a float, not as the numeric it returns', () => {
     const inner = pg.formulaFunction('round', ['x', '2']);
     const outer = pg.formulaFunction('round', [inner, '1']);
-    expect(outer.startsWith("(CASE WHEN pg_typeof(x) IN ('real'::regtype, 'double precision'::regtype) THEN")).toBe(true);
+    // The float arm keeps the input's type, so the outer test sees a float again.
+    expect(inner).not.toContain('AS numeric) ELSE');
+    expect(outer).toContain(`ROUND(${inner} * CAST(1e1 AS numeric))`);
   });
 
   it('spells guards as a cast that fails with the message', () => {
