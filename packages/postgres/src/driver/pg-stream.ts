@@ -1,6 +1,7 @@
 import { cancelBackendOutsidePool } from './cancel-backend.js';
 import type { PgClientLike, PgPoolLike } from './pg-driver.js';
 import { resultValueTypes } from './result-values.js';
+import { assertPlanCost } from './plan-cost.js';
 import { toGuardError } from '../dialect/guard-errors.js';
 
 const CURSOR = '_hq_stream';
@@ -20,6 +21,8 @@ export interface CursorStreamOptions {
   readonly parameters: readonly unknown[];
   readonly batchRows: number;
   readonly abortSignal?: AbortSignal;
+  /** Refuse the statement when its planner cost estimate exceeds this. */
+  readonly maxPlanCost?: number;
 }
 
 /**
@@ -62,6 +65,7 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
   try {
     abortSignal?.addEventListener('abort', onAbort, { once: true });
     await client.query(options.begin);
+    if (options.maxPlanCost !== undefined) await assertPlanCost(client, options.sql, options.parameters, options.maxPlanCost);
     // A cursor admits exactly one SELECT or VALUES, as the buffered path does.
     await client.query({
       text: `DECLARE ${CURSOR} NO SCROLL CURSOR FOR ${options.sql}`,

@@ -3,6 +3,7 @@ import { cancelBackendOutsidePool, type PgCancelSource } from './cancel-backend.
 import { resultValueTypes } from './result-values.js';
 import { toGuardError } from '../dialect/guard-errors.js';
 import { pinnedSearchPath } from '../utils/search-path.js';
+import { assertPlanCost } from './plan-cost.js';
 import { openCursorStream, STREAM_IDLE_TIMEOUT_MS } from './pg-stream.js';
 
 /** The subset of a node-postgres `PoolClient` the driver uses. */
@@ -60,6 +61,13 @@ export interface PgDriverOptions {
    * one batch is ever held in memory.
    */
   readonly streamBatchRows?: number;
+  /**
+   * Refuse a query whose planner cost estimate (`EXPLAIN`, in Postgres cost
+   * units) exceeds this, before it runs. Off by default: it adds one planning
+   * round trip per query, and costs only mean something relative to plans on
+   * your own data. A guard against full scans of large tables on a primary.
+   */
+  readonly maxPlanCost?: number;
 }
 
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
@@ -100,6 +108,10 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
     throw new Error('maxRows must be a positive integer.');
   }
   const begin = beginStatement(options, timeout);
+  const maxPlanCost = options.maxPlanCost;
+  if (maxPlanCost !== undefined && (!Number.isFinite(maxPlanCost) || maxPlanCost <= 0)) {
+    throw new Error('maxPlanCost must be a positive number.');
+  }
   const streamBatchRows = options.streamBatchRows ?? DEFAULT_STREAM_BATCH_ROWS;
   if (!Number.isSafeInteger(streamBatchRows) || streamBatchRows < 1) {
     throw new Error('streamBatchRows must be a positive integer.');
@@ -113,6 +125,7 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         sql,
         parameters,
         batchRows: streamBatchRows,
+        ...(maxPlanCost === undefined ? {} : { maxPlanCost }),
         ...(queryOptions.abortSignal ? { abortSignal: queryOptions.abortSignal } : {}),
       });
     },
@@ -135,6 +148,7 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
         abortSignal?.throwIfAborted();
         await client.query(begin);
         abortSignal?.throwIfAborted();
+        if (maxPlanCost !== undefined) await assertPlanCost(client, sql, parameters, maxPlanCost);
         // A cursor admits exactly one SELECT or VALUES and lets the server stop
         // just past the ceiling instead of sending the whole result.
         await client.query({

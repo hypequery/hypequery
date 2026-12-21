@@ -291,6 +291,17 @@ describe.skipIf(!url)('pg driver', () => {
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
 
+  it('refuses a query whose planner cost exceeds maxPlanCost, before running it', async () => {
+    const capped = createPgDriver({ pool, maxPlanCost: 1_000 });
+    expect(await capped.query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
+    await expect(capped.query('SELECT count(*) FROM generate_series(1, 10000000) a, generate_series(1, 1000) b', []))
+      .rejects.toThrow(/exceeds the ceiling of 1000/);
+    await expect(capped.stream!('SELECT a FROM generate_series(1, 10000000) a CROSS JOIN generate_series(1, 1000) b', []))
+      .rejects.toThrow(/exceeds the ceiling/);
+    expect(await idleConnections()).toBe(0);
+    expect(() => createPgDriver({ pool, maxPlanCost: 0 })).toThrow(/maxPlanCost/);
+  });
+
   it('enforces the statement timeout and cancels on abort', async () => {
     await expect(createPgDriver({ pool, statementTimeoutMs: 50 }).query('SELECT pg_sleep(2)', [])).rejects.toThrow(/statement timeout/);
     const controller = new AbortController();
