@@ -6,6 +6,7 @@ import {
   addTime, parseTimestamp, periodValue, subtractTime, timeDiff, toQueryTimezone, truncateTime, zonedTimeRules,
 } from './postgres-time-sql.js';
 import { argExtremeSql, percentileSql } from '../utils/aggregate-sql.js';
+import { roundSql } from '../utils/round-sql.js';
 import { GUARD_PREFIX } from './guard-errors.js';
 
 /** Statement terminators and comment openers outside literals. */
@@ -28,23 +29,6 @@ function finiteNumber(value: number, context: string): string {
 }
 
 const BINARY_OPERATORS = { add: '+', subtract: '-', multiply: '*', divide: '/' } as const;
-
-/**
- * ClickHouse `round(x, n)` on a float: scale by 10^n, round half to even,
- * scale back. Exact types use numeric rounding, including negative places. Postgres `ROUND(double precision)` rounds half to even too
- * (`rint`); `ROUND(numeric, n)` would round half away from zero instead.
- */
-function roundSql(value: string, digits: string | undefined): string {
-  const float = `CAST(${value} AS double precision)`;
-  const places = Number(digits ?? 0);
-  if (!Number.isSafeInteger(places) || Math.abs(places) > 15) {
-    throw new Error('Formula round() needs an integer number of decimal places between -15 and 15.');
-  }
-  const scale = `CAST(1e${Math.abs(places)} AS double precision)`;
-  const roundedFloat = places >= 0 ? `(ROUND(${float} * ${scale}) / ${scale})` : `(ROUND(${float} / ${scale}) * ${scale})`;
-  // Keep the CASE result numeric so the float arm cannot coerce exact totals.
-  return `(CASE WHEN pg_typeof(${value}) IN ('real'::regtype, 'double precision'::regtype) THEN CAST(${roundedFloat} AS numeric) ELSE ROUND(CAST(${value} AS numeric), ${places}) END)`;
-}
 
 /**
  * Postgres spelling for everything the datasets planner emits. Results match
@@ -73,6 +57,9 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
     `${source ? `${quotePostgresQualifiedName(source)}.` : ''}${quotePostgresIdentifier(column)}`,
   // No `finalTable`: Postgres has no row-version modifier, so datasets
   // declared `final: true` are refused rather than read unresolved.
+  // Postgres has no MIN or MAX over boolean (BOOL_AND / BOOL_OR are separate
+  // aggregates), so those measures are refused rather than failing per query.
+  booleanExtremes: false,
   rawSqlExpressionError(sql: string) {
     let code: string;
     try {

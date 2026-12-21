@@ -10,7 +10,7 @@ import { createDatasetClient, type MetricHandle, type TimeGrain } from '@hypeque
 import { divide, nullIfZero, round } from '@hypequery/datasets';
 import { createPostgresQueryBuilder } from '../index.js';
 import { Orders, TENANT } from './fixtures.js';
-import { datasetCases } from './cases.js';
+import { datasetCases, parityOnlyCases } from './cases.js';
 
 const client = createDatasetClient({ queryBuilder: createPostgresQueryBuilder() });
 const revenueInput = Orders.metric('revenue', { measure: 'revenue' });
@@ -45,4 +45,9 @@ describe('golden datasets SQL (Postgres)', () => {
     await expect(`-- sql\n${sql}\n`).toMatchFileSnapshot(`./golden-sql/metric-${name}.sql`);
   });
 
+
+  it('ranks the other bucket with a NULL measure last', () => {
+    const { sql } = client.compileDataset(Orders, parityOnlyCases['calc-other-bucket'] as never, TENANT);
+    expect(sql).toContain('ORDER BY "revenue" DESC NULLS LAST, "region" ASC LIMIT 2');
+  });
 });

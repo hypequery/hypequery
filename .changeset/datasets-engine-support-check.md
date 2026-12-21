@@ -14,4 +14,6 @@ Refuse datasets an engine cannot run when an API is set up, not on the first que
 
 `createAPI` runs the check over its datasets.
 
+`DatasetSqlDialectRules` gains the optional `booleanExtremes`: an engine that sets it to `false` has measures taking the min or max of a boolean dimension refused up front.
+
 Consumer-breaking: no

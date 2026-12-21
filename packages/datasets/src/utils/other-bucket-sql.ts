@@ -62,10 +62,11 @@ export function otherRankingSql(
   const ranked = buildDerivedDatasetSql(ds, other.ranking, options, buildDatasetQueryBuilder);
   const quote = dialect.quoteIdentifier;
   const dimension = quote(other.dimension);
-  // Ties break on the value itself, so the list is deterministic.
+  // Ties break on the value itself, so the list is deterministic; a NULL
+  // measure ranks last on every engine.
   return {
     text: `SELECT ${dimension} FROM (${ranked.text}) AS ${quote('_hq_other_ranked')} WHERE ${dimension} IS NOT NULL`
-      + ` ORDER BY ${quote(other.measure)} DESC, ${dimension} ASC LIMIT ${other.n}`,
+      + ` ORDER BY ${dialect.orderTerm(quote(other.measure), 'DESC')}, ${dialect.orderTerm(dimension, 'ASC')} LIMIT ${other.n}`,
     parameters: ranked.parameters,
   };
 }
