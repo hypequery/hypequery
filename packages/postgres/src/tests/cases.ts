@@ -121,6 +121,11 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     dimensions: ['status'], measures: ['revenue', 'busiestRegionRevenue', 'statusRevenue', 'averageBuyerSpend'],
     orderBy: [{ field: 'status', direction: 'asc' }],
   },
+  'multi-stage-filled-time-grain': {
+    dimensions: ['status'], measures: ['averageDailyOrders', 'quietestRegionDay'],
+    filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-20'] }],
+    orderBy: [{ field: 'status', direction: 'asc' }],
+  },
   'hour-grain-dst-spring': { by: 'hour', measures: ['revenue', 'orders'], filters: NY_SPRING, timezone: 'America/New_York' },
   'hour-grain-dst-fall': { by: 'hour', measures: ['revenue', 'orders'], filters: NY_FALL, timezone: 'America/New_York' },
   'hour-trailing-dst-spring': { by: 'hour', measures: ['revenue', 'rolling'], filters: NY_SPRING, timezone: 'America/New_York' },
