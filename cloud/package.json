@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build",
+    "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/executor build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r test",

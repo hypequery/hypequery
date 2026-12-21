@@ -1,0 +1,41 @@
+{
+  "name": "@hypequery-app/executor",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm build && node --env-file=.env dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:isolation": "vitest run --config vitest.isolation.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-kms": "3.1179.0",
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@hypequery-app/execution-contract": "workspace:*",
+    "@hypequery/clickhouse": "2.15.2",
+    "@hypequery/datasets": "0.36.0",
+    "@hypequery/deployment": "0.16.0",
+    "@hypequery/onboard-engine": "workspace:*",
+    "@hypequery/protocol": "0.31.0",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.1",
+    "@opentelemetry/core": "3.1.1",
+    "@opentelemetry/exporter-metrics-otlp-http": "0.301.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
+    "@opentelemetry/resources": "3.1.1",
+    "@opentelemetry/sdk-metrics": "3.1.1",
+    "@opentelemetry/sdk-trace": "3.1.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.5.4",
+    "vite": "8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -166,6 +166,7 @@
     }
   ],
   "adapted": {
+    "apps/executor/vitest.config.ts": "Port-only: excludes src/secrets.test.ts, which imports apps/web ciphers that are not ported yet. Goes back to the source file when apps/web/src/lib/secrets lands.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
@@ -208,6 +209,298 @@
     "NOTICE": {
       "mode": "100644",
       "blob": "a583496464a608a108da9524fec2dba5bcdd6ca1"
+    },
+    "apps/executor/.env.example": {
+      "mode": "100644",
+      "blob": "d845f273e3130ca82bd3a1503d3871f08808f1b0"
+    },
+    "apps/executor/.env.ingest.example": {
+      "mode": "100644",
+      "blob": "dfb613ae4f70e64a87ccadc7bb891c61080b3b42"
+    },
+    "apps/executor/Dockerfile": {
+      "mode": "100644",
+      "blob": "3e08af97e28e487dd27f410e4541df79421b3c48"
+    },
+    "apps/executor/package.json": {
+      "mode": "100644",
+      "blob": "8028f7b902f8c9f8d4b544e0492e0d4ba371084d"
+    },
+    "apps/executor/src/admission.test.ts": {
+      "mode": "100644",
+      "blob": "c67df804547d4f6880e1895759ccc585a20c8680"
+    },
+    "apps/executor/src/admission.ts": {
+      "mode": "100644",
+      "blob": "f71cbdb8160877f6244f85d243b94420c7a4f152"
+    },
+    "apps/executor/src/caches.test.ts": {
+      "mode": "100644",
+      "blob": "be0fc98cfd716bff5ab42f5270f568316cf09d22"
+    },
+    "apps/executor/src/caches.ts": {
+      "mode": "100644",
+      "blob": "1beabdfa84976afa0570c8574b0b97b5ae4764da"
+    },
+    "apps/executor/src/clickhouse-correlation.ts": {
+      "mode": "100644",
+      "blob": "adccc6e6f356d8b005db590da017293136654c8a"
+    },
+    "apps/executor/src/clickhouse-retry.test.ts": {
+      "mode": "100644",
+      "blob": "6e4260ef89875384f4425bf855064dbec81d55e2"
+    },
+    "apps/executor/src/clickhouse-retry.ts": {
+      "mode": "100644",
+      "blob": "b5971d561a70dfcf04ec4c36900698ef67065a4a"
+    },
+    "apps/executor/src/configuration.test.ts": {
+      "mode": "100644",
+      "blob": "2492dd79176b4c8a7ce0fc01855f33d2bb750731"
+    },
+    "apps/executor/src/configuration.ts": {
+      "mode": "100644",
+      "blob": "68202861f79a7dd0f5b0430814863a5ffa311496"
+    },
+    "apps/executor/src/connection-queries.agents.test.ts": {
+      "mode": "100644",
+      "blob": "c51c485296ba6d8d4edc420c2ccdd19917cedbaf"
+    },
+    "apps/executor/src/connection-queries.test.ts": {
+      "mode": "100644",
+      "blob": "fb59fc4aa58b5b8ba1e2cb323801791bbbcf2ee7"
+    },
+    "apps/executor/src/connection-queries.ts": {
+      "mode": "100644",
+      "blob": "c5e84bda40159c95bd0d714866dd27e1382c871b"
+    },
+    "apps/executor/src/database-pool.test.ts": {
+      "mode": "100644",
+      "blob": "959e1ec7e44d7e171d3935872304d11268a9d349"
+    },
+    "apps/executor/src/database-pool.ts": {
+      "mode": "100644",
+      "blob": "43921382867335772dea05a066eb4519c67a0cf1"
+    },
+    "apps/executor/src/drain.test.ts": {
+      "mode": "100644",
+      "blob": "ad5e148880128a45ab2bc1a72754ebfab21a57d5"
+    },
+    "apps/executor/src/event-execution.test.ts": {
+      "mode": "100644",
+      "blob": "1d605cbe691b886ac755d36ad00d324a78e63e85"
+    },
+    "apps/executor/src/event-execution.ts": {
+      "mode": "100644",
+      "blob": "ca4d9ee60d078cb87be187820ef2d26a1ab8046b"
+    },
+    "apps/executor/src/execution-server.ts": {
+      "mode": "100644",
+      "blob": "00be67e109e133e0e05de44fe75d3d341785706a"
+    },
+    "apps/executor/src/execution.test.ts": {
+      "mode": "100644",
+      "blob": "fab6505cc04f85e784fcbdde31423f68065cf1a6"
+    },
+    "apps/executor/src/execution.ts": {
+      "mode": "100644",
+      "blob": "8f75d2ee0f32c218178e130810b97bc8c24aa6a7"
+    },
+    "apps/executor/src/http-server.test.ts": {
+      "mode": "100644",
+      "blob": "09e39b5c8eb114b1f1129061cdc5f77456fcb62c"
+    },
+    "apps/executor/src/http-server.ts": {
+      "mode": "100644",
+      "blob": "61e11c483f8a54497ef7d3be9d75e55dc8ccf589"
+    },
+    "apps/executor/src/ingest/capacity.test.ts": {
+      "mode": "100644",
+      "blob": "2fabb6953bc56c19809c2065633fd6479ec0a7da"
+    },
+    "apps/executor/src/ingest/capacity.ts": {
+      "mode": "100644",
+      "blob": "5af670c650d2ab402a059914bcae3fccfbb77524"
+    },
+    "apps/executor/src/ingest/clickhouse-admin.ts": {
+      "mode": "100644",
+      "blob": "a9e7395a4c6ecc2dcc6565b247ef3c80ad94fd91"
+    },
+    "apps/executor/src/ingest/configuration.test.ts": {
+      "mode": "100644",
+      "blob": "fa63f37ab9bbcda93d472b1e87b7a4021bcbbafb"
+    },
+    "apps/executor/src/ingest/configuration.ts": {
+      "mode": "100644",
+      "blob": "700c04fe8d33c1d1ae0eacc571442dfb43d5d1fe"
+    },
+    "apps/executor/src/ingest/drop.ts": {
+      "mode": "100644",
+      "blob": "411400aeecdad32bdc7f58f9721ec16a6e6b332c"
+    },
+    "apps/executor/src/ingest/ingest.integration.test.ts": {
+      "mode": "100644",
+      "blob": "e8999a5385dc16c234c7f92a1be3cb88a1c32fa0"
+    },
+    "apps/executor/src/ingest/jobs.ts": {
+      "mode": "100644",
+      "blob": "458ce0542c8e6a91d4a08f69ba82bd06d654d73a"
+    },
+    "apps/executor/src/ingest/load-into-table.test.ts": {
+      "mode": "100644",
+      "blob": "d5bf3a77c867cf1cd5003463f7531e0d0104a6d9"
+    },
+    "apps/executor/src/ingest/load.ts": {
+      "mode": "100644",
+      "blob": "9ac8d8fa9a508195a6fef5d0aadc60ff41bb32bd"
+    },
+    "apps/executor/src/ingest/main.ts": {
+      "mode": "100644",
+      "blob": "5f471dd8a3f511bbab86981e3cd0efcdbf86e208"
+    },
+    "apps/executor/src/ingest/s3.test.ts": {
+      "mode": "100644",
+      "blob": "0bd5ec32283d68e367fc0582063ed651c19bc59d"
+    },
+    "apps/executor/src/ingest/s3.ts": {
+      "mode": "100644",
+      "blob": "cfa1d2e982519b981feb7f01adb51b87626e54d9"
+    },
+    "apps/executor/src/ingest/storage.test.ts": {
+      "mode": "100644",
+      "blob": "fed60cb0210b2a45d3da64d0132c32ace4676413"
+    },
+    "apps/executor/src/ingest/storage.ts": {
+      "mode": "100644",
+      "blob": "45aed05c0ca0cd4287deba38b6288aa09cadf066"
+    },
+    "apps/executor/src/ingest/worker.test.ts": {
+      "mode": "100644",
+      "blob": "0cafb49b020b581ac579fe3e4ef61812c7ffe026"
+    },
+    "apps/executor/src/ingest/worker.ts": {
+      "mode": "100644",
+      "blob": "58975b000ee5b8a422378b67a3052816a805306a"
+    },
+    "apps/executor/src/lifecycle.ts": {
+      "mode": "100644",
+      "blob": "5abecd21aacadc58f9907ad212eaf00ee34131d6"
+    },
+    "apps/executor/src/network-guard.test.ts": {
+      "mode": "100644",
+      "blob": "ca04711a5c3180116de197787b6ae5dac0969284"
+    },
+    "apps/executor/src/network-guard.ts": {
+      "mode": "100644",
+      "blob": "2f116ebbeeb171d9b36b7a37d7e1edb222ce0142"
+    },
+    "apps/executor/src/operational-logs.test.ts": {
+      "mode": "100644",
+      "blob": "9c105fe15f9615a11b9d6077d5fe635c8ce4a3dc"
+    },
+    "apps/executor/src/operational-logs.ts": {
+      "mode": "100644",
+      "blob": "d2bed0e1c43c2909c9c39f72b70af957ffbdd968"
+    },
+    "apps/executor/src/organisations.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "06775814708016f4f54e1383c9007fe0bbbcfa68"
+    },
+    "apps/executor/src/published-filters.test.ts": {
+      "mode": "100644",
+      "blob": "1af55977dc18b0318997b1e860960589765a7920"
+    },
+    "apps/executor/src/query-limits.test.ts": {
+      "mode": "100644",
+      "blob": "6ea1a95b595c0042dd0b103b7f68432cada15d38"
+    },
+    "apps/executor/src/query-limits.ts": {
+      "mode": "100644",
+      "blob": "06502417227bbb3d5a5a6bbf3bd1d9576051ce68"
+    },
+    "apps/executor/src/readonly-probe.test.ts": {
+      "mode": "100644",
+      "blob": "312ea819124f9f1f9318a0805c47b9877f640d66"
+    },
+    "apps/executor/src/readonly-probe.ts": {
+      "mode": "100644",
+      "blob": "6815b7044170514d8db38e76b1d77518ba24010d"
+    },
+    "apps/executor/src/role.test.ts": {
+      "mode": "100644",
+      "blob": "0b895e2d2431f991726e2620c42be30958d152c4"
+    },
+    "apps/executor/src/role.ts": {
+      "mode": "100644",
+      "blob": "4f324a709fb5e4475517cdb38507c6a6704aa5f9"
+    },
+    "apps/executor/src/secret-audit.ts": {
+      "mode": "100644",
+      "blob": "f2383643852cf5631734931c01f5b05ce1047c7f"
+    },
+    "apps/executor/src/secrets.test.ts": {
+      "mode": "100644",
+      "blob": "b9a51f4eaa152312b917d01f864b7e8aa037d62d"
+    },
+    "apps/executor/src/secrets.ts": {
+      "mode": "100644",
+      "blob": "b25925b49b509d96451c54c0d3c098de56281742"
+    },
+    "apps/executor/src/server.ts": {
+      "mode": "100644",
+      "blob": "c44f82616198c82bd18ad7dea76f03b3789585c1"
+    },
+    "apps/executor/src/service.test.ts": {
+      "mode": "100644",
+      "blob": "0f471fb5ecaadc392bbd5038c69b5ff801dad090"
+    },
+    "apps/executor/src/service.ts": {
+      "mode": "100644",
+      "blob": "bcdb91f54e9723c722497bfb519c73f75b153bec"
+    },
+    "apps/executor/src/shutdown.test.ts": {
+      "mode": "100644",
+      "blob": "6461c6618e6fc11e37f2a525e89004e9ba6a106d"
+    },
+    "apps/executor/src/shutdown.ts": {
+      "mode": "100644",
+      "blob": "72d6d711e98ac7ac756b90e119f073f584e9e344"
+    },
+    "apps/executor/src/state.test.ts": {
+      "mode": "100644",
+      "blob": "ead99ba7dbd59bf2f8d8e7e916abdea7f0ec5d54"
+    },
+    "apps/executor/src/state.ts": {
+      "mode": "100644",
+      "blob": "befe11b08ee54d251decd924a6c1cf6b5c77af83"
+    },
+    "apps/executor/src/telemetry-sdk.ts": {
+      "mode": "100644",
+      "blob": "3c750f0b19582c9162abfa83ff999125250d2c87"
+    },
+    "apps/executor/src/telemetry-tracing.test.ts": {
+      "mode": "100644",
+      "blob": "ecb839578f4fac2f6738f391fcabbf2f28a05775"
+    },
+    "apps/executor/src/telemetry-tracing.ts": {
+      "mode": "100644",
+      "blob": "a9064543d56ee654c0e569af4e4eb1c5016be965"
+    },
+    "apps/executor/src/telemetry.test.ts": {
+      "mode": "100644",
+      "blob": "5491e3fc5449a3cd56004d2047724b8a3cf9a051"
+    },
+    "apps/executor/src/telemetry.ts": {
+      "mode": "100644",
+      "blob": "be98ae6dff7f82529c570b97f81d6847827b7741"
+    },
+    "apps/executor/tsconfig.json": {
+      "mode": "100644",
+      "blob": "95f415f23da994fdd2a4d2c5c05eb5c2db11e636"
+    },
+    "apps/executor/vitest.isolation.config.ts": {
+      "mode": "100644",
+      "blob": "43881b17ba02afb230f5923466391e5511ab6939"
     },
     "ee/LICENSE": {
       "mode": "100644",
