@@ -1,6 +1,6 @@
 services:
   clickhouse:
-    image: clickhouse/clickhouse-server:latest
+    image: clickhouse/clickhouse-server:latest-ubuntu
     container_name: hypequery-test-clickhouse
     ports:
       - "${CLICKHOUSE_TEST_PORT:-8123}:8123"

@@ -23,6 +23,7 @@ import type { DatasetMeasureDefinition, TimeGrain } from '../types.js';
 import { getDerivedMeasure, isNestedMeasure, isTotalMeasure } from './dataset-measures.js';
 import { derivedExpressionSql } from './derived-measure-sql.js';
 import type { TimeMeasureSqlBase } from './time-measure-source-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /** One grouping key: a column of `rows`, or an expression over one. */
 export interface StageKey {
@@ -212,7 +213,7 @@ export class MultiStageEvaluator {
     let upperInclusive = range.upperInclusive;
     for (const key of keys) {
       if (key.bucket === undefined) continue;
-      const end = dialect.addTime(`s.${key.alias}`, 1, key.bucket);
+      const end = addBucketsSql(dialect, `s.${key.alias}`, 1, key.bucket);
       upperInclusive = `(${upperInclusive} AND ${upper} < ${end})`;
       lower = dialect.greatest(lower, `s.${key.alias}`);
       upper = dialect.least(upper, end);
