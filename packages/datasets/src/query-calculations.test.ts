@@ -291,6 +291,31 @@ describe('RFC 0026 calculations in the dataset client', () => {
     expect(preflight.parameters.filter(value => value === 't1').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('limits per group with row_number on a dialect without LIMIT BY', () => {
+    const dialect = defineDatasetSqlDialectRules({
+      ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: { limitBy: 'rowNumber' },
+    });
+    const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
+    const sql = client.toSQL(Orders, {
+      dimensions: ['country', 'channel'], measures: ['revenue'], orderBy: [{ field: 'revenue', direction: 'desc' }],
+      limitBy: { n: 2, by: ['country'] },
+    }, TENANT);
+    expect(sql).not.toContain('LIMIT 2 BY');
+    expect(sql).toContain('row_number() OVER (PARTITION BY `country` ORDER BY `revenue` DESC');
+    expect(sql).toMatch(/SELECT `country`, `channel`, `revenue` FROM \(.*\) AS `[^`]+` WHERE `_hq_limit_by_rank` <= 2 ORDER BY `revenue` DESC/s);
+  });
+
+  it('refuses nested and total measures on a dialect that has not opted in, by name', () => {
+    const Stocked = dataset('stocked', {
+      source: 'stocked', dimensions: { sku: dimension.string(), units: dimension.number() },
+      measures: { units: measure.sum('units'), peakSku: measure.nested('units', { grain: ['sku'], then: 'max' }) },
+    });
+    const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere', multiStageMeasures: undefined });
+    const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
+    expect(() => client.toSQL(Stocked, { measures: ['peakSku'] }))
+      .toThrow('Nested and total measures ("peakSku") are not supported on the "elsewhere" dialect.');
+  });
+
   it('refuses limitBy, other and joined denominators on a dialect without them, by name', () => {
     const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: undefined });
     const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
