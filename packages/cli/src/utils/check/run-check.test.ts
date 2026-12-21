@@ -174,6 +174,21 @@ describe('checkDatasets', () => {
     expect(needsTenant({ ...Events, relationships: { account: { kind: 'hasMany', target: () => Accounts } } })).toBe(false);
   });
 
+  it('checks time measures when only separate lower and upper bounds are allowed', async () => {
+    const events = {
+      timeKey: 'createdAt', timeGrains: ['day'], dimensions: { createdAt: {} }, measures: { rolling: {} },
+      filters: { createdAt: { field: 'createdAt', operators: ['gte', 'lt'] } },
+    };
+    const compile: CompileQuery = (_dataset, query) => {
+      const filters = query.filters as { operator: string }[] | undefined;
+      if (filters?.map(f => f.operator).join() !== 'gte,lt') throw new Error('need gte and lt');
+      return statement(JSON.stringify(query));
+    };
+    const [result] = await checkDatasets({ events }, compile, async () => []);
+    expect(result!.failures).toEqual([]);
+    expect(result!.queries).toBe(3);
+  });
+
   it('gives window and shift measures a grain they fit and a bounded range on the time dimension', async () => {
     const planned: string[] = [];
     // Mirrors the compiler: time measures need a bounded range, and a 7-day window rejects month buckets.

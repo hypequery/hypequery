@@ -24,6 +24,17 @@ describe('Postgres select compiler', () => {
     expect(sql).toBe('SELECT * FROM "o" LEFT JOIN LATERAL (SELECT * FROM t AS x WHERE o.a = x.a AND o.b = x.b LIMIT 1) AS x ON TRUE');
   });
 
+  it('keeps alternatives grouped under the tenant predicate and binds values in order', () => {
+    const base = qb.table('t').where('tenant', 'eq', 'acme');
+    const query = base.whereGroup(g => g.where('status', 'notLike', 'test%')
+      .orWhereGroup(h => h.where('amount', 'gt', 5).where('flag', 'eq', true))
+      .orWhere('id', 'eq', 42));
+    const { sql, parameters } = query.toSQLWithParams();
+    expect(sql).toContain('WHERE tenant = $1 AND (status NOT LIKE $2 OR (amount > $3 AND flag = $4) OR id = $5)');
+    expect(parameters).toEqual(['acme', 'test%', 5, true, 42]);
+    expect(base.toSQLWithParams().parameters).toEqual(['acme']);
+  });
+
   it('renders empty in-lists as constant predicates', () => {
     expect(qb.table('t').where('a', 'in', []).where('b', 'notIn', []).toSQLWithParams())
       .toEqual({ sql: 'SELECT * FROM "t" WHERE FALSE AND TRUE', parameters: [] });

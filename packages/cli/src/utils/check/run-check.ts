@@ -8,6 +8,7 @@
 export interface CheckableDataset {
   readonly name?: string;
   readonly timeKey?: string;
+  readonly filters?: Readonly<Record<string, { readonly field?: string; readonly operators?: readonly string[] }>>;
   readonly tenantKey?: string;
   /** The grains `by` may name, when the dataset restricts them. */
   readonly timeGrains?: readonly string[];
@@ -105,11 +106,30 @@ function timeAxisVariants(dataset: CheckableDataset, query: Record<string, unkno
   // Every query here is the check's own, so its grain is free to change too.
   const preferred = typeof query.by === 'string' ? query.by : grain;
   const grains = [...new Set([preferred, ...FALLBACK_GRAINS.filter((candidate) => allowed.includes(candidate))])];
-  const field = timeField(dataset);
-  return grains.flatMap((by) => [
-    ...(by === query.by ? [] : [{ ...query, by }]),
-    ...(SAMPLE_RANGES[by] ? [{ ...query, by, filters: [{ field, operator: 'between', value: [...SAMPLE_RANGES[by]!] }] }] : []),
-  ]);
+  const dimension = timeField(dataset);
+  const fields = new Set([dimension]);
+  for (const [alias, filter] of Object.entries(dataset.filters ?? {})) {
+    if (filter.field === dimension || filter.field === dataset.timeKey) fields.add(alias);
+  }
+  const variants: Record<string, unknown>[] = [];
+  for (const by of grains) {
+    if (by !== query.by) variants.push({ ...query, by });
+    const range = SAMPLE_RANGES[by];
+    if (!range) continue;
+    for (const field of fields) {
+      const allowed = dataset.filters?.[field]?.operators;
+      if (!allowed || allowed.includes('between')) {
+        variants.push({ ...query, by, filters: [{ field, operator: 'between', value: [...range] }] });
+      }
+      const lower = ['gte', 'gt'].find(op => !allowed || allowed.includes(op));
+      const upper = ['lt', 'lte'].find(op => !allowed || allowed.includes(op));
+      if (lower && upper) variants.push({ ...query, by, filters: [
+        { field, operator: lower, value: range[0] },
+        { field, operator: upper, value: range[1] },
+      ] });
+    }
+  }
+  return variants;
 }
 
 /**
