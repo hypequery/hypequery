@@ -1,3 +1,4 @@
+import { dstWallClockInstant } from './timestamp-instants.js';
 import type { StatementParameters } from './statement-parameters.js';
 import type { TimeMeasureAxis } from './time-measure-axis.js';
 import { sourceTimezoneSql, type TimeMeasureSqlSource } from './time-measure-source-sql.js';
@@ -47,10 +48,15 @@ export function buildTimeMeasureAxisSql(
   // A zero-row scalar retains the converted timestamp type and query timezone.
   // Reading any(time) here would scan the entire population just for its type.
   const timezone = sourceTimezoneSql(dialect, source.timezone);
+  // The axis consumes these filters before queryTimeFilter can disambiguate
+  // local readings in a DST gap or repeat. Keep explicit offsets intact.
+  const bound = (value: string) => dialect.parseTimestamp(
+    statement.bind(dstWallClockInstant(value, source.timezone) ?? value, 'string'), timezone,
+  );
   const bounds: [string, string][] = [
     // The bounds come from the caller's time filter: bind them, never inline them.
-    [dialect.parseTimestamp(statement.bind(axis.lower, 'string'), timezone), '_hq_lower'],
-    [dialect.parseTimestamp(statement.bind(axis.upper, 'string'), timezone), '_hq_upper'],
+    [bound(axis.lower), '_hq_lower'],
+    [bound(axis.upper), '_hq_upper'],
     [first, '_hq_first'],
     [last, '_hq_last'],
   ];
