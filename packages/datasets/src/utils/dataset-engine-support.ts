@@ -52,8 +52,8 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   }
 
   for (const [name, definition] of Object.entries(ds.measures)) {
-    // Mirrors assertMultiStageDialect: only the ClickHouse planner evaluates nested and total measures.
-    if (isMultiStageMeasure(definition) && dialect.name !== 'clickhouse') {
+    // Mirrors assertMultiStageDialect: only engines that declare it evaluate nested and total measures.
+    if (isMultiStageMeasure(definition) && dialect.multiStageMeasures !== true) {
       errors.push(`measure "${name}" is a ${isNestedMeasure(definition) ? 'nested' : 'total'} measure, which ${engine} does not support.`);
       continue;
     }

@@ -71,6 +71,19 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
    * Engines that reject OFFSET without LIMIT supply a LIMIT here.
    */
   paginate(limit: number | undefined, offset: number | undefined): string;
+  /**
+   * The query-calculation stage (RFC 0026) this engine runs: `limitBy`,
+   * `other`, joined share and total denominators, and nested calculations.
+   * `limitBy` names how a per-group row limit is spelled: `clause` appends
+   * ClickHouse `LIMIT n BY …`; `rowNumber` keeps rows whose `row_number()`
+   * over the groups is at most n. Omit it and those calculations are refused.
+   */
+  readonly calculationStage?: { readonly limitBy: 'clause' | 'rowNumber' };
+  /**
+   * The engine runs nested and total measures (RFC 0034), verified against
+   * ClickHouse results. Omit it and datasets that select them are refused.
+   */
+  readonly multiStageMeasures?: boolean;
 
   // Identifiers and raw SQL
   /**

@@ -59,6 +59,9 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
   placeholder: (index: number) => `$${index + 1}`,
   reusesPlaceholders: true,
   embedsPositionalPieces: false,
+  // No LIMIT BY: a per-group limit filters on row_number() over the groups.
+  calculationStage: { limitBy: 'rowNumber' },
+  multiStageMeasures: true,
 
   orderTerm: (expression: string, direction?: 'ASC' | 'DESC') => orderTerm({ expression, direction }),
   paginate: (limit: number | undefined, offset: number | undefined) =>
@@ -167,13 +170,16 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
       default: return unsupported(`The "${definition.aggregation}" aggregation`);
     }
   },
-  // Cumulative windows re-aggregate partial sums, minimums and maximums.
+  // Cumulative windows re-aggregate partial sums, minimums and maximums;
+  // nested measures (RFC 0034) also reduce per-grain values with an average,
+  // in floating point as ClickHouse avg is.
   reaggregate(aggregation, value) {
     switch (aggregation) {
       case 'sum': return `SUM(${value})`;
       case 'min': return `MIN(${value})`;
       case 'max': return `MAX(${value})`;
-      default: return unsupported(`Cumulative "${aggregation}"`);
+      case 'avg': return `AVG(CAST(${value} AS double precision))`;
+      default: return unsupported(`Re-aggregating "${aggregation}"`);
     }
   },
 

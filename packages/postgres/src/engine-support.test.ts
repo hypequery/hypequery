@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertDatasetsSupported, belongsTo, dataset, hasMany, datasetQueryBuilderErrors, dimension, measure } from '@hypequery/datasets';
-import { createPostgresQueryBuilder } from './index.js';
+import { defineDatasetSqlDialectRules } from '@hypequery/datasets/internal';
+import { createPostgresQueryBuilder, postgresDatasetSqlDialect } from './index.js';
 import { Orders } from './tests/fixtures.js';
 
 const pg = createPostgresQueryBuilder();
@@ -39,7 +40,7 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     expect(() => assertDatasetsSupported([Orders, Rollups], pg)).toThrow(/cannot run on this query builder:\n- Dataset "rollups"/);
   });
 
-  it('reports nested and total measures, which only the ClickHouse planner evaluates', () => {
+  it('accepts nested and total measures, and reports them on an engine that does not declare them', () => {
     const Sales = dataset('sales', {
       source: 'analytics.sales',
       dimensions: { sku: dimension.string(), product: dimension.string() },
@@ -49,9 +50,11 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
         productUnits: measure.total('units', { keep: ['product'] }),
       },
     });
-    expect(datasetQueryBuilderErrors(Sales, pg)).toEqual([
-      'Dataset "sales": measure "peakSkuUnits" is a nested measure, which the postgres query builder does not support.',
-      'Dataset "sales": measure "productUnits" is a total measure, which the postgres query builder does not support.',
+    expect(datasetQueryBuilderErrors(Sales, pg)).toEqual([]);
+    const elsewhere = { ...pg, datasetSqlDialect: defineDatasetSqlDialectRules({ ...postgresDatasetSqlDialect, name: 'elsewhere', multiStageMeasures: undefined }) };
+    expect(datasetQueryBuilderErrors(Sales, elsewhere as never)).toEqual([
+      'Dataset "sales": measure "peakSkuUnits" is a nested measure, which the elsewhere query builder does not support.',
+      'Dataset "sales": measure "productUnits" is a total measure, which the elsewhere query builder does not support.',
     ]);
   });
 

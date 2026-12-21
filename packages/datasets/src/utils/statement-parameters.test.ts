@@ -160,3 +160,25 @@ describe('StatementParameters', () => {
     expect(renderStatement({ text: `a = ${parameters.bind('v')}`, parameters })).toEqual({ sql: 'a = ?', parameters: ['v'] });
   });
 });
+
+describe('StatementParameters.adopt', () => {
+  it('re-binds another family in the host, numbered once in final text order', () => {
+    const host = new StatementParameters(numbered);
+    const outerValue = host.bind('outer');
+    const other = new StatementParameters(numbered);
+    const shared = other.bind('shared');
+    const inner = `SELECT k FROM t WHERE a = ${shared} OR b = ${shared} AND c = ${other.bind('c')}`;
+    const adopted = host.adopt({ text: inner, parameters: other });
+    expect(host.render(`WITH x AS (${adopted}) SELECT * FROM x WHERE y = ${outerValue}`)).toEqual({
+      sql: 'WITH x AS (SELECT k FROM t WHERE a = $1 OR b = $1 AND c = $2) SELECT * FROM x WHERE y = $3',
+      parameters: ['shared', 'c', 'outer'],
+    });
+  });
+
+  it('refuses a marker from a third family', () => {
+    const host = new StatementParameters(numbered);
+    const other = new StatementParameters(numbered);
+    const foreign = new StatementParameters(numbered).bind(1);
+    expect(() => host.adopt({ text: `a = ${foreign}`, parameters: other })).toThrow(/another compilation/);
+  });
+});

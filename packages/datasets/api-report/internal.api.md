@@ -569,6 +569,9 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     asofLeftJoin(relation: string, alias: string, equalities: readonly (readonly [string, string])[], before: readonly [string, string]): string;
     assumeNotNull(value: string): string;
     booleanLiteral(value: boolean): string;
+    readonly calculationStage?: {
+        readonly limitBy: 'clause' | 'rowNumber';
+    };
     clockPart(part: DatasetSqlClockPart, time: string): string;
     columnReference(column: string, source?: string): string;
     countIf(condition: string): string;
@@ -597,6 +600,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     // (undocumented)
     least(...values: string[]): string;
     measureFilterLiteral(value: unknown): string;
+    readonly multiStageMeasures?: boolean;
     orderTerm(expression: string, direction?: 'ASC' | 'DESC'): string;
     packRow(values: readonly string[]): string;
     paginate(limit: number | undefined, offset: number | undefined): string;

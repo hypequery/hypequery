@@ -63,7 +63,7 @@ export function multiStageBaseInputs(ds: AnyDatasetInstance, selected: readonly 
 
 /** Refuse a multi-stage plan on a dialect it has not been verified on. */
 export function assertMultiStageDialect(dialect: DatasetSqlDialectRules, names: readonly string[]): void {
-  if (dialect.name === 'clickhouse' || names.length === 0) return;
+  if (dialect.multiStageMeasures === true || names.length === 0) return;
   throw new Error(`Nested and total measures (${names.map(name => `"${name}"`).join(', ')}) are not supported on the "${dialect.name}" dialect.`);
 }
 

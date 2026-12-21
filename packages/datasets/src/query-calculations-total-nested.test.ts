@@ -267,7 +267,7 @@ describe('RFC 0032 nested: a measure per dimensions ∪ grain, aggregated per di
   });
 
   it('refuses nested and a non-additive total on a dialect without the join, by name', () => {
-    const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere' });
+    const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: undefined });
     const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
     expect(() => client.toSQL(Stock, {
       dimensions: ['region'], measures: ['customers'],

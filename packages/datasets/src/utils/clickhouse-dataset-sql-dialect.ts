@@ -47,6 +47,8 @@ export const clickhouseDatasetSqlDialect: DatasetSqlDialectRules = Object.freeze
   placeholder: () => '?',
   reusesPlaceholders: false,
   embedsPositionalPieces: true,
+  calculationStage: { limitBy: 'clause' },
+  multiStageMeasures: true,
 
   orderTerm: (expression: string, direction?: 'ASC' | 'DESC') => direction ? `${expression} ${direction}` : expression,
   paginate: (limit: number | undefined, offset: number | undefined) =>

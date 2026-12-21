@@ -195,7 +195,7 @@ describe('RFC 0026 calculations through the portable runtime', () => {
 
   it('claims unsupported-capability, with a reason, for stage features the dialect cannot run', async () => {
     const { factory, sql } = recordingFactory();
-    const elsewhere = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere' });
+    const elsewhere = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: undefined });
     const runtime = createPortableSemanticRuntime({ queryBuilder: { ...factory, datasetSqlDialect: elsewhere } });
     const error = await runtime.execute(input({
       dimensions: ['status'], measures: ['revenue'], other: { dimension: 'status', n: 2, measure: 'revenue' },

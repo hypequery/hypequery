@@ -74,6 +74,51 @@ const NY_FALL = [{ field: 'createdAt', operator: 'between' as const, value: ['20
 
 /** Edge cases run only by the cross-engine parity suite. */
 export const parityOnlyCases: Record<string, DatasetQuery> = {
+  // RFC 0026 query calculations, evaluated in the outer stage.
+  'calc-rank-share-total': {
+    dimensions: ['status', 'region'], measures: ['revenue', 'buyers'],
+    calculations: [
+      { name: 'revenueRank', rank: { measure: 'revenue', within: ['status'] } },
+      { name: 'revenueShare', share: { measure: 'revenue', of: ['status'] } },
+      { name: 'statusTotal', total: { measure: 'revenue', of: ['status'] } },
+      { name: 'buyerShare', share: { measure: 'buyers', of: ['status'] } },
+      { name: 'buyerTotal', total: { measure: 'buyers' } },
+    ],
+    orderBy: [{ field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
+  },
+  'calc-compare-window-filter-formula': {
+    by: 'month', measures: ['revenue', 'orders'], filters: RANGE,
+    calculations: [
+      { name: 'vsPrior', compare: { to: 'previousPeriod', measures: ['revenue'] } },
+      { name: 'rolling3', window: { measure: 'revenue', trailing: { amount: 3, unit: 'month' } } },
+      { name: 'paidOnly', filter: { measure: 'orders', where: [{ field: 'status', operator: 'eq', value: 'paid' }] } },
+      { name: 'perOrder', formula: { op: 'divide', args: ['revenue', 'orders'] } },
+    ],
+  },
+  'calc-nested': {
+    dimensions: ['status'], measures: ['revenue'],
+    calculations: [{ name: 'topRegion', nested: { measure: 'revenue', grain: ['region'], then: 'max' } }],
+    orderBy: [{ field: 'status', direction: 'asc' }],
+  },
+  'calc-limit-by': {
+    dimensions: ['status', 'region'], measures: ['revenue'],
+    orderBy: [{ field: 'revenue', direction: 'desc' }, { field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
+    limitBy: { n: 2, by: ['status'] },
+  },
+  'calc-other-bucket': {
+    dimensions: ['region'], measures: ['revenue', 'orders'],
+    other: { dimension: 'region', n: 2, measure: 'revenue' },
+    orderBy: [{ field: 'region', direction: 'asc' }],
+  },
+  'fill-day-series': { by: 'day', measures: ['revenue', 'orders'], fill: true, filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-20'] }] },
+  'fill-with-total': {
+    by: 'week', measures: ['orders'], fill: true, filters: RANGE,
+    calculations: [{ name: 'allOrders', total: { measure: 'orders' } }],
+  },
+  'multi-stage-nested-total': {
+    dimensions: ['status'], measures: ['revenue', 'busiestRegionRevenue', 'statusRevenue', 'averageBuyerSpend'],
+    orderBy: [{ field: 'status', direction: 'asc' }],
+  },
   'hour-grain-dst-spring': { by: 'hour', measures: ['revenue', 'orders'], filters: NY_SPRING, timezone: 'America/New_York' },
   'hour-grain-dst-fall': { by: 'hour', measures: ['revenue', 'orders'], filters: NY_FALL, timezone: 'America/New_York' },
   'hour-trailing-dst-spring': { by: 'hour', measures: ['revenue', 'rolling'], filters: NY_SPRING, timezone: 'America/New_York' },

@@ -292,7 +292,7 @@ describe('RFC 0026 calculations in the dataset client', () => {
   });
 
   it('refuses limitBy, other and joined denominators on a dialect without them, by name', () => {
-    const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere' });
+    const dialect = defineDatasetSqlDialectRules({ ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: undefined });
     const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
     expect(() => client.toSQL(Orders, {
       dimensions: ['country'], measures: ['users'], orderBy: [{ field: 'users', direction: 'desc' }],

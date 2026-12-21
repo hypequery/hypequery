@@ -115,15 +115,15 @@ export function prepareCalculatedDatasetQuery(
   // the same tenancy, filters and segments as the inner one.
   const denominators = new Map([...plan.shares, ...plan.totals].flatMap(entry => (entry.denominator === undefined ? [] : [[
     entry.internal,
-    renderStatement(buildDerivedDatasetSql(view, entry.denominator, innerOptions, buildDatasetQueryBuilder)),
+    buildDerivedDatasetSql(view, entry.denominator, innerOptions, buildDatasetQueryBuilder),
   ] as const])));
   const nested = new Map(plan.nested.map(entry => [
     entry.internal,
-    renderStatement(buildDerivedDatasetSql(view, entry.inner, innerOptions, buildDatasetQueryBuilder)),
+    buildDerivedDatasetSql(view, entry.inner, innerOptions, buildDatasetQueryBuilder),
   ] as const));
   const otherTop = plan.other === undefined
     ? undefined
-    : renderStatement(otherRankingSql(plan.dataset, plan.other, innerOptions, dialect));
+    : otherRankingSql(plan.dataset, plan.other, innerOptions, dialect);
   const outer = buildCalculationStageSql(query, plan, planned, dialect, executionLimit, {
     denominators, nested, ...(otherTop === undefined ? {} : { otherTop }),
   });

@@ -48,6 +48,10 @@ export function defineDatasets(schema: string) {
     },
     measures: {
       revenue: measure.sum('amount'),
+      // RFC 0034 multi-stage measures.
+      busiestRegionRevenue: measure.nested('revenue', { grain: ['region'], then: 'max' }),
+      statusRevenue: measure.total('revenue', { keep: ['status'] }),
+      averageBuyerSpend: measure.nested('revenue', { grain: ['customerId'], then: 'avg' }),
       orders: measure.count('status'),
       buyers: measure.countDistinct('customerId'),
       approxBuyers: measure.approxCountDistinct('customerId'),
