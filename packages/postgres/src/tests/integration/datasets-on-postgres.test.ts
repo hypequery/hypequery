@@ -154,6 +154,15 @@ describe.skipIf(!url)('datasets on Postgres', () => {
     expect(instant).toEqual([{ revenue: '4100' }]);
   });
 
+  it('streams the same rows execute returns', async () => {
+    const query = { dimensions: ['status'], measures: ['revenue', 'orders'], orderBy: [{ field: 'revenue', direction: 'desc' }] };
+    const expected = await run(query);
+    const { data } = await client.stream(Orders, query as never, TENANT);
+    const streamed: Record<string, unknown>[] = [];
+    for await (const batch of data as unknown as AsyncIterable<Record<string, unknown>[]>) streamed.push(...batch);
+    expect(streamed).toEqual(expected);
+  });
+
   it('refuses raw SQL that only a ClickHouse lexer reads as one literal', async () => {
     // ClickHouse treats \' as an escaped quote, so this is one string there.
     // Under Postgres standard strings 'a\' closes, and the DELETE is code.
@@ -230,6 +239,56 @@ describe.skipIf(!url)('pg driver', () => {
     } finally {
       await pool.query('DROP SCHEMA "Search Path" CASCADE');
     }
+  });
+
+  async function drain<T>(stream: ReadableStream<T[]>): Promise<T[][]> {
+    const batches: T[][] = [];
+    for await (const batch of stream as unknown as AsyncIterable<T[]>) batches.push(batch);
+    return batches;
+  }
+
+  const idleConnections = async () => Number((await pool.query(
+    "SELECT count(*) AS n FROM pg_stat_activity WHERE state LIKE 'idle in transaction%' AND pid <> pg_backend_pid()",
+  )).rows[0].n);
+
+  it('streams in batches past the row ceiling, read-only, and returns its connection', async () => {
+    const driver = createPgDriver({ pool, maxRows: 3, streamBatchRows: 4 });
+    const batches = await drain(await driver.stream!<{ g: number }>('SELECT g FROM generate_series(1, $1::int) g ORDER BY g', [10]));
+    expect(batches.map(batch => batch.length)).toEqual([4, 4, 2]);
+    expect(batches.flat().map(row => row.g)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // An exact multiple of the batch size ends on an empty fetch.
+    expect((await drain(await driver.stream!('SELECT g FROM generate_series(1, 8) g', []))).map(b => b.length)).toEqual([4, 4]);
+    await pool.query('CREATE SEQUENCE IF NOT EXISTS hq_stream_probe');
+    try {
+      const writing = await driver.stream!("SELECT nextval('hq_stream_probe')", []);
+      await expect(drain(writing)).rejects.toThrow(/read-only/);
+    } finally {
+      await pool.query('DROP SEQUENCE hq_stream_probe');
+    }
+    // A statement the server refuses rejects when the stream opens.
+    await expect(driver.stream!('SELECT missing_column FROM pg_class', [])).rejects.toThrow(/missing_column/);
+    expect(await idleConnections()).toBe(0);
+    expect(() => createPgDriver({ pool, streamBatchRows: 0 })).toThrow(/streamBatchRows/);
+  });
+
+  it('ends the transaction when the reader stops early or the signal aborts', async () => {
+    const driver = createPgDriver({ pool, streamBatchRows: 2 });
+    const stream = await driver.stream!<{ g: number }>('SELECT g FROM generate_series(1, 100) g', []);
+    const reader = stream.getReader();
+    expect((await reader.read()).value).toEqual([{ g: 1 }, { g: 2 }]);
+    await reader.cancel();
+    expect(await idleConnections()).toBe(0);
+
+    const controller = new AbortController();
+    const slow = await driver.stream!('SELECT pg_sleep(5.0202), g FROM generate_series(1, 3) g', [], { abortSignal: controller.signal });
+    const pending = drain(slow);
+    setTimeout(() => controller.abort(new Error('stop streaming')), 100);
+    await expect(pending).rejects.toThrow('stop streaming');
+    const { rows } = await pool.query(
+      "SELECT pid FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%pg_sleep(5.0202)%' AND pid <> pg_backend_pid()",
+    );
+    expect(rows).toEqual([]);
+    expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
 
   it('enforces the statement timeout and cancels on abort', async () => {

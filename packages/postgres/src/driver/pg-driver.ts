@@ -3,6 +3,7 @@ import { cancelBackendOutsidePool, type PgCancelSource } from './cancel-backend.
 import { resultValueTypes } from './result-values.js';
 import { toGuardError } from '../dialect/guard-errors.js';
 import { pinnedSearchPath } from '../utils/search-path.js';
+import { openCursorStream, STREAM_IDLE_TIMEOUT_MS } from './pg-stream.js';
 
 /** The subset of a node-postgres `PoolClient` the driver uses. */
 export interface PgClientLike {
@@ -53,11 +54,33 @@ export interface PgDriverOptions {
    * Unset, unqualified names resolve through the session's `search_path`.
    */
   readonly searchPath?: readonly string[];
+  /**
+   * Rows per batch when a query is streamed (default 10,000). A stream has no
+   * row ceiling: it reads the server-side cursor one batch at a time, so only
+   * one batch is ever held in memory.
+   */
+  readonly streamBatchRows?: number;
 }
 
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_ROWS = 100_000;
+const DEFAULT_STREAM_BATCH_ROWS = 10_000;
 const CURSOR = '_hq_rows';
+
+/**
+ * Open a query's transaction: read-only unless disabled, with the statement
+ * timeout, UTC session zone, standard strings and any pinned search_path, all
+ * `SET LOCAL` so nothing outlives the transaction.
+ */
+function beginStatement(options: PgDriverOptions, timeout: number): string {
+  return [
+    options.readOnly === false ? 'BEGIN' : 'BEGIN READ ONLY',
+    `SET LOCAL statement_timeout = ${timeout}`,
+    "SET LOCAL TimeZone = 'UTC'",
+    'SET LOCAL standard_conforming_strings = on',
+    ...(options.searchPath ? [`SET LOCAL search_path = ${pinnedSearchPath(options.searchPath)}`] : []),
+  ].join('; ');
+}
 
 /**
  * Adapt a node-postgres pool. Each query runs in its own short transaction
@@ -76,15 +99,23 @@ export function createPgDriver(options: PgDriverOptions): PostgresDriver {
   if (!Number.isSafeInteger(maxRows) || maxRows < 1) {
     throw new Error('maxRows must be a positive integer.');
   }
-  const begin = [
-    options.readOnly === false ? 'BEGIN' : 'BEGIN READ ONLY',
-    `SET LOCAL statement_timeout = ${timeout}`,
-    "SET LOCAL TimeZone = 'UTC'",
-    'SET LOCAL standard_conforming_strings = on',
-    ...(options.searchPath ? [`SET LOCAL search_path = ${pinnedSearchPath(options.searchPath)}`] : []),
-  ].join('; ');
+  const begin = beginStatement(options, timeout);
+  const streamBatchRows = options.streamBatchRows ?? DEFAULT_STREAM_BATCH_ROWS;
+  if (!Number.isSafeInteger(streamBatchRows) || streamBatchRows < 1) {
+    throw new Error('streamBatchRows must be a positive integer.');
+  }
 
   return {
+    stream<T>(sql: string, parameters: readonly unknown[], queryOptions: PostgresQueryOptions = {}): Promise<ReadableStream<T[]>> {
+      return openCursorStream<T>({
+        pool: options.pool,
+        begin: `${begin}; SET LOCAL idle_in_transaction_session_timeout = ${STREAM_IDLE_TIMEOUT_MS}`,
+        sql,
+        parameters,
+        batchRows: streamBatchRows,
+        ...(queryOptions.abortSignal ? { abortSignal: queryOptions.abortSignal } : {}),
+      });
+    },
     async query<T>(sql: string, parameters: readonly unknown[], queryOptions: PostgresQueryOptions = {}): Promise<T[]> {
       const { abortSignal } = queryOptions;
       abortSignal?.throwIfAborted();

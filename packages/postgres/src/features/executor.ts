@@ -27,6 +27,20 @@ export class ExecutorFeature {
     const { sql, parameters } = compileWithNumberedPlaceholders(this.node());
     return requireDriver(this.driver).query<T>(sql, parameters, options);
   }
+
+  stream<T>(options?: PostgresQueryOptions): Promise<ReadableStream<T[]>> {
+    const { sql, parameters } = compileWithNumberedPlaceholders(this.node());
+    return requireStreamingDriver(this.driver).stream<T>(sql, parameters, options);
+  }
+}
+
+/** The driver's `stream`, or an error saying the driver has none. */
+export function requireStreamingDriver(driver: PostgresDriver | undefined): Required<Pick<PostgresDriver, 'stream'>> {
+  const required = requireDriver(driver);
+  if (!required.stream) {
+    throw new Error('This Postgres driver cannot stream; implement `stream` on the PostgresDriver, or pass `pool` to use the built-in driver.');
+  }
+  return { stream: required.stream.bind(required) };
 }
 
 export function requireDriver(driver: PostgresDriver | undefined): PostgresDriver {

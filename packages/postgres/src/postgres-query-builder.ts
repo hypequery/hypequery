@@ -187,6 +187,11 @@ export class PostgresQueryBuilder {
     return this.executor.execute<T>(options);
   }
 
+  /** Stream the rows in batches through a server-side cursor; needs a driver with `stream`. */
+  stream<T = Record<string, unknown>>(options?: PostgresQueryOptions): Promise<ReadableStream<T[]>> {
+    return this.executor.stream<T>(options);
+  }
+
   /**
    * The predicates *callback* adds to a builder with no WHERE items. The
    * builder is immutable, so the callback must return the builder it built.

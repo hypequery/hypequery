@@ -2,7 +2,7 @@ import type { DatasetSqlDialect } from '@hypequery/datasets/internal';
 import type { PostgresDriver, PostgresQueryOptions } from './driver/driver.js';
 import { createPgDriver, type PgDriverOptions } from './driver/pg-driver.js';
 import { postgresDatasetSqlDialect } from './dialect/postgres-dataset-sql-dialect.js';
-import { requireDriver } from './features/executor.js';
+import { requireDriver, requireStreamingDriver } from './features/executor.js';
 import { PostgresQueryBuilder } from './postgres-query-builder.js';
 import { createSelectNode } from './query-node.js';
 import { quotePostgresQualifiedName } from './utils/identifiers.js';
@@ -26,6 +26,12 @@ export interface PostgresQueryBuilderFactory {
     params?: unknown[],
     options?: PostgresQueryOptions,
   ): Promise<T[]>;
+  /** Stream a raw statement's rows in batches; needs a driver with `stream`. */
+  rawStream<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    options?: PostgresQueryOptions,
+  ): Promise<ReadableStream<T[]>>;
 }
 
 /**
@@ -51,6 +57,8 @@ export function createPostgresQueryBuilder(options: CreatePostgresQueryBuilderOp
     }),
     rawQuery: <T>(sql: string, params: unknown[] = [], queryOptions?: PostgresQueryOptions) =>
       requireDriver(driver).query<T>(sql, params, queryOptions),
+    rawStream: <T>(sql: string, params: unknown[] = [], queryOptions?: PostgresQueryOptions) =>
+      requireStreamingDriver(driver).stream<T>(sql, params, queryOptions),
   });
 }
 

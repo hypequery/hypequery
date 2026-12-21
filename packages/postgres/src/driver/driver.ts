@@ -19,4 +19,13 @@ export interface PostgresDriver {
     parameters: readonly unknown[],
     options?: PostgresQueryOptions,
   ): Promise<T[]>;
+  /**
+   * Optional: stream a statement's rows in batches. Needed by the dataset
+   * client's `stream()`; {@link createPgDriver} implements it over a cursor.
+   */
+  stream?<T = Record<string, unknown>>(
+    sql: string,
+    parameters: readonly unknown[],
+    options?: PostgresQueryOptions,
+  ): Promise<ReadableStream<T[]>>;
 }
