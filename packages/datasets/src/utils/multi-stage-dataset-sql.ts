@@ -14,7 +14,8 @@ import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DatasetQuery, TimeGrain } from '../types.js';
 import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
 import { totalFilterScopes } from './total-filter-removal.js';
-import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
 import { measureDependencyNames } from './measure-dependencies.js';
@@ -107,7 +108,8 @@ export function buildMultiStageDatasetSql(
 ): PlannedStatement {
   const validation = validateDatasetQueryInput(ds, query, options.context);
   if (!validation.valid) throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
-  const dialect = resolveDatasetSqlDialect(options.builderFactory);
+  // Zoned rules keep instants while grouping, so a repeated DST hour stays two hours.
+  const dialect = zonedDatasetSqlDialect(resolveDatasetSqlDialect(options.builderFactory), canonicalTimezone(query.timezone));
   assertRawSqlForDialect(ds, dialect);
   const selected = query.measures ?? baseMeasureNames(ds.measures);
   assertMultiStageDialect(dialect, selectedMultiStageMeasures(ds, selected));
@@ -170,7 +172,7 @@ export function buildMultiStageDatasetSql(
     return `LEFT JOIN ${values} AS m${index} ON ${keys.map(key => dialect.isNotDistinctFrom(`g.${key.alias}`, `m${index}.${key.alias}`)).join(' AND ')}`;
   });
   const projections = [
-    ...(query.by ? [`g._hq_period AS ${quote('period')}`] : []),
+    ...(query.by ? [`${dialect.periodValue('g._hq_period', query.by)} AS ${quote('period')}`] : []),
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
     ...selected.map((name, index) => `m${index}.${STAGE_VALUE} AS ${quote(name)}`),
   ];
