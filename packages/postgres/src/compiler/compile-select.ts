@@ -48,7 +48,8 @@ function groupByExpressions(node: PostgresSelectNode): string[] {
     const split = splitQuotedAlias(item.sql);
     if (split && !item.isAggregate) aliased.set(split.alias, split.expression);
   }
-  return node.groupBy.map(expression => aliased.get(expression.trim()) ?? expression);
+  // Two dimensions over one column resolve to the same expression; group by it once.
+  return [...new Set(node.groupBy.map(expression => aliased.get(expression.trim()) ?? expression))];
 }
 
 /** ClickHouse orders NULLs last in both directions; Postgres puts them first under DESC. */

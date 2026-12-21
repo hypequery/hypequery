@@ -71,6 +71,11 @@ describe('Postgres select compiler', () => {
     expect(values).toEqual([1, 2]);
   });
 
+  it('groups once by an expression two aliases share', () => {
+    const { sql } = qb.table('t').select(['upper(a) AS "x"', 'upper(a) AS "y"']).groupBy(['"x"', '"y"']).toSQLWithParams();
+    expect(sql).toMatch(/ GROUP BY upper\(a\)$/);
+  });
+
   it('is immutable', () => {
     const base = qb.table('t');
     base.where('a', 'eq', 1);
