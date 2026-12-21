@@ -14,6 +14,13 @@ import { createPgDriver, createPostgresQueryBuilder, postgresDatasetSqlDialect }
 import { Orders, TENANT } from '../fixtures.js';
 
 const url = process.env.POSTGRES_URL;
+/**
+ * Set when POSTGRES_URL goes through a pooler (CI's PgBouncer job). The
+ * driver cancels an aborted statement with pg_cancel_backend(processID), and
+ * a transaction-mode pooler reports its own process id, so the statement runs
+ * on until statement_timeout; only the client side is asserted there.
+ */
+const pooled = Boolean(process.env.POSTGRES_POOLER);
 const SCHEMA = 'analytics';
 
 interface OrderRow {
@@ -287,7 +294,7 @@ describe.skipIf(!url)('pg driver', () => {
     const { rows } = await pool.query(
       "SELECT pid FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%pg_sleep(5.0202)%' AND pid <> pg_backend_pid()",
     );
-    expect(rows).toEqual([]);
+    if (!pooled) expect(rows).toEqual([]);
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
 
@@ -314,7 +321,7 @@ describe.skipIf(!url)('pg driver', () => {
     const { rows } = await pool.query(
       "SELECT pid FROM pg_stat_activity WHERE state = 'active' AND query LIKE 'SELECT pg_sleep(5.0101)%' AND pid <> pg_backend_pid()",
     );
-    expect(rows).toEqual([]);
+    if (!pooled) expect(rows).toEqual([]);
     // The pool is still usable afterwards.
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });

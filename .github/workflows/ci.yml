@@ -261,12 +261,26 @@ jobs:
   # @hypequery/postgres against each supported Postgres, and the cross-engine
   # parity suite: identical rows in ClickHouse and Postgres, identical results.
   postgres:
-    name: postgres (${{ matrix.postgres-version }})
+    name: postgres (${{ matrix.postgres-version }}${{ matrix.server-timezone && format(', {0}', matrix.server-timezone) || '' }}${{ matrix.pooler && format(', {0}', matrix.pooler) || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        postgres-version: ['14', '17']
+        # Every supported major in UTC; one run with a server and Node zone
+        # far from UTC (the driver pins UTC per transaction, so results must
+        # not move); one through PgBouncer in transaction mode.
+        postgres-version: ['14', '15', '16', '17', '18']
+        # A distinct variant makes each include its own job instead of being
+        # merged into the matching postgres-version entry.
+        variant: [default]
+        include:
+          - postgres-version: '17'
+            variant: non-utc
+            server-timezone: Pacific/Chatham
+            node-timezone: America/Los_Angeles
+          - postgres-version: '17'
+            variant: pgbouncer
+            pooler: pgbouncer
     services:
       postgres:
         image: postgres:${{ matrix.postgres-version }}
@@ -305,10 +319,20 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the Postgres package and its dependencies
         run: pnpm turbo run build --filter='@hypequery/postgres...'
+      - name: Set the server time zone
+        if: matrix.server-timezone
+        run: |
+          psql postgres://postgres@localhost:5432/postgres -c "ALTER SYSTEM SET timezone = '${{ matrix.server-timezone }}'" -c "SELECT pg_reload_conf()"
+          psql postgres://postgres@localhost:5432/postgres -Atc "SHOW timezone"
+      - name: Start PgBouncer in transaction mode
+        if: matrix.pooler == 'pgbouncer'
+        run: bash scripts/ci/start-pgbouncer.sh
       - name: Run Postgres integration and cross-engine parity tests
         run: pnpm --filter @hypequery/postgres test:integration
         env:
-          POSTGRES_URL: postgres://postgres@localhost:5432/postgres
+          POSTGRES_URL: ${{ matrix.pooler == 'pgbouncer' && 'postgres://postgres@localhost:6432/postgres' || 'postgres://postgres@localhost:5432/postgres' }}
+          POSTGRES_POOLER: ${{ matrix.pooler }}
+          TZ: ${{ matrix.node-timezone || 'UTC' }}
           CLICKHOUSE_URL: http://localhost:8123
           CLICKHOUSE_PASSWORD: hypequery_test
 

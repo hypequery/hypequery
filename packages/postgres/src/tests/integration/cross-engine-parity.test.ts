@@ -50,6 +50,9 @@ const EXPECTED_GUARDS: Record<string, string> = {
 };
 
 type Row = Record<string, unknown>;
+
+/** Cases also streamed on both engines: plain, time-measure, calculated and filtered plans. */
+const STREAMED_CASES = ['aggregate-every-measure', 'filter-groups', 'calc-rank-share-total', 'fill-day-series', 'window-cumulative'];
 type Outcome = { rows: Row[] } | { error: string };
 
 /** Numbers compare to 1e-9 relative: the engines round float aggregates differently in the last digit. */
@@ -148,6 +151,25 @@ describe.skipIf(!postgresUrl || !clickhouseUrl)('ClickHouse ↔ Postgres parity'
       return { error: error instanceof Error ? error.message : String(error) };
     }
   }
+
+  async function streamed(client: ReturnType<typeof createDatasetClient>, query: object): Promise<Row[]> {
+    const { data } = await client.stream(Orders, query as never, { ...TENANT } as never);
+    const rows: Row[] = [];
+    for await (const batch of data as unknown as AsyncIterable<Row[]>) rows.push(...batch);
+    return rows;
+  }
+
+  // Streaming reads the same plan through a cursor (Postgres) or the HTTP
+  // stream (ClickHouse): the rows must match execute() and each other.
+  it.each(STREAMED_CASES)('stream %s', async name => {
+    const query = { ...datasetCases, ...parityOnlyCases }[name]!;
+    const [onClickHouse, onPostgres] = await Promise.all([streamed(clickhouseClient, query), streamed(postgresClient, query)]);
+    const ordered = Boolean(query.orderBy?.length) || Boolean(query.by && !query.dimensions?.length);
+    expect(rowsDiffer(sorted(onClickHouse, ordered), sorted(onPostgres, ordered))).toBeUndefined();
+    const executed = await run(postgresClient, query);
+    if ('error' in executed) throw new Error(executed.error);
+    expect(rowsDiffer(sorted(executed.rows, ordered), sorted(onPostgres, ordered))).toBeUndefined();
+  });
 
   it.each(Object.entries({ ...datasetCases, ...parityOnlyCases }))('%s', async (_name, query) => {
     const [onClickHouse, onPostgres] = await Promise.all([run(clickhouseClient, query), run(postgresClient, query)]);
