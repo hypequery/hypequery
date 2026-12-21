@@ -1,4 +1,5 @@
 import { CloudExecutionContractError } from "./errors.js";
+import { isCloudProjectId } from "./project-id.js";
 
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).byteLength;
@@ -62,7 +63,6 @@ const RESERVED_SETTING_NAMES = new Set([
 const SETTING_NAME = /^[a-z][a-z0-9_]{0,127}$/;
 const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
-const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/;
 
 /**
  * The app database project ID, as in the semantic execution envelope: never
@@ -133,7 +133,8 @@ function record(value: unknown, path: string): Record<string, unknown> {
 function exactKeys(value: Record<string, unknown>, allowed: readonly string[], path: string) {
   for (const key of Object.keys(value)) {
     if (!allowed.includes(key)) {
-      throw new CloudExecutionContractError("HQ_EXEC_UNKNOWN_FIELD", `${path}.${key}`, "unknown");
+      // The key came from the caller: name only the object that carried it.
+      throw new CloudExecutionContractError("HQ_EXEC_UNKNOWN_FIELD", path, "has an unknown field");
     }
   }
 }
@@ -150,11 +151,16 @@ function boundedInteger(value: unknown, min: number, max: number, path: string):
   return value;
 }
 
+function projectId(value: unknown, path: string): string {
+  if (!isCloudProjectId(value)) invalid(path, "invalid");
+  return value;
+}
+
 function target(value: unknown, path: string): CloudConnectionTarget {
   const raw = record(value, path);
   exactKeys(raw, ["projectId"], path);
   return Object.freeze({
-    projectId: matching(raw.projectId, PROJECT_ID, `${path}.projectId`),
+    projectId: projectId(raw.projectId, `${path}.projectId`),
   });
 }
 
@@ -189,10 +195,12 @@ export function validateCloudConnectionQueryRequest(value: unknown): CloudConnec
   const rawSettings = raw.settings === undefined ? {} : record(raw.settings, "$.settings");
   if (Object.keys(rawSettings).length > MAX_SETTINGS) invalid("$.settings", "too many");
   for (const [name, setting] of Object.entries(rawSettings)) {
-    const path = `$.settings.${name}`;
+    // A name is the caller's text until it matches SETTING_NAME, so a refused
+    // name is reported at $.settings and only a matching one enters a path.
     if (!SETTING_NAME.test(name) || RESERVED_SETTING_NAMES.has(name) || name.startsWith("param_")) {
-      invalid(path, "not a forwardable setting");
+      invalid("$.settings", "has a setting that is not forwardable");
     }
+    const path = `$.settings.${name}`;
     if (typeof setting === "number") {
       if (!Number.isFinite(setting)) invalid(path, "invalid");
     } else if (typeof setting !== "string" || setting.length > 1_024) {
@@ -205,7 +213,8 @@ export function validateCloudConnectionQueryRequest(value: unknown): CloudConnec
   const rawParams = raw.params === undefined ? {} : record(raw.params, "$.params");
   if (Object.keys(rawParams).length > MAX_PARAMS) invalid("$.params", "too many");
   for (const [name, param] of Object.entries(rawParams)) {
-    if (!PARAM_NAME.test(name)) invalid(`$.params.${name}`, "invalid name");
+    // As with settings, only a name that matches PARAM_NAME enters a path.
+    if (!PARAM_NAME.test(name)) invalid("$.params", "has an invalid parameter name");
     if (typeof param !== "string" || byteLength(param) > MAX_PARAM_BYTES) {
       invalid(`$.params.${name}`, "invalid");
     }

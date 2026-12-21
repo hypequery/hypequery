@@ -6,6 +6,7 @@ import {
   type ProtocolFieldVisibility,
 } from "@hypequery/protocol";
 import { contractError } from "./errors.js";
+import { isCloudProjectId } from "./project-id.js";
 import { MAX_REQUESTED_TIMEOUT_MS, MIN_REQUESTED_TIMEOUT_MS } from "./query-limits.js";
 import {
   looksLikeEventOperation,
@@ -203,9 +204,9 @@ function record(value: unknown, path: string): Record<string, unknown> {
 function rejectUnknownFields(input: Record<string, unknown>, allowed: Set<string>, path: string) {
   for (const key of Object.keys(input)) {
     if (!allowed.has(key)) {
-      // The key name is ours to name — it is a field in our own schema, not a
-      // customer value — so this one is safe to include and useful to.
-      contractError("HQ_EXEC_UNKNOWN_FIELD", `${path}.${key}`, "field is not part of the envelope");
+      // The key came from the caller, not from our schema: it can hold any
+      // text, so the error names only the object that carried it.
+      contractError("HQ_EXEC_UNKNOWN_FIELD", path, "has a field that is not part of the envelope");
     }
   }
 }
@@ -498,15 +499,7 @@ function projectTarget(value: unknown): CloudSemanticExecutionRequest["target"] 
   const candidate = record(value, "target");
   rejectUnknownFields(candidate, new Set(["projectId"]), "target");
   const projectId = candidate.projectId;
-  // Project IDs are opaque database keys (historical imports need not be UUIDs).
-  // Restrict only the transport shape; never trim, lowercase or infer an owner.
-  if (
-    typeof projectId !== "string" ||
-    projectId.trim() !== projectId ||
-    projectId.length === 0 ||
-    utf8.encode(projectId).byteLength > 256 ||
-    CONTROL_CHARACTERS.test(projectId)
-  ) {
+  if (!isCloudProjectId(projectId)) {
     contractError("HQ_EXEC_TARGET_INVALID", "target.projectId", "expected a bounded project ID");
   }
   return Object.freeze({ projectId });

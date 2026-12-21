@@ -91,7 +91,7 @@ export function validateCloudSemanticCompileResponse(input: unknown): CloudSeman
   const envelope = input as Record<string, unknown>;
   for (const key of Object.keys(envelope)) {
     if (key !== "ok" && key !== "compilation" && key !== "failure") {
-      contractError("HQ_EXEC_UNKNOWN_FIELD", `$.${key}`, "field is not part of the envelope");
+      contractError("HQ_EXEC_UNKNOWN_FIELD", "$", "has a field that is not part of the envelope");
     }
   }
   if (envelope.ok === true) {

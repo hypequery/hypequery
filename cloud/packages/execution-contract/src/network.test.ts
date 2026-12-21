@@ -7,7 +7,15 @@ import {
   PUBLIC_ONLY_NETWORK_POLICY,
 } from "./network.js";
 
-const METADATA = ["169.254.169.254", "169.254.170.2", "fd00:ec2::254", "fe80::1", "0.0.0.0", "::"];
+const METADATA = [
+  "169.254.169.254",
+  "169.254.170.2",
+  "100.100.100.200",
+  "fd00:ec2::254",
+  "fe80::1",
+  "0.0.0.0",
+  "::",
+];
 
 describe("ClickHouse network policy (decision 0034 §7)", () => {
   it("is public-only with no allowlist, as our hosted deployment is", () => {
@@ -50,7 +58,8 @@ describe("ClickHouse network policy (decision 0034 §7)", () => {
   it("never opens link-local or metadata addresses, whatever is listed", () => {
     const policy = clickHouseNetworkPolicy({
       HYPEQUERY_CLICKHOUSE_ALLOWED_HOSTS: "metadata.google.internal,169.254.169.254",
-      HYPEQUERY_CLICKHOUSE_ALLOWED_IP_RANGES: "0.0.0.0/0, ::/0, 169.254.0.0/16, fd00:ec2::/32",
+      HYPEQUERY_CLICKHOUSE_ALLOWED_IP_RANGES:
+        "0.0.0.0/0, ::/0, 100.64.0.0/10, 169.254.0.0/16, fd00:ec2::/32",
     });
     for (const address of [
       ...METADATA,
@@ -71,6 +80,7 @@ describe("ClickHouse network policy (decision 0034 §7)", () => {
     // The rest of what the operator opened is open.
     expect(policy.permits("db", "10.0.0.5")).toBe(true);
     expect(policy.permits("db", "fd00:ec2::1")).toBe(true);
+    expect(policy.permits("db", "100.100.100.201")).toBe(true);
   });
 
   it("is refused on our hosted deployment", () => {

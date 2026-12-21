@@ -85,14 +85,17 @@ const HOSTNAME =
   /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
 /**
- * Addresses no allowlist opens: unspecified, link-local (which carries every
- * cloud's instance metadata and the ECS credentials endpoint), the IPv6
- * metadata address on AWS, multicast and reserved ranges. An operator who
+ * Addresses no allowlist opens: unspecified, link-local (which carries most
+ * clouds' instance metadata and the ECS credentials endpoint), Alibaba Cloud's
+ * metadata address (inside carrier-grade NAT, so listing 100.64.0.0/10 would
+ * otherwise open it), the IPv6 metadata address on AWS, multicast and
+ * reserved ranges. An operator who
  * lists `0.0.0.0/0` still cannot point the executor at its own credentials.
  */
 const neverAllowed = new BlockList();
 [
   ["0.0.0.0", 8],
+  ["100.100.100.200", 32],
   ["169.254.0.0", 16],
   ["224.0.0.0", 4],
   ["240.0.0.0", 4],

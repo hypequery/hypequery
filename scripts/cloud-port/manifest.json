@@ -167,6 +167,15 @@
   ],
   "adapted": {
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
+    "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
+    "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
+    "packages/execution-contract/src/network.test.ts": "Covers the Alibaba Cloud metadata address added to network.ts.",
+    "packages/execution-contract/src/network.ts": "Fixed in Core after the port: Alibaba Cloud metadata (100.100.100.200) joins the addresses no allowlist opens (PR #1144 review).",
+    "packages/execution-contract/src/project-id.test.ts": "New in Core: both parsers accept and refuse the same project IDs.",
+    "packages/execution-contract/src/project-id.ts": "New in Core: the one project ID check shared by the semantic request and the connection query (PR #1144 review).",
+    "packages/execution-contract/src/rejected-keys.test.ts": "New in Core: no parser quotes a rejected key in its error.",
+    "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
+    "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land."
   },
   "files": {
@@ -214,17 +223,9 @@
       "mode": "100644",
       "blob": "d1e368f1a6583237e246853c72666b673dc455aa"
     },
-    "packages/execution-contract/src/compile.ts": {
-      "mode": "100644",
-      "blob": "2c9161d43f6047af3ee2c5f65e471ca3ad642687"
-    },
     "packages/execution-contract/src/connection-query.test.ts": {
       "mode": "100644",
       "blob": "d3a15e374ba596fe359a51d61b7e2d4255688b45"
-    },
-    "packages/execution-contract/src/connection-query.ts": {
-      "mode": "100644",
-      "blob": "4f7474508398aa5d2d306c68763f3ebcc166abe1"
     },
     "packages/execution-contract/src/errors.ts": {
       "mode": "100644",
@@ -286,14 +287,6 @@
       "mode": "100644",
       "blob": "09d1eb4b766bad38b319174b7e2b7ccf5327b8b1"
     },
-    "packages/execution-contract/src/network.test.ts": {
-      "mode": "100644",
-      "blob": "63590ed03fd193b2acb52f702fcf8190c6d96b94"
-    },
-    "packages/execution-contract/src/network.ts": {
-      "mode": "100644",
-      "blob": "2a7ce0adea178ee6d3292492bc52c26317e67862"
-    },
     "packages/execution-contract/src/project-request.test.ts": {
       "mode": "100644",
       "blob": "bf819920ed326ac3538c77a34243c97da609e54b"
@@ -310,17 +303,9 @@
       "mode": "100644",
       "blob": "8c6d2d2fc6a7d4cc48b8bbf54f82d27de64a64cf"
     },
-    "packages/execution-contract/src/request.ts": {
-      "mode": "100644",
-      "blob": "d248e9ef86edeacfc1ca388946985e5b2eb8ad5c"
-    },
     "packages/execution-contract/src/response.test.ts": {
       "mode": "100644",
       "blob": "92dcde038834aa74fd1731781d128215411d87e1"
-    },
-    "packages/execution-contract/src/response.ts": {
-      "mode": "100644",
-      "blob": "1b6facf880538e46b1e070d5aacf7991a14a6179"
     },
     "packages/execution-contract/src/secret-context.test.ts": {
       "mode": "100644",
