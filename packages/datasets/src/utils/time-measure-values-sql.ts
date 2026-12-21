@@ -4,6 +4,7 @@ import type { TimeMeasureAxis } from './time-measure-axis.js';
 import type { TimeMeasureSqlBase, TimeMeasureSqlDimension } from './time-measure-source-sql.js';
 import { isCountAggregation } from './count-aggregations.js';
 import { calendarBucketGuardSql } from './time-axis-calendar-guard.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 export interface TimeMeasureSqlInput {
   name: string;
@@ -23,9 +24,14 @@ function contributionSql(dialect: DatasetSqlDialectRules, window: WindowMeasureD
   if (!window) return bucket;
   if (window.cumulative) return dialect.greatest(bucket, '_hq_first');
   let count: string;
+  // A bucket shorter than an hour (see addBucketsSql) lets a trailing row reach
+  // one bucket further; the trailing predicate drops it when it does not. The
+  // spare bucket stays outside the fan-out limit, which counts real buckets.
+  let spare = '';
   if (window.trailing) {
     const end = dialect.addTime(bucket, window.trailing.amount, window.trailing.unit);
     count = dialect.timeDiff(grain, bucket, end);
+    if (grain === 'hour') spare = ' + 1';
   } else if (window.toDate) {
     const calendarStart = dialect.truncateTime('_hq_time', window.toDate);
     const end = dialect.addTime(calendarStart, 1, window.toDate);
@@ -35,12 +41,12 @@ function contributionSql(dialect: DatasetSqlDialectRules, window: WindowMeasureD
   }
   const fanoutGuard = dialect.guard(`${count} > 1000`, 'A window row contributes to more than 1000 buckets.');
   const calendarGuard = calendarBucketGuardSql(dialect, bucket, `${count} + ${fanoutGuard}`, grain);
-  const bucketIndices = dialect.seriesIndex(`${count} + ${fanoutGuard} + ${calendarGuard}`);
-  return dialect.addTime(bucket, bucketIndices, grain);
+  const bucketIndices = dialect.seriesIndex(`${count}${spare} + ${fanoutGuard} + ${calendarGuard}`);
+  return addBucketsSql(dialect, bucket, bucketIndices, grain);
 }
 
 export function windowScanStartSql(dialect: DatasetSqlDialectRules, window: WindowMeasureDefinition, grain: TimeGrain): string {
-  if (window.trailing) return dialect.subtractTime(dialect.addTime('_hq_first', 1, grain), window.trailing.amount, window.trailing.unit);
+  if (window.trailing) return dialect.subtractTime(addBucketsSql(dialect, '_hq_first', 1, grain), window.trailing.amount, window.trailing.unit);
   if (window.toDate) return dialect.truncateTime('_hq_first', window.toDate);
   throw new Error('Cumulative windows have unbounded history.');
 }
@@ -78,7 +84,7 @@ export function buildTimeMeasureValuesSql(
     const groupColumns = `_hq_period${keys.length ? `, ${keys.join(', ')}` : ''}`;
     const outputRange = restrictToAxis ? ' WHERE _hq_period BETWEEN _hq_first AND _hq_last' : '';
     const trailingRange = window?.trailing
-      ? ` AND _hq_time >= ${dialect.subtractTime(dialect.addTime('_hq_period', 1, axis.grain), window.trailing.amount, window.trailing.unit)}`
+      ? ` AND _hq_time >= ${dialect.subtractTime(addBucketsSql(dialect, '_hq_period', 1, axis.grain), window.trailing.amount, window.trailing.unit)}`
       : '';
     const aggregationSql = `SELECT ${groupColumns}, ${dialect.toNullable(expression)} AS ${output}`
       + ` FROM ${fan}${outputRange}${trailingRange} GROUP BY ${groupColumns}`;
