@@ -1,5 +1,5 @@
 // Decides whether an `npm audit --json` report should fail CI, given an
-// allowlist of advisories that have no fix yet. Policy: CONTRIBUTING.md
+// allowlist of advisories that have no fix yet. Policy: .github/CONTRIBUTING.md
 // ("Dependency advisories"). An allowlist entry excuses one advisory until its
 // review date; after that date the advisory blocks again.
 

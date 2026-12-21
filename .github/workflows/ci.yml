@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   # HQ-61: a high or critical advisory in a production dependency of the
-  # published packages or the website fails CI. Triage: CONTRIBUTING.md.
+  # published packages or the website fails CI. Triage: .github/CONTRIBUTING.md.
   audit:
     runs-on: ubuntu-latest
     steps:
@@ -101,7 +101,7 @@ jobs:
         run: pnpm turbo run build --filter='@hypequery/*'
       # Fails when the public types of protocol, datasets or deployment change
       # without an updated packages/<pkg>/api-report/*.api.md. Fix locally with
-      # `pnpm api:report`; see CLAUDE.md ("Public API reports").
+      # `pnpm api:report`; see .claude/CLAUDE.md ("Public API reports").
       - name: Check public API reports
         run: pnpm api:check
       - name: Verify bin.js file exists
@@ -266,7 +266,7 @@ jobs:
 
   # npm publishing uses trusted publishing (OIDC): no npm token. Each package
   # trusts hypequery/hypequery + ci.yml on npmjs.com; setup steps and failure
-  # runbook are in release-commands.md ("Release guardrails").
+  # runbook are in docs/release-commands.md ("Release guardrails").
   canary-release:
     needs: [build, python-clients]
     runs-on: ubuntu-latest
