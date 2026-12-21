@@ -10,6 +10,7 @@ import { renderStatement } from '../../utils/statement-parameters.js';
 import { toQueryBuilderFactory } from '../../query-builder-protocol.js';
 import { clickhouseDatasetSqlDialect } from '../../utils/clickhouse-dataset-sql-dialect.js';
 import { divide, nullIfZero, subtract } from '../../formulas.js';
+import { hasWallClockHourGrid, offServerHourGrid } from '../support/server-hour-grid.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
 
 const table = 'hq79_shift_execution';
@@ -161,7 +162,11 @@ describe('shift execution against ClickHouse', () => {
     const ds = dataset('halfHourComparisons', { source: `${table}_half`, timeKey: 'time', dimensions: Events.dimensions,
       measures: { revenue: measure.sum('value'), prior: measure.shift('revenue', { amount: 1, unit: 'day' }) } });
     const result = await client.execute(ds, { timezone: 'Australia/Lord_Howe', by: 'hour', measures: ['prior'], filters: [{ field: 'time', operator: 'gte', value: '2026-10-04T00:00:00' }, { field: 'time', operator: 'lt', value: '2026-10-04T05:00:00' }] });
-    expect(result.data.map(row => row.prior)).toEqual(['1', '5', '9', '13', '8']);
+    // From 26.12 the hours after 02:30 start at 03:00 and 04:00, so the
+    // 02:30 bucket is half an hour long; earlier servers keep 03:30 and 04:30.
+    const expected = await hasWallClockHourGrid(db) ? ['1', '5', '4', '11', '15'] : ['1', '5', '9', '13', '8'];
+    expect(result.data.map(row => row.prior)).toEqual(expected);
+    expect(await offServerHourGrid(db, result.data.map(row => row.period), 'Australia/Lord_Howe')).toEqual([]);
   });
 
   it('orders and paginates after comparisons and rejects an oversized empty series', async () => {

@@ -9,6 +9,51 @@ import { RelatedPages } from '@/components/related-pages';
 import { semanticLayerHub } from '@/data/semantic-layer-pages';
 import { absoluteUrl, ogImage } from '@/lib/site';
 
+// Database-level comparisons (ClickHouse against other engines). These are blog
+// posts with their own sources, so the cards restate each post's verdict only.
+const databaseComparisons = [
+  {
+    href: '/blog/clickhouse-alternatives',
+    title: 'ClickHouse alternatives',
+    description: 'Nine analytical databases compared, open source and managed, and when each one fits.',
+  },
+  {
+    href: '/blog/clickhouse-vs-postgres',
+    title: 'ClickHouse vs PostgreSQL',
+    description: 'A row store for transactions against a column store for analytics, and when to run both.',
+  },
+  {
+    href: '/blog/clickhouse-vs-snowflake',
+    title: 'ClickHouse vs Snowflake',
+    description: 'Architecture, per-second warehouse billing against per-minute compute, and concurrency.',
+  },
+  {
+    href: '/blog/clickhouse-vs-bigquery',
+    title: 'ClickHouse vs BigQuery',
+    description: 'Per-TiB scan pricing against compute hours, with a worked cost example.',
+  },
+  {
+    href: '/blog/clickhouse-vs-databricks',
+    title: 'ClickHouse vs Databricks',
+    description: 'A real-time analytical database against a lakehouse with SQL warehouses.',
+  },
+  {
+    href: '/blog/starrocks-vs-clickhouse',
+    title: 'StarRocks vs ClickHouse',
+    description: 'Joins, primary key upserts, data lakes and the MySQL protocol.',
+  },
+  {
+    href: '/blog/clickhouse-vs-elasticsearch',
+    title: 'ClickHouse vs Elasticsearch',
+    description: 'Relevance-ranked search against SQL analytics, for logs and events.',
+  },
+  {
+    href: '/blog/clickhouse-vs-duckdb',
+    title: 'ClickHouse vs DuckDB',
+    description: 'A shared server or an engine inside your process, with a 50-million-row test on both.',
+  },
+];
+
 export const metadata: Metadata = {
   title: 'hypequery vs Cube, Tinybird, Drizzle and More',
   description:
@@ -184,6 +229,27 @@ export default function CompareIndexPage() {
                 Open guide
               </p>
             </Link>
+          </div>
+        </section>
+
+        <section className={`${marketing.container} pb-14 sm:pb-20`}>
+          <p className="font-mono text-xs text-accent">Choosing a database?</p>
+          <h2 className={`mt-3 ${marketing.sectionTitle}`}>ClickHouse vs other databases</h2>
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-text-muted">
+            How ClickHouse compares with the databases teams most often weigh it against, with every vendor claim checked on that vendor&apos;s own docs.
+          </p>
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {databaseComparisons.map((page) => (
+              <Link
+                key={page.href}
+                href={page.href}
+                className="group rounded-xl border border-border bg-bg-card p-6 transition hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card"
+              >
+                <h3 className="text-xl font-normal tracking-[-0.03em] text-text">{page.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-text-muted">{page.description}</p>
+                <p className="mt-5 font-mono text-xs text-accent group-hover:opacity-70">Read comparison</p>
+              </Link>
+            ))}
           </div>
         </section>
 
