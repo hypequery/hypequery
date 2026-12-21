@@ -247,6 +247,11 @@ const nextLinks: HubLink[] = [
     description: 'The benchmark behind the numbers on this page, and every way to move data across.',
   },
   {
+    href: '/blog/clickhouse-vs-postgres',
+    title: 'ClickHouse vs PostgreSQL',
+    description: 'How the two databases differ on storage, updates, transactions, scaling and SQL.',
+  },
+  {
     href: '/saas-analytics-backend',
     title: 'Build a SaaS analytics backend in TypeScript',
     description: 'Postgres for the app, ClickHouse for analytics, and a typed API between them.',

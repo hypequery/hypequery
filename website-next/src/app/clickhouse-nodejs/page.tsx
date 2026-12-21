@@ -152,6 +152,23 @@ export default function ClickHouseNodejsPage() {
             'Use the Next.js page for App Router specifics and the REST page if the endpoint layer itself is your main concern.',
         },
       ]}
+      faq={[
+        {
+          question: 'How do I build an analytics API on ClickHouse with Node.js?',
+          answer:
+            'Connect with @clickhouse/client, then keep each analytics query in one typed definition with validated inputs, and mount those definitions behind your HTTP framework instead of writing SQL inside route handlers. With hypequery: generate schema types with npx @hypequery/cli generate:types, write queries with the typed builder, define endpoints with initServe and zod input schemas, and mount them in Express, Fastify, Hono or a fetch handler. The same definitions also produce OpenAPI docs and power React hooks. Always bind user input as query parameters and enforce the tenant filter on the server.',
+        },
+        {
+          question: 'How do I connect to ClickHouse from Node.js?',
+          answer:
+            "Install the official client with npm install @clickhouse/client, call createClient({ url, username, password }), and run SQL with client.query({ query, format: 'JSONEachRow' }). Create the client once and reuse it. To add types from your schema, pass that client to hypequery: createQueryBuilder<IntrospectedSchema>({ client }).",
+        },
+        {
+          question: 'Is there an ORM for ClickHouse in Node.js?',
+          answer:
+            'There is no full ORM for ClickHouse in the Prisma or TypeORM sense, and Drizzle and Prisma do not support it. Most Node.js teams use the official @clickhouse/client with raw SQL, or a ClickHouse-specific query builder. hypequery is a TypeScript query builder for ClickHouse with types generated from the live schema, built on top of @clickhouse/client.',
+        },
+      ]}
       readingLinks={[
         {
           href: '/clickhouse-js',
