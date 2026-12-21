@@ -287,8 +287,10 @@ describe("stored connection queries", () => {
     });
     // No second attempt against a host that did not answer the first.
     expect(seen).toEqual([]);
-    // The probe is held to the caller's budget, not its own longer default.
-    expect(probes).toEqual([1_500]);
+    // The probe is held to what's left of the caller's budget, not its own longer default.
+    expect(probes).toHaveLength(1);
+    expect(probes[0]).toBeGreaterThan(1_000);
+    expect(probes[0]).toBeLessThanOrEqual(1_500);
     // Nothing is cached: the next query probes again.
     await handler.query(request({ timeoutMs: 1_500 }), signal());
     expect(probes).toHaveLength(2);
@@ -435,6 +437,89 @@ describe("stored connection queries", () => {
       outcome: "unreachable",
       code: "TOO_LARGE",
     });
+    await handler.close();
+  });
+});
+
+describe("one budget for a stored connection query", () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("counts a slow connection lookup against the budget", async () => {
+    const sql = fakeSql();
+    const handler = createConnectionQueryHandler({
+      sql: {
+        async query<T>(text: string, values: readonly unknown[]) {
+          await sleep(400);
+          return sql.query<T>(text, values);
+        },
+      },
+      decryptor: decryptor(),
+      allowPrivateClickHouse: true,
+      probeReadonlyLevel: async () => 2,
+      audit: () => {},
+    });
+    const startedAt = Date.now();
+    await expect(handler.query(request({ timeoutMs: 100 }), signal())).resolves.toEqual({
+      ok: true,
+      outcome: "unreachable",
+      code: "TIMEOUT",
+    });
+    expect(Date.now() - startedAt).toBeLessThan(350);
+    expect(seen).toEqual([]);
+    await sleep(450);
+    await handler.close();
+  });
+
+  it("gives the query only what the probe left", async () => {
+    respond = () => ({ status: 200, body: "1\n" });
+    const slow = createServer((_request, response) => {
+      setTimeout(() => response.end("1\n"), 250);
+    });
+    await new Promise<void>((resolve) => slow.listen(0, "127.0.0.1", resolve));
+    const slowHost = `http://127.0.0.1:${(slow.address() as AddressInfo).port}`;
+    const sql = fakeSql();
+    const handler = createConnectionQueryHandler({
+      sql: {
+        async query<T>(text: string, values: readonly unknown[]) {
+          const result = await sql.query<Record<string, unknown>>(text, values);
+          return { rows: result.rows.map((row) => ({ ...row, host: slowHost })) as T[] };
+        },
+      },
+      decryptor: decryptor(),
+      allowPrivateClickHouse: true,
+      probeReadonlyLevel: async () => {
+        await sleep(200);
+        return 2;
+      },
+      audit: () => {},
+    });
+    // Each step alone fits in 300 ms; together they don't.
+    const result = await handler.query(request({ timeoutMs: 300 }), signal());
+    slow.closeAllConnections();
+    await new Promise((resolve) => slow.close(resolve));
+    expect(result).toEqual({ ok: true, outcome: "unreachable", code: "TIMEOUT" });
+    await handler.close();
+  });
+
+  it("stops waiting on another request's preparation when its own budget runs out", async () => {
+    const handler = createConnectionQueryHandler({
+      sql: fakeSql(),
+      decryptor: decryptor(),
+      allowPrivateClickHouse: true,
+      probeReadonlyLevel: async () => {
+        await sleep(300);
+        return 2;
+      },
+      audit: () => {},
+    });
+    const first = handler.query(request({ timeoutMs: 5_000 }), signal());
+    const startedAt = Date.now();
+    await expect(
+      handler.query(request({ requestId: "req-2", timeoutMs: 100 }), signal()),
+    ).resolves.toEqual({ ok: true, outcome: "unreachable", code: "TIMEOUT" });
+    expect(Date.now() - startedAt).toBeLessThan(250);
+    await expect(first).resolves.toMatchObject({ outcome: "answered", status: 200 });
+    expect(seen).toHaveLength(1);
     await handler.close();
   });
 });

@@ -166,6 +166,10 @@
     }
   ],
   "adapted": {
+    "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
+    "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
+    "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
+    "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/vitest.config.ts": "Port-only: excludes src/secrets.test.ts, which imports apps/web ciphers that are not ported yet. Goes back to the source file when apps/web/src/lib/secrets lands.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
@@ -275,14 +279,6 @@
     "apps/executor/src/connection-queries.agents.test.ts": {
       "mode": "100644",
       "blob": "c51c485296ba6d8d4edc420c2ccdd19917cedbaf"
-    },
-    "apps/executor/src/connection-queries.test.ts": {
-      "mode": "100644",
-      "blob": "fb59fc4aa58b5b8ba1e2cb323801791bbbcf2ee7"
-    },
-    "apps/executor/src/connection-queries.ts": {
-      "mode": "100644",
-      "blob": "c5e84bda40159c95bd0d714866dd27e1382c871b"
     },
     "apps/executor/src/database-pool.test.ts": {
       "mode": "100644",

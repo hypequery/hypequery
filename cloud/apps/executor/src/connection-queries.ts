@@ -14,6 +14,7 @@ import {
   type ReadonlyLevel,
   type ReadonlyProbe,
 } from "./readonly-probe.js";
+import { startDeadline, TIMED_OUT, within, type Deadline } from "./deadline.js";
 import { parseClickHousePassword, type SecretDecryptor } from "./secrets.js";
 import { consoleSecretAudit, type SecretUseEvent } from "./secret-audit.js";
 import { connectionKey } from "./caches.js";
@@ -199,11 +200,12 @@ export function createConnectionQueryHandler(dependencies: ConnectionQueryDepend
     }
   }
 
-  /** Leased: the caller must `release` what this returns. */
+  /** Not yet leased: the caller leases what this resolves to, if it still wants it. */
   async function connectionFor(
     stored: StoredConnectionContext,
-    request: Pick<CloudConnectionQueryRequest, "requestId" | "timeoutMs">,
-  ): Promise<ReturnType<typeof lease>> {
+    request: Pick<CloudConnectionQueryRequest, "requestId">,
+    deadline: Deadline,
+  ): Promise<CachedConnection> {
     // Checked before reuse too: malformed owner metadata must not borrow an
     // already decrypted entry of the same secret generation.
     const context = secretContext(stored);
@@ -223,23 +225,26 @@ export function createConnectionQueryHandler(dependencies: ConnectionQueryDepend
     if (cached && cached.expiresAt > now()) {
       cache.delete(key);
       cache.set(key, cached);
-      return lease(cached);
+      return cached;
     }
     if (cached) evict(key);
 
     let pending = preparing.get(key);
     if (!pending) {
-      pending = prepare(stored, context, key, request).finally(() => preparing.delete(key));
+      pending = prepare(stored, context, key, request, deadline).finally(() =>
+        preparing.delete(key),
+      );
       preparing.set(key, pending);
     }
-    return lease(await pending);
+    return pending;
   }
 
   async function prepare(
     stored: StoredConnectionContext,
     context: string,
     key: string,
-    request: Pick<CloudConnectionQueryRequest, "requestId" | "timeoutMs">,
+    request: Pick<CloudConnectionQueryRequest, "requestId">,
+    deadline: Deadline,
   ): Promise<CachedConnection> {
     // Before the KMS call: a host that may not be reached costs nothing.
     let agent: HttpAgent | HttpsAgent | undefined;
@@ -272,9 +277,9 @@ export function createConnectionQueryHandler(dependencies: ConnectionQueryDepend
         username: stored.connection.username,
         password,
         ...(agent ? { agent } : {}),
-        // Within the caller's budget: an unreachable host is reported before
-        // the web tier gives up on this hop.
-        timeoutMs: request.timeoutMs,
+        // Within what's left of the caller's budget: an unreachable host is
+        // reported before the web tier gives up on this hop.
+        timeoutMs: Math.max(1, deadline.remainingMs()),
       });
     } catch (error) {
       const unreachable = probeTransportCode(error);
@@ -318,10 +323,27 @@ export function createConnectionQueryHandler(dependencies: ConnectionQueryDepend
     request: CloudConnectionQueryRequest,
     signal: AbortSignal,
   ): Promise<CloudConnectionQueryResponse> {
-    const stored = await resolve(request.target);
-    let held: Awaited<ReturnType<typeof connectionFor>>;
+    // One budget for the whole request: the Postgres lookup, the decrypt and
+    // probe (or waiting on another request's), and the query itself.
+    const deadline = startDeadline(request.timeoutMs);
+    const timedOut: CloudConnectionQueryResponse = {
+      ok: true,
+      outcome: "unreachable",
+      code: "TIMEOUT",
+    };
+    const stored = await within(resolve(request.target), deadline.remainingMs());
+    if (stored === TIMED_OUT) return timedOut;
+    let held: ReturnType<typeof lease>;
     try {
-      held = await connectionFor(stored, request);
+      // A connection prepared after this request gave up is leased and
+      // released at once, so an uncached one still has its agent closed.
+      const entry = await within(
+        connectionFor(stored, request, deadline),
+        deadline.remainingMs(),
+        (late) => lease(late).release(),
+      );
+      if (entry === TIMED_OUT) return timedOut;
+      held = lease(entry);
     } catch (error) {
       if (error instanceof BlockedAddressError) {
         return { ok: true, outcome: "unreachable", code: "BLOCKED" };
@@ -332,7 +354,9 @@ export function createConnectionQueryHandler(dependencies: ConnectionQueryDepend
       throw error;
     }
     try {
-      return await send(held.connection, request, signal);
+      const left = deadline.remainingMs();
+      if (left <= 0) return timedOut;
+      return await send(held.connection, request, signal, left);
     } finally {
       // Closes the agent of an entry that was never cached (unprobed) or has
       // been superseded, once its last query has finished.
@@ -378,6 +402,7 @@ function send(
   connection: CachedConnection,
   request: CloudConnectionQueryRequest,
   signal: AbortSignal,
+  timeoutMs: number,
 ): Promise<CloudConnectionQueryResponse> {
   return new Promise((resolve) => {
     // The caller left while the connection was being prepared: an `abort`
@@ -448,7 +473,7 @@ function send(
     const timer = setTimeout(() => {
       finish({ ok: true, outcome: "unreachable", code: "TIMEOUT" });
       outgoing.destroy();
-    }, request.timeoutMs);
+    }, timeoutMs);
     const onAbort = () => {
       finish({ ok: true, outcome: "unreachable", code: "CANCELLED" });
       outgoing.destroy();
