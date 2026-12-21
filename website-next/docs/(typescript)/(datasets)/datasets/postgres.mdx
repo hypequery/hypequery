@@ -49,10 +49,12 @@ The CLI reads the Postgres catalog and write dataset definitions:
 <CodeBlock>
 ```bash
 DATABASE_URL=postgres://user@host/db npx hypequery init --database postgres
-npx hypequery generate:datasets --database postgres --force   # after schema changes
+npx hypequery generate:datasets --database postgres --diff    # after schema changes: review first
 npx hypequery check analytics/api.ts                          # plan every dataset query with EXPLAIN
 ```
 </CodeBlock>
+
+After a schema change, `--diff` prints what regeneration would change without writing anything. `--force` replaces the whole generated file: it drops hand edits to that file, and drops `tenantKey` unless you pass `--tenant-column <column>` again. Keep hand-written datasets in a separate file, or carry your edits over from the `--diff` output.
 
 `hypequery check` plans every dataset's queries with `EXPLAIN` without running them, so a renamed column fails in CI instead of at query time. It also warns when a large table is read by a filtered sequential scan. It covers every non-system schema; tables outside `public` become `schema_table` datasets. It turns single-column foreign keys into `belongsTo` relationships. It suggests measures for numeric columns and reports possible tenant columns for review, never applying them.
 
