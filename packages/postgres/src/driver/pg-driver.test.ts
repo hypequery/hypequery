@@ -63,7 +63,7 @@ it('keeps the stream client error listener attached until the connection is rele
     }),
   });
   const driver = createPgDriver({ pool: { connect: async () => client }, statementTimeoutMs: 0 });
-  const reader = (await driver.stream('SELECT 1', [])).getReader();
+  const reader = (await driver.stream!('SELECT 1', [])).getReader();
   expect((await reader.read()).done).toBe(true);
   expect(client.listenersAtCommit).toBe(1);
   expect(client.listenersAtRelease).toBe(1);
