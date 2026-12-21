@@ -172,7 +172,7 @@ export function buildMultiStageDatasetSql(
     return `LEFT JOIN ${values} AS m${index} ON ${keys.map(key => dialect.isNotDistinctFrom(`g.${key.alias}`, `m${index}.${key.alias}`)).join(' AND ')}`;
   });
   const projections = [
-    ...(query.by ? [`${dialect.periodValue('g._hq_period', query.by)} AS ${quote('period')}`] : []),
+    ...(query.by ? [`${options.periodAsBucket === true ? 'g._hq_period' : dialect.periodValue('g._hq_period', query.by)} AS ${quote('period')}`] : []),
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
     ...selected.map((name, index) => `m${index}.${STAGE_VALUE} AS ${quote(name)}`),
   ];

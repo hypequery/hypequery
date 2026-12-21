@@ -65,6 +65,7 @@ export function buildDimensionSelectionPlan(
   joinCtx: RelationshipBuilderContext | undefined,
   timezone: string | undefined,
   dialect: DatasetSqlDialectRules,
+  periodAsBucket = false,
 ): { selectParts: string[]; groupByParts: string[] } {
   const selectParts: string[] = [];
   const groupByParts = new Set<string>();
@@ -79,7 +80,7 @@ export function buildDimensionSelectionPlan(
     // engine renders it differently (a wall clock repeats in a DST fall-back).
     const zoned = zonedDatasetSqlDialect(dialect, canonicalTimezone(timezone));
     const bucket = zoned.truncateTime(queryTimeSql(zoned, time, timezone), grain);
-    const value = zoned.periodValue(bucket, grain);
+    const value = periodAsBucket ? bucket : zoned.periodValue(bucket, grain);
     selectParts.push(`${value} AS ${period}`);
     groupByParts.add(value === bucket ? period : bucket);
   }

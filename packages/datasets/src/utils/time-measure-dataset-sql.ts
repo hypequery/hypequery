@@ -110,7 +110,7 @@ export function buildTimeMeasureDatasetSql(
     }
     return { name, base, window, rowsSql: windowMeasureRowsSql(dialect, window, axis) };
   });
-  const values = buildTimeMeasureValuesSql(dialect, source.dimensions, inputs, axis);
+  const values = buildTimeMeasureValuesSql(dialect, source.dimensions, inputs, axis, options.periodAsBucket === true);
   const text = buildTimeMeasureResultSql(
     ds, query, options, source.dimensions,
     [...source.ctes, ...timeAxis.ctes, ...[...shiftedInputs.values()].flatMap(input => input.ctes), scanCte, ...values],

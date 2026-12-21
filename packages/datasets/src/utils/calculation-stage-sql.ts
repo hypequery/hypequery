@@ -14,6 +14,8 @@
 
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { DatasetQuery } from '../types.js';
+import { zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { semanticOrderDirection } from './semantic-query-syntax.js';
 import { renderStatement, type PlannedStatement } from './statement-parameters.js';
@@ -145,14 +147,20 @@ export function buildCalculationStageSql(
   const internal = new Map(plan.outputs.map(output => [output.name, output.internal]));
   const column = (name: string) => quote(internal.get(name) ?? name);
 
+  // Inner statements select `period` as the bucket, so a repeated DST hour
+  // stays two keys through the joins and windows; it is rendered here, last.
+  const bucket = quote('period');
+  const period = query.by ? zonedDatasetSqlDialect(dialect, canonicalTimezone(query.timezone)).periodValue(bucket, query.by) : bucket;
   const projections = [
-    ...(query.by ? [quote('period')] : []),
+    ...(query.by ? [period === bucket ? bucket : `${period} AS ${bucket}`] : []),
     ...(query.dimensions ?? []).map(dimension => quote(dimension)),
     ...plan.selectedMeasures.map(measure => quote(measure)),
     ...plan.outputs.map(output => `${quote(output.internal)} AS ${quote(output.name)}`),
   ];
   const source = windowLayer(plan, inner, dialect, statements);
   const from = source === inner.text ? INNER : WINDOWED;
+  // Order by the bucket, not its rendering: a repeated wall-clock hour would tie.
+  const orderColumn = (name: string) => (name === 'period' && period !== bucket ? `${quote(from)}.${bucket}` : column(name));
   let text = `SELECT ${projections.join(', ')} FROM (${source}) AS ${quote(from)}`;
   // Conditions read the inner columns rather than output aliases, so they
   // stay valid on dialects that do not resolve aliases in WHERE.
@@ -178,7 +186,7 @@ export function buildCalculationStageSql(
     const names = outputNames(query, plan).map(name => quote(name));
     text = `SELECT ${names.join(', ')} FROM (${ranked}) AS ${quote(LIMITED)} WHERE ${rank} <= ${plan.limitBy.n}${orderBy(quote)}`;
   } else {
-    text += orderBy(column);
+    text += orderBy(orderColumn);
     if (plan.limitBy !== undefined) {
       text += ` LIMIT ${plan.limitBy.n} BY ${plan.limitBy.by.map(name => quote(name)).join(', ')}`;
     }

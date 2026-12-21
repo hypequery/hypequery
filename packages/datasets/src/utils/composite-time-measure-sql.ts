@@ -137,7 +137,8 @@ export function buildCompositeTimeMeasureSql(
     columns.push(`_hq_value${node.id}`);
     previous = next;
   }
-  const projections = [`${dialect.periodValue('v._hq_period', axis.grain)} AS period`, ...source.dimensions.map(dim => `v.${dim.alias} AS ${dialect.quoteIdentifier(dim.name)}`),
+  const period = options.periodAsBucket === true ? 'v._hq_period' : dialect.periodValue('v._hq_period', axis.grain);
+  const projections = [`${period} AS period`, ...source.dimensions.map(dim => `v.${dim.alias} AS ${dialect.quoteIdentifier(dim.name)}`),
     ...Object.entries(graph.outputs).map(([name, id]) => `v._hq_value${id} AS ${dialect.quoteIdentifier(name)}`)];
   ctes.push(`_hq_values AS (SELECT ${projections.join(', ')} FROM ${previous} AS v)`);
   const guard = [timeAxis.guard, timeAxis.rangeGuard, ...graph.contexts.map(context => timeMeasureContextGuard(dialect, context, axis)), ...inputs.map(input => input.guard)].join(' + ');
