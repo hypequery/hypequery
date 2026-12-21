@@ -461,6 +461,7 @@ export interface DatasetQueryExecutionOptions {
     // (undocumented)
     context?: ExecutionContext;
     executionLimit?: number;
+    periodAsBucket?: boolean;
     seriesLimit?: number;
     skipDefaultOrderBy?: boolean;
 }
