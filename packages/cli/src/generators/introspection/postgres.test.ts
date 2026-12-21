@@ -71,8 +71,8 @@ describe('Postgres dataset generation', () => {
     expect(postgresToDimensionType('boolean')).toBe('boolean');
     expect(postgresToDimensionType('uuid')).toBe('string');
     expect(postgresToDimensionType('USER-DEFINED')).toBe('string');
-    // jsonb has equality and groups; json and geometric types do not, so they're left out.
-    expect(postgresToDimensionType('jsonb')).toBe('string');
+    // json and geometric types have no equality; jsonb comes back parsed, so no dimension type fits it.
+    expect(postgresToDimensionType('jsonb')).toBeNull();
     expect(postgresToDimensionType('money')).toBe('string');
     expect(postgresToDimensionType('json')).toBeNull();
     expect(postgresToDimensionType('point')).toBeNull();
