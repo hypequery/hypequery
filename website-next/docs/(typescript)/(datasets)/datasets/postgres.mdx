@@ -44,7 +44,7 @@ const result = await analytics.execute(Orders, { by: 'day', measures: ['revenue'
 
 ## Generate datasets from your schema
 
-The CLI reads the Postgres catalog and write dataset definitions:
+The CLI reads the Postgres catalog and writes dataset definitions:
 
 <CodeBlock>
 ```bash
@@ -61,16 +61,26 @@ npx hypequery check analytics/api.ts                          # plan every datas
 | Feature | Postgres |
 |---|---|
 | sum, count, countDistinct, avg, min, max | ✅ |
-| percentile, argMax / argMin, stddev, variance | ✅ |
-| approxCountDistinct | ✅ (exact count) |
-| Measure filters, segments, caller filters, `having` | ✅ |
+| percentile, argMax / argMin, stddev, variance | ✅ exact (see [Performance](#performance)) |
+| approxCountDistinct | ✅ exact count (see [Performance](#performance)) |
+| Measure filters, segments, `having` | ✅ |
+| Caller filters, including `or`, `not` and nested `and` groups | ✅ |
 | Time grains in a query timezone | ✅ |
 | Derived measures and metrics | ✅ |
 | Relationships | ✅ |
-| Time measures: trailing, toDate, cumulative, shift, and formulas over them | ✅ (TypeScript) |
+| Time measures: trailing, toDate, cumulative, shift, and formulas over them | ✅ |
+| Nested and total measures (`measure.nested`, `measure.total`) | ✅ |
+| Query calculations: rank, share, total, compare, window, shift, filter, formula, nested, `limitBy`, `other`, `fill` | ✅ |
+| `stream()` | ✅ through a server-side cursor |
 | Raw `sql` dimensions and measures | ✅ checked by a Postgres-aware lexer. Use standard `'…'` strings: `$` outside a quoted literal (dollar quotes, `$1`) is refused |
+| `streamArrow()` (Arrow IPC) | ❌ ClickHouse only |
+| Funnels and retention | ❌ ClickHouse only |
 | `measure.merge` (aggregate states) | ❌ ClickHouse only |
-| `final: true` datasets | ❌ ClickHouse only |
+| `final: true` datasets, and relationships to them | ❌ ClickHouse only |
+| SQL sources (`source: { sql }`) | ❌ ClickHouse only: the SQL is ClickHouse SQL |
+| Python | ❌ TypeScript only for now |
+
+The ❌ rows that belong to a dataset definition (`measure.merge`, `final: true`, SQL sources) are refused when `createAPI` or `assertDatasetsSupported` sets up, naming the dataset and field, so a mismatch never waits for the first query. Query features (`streamArrow`, funnels, retention) are refused per query with a clear error.
 
 Every dataset query the [golden corpus](https://github.com/hypequery/hypequery/tree/main/packages/postgres/src/tests/golden-sql) covers, plus DST, sub-second and error-path cases, runs on both ClickHouse and Postgres over identical data and must return identical results.
 
@@ -105,9 +115,10 @@ Analytics queries share your app's database, so when you pass `pool`, the built-
 
 - It runs in its own **read-only** transaction, through a cursor that admits exactly one `SELECT`.
 - A **statement timeout** applies (30 seconds by default).
-- A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered. One row past it is allowed, so a page of exactly `maxRows` can still report `hasMore`.
+- A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered. One row past it is allowed, so a page of exactly `maxRows` can still report `hasMore`. For larger results use `stream()`: it reads the same cursor in batches of `streamBatchRows` (10,000 by default), holds one batch in memory and has no ceiling. The stream's transaction stays open until the last batch is read; a reader idle for 60 seconds between batches is ended by the server, so a stalled consumer can't hold back vacuum on a primary.
+- A **cost ceiling** is available: `maxPlanCost` refuses any query whose `EXPLAIN` estimate is above it, before it runs. It is off by default, because it adds a planning round trip and cost units are only meaningful against plans on your own data. Run `EXPLAIN` on your heaviest legitimate queries and set the ceiling above them.
 - **Every value is bound** as a server-side parameter, never written into the SQL.
-- **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server.
+- **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server with `pg_cancel_backend`. Behind a transaction-mode pooler such as PgBouncer, the cancel can't reach the server statement, because the pooler reports its own process id. The caller still gets the abort at once, but the statement runs on until `statement_timeout`, so keep that timeout short when you pool.
 - **Indexes stay usable**: time filters compare the bare time-key column, and time-measure queries scan only the rows their window can read. An index on the time key applies.
 - **Concurrency** is the pool's: node-postgres `max` caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. Cancelling a query opens one short-lived connection outside the pool and then closes the aborted one, so leave a little headroom under `max_connections`.
 - **Poolers**: nothing outlives a query's transaction and no statement is prepared by name, as a transaction-mode pooler such as PgBouncer requires.
@@ -127,6 +138,15 @@ const db = createPostgresQueryBuilder({ pool, searchPath: ['analytics'] });
 <Callout type="info">
 Point analytics at a read replica if you have one: pass a pool that connects to the replica. `hypequery init` tells you when the database it connects to is a primary.
 </Callout>
+
+## Performance
+
+Postgres has no built-in approximate aggregates, so the ones ClickHouse approximates run exactly:
+
+- `approxCountDistinct` runs as `COUNT(DISTINCT …)`. It is correct, but it sorts or hashes every value, so on tens of millions of rows it is much slower than ClickHouse `uniq`.
+- `percentile` runs as `percentile_cont`, which sorts the group. Results can differ from ClickHouse `quantile` on large data, because ClickHouse samples and Postgres does not.
+
+The `hll` and `tdigest` extensions would make both approximate, but they aren't available on every managed Postgres, so hypequery doesn't depend on them. Index the time key and tenant column, filter by time, and use `maxPlanCost` to refuse queries that would scan too much. When a dataset outgrows this, move it to ClickHouse (below).
 
 ## Moving to ClickHouse
 
