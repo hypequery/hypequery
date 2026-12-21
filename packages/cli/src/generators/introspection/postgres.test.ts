@@ -9,6 +9,7 @@ import { generateDatasets } from '../dataset-generator.js';
 import {
   postgresIntrospector,
   postgresToDimensionType,
+  postgresUrlVariable,
   postgresUrlFromEnv,
   withPostgresClient,
   type PostgresIntrospectionClient,
@@ -75,6 +76,14 @@ describe('Postgres dataset generation', () => {
     expect(postgresToDimensionType('money')).toBe('string');
     expect(postgresToDimensionType('json')).toBeNull();
     expect(postgresToDimensionType('point')).toBeNull();
+    // node-postgres hands arrays back as JS arrays, which no dimension type describes.
+    expect(postgresToDimensionType('ARRAY')).toBeNull();
+  });
+
+  it('names the variable the URL was read from, for setup to write back', () => {
+    expect(postgresUrlVariable({ HYPEQUERY_POSTGRES_URL: 'postgres://a/db', DATABASE_URL: 'postgres://app/db' })).toBe('HYPEQUERY_POSTGRES_URL');
+    expect(postgresUrlVariable({ POSTGRES_URL: 'postgres://a/db' })).toBe('POSTGRES_URL');
+    expect(postgresUrlVariable({})).toBe('DATABASE_URL');
   });
 
   it('reads the connection URL only when it is a Postgres URL', () => {
