@@ -17,4 +17,6 @@ export type {
   PostgresFilterOperator,
   PostgresSelectNode,
   SelectionNode,
+  WhereGroupNode,
+  WhereNode,
 } from './types.js';

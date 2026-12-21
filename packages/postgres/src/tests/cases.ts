@@ -26,6 +26,16 @@ export const datasetCases: Record<string, DatasetQuery> = {
     limit: 25,
     offset: 50,
   },
+  // Filter trees (`or`, `not`, nested `and`): a parenthesised OR group, an OR
+  // of a multi-predicate alternative, and De Morgan under `not`.
+  'filter-groups': {
+    dimensions: ['status'],
+    measures: ['revenue', 'orders'],
+    filters: [
+      { or: [{ field: 'status', operator: 'eq', value: 'paid' }, { and: [{ field: 'region', operator: 'eq', value: 'EU' }, { field: 'isGift', operator: 'eq', value: true }] }] },
+      { not: { or: [{ field: 'status', operator: 'eq', value: 'refunded' }, { field: 'createdAt', operator: 'lt', value: '2026-01-15' }] } },
+    ],
+  },
   'aggregate-segment': { dimensions: ['region'], measures: ['revenue'], segments: ['paid'] },
   'relationship-dimension-and-measure': { dimensions: ['customer.country'], measures: ['revenue', 'customer.customers'] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },

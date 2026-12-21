@@ -25,6 +25,15 @@ export interface ConditionNode {
   readonly convert?: (placeholder: string) => string;
 }
 
+/** A parenthesised group of predicates (`whereGroup` / `orWhereGroup`). */
+export interface WhereGroupNode {
+  readonly kind: 'group';
+  readonly conditions: readonly WhereNode[];
+}
+
+/** One WHERE item; `or` joins it to the item before it with OR instead of AND. */
+export type WhereNode = (ConditionNode | WhereGroupNode) & { readonly or?: boolean };
+
 /**
  * `LEFT JOIN` or the single-match `LEFT JOIN LATERAL (… LIMIT 1)` that stands
  * in for ClickHouse `LEFT ANY JOIN`.
@@ -52,7 +61,7 @@ export interface PostgresSelectNode {
   readonly from: string;
   readonly select: readonly SelectionNode[];
   readonly joins: readonly JoinNode[];
-  readonly where: readonly ConditionNode[];
+  readonly where: readonly WhereNode[];
   readonly groupBy: readonly string[];
   readonly orderBy: readonly OrderNode[];
   readonly limit?: number;

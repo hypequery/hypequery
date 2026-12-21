@@ -86,3 +86,21 @@ describe('Postgres select compiler', () => {
     await expect(async () => qb.table('t').execute()).rejects.toThrow(/no driver/);
   });
 });
+
+describe('where groups', () => {
+  const qb = createPostgresQueryBuilder();
+
+  it('parenthesises groups and ORs alternatives in binding order', () => {
+    const { sql, parameters } = qb.table('t')
+      .where('a', 'eq', 1)
+      .whereGroup(group => group.where('b', 'eq', 2).orWhere('c', 'eq', 3).orWhereGroup(inner => inner.where('d', 'gt', 4).where('e', 'lt', 5)))
+      .toSQLWithParams();
+    expect(sql).toBe('SELECT * FROM "t" WHERE a = $1 AND (b = $2 OR c = $3 OR (d > $4 AND e < $5))');
+    expect(parameters).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('ignores an empty group and refuses a callback that returns nothing', () => {
+    expect(qb.table('t').whereGroup(group => group).toSQLWithParams().sql).toBe('SELECT * FROM "t"');
+    expect(() => qb.table('t').whereGroup((() => undefined) as never)).toThrow('must return the builder');
+  });
+});

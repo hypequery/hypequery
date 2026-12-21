@@ -1,5 +1,6 @@
 import type { PostgresDriver, PostgresQueryOptions } from './driver/driver.js';
-import type { PlaceholderWriter, PostgresSelectNode } from './types.js';
+import type { PlaceholderWriter, PostgresSelectNode, WhereNode } from './types.js';
+import { updateSelectNode } from './query-node.js';
 import { compileSelect } from './compiler/compile-select.js';
 import { AggregationFeature } from './features/aggregations.js';
 import { compileWithNumberedPlaceholders, ExecutorFeature, type CompiledPostgresStatement } from './features/executor.js';
@@ -107,6 +108,21 @@ export class PostgresQueryBuilder {
     return this.with(this.filtering.where(column, operator, value, convert));
   }
 
+  /** OR a predicate onto the one before it (AND binds tighter, as in SQL). */
+  orWhere(column: string, operator: string, value: unknown): PostgresQueryBuilder {
+    return this.with(this.filtering.orWhere(column, operator, value));
+  }
+
+  /** AND a parenthesised group built by *callback* from an empty builder. */
+  whereGroup(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder): PostgresQueryBuilder {
+    return this.with(this.filtering.group(this.groupConditions(callback), false));
+  }
+
+  /** OR a parenthesised group built by *callback* from an empty builder. */
+  orWhereGroup(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder): PostgresQueryBuilder {
+    return this.with(this.filtering.group(this.groupConditions(callback), true));
+  }
+
   leftJoin(
     table: string,
     leftColumn: string,
@@ -169,6 +185,19 @@ export class PostgresQueryBuilder {
 
   execute<T = Record<string, unknown>>(options?: PostgresQueryOptions): Promise<T[]> {
     return this.executor.execute<T>(options);
+  }
+
+  /**
+   * The predicates *callback* adds to a builder with no WHERE items. The
+   * builder is immutable, so the callback must return the builder it built.
+   */
+  private groupConditions(callback: (builder: PostgresQueryBuilder) => PostgresQueryBuilder): readonly WhereNode[] {
+    const empty = this.with(updateSelectNode(this.state.node, { where: [] }));
+    const built: unknown = callback(empty);
+    if (!(built instanceof PostgresQueryBuilder)) {
+      throw new Error('A where group callback must return the builder it added predicates to.');
+    }
+    return built.getQueryNode().where;
   }
 
   private with(node: PostgresSelectNode): PostgresQueryBuilder {

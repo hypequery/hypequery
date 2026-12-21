@@ -1,4 +1,4 @@
-import type { PostgresFilterOperator, PostgresSelectNode } from '../types.js';
+import type { PostgresFilterOperator, PostgresSelectNode, WhereNode } from '../types.js';
 import { updateSelectNode } from '../query-node.js';
 
 const OPERATORS = new Set<string>(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'notIn', 'like', 'between', 'isNull', 'isNotNull']);
@@ -17,5 +17,19 @@ export class FilteringFeature {
     return updateSelectNode(node, {
       where: [...node.where, { kind: 'condition', column, operator, value, ...(convert ? { convert } : {}) }],
     });
+  }
+
+  /** OR a predicate onto the item before it. */
+  orWhere(column: string, operator: string, value: unknown): PostgresSelectNode {
+    if (!isPostgresFilterOperator(operator)) throw new Error(`Unsupported filter operator: ${operator}`);
+    const node = this.node();
+    return updateSelectNode(node, { where: [...node.where, { kind: 'condition', column, operator, value, or: true }] });
+  }
+
+  /** Append *conditions* as one parenthesised item, ANDed or (with `or`) ORed onto the item before it. */
+  group(conditions: readonly WhereNode[], or: boolean): PostgresSelectNode {
+    const node = this.node();
+    if (conditions.length === 0) return node;
+    return updateSelectNode(node, { where: [...node.where, { kind: 'group', conditions, ...(or ? { or: true } : {}) }] });
   }
 }
