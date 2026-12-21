@@ -15,9 +15,9 @@ import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
 
 const PATH = '/semantic-layer/dbt-metricflow';
-const TITLE = 'dbt MetricFlow and the Semantic Layer | Models and Queries';
+const TITLE = 'dbt Semantic Layer: How It Works With MetricFlow (2026)';
 const DESCRIPTION =
-  'What the dbt Semantic Layer is, how to build one with MetricFlow, what it costs and which warehouses it supports, compared with a semantic layer in code.';
+  'What the dbt Semantic Layer is, how MetricFlow builds it, its APIs, what it costs and which warehouses it supports, compared with a semantic layer in code.';
 const VERIFIED_ON = 'November 10, 2026';
 
 export const metadata = spokeMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
