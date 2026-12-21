@@ -36,6 +36,8 @@ export const datasetCases: Record<string, DatasetQuery> = {
       { not: { or: [{ field: 'status', operator: 'eq', value: 'refunded' }, { field: 'createdAt', operator: 'lt', value: '2026-01-15' }] } },
     ],
   },
+  // `not` over `like` plans as `notLike`, which the builder must accept.
+  'filter-not-like': { dimensions: ['status'], measures: ['orders'], filters: [{ not: { field: 'region', operator: 'like', value: 'E%' } }] },
   'aggregate-segment': { dimensions: ['region'], measures: ['revenue'], segments: ['paid'] },
   'relationship-dimension-and-measure': { dimensions: ['customer.country'], measures: ['revenue', 'customer.customers'] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },

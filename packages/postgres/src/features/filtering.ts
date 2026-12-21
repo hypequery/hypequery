@@ -1,7 +1,7 @@
 import type { PostgresFilterOperator, PostgresSelectNode, WhereNode } from '../types.js';
 import { updateSelectNode } from '../query-node.js';
 
-const OPERATORS = new Set<string>(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'notIn', 'like', 'between', 'isNull', 'isNotNull']);
+const OPERATORS = new Set<string>(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'notIn', 'like', 'notLike', 'between', 'isNull', 'isNotNull']);
 
 export function isPostgresFilterOperator(operator: string): operator is PostgresFilterOperator {
   return OPERATORS.has(operator);
