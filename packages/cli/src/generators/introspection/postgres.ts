@@ -30,10 +30,13 @@ export function postgresToDimensionType(dataType: string): GeneratedDimensionTyp
   // node-postgres returns arrays as JS arrays, which no dimension type
   // describes; leave them out until arrays are supported.
   if (dataType === 'ARRAY') return null;
+  // jsonb groups, but node-postgres returns it parsed (an object, a number),
+  // which a string dimension would mistype; leave it out until JSON is supported.
+  if (dataType === 'jsonb') return null;
   if (NUMERIC_TYPES.has(dataType)) return 'number';
   if (TEMPORAL_TYPES.has(dataType)) return 'timestamp';
   if (dataType === 'boolean') return 'boolean';
-  // text, varchar, uuid, jsonb, enums (USER-DEFINED) and anything else.
+  // text, varchar, uuid, enums (USER-DEFINED) and anything else.
   return 'string';
 }
 
