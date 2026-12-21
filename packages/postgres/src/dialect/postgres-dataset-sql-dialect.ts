@@ -70,6 +70,9 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
     `${source ? `${quotePostgresQualifiedName(source)}.` : ''}${quotePostgresIdentifier(column)}`,
   // No `finalTable`: Postgres has no row-version modifier, so datasets
   // declared `final: true` are refused rather than read unresolved.
+  // Postgres has no MIN or MAX over boolean (BOOL_AND / BOOL_OR are separate
+  // aggregates), so those measures are refused rather than failing per query.
+  booleanExtremes: false,
   rawSqlExpressionError(sql: string) {
     let code: string;
     try {
