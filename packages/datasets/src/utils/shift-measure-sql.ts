@@ -22,10 +22,15 @@ export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasu
     ? anchoredCalendarShiftSql(dialect, point, anchor, shift.interval)
     : dialect.subtractTime(point, shift.interval.amount, shift.interval.unit);
   const upper = shiftBound(dialect.least(end, '_hq_upper'), last);
-  const wholeBucketEnd = dialect.addTime(dialect.subtractTime(last, shift.interval.amount, shift.interval.unit), 1, axis.grain);
+  const shiftedStart = dialect.subtractTime(last, shift.interval.amount, shift.interval.unit);
+  const wholeBucketEnd = dialect.addTime(shiftedStart, 1, axis.grain);
   // An hour bucket can be shorter than an hour where a fractional offset change
-  // restarts the wall-clock grid (ClickHouse 26.12+): keep its real width.
-  const shiftedEnd = isSubDayTimeGrain(axis.grain) ? dialect.least(wholeBucketEnd, shiftBound(end, last)) : wholeBucketEnd;
+  // restarts the wall-clock grid (ClickHouse 26.12+): keep its real length in
+  // minutes. Shifting its end on its own would collapse a repeated DST hour,
+  // whose end shares its start's wall time, to an empty window.
+  const shiftedEnd = isSubDayTimeGrain(axis.grain)
+    ? dialect.least(wholeBucketEnd, dialect.addTime(shiftedStart, dialect.timeDiff('minute', last, end), 'minute'))
+    : wholeBucketEnd;
   return {
     lower: shiftBound(dialect.greatest(first, '_hq_lower'), first),
     upper: calendar ? dialect.ifElse(`_hq_upper >= ${end}`, shiftedEnd, upper) : upper,

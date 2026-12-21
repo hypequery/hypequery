@@ -4,6 +4,8 @@
  * errors and SQL the engine can't run surface here instead of at query time.
  */
 
+import { sampleRange } from './sample-range.js';
+
 /** The parts of a dataset `check` reads. */
 export interface CheckableDataset {
   readonly name?: string;
@@ -12,6 +14,8 @@ export interface CheckableDataset {
   readonly tenantKey?: string;
   /** The grains `by` may name, when the dataset restricts them. */
   readonly timeGrains?: readonly string[];
+  /** Its result ceiling, which also caps how many buckets a time sample may span. */
+  readonly limits?: { readonly maxResultSize?: number };
   readonly dimensions: Readonly<Record<string, unknown>>;
   readonly measures: Readonly<Record<string, unknown>>;
   readonly relationships?: Readonly<Record<string, {
@@ -73,17 +77,6 @@ function isValueTypeError(message: string): boolean {
   return /invalid input syntax for type|out of range for type|cannot parse (?:string|input)|cannot convert/i.test(message);
 }
 
-/** A short ISO range per grain: whole Sunday-started weeks, months and years, so any grain's buckets fit. */
-const SAMPLE_RANGES: Readonly<Record<string, readonly [string, string]>> = {
-  minute: ['2026-01-04', '2026-01-05'],
-  hour: ['2026-01-04', '2026-01-05'],
-  day: ['2026-01-04', '2026-02-01'],
-  week: ['2026-01-04', '2026-02-01'],
-  month: ['2026-01-01', '2026-04-01'],
-  quarter: ['2026-01-01', '2026-07-01'],
-  year: ['2025-01-01', '2027-01-01'],
-};
-
 /** Grains a time measure may be checked at, in the order tried after the preferred one. */
 const FALLBACK_GRAINS = ['day', 'hour', 'week', 'month', 'quarter', 'year', 'minute'];
 
@@ -114,7 +107,7 @@ function timeAxisVariants(dataset: CheckableDataset, query: Record<string, unkno
   const variants: Record<string, unknown>[] = [];
   for (const by of grains) {
     if (by !== query.by) variants.push({ ...query, by });
-    const range = SAMPLE_RANGES[by];
+    const range = sampleRange(by, dataset.limits?.maxResultSize);
     if (!range) continue;
     for (const field of fields) {
       const allowed = dataset.filters?.[field]?.operators;
@@ -216,7 +209,10 @@ async function checkDataset(
   }
   // Dimensions are grouped under a measure that plans, so a broken measure
   // isn't reported again against every dimension.
-  const selected = plannable.find(name => requiredGrouping(dataset, name).length === 0) ?? plannable[0];
+  // A plain aggregation first: a nested or total measure regroups the sample
+  // (its grain, its kept dimensions) and can exceed limits a dimension alone fits.
+  const ungrouped = plannable.filter(name => requiredGrouping(dataset, name).length === 0);
+  const selected = ungrouped.find(name => isPlainMeasure(dataset, name)) ?? ungrouped[0] ?? plannable[0];
   const required = selected ? requiredGrouping(dataset, selected) : [];
   const withMeasure = selected ? { measures: [selected] } : {};
   // `groupable: false` dimensions are refused in `dimensions` by design.
@@ -228,6 +224,13 @@ async function checkDataset(
     await run(`time grain ${grain}`, { by: grain, ...withMeasure, ...(required.length ? { dimensions: required } : {}) });
   }
   return { dataset: key, queries, failures, warnings: [...warnings] };
+}
+
+/** A single-stage aggregation: no nested grain, kept dimensions, inputs or time window. */
+function isPlainMeasure(dataset: CheckableDataset, name: string): boolean {
+  const measure = dataset.measures[name] as Record<string, unknown> | undefined;
+  if (!measure) return false;
+  return ['measure', 'uses', 'grain', 'keep', 'timeGrain', 'window', 'shift', 'interval'].every(key => measure[key] === undefined);
 }
 
 /** Totals and formulas using them need their retained dimensions in the sample. */

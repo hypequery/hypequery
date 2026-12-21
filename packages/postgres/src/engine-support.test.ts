@@ -62,11 +62,12 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     const Flags = dataset('flags', {
       source: 'analytics.flags',
       dimensions: { isGift: dimension.boolean({ column: 'is_gift' }), amount: dimension.number() },
-      measures: { anyGift: measure.max('isGift'), allGift: measure.min('isGift'), top: measure.max('amount') },
+      measures: { anyGift: measure.max('isGift'), allGift: measure.min('isGift'), top: measure.max('amount'), rawGift: measure.max('is_gift') },
     });
     expect(datasetQueryBuilderErrors(Flags, pg)).toEqual([
       expect.stringMatching(/^Dataset "flags": measure "anyGift" takes the max of boolean field "isGift"/),
       expect.stringMatching(/^Dataset "flags": measure "allGift" takes the min of boolean field "isGift"/),
+      expect.stringMatching(/^Dataset "flags": measure "rawGift" takes the max of boolean field "is_gift"/),
     ]);
   });
 
