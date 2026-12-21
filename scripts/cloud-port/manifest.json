@@ -165,7 +165,10 @@
       "reason": "A prelaunch analysis for our hosted deployment"
     }
   ],
-  "adapted": {},
+  "adapted": {
+    "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
+    "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land."
+  },
   "files": {
     ".gitignore": {
       "mode": "100644",
@@ -194,6 +197,162 @@
     "ee/README.md": {
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    },
+    "packages/execution-contract/package.json": {
+      "mode": "100644",
+      "blob": "a297159616a8a61713e3cc9a1da92cfba702a520"
+    },
+    "packages/execution-contract/src/capabilities.test.ts": {
+      "mode": "100644",
+      "blob": "2d20dcad4d8b7e75ad83441fc96367f1f43ef165"
+    },
+    "packages/execution-contract/src/capabilities.ts": {
+      "mode": "100644",
+      "blob": "63aa0606ac574bb5c9c5b67f751c8b5a5f70a5ae"
+    },
+    "packages/execution-contract/src/compile.test.ts": {
+      "mode": "100644",
+      "blob": "d1e368f1a6583237e246853c72666b673dc455aa"
+    },
+    "packages/execution-contract/src/compile.ts": {
+      "mode": "100644",
+      "blob": "2c9161d43f6047af3ee2c5f65e471ca3ad642687"
+    },
+    "packages/execution-contract/src/connection-query.test.ts": {
+      "mode": "100644",
+      "blob": "d3a15e374ba596fe359a51d61b7e2d4255688b45"
+    },
+    "packages/execution-contract/src/connection-query.ts": {
+      "mode": "100644",
+      "blob": "4f7474508398aa5d2d306c68763f3ebcc166abe1"
+    },
+    "packages/execution-contract/src/errors.ts": {
+      "mode": "100644",
+      "blob": "bbc321c6b9999d6155e8dde46a7875884c07736e"
+    },
+    "packages/execution-contract/src/event-operation.test.ts": {
+      "mode": "100644",
+      "blob": "5793ab3932da97196d00c8e7ecdb5471b5280f02"
+    },
+    "packages/execution-contract/src/event-operation.ts": {
+      "mode": "100644",
+      "blob": "263eb3325c87d1af08bea7519e063ed95e87f967"
+    },
+    "packages/execution-contract/src/executor-tables.ts": {
+      "mode": "100644",
+      "blob": "316de2229087e70ae7e77a95e5dbb23d7345fe41"
+    },
+    "packages/execution-contract/src/failure-status.test.ts": {
+      "mode": "100644",
+      "blob": "47512649187b82816089b0d991963883dca86b75"
+    },
+    "packages/execution-contract/src/failure-status.ts": {
+      "mode": "100644",
+      "blob": "5518f97a7647d4981e140d67f0855e89fefe8f29"
+    },
+    "packages/execution-contract/src/gcp-kms.test.ts": {
+      "mode": "100644",
+      "blob": "9552669b7047b58add44bc74bc2cbdfa1ca63859"
+    },
+    "packages/execution-contract/src/gcp-kms.ts": {
+      "mode": "100644",
+      "blob": "55e930c7f2b01baf06793eff12981bcf48ee412f"
+    },
+    "packages/execution-contract/src/gcs.test.ts": {
+      "mode": "100644",
+      "blob": "aff4b27b3e1301622c77188d7c7cd78aa21c51e0"
+    },
+    "packages/execution-contract/src/gcs.ts": {
+      "mode": "100644",
+      "blob": "9f7ef781a529f1650f6f232b380408fc0dc65059"
+    },
+    "packages/execution-contract/src/index.ts": {
+      "mode": "100644",
+      "blob": "e4115989f0361cef365587ebe0d2cc722b4ae537"
+    },
+    "packages/execution-contract/src/kms.test.ts": {
+      "mode": "100644",
+      "blob": "9559cccf57d48bdd1c27c2404a3c464c79351bf3"
+    },
+    "packages/execution-contract/src/kms.ts": {
+      "mode": "100644",
+      "blob": "9c4e52422faf6064f87ba44e59847199a94d04f9"
+    },
+    "packages/execution-contract/src/local-sealing.test.ts": {
+      "mode": "100644",
+      "blob": "433f1d1722d51ef6cd5273c24d69ac0dd3e8c35b"
+    },
+    "packages/execution-contract/src/local-sealing.ts": {
+      "mode": "100644",
+      "blob": "09d1eb4b766bad38b319174b7e2b7ccf5327b8b1"
+    },
+    "packages/execution-contract/src/network.test.ts": {
+      "mode": "100644",
+      "blob": "63590ed03fd193b2acb52f702fcf8190c6d96b94"
+    },
+    "packages/execution-contract/src/network.ts": {
+      "mode": "100644",
+      "blob": "2a7ce0adea178ee6d3292492bc52c26317e67862"
+    },
+    "packages/execution-contract/src/project-request.test.ts": {
+      "mode": "100644",
+      "blob": "bf819920ed326ac3538c77a34243c97da609e54b"
+    },
+    "packages/execution-contract/src/query-limits.test.ts": {
+      "mode": "100644",
+      "blob": "ffa2e5bd0324362d7089d19891b7410f6ac854fc"
+    },
+    "packages/execution-contract/src/query-limits.ts": {
+      "mode": "100644",
+      "blob": "9e04305f9e6e3701dd43adead915110b67b98f58"
+    },
+    "packages/execution-contract/src/request.test.ts": {
+      "mode": "100644",
+      "blob": "8c6d2d2fc6a7d4cc48b8bbf54f82d27de64a64cf"
+    },
+    "packages/execution-contract/src/request.ts": {
+      "mode": "100644",
+      "blob": "d248e9ef86edeacfc1ca388946985e5b2eb8ad5c"
+    },
+    "packages/execution-contract/src/response.test.ts": {
+      "mode": "100644",
+      "blob": "92dcde038834aa74fd1731781d128215411d87e1"
+    },
+    "packages/execution-contract/src/response.ts": {
+      "mode": "100644",
+      "blob": "1b6facf880538e46b1e070d5aacf7991a14a6179"
+    },
+    "packages/execution-contract/src/secret-context.test.ts": {
+      "mode": "100644",
+      "blob": "a74b4b3bb917f8f549f535b9cefba110a3abd584"
+    },
+    "packages/execution-contract/src/secret-context.ts": {
+      "mode": "100644",
+      "blob": "ca0a29d9869f61fe118ca291b33a6fe6af3e345d"
+    },
+    "packages/execution-contract/src/trace.test.ts": {
+      "mode": "100644",
+      "blob": "0d3fc3fa9cc6bb315efda5c88699899efcb0c63b"
+    },
+    "packages/execution-contract/src/trace.ts": {
+      "mode": "100644",
+      "blob": "13996b6185d4480f3dff7c4477e30ae76f263177"
+    },
+    "packages/execution-contract/tsconfig.json": {
+      "mode": "100644",
+      "blob": "c2926242a9711150e83a4161f0afcd2c081a2cb8"
+    },
+    "packages/execution-contract/tsconfig.typecheck.json": {
+      "mode": "100644",
+      "blob": "40e72b9d7a236862a7dd399f6e1d5e7221d1ff03"
+    },
+    "packages/execution-contract/vitest.config.ts": {
+      "mode": "100644",
+      "blob": "8fb6f2dcff4e2fd53bcae820251424c4156d6187"
+    },
+    "pnpm-workspace.yaml": {
+      "mode": "100644",
+      "blob": "c95637ef59343de34d41234b00209b77555ea02e"
     }
   }
 }

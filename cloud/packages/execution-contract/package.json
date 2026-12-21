@@ -1,0 +1,56 @@
+{
+  "name": "@hypequery-app/execution-contract",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "description": "Private request/result envelope for the semantic execution service. Not a public protocol.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./kms": {
+      "types": "./dist/kms.d.ts",
+      "import": "./dist/kms.js"
+    },
+    "./gcp-kms": {
+      "types": "./dist/gcp-kms.d.ts",
+      "import": "./dist/gcp-kms.js"
+    },
+    "./local-sealing": {
+      "types": "./dist/local-sealing.d.ts",
+      "import": "./dist/local-sealing.js"
+    },
+    "./gcs": {
+      "types": "./dist/gcs.d.ts",
+      "import": "./dist/gcs.js"
+    },
+    "./network": {
+      "types": "./dist/network.d.ts",
+      "import": "./dist/network.js"
+    },
+    "./executor-tables": {
+      "types": "./dist/executor-tables.d.ts",
+      "import": "./dist/executor-tables.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hypequery/protocol": "0.31.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.5.4",
+    "vitest": "^5.1.2"
+  }
+}

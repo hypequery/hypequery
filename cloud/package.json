@@ -1,0 +1,28 @@
+{
+  "name": "hypequery-app",
+  "private": true,
+  "version": "0.0.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "build": "pnpm --filter @hypequery-app/execution-contract build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm -r test",
+    "typecheck": "pnpm --filter @hypequery-app/execution-contract build && pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@9.12.0",
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.34",
+      "sharp": "0.35.5",
+      "tinypool": "2.1.2",
+      "source-map-js": "1.2.2",
+      "@esbuild-kit/core-utils>esbuild": "0.25.12",
+      "body-parser@>=2.0.0 <2.4.0": "2.4.0",
+      "@vercel/cli-config>zod": "4.6.7"
+    }
+  }
+}
