@@ -199,6 +199,15 @@ describe.skipIf(!url)('pg driver', () => {
       .toEqual([{ float_value: 1.2, exact_value: 1.3 }]);
   });
 
+  it('keeps float ties-to-even when a derived measure rounds another', async () => {
+    const { formulaFunction, formulaBinary } = postgresDatasetSqlDialect;
+    // The outer round reads the inner one through a column, as a derived
+    // measure that references another derived measure does.
+    const inner = formulaFunction('round', [formulaBinary('divide', '5', '4'), '2']);
+    const sql = `SELECT ${formulaFunction('round', ['d.ratio', '1'])} AS float_value FROM (SELECT ${inner} AS ratio) AS d`;
+    expect(await createPgDriver({ pool }).query(sql, [])).toEqual([{ float_value: 1.2 }]);
+  });
+
   it('runs statements read-only and one at a time', async () => {
     const driver = createPgDriver({ pool });
     await expect(driver.query('CREATE TABLE should_not_exist (a int)', [])).rejects.toThrow(/read-only/);
