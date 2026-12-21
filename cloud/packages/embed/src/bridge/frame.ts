@@ -12,6 +12,8 @@ import {
 
 /** How long the frame waits for the host to answer a token request. */
 const TOKEN_TIMEOUT_MS = 15_000;
+/** Commands kept for a frame that isn't listening yet; more are dropped. */
+const MAX_EARLY_COMMANDS = 50;
 
 /** A host command, checked field by field: the host is trusted to frame us, not to be well-formed. */
 function commandOf(message: Extract<HostMessage, { type: "command" }>): EmbedCommand | null {
@@ -110,6 +112,9 @@ export function connectToHost({
       { resolve: (token: EmbedToken) => void; reject: (error: Error) => void }
     >();
     const listeners = new Set<(command: EmbedCommand) => void>();
+    // Commands that arrive before anything listens, e.g. `embed.ask(...)` sent
+    // straight after `mountEmbed`, wait here and replay in order on subscribe.
+    const early: EmbedCommand[] = [];
     const post = (message: FrameMessage) => {
       if (hostOrigin) parent.postMessage(message, hostOrigin);
     };
@@ -130,7 +135,10 @@ export function connectToHost({
         else waiting.reject(new EmbedBridgeError(message.error ?? "The host has no token."));
       } else if (message.type === "command") {
         const command = commandOf(message);
-        if (command) for (const listener of listeners) listener(command);
+        if (!command) return;
+        if (listeners.size === 0) {
+          if (early.length < MAX_EARLY_COMMANDS) early.push(command);
+        } else for (const listener of listeners) listener(command);
       }
     };
     frame.addEventListener("message", onMessage);
@@ -170,6 +178,7 @@ export function connectToHost({
       dashboardChanged: (dashboardId) => post(envelope({ type: "dashboardChange", dashboardId })),
       onCommand: (listener) => {
         listeners.add(listener);
+        for (const command of early.splice(0)) listener(command);
         return () => listeners.delete(listener);
       },
       close: () => {
@@ -178,6 +187,7 @@ export function connectToHost({
           waiting.reject(new EmbedBridgeError("The embed closed."));
         pending.clear();
         listeners.clear();
+        early.length = 0;
       },
     });
   });

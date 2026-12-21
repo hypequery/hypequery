@@ -136,7 +136,7 @@ export function ValueList({
       : []),
   ];
   const shown = candidates.filter((item) => text(item.value).toLowerCase().includes(needle));
-  const exact = shown.some((item) => text(item.value).toLowerCase() === needle);
+  const exact = shown.find((item) => text(item.value).toLowerCase() === needle);
   const counted = listed.some((item) => item.count !== null);
 
   function addTyped() {
@@ -160,6 +160,7 @@ export function ValueList({
           if (event.key !== "Enter") return;
           event.preventDefault();
           if (needle && !exact) addTyped();
+          else if (exact) onToggle(exact.value);
           else if (shown[0]) onToggle(shown[0].value);
         }}
         lead={
