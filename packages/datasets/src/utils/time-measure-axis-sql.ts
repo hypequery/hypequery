@@ -4,6 +4,7 @@ import { sourceTimezoneSql, type TimeMeasureSqlSource } from './time-measure-sou
 import { calendarBucketGuardSql } from './time-axis-calendar-guard.js';
 import type { ShiftMeasureDefinition } from '../types.js';
 import { shiftCalendarGuardSql, shiftWallTimeSeriesGuardSql } from './shift-measure-sql.js';
+import { addBucketsSql, previousBucketSql } from './time-bucket-step-sql.js';
 
 export interface TimeMeasureSqlAxis {
   ctes: string[];
@@ -25,7 +26,7 @@ export function buildTimeMeasureAxisSql(
   const upperBucket = dialect.truncateTime('_hq_upper', axis.grain);
   const last = axis.upperInclusive
     ? upperBucket
-    : dialect.ifElse(`_hq_upper = ${upperBucket}`, dialect.subtractTime(upperBucket, 1, axis.grain), upperBucket);
+    : dialect.ifElse(`_hq_upper = ${upperBucket}`, previousBucketSql(dialect, upperBucket, axis.grain), upperBucket);
   const count = `${dialect.timeDiff(axis.grain, '_hq_first', '_hq_last')} + 1`;
   const emptyRange = axis.lowerInclusive && axis.upperInclusive ? '' : ' OR _hq_lower = _hq_upper';
   const rangeGuard = dialect.guard(`_hq_lower > _hq_upper${emptyRange}`, 'Window measure time range must be non-empty and ordered.');
@@ -56,7 +57,7 @@ export function buildTimeMeasureAxisSql(
     `${last} AS _hq_last`,
   ];
   const bucketIndices = dialect.seriesIndex(`${count} + ${guard} + ${rangeGuard}`);
-  const period = dialect.addTime('_hq_first', bucketIndices, axis.grain);
+  const period = addBucketsSql(dialect, '_hq_first', bucketIndices, axis.grain);
   const ctes = [
     `_hq_bounds AS (SELECT ${bounds.join(', ')})`,
     `_hq_series AS (SELECT ${period} AS _hq_period FROM _hq_bounds)`,

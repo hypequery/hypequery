@@ -4,6 +4,8 @@ Measured on the same million events: which analytics queries Postgres handles, w
 
 The short answer: keep Postgres as the system of record, and keep serving analytics from it while the queries are lookups and small ranges an index can answer. Add ClickHouse when the product needs aggregations over most of a large table (time series over months, distinct users, percentiles, top N per group) at interactive speed, or when the events table is growing much faster than everything else. You do not replace Postgres; you copy the analytical tables into ClickHouse, usually with CDC, and point dashboards and APIs at it.
 
+For the general differences between the two databases (storage, updates, transactions and SQL), see [ClickHouse vs PostgreSQL](/blog/clickhouse-vs-postgres). This guide is about one decision: when your app's analytics need ClickHouse.
+
 The numbers below come from loading the hypequery seed dataset (200 tenants, 1,000,000 events over twelve months) into both databases on the same laptop. The ClickHouse queries run in CI on every change; the Postgres side is reproducible with the commands at the end.
 
 ## The same queries on both

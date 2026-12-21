@@ -5,12 +5,13 @@ import type { TimeMeasureAxis } from './time-measure-axis.js';
 import { calendarShiftAtFineGrain } from './shift-measure-grains.js';
 import { shiftWallTimeGuardSql } from './shift-wall-time-sql.js';
 import { anchoredCalendarShiftSql } from './calendar-shift-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /** Preserve the selected portion of a bucket and both authored endpoint operators. */
 export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasureDefinition, axis: TimeMeasureAxis, period?: string) {
   const first = period ?? '_hq_first';
   const last = period ?? '_hq_last';
-  const end = dialect.addTime(last, 1, axis.grain);
+  const end = addBucketsSql(dialect, last, 1, axis.grain);
   const calendar = calendarShiftAtFineGrain(shift.interval, axis.grain);
   // Clamp the bucket anchor, then retain its width. Independently clamping both
   // dates would turn March 30–31 into February 28–28, dropping an entire day.
@@ -46,7 +47,7 @@ export function shiftCalendarGuardSql(dialect: DatasetSqlDialectRules, shift: Sh
 
 /** Validate each output bucket after the series exists, including empty source populations. */
 export function shiftWallTimeSeriesGuardSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasureDefinition, grain: TimeMeasureAxis['grain']): string {
-  const end = dialect.addTime('_hq_period', 1, grain);
+  const end = addBucketsSql(dialect, '_hq_period', 1, grain);
   return shiftWallTimeGuardSql(
     dialect, shift.interval, grain, '_hq_series CROSS JOIN _hq_bounds',
     '_hq_period', dialect.greatest('_hq_period', '_hq_lower'), dialect.least(end, '_hq_upper'), end,
@@ -73,7 +74,7 @@ export function shiftBucketCtes(dialect: DatasetSqlDialectRules, shift: ShiftMea
       // A DST transition can map a one-hour output bucket to zero or two
       // source hours. Enumerate source bucket keys and keep exact endpoints.
       // The equality join avoids a source-rows × output-series Cartesian product.
-      `${keys} AS (SELECT *, ${dialect.addTime(bucket, dialect.seriesIndex(count), grain)} AS _hq_source_period FROM ${ranges})`,
+      `${keys} AS (SELECT *, ${addBucketsSql(dialect, bucket, dialect.seriesIndex(count), grain)} AS _hq_source_period FROM ${ranges})`,
     ],
     rowsSql: `SELECT r.*, b._hq_period FROM _hq_scanned${join}`,
   };

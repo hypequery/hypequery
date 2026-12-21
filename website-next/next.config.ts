@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 import { comparePages } from "./src/data/compare-pages";
 import { retiredBlogPosts } from "./src/data/retired-blog-posts";
-
 const withMDX = createMDX();
 
 /**
@@ -346,6 +345,8 @@ const nextConfig: NextConfig = {
         source: '/docs/:path*.mdx',
         destination: '/llms.mdx/docs/:path*',
       },
+      // The analytics relay (/_hq/...) is rewritten in src/proxy.ts, not here, so it
+      // can drop our cookies and auth headers before the request leaves the site.
     ];
   },
   images: {
