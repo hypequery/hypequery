@@ -29,6 +29,7 @@ const WINDOWED = '_hq_calc_windowed';
 const TOTAL = '_hq_total';
 const LIMITED = '_hq_limited';
 const LIMIT_BY_RANK = '_hq_limit_by_rank';
+const LIMIT_BY_PERIOD = '_hq_limit_by_period';
 /** Prefix of a joined statement's key columns. */
 const JOIN_KEY = '_hq_key_';
 /** The SQL aggregate each `nested.then` reduces with. */
@@ -178,13 +179,22 @@ export function buildCalculationStageSql(
     // first n, and order again outside, where the outputs have their names.
     // Any output may be named like the rank column; pick a name none uses.
     const taken = new Set([...outputNames(query, plan), ...(query.measures ?? [])]);
-    let rankName = LIMIT_BY_RANK;
-    for (let suffix = 1; taken.has(rankName); suffix++) rankName = `${LIMIT_BY_RANK}_${suffix}`;
-    const rank = quote(rankName);
+    const unused = (base: string) => {
+      let name = base;
+      for (let suffix = 1; taken.has(name); suffix++) name = `${base}_${suffix}`;
+      taken.add(name);
+      return quote(name);
+    };
+    const rank = unused(LIMIT_BY_RANK);
+    // A rendered period can repeat (a DST fall-back): carry the bucket out to
+    // order the kept rows by, and leave it out of the result.
+    const periodKey = period === bucket ? undefined : unused(LIMIT_BY_PERIOD);
     const groups = plan.limitBy.by.map(name => quote(name)).join(', ');
-    const ranked = text.replace(/^SELECT /, `SELECT row_number() OVER (PARTITION BY ${groups}${orderBy(column)}) AS ${rank}, `);
+    const carried = periodKey === undefined ? '' : `${quote(from)}.${bucket} AS ${periodKey}, `;
+    const ranked = text.replace(/^SELECT /, `SELECT row_number() OVER (PARTITION BY ${groups}${orderBy(column)}) AS ${rank}, ${carried}`);
     const names = outputNames(query, plan).map(name => quote(name));
-    text = `SELECT ${names.join(', ')} FROM (${ranked}) AS ${quote(LIMITED)} WHERE ${rank} <= ${plan.limitBy.n}${orderBy(quote)}`;
+    const finalColumn = (name: string) => (name === 'period' && periodKey !== undefined ? periodKey : quote(name));
+    text = `SELECT ${names.join(', ')} FROM (${ranked}) AS ${quote(LIMITED)} WHERE ${rank} <= ${plan.limitBy.n}${orderBy(finalColumn)}`;
   } else {
     text += orderBy(orderColumn);
     if (plan.limitBy !== undefined) {
