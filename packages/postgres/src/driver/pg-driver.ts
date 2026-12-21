@@ -17,6 +17,9 @@ export interface PgClientLike {
   query(text: string, values?: unknown[]): Promise<{ rows: unknown[] }>;
   release(error?: Error | boolean): void;
   readonly processID?: number | null;
+  /** node-postgres clients are EventEmitters; a session dropped between queries arrives as `error`. */
+  on?(event: 'error', listener: (error: Error) => void): unknown;
+  removeListener?(event: 'error', listener: (error: Error) => void): unknown;
 }
 
 /**
