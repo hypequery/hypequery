@@ -84,15 +84,20 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   return errors.map(error => `Dataset "${ds.name}": ${error}`);
 }
 
-/** The declared type of dimension *field* on *ds*, following one relationship hop (`customer.vip`). */
-function dimensionType(ds: AnyDatasetInstance, field: string): string | undefined {
-  const own = ds.dimensions[field];
+/**
+ * The declared type of *field* on *ds*: a dimension name, a physical column a
+ * dimension reads (`measure.max('is_gift')` under `column: 'is_gift'`), or one
+ * relationship hop (`customer.vip`).
+ */
+function dimensionType(ds: Partial<AnyDatasetInstance>, field: string): string | undefined {
+  const dimensions = ds.dimensions ?? {};
+  const own = dimensions[field] ?? Object.values(dimensions).find(dimension => !dimension.sql && dimension.column === field);
   if (own) return own.fieldType;
   const dot = field.indexOf('.');
   if (dot < 0) return undefined;
   const relationship = ds.relationships?.[field.slice(0, dot)];
   const target = relationship?.target() as Partial<AnyDatasetInstance> | undefined;
-  return target?.dimensions?.[field.slice(dot + 1)]?.fieldType;
+  return target ? dimensionType({ dimensions: target.dimensions }, field.slice(dot + 1)) : undefined;
 }
 
 /** A builder over *source*, or undefined when the factory cannot produce one without a query. */

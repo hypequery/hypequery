@@ -318,6 +318,44 @@ describe.skipIf(!url)('pg driver', () => {
     expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
   });
 
+  it('sends nothing when the signal aborts while the stream waits for a connection', async () => {
+    // A statement sent after the abort would block on this lock indefinitely.
+    await pool.query('CREATE TABLE IF NOT EXISTS hq_stream_locked (n int)');
+    const locker = await pool.connect();
+    const single = new pg.Pool({ connectionString: url, max: 1 });
+    try {
+      await locker.query('BEGIN; LOCK TABLE hq_stream_locked IN ACCESS EXCLUSIVE MODE');
+      const held = await single.connect();
+      const controller = new AbortController();
+      const pending = createPgDriver({ pool: single, statementTimeoutMs: 0 })
+        .stream!('SELECT n FROM hq_stream_locked', [], { abortSignal: controller.signal });
+      controller.abort(new Error('stop waiting'));
+      held.release();
+      const outcome = await Promise.race([
+        pending.then(() => 'opened', (error: Error) => error.message),
+        new Promise(resolve => setTimeout(() => resolve('still waiting'), 2_000)),
+      ]);
+      expect(outcome).toBe('stop waiting');
+    } finally {
+      await locker.query('ROLLBACK');
+      locker.release();
+      await single.end();
+      await pool.query('DROP TABLE IF EXISTS hq_stream_locked');
+    }
+  });
+
+  it('fails a paused stream whose session is dropped, instead of throwing uncaught', async () => {
+    const driver = createPgDriver({ pool, streamBatchRows: 2 });
+    const stream = await driver.stream!<{ g: number }>("SELECT g, 'hq-dropped' AS marker FROM generate_series(1, 10) g", []);
+    const reader = stream.getReader();
+    expect((await reader.read()).value).toHaveLength(2);
+    // What the server's idle-in-transaction timeout does to a stalled reader.
+    await pool.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE '%_hq_stream%' AND state LIKE 'idle in transaction%' AND pid <> pg_backend_pid()");
+    await new Promise(resolve => setTimeout(resolve, 200));
+    await expect(reader.read()).rejects.toThrow();
+    expect(await createPgDriver({ pool }).query('SELECT 1 AS one', [])).toEqual([{ one: 1 }]);
+  });
+
   it('cancels a FETCH in flight when the reader stops, instead of queueing behind it', async () => {
     const driver = createPgDriver({ pool, streamBatchRows: 2 });
     const stream = await driver.stream!('SELECT pg_sleep(5.0303), g FROM generate_series(1, 3) g', []);
