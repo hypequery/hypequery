@@ -93,6 +93,8 @@ export function prepareCalculatedDatasetQuery(
   // planner keeps the caller's limit as its exact series budget.
   const innerOptions: DatasetQueryExecutionOptions = {
     ...options, executionLimit: undefined, seriesLimit: query.limit,
+    // Joins and partitions on `period` see each bucket; the outer stage renders it.
+    periodAsBucket: true,
   };
   const readsFinal = queryReadsFinal(
     view, buildRelationshipBuilderContext(view, plan.inner, options.context, dialect),

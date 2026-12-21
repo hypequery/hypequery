@@ -149,6 +149,14 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
   'hour-shift-dst-fall': { by: 'hour', measures: ['priorHour'], filters: NY_FALL, timezone: 'America/New_York' },
   // The repeated 01:00 hour is two hours: 05:30Z alone, then 06:30Z and 06:45Z.
   'multi-stage-hour-dst-fall': { by: 'day', measures: ['busiestHourOrders'], filters: NY_FALL, timezone: 'America/New_York' },
+  // Calculations join and partition on period: the repeated 01:00 hour must stay two keys.
+  'calc-hour-dst-fall': {
+    by: 'hour', dimensions: ['status'], measures: ['buyers', 'orders'], filters: NY_FALL, timezone: 'America/New_York',
+    calculations: [
+      { name: 'hourBuyers', total: { measure: 'buyers', of: ['period'] } },
+      { name: 'hourOrderShare', share: { measure: 'orders', of: ['period'] } },
+    ],
+  },
   'relationship-dimension-time-measures': {
     by: 'month', dimensions: ['customer.country'], measures: ['revenue', 'running', 'priorMonth'],
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-06-01', '2026-04-01'] }],
