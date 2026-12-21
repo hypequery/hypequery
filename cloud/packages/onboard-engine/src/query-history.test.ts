@@ -86,6 +86,23 @@ describe("bounded query history", () => {
     });
     expect(JSON.stringify(queryHistoryContext(report, schema))).not.toContain("SELECT");
   });
+
+  it("records no join from part of a composite join condition", () => {
+    const report = analyseQueryHistoryRows(
+      schema,
+      consent,
+      [
+        row(
+          "SELECT o.id FROM orders AS o JOIN customers AS c ON o.customer_id = c.id AND o.status = c.status",
+        ),
+        row(
+          "SELECT o.id FROM orders AS o JOIN customers AS c ON o.customer_id = c.id OR o.email = c.email",
+        ),
+      ],
+      now,
+    );
+    expect(report.patterns.flatMap((pattern) => pattern.joins)).toEqual([]);
+  });
   it("drops personal, unknown and malformed log rows before any persistence", () => {
     const report = analyseQueryHistoryRows(
       schema,

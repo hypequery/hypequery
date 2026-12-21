@@ -1,6 +1,7 @@
 import { quoteTable } from "./table-ref";
 import type { BaseMeasure } from "./contract-versions";
 import { measureRowsFrom } from "./measure-checks";
+import { source } from "./measure-check-sql";
 import { resolveFieldColumn, type DiscoveredColumn, type DiscoveredTable } from "./introspection";
 import { quoteSampleIdentifier as quote, sampleWhere, type SampleScope } from "./bounded-sample";
 import { samplePatterns } from "./sample-policy";
@@ -33,6 +34,7 @@ export function groupingSql(
   let populated = "count()";
   let columns = [column.name];
   let from = quoteTable(table.name);
+  let partition = sampleWhere(scope);
   if (dataset && measure) {
     if (samplePatterns(JSON.stringify(measure.filters)).length)
       throw new Error("Sensitive fixed-filter criteria are not retained in dictionary proof.");
@@ -59,10 +61,21 @@ export function groupingSql(
         ? `COUNT(DISTINCT ${quote(value)})`
         : `${aggregate}(${quote(value)})`;
     populated = `count(${quote(value)})`;
+    // A dataset that serves current rows is read as the measure verifier reads
+    // it: FINAL plus the deletion or sign filter. Raw rows would count an old
+    // version's currency the measure never sees. The partition goes inside,
+    // where the virtual column exists; source() refuses an engine it can't resolve.
+    if (dataset.rowResolution) {
+      from = source({ database: "", truncated: false, tables: [table] }, dataset, true, {
+        with: "",
+        predicate: partition,
+      }).text;
+      partition = "1";
+    }
     from = measureRowsFrom(dataset, measure, from);
   }
   columns = [...new Set(columns)];
-  return `SELECT toString(sum(n)) AS sampled_rows, toString(count()) AS sampled_distinct, groupArray(${COLUMN_SEMANTICS_LIMITS.values + 1})(tuple(v,toString(n),toString(measured),toString(populated))) AS groups FROM (SELECT toString(${quote(column.name)}) AS v, count() AS n, ${expression} AS measured, ${populated} AS populated FROM (SELECT ${columns.map(quote).join(", ")} FROM ${from} ${measure?.filters.length ? "AND" : "WHERE"} ${sampleWhere(scope)} LIMIT ${COLUMN_SEMANTICS_LIMITS.rows}) GROUP BY v ORDER BY n DESC, v ASC) FORMAT JSONEachRow`;
+  return `SELECT toString(sum(n)) AS sampled_rows, toString(count()) AS sampled_distinct, groupArray(${COLUMN_SEMANTICS_LIMITS.values + 1})(tuple(v,toString(n),toString(measured),toString(populated))) AS groups FROM (SELECT toString(${quote(column.name)}) AS v, count() AS n, ${expression} AS measured, ${populated} AS populated FROM (SELECT ${columns.map(quote).join(", ")} FROM ${from} ${measure?.filters.length ? "AND" : "WHERE"} ${partition} LIMIT ${COLUMN_SEMANTICS_LIMITS.rows}) GROUP BY v ORDER BY n DESC, v ASC) FORMAT JSONEachRow`;
 }
 
 export function variants(groups: SemanticGroup[]) {

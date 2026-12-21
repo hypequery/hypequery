@@ -15,6 +15,7 @@ import {
 import { tenantCoverageSql, tenantPredicate, type TenantScope } from "./measure-check-tenants";
 import { mergeSourceRoute } from "./measure-check-merge";
 import { NoVerifierError, type MeasureCheck } from "./measure-check-types";
+import { relationshipKeys, tupleOf } from "./relationship-keys";
 
 /** One cell to run: its SQL and how to read the result, or why it can't run. */
 export type Job = {
@@ -154,8 +155,16 @@ export function planMeasureChecks(
                 throw new NoVerifierError("Tenant-scoped joins need a tenant-specific verifier.");
               targetFilter = tenantPredicate(schema, target, tenant.tenant);
             }
-            const from = field(dataset, relationship.from);
-            const to = field(target, relationship.to);
+            // Every pair of the equality key, as the executor joins: from/to mirror
+            // only the first pair, and matching on part of a composite key can make
+            // one parent look like several.
+            const pairs = relationshipKeys(relationship).map((key) => ({
+              from: field(dataset, key.from),
+              to: field(target, key.to),
+            }));
+            const to = tupleOf(pairs.map((key) => key.to));
+            const from = pairs.map((key) => key.from).join(", ");
+            const on = pairs.map((key) => `b.${key.from} = t.${key.to}`).join(" AND ");
             // Only parent rows the sampled children can match; the join result is unchanged.
             const parent = source(
               schema,
@@ -168,7 +177,7 @@ export function planMeasureChecks(
               sample || filter
                 ? `(SELECT * FROM ${parent.text} WHERE ${to} IN (SELECT ${from} FROM ${raw.text}))`
                 : parent.text;
-            const joined = `${raw.text} AS b ALL LEFT JOIN ${parentText} AS t ON b.${from} = t.${to}`;
+            const joined = `${raw.text} AS b ALL LEFT JOIN ${parentText} AS t ON ${on}`;
             sql = pair(
               total(dataset, candidate, `${raw.text} AS b`, "b."),
               total(dataset, candidate, joined, "b."),

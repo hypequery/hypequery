@@ -1,4 +1,4 @@
-import { quoteTable } from "./table-ref";
+import { isSafeSource, quoteTable } from "./table-ref";
 import type { DiscoveredSchema, DiscoveredTable } from "./introspection";
 import {
   grainKeyColumns,
@@ -148,7 +148,7 @@ export async function runGrainChecks(
     const unsupported =
       index >= GRAIN_CHECK_LIMITS.tables
         ? "Table budget exhausted."
-        : !table?.supported || !SAMPLE_IDENTIFIER.test(name)
+        : !table?.supported || !isSafeSource(name)
           ? "Unsupported table."
           : !VERSIONED.has(familyOf(table) ?? "")
             ? "The sorting key is not a proven entity key on this engine."
@@ -314,7 +314,7 @@ export async function runGrainChecks(
     const reason =
       index >= GRAIN_CHECK_LIMITS.tables
         ? "Table budget exhausted."
-        : !table.supported || !SAMPLE_IDENTIFIER.test(name) || !SAMPLE_IDENTIFIER.test(eventId)
+        : !table.supported || !isSafeSource(name) || !SAMPLE_IDENTIFIER.test(eventId)
           ? "Unsupported table."
           : !scope
             ? "Recent partition metadata is unavailable; oldest rows were not substituted."

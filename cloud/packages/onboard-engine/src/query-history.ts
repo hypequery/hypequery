@@ -209,7 +209,9 @@ function observations(shape: PrivateQueryShape, schema: DiscoveredSchema) {
       const column = field(end);
       if (column && tokens[end + 1] === ")") aggregates.add(`${tokens[i]}(${column})`);
     }
-    if (tokens[i] === "=" && tokens[i - 4] === "ON") {
+    // Only a join whose whole condition is this one equality: the first pair of
+    // a composite key (`ON a.x = b.x AND a.y = b.y`) is not a join on its own.
+    if (tokens[i] === "=" && tokens[i - 4] === "ON" && !["AND", "OR"].includes(tokens[i + 4]!)) {
       const left = field(i - 1),
         right = field(i + 3);
       if (left && right && tableOfField(left) !== tableOfField(right))
