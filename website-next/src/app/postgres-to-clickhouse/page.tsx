@@ -240,6 +240,11 @@ const nextLinks: HubLink[] = [
     description: 'When Postgres is enough, the benchmark, and the signs it is time to add ClickHouse.',
   },
   {
+    href: '/blog/clickhouse-vs-postgres',
+    title: 'ClickHouse vs PostgreSQL',
+    description: 'Storage, updates, transactions and SQL differences, tested on both databases.',
+  },
+  {
     href: '/blog/clickhouse-final-replacingmergetree-typescript',
     title: 'ClickHouse FINAL and ReplacingMergeTree',
     description: 'What FINAL costs, and when argMax or LIMIT BY is the better read.',
