@@ -107,6 +107,13 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     orderBy: [{ field: 'revenue', direction: 'desc' }, { field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
     limitBy: { n: 2, by: ['status'] },
   },
+  // A calculation may carry the rank column's own name.
+  'calc-limit-by-rank-name': {
+    dimensions: ['status', 'region'], measures: ['revenue'],
+    calculations: [{ name: '_hq_limit_by_rank', rank: { measure: 'revenue', within: ['status'] } }],
+    orderBy: [{ field: 'revenue', direction: 'desc' }, { field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
+    limitBy: { n: 2, by: ['status'] },
+  },
   'calc-other-bucket': {
     dimensions: ['region'], measures: ['revenue', 'orders'],
     other: { dimension: 'region', n: 2, measure: 'revenue' },
