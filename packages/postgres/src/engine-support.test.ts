@@ -58,6 +58,18 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     ]);
   });
 
+  it('reports min and max over a boolean dimension, which Postgres has no aggregate for', () => {
+    const Flags = dataset('flags', {
+      source: 'analytics.flags',
+      dimensions: { isGift: dimension.boolean({ column: 'is_gift' }), amount: dimension.number() },
+      measures: { anyGift: measure.max('isGift'), allGift: measure.min('isGift'), top: measure.max('amount') },
+    });
+    expect(datasetQueryBuilderErrors(Flags, pg)).toEqual([
+      expect.stringMatching(/^Dataset "flags": measure "anyGift" takes the max of boolean field "isGift"/),
+      expect.stringMatching(/^Dataset "flags": measure "allGift" takes the min of boolean field "isGift"/),
+    ]);
+  });
+
   it('reports a relationship to a final dataset', () => {
     const Versions = dataset('versions', {
       source: 'analytics.versions', final: true,

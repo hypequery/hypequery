@@ -101,6 +101,12 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
    */
   finalTable?(quotedSource: string): string;
   /**
+   * Set `false` on engines whose MIN and MAX take no boolean input (Postgres);
+   * measures taking the min or max of a boolean dimension are then refused
+   * up front instead of failing on the first query. Omitted means they run.
+   */
+  readonly booleanExtremes?: boolean;
+  /**
    * Check that author-written raw `sql` is one expression under this engine's
    * lexical rules: no terminator or comment hidden outside a literal. Engines
    * differ (backslash escapes, `#` comments, triple-quoted strings), so an

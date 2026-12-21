@@ -62,6 +62,10 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
     if (builder && method && typeof builder[method] !== 'function') {
       errors.push(`measure "${name}" uses ${aggregation}, which ${engine} does not support.`);
     }
+    if ((aggregation === 'min' || aggregation === 'max') && dialect.booleanExtremes === false && !('sql' in definition && definition.sql)
+      && 'field' in definition && dimensionType(ds, definition.field as string) === 'boolean') {
+      errors.push(`measure "${name}" takes the ${aggregation} of boolean field "${definition.field as string}", which ${engine} cannot do. Count the rows where it is true instead (a filtered count).`);
+    }
   }
 
   for (const [name, relationship] of Object.entries(ds.relationships ?? {})) {
@@ -78,6 +82,17 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
   }
 
   return errors.map(error => `Dataset "${ds.name}": ${error}`);
+}
+
+/** The declared type of dimension *field* on *ds*, following one relationship hop (`customer.vip`). */
+function dimensionType(ds: AnyDatasetInstance, field: string): string | undefined {
+  const own = ds.dimensions[field];
+  if (own) return own.fieldType;
+  const dot = field.indexOf('.');
+  if (dot < 0) return undefined;
+  const relationship = ds.relationships?.[field.slice(0, dot)];
+  const target = relationship?.target() as Partial<AnyDatasetInstance> | undefined;
+  return target?.dimensions?.[field.slice(dot + 1)]?.fieldType;
 }
 
 /** A builder over *source*, or undefined when the factory cannot produce one without a query. */
