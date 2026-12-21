@@ -106,7 +106,7 @@ Analytics queries share your app's database, so when you pass `pool`, the built-
 - It runs in its own **read-only** transaction, through a cursor that admits exactly one `SELECT`.
 - A **statement timeout** applies (30 seconds by default).
 - A **row ceiling** applies (100,000 by default). A larger result is refused rather than buffered. One row past it is allowed, so a page of exactly `maxRows` can still report `hasMore`.
-- **Every value is bound** as a server-side parameter, never written into the SQL.
+- **Query values are bound** as server-side parameters, never written into the SQL. Literals the dataset itself defines, in measure filters and formulas, are escaped and written into the SQL text, so they can appear in SQL logs.
 - **Cancellation**: aborting a query (its `AbortSignal`) cancels it on the server.
 - **Indexes stay usable**: time filters compare the bare time-key column, and time-measure queries scan only the rows their window can read. An index on the time key applies.
 - **Concurrency** is the pool's: node-postgres `max` caps how many analytics queries run at once, so a burst of dashboard or agent traffic waits for a connection instead of exhausting `max_connections`. Cancelling a query opens one short-lived connection outside the pool and then closes the aborted one, so leave a little headroom under `max_connections`.
