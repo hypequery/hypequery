@@ -168,7 +168,11 @@ export function buildCalculationStageSql(
   if (plan.limitBy !== undefined && dialect.calculationStage?.limitBy === 'rowNumber') {
     // No LIMIT BY: number each group's rows in the result's order, keep the
     // first n, and order again outside, where the outputs have their names.
-    const rank = quote(LIMIT_BY_RANK);
+    // Any output may be named like the rank column; pick a name none uses.
+    const taken = new Set([...outputNames(query, plan), ...(query.measures ?? [])]);
+    let rankName = LIMIT_BY_RANK;
+    for (let suffix = 1; taken.has(rankName); suffix++) rankName = `${LIMIT_BY_RANK}_${suffix}`;
+    const rank = quote(rankName);
     const groups = plan.limitBy.by.map(name => quote(name)).join(', ');
     const ranked = text.replace(/^SELECT /, `SELECT row_number() OVER (PARTITION BY ${groups}${orderBy(column)}) AS ${rank}, `);
     const names = outputNames(query, plan).map(name => quote(name));

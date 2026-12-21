@@ -568,6 +568,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     anyIndex(index: string, count: string, predicate: string): string;
     asofLeftJoin(relation: string, alias: string, equalities: readonly (readonly [string, string])[], before: readonly [string, string]): string;
     assumeNotNull(value: string): string;
+    readonly booleanExtremes?: boolean;
     booleanLiteral(value: boolean): string;
     readonly calculationStage?: {
         readonly limitBy: 'clause' | 'rowNumber';

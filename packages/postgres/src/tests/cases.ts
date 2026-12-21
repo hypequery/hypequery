@@ -39,6 +39,15 @@ export const datasetCases: Record<string, DatasetQuery> = {
   // `not` over `like` plans as `notLike`, which the builder must accept.
   'filter-not-like': { dimensions: ['status'], measures: ['orders'], filters: [{ not: { field: 'region', operator: 'like', value: 'E%' } }] },
   'aggregate-segment': { dimensions: ['region'], measures: ['revenue'], segments: ['paid'] },
+  // Every alternative compares the bare time-key column, so its index applies to the whole OR.
+  'filter-or-time-ranges': {
+    dimensions: ['status'],
+    measures: ['revenue'],
+    filters: [{ or: [
+      { field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-31'] },
+      { field: 'createdAt', operator: 'between', value: ['2026-03-01', '2026-03-31'] },
+    ] }],
+  },
   'relationship-dimension-and-measure': { dimensions: ['customer.country'], measures: ['revenue', 'customer.customers'] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },
   'derived-by-grain-with-offset': { by: 'month', measures: ['averageOrderValue'], offset: 20 },
@@ -107,6 +116,13 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     orderBy: [{ field: 'revenue', direction: 'desc' }, { field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
     limitBy: { n: 2, by: ['status'] },
   },
+  // A calculation may carry the rank column's own name.
+  'calc-limit-by-rank-name': {
+    dimensions: ['status', 'region'], measures: ['revenue'],
+    calculations: [{ name: '_hq_limit_by_rank', rank: { measure: 'revenue', within: ['status'] } }],
+    orderBy: [{ field: 'revenue', direction: 'desc' }, { field: 'status', direction: 'asc' }, { field: 'region', direction: 'asc' }],
+    limitBy: { n: 2, by: ['status'] },
+  },
   'calc-other-bucket': {
     dimensions: ['region'], measures: ['revenue', 'orders'],
     other: { dimension: 'region', n: 2, measure: 'revenue' },
@@ -119,6 +135,11 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
   },
   'multi-stage-nested-total': {
     dimensions: ['status'], measures: ['revenue', 'busiestRegionRevenue', 'statusRevenue', 'averageBuyerSpend'],
+    orderBy: [{ field: 'status', direction: 'asc' }],
+  },
+  'multi-stage-filled-time-grain': {
+    dimensions: ['status'], measures: ['averageDailyOrders', 'quietestRegionDay'],
+    filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-20'] }],
     orderBy: [{ field: 'status', direction: 'asc' }],
   },
   'hour-grain-dst-spring': { by: 'hour', measures: ['revenue', 'orders'], filters: NY_SPRING, timezone: 'America/New_York' },

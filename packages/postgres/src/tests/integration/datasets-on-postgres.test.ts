@@ -206,6 +206,15 @@ describe.skipIf(!url)('pg driver', () => {
     expect(await createPgDriver({ pool }).query(sql, [])).toEqual([{ total: 30, decimal_value: -30, float_value: 20 }]);
   });
 
+  it('keeps float ties-to-even through a nested round', async () => {
+    const { formulaFunction, formulaBinary } = postgresDatasetSqlDialect;
+    // round(round(5 / 4, 2), 1): 1.25 is a float tie, so ClickHouse gives 1.2.
+    const nested = formulaFunction('round', [formulaFunction('round', [formulaBinary('divide', '5', '4'), '2']), '1']);
+    const exact = formulaFunction('round', [formulaFunction('round', ['1.25::numeric', '2']), '1']);
+    expect(await createPgDriver({ pool }).query(`SELECT ${nested} AS float_value, ${exact} AS exact_value`, []))
+      .toEqual([{ float_value: 1.2, exact_value: 1.3 }]);
+  });
+
   it('runs statements read-only and one at a time', async () => {
     const driver = createPgDriver({ pool });
     // Only a query reaches the cursor; a SELECT that writes meets the read-only transaction.

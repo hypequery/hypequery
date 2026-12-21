@@ -108,9 +108,11 @@ function applyOr(builder: QueryBuilderLike, items: readonly NormalNode[], predic
     const leafPredicates = item.kind === 'leaf' ? predicates(item.filter) : undefined;
     if (leafPredicates?.length === 1) {
       const [predicate] = leafPredicates as [PlannedWherePredicate];
-      // There is no `orWhereConverted`: later alternatives convert the column.
-      return index === 0
-        ? applyWherePredicate(groups, predicate)
+      if (index === 0) return applyWherePredicate(groups, predicate);
+      // There is no `orWhereConverted`: a one-predicate group keeps the column
+      // bare in a later alternative too, so an index applies to the whole OR.
+      return predicate.bareColumn && groups.whereConverted
+        ? groups.orWhereGroup(inner => applyWherePredicate(inner, predicate))
         : groups.orWhere(predicate.expression, predicate.operator, predicate.value);
     }
     // A multi-predicate leaf, or a nested AND/OR, is one parenthesized alternative.

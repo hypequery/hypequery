@@ -52,6 +52,9 @@ export function defineDatasets(schema: string) {
       busiestRegionRevenue: measure.nested('revenue', { grain: ['region'], then: 'max' }),
       statusRevenue: measure.total('revenue', { keep: ['status'] }),
       averageBuyerSpend: measure.nested('revenue', { grain: ['customerId'], then: 'avg' }),
+      // Filled time grains: empty days count as 0, per region and overall.
+      averageDailyOrders: measure.nested('orders', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
+      quietestRegionDay: measure.nested('revenue', { grain: ['region'], timeGrain: 'day', fillTimeGrain: true, then: 'min' }),
       orders: measure.count('status'),
       buyers: measure.countDistinct('customerId'),
       approxBuyers: measure.approxCountDistinct('customerId'),
