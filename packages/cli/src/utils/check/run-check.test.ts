@@ -209,4 +209,30 @@ describe('checkDatasets', () => {
     // The time-axis query falls back to a grain the window fits, too.
     expect(planned.at(-1)).toBe('{"by":"day","measures":["rolling"],"filters":[{"field":"createdAt","operator":"between","value":["2026-01-04","2026-02-01"]}]}');
   });
+
+  it('sizes a time sample to the dataset result limit', async () => {
+    const planned: string[] = [];
+    const compile = vi.fn<CompileQuery>((_dataset, query) => {
+      const [filter] = (query.filters ?? []) as { value: [string, string] }[];
+      if (!filter) throw new Error('Window measures require exactly one bounded time range');
+      const days = (Date.parse(filter.value[1]) - Date.parse(filter.value[0])) / 86_400_000;
+      if (days > 10) throw new Error('Window series exceeds the effective result limit of 10 buckets.');
+      return statement(JSON.stringify(query));
+    });
+    const [result] = await checkDatasets(
+      { events: { timeKey: 'created_at', timeGrains: ['day'], limits: { maxResultSize: 10 }, dimensions: { createdAt: { column: 'created_at' } }, measures: { rolling: {} } } },
+      compile,
+      async ({ sql }) => { planned.push(sql); return []; },
+    );
+    expect(result!.failures).toEqual([]);
+    expect(planned[0]).toContain('"value":["2026-01-04","2026-01-13"]');
+  });
+
+  it('samples dimensions under a plain measure even when a nested one is declared first', async () => {
+    const compile = vi.fn<CompileQuery>((_dataset, query) => statement(JSON.stringify(query)));
+    const measures = { peak: { measure: 'units', grain: ['sku'], then: 'max' }, units: {} };
+    await checkDatasets({ sales: { measures, dimensions: { region: {} } } }, compile, async () => []);
+    expect(compile.mock.calls.map(call => call[1])).toContainEqual({ measures: ['units'], dimensions: ['region'] });
+    expect(compile.mock.calls.map(call => call[1])).not.toContainEqual({ measures: ['peak'], dimensions: ['region'] });
+  });
 });

@@ -50,7 +50,7 @@ import { generateDatasetsPlaceholderTemplate } from '../templates/datasets.js';
 import { appendToGitignore } from '../templates/gitignore.js';
 import { getTypeGenerator } from '../generators/index.js';
 import { generateDatasets } from '../generators/dataset-generator.js';
-import { postgresIntrospector, postgresUrlFromEnv, withPostgresClient } from '../generators/introspection/postgres.js';
+import { postgresIntrospector, postgresUrlFromEnv, postgresUrlVariable, withPostgresClient } from '../generators/introspection/postgres.js';
 import { installScaffoldDependencies } from '../utils/dependency-installer.js';
 import { logDatasetGenerationWarnings } from '../utils/dataset-generation-warnings.js';
 import { formatRegenerateDatasetsCommand } from '../utils/regenerate-datasets-command.js';
@@ -544,11 +544,13 @@ async function runInit(options: InitOptions, funnel: InitFunnel): Promise<void> 
     funnel.update({ env_file: 'skipped' });
   } else if (database === 'postgres') {
     const envPath = path.join(process.cwd(), '.env');
-    const content = generatePostgresEnvTemplate(postgresUrl ?? 'postgres://YOUR_USER:YOUR_PASSWORD@YOUR_HOST:5432/YOUR_DATABASE');
+    // Written back under the variable it came from, never over an app's own DATABASE_URL.
+    const variable = postgresUrlVariable();
+    const content = generatePostgresEnvTemplate(postgresUrl ?? 'postgres://YOUR_USER:YOUR_PASSWORD@YOUR_HOST:5432/YOUR_DATABASE', variable);
     if (await hasEnvFile()) {
       const existingEnv = await readFile(envPath, 'utf-8');
-      // An existing DATABASE_URL is kept unless we have a tested one to write.
-      const newEnv = postgresUrl || !/^DATABASE_URL=/m.test(existingEnv) ? appendToEnv(existingEnv, content) : existingEnv;
+      // An existing setting is kept unless we have a tested one to write.
+      const newEnv = postgresUrl || !new RegExp(`^${variable}=`, 'm').test(existingEnv) ? appendToEnv(existingEnv, content) : existingEnv;
       await writeFile(envPath, newEnv);
       if (newEnv !== existingEnv) written.push(envPath);
       funnel.update({ env_file: newEnv === existingEnv ? 'unchanged' : 'updated' });
@@ -557,7 +559,7 @@ async function runInit(options: InitOptions, funnel: InitFunnel): Promise<void> 
       await writeFile(envPath, content);
       written.push(envPath);
       funnel.update({ env_file: 'created' });
-      logger.success(postgresUrl ? 'Created .env' : 'Created .env (configure DATABASE_URL)');
+      logger.success(postgresUrl ? 'Created .env' : `Created .env (configure ${variable})`);
     }
   } else if (connectionConfig) {
     const envPath = path.join(process.cwd(), '.env');

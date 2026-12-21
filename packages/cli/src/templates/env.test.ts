@@ -51,6 +51,13 @@ describe('env template', () => {
       expect(next).not.toContain('http://old');
     });
 
+    it('keeps an application DATABASE_URL when the section writes HYPEQUERY_POSTGRES_URL', () => {
+      const existing = '# Hypequery Configuration\nCLICKHOUSE_URL=http://old\n\nDATABASE_URL=postgres://app/db\n';
+      const next = appendToEnv(existing, generatePostgresEnvTemplate('postgres://analytics/db', 'HYPEQUERY_POSTGRES_URL'));
+      expect(next).toContain('DATABASE_URL=postgres://app/db');
+      expect(next).toContain('HYPEQUERY_POSTGRES_URL=postgres://analytics/db');
+    });
+
     it('should append to empty env file', () => {
       const result = appendToEnv('', generateEnvTemplate({
         host: 'http://localhost:8123',
