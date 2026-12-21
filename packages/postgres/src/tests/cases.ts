@@ -27,6 +27,15 @@ export const datasetCases: Record<string, DatasetQuery> = {
     offset: 50,
   },
   'aggregate-segment': { dimensions: ['region'], measures: ['revenue'], segments: ['paid'] },
+  // Every alternative compares the bare time-key column, so its index applies to the whole OR.
+  'filter-or-time-ranges': {
+    dimensions: ['status'],
+    measures: ['revenue'],
+    filters: [{ or: [
+      { field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-31'] },
+      { field: 'createdAt', operator: 'between', value: ['2026-03-01', '2026-03-31'] },
+    ] }],
+  },
   'relationship-dimension-and-measure': { dimensions: ['customer.country'], measures: ['revenue', 'customer.customers'] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },
   'derived-by-grain-with-offset': { by: 'month', measures: ['averageOrderValue'], offset: 20 },
