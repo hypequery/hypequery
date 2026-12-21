@@ -27,6 +27,9 @@ const UNGROUPABLE_TYPES = new Set([
 /** The dataset dimension type for an `information_schema` data type; `null` leaves the column out. */
 export function postgresToDimensionType(dataType: string): GeneratedDimensionType | null {
   if (UNGROUPABLE_TYPES.has(dataType)) return null;
+  // node-postgres returns arrays as JS arrays, which no dimension type
+  // describes; leave them out until arrays are supported.
+  if (dataType === 'ARRAY') return null;
   if (NUMERIC_TYPES.has(dataType)) return 'number';
   if (TEMPORAL_TYPES.has(dataType)) return 'timestamp';
   if (dataType === 'boolean') return 'boolean';
@@ -139,6 +142,20 @@ export function postgresIntrospector(client: PostgresIntrospectionClient): Schem
 export function postgresUrlFromEnv(env: Readonly<Record<string, string | undefined>> = process.env): string | undefined {
   const url = env.HYPEQUERY_POSTGRES_URL || env.POSTGRES_URL || env.DATABASE_URL;
   return url && /^postgres(ql)?:\/\//.test(url) ? url : undefined;
+}
+
+/** The variables a Postgres URL is read from, most specific first. */
+export type PostgresUrlVariable = 'HYPEQUERY_POSTGRES_URL' | 'POSTGRES_URL' | 'DATABASE_URL';
+
+/**
+ * The variable {@link postgresUrlFromEnv} reads its URL from, so setup writes
+ * the URL back under the same name instead of over an application's own
+ * `DATABASE_URL`. `DATABASE_URL` when none is set.
+ */
+export function postgresUrlVariable(env: Readonly<Record<string, string | undefined>> = process.env): PostgresUrlVariable {
+  if (env.HYPEQUERY_POSTGRES_URL) return 'HYPEQUERY_POSTGRES_URL';
+  if (env.POSTGRES_URL) return 'POSTGRES_URL';
+  return 'DATABASE_URL';
 }
 
 /**

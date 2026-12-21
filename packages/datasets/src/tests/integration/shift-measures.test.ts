@@ -75,9 +75,11 @@ describe('shift execution against ClickHouse', () => {
       .map((time, i) => ({ event_at: `2026-10-03 ${time}:00`, value: i + 1 })));
     // A month before the half-hour DST change: 02:45 lies inside 02:30–03:00, 03:15 does not.
     await insertRows(`${table}_half`, [{ event_at: '2026-09-04 02:45:00', value: 100 }, { event_at: '2026-09-04 03:15:00', value: 1000 }]);
+    await runSql(`CREATE TABLE ${table}_madrid (event_at DateTime64(9, 'Europe/Madrid'), value Float64) ENGINE=Memory`);
+    await insertRows(`${table}_madrid`, [{ event_at: '2026-09-25 02:30:00', value: 7 }, { event_at: '2026-09-25 03:30:00', value: 1000 }]);
 
   });
-  afterAll(async () => { for (const name of [table, `${table}_timezones`, `${table}_calendar`, `${table}_users`, `${table}_skipped_date`, `${table}_endpoints`, `${table}_half`]) await runSql(`DROP TABLE IF EXISTS ${name}`); });
+  afterAll(async () => { for (const name of [table, `${table}_timezones`, `${table}_calendar`, `${table}_users`, `${table}_skipped_date`, `${table}_endpoints`, `${table}_half`, `${table}_madrid`]) await runSql(`DROP TABLE IF EXISTS ${name}`); });
 
   it('compares sparse buckets with exact source aggregation and filled counts', async () => {
     const result = await client.execute(Events, { by: 'month', measures: ['revenue', 'priorRevenue', 'priorCount', 'priorDistinct', 'priorAverage', 'growth'], filters: [...range, { field: 'group', operator: 'eq', value: 'x' }] }, context);
@@ -178,6 +180,15 @@ describe('shift execution against ClickHouse', () => {
     // bucket maps to September 4 02:30–03:00, not a full hour to 03:30.
     const result = await client.execute(ds, { timezone: 'Australia/Lord_Howe', by: 'hour', measures: ['prior'], filters: [{ field: 'time', operator: 'gte', value: '2026-10-04T02:30:00' }, { field: 'time', operator: 'lt', value: '2026-10-04T03:00:00' }] });
     expect(result.data.map(row => row.prior)).toEqual(['100']);
+  });
+
+  it('keeps a repeated DST hour a full hour under a calendar shift', async () => {
+    const ds = dataset('repeatedHourMonthComparisons', { source: `${table}_madrid`, timeKey: 'time', dimensions: Events.dimensions,
+      measures: { revenue: measure.sum('value'), prior: measure.shift('revenue', { amount: 1, unit: 'month' }) } });
+    // The first 02:00 of 2026-10-25 ends at the second 02:00: same wall time,
+    // but still an hour long, so it maps to September 25 02:00–03:00.
+    const result = await client.execute(ds, { timezone: 'Europe/Madrid', by: 'hour', measures: ['prior'], filters: [{ field: 'time', operator: 'gte', value: '2026-10-25T00:00:00Z' }, { field: 'time', operator: 'lt', value: '2026-10-25T01:00:00Z' }] });
+    expect(result.data.map(row => row.prior)).toEqual(['7']);
   });
 
   it('orders and paginates after comparisons and rejects an oversized empty series', async () => {

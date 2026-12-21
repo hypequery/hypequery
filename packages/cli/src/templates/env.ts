@@ -31,15 +31,15 @@ CLICKHOUSE_PASSWORD=${config.password}
 }
 
 /** Generate .env file content for Postgres. */
-export function generatePostgresEnvTemplate(url: string): string {
+export function generatePostgresEnvTemplate(url: string, variable = 'DATABASE_URL'): string {
   return url.includes('YOUR_')
     ? `# Hypequery Configuration
 # Replace this placeholder with your Postgres connection URL
 
-DATABASE_URL=${url}
+${variable}=${url}
 `
     : `# Hypequery Configuration
-DATABASE_URL=${url}
+${variable}=${url}
 `;
 }
 
@@ -59,10 +59,14 @@ export function appendToEnv(existingContent: string, newContent: string): string
     if (startIndex !== -1) {
       // Find the end of the hypequery section
       let endIndex = startIndex + 1;
+      // Only lines the new section sets again belong to it: an application's
+      // own DATABASE_URL after the section stays when the section writes
+      // HYPEQUERY_POSTGRES_URL.
+      const rewritten = new Set([...newContent.matchAll(/^([A-Z_][A-Z0-9_]*)=/gm)].map(match => match[1]!));
       while (
         endIndex < lines.length &&
         (lines[endIndex].startsWith('CLICKHOUSE_')
-          || (/^DATABASE_URL=/m.test(newContent) && lines[endIndex].startsWith('DATABASE_URL='))
+          || rewritten.has(lines[endIndex].split('=')[0]!)
           || PLACEHOLDER_NOTE.test(lines[endIndex])
           || lines[endIndex].trim() === '')
       ) {

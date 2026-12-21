@@ -23,7 +23,8 @@ export function timeMeasureContextCtes(dialect: DatasetSqlDialectRules, contexts
     const period = shift('_hq_eval_period');
     // A shortened hour bucket (fractional offset change) keeps its real width; see shiftRangeSql.
     const wholeBucketEnd = dialect.addTime(period, 1, axis.grain);
-    const calendarEnd = isSubDayTimeGrain(axis.grain) ? dialect.least(wholeBucketEnd, shiftBound('_hq_eval_end')) : wholeBucketEnd;
+    const length = dialect.timeDiff('minute', 'p._hq_eval_period', 'p._hq_eval_end');
+    const calendarEnd = isSubDayTimeGrain(axis.grain) ? dialect.least(wholeBucketEnd, dialect.addTime(period, length, 'minute')) : wholeBucketEnd;
     const shiftedEnd = calendar ? calendarEnd : shift('_hq_eval_end');
     const upper = dialect.ifElse('p._hq_eval_upper = p._hq_eval_end', shiftedEnd, shiftBound('_hq_eval_upper'));
     return `_hq_context${context.id} AS (SELECT p._hq_period, ${period} AS _hq_eval_period, ${shiftedEnd} AS _hq_eval_end, ${shiftBound('_hq_eval_lower')} AS _hq_eval_lower, ${upper} AS _hq_eval_upper, p._hq_lower_inclusive, p._hq_upper_inclusive FROM _hq_context${context.parent} AS p)`;
