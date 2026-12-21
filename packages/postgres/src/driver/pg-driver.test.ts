@@ -45,3 +45,28 @@ it('cancels on the server over a connection outside the pool, then discards the 
   expect(release).toHaveBeenCalledExactlyOnceWith(true);
   expect(events).toEqual(['client {"host":"db"}', 'connect', 'SELECT pg_cancel_backend($1) [42]', 'end', 'release']);
 });
+
+it('keeps the stream client error listener attached until the connection is released', async () => {
+  const { EventEmitter } = await import('node:events');
+  const client = Object.assign(new EventEmitter(), {
+    processID: 7,
+    listenersAtCommit: -1,
+    release: vi.fn(() => { client.listenersAtRelease = client.listenerCount('error'); }),
+    listenersAtRelease: -1,
+    query: vi.fn(async (statement: unknown) => {
+      if (statement === 'COMMIT') {
+        // A dropped session during COMMIT emits `error`; it must have a listener.
+        client.listenersAtCommit = client.listenerCount('error');
+        client.emit('error', new Error('Connection terminated unexpectedly'));
+      }
+      return { rows: [] };
+    }),
+  });
+  const driver = createPgDriver({ pool: { connect: async () => client }, statementTimeoutMs: 0 });
+  const reader = (await driver.stream('SELECT 1', [])).getReader();
+  expect((await reader.read()).done).toBe(true);
+  expect(client.listenersAtCommit).toBe(1);
+  expect(client.listenersAtRelease).toBe(1);
+  expect(client.listenerCount('error')).toBe(0);
+  expect(client.release).toHaveBeenCalledExactlyOnceWith();
+});
