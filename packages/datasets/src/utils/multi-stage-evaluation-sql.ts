@@ -19,7 +19,7 @@
  */
 
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
-import type { DatasetMeasureDefinition, TimeGrain } from '../types.js';
+import type { DatasetMeasureDefinition, MeasureDefinition, TimeGrain } from '../types.js';
 import { getDerivedMeasure, isNestedMeasure, isTotalMeasure } from './dataset-measures.js';
 import { derivedExpressionSql } from './derived-measure-sql.js';
 import type { TimeMeasureSqlBase } from './time-measure-source-sql.js';
@@ -203,10 +203,13 @@ export class MultiStageEvaluator {
     const { dialect } = this;
     const stats = this.name('fillstats');
     const columns = keys.length === 0 ? '' : `${keys.map(key => key.alias).join(', ')}, `;
-    const groups = grainKeys.length === 0 ? '1' : `uniqExact(${dialect.packRow(grainKeys.map(key => key.alias))})`;
+    // Spelled through the dialect: rows present, and distinct grain groups among them.
+    const present = dialect.windowAggregate({ aggregation: 'count' } as MeasureDefinition, '*', '');
+    const groups = grainKeys.length === 0 ? '1'
+      : dialect.windowAggregate({ aggregation: 'countDistinct' } as MeasureDefinition, dialect.packRow(grainKeys.map(key => key.alias)), '');
     this.ctes.push(`${stats} AS (SELECT ${columns}${dialect.reaggregate('sum', STAGE_VALUE)} AS _hq_sum, `
       + `${dialect.reaggregate('min', STAGE_VALUE)} AS _hq_min, ${dialect.reaggregate('max', STAGE_VALUE)} AS _hq_max, `
-      + `count() AS _hq_present, ${groups} AS _hq_groups FROM ${values}${this.groupBy(keys)})`);
+      + `${present} AS _hq_present, ${groups} AS _hq_groups FROM ${values}${this.groupBy(keys)})`);
     // Narrow the range to each enclosing time bucket the grouping holds.
     let lower = range.lower;
     let upper = range.upper;
@@ -223,7 +226,7 @@ export class MultiStageEvaluator {
     const calendar = `(${dialect.greatest('0', span)} * s._hq_groups)`;
     const missing = `s._hq_present < ${calendar}`;
     const reduced = then === 'sum' ? 's._hq_sum'
-      : then === 'avg' ? `(toFloat64(s._hq_sum) / nullIf(${calendar}, 0))`
+      : then === 'avg' ? dialect.formulaBinary('divide', 's._hq_sum', dialect.formulaFunction('nullIfZero', [calendar]))
         : then === 'min' ? dialect.ifElse(missing, dialect.least('s._hq_min', '0'), 's._hq_min')
           : dialect.ifElse(missing, dialect.greatest('s._hq_max', '0'), 's._hq_max');
     const cte = this.name('filled');
