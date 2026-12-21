@@ -280,7 +280,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       clickhouse:
-        image: clickhouse/clickhouse-server:latest
+        image: clickhouse/clickhouse-server:latest-ubuntu
         ports:
           - 8123:8123
         env:
