@@ -63,7 +63,7 @@ jobs:
 
     services:
       clickhouse:
-        image: clickhouse/clickhouse-server:latest
+        image: clickhouse/clickhouse-server:latest-ubuntu
         ports:
           - 8123:8123
           - 9000:9000
