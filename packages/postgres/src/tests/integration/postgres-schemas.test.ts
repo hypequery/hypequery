@@ -64,6 +64,7 @@ describe.skipIf(!url)('Postgres schemas', () => {
     },
     measures: {
       revenue: measure.sum('amount'),
+      hourly: measure.trailing('revenue', { amount: 2, unit: 'hour' }),
       rolling: measure.trailing('revenue', { amount: 2, unit: 'day' }),
     },
     filters: { at: { __type: 'filter_definition', field: 'at', operators: ['gte', 'lt', 'between'] } },
@@ -72,6 +73,17 @@ describe.skipIf(!url)('Postgres schemas', () => {
   const tenant = { runtime: { tenant: { id: 'a' } } };
   const run = async (ds: ReturnType<typeof events>, query: object) =>
     (await client.execute(ds, query as never, tenant as never)).data as Record<string, unknown>[];
+
+  it('starts a repeated local hour at its first occurrence unless the bound specifies an offset', async () => {
+    const periods = async (lower: string) => (await run(events('createdAt'), {
+      by: 'hour', measures: ['hourly'], timezone: 'America/New_York',
+      filters: [{ field: 'at', operator: 'between', value: [lower, '2025-11-02 02:30:00'] }],
+    })).map(row => row.period);
+    const one = '2025-11-02 01:00:00';
+    const two = '2025-11-02 02:00:00';
+    expect(await periods('2025-11-02 01:30:00')).toEqual([one, one, two]);
+    expect(await periods('2025-11-02T01:30:00-05:00')).toEqual([one, two]);
+  });
 
   it('keeps mixed-case and reserved identifiers, including a camelCase relationship', async () => {
     const Events = events('createdAt');

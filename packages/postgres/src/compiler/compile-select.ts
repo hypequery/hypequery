@@ -1,6 +1,6 @@
 import type { JoinNode, OrderNode, PlaceholderWriter, PostgresSelectNode } from '../types.js';
 import { splitQuotedAlias } from '../utils/selection-alias.js';
-import { compileCondition } from './conditions.js';
+import { compileCondition, compileWhere } from './conditions.js';
 
 /**
  * Compile a select node. Clauses render in SQL order, so `placeholder` is
@@ -11,7 +11,7 @@ export function compileSelect(node: PostgresSelectNode, placeholder: Placeholder
   let sql = `SELECT ${select} FROM ${node.from}`;
   for (const join of node.joins) sql += ` ${compileJoin(join, placeholder)}`;
   if (node.where.length) {
-    sql += ` WHERE ${node.where.map(condition => compileCondition(condition, placeholder)).join(' AND ')}`;
+    sql += ` WHERE ${compileWhere(node.where, placeholder)}`;
   }
   if (node.groupBy.length) sql += ` GROUP BY ${groupByExpressions(node).join(', ')}`;
   if (node.orderBy.length) sql += ` ORDER BY ${node.orderBy.map(orderTerm).join(', ')}`;
