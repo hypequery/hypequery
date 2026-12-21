@@ -73,8 +73,9 @@ The SQL and the results are the same: values travel as typed query parameters, e
 planner's limits, Decimals come back as strings with their scale, and timestamps as UTC instants. A few things work
 differently because the engine runs in your process:
 
-- **One path per process.** A process holds one chDB database path at a time. Every connection to it shares one
-  database, and opening a different path fails until they're all closed.
+- **One path per process, before chdb-core 26.12.** Every connection to a chDB database path shares one database.
+  Before chdb-core 26.12 a process holds one path at a time, and opening a different path fails until every
+  connection to the first is closed. From 26.12 a process can open several paths side by side.
 - **One process per on-disk database.** chDB locks an on-disk database to the process that opened it. Stop your app
   before seeding the database or running `hypequery generate datasets` against it, and run one server process rather
   than several workers.

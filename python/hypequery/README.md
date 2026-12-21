@@ -1308,8 +1308,10 @@ timestamps as UTC instants, and values bound as typed query parameters. Every
 query is read-only and carries the planner's limits. chDB's own rules differ
 from a server's:
 
-- A process holds one chDB path at a time. Every connection to it shares one
-  database, and opening another path fails until they are all closed.
+- Every connection to a chDB path shares one database. Before chdb-core
+  26.12 a process holds one path at a time, and opening another fails until
+  every connection to the first is closed; from 26.12 several paths can be
+  open side by side.
 - An in-memory database is discarded when its last connection closes.
 - A connection runs one query at a time, and a running query cannot be
   stopped. The executor shortens the query's `max_execution_time` to the
