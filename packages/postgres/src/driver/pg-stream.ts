@@ -52,6 +52,7 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     if (finished) return;
     finished = true;
     abortSignal?.removeEventListener('abort', onAbort);
+    client.removeListener?.('error', onClientError);
     if (ending === 'discard') {
       await cancelBackendOutsidePool(pool, client.processID);
       client.release(true);
@@ -71,9 +72,26 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
   const onAbort = () => {
     void finish('discard').then(() => controller?.error(abortSignal?.reason));
   };
+  // Between pulls no query is pending, so a dropped session (the idle
+  // timeout, a terminated backend) arrives as a client `error` event. Fail
+  // the stream and drop the dead connection instead of letting it go uncaught.
+  const onClientError = (error: Error) => {
+    if (finished) return;
+    finished = true;
+    abortSignal?.removeEventListener('abort', onAbort);
+    client.removeListener?.('error', onClientError);
+    client.release(error);
+    controller?.error(toGuardError(error));
+  };
+  client.on?.('error', onClientError);
+  /** Has a statement gone to the server? Only then is there anything to cancel. */
+  let sent = false;
 
   try {
     abortSignal?.addEventListener('abort', onAbort, { once: true });
+    // An abort while waiting for a connection fired before the listener existed.
+    abortSignal?.throwIfAborted();
+    sent = true;
     await client.query(options.begin);
     if (options.maxPlanCost !== undefined) await assertPlanCost(client, options.sql, options.parameters, options.maxPlanCost);
     // A cursor admits exactly one SELECT or VALUES, as the buffered path does.
@@ -85,7 +103,7 @@ export async function openCursorStream<T>(options: CursorStreamOptions): Promise
     abortSignal?.throwIfAborted();
   } catch (error) {
     const aborted = abortSignal?.aborted ?? false;
-    await finish(aborted ? 'discard' : 'rollback');
+    await finish(aborted && sent ? 'discard' : 'rollback');
     throw aborted ? abortSignal?.reason ?? error : toGuardError(error);
   }
 
