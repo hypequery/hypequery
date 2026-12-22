@@ -58,6 +58,20 @@ describe("tenant sign-in ID tokens", () => {
     expect(await verifyTenantIdToken(await make(), expected, mapping, keys)).toBeNull();
   });
 
+  it("says when the provider's keys couldn't be read, which refuses nobody", async () => {
+    const token = await idToken();
+    const unreachable = async () => {
+      throw new Error("The key set is unavailable.");
+    };
+    expect(await verifyTenantIdToken(token, expected, mapping, unreachable)).toBe(
+      "keys-unavailable",
+    );
+    // Signed with a key the published set doesn't have yet.
+    expect(
+      await verifyTenantIdToken(token, expected, mapping, createLocalJWKSet({ keys: [] })),
+    ).toBe("keys-unavailable");
+  });
+
   it("accepts several audiences when azp names us, and skips the nonce on refresh", async () => {
     const token = await idToken({ azp: CLIENT, nonce: undefined }, { audience: [CLIENT, "api"] });
     expect(

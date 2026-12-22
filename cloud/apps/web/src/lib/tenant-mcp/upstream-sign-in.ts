@@ -28,13 +28,14 @@ export async function upstreamClient(
  * An ID token from the provider, verified against the sign-in's issuer,
  * client, algorithms and key set, and mapped as its JWT issuer maps claims.
  * `nonce` is the one sent with the sign-in; null for a refresh, which sends
- * none. Null when it doesn't verify or names no user or tenant.
+ * none. Null when it doesn't verify or names no user or tenant;
+ * `"keys-unavailable"` when the provider's keys couldn't be read to tell.
  */
 export function verifySignInIdToken(
   signIn: TenantSignIn,
   idToken: string,
   nonce: string | null,
-): Promise<TenantIdTokenClaims | null> {
+): Promise<TenantIdTokenClaims | "keys-unavailable" | null> {
   return verifyTenantIdToken(
     idToken,
     {

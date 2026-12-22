@@ -306,11 +306,14 @@ export async function handleTenantCallback(request: Request, context: TenantOAut
   if (!exchanged.ok) {
     return exchanged.reason === "rejected"
       ? fail("access_denied", "The sign-in provider refused the sign-in.")
-      : fail("temporarily_unavailable", "The sign-in provider couldn't be reached.");
+      : fail("temporarily_unavailable", "The sign-in provider couldn't complete the sign-in.");
   }
   const claims = exchanged.idToken
     ? await verifySignInIdToken(signIn, exchanged.idToken, secrets.nonce)
     : null;
+  if (claims === "keys-unavailable") {
+    return fail("temporarily_unavailable", "The sign-in provider's keys couldn't be read.");
+  }
   if (!claims) {
     return fail(
       "access_denied",

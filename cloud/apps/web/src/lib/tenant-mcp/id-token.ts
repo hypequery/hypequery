@@ -1,4 +1,4 @@
-import { jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
+import { errors as joseErrors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
 import {
   readCustomerClaims,
   type CustomerClaimMapping,
@@ -41,7 +41,9 @@ function labelOf(payload: JWTPayload): string | null {
  * §3.1.3.7): signature from its published keys with an asymmetric algorithm,
  * exact issuer, our client ID as audience (and as `azp` when there are
  * others), the nonce we sent, unexpired and freshly issued. Then reads the end
- * user with the project's JWT issuer mapping. Null for anything else.
+ * user with the project's JWT issuer mapping. Null for anything else, except
+ * `"keys-unavailable"` when the provider's keys couldn't be fetched or don't
+ * yet include the token's: that says nothing about the token or its user.
  */
 export async function verifyTenantIdToken(
   idToken: string,
@@ -49,7 +51,7 @@ export async function verifyTenantIdToken(
   mapping: CustomerClaimMapping,
   keys: JWTVerifyGetKey,
   now = new Date(),
-): Promise<TenantIdTokenClaims | null> {
+): Promise<TenantIdTokenClaims | "keys-unavailable" | null> {
   if (idToken.length > MAX_ID_TOKEN_LENGTH) return null;
   let payload: JWTPayload;
   try {
@@ -61,8 +63,11 @@ export async function verifyTenantIdToken(
       clockTolerance: CLOCK_TOLERANCE_SECONDS,
       currentDate: now,
     }));
-  } catch {
-    return null;
+  } catch (error) {
+    // jose throws its own errors about a token; any other came from loading the keys.
+    return error instanceof joseErrors.JOSEError && !(error instanceof joseErrors.JWKSNoMatchingKey)
+      ? null
+      : "keys-unavailable";
   }
   const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   const azp = Object.hasOwn(payload, "azp") ? payload.azp : undefined;

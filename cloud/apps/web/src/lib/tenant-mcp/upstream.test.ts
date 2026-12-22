@@ -60,6 +60,26 @@ describe("the customer provider's token endpoint", () => {
     expect(options.headers).not.toHaveProperty("Authorization");
   });
 
+  it.each([
+    ["the user's refresh token", 400, '{"error":"invalid_grant"}', "rejected"],
+    ["the user, with a 401", 401, '{"error":"invalid_grant"}', "rejected"],
+    ["the user, in no OAuth form", 403, "Forbidden", "rejected"],
+    ["our client secret", 401, '{"error":"invalid_client"}', "unavailable"],
+    ["our client secret, with a 400", 400, '{"error":"invalid_client"}', "unavailable"],
+    ["our client's grant types", 400, '{"error":"unauthorized_client"}', "unavailable"],
+    ["a moved endpoint", 404, "Not found", "unavailable"],
+    ["a redirect", 302, "", "unavailable"],
+  ])("reads a refusal of %s", async (_, status, body, reason) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await refreshUpstream(client, "rt", async () => ({ status, body }))).toEqual({
+      ok: false,
+      reason,
+    });
+    // Ours to fix, so it's logged, without the secret or the token.
+    expect(logged).toHaveBeenCalledTimes(reason === "unavailable" ? 1 : 0);
+    logged.mockRestore();
+  });
+
   it("tells a refusal from an outage", async () => {
     const answer = (status: number) => vi.fn(async () => ({ status, body: '{"error":"x"}' }));
     expect(await refreshUpstream(client, "rt", answer(400))).toEqual({

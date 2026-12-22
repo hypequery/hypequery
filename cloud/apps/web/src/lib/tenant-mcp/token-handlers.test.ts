@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   refreshUpstream: vi.fn(),
   redeemTenantMcpCode: vi.fn(),
   findTenantMcpTokenFamily: vi.fn(),
+  verifyTenantIdToken: vi.fn(),
 }));
 
 vi.mock("@/lib/embed-access/store", () => ({
@@ -31,7 +32,7 @@ vi.mock("./authorization-store", () => ({
 }));
 vi.mock("./client-store", () => ({ authenticateTenantMcpClient: vi.fn(async () => true) }));
 vi.mock("./client-registration", () => ({ presentedClient: vi.fn() }));
-vi.mock("./id-token", () => ({ verifyTenantIdToken: vi.fn() }));
+vi.mock("./id-token", () => ({ verifyTenantIdToken: mocks.verifyTenantIdToken }));
 vi.mock("./oidc-client-store", () => ({
   decryptOidcClientSecret: vi.fn(async () => "client-secret"),
   decryptUpstreamRefreshToken: vi.fn(async () => "upstream-refresh"),
@@ -75,6 +76,7 @@ const signIn = {
   tokenEndpoint: "https://login.acme.example/token",
   clientId: "cloud-client",
   tokenEndpointAuthMethod: "client_secret_basic",
+  mapping: { defaultPermissionSetId: "set-1" },
 } as unknown as TenantOAuthContext["signIn"];
 const context = { origin: "https://acme.example", target: {}, signIn } as TenantOAuthContext;
 const endpoint: TenantTokenEndpoint = {
@@ -179,6 +181,54 @@ describe("tenant MCP refresh", () => {
       "provider-refused",
     );
     expect(mocks.releaseTenantMcpRefreshToken).not.toHaveBeenCalled();
+  });
+
+  describe("when the provider returns a new ID token", () => {
+    const claims = {
+      subject: "user-1",
+      tenantId: "northwind",
+      permissionSetName: null,
+      constraints: [{ filter: "region", operator: "eq", value: "eu" }],
+      label: null,
+    };
+    beforeEach(() => {
+      // The key order Postgres jsonb gives back.
+      const constraints = [{ value: "eu", filter: "region", operator: "eq" }];
+      mocks.readTenantMcpRefreshToken.mockResolvedValue({ ...stored, constraints });
+      mocks.refreshUpstream.mockResolvedValue({
+        ok: true,
+        idToken: "eyJ.a.b",
+        refreshToken: "rotated",
+      });
+    });
+
+    it("renews a user whose constraints are the same, however they were stored", async () => {
+      mocks.verifyTenantIdToken.mockResolvedValue(claims);
+      expect((await refresh()).status).toBe(200);
+      expect(mocks.revokeTenantMcpGrant).not.toHaveBeenCalled();
+    });
+
+    it("ends the grant when the constraints changed", async () => {
+      mocks.verifyTenantIdToken.mockResolvedValue({ ...claims, constraints: [] });
+      expect(await (await refresh()).json()).toMatchObject({ error: "invalid_grant" });
+      expect(mocks.revokeTenantMcpGrant).toHaveBeenCalledWith(
+        "proj-1",
+        "grant-1",
+        expect.anything(),
+        "claims-changed",
+      );
+    });
+
+    it("keeps the grant and the rotated provider token when its keys can't be read", async () => {
+      mocks.verifyTenantIdToken.mockResolvedValue("keys-unavailable");
+      expect(await (await refresh()).json()).toMatchObject({ error: "temporarily_unavailable" });
+      expect(mocks.revokeTenantMcpGrant).not.toHaveBeenCalled();
+      expect(mocks.issueTenantMcpTokens).not.toHaveBeenCalled();
+      expect(mocks.setTenantMcpUpstreamRefreshToken).toHaveBeenCalledWith("grant-1", {
+        sealed: "rotated",
+      });
+      expect(mocks.releaseTenantMcpRefreshToken).toHaveBeenCalledOnce();
+    });
   });
 
   it("refuses when the family or grant was revoked while it refreshed", async () => {

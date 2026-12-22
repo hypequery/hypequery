@@ -199,6 +199,8 @@
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
+    "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
     "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
@@ -216,6 +218,14 @@
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": "Fixed in Core after the port: a sign-in whose provider keys can't be read is temporarily unavailable, not denied.",
+    "apps/web/src/lib/tenant-mcp/id-token.test.ts": "Covers unreadable provider keys in id-token.ts.",
+    "apps/web/src/lib/tenant-mcp/id-token.ts": "Fixed in Core after the port: tells unreadable provider keys from an invalid ID token.",
+    "apps/web/src/lib/tenant-mcp/token-handlers.test.ts": "Covers the refresh fixes in token-handlers.ts.",
+    "apps/web/src/lib/tenant-mcp/token-handlers.ts": "Fixed in Core after the port: a refresh compares constraints by meaning, keeps the provider's rotated token first, and hands the refresh token back when the provider's keys can't be read, instead of ending the grant.",
+    "apps/web/src/lib/tenant-mcp/upstream-sign-in.ts": "Fixed in Core after the port: passes on that the provider's keys couldn't be read.",
+    "apps/web/src/lib/tenant-mcp/upstream.test.ts": "Covers which refusals are about the user in upstream.ts.",
+    "apps/web/src/lib/tenant-mcp/upstream.ts": "Fixed in Core after the port: a provider refusing our client (an expired secret, say) no longer reads as it refusing the user, which ended the grant.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
@@ -2660,10 +2670,6 @@
       "mode": "100644",
       "blob": "35380d3c743ca5d37524e4cbf60a3995216d1c90"
     },
-    "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": {
-      "mode": "100644",
-      "blob": "fe2168d41134bb2bea8d9cadd49bc605e7b30850"
-    },
     "apps/web/src/lib/tenant-mcp/client-registration.test.ts": {
       "mode": "100644",
       "blob": "c45991d2416fa187409ad6fde99dab6a5579ec0c"
@@ -2683,14 +2689,6 @@
     "apps/web/src/lib/tenant-mcp/http.ts": {
       "mode": "100644",
       "blob": "fc2804cda61f89be12f81fce72ac010ea399b717"
-    },
-    "apps/web/src/lib/tenant-mcp/id-token.test.ts": {
-      "mode": "100644",
-      "blob": "e1b2bc59a0bcbaf5622fdaabcb95875578f2e83d"
-    },
-    "apps/web/src/lib/tenant-mcp/id-token.ts": {
-      "mode": "100644",
-      "blob": "1928ca41f79f73e54dcf3ddf4d40cb36f2552f2b"
     },
     "apps/web/src/lib/tenant-mcp/metadata.ts": {
       "mode": "100644",
@@ -2724,14 +2722,6 @@
       "mode": "100644",
       "blob": "aa0e8b6e835356d40c322c505aac5d63a0f83f6a"
     },
-    "apps/web/src/lib/tenant-mcp/token-handlers.test.ts": {
-      "mode": "100644",
-      "blob": "0424171e45880f780f044ba0c8dfdd61997425b6"
-    },
-    "apps/web/src/lib/tenant-mcp/token-handlers.ts": {
-      "mode": "100644",
-      "blob": "4352b2ceb4ddb1edc64d010f3abe69584fbf784f"
-    },
     "apps/web/src/lib/tenant-mcp/tokens.test.ts": {
       "mode": "100644",
       "blob": "db27fd56474a75a0daf6df7fc13b214566aeb0d1"
@@ -2739,18 +2729,6 @@
     "apps/web/src/lib/tenant-mcp/tokens.ts": {
       "mode": "100644",
       "blob": "9b7af7f7c26ef669d743ee2908144ae909e58a6b"
-    },
-    "apps/web/src/lib/tenant-mcp/upstream-sign-in.ts": {
-      "mode": "100644",
-      "blob": "e39a11ae2cda25354c3003d755c9aa67a62776e9"
-    },
-    "apps/web/src/lib/tenant-mcp/upstream.test.ts": {
-      "mode": "100644",
-      "blob": "e97987e27e511fb0924d3d2de8e5416fd2e46480"
-    },
-    "apps/web/src/lib/tenant-mcp/upstream.ts": {
-      "mode": "100644",
-      "blob": "861acdff9954d004ece6368498a16ba430c9979d"
     },
     "apps/web/src/lib/text/email-domain.ts": {
       "mode": "100644",

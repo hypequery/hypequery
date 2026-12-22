@@ -1,6 +1,7 @@
 import { SYSTEM_ACTOR } from "@/lib/audit/events";
 import { isEmbedTenantEnabled } from "@/lib/embed-access/store";
 import { resolveEmbedPrincipal } from "@/lib/embed-tokens/authenticate";
+import { sameConstraints } from "@/lib/embed-tokens/same-constraints";
 import { readBoundedBody } from "@/lib/http/bounded-body";
 import { CUSTOMER_MCP_PATH } from "@/lib/endpoints/customer-paths";
 import { MCP_REQUIRED_SCOPE } from "@/lib/endpoints/mcp-scope";
@@ -264,7 +265,7 @@ async function refresh(
     if (renewed === "unavailable") {
       // Nothing was decided: the client keeps its refresh token and retries.
       await releaseTenantMcpRefreshToken(token.tokenId, now);
-      return oauthError("temporarily_unavailable", "The sign-in provider couldn't be reached.");
+      return oauthError("temporarily_unavailable", "The sign-in provider couldn't renew access.");
     }
     if (renewed !== "ok") return renewed;
   }
@@ -279,7 +280,8 @@ async function refresh(
 
 /**
  * Asks the customer's provider to renew the user. Refused, the grant ends;
- * unreachable, `"unavailable"`, for the caller to hand the refresh token back.
+ * unreachable, or its keys unreadable, `"unavailable"`, for the caller to hand
+ * the refresh token back.
  * A new ID token must still name the same user, tenant, permission set and
  * constraints; anything else is a different grant, so the user signs in again.
  */
@@ -302,16 +304,25 @@ async function renewUpstream(
     await revokeTenantMcpGrant(signIn.projectId, token.grantId, SYSTEM_ACTOR, "provider-refused");
     return oauthError("invalid_grant", "The sign-in provider no longer renews this user.");
   }
+  // Kept first: a provider that rotates its refresh token has already ended the
+  // old one, so whatever stops us below, a retry must present this one.
+  if (renewed.refreshToken) {
+    await setTenantMcpUpstreamRefreshToken(
+      token.grantId,
+      await encryptUpstreamRefreshToken(cipher, signIn.projectId, renewed.refreshToken),
+    );
+  }
   if (renewed.idToken) {
     // A refresh sends no nonce, so its ID token carries none to check.
     const claims = await verifySignInIdToken(signIn, renewed.idToken, null);
+    if (claims === "keys-unavailable") return "unavailable";
     const permissionSetId = claims === null ? null : await permissionSetIdForClaims(signIn, claims);
     if (
       claims === null ||
       claims.subject !== token.subject ||
       claims.tenantId !== token.tenantKey ||
       permissionSetId !== token.permissionSetId ||
-      JSON.stringify(claims.constraints) !== JSON.stringify(token.constraints)
+      !sameConstraints(claims.constraints, token.constraints)
     ) {
       await revokeTenantMcpGrant(signIn.projectId, token.grantId, SYSTEM_ACTOR, "claims-changed");
       return oauthError(
@@ -319,12 +330,6 @@ async function renewUpstream(
         "The user's organisation or access changed. Sign in again.",
       );
     }
-  }
-  if (renewed.refreshToken) {
-    await setTenantMcpUpstreamRefreshToken(
-      token.grantId,
-      await encryptUpstreamRefreshToken(cipher, signIn.projectId, renewed.refreshToken),
-    );
   }
   return "ok";
 }
