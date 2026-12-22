@@ -66,7 +66,13 @@ export function SignInForm({
     const creating = mode === "create";
     captureEvent("sign_in_started", { method: "password" });
     const { data, error } = creating
-      ? await authClient.signUp.email({ email, password, name: name.trim() || email })
+      ? await authClient.signUp.email({
+          email,
+          password,
+          name: name.trim() || email,
+          // Where the confirmation link leads: an invitation, for one.
+          callbackURL: newUserCallbackURL,
+        })
       : await authClient.signIn.email({ email, password });
     if (error) {
       setPending(false);

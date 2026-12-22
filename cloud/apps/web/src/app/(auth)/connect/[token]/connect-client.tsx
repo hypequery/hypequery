@@ -64,8 +64,9 @@ export function ConnectClient({
                 submitLabel="Save connection"
                 onTest={clickhouse.testConnection}
                 className="mt-6"
-                onBack={() =>
-                  clickhouse.savedConnection ? clickhouse.setReplacing(false) : setDone(false)
+                // Back to the saved connection; without one there is nowhere to go.
+                onBack={
+                  clickhouse.savedConnection ? () => clickhouse.setReplacing(false) : undefined
                 }
               />
             )}

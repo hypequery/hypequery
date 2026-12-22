@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/limits/limiter-store", () => ({ postgresGatewayLimiterStore: {} }));
 
 import type { GatewayLimiterStore } from "@/lib/limits/limiter-store";
-import { clientAddress, consumeDeviceLookup, consumeDeviceStart } from "./device-rate-limit";
+import {
+  clientAddress,
+  consumeCliAuthorizationStart,
+  consumeDeviceLookup,
+  consumeDeviceStart,
+} from "./device-rate-limit";
 
 function store(consumeRate: GatewayLimiterStore["consumeRate"]) {
   return { consumeRate } as unknown as GatewayLimiterStore;
@@ -16,9 +21,11 @@ describe("device sign-in rate limits", () => {
     }));
     await consumeDeviceLookup("user-1", store(consumeRate));
     await consumeDeviceStart("198.51.100.7", store(consumeRate));
+    await consumeCliAuthorizationStart("198.51.100.7", store(consumeRate));
     expect(consumeRate.mock.calls.map(([input]) => input.key)).toEqual([
       "cli-device:lookup:user:user-1",
       "cli-device:start:ip:198.51.100.7",
+      "cli-authorize:start:ip:198.51.100.7",
     ]);
   });
 

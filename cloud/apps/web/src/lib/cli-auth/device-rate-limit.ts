@@ -1,7 +1,7 @@
 import { postgresGatewayLimiterStore, type GatewayLimiterStore } from "@/lib/limits/limiter-store";
 
 /**
- * Rate limits for device sign-in, on the gateway's shared rate buckets.
+ * Rate limits for CLI sign-in, on the gateway's shared rate buckets.
  * User-code lookups are limited per signed-in user, so guessing codes is
  * slower than the codes expire. Starting a sign-in is limited per client
  * address, so an anonymous caller can't fill the table.
@@ -46,6 +46,15 @@ export function consumeDeviceStart(
   now = new Date(),
 ) {
   return consume(`cli-device:start:ip:${clientAddress}`, START, store, now);
+}
+
+/** One signed-out `/cli/authorize` visit from a client address, which parks a request. */
+export function consumeCliAuthorizationStart(
+  clientAddress: string,
+  store: GatewayLimiterStore = postgresGatewayLimiterStore,
+  now = new Date(),
+) {
+  return consume(`cli-authorize:start:ip:${clientAddress}`, START, store, now);
 }
 
 export { clientAddress } from "@/lib/http/client-address";

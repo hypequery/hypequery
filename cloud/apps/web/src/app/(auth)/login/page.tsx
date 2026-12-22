@@ -14,7 +14,7 @@ import {
 } from "@/lib/mcp-oauth/login-resume";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { useSignInMethods } from "@/components/auth/sign-in-methods";
-import { SIGNUP_DISABLED, SIGNUP_DISABLED_MESSAGE } from "@/lib/sign-in/refusals";
+import { signInRefusalMessage } from "@/lib/sign-in/refusals";
 
 function LoginContent() {
   const { data: session } = authClient.useSession();
@@ -31,7 +31,7 @@ function LoginContent() {
   const offerContinue = !!session && !(isOAuthAuthorization && requiresFreshSignIn(query));
   const isCliAuthorization = callbackURL.startsWith("/cli/authorize?");
   const wantsToJoin = searchParams.get("intent") === "join";
-  const refusal = searchParams.get("error") === SIGNUP_DISABLED ? SIGNUP_DISABLED_MESSAGE : null;
+  const refusal = signInRefusalMessage(searchParams.get("error"));
 
   return (
     <div className="mx-auto w-full max-w-[400px]">

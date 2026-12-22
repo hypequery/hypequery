@@ -185,6 +185,12 @@
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
+    "apps/web/src/app/(auth)/cli/authorize/page.test.tsx": "New in Core: the signed-out rate limit.",
+    "apps/web/src/app/(auth)/cli/authorize/page.tsx": "Fixed in Core: signed-out visits, which each write a row, are rate-limited by address.",
+    "apps/web/src/app/(auth)/connect/[token]/connect-client.test.tsx": "New in Core: when the connect form offers Back.",
+    "apps/web/src/app/(auth)/connect/[token]/connect-client.tsx": "Fixed in Core: no Back button when there is no saved connection to go back to.",
+    "apps/web/src/app/(auth)/login/page.tsx": "Fixed in Core: says why any sign-in came back refused, not only a closed sign-up.",
+    "apps/web/src/app/(auth)/reset-password/page.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": "Names the authorization server by its own issuer, as the live endpoint does.",
     "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
@@ -204,6 +210,9 @@
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
+    "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
+    "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
+    "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -214,6 +223,8 @@
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/cli-auth/device-rate-limit.test.ts": "Covers the /cli/authorize limit.",
+    "apps/web/src/lib/cli-auth/device-rate-limit.ts": "Adds the limit for signed-out /cli/authorize visits.",
     "apps/web/src/lib/cli-auth/device-request.ts": "Fixed in Core: reads at most 16 KB from an unauthenticated caller.",
     "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
     "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
@@ -297,6 +308,8 @@
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/sign-in/refusals.test.ts": "New in Core: tests for signInRefusalMessage.",
+    "apps/web/src/lib/sign-in/refusals.ts": "Adds signInRefusalMessage for the sign-in page.",
     "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": "Fixed in Core after the port: a sign-in whose provider keys can't be read is temporarily unavailable, not denied.",
     "apps/web/src/lib/tenant-mcp/id-token.test.ts": "Covers unreadable provider keys in id-token.ts.",
     "apps/web/src/lib/tenant-mcp/id-token.ts": "Fixed in Core after the port: tells unreadable provider keys from an invalid ID token.",
@@ -744,6 +757,14 @@
       "mode": "100644",
       "blob": "014da2f23b74b1a53848d6d9da0d42b9415fc2bf"
     },
+    "apps/web/scripts/check-web-bundle.mjs": {
+      "mode": "100644",
+      "blob": "78b1f98832bec05d1ab97adb9a271292fedd8469"
+    },
+    "apps/web/scripts/check-web-bundle.test.ts": {
+      "mode": "100644",
+      "blob": "4555b5d051aa4ea73f3b4625ae86cdb91a23682a"
+    },
     "apps/web/scripts/cleanup-embed-threads.mjs": {
       "mode": "100644",
       "blob": "e650f4d5c8cb999003a552c594cc291c219f7153"
@@ -796,10 +817,6 @@
       "mode": "100644",
       "blob": "bfdb3424d736c5957a01325778a715af181c3fba"
     },
-    "apps/web/src/app/(auth)/cli/authorize/page.tsx": {
-      "mode": "100644",
-      "blob": "6ef0e2ad0492dc7bbe93a3ed3453e72606c9506c"
-    },
     "apps/web/src/app/(auth)/cli/device/device-client.tsx": {
       "mode": "100644",
       "blob": "22d5866bdbefab23c6d3edf718968aff86a38ae9"
@@ -812,10 +829,6 @@
       "mode": "100644",
       "blob": "26ba96b14603dd79156d10530e7604c91b2880ca"
     },
-    "apps/web/src/app/(auth)/connect/[token]/connect-client.tsx": {
-      "mode": "100644",
-      "blob": "29fe23ebe710db3768d39c731bcff8c1cbb6a3a9"
-    },
     "apps/web/src/app/(auth)/connect/[token]/page.tsx": {
       "mode": "100644",
       "blob": "3e0c73e9ef69ede198a9a27cc7ed2a462eb710b7"
@@ -823,10 +836,6 @@
     "apps/web/src/app/(auth)/layout.tsx": {
       "mode": "100644",
       "blob": "9e2be609fd4860d7adb3d3b0fb06ca5aa5875041"
-    },
-    "apps/web/src/app/(auth)/login/page.tsx": {
-      "mode": "100644",
-      "blob": "abd5a6df13995deed2df462d18449263d6346cbc"
     },
     "apps/web/src/app/(auth)/oauth/authorize/authorize-client.tsx": {
       "mode": "100644",
@@ -879,10 +888,6 @@
     "apps/web/src/app/(auth)/recover-account/page.tsx": {
       "mode": "100644",
       "blob": "0fda73a485438bf2951d3450905967314f761f6e"
-    },
-    "apps/web/src/app/(auth)/reset-password/page.tsx": {
-      "mode": "100644",
-      "blob": "b3b15c5f8d3348ce5a787e30c8bea6ce3d1a8613"
     },
     "apps/web/src/app/(auth)/signup/page.tsx": {
       "mode": "100644",
@@ -1315,14 +1320,6 @@
     "apps/web/src/components/auth/provider-sign-in-button.tsx": {
       "mode": "100644",
       "blob": "b5531edc1250fdc213e8efa1dbea9288050aa418"
-    },
-    "apps/web/src/components/auth/reset-password.tsx": {
-      "mode": "100644",
-      "blob": "a59e29ae548024b253069ae84218b92803225367"
-    },
-    "apps/web/src/components/auth/sign-in-form.tsx": {
-      "mode": "100644",
-      "blob": "0e552e60075de451d227c1a31002282bfc10b1b7"
     },
     "apps/web/src/components/auth/sign-in-methods.tsx": {
       "mode": "100644",
@@ -2451,14 +2448,6 @@
     "apps/web/src/lib/cli-auth/device-code.ts": {
       "mode": "100644",
       "blob": "fdc1daa3ad1aec04db4f9136916f173aef9bb007"
-    },
-    "apps/web/src/lib/cli-auth/device-rate-limit.test.ts": {
-      "mode": "100644",
-      "blob": "b77ac02fa916ffebb63c9a1a5d097685165a45a5"
-    },
-    "apps/web/src/lib/cli-auth/device-rate-limit.ts": {
-      "mode": "100644",
-      "blob": "7fcf8e85dabccc9bda0c0738dd40789d31659b7e"
     },
     "apps/web/src/lib/cli-auth/device-store.test.ts": {
       "mode": "100644",
@@ -5439,10 +5428,6 @@
     "apps/web/src/lib/sign-in/new-accounts.ts": {
       "mode": "100644",
       "blob": "af955e305a0d7268a72162c0781ccfe92aecf309"
-    },
-    "apps/web/src/lib/sign-in/refusals.ts": {
-      "mode": "100644",
-      "blob": "b0b2721ae9835c924b13062b5cb54a8c7b23f333"
     },
     "apps/web/src/lib/signing-keys/authenticate.test.ts": {
       "mode": "100644",

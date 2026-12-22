@@ -10,12 +10,21 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function ResetPassword({ token }: { token: string | null }) {
+export function ResetPassword({
+  token,
+  expired = false,
+}: {
+  token: string | null;
+  /** The emailed link came back refused. */
+  expired?: boolean;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    expired ? "That link has expired or was already used. Send a new one." : null,
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

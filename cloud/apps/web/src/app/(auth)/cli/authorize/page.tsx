@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { CliAuthorizeClient } from "./authorize-client";
+import { clientAddress, consumeCliAuthorizationStart } from "@/lib/cli-auth/device-rate-limit";
 import { CLI_ENVIRONMENT_UNSUPPORTED } from "@/lib/cli-auth/policy";
 import { canAuthorizeCli } from "@/lib/management-tokens/policy";
 import { isCliAuthState, parseLoopbackRedirectUri } from "@/lib/cli-auth/pkce";
@@ -73,6 +74,18 @@ export default async function CliAuthorizePage({
   const requestHeaders = await headers();
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session?.user) {
+    // Parking writes a row, and anyone can open this page.
+    if (!parked) {
+      const limit = await consumeCliAuthorizationStart(clientAddress(requestHeaders));
+      if (!limit.allowed) {
+        return (
+          <AuthNotice
+            title="Too many attempts"
+            description="Wait a minute, then run the login command again."
+          />
+        );
+      }
+    }
     const handle = parked
       ? requestId
       : await createCliAuthorizationRequest({
