@@ -45,6 +45,8 @@ export function defineDatasets(schema: string) {
       region: dimension.string({ sql: 'upper(region_code)', dependencies: ['region_code'] }),
       isGift: dimension.boolean({ column: 'is_gift' }),
       amount: dimension.number({ column: 'amount_cents', groupable: false }),
+      // Named like the hidden sort column a rendered period adds; must not clash with it.
+      _hq_period_order: dimension.string({ column: 'status' }),
     },
     measures: {
       revenue: measure.sum('amount'),
