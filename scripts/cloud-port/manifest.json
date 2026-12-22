@@ -228,6 +228,7 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
@@ -2591,10 +2592,6 @@
     "apps/web/src/lib/limits/shared-limiter.test.ts": {
       "mode": "100644",
       "blob": "968fd74c083e9b2852762a2587cb5dc9a244ac0d"
-    },
-    "apps/web/src/lib/limits/shared-limiter.ts": {
-      "mode": "100644",
-      "blob": "dd566966e1fe94f84495c09a4de6ea80b1c1d7dc"
     },
     "apps/web/src/lib/mail/transport.test.ts": {
       "mode": "100644",
