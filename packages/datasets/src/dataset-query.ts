@@ -25,9 +25,9 @@ export interface DatasetQueryExecutionOptions {
   seriesLimit?: number;
   /**
    * Internal: select `period` as the engine's bucket, before its wall-clock
-   * rendering, for an outer stage that joins or partitions on it and renders
-   * it last (RFC 0026 calculations). A DST fall-back repeats a wall-clock
-   * hour; the buckets stay two keys.
+   * rendering, for an outer statement that joins, partitions or sorts on it
+   * and renders it last. A DST fall-back repeats a wall-clock hour; the
+   * buckets stay distinct and in order.
    */
   periodAsBucket?: boolean;
 }

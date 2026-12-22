@@ -16,6 +16,7 @@ import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure 
 import { totalFilterScopes } from './total-filter-removal.js';
 import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { canonicalTimezone } from './query-timezone.js';
+import { PERIOD_ORDER_COLUMN, renderedPeriod } from './period-order.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
 import { measureDependencyNames } from './measure-dependencies.js';
@@ -171,18 +172,26 @@ export function buildMultiStageDatasetSql(
     if (keys.length === 0) return `CROSS JOIN ${values} AS m${index}`;
     return `LEFT JOIN ${values} AS m${index} ON ${keys.map(key => dialect.isNotDistinctFrom(`g.${key.alias}`, `m${index}.${key.alias}`)).join(' AND ')}`;
   });
+  // Render the bucket last; a rendered period can repeat, so sort by the bucket.
+  const rendered = query.by ? renderedPeriod(dialect, 'g._hq_period', query.by, query.timezone, options.periodAsBucket === true) : undefined;
+  const orderKey = rendered === undefined ? [] : [`g._hq_period AS ${quote(PERIOD_ORDER_COLUMN)}`];
   const projections = [
-    ...(query.by ? [`${options.periodAsBucket === true ? 'g._hq_period' : dialect.periodValue('g._hq_period', query.by)} AS ${quote('period')}`] : []),
+    ...(query.by ? [`${rendered ?? 'g._hq_period'} AS ${quote('period')}`] : []),
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
     ...selected.map((name, index) => `m${index}.${STAGE_VALUE} AS ${quote(name)}`),
+    ...orderKey,
   ];
+  const outputs = orderKey.length === 0
+    ? '*'
+    : [...(query.by ? ['period'] : []), ...source.dimensions.map(dimension => dimension.name), ...selected].map(name => quote(name)).join(', ');
+  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length > 0 ? PERIOD_ORDER_COLUMN : field);
   const ctes = [...source.ctes, ...unfilteredCtes, ...bounds, ...evaluator.ctes];
-  let text = `WITH ${ctes.join(',\n')} SELECT * FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
+  let text = `WITH ${ctes.join(',\n')} SELECT ${outputs} FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
   if (query.having?.length) text += ` WHERE ${datasetHavingSql(query.having, name => quote(name), parameters)}`;
   if (query.orderBy?.length) {
-    text += ` ORDER BY ${query.orderBy.map(order => dialect.orderTerm(quote(order.field), semanticOrderDirection(order.direction))).join(', ')}`;
+    text += ` ORDER BY ${query.orderBy.map(order => dialect.orderTerm(sortColumn(order.field), semanticOrderDirection(order.direction))).join(', ')}`;
   } else if (query.by) {
-    text += ` ORDER BY ${dialect.orderTerm(quote('period'), 'ASC')}`;
+    text += ` ORDER BY ${dialect.orderTerm(sortColumn('period'), 'ASC')}`;
   }
   text += dialect.paginate(options.executionLimit ?? query.limit, query.offset);
   return { text, parameters };
