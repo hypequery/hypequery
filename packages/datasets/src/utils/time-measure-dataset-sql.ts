@@ -110,11 +110,13 @@ export function buildTimeMeasureDatasetSql(
     }
     return { name, base, window, rowsSql: windowMeasureRowsSql(dialect, window, axis) };
   });
-  const values = buildTimeMeasureValuesSql(dialect, source.dimensions, inputs, axis, options.periodAsBucket === true);
+  const values = buildTimeMeasureValuesSql(dialect, source.dimensions, inputs, axis);
   const text = buildTimeMeasureResultSql(
     ds, query, options, source.dimensions,
     [...source.ctes, ...timeAxis.ctes, ...[...shiftedInputs.values()].flatMap(input => input.ctes), scanCte, ...values],
     `${timeAxis.guard} + ${timeAxis.rangeGuard} + ${timeAxis.postSeriesGuard}`,
+    false,
+    axis.grain,
   );
   return { statement: { text, parameters }, preflight: { text: timeAxis.timeAxisSql, parameters } };
 }

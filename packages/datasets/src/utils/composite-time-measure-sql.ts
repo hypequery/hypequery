@@ -137,13 +137,13 @@ export function buildCompositeTimeMeasureSql(
     columns.push(`_hq_value${node.id}`);
     previous = next;
   }
-  const period = options.periodAsBucket === true ? 'v._hq_period' : dialect.periodValue('v._hq_period', axis.grain);
-  const projections = [`${period} AS period`, ...source.dimensions.map(dim => `v.${dim.alias} AS ${dialect.quoteIdentifier(dim.name)}`),
+  // The bucket; the result statement renders it, after sorting.
+  const projections = [`v._hq_period AS period`, ...source.dimensions.map(dim => `v.${dim.alias} AS ${dialect.quoteIdentifier(dim.name)}`),
     ...Object.entries(graph.outputs).map(([name, id]) => `v._hq_value${id} AS ${dialect.quoteIdentifier(name)}`)];
   ctes.push(`_hq_values AS (SELECT ${projections.join(', ')} FROM ${previous} AS v)`);
   const guard = [timeAxis.guard, timeAxis.rangeGuard, ...graph.contexts.map(context => timeMeasureContextGuard(dialect, context, axis)), ...inputs.map(input => input.guard)].join(' + ');
   return {
-    statement: { text: buildTimeMeasureResultSql(ds, query, options, source.dimensions, ctes, guard, true), parameters },
+    statement: { text: buildTimeMeasureResultSql(ds, query, options, source.dimensions, ctes, guard, true, axis.grain), parameters },
     preflight: { text: `WITH ${guardCtes.join(',\n')} SELECT ${guard} AS _hq_validated FROM _hq_bounds`, parameters },
   };
 }
