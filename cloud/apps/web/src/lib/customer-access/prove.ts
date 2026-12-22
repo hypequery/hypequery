@@ -168,13 +168,14 @@ export async function proveCustomerAccess(
   const sampleToken = access.mode === "jwt" ? input.sampleToken : null;
 
   let tenantId: string;
+  let tokenPermissionSetName: string | null = null;
   if (sampleToken !== null && issuer) {
     const diagnosis = diagnoseCustomerJwt(sampleToken, issuer, now);
     if (!diagnosis.ok) return fail(diagnosis.failure);
-    if (!(await verifyCustomerJwt(sampleToken, issuer, deps.keysFor(issuer.jwksUri), now))) {
-      return fail({ code: "signature-invalid" });
-    }
-    tenantId = diagnosis.tenantId;
+    const claims = await verifyCustomerJwt(sampleToken, issuer, deps.keysFor(issuer.jwksUri), now);
+    if (!claims) return fail({ code: "signature-invalid" });
+    tenantId = claims.tenantId;
+    tokenPermissionSetName = claims.permissionSetName;
   } else {
     const parsed = embedTenantSchema.safeParse(input.tenantId ?? "");
     if (!parsed.success) return fail({ code: "tenant-invalid", tenantId: input.tenantId ?? "" });
@@ -182,11 +183,21 @@ export async function proveCustomerAccess(
   }
 
   const sets = await deps.listPermissionSets(context.projectId);
-  const preferred = input.permissionSetId ?? issuer?.defaultPermissionSetId ?? null;
-  const permissionSet =
-    preferred !== null
-      ? sets.find((set) => set.id === preferred)
-      : (sets.find((set) => set.datasets === "*") ?? sets[0]);
+  // A pasted token carries its own access: the gateway uses the set it names,
+  // else the issuer's default, so the member's choice only shapes minted tokens.
+  const preferred =
+    (sampleToken === null ? input.permissionSetId : null) ?? issuer?.defaultPermissionSetId ?? null;
+  let permissionSet;
+  if (tokenPermissionSetName !== null) {
+    permissionSet = sets.find((set) => set.name === tokenPermissionSetName);
+    if (!permissionSet) {
+      return fail({ code: "permission-set-unknown", name: tokenPermissionSetName });
+    }
+  } else if (preferred !== null) {
+    permissionSet = sets.find((set) => set.id === preferred);
+  } else {
+    permissionSet = sets.find((set) => set.datasets === "*") ?? sets[0];
+  }
   if (!permissionSet) return fail({ code: "permission-set-missing" });
 
   const proving = provingQuery(active.deployment, permissionSet.datasets);

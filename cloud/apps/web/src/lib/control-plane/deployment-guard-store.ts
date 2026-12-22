@@ -1,7 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { deploymentActivations, projects } from "@/db/schema";
+import { projects } from "@/db/schema";
+import { readActivationState } from "./activation-state";
 import {
   assertDeploymentSubmissionGuard,
   currentDeploymentSubmissionGuard,
@@ -24,53 +25,11 @@ export async function readCurrentDeploymentGuardState(
     return { revision: null, releaseIdentity: null, restored: false, cloudAuthored };
   }
 
-  const currentRows = await db
-    .select({
-      releaseIdentity: deploymentActivations.releaseIdentity,
-      action: deploymentActivations.action,
-    })
-    .from(deploymentActivations)
-    .where(
-      and(
-        eq(deploymentActivations.projectId, projectId),
-        eq(deploymentActivations.revision, revision),
-      ),
-    )
-    .limit(1);
-  const releaseIdentity = currentRows[0]?.releaseIdentity;
-  if (!releaseIdentity) {
+  const activation = await readActivationState(projectId, revision);
+  if (!activation) {
     throw new Error("The current deployment activation is missing.");
   }
-  return {
-    revision,
-    releaseIdentity,
-    restored: await currentActivationIsRestore(projectId, releaseIdentity, currentRows[0]!.action),
-    cloudAuthored,
-  };
-}
-
-/**
- * The live activation restored an older release: a rollback, not a release
- * deployed again (CLI deploy A, B, then A is a fresh publish). Activations
- * recorded before `action` existed fall back to "the release was live before".
- */
-async function currentActivationIsRestore(
-  projectId: string,
-  releaseIdentity: string,
-  action: "publish" | "rollback" | null,
-) {
-  if (action !== null) return action === "rollback";
-  const matchingRows = await db
-    .select({ revision: deploymentActivations.revision })
-    .from(deploymentActivations)
-    .where(
-      and(
-        eq(deploymentActivations.projectId, projectId),
-        eq(deploymentActivations.releaseIdentity, releaseIdentity),
-      ),
-    )
-    .limit(2);
-  return matchingRows.length > 1;
+  return { revision, ...activation, cloudAuthored };
 }
 
 async function projectHasLiveCloudModel(projectId: string): Promise<boolean> {

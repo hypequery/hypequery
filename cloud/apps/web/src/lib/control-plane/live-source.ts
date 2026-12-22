@@ -6,6 +6,7 @@ import { canDeploymentCredentialAccess } from "../deployment-credentials/token";
 import { cloudClientContract } from "../client-contract/live-client-contract";
 import { createHostedEndpoints } from "../endpoints/hosted-endpoints";
 import { endpointSlugForTarget } from "../endpoints/customer-target";
+import { readActivationState } from "./activation-state";
 import { readActiveDeploymentContract } from "./active-contract";
 import { parseDeploymentRoute } from "./protocol-route";
 import {
@@ -60,16 +61,14 @@ async function readLiveDeployment(
   const current = await postgresDeploymentActivationRegistry.current(target);
   if (!current) return { target, active: null };
 
-  const [history, release] = await Promise.all([
-    postgresDeploymentActivationRegistry.history(target),
-    readVerifiedStoredDeploymentRelease(current.releaseIdentity),
-  ]);
+  const release = await readVerifiedStoredDeploymentRelease(current.releaseIdentity);
   if (!release) throw new Error("The active deployment could not be verified.");
   const manifestSource = release.bundle.manifest.source;
-  const authored = await readReleaseSource(current.releaseIdentity);
-  const restored =
-    history.filter((activation) => activation.releaseIdentity === current.releaseIdentity).length >
-    1;
+  const [authored, activation] = await Promise.all([
+    readReleaseSource(current.releaseIdentity),
+    readActivationState(release.projectId, current.revision),
+  ]);
+  if (!activation) throw new Error("The active deployment's activation is missing.");
 
   let source: LiveDeploymentSource | undefined;
   if (includeSource && manifestSource) {
@@ -98,7 +97,7 @@ async function readLiveDeployment(
       revision: current.revision,
       releaseIdentity: current.releaseIdentity,
       activatedAt: current.activatedAt,
-      restored,
+      restored: activation.restored,
       authoredIn: authored === "chat" ? "cloud" : "code",
       hasSource: Boolean(manifestSource),
       ...(source ? { source } : {}),

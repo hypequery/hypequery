@@ -363,5 +363,57 @@ describe("Prove it", () => {
       );
       expect(forged).toMatchObject({ ok: false, failure: { code: "signature-invalid" } });
     });
+
+    it("queries with the permission set the pasted token carries, not the member's choice", async () => {
+      const { publicKey, privateKey } = await generateKeyPair("RS256");
+      const jwk = { ...(await exportJWK(publicKey)), kid: "k", alg: "RS256" };
+      const prove = async (claims: Record<string, unknown>) => {
+        const sampleToken = await new SignJWT({ org_id: "contoso", ...claims })
+          .setProtectedHeader({ alg: "RS256", kid: "k" })
+          .setIssuer(issuer.issuer)
+          .setAudience(issuer.audience)
+          .setSubject("user-1")
+          .setIssuedAt(Math.floor(NOW.getTime() / 1_000))
+          .setExpirationTime(Math.floor(NOW.getTime() / 1_000) + 600)
+          .sign(privateKey);
+        const customerGateway = vi.fn(deps().customerGateway);
+        const result = await proveCustomerAccess(
+          { ...input, sampleToken, permissionSetId: "chosen" },
+          context,
+          {
+            ...jwt,
+            readIssuer: async () => ({ ...issuer, permissionSetClaim: "access" }),
+            keysFor: () => createLocalJWKSet({ keys: [jwk] }),
+            listPermissionSets: async () => [
+              { id: "chosen", name: "chosen", datasets: "*" },
+              {
+                id: SET_ID,
+                name: "default",
+                datasets: { orders: { dimensions: ["status"], measures: [] } },
+              },
+              {
+                id: "revenue",
+                name: "revenue-only",
+                datasets: { orders: { dimensions: [], measures: ["revenue"] } },
+              },
+            ],
+            customerGateway,
+          },
+        );
+        const request = customerGateway.mock.calls[0]?.[0];
+        return { result, body: request ? await request.json() : null };
+      };
+
+      expect((await prove({ access: "revenue-only" })).body).toEqual({
+        measures: ["revenue"],
+        limit: 100,
+      });
+      // No claim: the issuer's default.
+      expect((await prove({})).body).toEqual({ dimensions: ["status"], limit: 100 });
+      expect(await prove({ access: "vip" })).toMatchObject({
+        result: { ok: false, failure: { code: "permission-set-unknown", name: "vip" } },
+        body: null,
+      });
+    });
   });
 });

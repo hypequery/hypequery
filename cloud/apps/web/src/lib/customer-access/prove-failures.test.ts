@@ -29,6 +29,7 @@ describe("named Customer access failures", () => {
       ],
       [{ code: "no-scoped-dataset" }, /No published dataset is scoped by customer/],
       [{ code: "permission-set-missing" }, /No permission set/],
+      [{ code: "permission-set-unknown", name: "vip" }, /names the permission set "vip"/],
     ];
     for (const [failure, sentence] of named)
       expect(describeProveFailure(failure)).toMatch(sentence);

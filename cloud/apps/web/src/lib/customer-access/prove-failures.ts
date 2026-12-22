@@ -29,6 +29,7 @@ export type ProveFailure =
   | { readonly code: "tenant-not-allowed-by-key"; readonly tenantId: string }
   | { readonly code: "origin-not-listed"; readonly origin: string }
   | { readonly code: "permission-set-missing" }
+  | { readonly code: "permission-set-unknown"; readonly name: string }
   | { readonly code: "dataset-not-in-permission-set"; readonly dataset: string }
   | { readonly code: "server-key-missing" }
   | { readonly code: "server-key-revoked" }
@@ -91,6 +92,8 @@ export function describeProveFailure(failure: ProveFailure): string {
       return `${failure.origin} isn't an allowed origin, so browsers there are refused. Add it in step 3.`;
     case "permission-set-missing":
       return "No permission set says what signed-in users may see. Create the All datasets set in step 2, or choose one.";
+    case "permission-set-unknown":
+      return `The token names the permission set "${failure.name}", which this project doesn't have. Create it in step 2, or change the claim in your identity provider.`;
     case "dataset-not-in-permission-set":
       return `The permission set doesn't include ${failure.dataset}, so its users can't query it. Choose a set that covers it, or use All datasets.`;
     case "server-key-missing":

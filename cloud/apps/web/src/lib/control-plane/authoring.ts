@@ -41,7 +41,7 @@ export async function claimProjectAuthoringSource(
     WHERE id = ${projectId}
       AND managed_by IS NULL
       AND NOT (${preparing}
-        AND onboarding_preference = '{"deployment":"code","startingPoint":"assisted"}'::jsonb
+        AND onboarding_preference IS NOT DISTINCT FROM '{"deployment":"code","startingPoint":"assisted"}'::jsonb
         AND current_revision IS NULL)
   `);
 }

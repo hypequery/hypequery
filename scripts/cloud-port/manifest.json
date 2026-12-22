@@ -194,11 +194,21 @@
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
+    "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
+    "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
+    "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
+    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one.",
+    "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
+    "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
+    "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
+    "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
@@ -1242,10 +1252,6 @@
       "mode": "100644",
       "blob": "86dbb4846e86949f9fcc7cc893b9ba781b9bb425"
     },
-    "apps/web/src/lib/control-plane/authoring.ts": {
-      "mode": "100644",
-      "blob": "0aedcb21555193f8c4fa01c87af5e2a84a0bf8d5"
-    },
     "apps/web/src/lib/control-plane/auto-activation.test.ts": {
       "mode": "100644",
       "blob": "4e0980be023a96ef0493a6428759be9325f6c554"
@@ -1265,10 +1271,6 @@
     "apps/web/src/lib/control-plane/deployment-guard-store.test.ts": {
       "mode": "100644",
       "blob": "9dabe0220f48d1973818acf049bb6b060ed5ccf4"
-    },
-    "apps/web/src/lib/control-plane/deployment-guard-store.ts": {
-      "mode": "100644",
-      "blob": "9ab9ed4c479dff6f2f70ba2b82a4b2afdc577bc5"
     },
     "apps/web/src/lib/control-plane/deployment-guard.ts": {
       "mode": "100644",
@@ -1301,14 +1303,6 @@
     "apps/web/src/lib/control-plane/index.ts": {
       "mode": "100644",
       "blob": "9d10c6953c1c3835b139618ffd3669d4352c03d5"
-    },
-    "apps/web/src/lib/control-plane/live-source.test.ts": {
-      "mode": "100644",
-      "blob": "89c53cc24ef7818c0731b6c32e4eac068f13a40d"
-    },
-    "apps/web/src/lib/control-plane/live-source.ts": {
-      "mode": "100644",
-      "blob": "783f4435e7e88cfe2d8212ef7a4ffa9639dd1658"
     },
     "apps/web/src/lib/control-plane/operation-handler.test.ts": {
       "mode": "100644",
@@ -1426,14 +1420,6 @@
       "mode": "100644",
       "blob": "1bc578821c312f7b1f96551a9a3a20f9a9f3cea6"
     },
-    "apps/web/src/lib/customer-access/prove-failures.test.ts": {
-      "mode": "100644",
-      "blob": "9b5234d22730511a6d52502eab841947fe16ec68"
-    },
-    "apps/web/src/lib/customer-access/prove-failures.ts": {
-      "mode": "100644",
-      "blob": "63517fbffb42c2ac8b518eab3b3e258a497ab805"
-    },
     "apps/web/src/lib/customer-access/prove-query.test.ts": {
       "mode": "100644",
       "blob": "04adfc09631e368e97c456b421998c97b68197a8"
@@ -1441,14 +1427,6 @@
     "apps/web/src/lib/customer-access/prove-query.ts": {
       "mode": "100644",
       "blob": "fba437ccd30e30eae49a594b953c382af5ef7596"
-    },
-    "apps/web/src/lib/customer-access/prove.test.ts": {
-      "mode": "100644",
-      "blob": "ba0f2baa13cd958ca610d0fc302d75bbcec6eec6"
-    },
-    "apps/web/src/lib/customer-access/prove.ts": {
-      "mode": "100644",
-      "blob": "cd6b35805eed6de45ffa0fa55b33d6bb178a8e27"
     },
     "apps/web/src/lib/customer-access/set-access-mode.ts": {
       "mode": "100644",

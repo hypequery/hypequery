@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
   access: vi.fn(),
   current: vi.fn(),
-  history: vi.fn(),
+  activation: vi.fn(),
   release: vi.fn(),
   activeContract: vi.fn(),
   endpointSlug: vi.fn(),
@@ -18,13 +18,11 @@ vi.mock("./access", () => ({
 }));
 vi.mock("./postgres", () => ({
   readReleaseSource: async () => "code",
-  postgresDeploymentActivationRegistry: {
-    current: mocks.current,
-    history: mocks.history,
-  },
+  postgresDeploymentActivationRegistry: { current: mocks.current },
   readVerifiedStoredDeploymentRelease: mocks.release,
 }));
 
+vi.mock("./activation-state", () => ({ readActivationState: mocks.activation }));
 vi.mock("./active-contract", () => ({ readActiveDeploymentContract: mocks.activeContract }));
 vi.mock("../endpoints/customer-target", () => ({ endpointSlugForTarget: mocks.endpointSlug }));
 
@@ -56,6 +54,7 @@ function request(resource: "state" | "source" | "endpoints" | "client-contract")
 
 function storedRelease(source = true) {
   return {
+    projectId: "project-id",
     bundle: {
       manifest: {
         ...(source
@@ -101,13 +100,7 @@ describe("live deployment source", () => {
       releaseIdentity,
       activatedAt: "2026-08-01T10:00:00.000Z",
     });
-    mocks.history.mockResolvedValue([
-      {
-        revision,
-        releaseIdentity,
-        activatedAt: "2026-08-01T10:00:00.000Z",
-      },
-    ]);
+    mocks.activation.mockResolvedValue({ releaseIdentity, restored: false });
     mocks.release.mockResolvedValue(storedRelease());
     mocks.endpointSlug.mockResolvedValue("orders-123");
   });
@@ -175,17 +168,15 @@ describe("live deployment source", () => {
     });
   });
 
-  it("detects a restore from repeated activation history", async () => {
-    mocks.history.mockResolvedValue([
-      { revision: "c".repeat(64), releaseIdentity },
-      { revision, releaseIdentity },
-    ]);
+  it("reports a restore from the live activation", async () => {
+    mocks.activation.mockResolvedValue({ releaseIdentity, restored: true });
 
     const response = await handleLiveDeploymentRequest(request("state"));
 
     await expect(response?.json()).resolves.toMatchObject({
       active: { restored: true },
     });
+    expect(mocks.activation).toHaveBeenCalledWith("project-id", revision);
   });
 
   it("does not expose source to legacy deployment credentials", async () => {
