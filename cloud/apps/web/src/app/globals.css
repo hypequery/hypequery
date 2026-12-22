@@ -1,0 +1,478 @@
+@import "tailwindcss";
+/* Motion for the shared chat components (packages/embed). */
+@import "../../../../packages/embed/src/ui/motion.css";
+/* The type scale, shared with the embed. */
+@import "../../../../packages/embed/src/ui/type-scale.css";
+/* The chat components shared with the embedded chat (packages/embed). */
+@source "../../../../packages/embed/src/ui";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ════════════════════════════════════════════════════════════
+   THEME TOKENS — ported from hypequery marketing site
+   (website-next/src/app/globals.css). The app uses the same palette
+   minus fumadocs/highlight.js noise we don't ship here.
+   ════════════════════════════════════════════════════════════ */
+:root,
+html[data-theme="light"],
+html.light {
+  --bg: #ffffff;
+  --bg-alt: #ffffff;
+  --bg-card: #ffffff;
+  --bg-code: #0c0e14;
+  --overlay: #0c0e14;
+  --code-text: #e8eaf0;
+  /* Snippet syntax colours. Code blocks are dark in both themes, so one set serves both. */
+  --code-comment: #6b7280;
+  --code-string: #86efac;
+  --code-keyword: #c4b5fd;
+  --code-number: #fcd34d;
+  --code-command: #7dd3fc;
+  --code-flag: #f9a8d4;
+  --code-variable: #fdba74;
+  --code-property: #93c5fd;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --text: #1a1a1a;
+  --text-muted: #73767d;
+  --text-dim: #90939a;
+
+  --accent: #3a3f8c;
+  --accent-soft: rgba(58, 63, 140, 0.08);
+  --accent-hi: rgba(58, 63, 140, 0.4);
+
+  --status-green: #22a06b;
+  --status-green-soft: rgba(34, 160, 107, 0.12);
+
+  /* Drafts and modified items (the design's amber), and the user's chat bubble. */
+  --status-draft: #b45309;
+  --status-draft-soft: rgba(180, 83, 9, 0.08);
+  --bubble: #efece6;
+
+  --noise-opacity: 0.04;
+
+  /* shadcn vars mapped to the shared cloud palette */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--bg-card);
+  --card-foreground: var(--text);
+  --popover: var(--bg-card);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--bg-alt);
+  --secondary-foreground: var(--text);
+  --muted: var(--bg-alt);
+  --muted-foreground: var(--text-muted);
+  --accent-fg: var(--accent);
+  --accent-foreground: var(--text);
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --input: rgba(0, 0, 0, 0.1);
+  --ring: var(--accent);
+  --radius: 0.5rem;
+  /* Categorical chart series, in fixed order; validated for CVD separation on --bg-card. */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+  --chart-8: #e34948;
+}
+
+html[data-theme="dark"],
+html.dark {
+  --bg: #0c0e14;
+  --bg-alt: #13161f;
+  --bg-card: #161922;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+  --chart-7: #9085e9;
+  --chart-8: #e66767;
+  --bg-code: #0a0c12;
+  --code-text: #e8eaf0;
+
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+
+  --text: #f5f3ee;
+  --text-muted: #a0a3ad;
+  --text-dim: #8b8f99;
+
+  --accent: #a5b4fc;
+  --accent-soft: rgba(165, 180, 252, 0.1);
+  --accent-hi: rgba(165, 180, 252, 0.4);
+
+  --status-green: #34d399;
+  --status-green-soft: rgba(52, 211, 153, 0.12);
+
+  --status-draft: #f59e0b;
+  --status-draft-soft: rgba(245, 158, 11, 0.1);
+  --bubble: #1f2330;
+
+  --noise-opacity: 0.03;
+
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--bg-card);
+  --card-foreground: var(--text);
+  --popover: var(--bg-card);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: #0a0a0a;
+  --secondary: var(--bg-alt);
+  --secondary-foreground: var(--text);
+  --muted: var(--bg-alt);
+  --muted-foreground: var(--text-muted);
+  --accent-fg: var(--accent);
+  --accent-foreground: var(--text);
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: var(--accent);
+}
+
+@theme inline {
+  --color-overlay: var(--overlay);
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-alt);
+  --color-bg-card: var(--bg-card);
+  --color-bg-code: var(--bg-code);
+  --color-code-text: var(--code-text);
+  --color-code-comment: var(--code-comment);
+  --color-code-string: var(--code-string);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-number: var(--code-number);
+  --color-code-command: var(--code-command);
+  --color-code-flag: var(--code-flag);
+  --color-code-variable: var(--code-variable);
+  --color-code-property: var(--code-property);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--foreground);
+  --color-text-muted: var(--text-muted);
+  --color-text-dim: var(--text-dim);
+  --color-accent: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-hi: var(--accent-hi);
+  --color-success: var(--status-green);
+  --color-success-soft: var(--status-green-soft);
+  --color-draft: var(--status-draft);
+  --color-draft-soft: var(--status-draft-soft);
+  --color-bubble: var(--bubble);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-shadcn: var(--accent-fg);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+
+  --radius: 0.5rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-pill: 100px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   BASELINE — body, paper noise (brand feel from marketing site)
+   ════════════════════════════════════════════════════════════ */
+/* Tailwind 4 defaults uncoloured borders to currentColor. Keep dividers on
+   the shared palette; explicit interaction and status utilities override it. */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    border-color: var(--border);
+  }
+
+  label:has(:is([role="radio"], [role="checkbox"], [role="switch"])) {
+    cursor: pointer;
+  }
+  label:has(
+    :is([role="radio"], [role="checkbox"], [role="switch"]):is(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled]
+    )
+  ) {
+    cursor: default;
+  }
+
+  /* Native and Radix controls share click affordances. Utilities retain
+     specialized cursors for dragging, resizing and text entry. */
+  :where(
+    button,
+    a[href],
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"]
+  ) {
+    cursor: pointer;
+  }
+
+  :where(
+    button,
+    a[href],
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"]
+  ):is(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: default;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background 300ms cubic-bezier(0.4, 0, 0, 2),
+    color 300ms cubic-bezier(0.4, 0, 0, 0.2);
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-sans), "Inter", system-ui, sans-serif;
+}
+
+/* Code itself needs real monospace, so its indentation lines up (as in .cm-editor). */
+.font-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cm-editor {
+  height: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-base);
+  background: transparent !important;
+}
+
+.cm-editor .cm-scroller {
+  overflow: auto;
+  background: transparent !important;
+}
+
+.cm-editor .cm-content {
+  min-height: 100%;
+}
+
+.cm-editor .cm-line {
+  padding: 0 16px;
+}
+
+.cm-editor .cm-gutters {
+  background: transparent !important;
+  border-right: 1px solid var(--border);
+}
+
+.cm-editor .cm-activeLine,
+.cm-editor .cm-activeLineGutter {
+  background: rgba(165, 180, 252, 0.08) !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-alt);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+@utility text-pretty {
+  text-wrap: pretty;
+}
+
+@keyframes fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes radio-indicator-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes collapsible-open {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes collapsible-close {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.animate-fade-slide-in {
+  animation: fade-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-radio-indicator-in {
+  animation: radio-indicator-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="collapsible-content"][data-state="open"] {
+  animation: collapsible-open 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-slot="collapsible-content"][data-state="closed"] {
+  animation: collapsible-close 180ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide-in,
+  .animate-radio-indicator-in,
+  [data-slot="collapsible-content"] {
+    animation: none !important;
+  }
+}
+
+@keyframes table-row-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+.animate-table-row-out {
+  animation: table-row-out 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-table-row-out {
+    animation: none;
+  }
+}
+
+/*
+ * Printing a dashboard: "Print or save as PDF" prints only the
+ * dashboard, every tile in full, on a white page; the app's chrome and the
+ * chat beside it are left out.
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body:has([data-print-root]) {
+    visibility: hidden;
+    background: #fff;
+  }
+  body:has([data-print-root]) [data-print-root],
+  body:has([data-print-root]) [data-print-root] * {
+    visibility: visible;
+  }
+  body:has([data-print-root]) [data-print-root] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  [data-print-root] main,
+  [data-print-root] [data-slot="table-container"] {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  [data-print-root] [data-slot="dashboard-tile"] {
+    break-inside: avoid;
+  }
+  [data-print-root] [role="toolbar"] button:not([aria-label*="filter"]) {
+    display: none;
+  }
+}

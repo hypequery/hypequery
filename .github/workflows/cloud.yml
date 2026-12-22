@@ -88,6 +88,53 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # The production build of apps/web, then a check that no query execution code
+  # reached its output.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    # Routes validate the server environment while Next collects page data, so
+    # the build needs values. None is a secret: the sealing key is a public key
+    # whose private half was never kept, and nothing connects with them.
+    env:
+      BETTER_AUTH_SECRET: build-time-placeholder-not-a-real-secret
+      BETTER_AUTH_URL: http://localhost:3000
+      DATABASE_URL: postgresql://build:build@build.invalid:5432/build
+      HYPEQUERY_CUSTOMER_DOMAIN: projects.localhost:3000
+      HYPEQUERY_SEALING_PUBLIC_KEY: MCowBQYDK2VuAyEAqZvttuLBjzB6z0Al4sSeYoLa2hGaX28aVX9QluLAVmo=
+      HYPEQUERY_WEB_SECRETS_KEYS: 1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # The build's type check needs more than Node's default heap.
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cloud/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: |
+          pnpm --filter "@hypequery-app/web^..." build
+          pnpm --filter @hypequery-app/web build
+
+      - name: No execution code in the bundle
+        run: pnpm --filter @hypequery-app/web check:bundle
+
   # Migrates an empty Postgres with apps/web's migrations, then runs the
   # organisation, project and tenant isolation suites of the executor and
   # apps/web against it. More of apps/web's join as the code they cover is ported.
