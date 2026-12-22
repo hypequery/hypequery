@@ -45,6 +45,8 @@ export function defineDatasets(schema: string) {
       region: dimension.string({ sql: 'upper(region_code)', dependencies: ['region_code'] }),
       isGift: dimension.boolean({ column: 'is_gift' }),
       amount: dimension.number({ column: 'amount_cents', groupable: false }),
+      // Named like the hidden sort column a rendered period adds; must not clash with it.
+      _hq_period_order: dimension.string({ column: 'status' }),
     },
     measures: {
       revenue: measure.sum('amount'),
@@ -87,8 +89,6 @@ export function defineDatasets(schema: string) {
       monthToDate: measure.toDate('revenue', 'month'),
       running: measure.cumulative('revenue'),
       runningOrders: measure.cumulative('orders'),
-      // Named like the hidden sort column a rendered period adds; must not clash with it.
-      _hq_period_order: measure.cumulative('orders'),
       priorYear: measure.shift('revenue', { amount: 1, unit: 'year' }),
       priorMonth: measure.shift('revenue', { amount: 1, unit: 'month' }),
       priorHour: measure.shift('revenue', { amount: 1, unit: 'hour' }),
