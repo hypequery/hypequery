@@ -27,6 +27,7 @@ import {
   mergeMeasurePrefix,
   rowResolutionScaffold,
 } from '../utils/engine-dataset-scaffold.js';
+import { isReservedSqlWord } from '../utils/sql-reserved-words.js';
 import { clickhouseIntrospector } from './introspection/clickhouse.js';
 import type {
   IntrospectedColumn,
@@ -489,7 +490,8 @@ function foreignKeyReach(foreignKeys: ReadonlyMap<string, readonly IntrospectedF
  * `belongsTo` relationships from single-column foreign keys. A relationship is
  * named for its key column without the `_id`/`Id` suffix (`customer_id` →
  * `customer`), falling back to the target dataset when that name is taken.
- * Keys are physical columns on both sides.
+ * A reserved SQL word gets a `Ref` suffix (`order_id` → `orderRef`): the name
+ * is the join's alias. Keys are physical columns on both sides.
  */
 function relationshipDefinitions(
   tableName: string,
@@ -504,8 +506,9 @@ function relationshipDefinitions(
     const target = exportNames.get(key.target);
     if (!target) continue;
     const stem = key.column.replace(/(_id|Id)$/, '');
-    let name = columnToCamelCase(stem === key.column ? `${key.column}_ref` : stem);
-    if (taken.has(name)) name = columnToCamelCase(key.target);
+    const safe = (candidate: string) => (isReservedSqlWord(candidate) ? `${candidate}Ref` : candidate);
+    let name = safe(columnToCamelCase(stem === key.column ? `${key.column}_ref` : stem));
+    if (taken.has(name)) name = safe(columnToCamelCase(key.target));
     if (taken.has(name)) continue;
     taken.add(name);
     // A target that leads back here is typed explicitly, or its type is circular.

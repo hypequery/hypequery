@@ -88,6 +88,9 @@ function beginStatement(options: PgDriverOptions, timeout: number): string {
     options.readOnly === false ? 'BEGIN' : 'BEGIN READ ONLY',
     `SET LOCAL statement_timeout = ${timeout}`,
     "SET LOCAL TimeZone = 'UTC'",
+    // Dates and timestamps come back as the server's text; pin ISO so a role
+    // or pool default such as 'SQL, DMY' can't change their format.
+    "SET LOCAL DateStyle = 'ISO, YMD'",
     'SET LOCAL standard_conforming_strings = on',
     ...(options.searchPath ? [`SET LOCAL search_path = ${pinnedSearchPath(options.searchPath)}`] : []),
   ].join('; ');
