@@ -17,6 +17,7 @@ import { totalFilterScopes } from './total-filter-removal.js';
 import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { canonicalTimezone } from './query-timezone.js';
 import { PERIOD_ORDER_COLUMN, renderedPeriod } from './period-order.js';
+import { hiddenColumnName } from './hidden-column.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
 import { measureDependencyNames } from './measure-dependencies.js';
@@ -174,7 +175,9 @@ export function buildMultiStageDatasetSql(
   });
   // Render the bucket last; a rendered period can repeat, so sort by the bucket.
   const rendered = query.by ? renderedPeriod(dialect, 'g._hq_period', query.by, query.timezone, options.periodAsBucket === true) : undefined;
-  const orderKey = rendered === undefined ? [] : [`g._hq_period AS ${quote(PERIOD_ORDER_COLUMN)}`];
+  const outputNames = [...(query.by ? ['period'] : []), ...source.dimensions.map(dimension => dimension.name), ...selected];
+  const orderColumn = hiddenColumnName(PERIOD_ORDER_COLUMN, outputNames);
+  const orderKey = rendered === undefined ? [] : [`g._hq_period AS ${quote(orderColumn)}`];
   const projections = [
     ...(query.by ? [`${rendered ?? 'g._hq_period'} AS ${quote('period')}`] : []),
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
@@ -183,8 +186,8 @@ export function buildMultiStageDatasetSql(
   ];
   const outputs = orderKey.length === 0
     ? '*'
-    : [...(query.by ? ['period'] : []), ...source.dimensions.map(dimension => dimension.name), ...selected].map(name => quote(name)).join(', ');
-  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length > 0 ? PERIOD_ORDER_COLUMN : field);
+    : outputNames.map(name => quote(name)).join(', ');
+  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length > 0 ? orderColumn : field);
   const ctes = [...source.ctes, ...unfilteredCtes, ...bounds, ...evaluator.ctes];
   let text = `WITH ${ctes.join(',\n')} SELECT ${outputs} FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
   if (query.having?.length) text += ` WHERE ${datasetHavingSql(query.having, name => quote(name), parameters)}`;
