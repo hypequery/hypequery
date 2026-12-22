@@ -1,5 +1,28 @@
 # @hypequery/cli
 
+## 1.35.0
+
+### Minor Changes
+
+- 6b6b48f: New `hypequery check [file]` command. It loads your API, compiles representative queries for every dataset (each measure, each dimension including to-one relationship dimensions, and the time axis), and has ClickHouse or Postgres plan them with `EXPLAIN`, without executing anything. Failures name the field and quote the database's error, and the command exits 1, so it can gate CI. On Postgres it also warns about filtered sequential scans of large tables.
+  
+  Telemetry records `check` as a command value with its flags (`--path`, `--database`, `--tenant`); no values are sent.
+- 9a6bef1: Postgres support in the CLI:
+  
+  - `hypequery init --database postgres` scaffolds a datasets project on `@hypequery/postgres`. It tests the `DATABASE_URL` connection (and says when it points at a primary rather than a read replica), generates datasets from the schema, and installs `@hypequery/postgres` and `pg`. It flags incompatible Postgres and datasets package ranges before writing files.
+  - `hypequery generate:datasets --database postgres` generates datasets from Postgres catalogs. Postgres is also auto-detected from `DATABASE_URL`, `POSTGRES_URL` or `HYPEQUERY_POSTGRES_URL`. Generation covers every non-system schema and infers `belongsTo` relationships from single-column foreign keys.
+  
+  Telemetry now reports `postgres` as a database value.
+
+### Patch Changes
+
+- 8df2c8f: Rerunning `hypequery init` with real connection settings now replaces a placeholder `.env` section in full. Before, the placeholder note stopped the replacement and the old placeholder values stayed last in the file, so they won.
+- 164dcf0: Link to the hypequery homepage from each package README.
+- Updated dependencies [164dcf0]
+  - @hypequery/cloud-client@0.2.2
+  - @hypequery/deployment@0.17.1
+  - @hypequery/protocol@0.32.1
+
 ## 1.34.1
 
 ### Patch Changes

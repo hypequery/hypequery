@@ -1,5 +1,13 @@
 # @hypequery/protocol-conformance
 
+## 0.19.1
+
+### Patch Changes
+
+- 164dcf0: Link to the hypequery homepage from each package README.
+- Updated dependencies [164dcf0]
+  - @hypequery/protocol@0.32.1
+
 ## 0.19.0
 
 ### Minor Changes

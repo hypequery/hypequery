@@ -1,5 +1,47 @@
 # @hypequery/datasets
 
+## 0.38.0
+
+### Minor Changes
+
+- 8c73c55: Query calculations and nested/total measures are no longer ClickHouse-only. An engine opts in through two new optional dataset SQL rules (`@hypequery/datasets/internal`): `calculationStage` enables `limitBy`, the `other` bucket, joined share and total denominators and nested calculations, and `multiStageMeasures` enables nested and total measures (RFC 0034). Statements the calculation stage composes are now re-bound in the outer statement on engines with numbered placeholders, and the `other` bucket and NULL-safe joins are spelled through the dialect. Statements under a calculation stage select `period` as the engine's bucket (the internal option `periodAsBucket`) and the outer stage renders it, so a DST fall-back's repeated hour stays two keys through share, total and rank joins. Engines can use `calculationStage.otherValue` to display native enum values alongside a text label. ClickHouse SQL is unchanged.
+  
+  Consumer-breaking: no
+- 9b54876: Plan time measures through engine-neutral SQL rules, so a datasets engine other than ClickHouse can run trailing, toDate, cumulative and shift measures. Time filters can compare the converted bound instead of the converted column, which keeps Postgres indexes usable. Planner identifiers are quoted through the dialect. ClickHouse SQL is unchanged. Where an engine renders `period` from its bucket (Postgres, as a wall-clock time), results sort by the bucket, so a DST fall-back's repeated hour keeps chronological order and pages.
+  
+  Consumer-breaking: `DatasetSqlDialectRules` (from `@hypequery/datasets/internal`) replaces `rowElement` with `isolateColumns` / `isolatedColumn` / `isolatedColumnProbe`, makes `asofLeftJoin` a method, adds a `kept` argument to `selectAllExcept` and a canonical `timezone` argument to `timezoneOf`, and adds the required members `periodValue`, `booleanLiteral`, `derivedTable`, `selectWithAliasReferences` and `columnReference`. `QueryBuilderLike` gains the optional `whereConverted`, the rules the optional `queryTimeValue` and `queryTimeValueWithOffset`, and `DatasetQueryExecutionOptions` the optional internal `periodAsBucket` (additive). Migration: dialects built with `defineDatasetSqlDialectRules` must implement the new members, and spread `clickhouseDatasetSqlDialect` for anything they do not override. Hooks passed as a public `DatasetSqlDialect` are completed from the ClickHouse rules and need no change.
+- 9faa859: Refuse datasets an engine cannot run when an API is set up, not on the first query that reaches them. `datasetQueryBuilderErrors(dataset, queryBuilder)` lists the problems, and `assertDatasetsSupported(datasets, queryBuilder)` throws on any. The checks cover:
+  
+  - raw `sql` that is unsafe under the engine's lexer
+  - a ClickHouse SQL source (RFC 0028) on another engine
+  - row resolution (`final: true`) without a row-version modifier, including on relationship targets
+  - aggregations the builder does not implement, such as `merge` or `percentile`
+  - nested and total measures on an engine other than ClickHouse
+  - relationships without a single-match join
+  
+  `createAPI` runs the check over its datasets.
+  
+  `DatasetSqlDialectRules` gains the optional `booleanExtremes`: an engine that sets it to `false` has measures taking the min or max of a boolean dimension refused up front.
+  
+  Consumer-breaking: no
+
+### Patch Changes
+
+- 09848da: Engines can now refuse a raw `sql` expression whose literal boundaries they can't place unambiguously, with an error naming the field and the forms to avoid. Postgres uses this for `$` outside quoted literals and for version-dependent `E'…'` strings. ClickHouse behaviour is unchanged.
+  
+  Consumer-breaking: `DatasetRawSqlExpressionError` (from `@hypequery/datasets/internal`) gains the member `'ambiguous-literal'`. Migration: code that switches over the error kinds must handle it, for example by treating it like `'unterminated-literal'`.
+- 421e2c4: Result cache keys now separate engines. A query on a non-ClickHouse engine, such as Postgres, folds that engine into its key, so clients on different engines that share a cache store and secret never serve each other's results. ClickHouse keys are unchanged.
+- 5599c03: Cap the optional `@hypequery/clickhouse` peer at `<3.0.0`, so installs of this datasets release never resolve a future clickhouse 3.0 whose execution contract may differ.
+- 12b73c5: The derived-metric GROUP BY check accepts the expression behind an intended alias, so engines that group by the aliased expression (Postgres) pass it.
+- e5ee279: Fix hourly window, cumulative and shift measures on ClickHouse 26.12 across a fractional UTC offset change, such as the 30-minute DST jump in `Australia/Lord_Howe`. ClickHouse 26.12 (ClickHouse#131620) starts the hours after such a change on the wall clock (`03:00`, `04:00`), where earlier servers used a `:30` grid for the rest of that day. The time-measure compiler stepped hour buckets by adding 3600 seconds, so on 26.12 the output series stayed on `:30` and rows after the change missed their bucket. Hour buckets are now stepped with `toStartOfHour(addHours(...))`, so the series follows whichever hour grid the server uses. Results in whole-hour zones and on earlier servers are unchanged.
+- 6fbcc16: Time filters inside an `or` group compare the bare time-key column in every alternative, not just the first, so an index on the time key applies to the whole condition on engines that bind converted values (Postgres). ClickHouse SQL is unchanged.
+- b1181d5: A month, quarter or year shift at minute or hour grain keeps the real width of an hour bucket that a fractional time-zone offset change shortens (on ClickHouse 26.12's wall-clock hour grid, for example `Australia/Lord_Howe`). It no longer compares a full prior hour and counts events from the extra half hour.
+- 48014cf: Time-measure queries (trailing, toDate, cumulative, shift and formulas over them) no longer scan a dataset's whole history. The source scan is bounded to the requested range, widened by every lookback the query needs and a timezone margin, with no lower bound for cumulative measures. Exact filtering is unchanged, so results are identical. On Postgres the bound uses a time-key index.
+- 2690c85: Query time zones keep the caller's IANA spelling instead of ICU's legacy link, so `Asia/Kathmandu` is no longer sent to the database as `Asia/Katmandu`, a name some Postgres builds reject.
+- 164dcf0: Link to the hypequery homepage from each package README.
+- Updated dependencies [164dcf0]
+  - @hypequery/protocol@0.32.1
+
 ## 0.37.0
 
 ### Minor Changes

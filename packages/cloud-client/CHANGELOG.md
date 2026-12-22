@@ -1,5 +1,11 @@
 # @hypequery/cloud-client
 
+## 0.2.2
+
+### Patch Changes
+
+- 164dcf0: Link to the hypequery homepage from each package README.
+
 ## 0.2.1
 
 ### Patch Changes

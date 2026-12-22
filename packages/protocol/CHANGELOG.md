@@ -1,5 +1,11 @@
 # @hypequery/protocol
 
+## 0.32.1
+
+### Patch Changes
+
+- 164dcf0: Link to the hypequery homepage from each package README.
+
 ## 0.32.0
 
 ### Minor Changes

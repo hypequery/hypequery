@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/postgres",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Postgres engine for hypequery datasets: query builder, SQL rules and a pluggable execution driver",
   "keywords": [
     "postgres",

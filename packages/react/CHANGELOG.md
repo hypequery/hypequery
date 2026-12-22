@@ -1,5 +1,11 @@
 # @hypequery/react
 
+## 0.9.1
+
+### Patch Changes
+
+- 164dcf0: Link to the hypequery homepage from each package README.
+
 ## 0.9.0
 
 ### Minor Changes
