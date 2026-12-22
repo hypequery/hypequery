@@ -11,10 +11,14 @@
  * measure, therefore still sees a float and rounds ties to even, and exact
  * totals never pass through a float.
  */
+const MAX_PLACES = 300;
+
 export function roundSql(value: string, digits: string | undefined): string {
   const places = Number(digits ?? 0);
-  if (!Number.isSafeInteger(places) || Math.abs(places) > 15) {
-    throw new Error('Formula round() needs an integer number of decimal places between -15 and 15.');
+  // Exact values round at any precision; the bound only keeps the float arm's
+  // 10^places scale inside double precision's range.
+  if (!Number.isSafeInteger(places) || Math.abs(places) > MAX_PLACES) {
+    throw new Error(`Formula round() needs an integer number of decimal places between -${MAX_PLACES} and ${MAX_PLACES}.`);
   }
   const floatTest = `pg_typeof(${value}) IN ('real'::regtype, 'double precision'::regtype)`;
   const scale = `CAST(1e${Math.abs(places)} AS numeric)`;

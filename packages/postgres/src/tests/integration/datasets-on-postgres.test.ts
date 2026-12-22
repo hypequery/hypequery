@@ -199,6 +199,13 @@ describe.skipIf(!url)('pg driver', () => {
       .toEqual([{ float_value: 1.2, exact_value: 1.3 }]);
   });
 
+  it('rounds exact values at precisions beyond 15 places', async () => {
+    const { formulaFunction } = postgresDatasetSqlDialect;
+    const sql = `SELECT ${formulaFunction('round', ['1.1234567890123456789::numeric', '18'])}::text AS fine,
+      ${formulaFunction('round', ['1234567890123456789012::numeric', '-18'])}::text AS coarse`;
+    expect(await createPgDriver({ pool }).query(sql, [])).toEqual([{ fine: '1.123456789012345679', coarse: '1235000000000000000000' }]);
+  });
+
   it('keeps float ties-to-even when a derived measure rounds another', async () => {
     const { formulaFunction, formulaBinary } = postgresDatasetSqlDialect;
     // The outer round reads the inner one through a column, as a derived

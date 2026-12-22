@@ -33,6 +33,10 @@ describe('Postgres datasets SQL rules', () => {
     expect(pg.formulaFunction('round', ['x'])).toContain('ELSE ROUND(CAST(x AS numeric), 0)');
     expect(pg.formulaFunction('round', ['x', '-1'])).toContain('ELSE ROUND(CAST(x AS numeric), -1)');
     expect(() => pg.formulaFunction('round', ['x', 'y'])).toThrow(/decimal places/);
+    // High precisions stay available to exact values; only beyond double range is refused.
+    expect(pg.formulaFunction('round', ['x', '18'])).toContain('ELSE ROUND(CAST(x AS numeric), 18)');
+    expect(pg.formulaFunction('round', ['x', '-18'])).toContain('ELSE ROUND(CAST(x AS numeric), -18)');
+    expect(() => pg.formulaFunction('round', ['x', '301'])).toThrow(/between -300 and 300/);
   });
 
   it('rounds a round of a float as a float, not as the numeric it returns', () => {
