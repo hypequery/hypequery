@@ -60,10 +60,10 @@ const FRAME_ANCESTOR =
 
 /**
  * An exact origin a page may also call (`connect-src`): https, or plain http
- * on localhost for local development. No paths, wildcards or schemes alone.
+ * on localhost and its subdomains for local development. No paths, wildcards or schemes alone.
  */
 const CONNECT_ORIGIN =
-  /^(?:https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?)$/i;
+  /^(?:https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?|http:\/\/(?:(?:[a-z0-9-]+\.)*localhost|127\.0\.0\.1)(?::\d{1,5})?)$/i;
 
 /** Request header middleware passes the per-request nonce on, for the root layout. */
 export const NONCE_HEADER = "x-nonce";
@@ -242,12 +242,34 @@ export function securityHeaders(
 }
 
 /**
- * Every header a customer endpoint host carries: the app's static headers and
- * a CSP without a nonce or a report endpoint (the host's paths go to the
- * customer's API).
+ * Every customer-host path except the sign-in pages (`lib/tenant-mcp/pages.ts`),
+ * which send a stricter CSP of their own. Browsers apply every policy a response
+ * carries, and this one's `form-action 'self'` would block the consent form's
+ * redirect to the customer's identity provider.
  */
-export function customerHostSecurityHeaders(production = process.env.NODE_ENV === "production") {
-  return securityHeaders(production, { withCsp: true, report: false });
+const CUSTOMER_CSP_PATHS = "/((?!oauth/(?:authorize|callback)(?:/|$)).*)";
+const customerCspPath = new RegExp(`^${CUSTOMER_CSP_PATHS}$`);
+
+/** A CSP without a nonce or a report endpoint: a customer host's paths go to the customer's API. */
+const customerHostCsp = () => ({
+  key: cspEnforced() ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
+  value: contentSecurityPolicy({ report: false }),
+});
+
+/**
+ * Every header a customer endpoint host carries on a path: the app's static
+ * headers, and a CSP unless the page there sends its own.
+ *
+ * @param {string} pathname
+ */
+export function customerHostSecurityHeaders(
+  pathname,
+  production = process.env.NODE_ENV === "production",
+) {
+  return [
+    ...(customerCspPath.test(pathname) ? [customerHostCsp()] : []),
+    ...securityHeaders(production),
+  ];
 }
 
 /**
@@ -275,8 +297,9 @@ export function securityHeaderRules(production = process.env.NODE_ENV === "produ
     {
       source: "/:path*",
       has: customerHost,
-      headers: customerHostSecurityHeaders(production),
+      headers: securityHeaders(production),
     },
+    { source: CUSTOMER_CSP_PATHS, has: customerHost, headers: [customerHostCsp()] },
     { source: EMBED_PATH, missing: customerHost, headers: embedSecurityHeaders(production) },
     {
       source: `${EMBED_PATH}/:path*`,
