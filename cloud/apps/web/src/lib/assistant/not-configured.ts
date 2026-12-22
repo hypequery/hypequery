@@ -1,0 +1,14 @@
+import { isHostedCloud } from "@/lib/entitlements/instance";
+
+type Environment = Readonly<Record<string, string | undefined>>;
+
+/**
+ * What a member is told when the assistant has no Anthropic API key. On a
+ * self-hosted instance the reader may be the operator, who can fix it, so the
+ * setting is named.
+ */
+export function assistantNotConfiguredMessage(environment: Environment = process.env): string {
+  return isHostedCloud(environment)
+    ? "The AI assistant is not configured."
+    : "The AI assistant needs an Anthropic API key: set ANTHROPIC_API_KEY for the web service.";
+}
