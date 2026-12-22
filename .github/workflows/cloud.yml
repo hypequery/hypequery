@@ -79,3 +79,58 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  # Migrates an empty Postgres with apps/web's migrations, then runs the
+  # executor's organisation and project isolation suite against it. apps/web's
+  # own suites join it as the code they cover is ported.
+  isolation:
+    name: Isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: hypequery
+          POSTGRES_PASSWORD: ci
+          POSTGRES_USER: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d hypequery"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/hypequery
+      ISOLATION_DATABASE_URL: postgresql://ci:ci@localhost:5432/hypequery
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cloud/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Migrations
+        run: |
+          pnpm --filter @hypequery-app/web db:migrate
+          pnpm --filter @hypequery-app/web db:validate
+
+      - name: Isolation
+        run: |
+          pnpm --filter @hypequery-app/execution-contract build
+          pnpm --filter @hypequery-app/executor test:isolation
