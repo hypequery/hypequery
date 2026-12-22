@@ -291,6 +291,18 @@ describe('RFC 0026 calculations in the dataset client', () => {
     expect(preflight.parameters.filter(value => value === 't1').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('renders only the displayed Other value as text, keeping membership native', () => {
+    const dialect = defineDatasetSqlDialectRules({
+      ...clickhouseDatasetSqlDialect, name: 'elsewhere',
+      calculationStage: { limitBy: 'rowNumber', otherValue: (value: string) => `CAST(${value} AS text)` },
+    });
+    const client = createDatasetClient({ queryBuilder: { ...createRenderingBuilderFactory(), datasetSqlDialect: dialect } });
+    const sql = client.toSQL(Orders, {
+      dimensions: ['country'], measures: ['revenue'], other: { dimension: 'country', n: 1, measure: 'revenue' },
+    }, TENANT);
+    expect(sql).toContain("if(orders.country IN (SELECT `country` FROM `_hq_other_top`), CAST(orders.country AS text), 'Other')");
+  });
+
   it('limits per group with row_number on a dialect without LIMIT BY', () => {
     const dialect = defineDatasetSqlDialectRules({
       ...clickhouseDatasetSqlDialect, name: 'elsewhere', calculationStage: { limitBy: 'rowNumber' },

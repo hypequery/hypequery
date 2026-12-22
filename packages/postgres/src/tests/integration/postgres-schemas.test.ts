@@ -20,6 +20,8 @@ describe.skipIf(!url)('Postgres schemas', () => {
     await pool.query(`CREATE SCHEMA "${SCHEMA}"`);
     await pool.query(`CREATE TABLE "${SCHEMA}"."Events" ("eventId" int, "tenantId" text, "user" text, "userId" int,
       "Amount" bigint, "createdAt" timestamptz, "onDay" date, "atUtc" timestamp)`);
+    await pool.query(`CREATE TYPE "${SCHEMA}"."Status" AS ENUM ('open', 'closed')`);
+    await pool.query(`ALTER TABLE "${SCHEMA}"."Events" ADD COLUMN status "${SCHEMA}"."Status" DEFAULT 'open'`);
     await pool.query(`CREATE TABLE "${SCHEMA}"."Users" ("userId" int, "tenantId" text, "Country" text)`);
     const events = [
       [1, 'a', 'ann', 1, 100, '2026-01-01T12:00:00Z'],
@@ -36,6 +38,7 @@ describe.skipIf(!url)('Postgres schemas', () => {
       );
     }
     await pool.query(`INSERT INTO "${SCHEMA}"."Users" VALUES (1, 'a', 'DE'), (2, 'a', 'US'), (3, 'a', 'JP'), (9, 'b', 'FR')`);
+    await pool.query(`UPDATE "${SCHEMA}"."Events" SET status = 'closed' WHERE "eventId" = 4`);
     await pool.query(`CREATE INDEX "Events_createdAt" ON "${SCHEMA}"."Events" ("createdAt")`);
     client = createDatasetClient({ queryBuilder: createPostgresQueryBuilder({ pool }) });
   });
@@ -59,6 +62,7 @@ describe.skipIf(!url)('Postgres schemas', () => {
     dimensions: {
       at: dimension.timestamp({ column: timeColumn }),
       user: dimension.string(),
+      status: dimension.string(),
       userId: dimension.number(),
       amount: dimension.number({ column: 'Amount', groupable: false }),
     },
@@ -73,6 +77,14 @@ describe.skipIf(!url)('Postgres schemas', () => {
   const tenant = { runtime: { tenant: { id: 'a' } } };
   const run = async (ds: ReturnType<typeof events>, query: object) =>
     (await client.execute(ds, query as never, tenant as never)).data as Record<string, unknown>[];
+
+  it('groups native enums under a label outside the enum', async () => {
+    expect(await run(events('createdAt'), {
+      dimensions: ['status'], measures: ['revenue'],
+      other: { dimension: 'status', n: 1, measure: 'revenue' },
+      orderBy: [{ field: 'revenue', direction: 'desc' }],
+    })).toEqual([{ status: 'open', revenue: '600' }, { status: 'Other', revenue: '400' }]);
+  });
 
   it('starts a repeated local hour at its first occurrence unless the bound specifies an offset', async () => {
     const periods = async (lower: string) => (await run(events('createdAt'), {

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { dataset, dimension, measure } from '../index.js';
+import { clickhouseDatasetSqlDialect } from '../utils/clickhouse-dataset-sql-dialect.js';
+import { queryTimeFilter } from '../utils/query-timezone.js';
 import { dstWallClockInstant, localReadingWithOffset } from '../utils/timestamp-instants.js';
 
 describe('dstWallClockInstant', () => {
@@ -42,5 +45,35 @@ describe('localReadingWithOffset', () => {
     expect(localReadingWithOffset('2025-11-02 01:30:00.123456', 'America/New_York')).toBe('2025-11-02 01:30:00.123456-04:00');
     expect(localReadingWithOffset('2025-11-02 03:30:00', 'America/New_York')).toBe('2025-11-02 03:30:00-05:00');
     expect(localReadingWithOffset('2025-01-01', 'Asia/Kathmandu')).toBe('2025-01-01T00:00:00+05:45');
+  });
+});
+
+describe('time bounds on engines that can convert the parameter', () => {
+  const events = dataset('events', {
+    source: 'events', timeKey: 'at',
+    dimensions: { at: dimension.timestamp() },
+    measures: { rows: measure.count() },
+  });
+  const dialect = {
+    ...clickhouseDatasetSqlDialect,
+    queryTimeValue: (value: string, zone: string, probe: string) => `local(${value}, ${zone}, ${probe})`,
+    queryTimeValueWithOffset: (value: string, probe: string) => `offset(${value}, ${probe})`,
+  };
+
+  it('resolves every item of an IN list crossing a repeated hour', () => {
+    const [bound] = queryTimeFilter(dialect, events, {
+      field: 'at', operator: 'in', value: ['2025-11-02 01:30:00', '2025-11-02 03:30:00'],
+    }, 'at', 'America/New_York');
+    expect(bound.value).toEqual(['2025-11-02 01:30:00-04:00', '2025-11-02 03:30:00-05:00']);
+    expect(bound.bareColumn?.column).toBe('at');
+    expect(bound.bareColumn?.convert('$1')).toBe('offset($1, (SELECT at FROM `events` LIMIT 0))');
+  });
+
+  it('converts an ordinary local bound with its query zone', () => {
+    const [bound] = queryTimeFilter(dialect, events, {
+      field: 'at', operator: 'gte', value: '2025-11-02 03:30:00',
+    }, 'at', 'America/New_York');
+    expect(bound.value).toBe('2025-11-02 03:30:00');
+    expect(bound.bareColumn?.convert('$1')).toBe('local($1, America/New_York, (SELECT at FROM `events` LIMIT 0))');
   });
 });

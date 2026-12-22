@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import semver from 'semver';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { childProcessStdio } from './machine-output.js';
@@ -119,6 +120,28 @@ function getInstallArgs(manager: PackageManager, packages: string[], canary = fa
 
 function formatManualCommand(manager: PackageManager, packages: string[], canary = false) {
   return [MANUAL_COMMANDS[manager], ...getPeerRelaxFlags(manager, canary), ...packages].join(' ');
+}
+
+// Stable init preserves existing dependencies. Reject incompatible pins before
+// writing the project. Canary init replaces them with a matching snapshot.
+export async function assertPostgresScaffoldCompatibility(): Promise<void> {
+  const [project, cli] = await Promise.all([readProjectPackageJson(), readCliPackageJson()]);
+  if (!project || isCanaryVersion(cli?.version)) return;
+
+  for (const [name, minimum] of Object.entries({
+    '@hypequery/datasets': '0.38.0',
+    '@hypequery/postgres': '0.1.0',
+  })) {
+    const range = getDependencyVersion(project, name);
+    if (!range) continue;
+    const required = `>=${minimum}`;
+    const incompatible = semver.validRange(range) && !semver.intersects(range, required);
+    // A broad range can still have an older version installed from the lockfile.
+    const installed = incompatible ? undefined : (await readProjectPackageJson(path.join(process.cwd(), 'node_modules', name)))?.version;
+    if (incompatible || (installed && semver.valid(installed) && semver.lt(installed, minimum))) {
+      throw new Error(`Postgres requires ${name} ${required}. Upgrade ${name} from ${installed ?? range} and rerun hypequery init.`);
+    }
+  }
 }
 
 export function resolveScaffoldPackages(

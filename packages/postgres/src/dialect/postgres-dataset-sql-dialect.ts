@@ -44,7 +44,11 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
   reusesPlaceholders: true,
   embedsPositionalPieces: false,
   // No LIMIT BY: a per-group limit filters on row_number() over the groups.
-  calculationStage: { limitBy: 'rowNumber' },
+  calculationStage: {
+    limitBy: 'rowNumber',
+    // CASE would otherwise try to parse the label as a native enum member.
+    otherValue: (expression: string) => `CAST(${expression} AS text)`,
+  },
   multiStageMeasures: true,
 
   orderTerm: (expression: string, direction?: 'ASC' | 'DESC') => orderTerm({ expression, direction }),

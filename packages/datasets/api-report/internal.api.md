@@ -573,6 +573,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     booleanLiteral(value: boolean): string;
     readonly calculationStage?: {
         readonly limitBy: 'clause' | 'rowNumber';
+        otherValue?(expression: string): string;
     };
     clockPart(part: DatasetSqlClockPart, time: string): string;
     columnReference(column: string, source?: string): string;

@@ -78,7 +78,11 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
    * ClickHouse `LIMIT n BY …`; `rowNumber` keeps rows whose `row_number()`
    * over the groups is at most n. Omit it and those calculations are refused.
    */
-  readonly calculationStage?: { readonly limitBy: 'clause' | 'rowNumber' };
+  readonly calculationStage?: {
+    readonly limitBy: 'clause' | 'rowNumber';
+    /** Render a retained value alongside a free-text Other label. Membership uses the native type. */
+    otherValue?(expression: string): string;
+  };
   /**
    * The engine runs nested and total measures (RFC 0034), verified against
    * ClickHouse results. Omit it and datasets that select them are refused.

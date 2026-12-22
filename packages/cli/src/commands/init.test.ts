@@ -13,9 +13,11 @@ import { withCommandTelemetry } from '../utils/telemetry/command-context.js';
 import { CommandExit, installCommandExitFinalizer } from '../utils/command-exit.js';
 import { validateTelemetryEvent } from '../utils/telemetry/validation.js';
 import { common } from '../../type-tests/fixtures.js';
+const assertPostgresScaffoldCompatibility = vi.fn();
 const installScaffoldDependencies = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('../utils/dependency-installer.js', () => ({
+  assertPostgresScaffoldCompatibility,
   installScaffoldDependencies,
   installServeDependencies: installScaffoldDependencies,
 }));
@@ -932,6 +934,13 @@ describe('init command - graceful failure handling', () => {
     });
 
     afterEach(() => { vi.unstubAllEnvs(); });
+
+    it('checks existing peer versions before writing any files', async () => {
+      assertPostgresScaffoldCompatibility.mockRejectedValueOnce(new Error('Upgrade @hypequery/datasets'));
+      await expect(initCommand({ database: 'postgres', noInteractive: true })).rejects.toThrow(/Upgrade/);
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(installScaffoldDependencies).not.toHaveBeenCalled();
+    });
 
     it('scaffolds datasets on a Postgres client from DATABASE_URL', async () => {
       await initCommand({ database: 'postgres', allTables: true, noInteractive: true });

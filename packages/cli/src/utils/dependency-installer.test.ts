@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { logger } from './logger.js';
-import { installScaffoldDependencies, resolveScaffoldPackages } from './dependency-installer.js';
+import { assertPostgresScaffoldCompatibility, installScaffoldDependencies, resolveScaffoldPackages } from './dependency-installer.js';
 
 const { spawnMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),
@@ -46,6 +46,31 @@ describe('dependency installer', () => {
     process.env = originalEnv;
     cwdSpy.mockRestore();
   });
+
+  it.each([
+    ['dependencies', '@hypequery/datasets', '^0.37.0'],
+    ['devDependencies', '@hypequery/datasets', '~0.36.0'],
+    ['dependencies', '@hypequery/postgres', '0.0.0'],
+  ])('rejects incompatible %s entry %s %s', async (section, name, range) => {
+    vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify({ [section]: { [name]: range } }))
+      .mockResolvedValueOnce('{"version":"1.0.0"}');
+    await expect(assertPostgresScaffoldCompatibility()).rejects.toThrow(`Upgrade ${name}`);
+  });
+
+  it('checks the installed version when a broad range admits old releases', async () => {
+    vi.mocked(readFile).mockResolvedValueOnce('{"dependencies":{"@hypequery/datasets":"*"}}')
+      .mockResolvedValueOnce('{"version":"1.0.0"}')
+      .mockResolvedValueOnce('{"version":"0.37.0"}');
+    await expect(assertPostgresScaffoldCompatibility()).rejects.toThrow('Upgrade @hypequery/datasets from 0.37.0');
+  });
+
+  it.each([['1.0.0', '^0.38.0'], ['0.0.0-canary-123', '^0.37.0']])(
+    'accepts CLI %s with datasets %s', async (version, range) => {
+      vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify({ dependencies: { '@hypequery/datasets': range } }))
+        .mockResolvedValueOnce(JSON.stringify({ version }));
+      await expect(assertPostgresScaffoldCompatibility()).resolves.toBeUndefined();
+    },
+  );
 
   it('keeps stable scaffold packages for non-canary CLI versions', () => {
     expect(resolveScaffoldPackages('1.1.1')).toEqual([
@@ -121,7 +146,7 @@ describe('dependency installer', () => {
       packageManager: 'pnpm@10.0.0',
       dependencies: {
         '@hypequery/postgres': '^0.1.0',
-        '@hypequery/datasets': '^0.36.0',
+        '@hypequery/datasets': '^0.38.0',
         '@hypequery/serve': '^1.3.0',
         pg: '^8.13.0',
         zod: '^3.23.8',

@@ -51,7 +51,7 @@ import { appendToGitignore } from '../templates/gitignore.js';
 import { getTypeGenerator } from '../generators/index.js';
 import { generateDatasets } from '../generators/dataset-generator.js';
 import { postgresIntrospector, postgresUrlFromEnv, postgresUrlVariable, withPostgresClient } from '../generators/introspection/postgres.js';
-import { installScaffoldDependencies } from '../utils/dependency-installer.js';
+import { assertPostgresScaffoldCompatibility, installScaffoldDependencies } from '../utils/dependency-installer.js';
 import { logDatasetGenerationWarnings } from '../utils/dataset-generation-warnings.js';
 import { formatRegenerateDatasetsCommand } from '../utils/regenerate-datasets-command.js';
 
@@ -285,6 +285,7 @@ async function runInit(options: InitOptions, funnel: InitFunnel): Promise<void> 
   let postgresUrl: string | null = null;
 
   if (database === 'postgres') {
+    await assertPostgresScaffoldCompatibility();
     postgresUrl = await resolvePostgresUrl(options);
     if (!postgresUrl) {
       funnel.update({ connection_result: 'skipped' });

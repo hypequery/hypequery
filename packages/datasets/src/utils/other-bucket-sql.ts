@@ -50,7 +50,9 @@ export function withOtherBucket(
 ): AnyDatasetInstance {
   const top = `SELECT ${dialect.quoteIdentifier(other.dimension)} FROM ${dialect.quoteIdentifier(OTHER_TOP_CTE)}`;
   const label = dialect.measureFilterLiteral(other.label);
-  return withDimensionSelectionRewrite(ds, other.dimension, expression => dialect.ifElse(`${expression} IN (${top})`, expression, label));
+  return withDimensionSelectionRewrite(ds, other.dimension, expression => dialect.ifElse(
+    `${expression} IN (${top})`, dialect.calculationStage?.otherValue?.(expression) ?? expression, label,
+  ));
 }
 
 export function otherRankingSql(
