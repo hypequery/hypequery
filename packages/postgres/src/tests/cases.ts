@@ -165,6 +165,9 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
   // Minute buckets across the fall-back sort by instant, not by wall clock, then page.
   'minute-dst-fall-page': { by: 'minute', measures: ['orders'], filters: NY_FALL, timezone: 'America/New_York', limit: 4, offset: 1 },
   'minute-derived-dst-fall-page': { by: 'minute', measures: ['averageOrderValue'], filters: NY_FALL, timezone: 'America/New_York', limit: 4, offset: 1 },
+  'multi-stage-minute-dst-fall-page': {
+    by: 'minute', measures: ['busiestRegionRevenue'], filters: NY_FALL, timezone: 'America/New_York', limit: 4, offset: 1,
+  },
   'minute-cumulative-dst-fall': {
     by: 'minute', measures: ['orders', 'runningOrders'],
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-11-02 01:55:00', '2025-11-02 02:05:00'] }],
