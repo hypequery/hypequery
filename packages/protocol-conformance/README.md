@@ -1,6 +1,6 @@
 # @hypequery/protocol-conformance
 
-`@hypequery/protocol-conformance` checks TypeScript, Python, or any other implementation of the Hypequery security protocol against the same language-neutral fixtures. It includes a command-line runner and the TypeScript reference adapter.
+`@hypequery/protocol-conformance` checks TypeScript, Python, or any other implementation of the [hypequery](https://hypequery.com) security protocol against the same language-neutral fixtures. It includes a command-line runner and the TypeScript reference adapter.
 
 The manifest, adapter wire format, and pass rules are defined in [RFC 0012](../../specs/security-protocol/rfc/0012-cross-language-conformance.md).
 

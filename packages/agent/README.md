@@ -1,6 +1,6 @@
 # @hypequery/agent
 
-Put a hypequery Cloud project's tenant-safe analytics in your own agent: mint
+Put a [hypequery](https://hypequery.com) Cloud project's tenant-safe analytics in your own agent: mint
 end-user tokens in your backend, then give your agent the project's tools.
 
 ```bash

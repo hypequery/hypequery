@@ -1,7 +1,8 @@
 """``init`` and ``generate datasets`` on embedded ClickHouse (chDB).
 
-chDB holds one database path per process, so every step that opens an on-disk
-database runs in a subprocess, as the CLI and the app do in real use.
+chDB before chdb-core 26.12 holds one database path per process, so every step
+that opens an on-disk database runs in a subprocess, as the CLI and the app do
+in real use.
 """
 
 from __future__ import annotations

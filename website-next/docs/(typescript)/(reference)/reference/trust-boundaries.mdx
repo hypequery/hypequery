@@ -38,10 +38,9 @@ The ClickHouse query builder is a developer API. It intentionally exposes escape
 
 <CodeBlock>
 ```typescript
-await db.rawQuery(
-  `SELECT count() AS signups FROM signups WHERE account_id = ?`,
-  [accountId],
-);
+await db.query(compiled`
+  SELECT count() AS signups FROM signups WHERE account_id = ${param('UInt64', accountId)}
+`);
 
 db.table('events')
   .select([rawAs('JSONExtractString(metadata, \'country\')', 'country')]);
@@ -101,7 +100,7 @@ Only run model-loading CLI commands against code you trust, such as your reposit
 
 The current trusted-code escape hatches are:
 
-- `db.rawQuery(...)`
+- `` db.query(compiled`...`) `` and the deprecated `db.rawQuery(...)`; `raw()` fragments inside a compiled template are inlined as SQL, while interpolated values are sent as query parameters
 - query builder `raw(...)`, `rawAs(...)`, and `selectExpr(...)`
 - predicate builder `expr.raw(...)`
 - dataset `dimension.*({ sql })` and `measure.*(..., { sql })`

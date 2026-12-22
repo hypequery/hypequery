@@ -17,16 +17,22 @@ import type { SQLExpression } from './sql-tag.js';
 
 /**
  * Dimension value types
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type DimensionType = 'string' | 'number' | 'date' | 'boolean';
 
 /**
  * Simple dimension definition (column name as string)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type SimpleDimension = string;
 
 /**
  * Complex dimension definition with metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface DimensionDefinition {
   /** SQL expression or column name */
@@ -43,11 +49,15 @@ export interface DimensionDefinition {
 
 /**
  * Dimension definition (simple or complex)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type Dimension = SimpleDimension | SQLExpression | DimensionDefinition;
 
 /**
  * Map of dimension names to definitions
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type DimensionsMap = Record<string, Dimension>;
 
@@ -57,6 +67,8 @@ export type DimensionsMap = Record<string, Dimension>;
 
 /**
  * Supported metric aggregation types
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type MetricAggregationType =
   | 'count'
@@ -69,11 +81,15 @@ export type MetricAggregationType =
 
 /**
  * Metric format hints
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type MetricFormat = 'currency' | 'percent' | 'number' | 'bytes';
 
 /**
  * Metric definition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface MetricDefinition {
   /** Aggregation type */
@@ -92,6 +108,8 @@ export interface MetricDefinition {
 
 /**
  * Map of metric names to definitions
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type MetricsMap = Record<string, MetricDefinition>;
 
@@ -120,6 +138,8 @@ export interface TenantConfig {
 
 /**
  * Complexity limits to prevent expensive queries
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface DatasetLimits {
   /** Maximum number of dimensions in a query */
@@ -138,6 +158,8 @@ export interface DatasetLimits {
 
 /**
  * Complete dataset definition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface DatasetDefinition<
   TDimensions extends DimensionsMap = DimensionsMap,
@@ -168,6 +190,8 @@ export interface DatasetDefinition<
 
 /**
  * Map of dataset names to definitions
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type DatasetsMap = Record<string, DatasetDefinition>;
 
@@ -177,6 +201,8 @@ export type DatasetsMap = Record<string, DatasetDefinition>;
 
 /**
  * Filter operator types
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type FilterOperator =
   | 'eq'           // Equal
@@ -196,6 +222,8 @@ export type FilterOperator =
 
 /**
  * Date range helper values
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type DateRangeValue =
   | 'today'
@@ -214,6 +242,8 @@ export type DateRangeValue =
 
 /**
  * Filter value type based on operator
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type FilterValue<TOperator extends FilterOperator = FilterOperator> =
   TOperator extends 'in' | 'notIn'
@@ -228,6 +258,8 @@ export type FilterValue<TOperator extends FilterOperator = FilterOperator> =
 
 /**
  * Filter definition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface FilterDefinition<TOperator extends FilterOperator = FilterOperator> {
   /** Dimension to filter on */
@@ -240,6 +272,8 @@ export interface FilterDefinition<TOperator extends FilterOperator = FilterOpera
 
 /**
  * Array of filters
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type Filters = FilterDefinition[];
 
@@ -249,11 +283,15 @@ export type Filters = FilterDefinition[];
 
 /**
  * Sort direction
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type SortDirection = 'asc' | 'desc';
 
 /**
  * Order by dimension
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface OrderByDimension {
   dimension: string;
@@ -262,6 +300,8 @@ export interface OrderByDimension {
 
 /**
  * Order by metric
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface OrderByMetric {
   metric: string;
@@ -270,6 +310,8 @@ export interface OrderByMetric {
 
 /**
  * Order definition (dimension or metric)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type OrderBy = OrderByDimension | OrderByMetric;
 
@@ -279,6 +321,8 @@ export type OrderBy = OrderByDimension | OrderByMetric;
 
 /**
  * Cache options for query results
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface CacheOptions {
   /** Time-to-live in seconds */
@@ -293,6 +337,8 @@ export interface CacheOptions {
 
 /**
  * Dataset query definition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface DatasetQuery<
   TDataset extends DatasetDefinition = DatasetDefinition
@@ -335,6 +381,8 @@ export interface QueryContext {
 
 /**
  * Query result metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface QueryResultMetadata {
   /** Dimensions included in the result */
@@ -353,6 +401,8 @@ export interface QueryResultMetadata {
 
 /**
  * Query result
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface QueryResult<TRow = Record<string, unknown>> {
   /** Result data */
@@ -367,6 +417,8 @@ export interface QueryResult<TRow = Record<string, unknown>> {
 
 /**
  * Infer the TypeScript type from a dimension definition
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type InferDimensionType<T> = T extends string
   ? string // Simple column reference
@@ -387,11 +439,15 @@ export type InferDimensionType<T> = T extends string
 /**
  * Infer the TypeScript type from a metric definition
  * All metrics return numbers
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type InferMetricType<T> = T extends MetricDefinition ? number : number;
 
 /**
  * Infer the row type from a dataset query
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type InferQueryRowType<
   TDataset extends DatasetDefinition,
@@ -405,6 +461,8 @@ export type InferQueryRowType<
 
 /**
  * Infer the complete result type from a dataset query
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export type InferQueryResult<
   TDataset extends DatasetDefinition,
@@ -417,6 +475,8 @@ export type InferQueryResult<
 
 /**
  * Introspected dimension schema (for AI agents)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface IntrospectedDimension {
   /** Dimension type */
@@ -431,6 +491,8 @@ export interface IntrospectedDimension {
 
 /**
  * Introspected metric schema (for AI agents)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface IntrospectedMetric {
   /** Always 'number' for metrics */
@@ -447,6 +509,8 @@ export interface IntrospectedMetric {
 
 /**
  * Introspected dataset schema (for AI agents)
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface IntrospectedDataset {
   /** Dataset name */

@@ -1,5 +1,7 @@
 # ClickHouse TypeScript schema generator
 
+> **Deprecated:** `hypequery-generate-types` and the `generateTypes` export are deprecated in 2.16 and planned for removal in 3.0. Use `npx hypequery generate` from `@hypequery/cli`.
+
 `hypequery-generate-types` reads a live ClickHouse schema and writes the `IntrospectedSchema` TypeScript interface used by `@hypequery/clickhouse`. Generated types keep table names, column names, nullable values, arrays, dates, and large integers aligned with what ClickHouse returns over HTTP.
 
 Most projects should use the friendlier main CLI:

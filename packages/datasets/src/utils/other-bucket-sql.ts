@@ -22,10 +22,10 @@ import { UnsupportedQueryCalculationError } from './query-calculation-errors.js'
 /**
  * Why this dialect cannot run the plan's stage, as one message, or undefined.
  * `limitBy`, `other`, joined share and total denominators and nested
- * calculations rely on ClickHouse SQL.
+ * calculations run only on engines that declare a `calculationStage`.
  */
 export function unsupportedStageMessage(plan: QueryCalculationPlan, dialect: DatasetSqlDialectRules): string | undefined {
-  if (dialect.name === 'clickhouse') return undefined;
+  if (dialect.calculationStage !== undefined) return undefined;
   const reasons = [
     ...(plan.limitBy === undefined ? [] : ['"limitBy"']),
     ...(plan.other === undefined ? [] : ['"other"']),
@@ -50,7 +50,9 @@ export function withOtherBucket(
 ): AnyDatasetInstance {
   const top = `SELECT ${dialect.quoteIdentifier(other.dimension)} FROM ${dialect.quoteIdentifier(OTHER_TOP_CTE)}`;
   const label = dialect.measureFilterLiteral(other.label);
-  return withDimensionSelectionRewrite(ds, other.dimension, expression => `if(${expression} IN (${top}), ${expression}, ${label})`);
+  return withDimensionSelectionRewrite(ds, other.dimension, expression => dialect.ifElse(
+    `${expression} IN (${top})`, dialect.calculationStage?.otherValue?.(expression) ?? expression, label,
+  ));
 }
 
 export function otherRankingSql(
@@ -62,10 +64,11 @@ export function otherRankingSql(
   const ranked = buildDerivedDatasetSql(ds, other.ranking, options, buildDatasetQueryBuilder);
   const quote = dialect.quoteIdentifier;
   const dimension = quote(other.dimension);
-  // Ties break on the value itself, so the list is deterministic.
+  // Ties break on the value itself, so the list is deterministic; a NULL
+  // measure ranks last on every engine.
   return {
     text: `SELECT ${dimension} FROM (${ranked.text}) AS ${quote('_hq_other_ranked')} WHERE ${dimension} IS NOT NULL`
-      + ` ORDER BY ${quote(other.measure)} DESC, ${dimension} ASC LIMIT ${other.n}`,
+      + ` ORDER BY ${dialect.orderTerm(quote(other.measure), 'DESC')}, ${dialect.orderTerm(dimension, 'ASC')} LIMIT ${other.n}`,
     parameters: ranked.parameters,
   };
 }

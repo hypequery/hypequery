@@ -14,9 +14,11 @@
 
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { DatasetQuery } from '../types.js';
+import { zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { semanticOrderDirection } from './semantic-query-syntax.js';
-import type { PlannedStatement, RenderedStatement } from './statement-parameters.js';
+import { renderStatement, type PlannedStatement } from './statement-parameters.js';
 import type { PlannedShare, QueryCalculationPlan } from './query-calculation-plan.js';
 import type { QueryNestedAggregation } from './query-calculation-types.js';
 
@@ -25,6 +27,9 @@ export const OTHER_TOP_CTE = '_hq_other_top';
 const INNER = '_hq_calc';
 const WINDOWED = '_hq_calc_windowed';
 const TOTAL = '_hq_total';
+const LIMITED = '_hq_limited';
+const LIMIT_BY_RANK = '_hq_limit_by_rank';
+const LIMIT_BY_PERIOD = '_hq_limit_by_period';
 /** Prefix of a joined statement's key columns. */
 const JOIN_KEY = '_hq_key_';
 /** The SQL aggregate each `nested.then` reduces with. */
@@ -34,11 +39,22 @@ const NESTED_AGGREGATES: Readonly<Record<QueryNestedAggregation, string>> = Obje
 
 export interface CalculationStageStatements {
   /** Each non-additive share's or total's denominator statement, by its internal name. */
-  readonly denominators: ReadonlyMap<string, RenderedStatement>;
+  readonly denominators: ReadonlyMap<string, PlannedStatement>;
   /** Each nested calculation's inner statement, by its internal name. */
-  readonly nested?: ReadonlyMap<string, RenderedStatement>;
+  readonly nested?: ReadonlyMap<string, PlannedStatement>;
   /** `other`'s top-N statement. */
-  readonly otherTop?: RenderedStatement;
+  readonly otherTop?: PlannedStatement;
+}
+
+/**
+ * Place *statement* inside *host*. A positional dialect (ClickHouse) embeds
+ * it rendered, as one block; a numbered one (Postgres) re-binds its values in
+ * the host, so every `$n` is numbered once, in the final text's order.
+ */
+function embedStatement(host: PlannedStatement, statement: PlannedStatement, dialect: DatasetSqlDialectRules): string {
+  return dialect.embedsPositionalPieces
+    ? host.parameters.embed(renderStatement(statement))
+    : host.parameters.adopt(statement);
 }
 
 function windowLayer(
@@ -78,7 +94,7 @@ function windowLayer(
     joins.push(keys.length === 0
       ? ` CROSS JOIN (${select}) AS ${quote(alias)}`
       : ` LEFT JOIN (${select}) AS ${quote(alias)} ON ${keys.map((name, at) => (
-        `isNotDistinctFrom(${column(name)}, ${quote(alias)}.${quote(`${JOIN_KEY}${at}`)})`
+        dialect.isNotDistinctFrom(column(name), `${quote(alias)}.${quote(`${JOIN_KEY}${at}`)}`)
       )).join(' AND ')}`);
     return `${quote(alias)}.${quote(TOTAL)}`;
   };
@@ -86,7 +102,7 @@ function windowLayer(
   const coarser = (entry: PlannedShare, prefix: string): string => {
     const denominator = statements.denominators.get(entry.internal);
     if (denominator === undefined) return `sum(${column(entry.column)}) OVER (${partition(entry.of).trimEnd()})`;
-    const marker = inner.parameters.embed(denominator);
+    const marker = embedStatement(inner, denominator, dialect);
     const select = `SELECT ${[...joinKeys(entry.of), `${dialect.toNullable(quote(entry.column))} AS ${quote(TOTAL)}`].join(', ')} FROM (${marker}) AS ${quote('_hq_share_source')}`;
     return join(`${prefix}${entry.internal}`, entry.of, select);
   };
@@ -99,7 +115,7 @@ function windowLayer(
   for (const nested of plan.nested) {
     const statement = statements.nested?.get(nested.internal);
     if (statement === undefined) throw new Error(`No inner statement for nested calculation ${nested.internal}.`);
-    const marker = inner.parameters.embed(statement);
+    const marker = embedStatement(inner, statement, dialect);
     const keys = nested.keys.map(name => quote(name));
     // RFC 0032: reduce the per-grain values to the result's grain.
     const value = dialect.toNullable(`${NESTED_AGGREGATES[nested.then]}(${quote(nested.column)})`);
@@ -108,6 +124,16 @@ function windowLayer(
     projections.push(`${join(`_hq_nested_${nested.internal}`, nested.keys, select)} AS ${quote(nested.internal)}`);
   }
   return `SELECT ${projections.join(', ')} FROM (${inner.text}) AS ${quote(INNER)}${joins.join('')}`;
+}
+
+/** The names of the outer stage's columns, in projection order. */
+function outputNames(query: DatasetQuery, plan: QueryCalculationPlan): string[] {
+  return [
+    ...(query.by ? ['period'] : []),
+    ...(query.dimensions ?? []),
+    ...plan.selectedMeasures,
+    ...plan.outputs.map(output => output.name),
+  ];
 }
 
 export function buildCalculationStageSql(
@@ -122,14 +148,20 @@ export function buildCalculationStageSql(
   const internal = new Map(plan.outputs.map(output => [output.name, output.internal]));
   const column = (name: string) => quote(internal.get(name) ?? name);
 
+  // Inner statements select `period` as the bucket, so a repeated DST hour
+  // stays two keys through the joins and windows; it is rendered here, last.
+  const bucket = quote('period');
+  const period = query.by ? zonedDatasetSqlDialect(dialect, canonicalTimezone(query.timezone)).periodValue(bucket, query.by) : bucket;
   const projections = [
-    ...(query.by ? [quote('period')] : []),
+    ...(query.by ? [period === bucket ? bucket : `${period} AS ${bucket}`] : []),
     ...(query.dimensions ?? []).map(dimension => quote(dimension)),
     ...plan.selectedMeasures.map(measure => quote(measure)),
     ...plan.outputs.map(output => `${quote(output.internal)} AS ${quote(output.name)}`),
   ];
   const source = windowLayer(plan, inner, dialect, statements);
   const from = source === inner.text ? INNER : WINDOWED;
+  // Order by the bucket, not its rendering: a repeated wall-clock hour would tie.
+  const orderColumn = (name: string) => (name === 'period' && period !== bucket ? `${quote(from)}.${bucket}` : column(name));
   let text = `SELECT ${projections.join(', ')} FROM (${source}) AS ${quote(from)}`;
   // Conditions read the inner columns rather than output aliases, so they
   // stay valid on dialects that do not resolve aliases in WHERE.
@@ -139,11 +171,35 @@ export function buildCalculationStageSql(
   const order = plan.orderBy.length > 0
     ? plan.orderBy
     : query.by ? [{ field: 'period', direction: 'asc' as const }] : [];
-  if (order.length > 0) {
-    text += ` ORDER BY ${order.map(item => dialect.orderTerm(column(item.field), semanticOrderDirection(item.direction))).join(', ')}`;
-  }
-  if (plan.limitBy !== undefined) {
-    text += ` LIMIT ${plan.limitBy.n} BY ${plan.limitBy.by.map(name => quote(name)).join(', ')}`;
+  const orderBy = (name: (field: string) => string) => (order.length === 0 ? '' : ` ORDER BY ${
+    order.map(item => dialect.orderTerm(name(item.field), semanticOrderDirection(item.direction))).join(', ')
+  }`);
+  if (plan.limitBy !== undefined && dialect.calculationStage?.limitBy === 'rowNumber') {
+    // No LIMIT BY: number each group's rows in the result's order, keep the
+    // first n, and order again outside, where the outputs have their names.
+    // Any output may be named like the rank column; pick a name none uses.
+    const taken = new Set([...outputNames(query, plan), ...(query.measures ?? [])]);
+    const unused = (base: string) => {
+      let name = base;
+      for (let suffix = 1; taken.has(name); suffix++) name = `${base}_${suffix}`;
+      taken.add(name);
+      return quote(name);
+    };
+    const rank = unused(LIMIT_BY_RANK);
+    // A rendered period can repeat (a DST fall-back): carry the bucket out to
+    // order the kept rows by, and leave it out of the result.
+    const periodKey = period === bucket ? undefined : unused(LIMIT_BY_PERIOD);
+    const groups = plan.limitBy.by.map(name => quote(name)).join(', ');
+    const carried = periodKey === undefined ? '' : `${quote(from)}.${bucket} AS ${periodKey}, `;
+    const ranked = text.replace(/^SELECT /, `SELECT row_number() OVER (PARTITION BY ${groups}${orderBy(column)}) AS ${rank}, ${carried}`);
+    const names = outputNames(query, plan).map(name => quote(name));
+    const finalColumn = (name: string) => (name === 'period' && periodKey !== undefined ? periodKey : quote(name));
+    text = `SELECT ${names.join(', ')} FROM (${ranked}) AS ${quote(LIMITED)} WHERE ${rank} <= ${plan.limitBy.n}${orderBy(finalColumn)}`;
+  } else {
+    text += orderBy(orderColumn);
+    if (plan.limitBy !== undefined) {
+      text += ` LIMIT ${plan.limitBy.n} BY ${plan.limitBy.by.map(name => quote(name)).join(', ')}`;
+    }
   }
   text += dialect.paginate(executionLimit ?? plan.limit, plan.offset);
   return withOtherTop({ text, parameters: inner.parameters }, statements.otherTop, dialect);
@@ -156,7 +212,7 @@ export function buildCalculationStageSql(
  */
 export function withOtherTop(
   statement: PlannedStatement,
-  otherTop: RenderedStatement | undefined,
+  otherTop: PlannedStatement | undefined,
   dialect: DatasetSqlDialectRules,
 ): PlannedStatement {
   if (otherTop === undefined) return statement;
@@ -166,7 +222,7 @@ export function withOtherTop(
     ? `SELECT * FROM (${statement.text}) AS ${quote('_hq_with_other')}`
     : statement.text;
   return {
-    text: `WITH ${quote(OTHER_TOP_CTE)} AS (${statement.parameters.embed(otherTop)}) ${body}`,
+    text: `WITH ${quote(OTHER_TOP_CTE)} AS (${embedStatement(statement, otherTop, dialect)}) ${body}`,
     parameters: statement.parameters,
   };
 }

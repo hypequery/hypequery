@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import Script from 'next/script';
 import { isLocalHostname } from '@/lib/local-host';
+import { UMAMI_RELAY_PATH, UMAMI_SCRIPT_URL } from '@/lib/analytics-relay';
 
 // The hostname never changes during a page's lifetime, so there is nothing to subscribe to.
 const subscribe = () => () => {};
@@ -22,7 +23,9 @@ export default function UmamiScript() {
   return (
     <Script
       defer
-      src="https://cloud.umami.is/script.js"
+      // Served from our own domain (lib/analytics-relay.ts) so ad blockers don't drop visits.
+      src={UMAMI_SCRIPT_URL}
+      data-host-url={UMAMI_RELAY_PATH}
       data-website-id="a1b133a2-bf0a-4260-9c2c-f76a2a20359f"
       strategy="afterInteractive"
     />

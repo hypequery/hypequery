@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ctaEventName } from '@/lib/cta-event';
 import type { ReactNode } from 'react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -79,7 +80,7 @@ export function HubShell({
               {primaryCta ? (
               <Link
                 href={primaryCta.href}
-                data-umami-event="cta_click"
+                data-umami-event={ctaEventName(primaryCta.href)}
                 data-umami-event-target={primaryCta.target}
                 data-umami-event-location="hub_hero_primary"
                 className={marketing.primaryButton}
@@ -90,7 +91,7 @@ export function HubShell({
               {secondaryCta ? (
                 <Link
                   href={secondaryCta.href}
-                  data-umami-event="cta_click"
+                  data-umami-event={ctaEventName(secondaryCta.href)}
                   data-umami-event-target={secondaryCta.target}
                   data-umami-event-location="hub_hero_secondary"
                   className={marketing.secondaryButton}

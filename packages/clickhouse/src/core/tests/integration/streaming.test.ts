@@ -1,6 +1,6 @@
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { createQueryBuilder } from '../../../index.js';
-import { initializeTestConnection, setupTestDatabase, TEST_DATA } from './setup.js';
+import { initializeTestConnection, serverVersionAtLeast, setupTestDatabase, TEST_DATA } from './setup.js';
 
 // Import centralized test configuration
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
@@ -274,7 +274,10 @@ async function collectPartialStreamRows(stream: WebReadableStream<any[]>, chunkL
       }
     });
 
-    it("fails with ClickHouse's error when the query fails mid-stream", async () => {
+    it("fails with ClickHouse's error when the query fails mid-stream", async (ctx) => {
+      // Older servers (25.8 in CI) write the exception into the Arrow body
+      // without the exception tag the client uses to detect it.
+      if (!(await serverVersionAtLeast(25, 11))) ctx.skip();
       const { bytes, error } = await readBytes(await db.rawArrowStream(FAILS_MID_STREAM));
 
       expect(bytes.length).toBeGreaterThan(0);

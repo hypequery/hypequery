@@ -21,6 +21,8 @@ import { sql, type SQLExpression } from './sql-tag.js';
 
 /**
  * Options for dimension helpers
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface DimensionOptions {
   /** Human-readable description (for AI agents) */
@@ -67,6 +69,8 @@ function createDimensionHelper(type: DimensionType) {
  *   })
  * }
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export const dimension = {
   /**
@@ -96,6 +100,8 @@ export const dimension = {
 
 /**
  * Options for metric helpers
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface MetricOptions {
   /** Human-readable description (for AI agents) */
@@ -153,6 +159,8 @@ function createMetricHelper(type: MetricAggregationType) {
  *   )
  * }
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export const metric = {
   /**
@@ -206,6 +214,8 @@ export const metric = {
 
 /**
  * Validate that a dimension definition has required metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function validateDimensionDefinition(
   name: string,
@@ -244,6 +254,8 @@ export function validateDimensionDefinition(
 
 /**
  * Validate that a metric definition has required metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function validateMetricDefinition(
   name: string,

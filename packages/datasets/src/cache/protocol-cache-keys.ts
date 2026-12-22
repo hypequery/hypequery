@@ -173,18 +173,25 @@ function partitionTimeKey(root: AnyDatasetInstance, query: DatasetQuery | Metric
   return selectsAlternateTimeKey(root, query.timeKey) ? query.timeKey : undefined;
 }
 
+/** The engine partition: none for ClickHouse, the reference engine, so its keys are unchanged. */
+function partitionEngine(engine: string | undefined): string | undefined {
+  return engine === undefined || engine === 'clickhouse' ? undefined : engine;
+}
+
 function definitionFor(
   settings: ProtocolCacheKeySettings,
   root: AnyDatasetInstance,
   scope: string | undefined,
   query: DatasetQuery | MetricQuery,
   metric?: unknown,
+  engine?: string,
 ): string {
   const timezone = partitionTimezone(query);
   const timeKey = partitionTimeKey(root, query);
+  const partition = partitionEngine(engine);
   return settings.definitionIdentity !== undefined
-    ? scopedDefinitionIdentity(settings.definitionIdentity, scope, timezone, timeKey)
-    : localDefinitionIdentity(root, { metric, scope, timezone, timeKey });
+    ? scopedDefinitionIdentity(settings.definitionIdentity, scope, timezone, timeKey, partition)
+    : localDefinitionIdentity(root, { metric, scope, timezone, timeKey, ...(partition ? { engine: partition } : {}) });
 }
 
 /**
@@ -198,6 +205,7 @@ export function datasetCacheKey(
   query: DatasetQuery,
   context: ExecutionContext | undefined,
   scope: string | undefined,
+  engine?: string,
 ): string | undefined {
   // RFC 0009's normalized query has no `having`, so no portable key can
   // separate queries that differ only in their conditions. Run them uncached,
@@ -220,7 +228,7 @@ export function datasetCacheKey(
       // refuses it and the call runs uncached rather than sharing a key.
       ...(query.fill === true ? { fill: true } : {}),
     };
-    return deriveKey(settings, wire, definitionFor(settings, ds, scope, query), context, query.limit);
+    return deriveKey(settings, wire, definitionFor(settings, ds, scope, query, undefined, engine), context, query.limit);
   } catch {
     // A cache failure never fails a query: run uncached.
     return undefined;
@@ -234,6 +242,7 @@ export function metricCacheKey(
   query: MetricQuery,
   context: ExecutionContext | undefined,
   scope: string | undefined,
+  engine?: string,
 ): string | undefined {
   try {
     const ref = getMetricRef(metric as MetricHandle);
@@ -245,7 +254,7 @@ export function metricCacheKey(
       ...sharedQueryFields(query, context),
       ...(grain !== undefined ? { by: grain } : {}),
     };
-    const definition = definitionFor(settings, ref.dataset, scope, query, ref.spec);
+    const definition = definitionFor(settings, ref.dataset, scope, query, ref.spec, engine);
     return deriveKey(settings, wire, definition, context, query.limit);
   } catch {
     return undefined;

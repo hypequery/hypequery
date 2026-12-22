@@ -6,6 +6,7 @@ import { calendarBucketGuardSql } from './time-axis-calendar-guard.js';
 import { shiftRangePredicateSql } from './shift-measure-sql.js';
 import { isCountAggregation } from './count-aggregations.js';
 import { STAGE_VALUE } from './multi-stage-evaluation-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /**
  * A leaf whose value is not one aggregate of its rows (RFC 0034): given the
@@ -19,7 +20,7 @@ export type TimeMeasureLeafStages = (
 ) => { ctes: string[]; cte: string };
 
 /** Keyed source membership retains distinct/average semantics and row multiplicity. */
-export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, context: number, base: TimeMeasureSqlBase | TimeMeasureLeafStages, window: WindowMeasureDefinition | undefined, axis: TimeMeasureAxis, dims: readonly TimeMeasureSqlDimension[]) {
+export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, context: number, base: TimeMeasureSqlBase | TimeMeasureLeafStages, window: WindowMeasureDefinition | undefined, axis: TimeMeasureAxis, dims: readonly TimeMeasureSqlDimension[], timezone: string) {
   const keys = dims.map(dim => dim.alias);
   const ranges = `_hq_ranges${id}`;
   const rows = `_hq_rows${id}`;
@@ -47,10 +48,10 @@ export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, 
   }
   const lower = window?.trailing ? dialect.subtractTime('_hq_eval_end', window.trailing.amount, window.trailing.unit)
     // Keep the to-date start zoned: a calendar Date would bucket in server time.
-    : window?.toDate ? dialect.truncateTimeInZone('_hq_eval_period', window.toDate, sourceTimezoneSql(dialect)) : '_hq_eval_lower';
+    : window?.toDate ? dialect.truncateTimeInZone('_hq_eval_period', window.toDate, sourceTimezoneSql(dialect, timezone)) : '_hq_eval_lower';
   const upper = window ? '_hq_eval_end' : '_hq_eval_upper';
-  const lowerInclusive = window ? '1' : '_hq_lower_inclusive';
-  const upperInclusive = window ? '0' : '_hq_upper_inclusive';
+  const lowerInclusive = window ? dialect.booleanLiteral(true) : '_hq_lower_inclusive';
+  const upperInclusive = window ? dialect.booleanLiteral(false) : '_hq_upper_inclusive';
   const first = dialect.truncateTime('_hq_scan_lower', axis.grain);
   const last = dialect.truncateTime('_hq_scan_upper', axis.grain);
   const partialUpper = dialect.ifElse(`_hq_scan_upper > ${last} OR _hq_scan_upper_inclusive`, '1', '0');
@@ -67,7 +68,7 @@ export function timeMeasureLeafSql(dialect: DatasetSqlDialectRules, id: number, 
   return {
     ctes: [
       `${ranges} AS (SELECT _hq_period, ${lower} AS _hq_scan_lower, ${upper} AS _hq_scan_upper, ${lowerInclusive} AS _hq_scan_lower_inclusive, ${upperInclusive} AS _hq_scan_upper_inclusive FROM _hq_context${context})`,
-      `_hq_keys${id} AS (SELECT *, ${dialect.addTime(first, dialect.seriesIndex(`${count} + ${guard}`), axis.grain)} AS _hq_source_period FROM ${ranges})`,
+      `_hq_keys${id} AS (SELECT *, ${addBucketsSql(dialect, first, dialect.seriesIndex(`${count} + ${guard}`), axis.grain)} AS _hq_source_period FROM ${ranges})`,
       `${rows} AS (${mapRows('_hq_source')})`,
       ...(evaluated?.ctes ?? []),
       aggregateSql,

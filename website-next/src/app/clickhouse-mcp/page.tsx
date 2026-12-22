@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ClickhousePillarPage } from '@/components/clickhouse-pillar-page';
+import { CLOUD_MCP_SIGNUP_URL, CLOUD_MCP_TEST_ENABLED } from '@/lib/cloud-mcp-test';
 import { absoluteUrl, ogImage } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -97,8 +98,16 @@ export default function ClickHouseMcpPage() {
       eyebrow="ClickHouse MCP"
       title="A governed ClickHouse MCP server for multi-tenant apps"
       description="Give Claude, Cursor or Codex access to the same revenue metrics as your dashboard. Define datasets in TypeScript or Python, bind each query to a trusted tenant and let the agent choose from approved dimensions and measures."
-      primaryCta={{ href: '/docs/mcp/quickstart', label: 'Start with MCP' }}
-      secondaryCta={{ href: '/blog/clickhouse-mcp-servers-compared', label: 'Compare ClickHouse MCP servers' }}
+      primaryCta={
+        CLOUD_MCP_TEST_ENABLED
+          ? { href: CLOUD_MCP_SIGNUP_URL, label: 'Chat with your ClickHouse in Claude' }
+          : { href: '/docs/mcp/quickstart', label: 'Start with MCP' }
+      }
+      secondaryCta={
+        CLOUD_MCP_TEST_ENABLED
+          ? { href: '/docs/mcp/quickstart', label: 'Run it yourself' }
+          : { href: '/blog/clickhouse-mcp-servers-compared', label: 'Compare ClickHouse MCP servers' }
+      }
       quickstart={{
         eyebrow: 'Quickstart',
         title: 'Run a ClickHouse MCP server in five minutes',

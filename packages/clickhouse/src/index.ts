@@ -8,11 +8,32 @@ export { JoinRelationships } from './core/join-relationships.js';
 export { createClickHouseAdapter, ClickHouseAdapter } from './core/adapters/clickhouse-adapter.js';
 export { ClickHouseDialect } from './core/dialects/clickhouse-dialect.js';
 export type {
+  CommandResultSummary,
   DatabaseAdapter,
   InsertExecutionOptions,
   InsertResultSummary,
   QueryExecutionOptions
 } from './core/adapters/database-adapter.js';
+
+// Compiled statements: SQL with typed {name:Type} placeholders, values sent separately.
+export {
+  COMPILED_STATEMENT_VERSION,
+  isCompiledStatement,
+} from './core/compiled/compiled-statement.js';
+export type {
+  CompiledOperation,
+  CompiledParameter,
+  CompiledStatement,
+} from './core/compiled/compiled-statement.js';
+export { compiled, param } from './core/compiled/template.js';
+export type { TypedParameter } from './core/compiled/template.js';
+export { toCompiledStatement } from './core/compiled/from-positional.js';
+export type { ToCompiledStatementOptions } from './core/compiled/from-positional.js';
+export { HypequeryError } from './core/errors/hypequery-error.js';
+export type { HypequeryErrorCode } from './core/errors/hypequery-error.js';
+export { DEFAULT_ALLOWED_SETTINGS, SETTINGS_POLICY_WARNING_CODE } from './core/utils/settings-policy.js';
+export type { SettingsPolicy } from './core/utils/settings-policy.js';
+export { isPlainIdentifier, isPlainIdentifierPath, quoteIdentifier } from './core/utils/identifiers.js';
 export type { SqlDialect } from './core/dialects/sql-dialect.js';
 
 // Re-export types for convenience
@@ -25,12 +46,14 @@ export type {
   ExecuteOptions,
   IntegerJsonEncoding,
   ArrowCompression,
+  ParameterBinding,
   StreamOptions
 } from './core/query-builder.js';
 export { isClientConfig } from './core/query-builder.js';
 
-// SQL rendering used by the built-in adapter; exported so third-party DatabaseAdapter
-// implementations (e.g. embedded engines) reproduce identical ?-param rendering.
+// SQL rendering used by the built-in adapter in client-binding mode; exported so
+// third-party DatabaseAdapter implementations (e.g. embedded engines) reproduce
+// identical ?-param rendering. Deprecated: prefer toCompiledStatement().
 export { substituteParameters, escapeValue } from './core/utils.js';
 
 export type {

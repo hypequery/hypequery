@@ -2,7 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { wantsMarkdown } from '@/lib/markdown-negotiation';
 import { htmlPathFor, markdownPathFor, twinFor } from '@/lib/markdown-twin';
 import { siteUrl } from '@/lib/site';
-
+import {
+  analyticsRelayDestination,
+  analyticsRelayRequestHeaders,
+  isAnalyticsRelayPath,
+} from '@/lib/analytics-relay';
 /**
  * Markdown twins for agents.
  *
@@ -27,6 +31,7 @@ export function proxy(request: NextRequest) {
 
 function route(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (isAnalyticsRelayPath(pathname)) return relay(request);
   if (STATIC_FILE.test(pathname)) return NextResponse.next();
   const twin = twinFor(pathname);
   const markdown = wantsMarkdown({
@@ -65,8 +70,23 @@ function route(request: NextRequest) {
   return response;
 }
 
+/**
+ * First-party analytics relay (lib/analytics-relay.ts). It forwards to the
+ * vendor without our cookies or auth headers: the browser sends root-scoped
+ * cookies, such as the CMS session, with these same-origin requests.
+ */
+function relay(request: NextRequest) {
+  const destination = analyticsRelayDestination(request.nextUrl.pathname, request.nextUrl.search);
+  if (!destination) return new NextResponse(null, { status: 404 });
+  return NextResponse.rewrite(destination, {
+    request: { headers: analyticsRelayRequestHeaders(request.headers) },
+  });
+}
+
 export const config = {
-  // Every route except Next internals, API routes and the twins themselves.
-  // Static files are skipped in the function body.
+  // Every route except Next internals, API routes and the twins themselves. This
+  // includes the analytics relay (/_hq/...), which must pass through `relay()`.
+  // Static files are skipped in the function body. Next reads this literal at
+  // build time, so it stays inline; analytics-relay.test.ts checks it.
   matcher: ['/((?!_next/|api/|llms\\.mdx/).*)'],
 };

@@ -1,0 +1,100 @@
+/*
+ * hypequery embed: the theme. Every value is a variable a theme can set
+ * (EmbedTheme); the defaults match hypequery. The components' own
+ * styles are compiled from the shared chat components into dist/styles.css,
+ * scoped to .hq-embed so they never touch the host page.
+ */
+@layer theme, base, components, utilities;
+.hq-embed {
+  --hq-color-background: #ffffff;
+  --hq-color-surface: #ffffff;
+  --hq-color-surface-muted: #f6f6f4;
+  --hq-color-bubble: #efece6;
+  --hq-color-border: rgba(0, 0, 0, 0.08);
+  --hq-color-border-strong: rgba(0, 0, 0, 0.14);
+  --hq-color-text: #1a1a1a;
+  --hq-color-text-muted: #73767d;
+  --hq-color-text-dim: #90939a;
+  --hq-color-accent: #3a3f8c;
+  --hq-color-accent-soft: color-mix(in srgb, var(--hq-color-accent) 8%, transparent);
+  --hq-color-accent-contrast: #ffffff;
+  --hq-color-positive: #22a06b;
+  --hq-color-negative: #dc2626;
+  --hq-color-warning: #b45309;
+  --hq-chart-1: #3a3f8c;
+  --hq-chart-2: #13a39a;
+  --hq-chart-3: #e3822c;
+  --hq-chart-4: #9a4fd6;
+  --hq-chart-5: #d4428b;
+  --hq-chart-6: #5c8a1f;
+  --hq-chart-7: #8a6a3b;
+  --hq-chart-8: #4f5b6e;
+  --hq-radius-sm: 4px;
+  --hq-radius-md: 6px;
+  --hq-radius-lg: 8px;
+  --hq-font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hq-font-family-numeric: var(--hq-font-family);
+  /* The shared chart draws series with --chart-*, the same tokens as the app. */
+  --chart-1: var(--hq-chart-1);
+  --chart-2: var(--hq-chart-2);
+  --chart-3: var(--hq-chart-3);
+  --chart-4: var(--hq-chart-4);
+  --chart-5: var(--hq-chart-5);
+  --chart-6: var(--hq-chart-6);
+  --chart-7: var(--hq-chart-7);
+  --chart-8: var(--hq-chart-8);
+
+  font-family: var(--hq-font-family);
+  color: var(--hq-color-text);
+  background: var(--hq-color-background);
+  font-size: 14px;
+  line-height: 1.45;
+  box-sizing: border-box;
+  /* The chat fills the element it is placed in. */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Resets inside the embed only, below the components' utilities. */
+@layer base {
+  .hq-embed *,
+  .hq-embed *::before,
+  .hq-embed *::after {
+    box-sizing: inherit;
+    border-width: 0;
+    border-style: solid;
+    border-color: var(--hq-color-border);
+  }
+  .hq-embed :where(h1, h2, h3, p, ul, ol, figure) {
+    margin: 0;
+  }
+  .hq-embed :where(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  .hq-embed :where(button, input, textarea, select) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+}
+.hq-embed[data-scheme="dark"] {
+  --hq-color-background: #0c0e14;
+  --hq-color-surface: #161922;
+  --hq-color-surface-muted: #13161f;
+  --hq-color-bubble: #1f2330;
+  --hq-color-border: rgba(255, 255, 255, 0.07);
+  --hq-color-border-strong: rgba(255, 255, 255, 0.13);
+  --hq-color-text: #f5f3ee;
+  --hq-color-text-muted: #a0a3ad;
+  --hq-color-text-dim: #8b8f99;
+  --hq-color-accent: #a5b4fc;
+  --hq-color-accent-contrast: #0c0e14;
+  --hq-color-positive: #34d399;
+  --hq-color-warning: #f59e0b;
+  --hq-chart-1: #a5b4fc;
+}
+.hq-embed[data-density="compact"] {
+  font-size: 13px;
+}

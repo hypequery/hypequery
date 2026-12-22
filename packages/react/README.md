@@ -1,6 +1,6 @@
 # @hypequery/react
 
-Typed React hooks for ClickHouse analytics, powered by TanStack Query.
+Build ClickHouse analytics dashboards with [hypequery](https://hypequery.com) and typed React hooks powered by TanStack Query.
 
 `@hypequery/react` carries `@hypequery/serve` contracts into React and Next.js. Query names, inputs, metrics, dataset fields, and response rows stay inferred from the server, so frontend analytics do not drift into a second set of hand-written types.
 

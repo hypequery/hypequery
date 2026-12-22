@@ -1,6 +1,7 @@
 import { escapeValue } from '../utils.js';
 import { skipNonCode } from './sql-parens.js';
 import { serializeCompoundParameter } from './compound-parameter.js';
+import { parseParameterType } from './parameter-type.js';
 
 const IDENTIFIER_START = /[A-Za-z_]/;
 const IDENTIFIER_CHAR = /[A-Za-z0-9_]/;
@@ -128,12 +129,51 @@ export function bindNamedParameters(
     // The declared type has to survive substitution: a bare escaped literal
     // reaches the server as a String, which breaks any expression that needs
     // the real type — a UUID join key, for instance.
-    bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(placeholder.type)})`;
     const value = values[placeholder.name];
-    parameters.push(serializeCompoundParameter(value, placeholder.type));
+    const serialized = serializeCompoundParameter(value, placeholder.type);
+    if (parseParameterType(placeholder.type).name === 'Map' && typeof serialized === 'string') {
+      // ClickHouse cannot CAST a String to a Map, but it parses the elements
+      // of an Array(Map(...)) from text, so read a one-element array.
+      bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(`Array(${placeholder.type})`)})[1]`;
+      parameters.push(`[${serialized}]`);
+    } else {
+      bound += `${sql.slice(copiedTo, i)}CAST(?, ${escapeValue(placeholder.type)})`;
+      parameters.push(serialized);
+    }
     copiedTo = placeholder.end;
     i = placeholder.end;
   }
 
   return { sql: bound + sql.slice(copiedTo), parameters };
+}
+
+/**
+ * Replaces each `{name:Type}` placeholder for which `replace` returns text,
+ * leaving the rest — and anything inside literals, quoted identifiers,
+ * heredocs and comments — untouched.
+ */
+export function replaceNamedPlaceholders(
+  sql: string,
+  replace: (name: string, type: string) => string | undefined,
+): string {
+  let out = '';
+  let copiedTo = 0;
+  let i = 0;
+  while (i < sql.length) {
+    const skippedTo = skipNonCode(sql, i);
+    if (skippedTo !== undefined) {
+      i = skippedTo;
+      continue;
+    }
+    const placeholder = sql[i] === '{' ? matchPlaceholder(sql, i) : undefined;
+    const replacement = placeholder && replace(placeholder.name, placeholder.type);
+    if (!placeholder || replacement === undefined) {
+      i += 1;
+      continue;
+    }
+    out += sql.slice(copiedTo, i) + replacement;
+    copiedTo = placeholder.end;
+    i = placeholder.end;
+  }
+  return out + sql.slice(copiedTo);
 }

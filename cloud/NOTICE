@@ -1,0 +1,13 @@
+hypequery
+Copyright 2026 hypequery
+
+This product includes software developed by hypequery
+(https://hypequery.com).
+
+Everything outside the "ee/" and "apps/web/src/ee/" directories is licensed
+under the Apache License, Version 2.0 (see LICENSE). Those two directories
+are licensed under the hypequery Enterprise Edition licence (see ee/LICENSE).
+
+Third-party components keep the licences their owners gave them. The check
+in scripts/check-dependency-licenses.mjs lists which licences a production
+dependency may carry.

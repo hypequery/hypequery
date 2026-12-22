@@ -1,0 +1,24 @@
+/*
+ * The type scale for the app and the embed, the one place a size is written.
+ * Body text is text-base (13px), and most text uses it. text-xs is for
+ * badges, captions, tooltips and chart axes; text-lg and up are headings. text-sm
+ * matches base so older markup reads as body text.
+ */
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 19px;
+  --text-base: 13px;
+  --text-base--line-height: 19px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 18px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 34px;
+  --text-4xl: 34px;
+  --text-4xl--line-height: 40px;
+}
