@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  saveWorkingDraft: vi.fn(),
+  loadOrCreateDraft: vi.fn(),
+  loadDraftResource: vi.fn(),
+  readDraftReview: vi.fn(),
+}));
+
+vi.mock("@/lib/semantic-draft/save", () => ({ saveWorkingDraft: mocks.saveWorkingDraft }));
+vi.mock("@/lib/semantic-draft/draft/store", () => ({ loadOrCreateDraft: mocks.loadOrCreateDraft }));
+vi.mock("@/lib/semantic-draft/publish/publish", () => ({ draftIdentityOf: () => "c".repeat(64) }));
+vi.mock("@/lib/deployments/draft-resource", () => ({ loadDraftResource: mocks.loadDraftResource }));
+vi.mock("@/lib/deployments/draft-review", () => ({ readDraftReview: mocks.readDraftReview }));
+vi.mock("@/lib/projects/project-target", () => ({
+  resolveProjectTarget: async () => ({
+    status: "found",
+    target: { project: { id: "project-id" } },
+  }),
+}));
+
+import type { OperationDefinition } from "./define";
+import { OperationError } from "./errors";
+import { draftsReview, draftsSave } from "./drafts-publish";
+import { runOperation } from "./run";
+
+const draft = "00000000-0000-4000-8000-000000000009";
+const run = (operation: unknown, raw: Record<string, unknown>) =>
+  runOperation(
+    operation as OperationDefinition,
+    {
+      userId: "user-id",
+      organizationId: "org",
+      organizationSlug: "acme",
+      role: "member",
+      via: "oauth",
+    },
+    raw,
+    { requestId: "req_test", origin: "https://cloud.hypequery.com" },
+  );
+async function failure(promise: Promise<unknown>) {
+  try {
+    await promise;
+    return null;
+  } catch (error) {
+    if (error instanceof OperationError) return { code: error.code, message: error.message };
+    throw error;
+  }
+}
+
+describe("drafts.save and drafts.review", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.loadOrCreateDraft.mockResolvedValue({ contract: { datasets: [{}] } });
+  });
+
+  it("saves the draft as it is when no identity is given, and returns the release to publish", async () => {
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "saved",
+      body: {
+        draftId: draft,
+        name: "Working draft",
+        revision: 4,
+        releaseIdentity: "d".repeat(64),
+        stagingUrl: "https://cloud.hypequery.com/api/gateway/acme:analytics/draft/x",
+      },
+    });
+
+    await expect(run(draftsSave, { project: "analytics", draft })).resolves.toMatchObject({
+      releaseIdentity: "d".repeat(64),
+    });
+    expect(mocks.saveWorkingDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ draftId: draft, expectedDraftIdentity: "c".repeat(64) }),
+    );
+  });
+
+  it("maps an archived draft by its outcome, not by its message", async () => {
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "archived",
+      message: "Archived, reworded.",
+    });
+    expect(await failure(run(draftsSave, { project: "analytics", draft }))).toMatchObject({
+      code: "DRAFT_NOT_FOUND",
+    });
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "stale",
+      message: "This draft is archived.",
+    });
+    expect(await failure(run(draftsSave, { project: "analytics", draft }))).toMatchObject({
+      code: "STALE_REVISION",
+    });
+  });
+
+  it("names the failing gates when the draft isn't ready", async () => {
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "gates-failed",
+      gates: [{ gate: "tenancy", ok: false, issues: [{ message: "orders needs a tenant key." }] }],
+    });
+
+    expect(await failure(run(draftsSave, { project: "analytics", draft }))).toEqual({
+      code: "DRAFT_NOT_READY",
+      message: "The draft doesn't pass its publish gates. tenancy: orders needs a tenant key.",
+    });
+  });
+
+  it("says held measures stop the save, with no gate failing", async () => {
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "held",
+      message: "Some measures are held pending independent verification.",
+      held: [],
+      gates: [{ gate: "protocol", ok: true, issues: [] }],
+    });
+
+    expect(await failure(run(draftsSave, { project: "analytics", draft }))).toEqual({
+      code: "DRAFT_NOT_READY",
+      message: "Some measures are held pending independent verification.",
+    });
+  });
+
+  it("reviews only a draft of this project", async () => {
+    mocks.loadDraftResource.mockResolvedValue({ target: { project: { id: "other-project" } } });
+    expect((await failure(run(draftsReview, { project: "analytics", draft })))?.code).toBe(
+      "DRAFT_NOT_FOUND",
+    );
+
+    mocks.loadDraftResource.mockResolvedValue({ target: { project: { id: "project-id" } } });
+    mocks.readDraftReview.mockResolvedValue({ changes: [] });
+    await expect(run(draftsReview, { project: "analytics", draft })).resolves.toEqual({
+      review: { changes: [] },
+    });
+  });
+});
