@@ -324,6 +324,14 @@
     "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
     "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
+    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
+    "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
+    "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
+    "apps/web/src/lib/self-hosted/init.ts": "Fixed in Core: init leaves alone an organisation its user can't manage, so the operator's connection never lands in someone else's.",
+    "apps/web/src/lib/self-hosted/migration-session.test.ts": "New in Core: which connection failures are retried.",
+    "apps/web/src/lib/self-hosted/migration-session.ts": "Fixed in Core: a login Postgres refuses is reported at once, not after a minute of retries.",
+    "apps/web/src/lib/self-hosted/migrations.test.ts": "Covers a failed unlock.",
+    "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
@@ -1186,6 +1194,10 @@
       "mode": "100644",
       "blob": "05077f43faf2ff9667cbdee4817e3ed7a37f5249"
     },
+    "apps/web/src/app/api/healthz/route.ts": {
+      "mode": "100644",
+      "blob": "cc27968c29378b222ed195932ee4670b4afc60de"
+    },
     "apps/web/src/app/api/oauth/authorize/route.ts": {
       "mode": "100644",
       "blob": "bdfa8c191295a606fba94b33a910f76e230a99cd"
@@ -1201,6 +1213,14 @@
     "apps/web/src/app/api/oauth/customer/start/route.ts": {
       "mode": "100644",
       "blob": "800ab4e67784e8a97bff16c96fe012daa82c69b0"
+    },
+    "apps/web/src/app/api/readyz/route.ts": {
+      "mode": "100644",
+      "blob": "1f3ff7c66e6272ac1f36535348d09142122ec114"
+    },
+    "apps/web/src/app/api/self-hosted/certificate/route.ts": {
+      "mode": "100644",
+      "blob": "72967baf71def6ac77e8f427336efea45140f423"
     },
     "apps/web/src/app/error.tsx": {
       "mode": "100644",
@@ -1670,6 +1690,10 @@
       "mode": "100644",
       "blob": "961f1b7ba40a67da1fad7ff7f48f04f931c7e775"
     },
+    "apps/web/src/instrumentation.ts": {
+      "mode": "100644",
+      "blob": "9b1f3129934de4cedc8163809d453ada51e7d84c"
+    },
     "apps/web/src/isolation/access-matrix.isolation.test.ts": {
       "mode": "100644",
       "blob": "9ab826d7a425b788706f72b247b1f68bd192300d"
@@ -1725,6 +1749,10 @@
     "apps/web/src/isolation/connection-databases.isolation.test.ts": {
       "mode": "100644",
       "blob": "618c71b5fae0f5145cf4d81d0abb4ad8023d0372"
+    },
+    "apps/web/src/isolation/connection-links.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "6d83421e21f574d834886aaf7841578ed333e9e1"
     },
     "apps/web/src/isolation/connector-oauth.isolation.test.ts": {
       "mode": "100644",
@@ -1897,6 +1925,10 @@
     "apps/web/src/isolation/secret-context.isolation.test.ts": {
       "mode": "100644",
       "blob": "4e3cd2f82c51397b653f3b3bae5f33b94e55c5af"
+    },
+    "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "137570935294ca67d961e42f15c2b1066b3a032f"
     },
     "apps/web/src/isolation/semantic-draft.isolation.test.ts": {
       "mode": "100644",
@@ -3994,6 +4026,14 @@
       "mode": "100644",
       "blob": "e181857cb5e0e6fea7930811a82a96c3275b4f7a"
     },
+    "apps/web/src/lib/health/readiness.test.ts": {
+      "mode": "100644",
+      "blob": "35f9792564bb6adf0182efe4fd76239a28f00bd5"
+    },
+    "apps/web/src/lib/health/readiness.ts": {
+      "mode": "100644",
+      "blob": "6be030bc8ce183942a27d9088293e7c029531fa2"
+    },
     "apps/web/src/lib/http/auth-routes-client-address.test.ts": {
       "mode": "100644",
       "blob": "135e2aec3460e68c7f35e74da083d89d9111f715"
@@ -4366,6 +4406,10 @@
       "mode": "100644",
       "blob": "d2da09541229ba571c892125cdcdf855c62c8f61"
     },
+    "apps/web/src/lib/onboarding/stage.test.ts": {
+      "mode": "100644",
+      "blob": "c471f5215d0545725a08a59c429129fdb32d8876"
+    },
     "apps/web/src/lib/onboarding/stage.ts": {
       "mode": "100644",
       "blob": "36091a19a6b5dcc176040b87c7bd84d980984aeb"
@@ -4377,6 +4421,14 @@
     "apps/web/src/lib/onboarding/store.ts": {
       "mode": "100644",
       "blob": "4dfd369ca578588181d2084b9d879a45ab78fe6e"
+    },
+    "apps/web/src/lib/onboarding/workspace-slug.test.ts": {
+      "mode": "100644",
+      "blob": "6ebc1ee1f99be2bd8e5f5590bff4036693fb9871"
+    },
+    "apps/web/src/lib/onboarding/workspace-slug.ts": {
+      "mode": "100644",
+      "blob": "2e6cedb9c37c0bc196bd1c73ab1ec1fe8b33ba5d"
     },
     "apps/web/src/lib/operations/customer-app.ts": {
       "mode": "100644",
@@ -4877,6 +4929,54 @@
     "apps/web/src/lib/secrets/runtime-cipher.ts": {
       "mode": "100644",
       "blob": "285d85b0017b652043c45362f100590aa159d6ee"
+    },
+    "apps/web/src/lib/self-hosted/certificate-ask.test.ts": {
+      "mode": "100644",
+      "blob": "3e33d689af847d9ce8c3c0013b0a0166bf804623"
+    },
+    "apps/web/src/lib/self-hosted/certificate-ask.ts": {
+      "mode": "100644",
+      "blob": "c74428922f910064fea652f3958305ca5eddc0db"
+    },
+    "apps/web/src/lib/self-hosted/hosted-offer.test.ts": {
+      "mode": "100644",
+      "blob": "d40029476481eb8f8f7199ece6d92b58f3af4e2a"
+    },
+    "apps/web/src/lib/self-hosted/hosted-offer.ts": {
+      "mode": "100644",
+      "blob": "4d7ac261f9f97da294d52d47d5ada43f9accd2f4"
+    },
+    "apps/web/src/lib/self-hosted/init-config.ts": {
+      "mode": "100644",
+      "blob": "957dec9697a85d842382a0357d949a6618e87c3e"
+    },
+    "apps/web/src/lib/self-hosted/jobs.ts": {
+      "mode": "100644",
+      "blob": "24be2c741e0a55d93f02e032d00a7e7aec21dbbc"
+    },
+    "apps/web/src/lib/self-hosted/scheduler-store.ts": {
+      "mode": "100644",
+      "blob": "b1de6fdea1e8a4ed8c8e088d8ee2fcc645c7678b"
+    },
+    "apps/web/src/lib/self-hosted/scheduler.test.ts": {
+      "mode": "100644",
+      "blob": "3c98453414629c93dc5026cd6ddfa889ebfc5c2e"
+    },
+    "apps/web/src/lib/self-hosted/scheduler.ts": {
+      "mode": "100644",
+      "blob": "bc1b5bcab72d16bbbbf657e04ccc8f6b3046f8ad"
+    },
+    "apps/web/src/lib/self-hosted/startup.test.ts": {
+      "mode": "100644",
+      "blob": "ff65f82e6d0408c85e4491b61dae227633474450"
+    },
+    "apps/web/src/lib/self-hosted/startup.ts": {
+      "mode": "100644",
+      "blob": "ccd59b53e092cd25efa4c2d335091150695f49a2"
+    },
+    "apps/web/src/lib/self-hosted/telemetry-store.ts": {
+      "mode": "100644",
+      "blob": "a5289a6277c0f174a1222139f8eab71836efdefe"
     },
     "apps/web/src/lib/semantic-draft/__fixtures__/working-copy-writers.sql.json": {
       "mode": "100644",
