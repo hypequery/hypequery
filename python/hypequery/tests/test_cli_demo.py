@@ -1,7 +1,7 @@
 """`hypequery demo`: seeding, the self-test's answers against hand-written SQL, and MCP.
 
-The demo opens an on-disk chDB database, and chDB holds one database path per
-process, so everything that opens it runs in a subprocess.
+The demo opens an on-disk chDB database, and chDB before chdb-core 26.12 holds
+one database path per process, so everything that opens it runs in a subprocess.
 """
 
 from __future__ import annotations
