@@ -1,0 +1,174 @@
+# The self-hosted app's images: web and executor for linux/amd64 and
+# linux/arm64, published to GitHub's registry and signed. app-release.yml calls
+# this for a version merged to main and tags the commit afterwards.
+#
+# Version 1.2.0 gives ghcr.io/<owner>/hypequery-web and -executor tagged 1.2.0,
+# 1.2, 1 and latest. A pre-release (1.2.0-rc.1) gets its own tag only. A
+# dispatch builds both images without publishing them.
+name: App images
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version in cloud/package.json at ref
+        type: string
+        required: true
+      ref:
+        description: The commit to build
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # One job per image and platform, each on a runner of that architecture
+  # (emulating arm64 makes the web build take most of an hour). Each pushes
+  # its image by digest only; `publish` below joins them under the tags.
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [web, executor]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/hypequery-${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub's registry
+        if: ${{ inputs.version }}
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: cloud
+          file: cloud/apps/${{ matrix.image }}/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            HYPEQUERY_VERSION=${{ inputs.version || 'dev' }}
+          labels: |
+            org.opencontainers.image.title=hypequery-${{ matrix.image }}
+            org.opencontainers.image.version=${{ inputs.version || 'dev' }}
+            org.opencontainers.image.revision=${{ inputs.ref || github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=Apache-2.0 AND LicenseRef-hypequery-ee
+          provenance: mode=max
+          sbom: true
+          outputs: ${{ inputs.version && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) || 'type=cacheonly' }}
+
+      - name: Keep the digest for publish
+        if: ${{ inputs.version }}
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          NAME: ${{ matrix.image }}-${{ matrix.runner }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          printf '%s\n' "$DIGEST" > "$RUNNER_TEMP/digests/$NAME"
+
+      - if: ${{ inputs.version }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.image }}-${{ matrix.runner }}
+          path: ${{ runner.temp }}/digests/*
+          retention-days: 1
+
+  # Both platforms of each image under one multi-platform tag set, signed by
+  # digest with this workflow's identity.
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: build
+    if: ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      matrix:
+        image: [web, executor]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/hypequery-${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-${{ matrix.image }}-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: tags
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ inputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }}
+            type=semver,pattern={{major}},value=${{ inputs.version }}
+
+      - name: Join the platforms under the release's tags
+        id: manifest
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          set -euo pipefail
+          tags=()
+          while IFS= read -r tag; do if [ -n "$tag" ]; then tags+=("$tag"); fi; done <<< "$TAGS"
+          args=()
+          for tag in "${tags[@]}"; do args+=(--tag "$tag"); done
+          for file in "$RUNNER_TEMP"/digests/*; do args+=("$IMAGE@$(cat "$file")"); done
+          docker buildx imagetools create "${args[@]}"
+          digest=$(docker buildx imagetools inspect "${tags[0]}" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: sigstore/cosign-installer@v4
+
+      - name: Sign the release digest
+        env:
+          REFERENCE: ${{ env.IMAGE }}@${{ steps.manifest.outputs.digest }}
+        run: cosign sign --yes "$REFERENCE"
+
+      - name: Record what was published
+        env:
+          REFERENCE: ${{ env.IMAGE }}@${{ steps.manifest.outputs.digest }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          {
+            echo "### hypequery-${{ matrix.image }}"
+            echo
+            echo "Digest: \`$REFERENCE\`"
+            echo
+            echo "Tags:"
+            while IFS= read -r tag; do if [ -n "$tag" ]; then echo "- \`$tag\`"; fi; done <<< "$TAGS"
+          } >> "$GITHUB_STEP_SUMMARY"

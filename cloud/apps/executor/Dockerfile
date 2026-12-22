@@ -9,7 +9,6 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/execution-contract/package.json packages/execution-contract/package.json
 COPY packages/embed/package.json packages/embed/package.json
 COPY packages/onboard-engine/package.json packages/onboard-engine/package.json
-COPY patches patches
 RUN pnpm install --frozen-lockfile
 
 COPY packages/execution-contract packages/execution-contract
@@ -31,7 +30,6 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/execution-contract/package.json packages/execution-contract/package.json
 COPY packages/embed/package.json packages/embed/package.json
 COPY packages/onboard-engine/package.json packages/onboard-engine/package.json
-COPY patches patches
 # The trailing ... includes the workspace packages the executor imports, so
 # their own dependencies (@hypequery/protocol) are installed too.
 RUN pnpm install --prod --frozen-lockfile --filter "@hypequery-app/executor..."

@@ -16,8 +16,9 @@
 //
 // The manifest (scripts/cloud-port/manifest.json) records the pinned commit,
 // every copied file's mode and blob id, the files in cloud/ that differ on
-// purpose (adapted, each with a reason) and the source paths that are not
-// ported (excluded, each with a reason).
+// purpose (adapted, each with a reason), the paths here that the port does not
+// track (local, each with a reason) and the source paths that are not ported
+// (excluded, each with a reason).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

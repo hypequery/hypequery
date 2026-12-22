@@ -61,6 +61,42 @@ whose versions the release version step keeps equal to the package's.
 - Validate a manifest locally with `mcp-publisher validate
   packages/mcp-server/server.json`.
 
+## The self-hosted app
+
+The app in `cloud/` has its own version, apart from the npm packages. It is
+versioned as one product, `hypequery-app`: `cloud/package.json` holds the
+version and `cloud/CHANGELOG.md` the changes. Changesets does the versioning,
+from `cloud/.changeset/`, whose README says when a change needs one and which
+bump to choose.
+
+1. A PR adds its changeset with `cd cloud && pnpm changeset`.
+2. After it merges, the **App release** workflow opens or updates one
+   `chore: release app <version>` PR.
+3. Merging that PR runs the app's checks, publishes the signed `hypequery-web`
+   and `hypequery-executor` images to `ghcr.io`, then creates the tag
+   `app-v<version>` and its GitHub release. A pre-release gets its own image tag
+   only, never `1` or `latest`.
+
+If a step fails, there is no tag. Fix the cause and run **App release** from the
+Actions tab, or let the next push that touches `cloud/` retry it. It builds the
+commit that made the version, not the newest one.
+
+GitHub does not run CI on the release PR, because a workflow opened it. The
+checks run after the merge, before anything is published.
+
+The workflow does nothing until the repository variable
+`SELF_HOSTED_IMAGES_ENABLED` is `true`. Changesets collect until then. After the
+first images are published, make both packages public in the organisation's
+package settings: GitHub creates them private.
+
+The app starts with release candidates, `1.0.0-rc.0` onwards. To release
+`1.0.0`, run `cd cloud && pnpm changeset pre exit` in a PR and merge it; the next
+release PR is `1.0.0`. To go back to candidates later, run
+`pnpm changeset pre enter rc`.
+
+To build both images without publishing them, run **App images** from the Actions
+tab.
+
 ## Release guardrails
 
 Decision 0030 (`specs/security-protocol/decisions/0030-release-guardrails.md`)

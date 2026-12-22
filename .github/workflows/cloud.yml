@@ -1,5 +1,6 @@
 # The self-hostable app in cloud/. Runs only when cloud/, its port tooling or
-# this file changes; the packages' CI is ci.yml.
+# this file changes, and for a release (app-release.yml calls it); the packages'
+# CI is ci.yml.
 name: Cloud
 
 on:
@@ -8,6 +9,7 @@ on:
     paths:
       - "cloud/**"
       - "scripts/cloud-port/**"
+      - "scripts/app-release/**"
       # Generated from the app's operations; its test compares the two.
       - "specs/cloud-api/**"
       - ".github/workflows/cloud.yml"
@@ -16,9 +18,16 @@ on:
     paths:
       - "cloud/**"
       - "scripts/cloud-port/**"
+      - "scripts/app-release/**"
       # Generated from the app's operations; its test compares the two.
       - "specs/cloud-api/**"
       - ".github/workflows/cloud.yml"
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -34,6 +43,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except for a release: the commit that started the run.
+          ref: ${{ inputs.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7.2.0
@@ -49,6 +61,12 @@ jobs:
       - name: cloud/ matches the manifest
         run: node scripts/cloud-port/cli.mjs check
 
+      - name: Release script tests
+        run: node --test "scripts/app-release/**/*.test.mjs"
+
+      - name: App changesets name the app
+        run: node scripts/app-release/cli.mjs check
+
   # cloud/ is its own pnpm workspace, outside the root one.
   test:
     name: Test
@@ -59,6 +77,9 @@ jobs:
         working-directory: cloud
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except for a release: the commit that started the run.
+          ref: ${{ inputs.ref }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -111,6 +132,9 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except for a release: the commit that started the run.
+          ref: ${{ inputs.ref }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -164,6 +188,9 @@ jobs:
       ISOLATION_DATABASE_URL: postgresql://ci:ci@localhost:5432/hypequery
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except for a release: the commit that started the run.
+          ref: ${{ inputs.ref }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6

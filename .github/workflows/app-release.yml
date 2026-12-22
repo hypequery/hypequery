@@ -1,0 +1,175 @@
+# Releases of the self-hosted app in cloud/ (docs/release-commands.md, "The
+# self-hosted app"). Separate from the npm packages' release job in ci.yml.
+#
+# On a push to main:
+#   - queued app changesets open or update the "chore: release app" PR;
+#   - a version on main with no app-v<version> tag is tested, its images are
+#     published, and then it is tagged with a GitHub release.
+#
+# This does not use changesets/action: its branch name depends only on the base
+# branch, so it would overwrite the npm packages' release PR.
+#
+# Off until the repository variable SELF_HOSTED_IMAGES_ENABLED is `true`.
+name: App release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - "scripts/app-release/**"
+      - ".github/workflows/app-release.yml"
+      - ".github/workflows/app-images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so a release never runs twice.
+concurrency:
+  group: app-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    if: vars.SELF_HOSTED_IMAGES_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      app_version: ${{ steps.plan.outputs.app_version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      tag: ${{ steps.plan.outputs.tag }}
+      ref: ${{ steps.plan.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # main now, not when this run was queued behind another release.
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - id: plan
+        run: node scripts/app-release/cli.mjs plan
+
+  release-pr:
+    name: Release PR
+    needs: plan
+    if: needs.plan.outputs.version == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: app-release/main
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          # Changesets finds the commit that added each changeset.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cloud/pnpm-lock.yaml
+
+      - name: Version
+        working-directory: cloud
+        run: |
+          pnpm install --frozen-lockfile --filter hypequery-app
+          pnpm release:version
+
+      - name: Open or update the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="chore: release app $(node -p 'require("./cloud/package.json").version')"
+          {
+            echo "Merging this publishes the self-hosted app's images and tags the release. It is rebuilt whenever an app changeset reaches main."
+            echo
+            node scripts/app-release/cli.mjs notes
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add cloud
+          if git diff --cached --quiet; then
+            echo "The release PR was merged while this ran. Nothing is queued."
+            exit 0
+          fi
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+
+          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$title" -F "body=@$RUNNER_TEMP/body.md" --silent
+          else
+            gh pr create --head "$BRANCH" --base main --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  checks:
+    name: Checks
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    uses: ./.github/workflows/cloud.yml
+    with:
+      ref: ${{ needs.plan.outputs.ref }}
+
+  images:
+    name: Images
+    needs: [plan, checks]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/app-images.yml
+    with:
+      version: ${{ needs.plan.outputs.app_version }}
+      ref: ${{ needs.plan.outputs.ref }}
+
+  # Last, so a tag always has images. Until it exists, every push tries again.
+  tag:
+    name: Tag and release
+    needs: [plan, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          REF: ${{ needs.plan.outputs.ref }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.app_version }}
+        run: |
+          set -euo pipefail
+          node scripts/app-release/cli.mjs notes > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$REF" --title "hypequery app $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE" --latest=false

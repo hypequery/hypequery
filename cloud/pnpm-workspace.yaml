@@ -1,4 +1,6 @@
 packages:
+  # The root is the app's version (.changeset/README.md).
+  - "."
   - "apps/*"
   - "packages/*"
   - "examples/*"
