@@ -2,6 +2,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { RiLoader4Line as Spinner } from "@remixicon/react";
 import { cn } from "./utils";
+import { useOptionalQueryStore } from "./query-store";
 
 /**
  * How every chart shows a query that runs again (an edit, a filter, a page,
@@ -15,25 +16,31 @@ import { cn } from "./utils";
  * The latest result, kept while the next one loads or after it fails, so a
  * chart never goes blank between two results. `keyOf` lists what makes two
  * results differ (e.g. the rows and the chart), each compared with
- * `Object.is`; a result that differs replaces the kept one.
+ * `Object.is`; a result that differs replaces the kept one. A new query
+ * store (someone else, or new page filters) drops it: what was fetched for
+ * the old one is never shown while the new one loads, or after it fails.
  */
 export function useKeptResult<T>(
   result: T | null,
   keyOf: (result: T) => readonly unknown[],
 ): T | null {
-  const [kept, setKept] = useState<{ readonly result: T; readonly key: readonly unknown[] } | null>(
-    null,
-  );
+  const store = useOptionalQueryStore();
+  const [kept, setKept] = useState<{
+    readonly result: T;
+    readonly key: readonly unknown[];
+    readonly store: object | null;
+  } | null>(null);
   if (result !== null) {
     const key = keyOf(result);
     const same =
       kept !== null &&
+      kept.store === store &&
       kept.key.length === key.length &&
       kept.key.every((part, index) => Object.is(part, key[index]));
-    if (!same) setKept({ result, key });
+    if (!same) setKept({ result, key, store });
     return result;
   }
-  return kept?.result ?? null;
+  return kept?.store === store ? kept.result : null;
 }
 
 /**

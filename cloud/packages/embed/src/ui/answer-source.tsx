@@ -11,7 +11,7 @@ import type {
   Row,
 } from "../protocol";
 import { useQueuedQuery } from "./use-queued-query";
-import { EnsureQueryStore, useQueryStore } from "./query-store";
+import { SourceQueryStore, useQueryStore } from "./query-store";
 import {
   applyQueryTransforms,
   transformedFromFirstRows,
@@ -165,9 +165,14 @@ export function AnswerSourceProvider({
   source: AnswerSource;
   children: ReactNode;
 }) {
+  // A source inside another that runs queries differently (a staging preview
+  // in a published dashboard) keeps its rows apart from the one around it.
+  const around = useContext(AnswerSourceContext);
   return (
     <AnswerSourceContext.Provider value={source}>
-      <EnsureQueryStore>{children}</EnsureQueryStore>
+      <SourceQueryStore separate={around !== null && around.runQuery !== source.runQuery}>
+        {children}
+      </SourceQueryStore>
     </AnswerSourceContext.Provider>
   );
 }

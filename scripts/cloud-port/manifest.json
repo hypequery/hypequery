@@ -167,11 +167,10 @@
   ],
   "adapted": {
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
-    "packages/embed/README.md": "Documents the optional token subject that keeps recent results across refreshes.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
-    "packages/embed/src/client-identity.test.ts": "New in Core: tests for the client's identity tracking.",
-    "packages/embed/src/client.ts": "Changed in Core after the port: tracks who the token is for (its subject, or the token itself) and notifies when that changes.",
+    "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
+    "packages/embed/src/client.ts": "Changed in Core after the port: tracks the scope the token gives (tokenScope: a JWT's claims without per-mint ones, else the token) and notifies when it changes (PR #1147 review).",
     "packages/embed/src/components.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/context.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches: EmbedProvider makes a new store when the person or the page filters change, and reloads the catalog for a new person.",
     "packages/embed/src/controls.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
@@ -179,7 +178,7 @@
     "packages/embed/src/hooks.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/library.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
-    "packages/embed/src/token.ts": "Changed in Core after the port: the token object may name its subject.",
+    "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
@@ -187,14 +186,16 @@
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
-    "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider gives its own query store when none is above it.",
+    "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
     "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
     "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; useEventAnalysisData takes { key, run } and uses its events lane (PR #1147 review).",
     "packages/embed/src/ui/in-flight.test.tsx": "New in Core: tests for shared in-flight queries.",
+    "packages/embed/src/ui/query-store-scope.test.tsx": "New in Core: nested sources with a different runner keep rows apart; kept results drop with their store.",
     "packages/embed/src/ui/query-store.tsx": "New in Core: the query store (answer, tile and event lanes) and its provider.",
+    "packages/embed/src/ui/result-frame.tsx": "Changed in Core after the port: a kept result is dropped with the query store it came from (PR #1147 review).",
     "packages/embed/src/ui/use-queued-query.ts": "Changed in Core after the port: identical queries in flight share one run (createInFlight).",
     "packages/embed/src/workspace.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
@@ -250,6 +251,10 @@
     "packages/embed/LICENSE": {
       "mode": "100644",
       "blob": "98ab137a0c5767e462ca9561cdff23f469111f64"
+    },
+    "packages/embed/README.md": {
+      "mode": "100644",
+      "blob": "a8e5b75b043a4a90e6fe8739200eb58544e8e30e"
     },
     "packages/embed/consumer-tests/nodenext/index.html": {
       "mode": "100644",
@@ -442,6 +447,10 @@
     "packages/embed/src/theme.ts": {
       "mode": "100644",
       "blob": "ef90b6bd5eaa51921273a5f2a475f5aae9a07187"
+    },
+    "packages/embed/src/token.ts": {
+      "mode": "100644",
+      "blob": "568e841116fc66a17ff9382f14b9f05153e10c75"
     },
     "packages/embed/src/ui/action-menu.tsx": {
       "mode": "100644",
@@ -1150,10 +1159,6 @@
     "packages/embed/src/ui/result-frame.test.tsx": {
       "mode": "100644",
       "blob": "cc7421a55739db7b4baaaf23ee38a72eaa60c451"
-    },
-    "packages/embed/src/ui/result-frame.tsx": {
-      "mode": "100644",
-      "blob": "c96cf2bd9f9f1e6e9124eb51a5fee3b9cc2d2ddf"
     },
     "packages/embed/src/ui/retry-when-busy.test.ts": {
       "mode": "100644",

@@ -1,3 +1,4 @@
+import { tokenScope } from "./token-scope";
 import {
   embedRequestError,
   type ChartDisplay,
@@ -61,15 +62,16 @@ export class EmbedClient {
   readonly #fetch: typeof fetch;
   #token: { value: string; refreshAt: number } | null = null;
   #pending: Promise<string> | null = null;
-  /** Who the current token is for: its `subject`, or the token itself without one. */
+  /** What the current token lets its holder see (`tokenScope`). */
   #identity: string | null = null;
   #identityVersion = 0;
   readonly #identityListeners = new Set<() => void>();
 
   /**
-   * Goes up each time the token comes to be for someone else (a new
-   * `subject`, or a new token value without one), so whatever was fetched for
-   * the person before can be dropped. Not counted for the first token.
+   * Goes up each time a new token may let its holder see something else: a
+   * JWT whose claims (person, tenant, permission set, attributes) changed, or
+   * any new opaque token. Whatever was fetched before is then dropped. Not
+   * counted for the first token.
    */
   get identityVersion(): number {
     return this.#identityVersion;
@@ -92,7 +94,7 @@ export class EmbedClient {
     this.#pending ??= this.#getToken()
       .then((minted) => {
         const value = typeof minted === "string" ? minted : minted.token;
-        const identity = typeof minted === "string" ? value : (minted.subject ?? value);
+        const identity = tokenScope(value);
         if (this.#identity !== null && identity !== this.#identity) {
           this.#identityVersion += 1;
           for (const listener of [...this.#identityListeners]) listener();

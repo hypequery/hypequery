@@ -61,15 +61,35 @@ export function QueryStoreProvider({
 }
 
 /**
- * The nearest store, or one of this provider's own when there is none above:
- * an answer or dashboard source used without `EmbedProvider` (the app's own
- * chat and dashboards) still caches, for as long as it stays mounted.
+ * The store an answer or dashboard source runs through: the nearest one,
+ * unless `separate` (the source runs queries some other way than the one
+ * around it, e.g. the tile editor previewing against staging inside a
+ * published dashboard), or there is none above (the app's own chat and
+ * dashboards, without `EmbedProvider`). Then one of its own, for as long as
+ * it stays mounted, so rows never cross between the two.
  */
-export function EnsureQueryStore({ children }: { children: ReactNode }) {
+export function SourceQueryStore({
+  separate,
+  children,
+}: {
+  separate: boolean;
+  children: ReactNode;
+}) {
   const parent = useContext(QueryStoreContext);
-  const [own] = useState(() => (parent ? null : createQueryStore()));
-  if (parent) return <>{children}</>;
-  return <QueryStoreContext.Provider value={own!}>{children}</QueryStoreContext.Provider>;
+  const inherit = parent !== null && !separate;
+  const [own, setOwn] = useState<QueryStore | null>(() => (inherit ? null : createQueryStore()));
+  if (inherit) return <>{children}</>;
+  if (own === null) {
+    const created = createQueryStore();
+    setOwn(created);
+    return <QueryStoreContext.Provider value={created}>{children}</QueryStoreContext.Provider>;
+  }
+  return <QueryStoreContext.Provider value={own}>{children}</QueryStoreContext.Provider>;
+}
+
+/** The nearest store, or null outside one. */
+export function useOptionalQueryStore(): QueryStore | null {
+  return useContext(QueryStoreContext);
 }
 
 export function useQueryStore(): QueryStore {
