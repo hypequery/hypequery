@@ -918,6 +918,50 @@ describe("tile downloads on the server", () => {
     expect((await response.text()).trim().split("\r\n")).toEqual(["revenue,revenue_ratio", "4,1"]);
     expect(queries).toEqual([{ measures: ["revenue"], limit: 10_000 }]);
   });
+
+  /** Downloads a workbook of a tile over a table with 50,000 rows; its small parts are stored as text. */
+  async function workbook(query: Record<string, unknown>) {
+    const context = setup();
+    const limits: unknown[] = [];
+    Object.assign(context.deps, {
+      runQuery: () => async (_dataset: string, asked: Record<string, unknown>) => {
+        limits.push(asked.limit);
+        const rows = Array.from({ length: Number(asked.limit) }, (_, index) => ({
+          revenue: index + 1,
+        }));
+        return { ok: true as const, rows, page: { limit: rows.length, offset: 0, hasMore: true } };
+      },
+    });
+    const response = await context.call("POST", ["tiles", "export"], {
+      format: "xlsx",
+      tile: { ...tile("answer", "orders", ["revenue"]), query },
+    });
+    expect(response.status).toBe(200);
+    return { text: Buffer.from(await response.arrayBuffer()).toString("latin1"), limits };
+  }
+
+  it("treats a tile's own limit as its whole result, not a cut-off one", async () => {
+    const { text, limits } = await workbook({ measures: ["revenue"], limit: 10 });
+    expect(limits).toEqual([10]);
+    expect(text).not.toContain("The result has more");
+    expect(text).not.toContain('name="About"');
+  });
+
+  it("stops at a tile's own limit when it is a whole number of pages", async () => {
+    const { text, limits } = await workbook({ measures: ["revenue"], limit: 10_000 });
+    expect(limits).toEqual([10_000]);
+    expect(text).not.toContain('name="About"');
+  });
+
+  it("says in the workbook when a tile with calculations reached the row cap", async () => {
+    const { text } = await workbook({
+      measures: ["revenue"],
+      transforms: [
+        { op: "derive", name: "twice", operator: "add", left: "revenue", right: "revenue" },
+      ],
+    });
+    expect(text).toContain("The first 10,000 rows; more matched.");
+  });
 });
 
 describe("the tile result cache", () => {

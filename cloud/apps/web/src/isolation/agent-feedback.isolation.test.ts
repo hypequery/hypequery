@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { agentFeedback, agentFeedbackCluster, projects } from "@/db/schema";
-import { loadFeedbackDigest } from "@/lib/agent-feedback/digest";
+import { loadFeedbackDigest } from "@/ee/agent-feedback/digest";
 import { clusterAgentFeedback } from "@/lib/agent-feedback/jobs";
 import { withFeedbackTool } from "@/lib/mcp/feedback-tool";
 import { recordAgentFeedback } from "@/lib/agent-feedback/store";

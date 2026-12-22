@@ -21,6 +21,9 @@ import type { DashboardDatasetFilters, DashboardFilters } from "./tile-query";
 import type { TileRunQuery } from "./tile-runner";
 import {
   applyQueryTransforms,
+  firstRowsNote,
+  MAX_TRANSFORM_ROWS,
+  transformedFromFirstRows,
   transformExecutionQuery,
   transformResultFields,
 } from "@hypequery/embed/internal/dashboard-lib/transforms";
@@ -119,10 +122,17 @@ async function streamTile(
   const { query } = plan;
   const columns = exportColumns(query, chart);
   let transformedRows: readonly Record<string, unknown>[] | null = null;
+  /** What the workbook says when calculations covered only the first rows, as the tile does. */
+  let note: string | null = null;
   if (query.transforms?.length) {
     const outcome = await input.run(tile.dataset, transformExecutionQuery(query));
     if (!outcome.ok) return refusal(outcome.message, outcome.status, outcome.category);
     transformedRows = applyQueryTransforms(outcome.rows, query.transforms);
+    const firstRows = transformedFromFirstRows(query, outcome.rows.length, outcome.page);
+    if (firstRows !== null) note = firstRowsNote(firstRows);
+    // Only the system's cap is news: a tile's own limit is what was asked for.
+    else if (outcome.page?.hasMore && (query.limit ?? Infinity) > MAX_TRANSFORM_ROWS)
+      note = `The first ${outcome.rows.length.toLocaleString("en")} rows; more matched.`;
   }
   // Pages need a total order: the tile's own, then every column it groups by.
   const grouped = columns.filter((column) => !(query.measures ?? []).includes(column.field));
@@ -139,6 +149,7 @@ async function streamTile(
     format: input.format,
     columns,
     sheetName: tile.title,
+    ...(note ? { note } : {}),
     maxRows: transformedRows?.length ?? Math.min(cut ?? MAX_EXPORT_ROWS, MAX_EXPORT_ROWS),
     ...(input.signal ? { signal: input.signal } : {}),
     fetchPage: async (offset, limit) => {
@@ -146,10 +157,13 @@ async function streamTile(
         return {
           rows: transformedRows.slice(offset, Math.min(offset + limit, transformedRows.length)),
         };
+      // The tile's own limit (its Top 10) is the whole result, never "the first rows of more".
+      const asked = cut === undefined ? limit : Math.min(limit, cut - offset);
+      if (asked <= 0) return { rows: [] };
       const outcome = await input.run(tile.dataset, {
         ...rest,
         ...(orderBy.length ? { orderBy } : {}),
-        limit,
+        limit: asked,
         ...(offset ? { offset } : {}),
       });
       if (!outcome.ok)

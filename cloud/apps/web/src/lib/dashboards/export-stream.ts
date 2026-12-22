@@ -87,6 +87,8 @@ export type ExportInput = {
   readonly pageRows?: number;
   /** The XLSX sheet's tab name. */
   readonly sheetName?: string;
+  /** What the XLSX "About" sheet says when no rows were left out, e.g. partial calculations. */
+  readonly note?: string;
   /** Defaults to `MAX_SHEET_BYTES`; smaller only in tests. */
   readonly maxSheetBytes?: number;
   readonly signal?: AbortSignal;
@@ -127,7 +129,12 @@ export function exportStream(input: ExportInput): ExportStream {
   const writer =
     input.format === "csv"
       ? csvWriter(input.columns)
-      : xlsxWriter(input.columns, input.sheetName, input.maxSheetBytes ?? MAX_SHEET_BYTES);
+      : xlsxWriter(
+          input.columns,
+          input.sheetName,
+          input.maxSheetBytes ?? MAX_SHEET_BYTES,
+          input.note,
+        );
   const pager = pagerOf(input.fetchPage, maxRows, pageRows, input.signal);
 
   let settle!: { resolve: (summary: ExportSummary) => void; reject: (reason: unknown) => void };
@@ -258,6 +265,7 @@ function xlsxWriter(
   columns: readonly ExportColumn[],
   sheetName: string | undefined,
   maxSheetBytes: number,
+  fileNote?: string,
 ): FileWriter {
   if (columns.length > EXCEL_MAX_COLUMNS)
     throw new Error(
@@ -303,7 +311,7 @@ function xlsxWriter(
       const count = summary.rows.toLocaleString("en-US");
       const note = summary.truncated
         ? `This download holds the first ${count} rows of the result, the most one file takes. The result has more.`
-        : null;
+        : (fileNote ?? null);
       for (const part of workbookParts(tabName, layout.stylesXml, note))
         out.push(...zip.stored(part.name, part.data));
       out.push(zip.end());

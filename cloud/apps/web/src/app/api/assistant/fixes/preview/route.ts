@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if (!before.ok || !fixed.ok)
     return json(
       {
-        error: `The preview could not run: ${(!before.ok ? before : fixed.ok ? null : fixed)?.message ?? "query refused"}.`,
+        error: `The preview could not run: ${(!before.ok ? before : fixed.ok ? null : fixed)?.message ?? "The query was refused."}`,
       },
       502,
     );
