@@ -9,7 +9,7 @@ import { divide } from '../../formulas.js';
 import { checkRelationships } from '../../relationship-check.js';
 import { buildProtocolDeploymentContract } from '../../protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from '../../protocol-rehydrate.js';
-import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,

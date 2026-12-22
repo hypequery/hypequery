@@ -21,7 +21,7 @@ function writeEntry(
   manifest: Record<string, unknown> | string,
   files: string[] = [],
 ) {
-  const dir = path.join(root, kind, folder);
+  const dir = path.join(root, { examples: 'examples', recipes: 'examples/recipes', guides: 'website-next/content/guides' }[kind], folder);
   fs.mkdirSync(dir, { recursive: true });
   const manifestFile = kind === 'examples' ? 'example.json' : kind === 'recipes' ? 'recipe.json' : 'guide.json';
   fs.writeFileSync(
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('validateRegistry', () => {
-  it('passes an empty repo (no examples/ or recipes/ folders)', () => {
+  it('passes an empty repo (no examples/ or examples/recipes/ folders)', () => {
     const result = validateRegistry(makeRepo());
     expect(result.issues).toEqual([]);
     expect(result.manifests).toEqual([]);
@@ -51,7 +51,7 @@ describe('validateRegistry', () => {
     writeEntry(root, 'recipes', 'p95-latency', validRecipe, ['src/datasets/events.ts', 'dataset.ts', 'expected.sql', 'output.json']);
     const result = validateRegistry(root);
     expect(result.issues).toEqual([]);
-    expect(result.manifests.map((m) => m.dir)).toEqual(['examples/nextjs-dashboard', 'recipes/p95-latency']);
+    expect(result.manifests.map((m) => m.dir)).toEqual(['examples/nextjs-dashboard', 'examples/recipes/p95-latency']);
   });
 
   it('skips underscore-prefixed folders such as _seed', () => {
@@ -89,7 +89,7 @@ describe('validateRegistry', () => {
     const { issues } = validateRegistry(root);
     expect(issues.find((i) => i.file === 'examples/orphan')?.message).toContain('missing example.json');
     expect(issues.find((i) => i.file === 'examples/broken-json/example.json')?.message).toContain('invalid JSON');
-    expect(issues.find((i) => i.file === 'recipes/nextjs-dashboard/recipe.json')?.message).toContain('kind must be "recipe"');
+    expect(issues.find((i) => i.file === 'examples/recipes/nextjs-dashboard/recipe.json')?.message).toContain('kind must be "recipe"');
   });
 
   it('fails on missing referenced files and README', () => {
@@ -122,7 +122,7 @@ describe('guides', () => {
     const broken = makeRepo();
     writeEntry(broken, 'guides', 'refreshable-materialized-views', { ...validGuide, sqlFiles: ['sql/missing.sql'] });
     const messages = validateRegistry(broken).issues.map((i) => i.message);
-    expect(messages).toContainEqual('sqlFiles[0] "sql/missing.sql" does not exist in guides/refreshable-materialized-views/');
+    expect(messages).toContainEqual('sqlFiles[0] "sql/missing.sql" does not exist in website-next/content/guides/refreshable-materialized-views/');
   });
 });
 

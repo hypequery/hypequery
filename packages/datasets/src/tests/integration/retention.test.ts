@@ -13,7 +13,7 @@ import { dimension } from '../../field.js';
 import { measure } from '../../measure.js';
 import { buildProtocolDeploymentContract } from '../../protocol-deployment-adapter.js';
 import { createPortableSemanticRuntime } from '../../portable-executor.js';
-import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const TABLE = 'rfc0027_retention_events';
 const REVISION = 'e'.repeat(64);

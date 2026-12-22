@@ -60,7 +60,7 @@ stable/canary publishing also waits for this client gate.
 
 Retain the `python-clients-*` qualification reports, artifact checksums and
 failure diagnostics with the release evidence. See the
-[gate specification](../../testing/python-client-release-gate.md) for local runs,
+[gate specification](../../tests/python-client-release-gate.md) for local runs,
 fault checks and remaining beta requirements. Development artifact checks do not
 replace exact published-version qualification. GitHub required-check settings
 must be configured separately; no test job receives publish credentials.

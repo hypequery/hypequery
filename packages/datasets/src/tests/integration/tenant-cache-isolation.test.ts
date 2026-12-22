@@ -6,7 +6,7 @@ import { createDatasetClient } from '../../executor.js';
 import { createInMemoryBackend } from '../../in-memory-backend.js';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import type { SemanticCacheEntry, SemanticCacheStore } from '../../cache/semantic-query-cache.js';
-import { TEST_CONNECTION_CONFIG, runSql, insertRows } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'tenant_cache_isolation';
 const Sales = dataset('tenantCacheIsolation', {

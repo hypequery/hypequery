@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { belongsTo, checkRelationships, createDatasetClient, dataset, dimension, measure } from '../../index.js';
 import { divide, nullIfZero, round } from '../../formulas.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const customersTable = 'correctness_customers';
 const ordersTable = 'correctness_orders';

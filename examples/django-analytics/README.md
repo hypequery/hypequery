@@ -117,7 +117,7 @@ GET /api/overview  ────────▶  AuthenticationMiddleware ─▶ 
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): the `p95_latency_ms` measure, explained.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): the `p95_latency_ms` measure, explained.
 
 ## Related examples
 

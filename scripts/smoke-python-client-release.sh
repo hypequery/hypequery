@@ -33,19 +33,19 @@ git rev-parse HEAD > "$HQ_GATE/source-sha.txt"
 if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then echo true; else echo false; fi > "$HQ_GATE/worktree-dirty.txt"
 HYPEQUERY_TUTORIAL_DIRECTORY_FILE="$HQ_GATE/prepared.path" bash scripts/prepare-python-client-tutorial.sh >"$HQ_GATE/build.log" 2>&1 || { tail -80 "$HQ_GATE/build.log"; exit 1; }
 read -r HQ_TUTORIAL < "$HQ_GATE/prepared.path"
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/error_routes.py" "$HQ_TUTORIAL/backend/gate_error_routes.py"
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/backend.py" "$HQ_TUTORIAL/backend/client_gate.py"
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/definitions.py" "$HQ_TUTORIAL/backend/gate_definitions.py"
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/database.py" "$HQ_TUTORIAL/backend/database.py"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/error_routes.py" "$HQ_TUTORIAL/backend/gate_error_routes.py"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/backend.py" "$HQ_TUTORIAL/backend/client_gate.py"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/definitions.py" "$HQ_TUTORIAL/backend/gate_definitions.py"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/database.py" "$HQ_TUTORIAL/backend/database.py"
 HQ_FRONTEND="$HQ_TUTORIAL/backend/examples/client_dashboard/frontend"
 HQ_STAGE='contract'
 (cd "$HQ_TUTORIAL/backend" && "$HQ_TUTORIAL/.venv/bin/python" -m hypequery export client-contract --factory gate_definitions:build --output examples/client_dashboard/frontend/contract.json --force)
 (cd "$HQ_FRONTEND" && npm run generate -- --force && npm run build) > "$HQ_GATE/semantic-build.log" 2>&1 || { cat "$HQ_GATE/semantic-build.log"; exit 1; }
 if [[ "${HYPEQUERY_GATE_FAULT:-}" == 'stale' ]]; then printf '\n// intentional drift\n' >> "$HQ_FRONTEND/client.generated.ts"; fi
 (cd "$HQ_FRONTEND" && npm run check:generated) >"$HQ_GATE/generation.log" 2>&1 || { cat "$HQ_GATE/generation.log"; exit 1; }
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/"*.mjs "$HQ_FRONTEND/"
-cp "$HQ_ROOT/testing/fixtures/python-client-gate/"*-app.tsx "$HQ_FRONTEND/"
-cp -R "$HQ_ROOT/testing/fixtures/python-client-gate/utils" "$HQ_FRONTEND/"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/"*.mjs "$HQ_FRONTEND/"
+cp "$HQ_ROOT/tests/fixtures/python-client-gate/"*-app.tsx "$HQ_FRONTEND/"
+cp -R "$HQ_ROOT/tests/fixtures/python-client-gate/utils" "$HQ_FRONTEND/"
 export CLICKHOUSE_DATABASE="hq_client_gate_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
 export HYPEQUERY_TENANT_A_TOKEN='gate-user-a'
 export HYPEQUERY_TENANT_B_TOKEN='gate-user-b'

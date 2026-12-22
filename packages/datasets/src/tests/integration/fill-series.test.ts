@@ -4,7 +4,7 @@ import { dataset } from '../../dataset.js';
 import { dimension } from '../../field.js';
 import { measure } from '../../measure.js';
 import { createDatasetClient } from '../../executor.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 // RFC 0029 §3: a filled series against ClickHouse.
 const table = 'hq0029_fill_series';

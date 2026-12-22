@@ -106,7 +106,7 @@ The spec also lists each query at its default `/queries/<name>` path, which stay
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): the p95 latency number in `/api/tenants/usage`, explained.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): the p95 latency number in `/api/tenants/usage`, explained.
 
 ## Related examples
 

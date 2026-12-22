@@ -21,11 +21,11 @@ pnpm + Turbo monorepo. `pnpm-workspace.yaml` is the authoritative workspace list
 | `packages/tsconfig` | Shared tsconfig presets — new packages extend this |
 | `packages/examples-schema` | Private. Zod manifest schemas + validator for the examples registry (runs in `pnpm lint`) |
 | `examples/` | Examples registry: `examples/<slug>/example.json` + code, plus `_seed/` (shared ClickHouse seed dataset). See `examples/README.md` |
-| `recipes/` | Recipes registry (`recipe.json`), same rules as examples |
-| `guides/` | Long-form guides whose `*.sql` is run against the seed in CI |
+| `examples/recipes/` | Recipes registry (`recipe.json`), same rules as examples |
+| `website-next/content/guides/` | Long-form guides whose `*.sql` is run against the seed in CI |
 | `website-next/` | Next.js + Fumadocs site. Docs live in `website-next/docs/` |
 | `cloud/` | The self-hostable hypequery app, being ported from the private `hypequery-cloud` repository. Each file is an exact copy from one pinned commit, recorded in `scripts/cloud-port/manifest.json`; CI fails on an unrecorded edit. Add files with `node scripts/cloud-port/cli.mjs copy --from <hypequery-cloud checkout> <path>…`, never by hand; a file that must differ goes in the manifest's `adapted` with a reason. `cloud/ee/` and `cloud/apps/web/src/ee/` are under the commercial licence in `cloud/ee/LICENSE`; everything else in `cloud/` is Apache-2.0 |
-| `testing/` | Manual, model-executable E2E test specs (see `testing/README.md`) |
+| `tests/` | Manual, model-executable E2E test specs (see `tests/README.md`) |
 | `specs/` | RFCs, decisions, and conformance fixtures (`specs/security-protocol/`) |
 
 `.github/CONTRIBUTING.md` is partially stale: it references a `website/` Starlight site (gone — replaced by `website-next/`) and lists only 4 packages.
@@ -85,4 +85,4 @@ pnpm examples:validate  # validate every example.json / recipe.json
 
 ## Testing philosophy
 
-`testing/*.md` are self-contained specs meant to be executed by a model against a **real, already-populated ClickHouse** (env: `CLICKHOUSE_URL`, `CLICKHOUSE_DATABASE`, `CLICKHOUSE_USERNAME`, `CLICKHOUSE_PASSWORD`). They are read-only (except CLI journey J2), introspect the live schema, and verify against ground-truth raw SQL. Each spec ends with an Appendix A of doc/code discrepancies — treat new mismatches as doc bugs to file, separate from pass/fail.
+`tests/*.md` are self-contained specs meant to be executed by a model against a **real, already-populated ClickHouse** (env: `CLICKHOUSE_URL`, `CLICKHOUSE_DATABASE`, `CLICKHOUSE_USERNAME`, `CLICKHOUSE_PASSWORD`). They are read-only (except CLI journey J2), introspect the live schema, and verify against ground-truth raw SQL. Each spec ends with an Appendix A of doc/code discrepancies — treat new mismatches as doc bugs to file, separate from pass/fail.

@@ -85,7 +85,7 @@ POST /api/analytics/datasets/events/query
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): the p95 tile, explained.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): the p95 tile, explained.
 
 ## Related examples
 

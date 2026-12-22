@@ -17,7 +17,7 @@ import { measure } from '../../measure.js';
 import { createDatasetClient } from '../../executor.js';
 import { divide, nullIfZero, subtract } from '../../formulas.js';
 import type { DatasetQuery } from '../../types.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 interface OrderRow {
   tenant: string; id: number; created_at: string; country: string | null; channel: string; user_id: string; amount: number;

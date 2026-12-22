@@ -118,7 +118,7 @@ billing job: pnpm invoices      ───▶ invoicePreview() in-process, same d
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): another tenant-aware measure over the same `events` table.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): another tenant-aware measure over the same `events` table.
 
 ## Related examples
 

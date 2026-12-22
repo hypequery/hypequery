@@ -13,7 +13,7 @@ import { dimension } from '../../field.js';
 import { measure } from '../../measure.js';
 import { createDatasetClient } from '../../executor.js';
 import type { DatasetQuery } from '../../types.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL(
   '../../../../../specs/security-protocol/drafts/query-calculations-v1/rows.json', import.meta.url,

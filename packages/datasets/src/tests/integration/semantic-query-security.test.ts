@@ -6,7 +6,7 @@ import { createDatasetClient } from '../../executor.js';
 import { divide, nullIfZero } from '../../formulas.js';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import type { MetricQuery, DatasetQuery } from '../../types.js';
-import { TEST_CONNECTION_CONFIG, runSql, insertRows } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'SECURITY_REVIEW_ISOLATION';
 const Sales = dataset('securityReview', {

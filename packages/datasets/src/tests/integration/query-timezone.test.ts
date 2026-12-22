@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient, dataset, dimension, measure, add, divide, nullIfZero, round } from '../../index.js';
-import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq_query_timezone';
 const db = createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database });

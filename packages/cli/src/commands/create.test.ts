@@ -32,7 +32,7 @@ const index: ExamplesIndex = {
   packageVersions: { '@hypequery/clickhouse': '2.14.0', '@hypequery/datasets': '0.99.0', hypequery: '0.1.0b3' },
   entries: [
     { slug: 'demo', kind: 'example', title: 'Demo example', outcome: 'o', dir: 'examples/demo', url: 'https://hypequery.com/examples/demo', markdown: 'm', source: 's', packages: ['@hypequery/clickhouse'], keywords: ['k'], run: { install: 'pnpm install', dev: 'pnpm dev', test: 'pnpm test' } },
-    { slug: 'how-to', kind: 'guide', title: 'A guide', outcome: 'o', dir: 'guides/how-to', url: 'https://hypequery.com/guides/how-to', markdown: 'https://hypequery.com/guides/how-to.md', source: 's', packages: [], keywords: ['k'] },
+    { slug: 'how-to', kind: 'guide', title: 'A guide', outcome: 'o', dir: 'website-next/content/guides/how-to', url: 'https://hypequery.com/guides/how-to', markdown: 'https://hypequery.com/guides/how-to.md', source: 's', packages: [], keywords: ['k'] },
   ],
 };
 
@@ -94,6 +94,27 @@ describe('hypequery create', () => {
     expect(block).toContain('cd demo');
     expect(block).toContain('npm run dev');
     expect(block).not.toContain('\n  npm install\n');
+  });
+
+  it('fetches a nested recipe using the registry path and keeps the seed at examples/_seed', async () => {
+    const cwd = await directory();
+    const root = await fakeSource();
+    const recipe = { ...index.entries[0], kind: 'recipe', slug: 'p95-latency', dir: 'examples/recipes/p95-latency' };
+    await mkdir(path.join(root, recipe.dir), { recursive: true });
+    await writeFile(path.join(root, recipe.dir, 'package.json'), JSON.stringify({ name: recipe.slug }));
+    await writeFile(path.join(root, recipe.dir, 'recipe.ts'), 'export {};');
+    await createCommand(recipe.slug, { yes: true, install: false }, {
+      cwd,
+      source: 'https://example.test/examples.json',
+      fetchImpl: async () => new Response(JSON.stringify({ ...index, entries: [recipe] })),
+      npmFetch,
+      fetchSource: async ({ dirs }) => {
+        expect(dirs).toEqual([recipe.dir, 'examples/_seed']);
+        return { root, cleanup: async () => {} };
+      },
+    });
+    expect(existsSync(path.join(cwd, recipe.slug, 'recipe.ts'))).toBe(true);
+    expect(existsSync(path.join(cwd, recipe.slug, 'seed/docker-compose.yml'))).toBe(true);
   });
 
   it('checks only @hypequery/* packages on npm', async () => {

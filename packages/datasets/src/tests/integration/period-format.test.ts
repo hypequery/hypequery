@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient, dataset, dimension, measure } from '../../index.js';
 import type { TimeGrain } from '../../types.js';
-import { TEST_CONNECTION_CONFIG as config, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG as config, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 interface PeriodCase { grain: TimeGrain; timezone: string; instant: string; period: string }
 

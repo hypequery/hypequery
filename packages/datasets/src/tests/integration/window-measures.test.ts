@@ -10,7 +10,7 @@ import { renderStatement } from '../../utils/statement-parameters.js';
 import { toQueryBuilderFactory } from '../../query-builder-protocol.js';
 import { createDatasetClient } from '../../executor.js';
 import { offServerHourGrid } from '../support/server-hour-grid.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq78_window_execution';
 const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });

@@ -6,8 +6,8 @@ import { Manifest, type Manifest as ManifestType, type ManifestKind } from './ma
 /** Registry roots, relative to the repo root, and the manifest kind each must hold. */
 export const REGISTRY_ROOTS: ReadonlyArray<{ dir: string; kind: ManifestKind; file: string }> = [
   { dir: 'examples', kind: 'example', file: 'example.json' },
-  { dir: 'recipes', kind: 'recipe', file: 'recipe.json' },
-  { dir: 'guides', kind: 'guide', file: 'guide.json' },
+  { dir: 'examples/recipes', kind: 'recipe', file: 'recipe.json' },
+  { dir: 'website-next/content/guides', kind: 'guide', file: 'guide.json' },
 ];
 
 export interface ValidationIssue {
@@ -69,6 +69,7 @@ export function validateRegistry(repoRoot: string): ValidationResult {
     const rootAbs = path.join(repoRoot, root.dir);
     for (const folderName of listEntryDirs(rootAbs)) {
       const dirRel = path.posix.join(root.dir, folderName);
+      if (REGISTRY_ROOTS.some((other) => other.dir === dirRel)) continue;
       const dirAbs = path.join(rootAbs, folderName);
       const manifestRel = path.posix.join(dirRel, root.file);
       const manifestAbs = path.join(dirAbs, root.file);

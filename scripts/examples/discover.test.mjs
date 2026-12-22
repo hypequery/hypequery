@@ -20,17 +20,17 @@ test('discover returns [] for a repo with no examples or recipes', () => {
 
 test('discover skips _ and . folders and flags missing manifests', () => {
   const root = tmpRepo();
-  for (const dir of ['examples/_seed', 'examples/.hidden', 'examples/nextjs-dashboard', 'examples/half-added', 'recipes/p95-latency']) {
+  for (const dir of ['examples/_seed', 'examples/.hidden', 'examples/nextjs-dashboard', 'examples/half-added', 'examples/recipes/p95-latency']) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
   fs.writeFileSync(path.join(root, 'examples/nextjs-dashboard/example.json'), '{}');
   fs.writeFileSync(path.join(root, 'examples/nextjs-dashboard/package.json'), '{"name":"@hypequery-examples/nextjs-dashboard"}');
-  fs.writeFileSync(path.join(root, 'recipes/p95-latency/recipe.json'), '{}');
+  fs.writeFileSync(path.join(root, 'examples/recipes/p95-latency/recipe.json'), '{}');
   fs.writeFileSync(path.join(root, 'examples/_seed/package.json'), '{}');
   assert.deepEqual(discover(root), [
     { dir: 'examples/half-added', kind: 'example', slug: 'half-added', hasManifest: false, package: null },
     { dir: 'examples/nextjs-dashboard', kind: 'example', slug: 'nextjs-dashboard', hasManifest: true, package: '@hypequery-examples/nextjs-dashboard' },
-    { dir: 'recipes/p95-latency', kind: 'recipe', slug: 'p95-latency', hasManifest: true, package: null },
+    { dir: 'examples/recipes/p95-latency', kind: 'recipe', slug: 'p95-latency', hasManifest: true, package: null },
   ]);
 });
 

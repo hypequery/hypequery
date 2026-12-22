@@ -1,7 +1,7 @@
 # hypequery examples registry
 
-Every folder here (except `_`-prefixed ones) is one runnable example with an
-`example.json` manifest. Recipes live in `../recipes/` with a `recipe.json`.
+Every folder here (except `recipes/` and `_`-prefixed ones) is one runnable example with an
+`example.json` manifest. Recipes live in `recipes/` with a `recipe.json`.
 The manifests are the single source of truth for the `/examples` and
 `/recipes` pages on hypequery.com, their Markdown twins and `llms.txt`, the
 `hypequery examples list` and `hypequery create <slug>` CLI commands, and the

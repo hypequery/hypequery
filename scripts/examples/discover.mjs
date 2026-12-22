@@ -5,7 +5,7 @@
  *   node scripts/examples/discover.mjs            # JSON array on stdout
  *   node scripts/examples/discover.mjs --root DIR # another repo root
  *
- * An entry is a folder under examples/ or recipes/ whose name does not start
+ * An entry is a folder under examples/ or examples/recipes/ whose name does not start
  * with "_" or "." and that holds its manifest (example.json / recipe.json).
  * Folders without a manifest are listed too, so the matrix job fails on them
  * loudly instead of silently skipping a half-added example; the validator in
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 export const REGISTRY_ROOTS = [
   { dir: 'examples', kind: 'example', manifest: 'example.json' },
-  { dir: 'recipes', kind: 'recipe', manifest: 'recipe.json' },
+  { dir: 'examples/recipes', kind: 'recipe', manifest: 'recipe.json' },
 ];
 
 export function isRegistryEntry(name) {
@@ -49,8 +49,10 @@ export function discover(repoRoot) {
       .map((entry) => entry.name)
       .sort();
     for (const name of names) {
+      const dir = `${root.dir}/${name}`;
+      if (REGISTRY_ROOTS.some((other) => other.dir === dir)) continue;
       entries.push({
-        dir: `${root.dir}/${name}`,
+        dir,
         kind: root.kind,
         slug: name,
         hasManifest: fs.existsSync(path.join(abs, name, root.manifest)),

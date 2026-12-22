@@ -15,8 +15,8 @@ const index: ExamplesIndex = {
   packageVersions: { '@hypequery/clickhouse': '2.14.0' },
   entries: [
     { slug: 'nextjs-dashboard', kind: 'example', title: 'Dash', outcome: 'A dashboard.', dir: 'examples/nextjs-dashboard', url: 'https://hypequery.com/examples/nextjs-dashboard', markdown: 'https://hypequery.com/examples/nextjs-dashboard.md', source: 's', packages: ['@hypequery/react'], keywords: ['k'], run: { install: 'pnpm install', dev: 'pnpm dev', test: 'pnpm test' } },
-    { slug: 'p95-latency', kind: 'recipe', title: 'p95', outcome: 'Percentiles.', dir: 'recipes/p95-latency', url: 'https://hypequery.com/recipes/p95-latency', markdown: 'https://hypequery.com/recipes/p95-latency.md', source: 's', packages: ['@hypequery/datasets'], keywords: ['k'] },
-    { slug: 'refreshable-materialized-views', kind: 'guide', title: 'RMV', outcome: 'Guide.', dir: 'guides/refreshable-materialized-views', url: 'https://hypequery.com/guides/refreshable-materialized-views', markdown: 'm', source: 's', packages: [], keywords: ['k'], clickhouseVersion: '25.8' },
+    { slug: 'p95-latency', kind: 'recipe', title: 'p95', outcome: 'Percentiles.', dir: 'examples/recipes/p95-latency', url: 'https://hypequery.com/recipes/p95-latency', markdown: 'https://hypequery.com/recipes/p95-latency.md', source: 's', packages: ['@hypequery/datasets'], keywords: ['k'] },
+    { slug: 'refreshable-materialized-views', kind: 'guide', title: 'RMV', outcome: 'Guide.', dir: 'website-next/content/guides/refreshable-materialized-views', url: 'https://hypequery.com/guides/refreshable-materialized-views', markdown: 'm', source: 's', packages: [], keywords: ['k'], clickhouseVersion: '25.8' },
   ],
 };
 

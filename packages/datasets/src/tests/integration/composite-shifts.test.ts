@@ -2,7 +2,7 @@ import { getDatasetCatalog } from '../../catalog.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient, dataset, dimension, measure, divide, nullIfZero, subtract } from '../../index.js';
-import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq_composite_shifts';
 const db = createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database });

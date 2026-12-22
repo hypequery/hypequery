@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient, dataset, dimension, divide, measure, nullIfZero, subtract } from '../../index.js';
-import { TEST_CONNECTION_CONFIG as config, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG as config, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 /**
  * The cross-language window and shift corpus (RFC 0015). TypeScript is the

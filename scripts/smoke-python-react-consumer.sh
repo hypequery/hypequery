@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Interactive browser qualification against installed artifacts. See testing/python-client-browser.md.
+# Interactive browser qualification against installed artifacts. See tests/python-client-browser.md.
 HQ_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 HQ_SMOKE="$(mktemp -d "${TMPDIR:-/tmp}/hq-python-browser-XXXXXX")"
 HQ_SMOKE="$(cd "$HQ_SMOKE" && pwd -P)"
@@ -14,8 +14,8 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$HQ_SMOKE/artifacts" "$HQ_SMOKE/backend" "$HQ_SMOKE/frontend"
-cp "$HQ_ROOT"/testing/fixtures/python-client-browser/*.py "$HQ_SMOKE/backend/"
-cp "$HQ_ROOT"/testing/fixtures/python-client-browser/app.tsx "$HQ_ROOT"/testing/fixtures/python-client-browser/index.html "$HQ_SMOKE/frontend/"
+cp "$HQ_ROOT"/tests/fixtures/python-client-browser/*.py "$HQ_SMOKE/backend/"
+cp "$HQ_ROOT"/tests/fixtures/python-client-browser/app.tsx "$HQ_ROOT"/tests/fixtures/python-client-browser/index.html "$HQ_SMOKE/frontend/"
 
 cd "$HQ_ROOT"
 pnpm --filter '@hypequery/cli...' -r build
@@ -74,5 +74,5 @@ for url in ('http://127.0.0.1:8790/openapi.json', 'http://127.0.0.1:8791/'):
             time.sleep(0.1)
 PY
 kill -0 "$HQ_API_PID" "$HQ_WEB_PID"
-printf 'Browser fixture: http://127.0.0.1:8791\nArtifacts and logs: %s\nRun testing/python-client-browser.md; Ctrl-C stops both servers.\n' "$HQ_SMOKE"
+printf 'Browser fixture: http://127.0.0.1:8791\nArtifacts and logs: %s\nRun tests/python-client-browser.md; Ctrl-C stops both servers.\n' "$HQ_SMOKE"
 wait "$HQ_API_PID" "$HQ_WEB_PID"
