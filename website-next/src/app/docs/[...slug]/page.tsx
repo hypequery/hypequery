@@ -2,10 +2,11 @@ import { hasFullHistory } from '@/lib/sitemap/git-dates';
 import { source } from '@/lib/meta';
 import {
   DocsPage,
+  PageLastUpdate,
   DocsBody,
   DocsDescription,
   DocsTitle,
-} from 'fumadocs-ui/page';
+} from 'fumadocs-ui/layouts/notebook/page';
 import { notFound } from 'next/navigation';
 import { LLMCopyButton, ViewOptions } from '@/components/page-actions';
 import type { Metadata } from 'next';
@@ -85,7 +86,7 @@ export default async function Page({
   );
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full} lastUpdate={lastModified}>
+    <DocsPage toc={page.data.toc} full={page.data.full}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
@@ -114,6 +115,7 @@ export default async function Page({
       <DocsBody>
         <Body />
       </DocsBody>
+      {lastModified && <PageLastUpdate date={lastModified} />}
     </DocsPage>
   );
 }
