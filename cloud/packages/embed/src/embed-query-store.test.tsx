@@ -55,8 +55,23 @@ describe("what an embed fetched recently", () => {
     });
     await waitFor(() => expect(result.current.rows).toEqual([{ person: "first" }]));
     act(() => client.switchTo("second"));
+    // Loading for the new person: the old person's rows don't stay meanwhile.
+    expect(result.current.rows).toBeNull();
+    expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.rows).toEqual([{ person: "second" }]));
     expect(client.runQuery).toHaveBeenCalledTimes(2);
+  });
+
+  it("isn't shown when the new person's query fails", async () => {
+    const client = switchableClient();
+    const { result } = renderHook(() => useAnswerData(answer as never), {
+      wrapper: wrapperFor(client),
+    });
+    await waitFor(() => expect(result.current.rows).toEqual([{ person: "first" }]));
+    client.runQuery.mockRejectedValueOnce(new Error("Not allowed."));
+    act(() => client.switchTo("second"));
+    await waitFor(() => expect(result.current.error).toBe("Not allowed."));
+    expect(result.current.rows).toBeNull();
   });
 
   it("is kept across renders, and replaced when the page filters change", () => {

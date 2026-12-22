@@ -130,6 +130,18 @@ export function createInFlight<T>() {
 
 export type InFlight<T> = ReturnType<typeof createInFlight<T>>;
 
+/** A number per cache, so a result is tied to the cache (and so the store) it came from. */
+const cacheIds = new WeakMap<object, number>();
+let lastCacheId = 0;
+function cacheId(cache: object) {
+  let id = cacheIds.get(cache);
+  if (id === undefined) {
+    id = ++lastCacheId;
+    cacheIds.set(cache, id);
+  }
+  return id;
+}
+
 /**
  * One query, run through `queue` once `enabled`, answered at once from
  * `cache` when it was seen recently. `key` names everything the query
@@ -166,7 +178,9 @@ export function useQueuedQuery<T>({
   const fresh = attempt === 0 ? cache.get(key) : null;
   // Results are tagged with the request they answer, so "loading" is simply
   // "no result for the current request yet" rather than state set in an effect.
-  const request = `${key}#${attempt}`;
+  // Tagged with the cache too: when the store is replaced (someone else, new
+  // page filters), a result from the old one never shows, even for the same key.
+  const request = `${cacheId(cache)}:${key}#${attempt}`;
   const [result, setResult] = useState<{
     readonly request: string;
     readonly value: T | null;

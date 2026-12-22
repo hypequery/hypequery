@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { EnsureQueryStore } from "../query-store";
+import { SourceQueryStore } from "../query-store";
 import type { AnswerRows, AnswerSource } from "../answer-source";
 import type { Row } from "../../protocol";
 import type { EventTile } from "./lib/event-tile";
@@ -142,9 +142,13 @@ export function DashboardSourceProvider({
   source: DashboardSource;
   children: ReactNode;
 }) {
+  // A dashboard inside another that runs tiles differently keeps its results apart.
+  const around = useContext(DashboardSourceContext);
   return (
     <DashboardSourceContext.Provider value={source}>
-      <EnsureQueryStore>{children}</EnsureQueryStore>
+      <SourceQueryStore separate={around !== null && around.runTile !== source.runTile}>
+        {children}
+      </SourceQueryStore>
     </DashboardSourceContext.Provider>
   );
 }
