@@ -102,7 +102,8 @@ describe('Postgres dataset generation', () => {
     expect(generated).toContain('based on your Postgres database schema');
     expect(generated).toContain("import { belongsTo, dataset, dimension, measure } from '@hypequery/datasets';");
     expect(generated).toContain("customer: belongsTo(() => CustomersDataset, { from: 'customer_id', to: 'id' }),");
-    expect(generated).toContain("order: belongsTo(() => OrdersDataset, { from: 'order_id', to: 'id' }),");
+    // `order` is reserved, so the relationship (the join's alias) is `orderRef`.
+    expect(generated).toContain("orderRef: belongsTo(() => OrdersDataset, { from: 'order_id', to: 'id' }),");
     expect(generated).toContain("export const BillingInvoicesDataset = dataset('billing_invoices', {");
     expect(generated).toContain("  source: 'billing.invoices',");
     expect(generated).toContain("  timeKey: 'createdAt',");
