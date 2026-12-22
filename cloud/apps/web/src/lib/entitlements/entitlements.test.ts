@@ -1,93 +1,56 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ENTITLEMENTS, PLAN_ENTITLEMENTS, hasEntitlement } from "./entitlements";
-import { instanceHasEntitlement, instancePlan, isHostedCloud, planOf } from "./instance";
-import { planOfLicenseKey, selfHostedPlan } from "./plans";
+import { HOSTED_ENTITLEMENTS, instanceHasEntitlement, isHostedCloud } from "./instance";
+import { instancePlan } from "./instance-plan";
+import { signLicense } from "./license.fixtures";
+
+vi.mock("./license-public-keys", async () => ({
+  LICENSE_PUBLIC_KEYS: [(await import("./license.fixtures")).TEST_PUBLIC_KEY],
+}));
 
 describe("plan entitlements", () => {
   it("pins what each plan includes", () => {
     expect(PLAN_ENTITLEMENTS).toEqual({
-      "cloud:beta": [
-        "cloud-billing",
-        "cloud-beta-gate",
-        "cloud-signup-alerts",
-        "cloud-eval-organizations",
-        "cloud-agent-feedback-digest",
-        "audit-log-viewer",
-        "audit-log-export",
-      ],
-      "cloud:starter": PLAN_ENTITLEMENTS["cloud:beta"],
-      "cloud:pro": PLAN_ENTITLEMENTS["cloud:beta"],
-      oss: ["telemetry-opt-out"],
-      "self-hosted:pro": ["audit-log-viewer", "audit-log-export", "white-label"],
-      "self-hosted:enterprise": [
-        "audit-log-viewer",
-        "audit-log-export",
-        "white-label",
-        "retention-controls",
-        "organization-creators",
-        "admin-api",
-        "scim",
-        "project-roles",
-      ],
+      "cloud:beta": ["audit-log-viewer", "audit-log-export"],
+      "cloud:starter": ["audit-log-viewer", "audit-log-export"],
+      "cloud:pro": ["audit-log-viewer", "audit-log-export"],
+      oss: [],
+      "self-hosted:enterprise": ["audit-log-viewer", "audit-log-export"],
     });
   });
 
-  it("names only known entitlements", () => {
-    for (const entitlements of Object.values(PLAN_ENTITLEMENTS)) {
-      for (const entitlement of entitlements) expect(ENTITLEMENTS).toContain(entitlement);
+  it("gives enterprise everything there is to buy, and open source none of it", () => {
+    for (const entitlement of ENTITLEMENTS) {
+      expect(hasEntitlement("self-hosted:enterprise", entitlement)).toBe(true);
+      expect(hasEntitlement("oss", entitlement)).toBe(false);
     }
-  });
-
-  it("keeps how we run our own service off every self-hosted plan", () => {
-    const hostedOnly = ENTITLEMENTS.filter((entitlement) => entitlement.startsWith("cloud-"));
-    for (const plan of ["oss", "self-hosted:pro", "self-hosted:enterprise"] as const) {
-      for (const entitlement of hostedOnly) expect(hasEntitlement(plan, entitlement)).toBe(false);
-    }
-  });
-
-  it("lets only an unlicensed instance turn telemetry off", () => {
-    expect(hasEntitlement("oss", "telemetry-opt-out")).toBe(true);
-    expect(hasEntitlement("self-hosted:pro", "telemetry-opt-out")).toBe(false);
-    expect(hasEntitlement("self-hosted:enterprise", "telemetry-opt-out")).toBe(false);
-  });
-});
-
-describe("licence keys", () => {
-  it("names a plan by prefix", () => {
-    expect(planOfLicenseKey("hq_pro_abc")).toBe("self-hosted:pro");
-    expect(planOfLicenseKey("hq_ee_abc")).toBe("self-hosted:enterprise");
-  });
-
-  it("names no plan for an unknown or bare prefix", () => {
-    expect(planOfLicenseKey("hq_pro_")).toBeNull();
-    expect(planOfLicenseKey("langfuse_ee_abc")).toBeNull();
-    expect(selfHostedPlan(undefined)).toBe("oss");
-    expect(selfHostedPlan("nonsense")).toBe("oss");
   });
 });
 
 describe("the instance", () => {
+  const licensed = { HYPEQUERY_EE_LICENSE_KEY: signLicense() };
+
   it("is self-hosted and open source with nothing set", () => {
     expect(isHostedCloud({})).toBe(false);
     expect(instancePlan({})).toBe("oss");
-    expect(planOf("pro", {})).toBe("oss");
-    expect(instanceHasEntitlement("cloud-billing", {})).toBe(false);
   });
 
-  it("takes its plan from the licence key when self-hosted", () => {
-    const environment = { HYPEQUERY_EE_LICENSE_KEY: " hq_ee_123 " };
-    expect(instancePlan(environment)).toBe("self-hosted:enterprise");
-    expect(planOf("beta", environment)).toBe("self-hosted:enterprise");
-    expect(instanceHasEntitlement("audit-log-viewer", environment)).toBe(true);
+  it("takes its plan from the licence when self-hosted", () => {
+    expect(instancePlan(licensed)).toBe("self-hosted:enterprise");
   });
 
-  it("is our hosted deployment only with a region, and then plans are per organisation", () => {
-    const environment = { HYPEQUERY_CLOUD_REGION: "eu", HYPEQUERY_EE_LICENSE_KEY: "hq_ee_123" };
-    expect(isHostedCloud(environment)).toBe(true);
-    expect(instancePlan(environment)).toBeNull();
-    expect(planOf("starter", environment)).toBe("cloud:starter");
-    expect(instanceHasEntitlement("cloud-billing", environment)).toBe(true);
+  it("is our hosted deployment only with a region, and then has no plan of its own", () => {
+    expect(isHostedCloud({ HYPEQUERY_CLOUD_REGION: "eu" })).toBe(true);
+    expect(instancePlan({ ...licensed, HYPEQUERY_CLOUD_REGION: "eu" })).toBeNull();
     expect(isHostedCloud({ HYPEQUERY_CLOUD_REGION: "  " })).toBe(false);
+  });
+
+  it("runs our own service's features only when hosted: no licence turns them on", () => {
+    for (const entitlement of HOSTED_ENTITLEMENTS) {
+      expect(instanceHasEntitlement(entitlement, { HYPEQUERY_CLOUD_REGION: "eu" })).toBe(true);
+      expect(instanceHasEntitlement(entitlement, {})).toBe(false);
+      expect(instanceHasEntitlement(entitlement, licensed)).toBe(false);
+    }
   });
 });

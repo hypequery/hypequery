@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/executor build",
+    "lint": "node scripts/test-ee-boundary.mjs && node scripts/check-ee-boundary.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r test",
