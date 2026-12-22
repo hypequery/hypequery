@@ -8,6 +8,8 @@ import { isGatewayCredentialToken } from "@/lib/gateway-credentials/token";
 import { resolveCredentialTenant } from "@/lib/gateway-credentials/tenant-authority";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { endpointSlugFromHost } from "@/lib/endpoints/customer-host";
+import { mcpResourceIdentifier } from "@/lib/endpoints/protected-resource";
+import { isDraftMcpPath } from "@/lib/mcp-oauth/resource";
 import { MCP_REQUIRED_SCOPE } from "@/lib/endpoints/mcp-scope";
 import type { EmbedPermissionSetDatasets } from "@/lib/embed-access/types";
 import type { EmbedConstraint } from "@/lib/embed-tokens/constraints";
@@ -212,9 +214,13 @@ export async function authorizeMcpRequest(
     // The store matches the token against this project, so a
     // credential minted for another target cannot authenticate here at all.
     const url = new URL(request.url);
+    // A token is for one endpoint. On the app's origin that is the live one
+    // unless the path is a draft's, named as its metadata advertises it.
     const requestedResource = endpointSlugFromHost(url.host)
       ? `${url.origin}${url.pathname}`
-      : undefined;
+      : isDraftMcpPath(url.pathname)
+        ? mcpResourceIdentifier(url.pathname)
+        : undefined;
     const credential = isGatewayCredentialToken(token)
       ? await authenticateCredential(token, target)
       : token.startsWith("hqmcp_")
