@@ -185,6 +185,14 @@
     {
       "path": "apps/web/src/app/api/assistant/fixes/preview/route.test.ts",
       "reason": "Tests the message a refused fix preview shows."
+    },
+    {
+      "path": "apps/web/src/lib/chat-record/scores.ts",
+      "reason": "Leaves the resolver's match scores out of a record for members who aren't Editors."
+    },
+    {
+      "path": "apps/web/src/app/api/assistant/records/[recordId]/route.test.ts",
+      "reason": "Tests who sees match scores in a record."
     }
   ],
   "adapted": {
@@ -210,7 +218,10 @@
     "apps/web/src/app/(auth)/reset-password/page.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": "Names the authorization server by its own issuer, as the live endpoint does.",
+    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.test.ts": "Checks the whole response for scores.",
+    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.ts": "The whole record leaves match scores out for members who aren't Editors, not just its reading.",
     "apps/web/src/app/api/assistant/fixes/preview/route.ts": "No longer adds a second full stop to the gateway's message.",
+    "apps/web/src/app/api/assistant/records/[recordId]/route.ts": "The record leaves match scores out for members who aren't Editors.",
     "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
@@ -293,7 +304,7 @@
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
-    "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows.",
+    "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -988,14 +999,6 @@
       "mode": "100644",
       "blob": "7636d34580fe24d0187a602693ee11dea89b4cf3"
     },
-    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.test.ts": {
-      "mode": "100644",
-      "blob": "e43b91a9ecca0d235ec1359bbb97fa5813eb204e"
-    },
-    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.ts": {
-      "mode": "100644",
-      "blob": "bc9758841437add192093f2337bde150bafc353a"
-    },
     "apps/web/src/app/api/assistant/answers/route.test.ts": {
       "mode": "100644",
       "blob": "c0da3134445e4fdc3a03e7ca1af0107715ae0706"
@@ -1039,10 +1042,6 @@
     "apps/web/src/app/api/assistant/inbox/route.ts": {
       "mode": "100644",
       "blob": "7e8b1b67ee305d4c75ae721bc3370d4ec7031064"
-    },
-    "apps/web/src/app/api/assistant/records/[recordId]/route.ts": {
-      "mode": "100644",
-      "blob": "ad4e8e20857a454aa129c3c64833963ddbf68a04"
     },
     "apps/web/src/app/api/assistant/records/route.ts": {
       "mode": "100644",

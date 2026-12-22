@@ -919,6 +919,53 @@ describe("tile downloads on the server", () => {
     expect(queries).toEqual([{ measures: ["revenue"], limit: 10_000 }]);
   });
 
+  it("downloads a compared number beside its value for the range before", async () => {
+    const context = setup();
+    const ran: Record<string, unknown>[] = [];
+    const timed = {
+      ...dataset("orders", ["revenue"]),
+      timeField: "createdAt",
+      dimensions: [{ name: "createdAt", type: "timestamp", groupable: true }],
+      filters: [{ name: "created", field: "createdAt", operators: ["gte", "lt", "between"] }],
+    };
+    Object.assign(context.deps, {
+      readContract: vi.fn(async () => ({ deployment: { datasets: [timed] } })),
+      runQuery: () => async (_dataset: string, query: Record<string, unknown>) => {
+        ran.push(query);
+        return { ok: true as const, rows: [{ revenue: ran.length === 1 ? 120 : 100 }] };
+      },
+    });
+    const kpi = {
+      ...tile("total", "orders", ["revenue"]),
+      chart: { type: "kpi", y: ["revenue"], labels: { revenue: "Revenue" } },
+      compare: "previous-period",
+    };
+    const response = await context.call("POST", ["tiles", "export"], {
+      format: "csv",
+      tile: kpi,
+      view: { filters: [], dateRange: { from: "2026-03-01", to: "2026-03-31" } },
+    });
+    expect(response.status).toBe(200);
+    expect((await response.text()).trim().split("\r\n")).toEqual([
+      "Revenue,Revenue (previous period)",
+      "120,100",
+    ]);
+    expect(ran).toHaveLength(2);
+    // With no range there is nothing to compare: the number alone, and the workbook says why.
+    ran.length = 0;
+    const open = await context.call("POST", ["tiles", "export"], { format: "xlsx", tile: kpi });
+    const text = Buffer.from(await open.arrayBuffer()).toString("latin1");
+    expect(text).toContain("Not compared: set a date range to compare.");
+    expect(ran).toHaveLength(1);
+    // A refused query is an error, not a file.
+    Object.assign(context.deps, {
+      runQuery: () => async () => ({ ok: false as const, status: 403, message: "Not yours." }),
+    });
+    const refused = await context.call("POST", ["tiles", "export"], { format: "csv", tile: kpi });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "Not yours." });
+  });
+
   /** Downloads a workbook of a tile over a table with 50,000 rows; its small parts are stored as text. */
   async function workbook(query: Record<string, unknown>) {
     const context = setup();

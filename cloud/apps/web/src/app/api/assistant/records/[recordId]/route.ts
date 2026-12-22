@@ -1,3 +1,4 @@
+import { withoutScores } from "@/lib/chat-record/scores";
 import { json } from "@/lib/semantic-draft/request";
 import {
   authorizeRecordRequest,
@@ -26,5 +27,10 @@ export async function GET(request: Request, { params }: Params) {
   const auth = await scopeToRecord(authorized, { recordId: id.data });
   if (auth.response) return auth.response;
   const record = await readRecord(auth.reader, id.data);
-  return record ? json({ record, editor: auth.editor, reading: null }) : notFound();
+  if (!record) return notFound();
+  return json({
+    record: auth.editor ? record : withoutScores(record),
+    editor: auth.editor,
+    reading: null,
+  });
 }

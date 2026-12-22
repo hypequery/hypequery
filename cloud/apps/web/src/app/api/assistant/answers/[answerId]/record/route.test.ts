@@ -136,11 +136,16 @@ describe("an answer's record", () => {
     });
   });
 
-  it("leaves scores out of an Analyst's reading", async () => {
+  it("leaves scores out of everything an Analyst gets", async () => {
     mocks.authorize.mockResolvedValue(member("analyst"));
     const body = await (await get("")).json();
     expect(body.reading.parts[0]).toMatchObject({ id: "measure:revenue" });
-    expect(JSON.stringify(body.reading)).not.toContain('"score"');
+    expect(JSON.stringify(body)).not.toContain('"score"');
+    // The rest of the record is whole.
+    expect(body.record.events[0].body.resolution.phrases[0].candidates[0]).toMatchObject({
+      field: "revenue",
+      matchedBy: "synonym",
+    });
   });
 
   it("is a 404 for another member's answer: records are as private as threads", async () => {

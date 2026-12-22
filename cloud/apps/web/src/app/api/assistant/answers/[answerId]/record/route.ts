@@ -1,3 +1,4 @@
+import { withoutScores } from "@/lib/chat-record/scores";
 import { json } from "@/lib/semantic-draft/request";
 import {
   answerIdSchema,
@@ -33,5 +34,9 @@ export async function GET(request: Request, { params }: Params) {
   const correction = await correctionOf(auth.reader.projectId, answerId.data).catch(() => null);
   const read = readingOf(record, answerId.data, { scores: auth.editor });
   const reading = read && correction ? { ...read, correction } : read;
-  return json({ record, editor: auth.editor, reading });
+  return json({
+    record: auth.editor ? record : withoutScores(record),
+    editor: auth.editor,
+    reading,
+  });
 }

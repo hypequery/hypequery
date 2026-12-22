@@ -9,15 +9,16 @@ import {
   type ExportFormat,
 } from "./export-stream";
 import type { DashboardDatasetFields } from "./field-catalog";
-import { tilePreviewSchema, tileRunSchema } from "./tile-endpoint";
+import { runTileWithin, tilePreviewSchema, tileRunSchema } from "./tile-endpoint";
 import {
   comparisonRefused,
   memberTileScope,
   plannedTile,
   tileView,
+  uncompared,
   withComparisonFallback,
 } from "./tile-plan";
-import type { DashboardDatasetFilters, DashboardFilters } from "./tile-query";
+import { comparesTotal, type DashboardDatasetFilters, type DashboardFilters } from "./tile-query";
 import type { TileRunQuery } from "./tile-runner";
 import {
   applyQueryTransforms,
@@ -80,6 +81,8 @@ export async function exportTile(input: {
   const scope = memberTileScope(tile, input.role, input.active);
   if (!scope.ok) return fail(scope.error, scope.status);
   const catalog = scope.filters.find((entry) => entry.dataset === tile.dataset);
+  if (tile.compare && comparesTotal(tile) && !tile.query.dimensions?.length)
+    return exportComparedTotal(input, scope, catalog);
   // As the tile's own run does (`runTileWithin`): a comparison Core refuses
   // for this tile (a measure it can't shift), and the download has it as saved.
   const view = tileView(input.view);
@@ -91,11 +94,64 @@ export async function exportTile(input: {
   return outcome instanceof Response ? outcome : fail(outcome.message, outcome.status);
 }
 
+/**
+ * A compared number's download: the row the tile shows, each measure beside its
+ * value for the range before. When there was nothing to compare, the workbook
+ * says why, as the tile does.
+ */
+async function exportComparedTotal(
+  input: Parameters<typeof exportTile>[0],
+  scope: Extract<ReturnType<typeof memberTileScope>, { ok: true }>,
+  catalog: DashboardDatasetFilters | undefined,
+): Promise<Response> {
+  const now = input.now ?? new Date();
+  const outcome = await runTileWithin({
+    tile: input.tile,
+    display: input.display,
+    body: { view: input.view },
+    deployment: scope.deployment,
+    filters: scope.filters,
+    fields: scope.fields,
+    run: input.run,
+    now,
+    ...(input.signal ? { signal: input.signal } : {}),
+  });
+  if (!outcome.ok) return fail(outcome.error, outcome.status);
+  const { rows, notes, chart: compared } = outcome.result;
+  const tile = uncompared(input.tile);
+  const { chart } = plannedTile({
+    tile,
+    view: tileView(input.view),
+    catalog,
+    fields: scope.fields,
+    display: input.display,
+    now,
+  });
+  const columns = exportColumns(tile.query, chart);
+  const earlier = Object.entries(compared?.previous ?? {}).flatMap(([field, { of, period }]) => {
+    const measure = columns.find((column) => column.field === of);
+    return measure ? [{ ...measure, field, label: `${measure.label} (${period})` }] : [];
+  });
+  const file = await fileResponse(input, {
+    columns: [...columns, ...earlier],
+    ...(notes.length ? { note: notes.join(" ") } : {}),
+    maxRows: rows.length,
+    fetchPage: async (offset, limit) => ({ rows: rows.slice(offset, offset + limit) }),
+  });
+  return file instanceof Response ? file : fail(file.message, file.status);
+}
+
 type Refusal = {
   readonly message: string;
   readonly status: number;
   readonly category?: Extract<Awaited<ReturnType<TileRunQuery>>, { ok: false }>["category"];
 };
+
+const refusal = (message: string, status: number, category?: Refusal["category"]): Refusal => ({
+  message,
+  status: status >= 400 ? status : 502,
+  ...(category ? { category } : {}),
+});
 
 /** The download through one view, or why its first page was refused. */
 async function streamTile(
@@ -105,11 +161,6 @@ async function streamTile(
   fields: readonly DashboardDatasetFields[],
 ): Promise<Response | Refusal> {
   const { tile } = input;
-  const refusal = (message: string, status: number, category?: Refusal["category"]) => ({
-    message,
-    status: status >= 400 ? status : 502,
-    ...(category ? { category } : {}),
-  });
   // Compared (AN-V2), the download has the columns the tile draws, named as it names them.
   const { plan, chart } = plannedTile({
     tile,
@@ -145,13 +196,10 @@ async function streamTile(
       .map((column) => ({ field: column.field, direction: "asc" as const })),
   ];
   const { limit: cut, ...rest } = query;
-  const download = exportStream({
-    format: input.format,
+  return fileResponse(input, {
     columns,
-    sheetName: tile.title,
     ...(note ? { note } : {}),
     maxRows: transformedRows?.length ?? Math.min(cut ?? MAX_EXPORT_ROWS, MAX_EXPORT_ROWS),
-    ...(input.signal ? { signal: input.signal } : {}),
     fetchPage: async (offset, limit) => {
       if (transformedRows)
         return {
@@ -173,6 +221,19 @@ async function streamTile(
         });
       return { rows: outcome.rows };
     },
+  });
+}
+
+/** The file as a response, its first page already read, or why that page was refused. */
+async function fileResponse(
+  input: Parameters<typeof exportTile>[0],
+  file: Pick<Parameters<typeof exportStream>[0], "columns" | "note" | "maxRows" | "fetchPage">,
+): Promise<Response | Refusal> {
+  const download = exportStream({
+    ...file,
+    format: input.format,
+    sheetName: input.tile.title,
+    ...(input.signal ? { signal: input.signal } : {}),
   });
   const reader = download.stream.getReader();
   let first: ReadableStreamReadResult<Uint8Array>;
@@ -204,7 +265,7 @@ async function streamTile(
       return reader.cancel(reason);
     },
   });
-  const filename = exportFilename(tile.title, input.format);
+  const filename = exportFilename(input.tile.title, input.format);
   return new Response(body, {
     headers: {
       ...noStore,
