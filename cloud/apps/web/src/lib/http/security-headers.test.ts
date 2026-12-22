@@ -97,6 +97,19 @@ describe("HTTP security headers", () => {
     expect(contentSecurityPolicy({ report: false })).not.toContain("report-uri");
   });
 
+  it("takes plain http connect-src origins on localhost only", () => {
+    for (const origin of ["http://localhost:3000", "http://orders-123.localhost:3000"])
+      expect(contentSecurityPolicy({ connectOrigins: [origin] })).toContain(` ${origin};`);
+    for (const origin of [
+      "http://orders.example.com",
+      "http://localhost.example.com",
+      "http://evillocalhost",
+      "http://*.localhost:3000",
+      "http://a.localhost:3000/path",
+    ])
+      expect(() => contentSecurityPolicy({ connectOrigins: [origin] }), origin).toThrow();
+  });
+
   it("refuses frame-ancestors sources that could add directives or widen framing", () => {
     for (const source of [
       "https://a.com; report-uri https://evil.example",
@@ -132,7 +145,7 @@ describe("HTTP security headers", () => {
 });
 
 describe("header rules", () => {
-  const [app, customer, embedRoot, embedPaths] = securityHeaderRules(true);
+  const [app, customer, customerCsp, embedRoot, embedPaths] = securityHeaderRules(true);
   // next.config's `/(...)` sources are path-to-regexp groups; the app rule's
   // group is a plain regular expression over the path.
   const appPattern = new RegExp(`^${app!.source}$`);
@@ -154,10 +167,21 @@ describe("header rules", () => {
     for (const name of ["cloud.hypequery.com", "evilhypequery.app.example.com"]) {
       expect(host.test(name), name).toBe(false);
     }
-    const headers = record(customer!.headers);
-    expect(headers["Content-Security-Policy-Report-Only"]).not.toContain("report-uri");
-    expect(headers["X-Frame-Options"]).toBe("DENY");
+    const policy = record(customerCsp!.headers)["Content-Security-Policy-Report-Only"];
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).not.toContain("report-uri");
+    expect(record(customer!.headers)["X-Frame-Options"]).toBe("DENY");
+    expect(customerCsp!.has).toEqual(customer!.has);
     expect(app!.missing).toEqual(customer!.has);
     expect(embedPaths!.missing).toEqual(customer!.has);
+  });
+
+  it("leaves the CSP to a customer host's sign-in pages", () => {
+    expect(Object.keys(record(customer!.headers)).join()).not.toContain("Content-Security-Policy");
+    const pattern = new RegExp(`^${customerCsp!.source}$`);
+    for (const path of ["/oauth/authorize", "/oauth/authorize/confirm", "/oauth/callback"])
+      expect(pattern.test(path), path).toBe(false);
+    for (const path of ["/", "/mcp", "/oauth/token", "/oauth/authorized", "/v1/oauth/authorize"])
+      expect(pattern.test(path), path).toBe(true);
   });
 });

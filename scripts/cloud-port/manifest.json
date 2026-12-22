@@ -180,6 +180,7 @@
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
+    "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
@@ -244,6 +245,7 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
@@ -265,6 +267,9 @@
     "apps/web/src/lib/tenant-mcp/upstream-sign-in.ts": "Fixed in Core after the port: passes on that the provider's keys couldn't be read.",
     "apps/web/src/lib/tenant-mcp/upstream.test.ts": "Covers which refusals are about the user in upstream.ts.",
     "apps/web/src/lib/tenant-mcp/upstream.ts": "Fixed in Core after the port: a provider refusing our client (an expired secret, say) no longer reads as it refusing the user, which ended the grant.",
+    "apps/web/src/lib/uploads/connect-origin.ts": "Accepts the same localhost origins as the CSP builder.",
+    "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
+    "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
@@ -692,10 +697,6 @@
     "apps/web/scripts/validate-migrations.mjs": {
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
-    },
-    "apps/web/security-headers.mjs": {
-      "mode": "100644",
-      "blob": "c317162c5c2777844dfa7cf059c5da3474b443b8"
     },
     "apps/web/src/app/.well-known/oauth-authorization-server/api/auth/route.ts": {
       "mode": "100644",
@@ -3125,10 +3126,6 @@
       "mode": "100644",
       "blob": "0cbf04c577478bff71396abc65e50b1468fe36ad"
     },
-    "apps/web/src/lib/http/security-headers.test.ts": {
-      "mode": "100644",
-      "blob": "624b3e74a43fba910d033b724460a76bd690855c"
-    },
     "apps/web/src/lib/http/without-cookie.ts": {
       "mode": "100644",
       "blob": "73653bb2df29200be0ca3bdd5ae2b38f802a231a"
@@ -4277,10 +4274,6 @@
       "mode": "100644",
       "blob": "81c1e10b5d5bcbb3e45a64341c6ad6324a69530d"
     },
-    "apps/web/src/lib/uploads/connect-origin.ts": {
-      "mode": "100644",
-      "blob": "0a5b3e4dc374af963165d70e61a34bea8a977b37"
-    },
     "apps/web/src/lib/uploads/lifecycle.test.ts": {
       "mode": "100644",
       "blob": "4d3421aa100a955f404dae3ce201c0af6fd49f44"
@@ -4340,14 +4333,6 @@
     "apps/web/src/lib/utils.ts": {
       "mode": "100644",
       "blob": "0047b4e8e4a674620e1ae43f91f8a664cf003cb5"
-    },
-    "apps/web/src/middleware.test.ts": {
-      "mode": "100644",
-      "blob": "7d26a9be9454e56058b40c3e167506ce5a9f75c7"
-    },
-    "apps/web/src/middleware.ts": {
-      "mode": "100644",
-      "blob": "0148bf66f23d6178b466adc362f235de6dde68f9"
     },
     "apps/web/tsconfig.json": {
       "mode": "100644",

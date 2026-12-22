@@ -1,6 +1,6 @@
 /** `security-headers.mjs`'s CONNECT_ORIGIN: anything else would make the CSP builder throw. */
 const CONNECT_ORIGIN =
-  /^(?:https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?)$/i;
+  /^(?:https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?|http:\/\/(?:(?:[a-z0-9-]+\.)*localhost|127\.0\.0\.1)(?::\d{1,5})?)$/i;
 
 /** `gcsBucketOrigin` from execution-contract, inlined to keep middleware light. */
 function gcsBucketOrigin(bucket: string) {

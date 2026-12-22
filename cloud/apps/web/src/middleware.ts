@@ -46,7 +46,8 @@ export async function middleware(req: NextRequest) {
     // next.config's header rules name hypequery.app and are fixed at build. A
     // self-hosted instance's domain is known only here.
     if (!servesHostedCustomerDomain()) {
-      for (const { key, value } of customerHostSecurityHeaders()) response.headers.set(key, value);
+      for (const { key, value } of customerHostSecurityHeaders(pathname))
+        response.headers.set(key, value);
     }
     return response;
   }

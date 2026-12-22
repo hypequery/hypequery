@@ -82,6 +82,44 @@ describe("middleware: the hosted embed's frame policy", () => {
     }
   });
 
+  it("leaves the CSP to a customer host's sign-in pages, whose form ends at another origin", async () => {
+    vi.stubEnv("HYPEQUERY_CUSTOMER_DOMAIN", "customers.example.net");
+    try {
+      const csp = async (path: string) => {
+        const { headers } = await call(path, "orders-123.customers.example.net");
+        expect(headers.get("x-content-type-options"), path).toBe("nosniff");
+        expect(headers.get("x-frame-options"), path).toBe("DENY");
+        return (
+          headers.get("content-security-policy") ??
+          headers.get("content-security-policy-report-only")
+        );
+      };
+      for (const path of [
+        "/oauth/authorize?client_id=x",
+        "/oauth/authorize/confirm",
+        "/oauth/authorize/app",
+        "/oauth/callback",
+      ])
+        expect(await csp(path), path).toBeNull();
+      for (const path of ["/oauth/token", "/oauth/authorized", "/mcp", "/v1/oauth/authorize"])
+        expect(await csp(path), path).toContain("form-action 'self'");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("lets the embed call a localhost customer domain", async () => {
+    vi.stubEnv("HYPEQUERY_CUSTOMER_DOMAIN", "customers.localhost:3000");
+    try {
+      const response = await call("/embed/orders-123/chat", "localhost:3000");
+      expect(response.headers.get("content-security-policy")).toMatch(
+        /connect-src [^;]*http:\/\/orders-123\.customers\.localhost:3000;/,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("skips static assets", () => {
     const matcher = new RegExp(`^${config.matcher}$`);
     expect(matcher.test("/_next/static/chunks/app.js")).toBe(false);
