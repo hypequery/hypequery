@@ -1,5 +1,40 @@
 # @hypequery/serve
 
+## 0.26.7
+
+### Patch Changes
+
+- 9faa859: Refuse datasets an engine cannot run when an API is set up, not on the first query that reaches them. `datasetQueryBuilderErrors(dataset, queryBuilder)` lists the problems, and `assertDatasetsSupported(datasets, queryBuilder)` throws on any. The checks cover:
+  
+  - raw `sql` that is unsafe under the engine's lexer
+  - a ClickHouse SQL source (RFC 0028) on another engine
+  - row resolution (`final: true`) without a row-version modifier, including on relationship targets
+  - aggregations the builder does not implement, such as `merge` or `percentile`
+  - nested and total measures on an engine other than ClickHouse
+  - relationships without a single-match join
+  
+  `createAPI` runs the check over its datasets.
+  
+  `DatasetSqlDialectRules` gains the optional `booleanExtremes`: an engine that sets it to `false` has measures taking the min or max of a boolean dimension refused up front.
+  
+  Consumer-breaking: no
+- 164dcf0: Link to the hypequery homepage from each package README.
+- Updated dependencies [09848da]
+- Updated dependencies [421e2c4]
+- Updated dependencies [8c73c55]
+- Updated dependencies [5599c03]
+- Updated dependencies [12b73c5]
+- Updated dependencies [9b54876]
+- Updated dependencies [9faa859]
+- Updated dependencies [e5ee279]
+- Updated dependencies [6fbcc16]
+- Updated dependencies [b1181d5]
+- Updated dependencies [48014cf]
+- Updated dependencies [2690c85]
+- Updated dependencies [164dcf0]
+  - @hypequery/datasets@0.38.0
+  - @hypequery/protocol@0.32.1
+
 ## 0.26.6
 
 ### Patch Changes

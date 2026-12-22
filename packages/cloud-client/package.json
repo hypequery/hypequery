@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/cloud-client",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Typed client for hypequery Cloud's /v1 operations, generated from the operations spec",
   "keywords": [
     "hypequery",

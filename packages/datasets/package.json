@@ -1,6 +1,6 @@
 {
   "name": "@hypequery/datasets",
-  "version": "0.37.0",
+  "version": "0.38.0",
   "description": "Code-first TypeScript semantic layer for ClickHouse datasets, metrics, multi-tenancy, and AI agents",
   "keywords": [
     "semantic-layer",
@@ -75,7 +75,7 @@
     "!dist/**/type-tests/**"
   ],
   "dependencies": {
-    "@hypequery/protocol": "^0.32.0",
+    "@hypequery/protocol": "^0.32.1",
     "@noble/hashes": "^2.5.1",
     "zod": "^4.6.6",
     "zod-to-json-schema": "^3.25.2"

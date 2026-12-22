@@ -1,5 +1,26 @@
 # @hypequery/mcp
 
+## 0.19.1
+
+### Patch Changes
+
+- 164dcf0: Link to the hypequery homepage from each package README.
+- Updated dependencies [09848da]
+- Updated dependencies [421e2c4]
+- Updated dependencies [8c73c55]
+- Updated dependencies [5599c03]
+- Updated dependencies [12b73c5]
+- Updated dependencies [9b54876]
+- Updated dependencies [9faa859]
+- Updated dependencies [e5ee279]
+- Updated dependencies [6fbcc16]
+- Updated dependencies [b1181d5]
+- Updated dependencies [48014cf]
+- Updated dependencies [2690c85]
+- Updated dependencies [164dcf0]
+  - @hypequery/datasets@0.38.0
+  - @hypequery/protocol@0.32.1
+
 ## 0.19.0
 
 ### Minor Changes

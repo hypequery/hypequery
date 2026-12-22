@@ -630,6 +630,7 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
   examples/streamlit-dashboard: {}
 
   examples/usage-based-billing:
@@ -832,7 +833,7 @@ importers:
         specifier: '>=2.13.0 <3.0.0'
         version: link:../clickhouse
       '@hypequery/protocol':
-        specifier: ^0.32.0
+        specifier: ^0.32.1
         version: link:../protocol
       '@noble/hashes':
         specifier: ^2.5.1
@@ -898,7 +899,7 @@ importers:
   packages/mcp-server:
     dependencies:
       '@hypequery/datasets':
-        specifier: ^0.37.0
+        specifier: ^0.38.0
         version: link:../datasets
       '@hypequery/protocol':
         specifier: workspace:*
@@ -1042,10 +1043,10 @@ importers:
   packages/serve:
     dependencies:
       '@hypequery/datasets':
-        specifier: ^0.37.0
+        specifier: ^0.38.0
         version: link:../datasets
       '@hypequery/protocol':
-        specifier: ^0.32.0
+        specifier: ^0.32.1
         version: link:../protocol
       jose:
         specifier: ^6.3.1
@@ -1084,7 +1085,6 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
 
 packages:
 
