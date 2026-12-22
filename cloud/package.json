@@ -4,11 +4,11 @@
   "version": "0.0.0",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build",
+    "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm -r test",
-    "typecheck": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm -r typecheck"
+    "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r test",
+    "typecheck": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r typecheck"
   },
   "packageManager": "pnpm@9.12.0",
   "devDependencies": {
