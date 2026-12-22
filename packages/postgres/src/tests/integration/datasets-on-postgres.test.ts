@@ -196,7 +196,14 @@ describe.skipIf(!url)('datasets on Postgres', () => {
 
 describe.skipIf(!url)('pg driver', () => {
   let pool: pg.Pool;
-  beforeAll(() => { pool = new pg.Pool({ connectionString: url, max: 2 }); });
+  beforeAll(() => {
+    pool = new pg.Pool({ connectionString: url, max: 2 });
+    // PgBouncer reports a dropped session twice: Postgres's own error, then
+    // "server conn crashed?". The second can arrive once the client is released,
+    // when pg-pool re-emits it on the pool, where node-postgres expects the app to
+    // listen. Left off without a pooler, so an uncaught error there still fails.
+    if (pooled) pool.on('error', () => {});
+  });
   afterAll(async () => { await pool?.end(); });
 
   it('rounds exact totals away from zero and float ties to even', async () => {
