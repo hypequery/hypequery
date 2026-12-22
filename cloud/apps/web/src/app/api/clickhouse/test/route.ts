@@ -26,6 +26,9 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/** ClickHouse's code for a default database that doesn't exist on the server. */
+const UNKNOWN_DATABASE = 81;
+
 /**
  * The database is optional here: the form tests host and credentials first,
  * then offers the databases this returns. Once databases are chosen, each one's
@@ -97,14 +100,25 @@ export async function POST(request: Request) {
     );
   }
   // Without a default there is no selection yet: the listed databases are ignored.
-  const input = parsed.data.database
-    ? parsed.data
-    : { ...parsed.data, databases: undefined, database: "" };
+  const withoutDatabase = { ...parsed.data, databases: undefined, database: "" };
+  let input = parsed.data.database ? parsed.data : withoutDatabase;
   const selectionError = input.database ? databaseSelectionError(allowedDatabases(input)) : null;
   if (selectionError) return NextResponse.json({ error: selectionError }, { status: 400 });
 
   try {
-    const profile = await testClickHouseConnection(input);
+    let missingDatabase: string | undefined;
+    const profile = await testClickHouseConnection(input).catch((error: unknown) => {
+      if (
+        !(error instanceof ClickHouseConnectionError) ||
+        error.exceptionCode !== UNKNOWN_DATABASE ||
+        !input.database
+      )
+        throw error;
+      // The host and credentials may be right: list what is there to choose from.
+      missingDatabase = input.database;
+      input = withoutDatabase;
+      return testClickHouseConnection(input);
+    });
     const [capabilities, listing] = await Promise.all([
       checkConnectionCapabilities(input, queryClickHouse, profile, {
         includeQueryLog:
@@ -120,6 +134,7 @@ export async function POST(request: Request) {
     ]);
     return NextResponse.json({
       ok: true,
+      ...(missingDatabase ? { missingDatabase } : {}),
       access: { ...readonlyAccessReport(profile, input.username), capabilities },
       ...(listing instanceof ClickHouseConnectionError
         ? { databases: [], currentDatabase: null, databasesError: listing.message }

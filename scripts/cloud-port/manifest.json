@@ -178,6 +178,7 @@
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
+    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review).",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
@@ -200,6 +201,8 @@
     "apps/web/src/app/api/cli/authorize/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/device/approve/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/token/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/clickhouse/test/route.test.ts": "Covers a missing default database.",
+    "apps/web/src/app/api/clickhouse/test/route.ts": "Fixed in Core after the port: a chosen default the server doesn't have still lists the databases to choose from (PR #1169 review).",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
@@ -213,6 +216,9 @@
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
+    "apps/web/src/components/clickhouse/clickhouse-connection-form.tsx": "Says when the chosen default isn't on the server.",
+    "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": "Covers a missing default database.",
+    "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": "Fixed in Core after the port: a missing default database is dropped from the selection (PR #1169 review).",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -308,6 +314,7 @@
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/sign-in/oidc-provider.test.ts": "New in Core: OpenID Connect sign-in starts through the social endpoint the button calls.",
     "apps/web/src/lib/sign-in/refusals.test.ts": "New in Core: tests for signInRefusalMessage.",
     "apps/web/src/lib/sign-in/refusals.ts": "Adds signInRefusalMessage for the sign-in page.",
     "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": "Fixed in Core after the port: a sign-in whose provider keys can't be read is temporarily unavailable, not denied.",
@@ -685,10 +692,6 @@
       "mode": "100644",
       "blob": "43881b17ba02afb230f5923466391e5511ab6939"
     },
-    "apps/web/.env.example": {
-      "mode": "100644",
-      "blob": "3399438281da571b5de727990b853f9e195b36f7"
-    },
     "apps/web/components.json": {
       "mode": "100644",
       "blob": "3289f237ad66d002bb00537dcb4db43d55c71634"
@@ -948,14 +951,6 @@
     "apps/web/src/app/api/cli/token/route.test.ts": {
       "mode": "100644",
       "blob": "cadea85b2abf97def96d7571b96d7581db401f06"
-    },
-    "apps/web/src/app/api/clickhouse/test/route.test.ts": {
-      "mode": "100644",
-      "blob": "58e11b00256a89a6b8c9091a366f2865e0a942f7"
-    },
-    "apps/web/src/app/api/clickhouse/test/route.ts": {
-      "mode": "100644",
-      "blob": "ad12ba710fa16667548443477c0b68935aecaf65"
     },
     "apps/web/src/app/api/connect/[token]/route.test.ts": {
       "mode": "100644",
@@ -1325,10 +1320,6 @@
       "mode": "100644",
       "blob": "3d2493c78991c11e9b21b6fa4f07f26ff6ef46e1"
     },
-    "apps/web/src/components/clickhouse/clickhouse-connection-form.tsx": {
-      "mode": "100644",
-      "blob": "4590a6f4520fe42fbe59beb2ce2925b700e450ca"
-    },
     "apps/web/src/components/clickhouse/clickhouse-connection-summary.test.tsx": {
       "mode": "100644",
       "blob": "8ae541d520c5002369484c19b4272d3a67e5b1e0"
@@ -1368,14 +1359,6 @@
     "apps/web/src/components/clickhouse/readonly-risk-notice.tsx": {
       "mode": "100644",
       "blob": "8f8a1dc5c7c4ff0ccd331ab3429430652b40bbf9"
-    },
-    "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": {
-      "mode": "100644",
-      "blob": "5df6133fc26a701a4b97f006986168a18039d93a"
-    },
-    "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": {
-      "mode": "100644",
-      "blob": "38e7200ef77c693e89105661cce8b8b0dcfe3b22"
     },
     "apps/web/src/components/dashboards/page/filter-bar.test.tsx": {
       "mode": "100644",

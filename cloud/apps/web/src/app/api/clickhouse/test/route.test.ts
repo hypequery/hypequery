@@ -16,7 +16,14 @@ vi.mock("@/lib/clickhouse/connection-link-access", () => ({
 }));
 vi.mock("@/lib/clickhouse/test-connection", () => ({
   testClickHouseConnection: mocks.test,
-  ClickHouseConnectionError: class extends Error {},
+  ClickHouseConnectionError: class extends Error {
+    constructor(
+      message: string,
+      readonly exceptionCode?: number,
+    ) {
+      super(message);
+    }
+  },
   queryClickHouse: vi.fn(),
 }));
 vi.mock("@hypequery/onboard-engine/connection-capabilities", async (original) => ({
@@ -134,6 +141,25 @@ describe("connection test capabilities", () => {
       database: "analytics",
       databases: ["crm"],
     });
+  });
+  it("lists the databases when the chosen default isn't on the server", async () => {
+    mocks.test.mockRejectedValueOnce(
+      new ClickHouseConnectionError("Database analytics does not exist.", 81),
+    );
+    const response = await POST(request(undefined, { databases: ["analytics", "crm"] }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.missingDatabase).toBe("analytics");
+    expect(body.databases).toHaveLength(2);
+    expect(mocks.test.mock.calls[1]![0]).toMatchObject({ database: "" });
+    // Nothing is checked against a database that isn't there.
+    expect(mocks.capabilities.mock.calls[0]![0].databases).toBeUndefined();
+  });
+  it("reports any other failure without trying again", async () => {
+    mocks.test.mockRejectedValue(new ClickHouseConnectionError("Wrong password.", 516));
+    const response = await POST(request());
+    expect(response.status).toBe(502);
+    expect(mocks.test).toHaveBeenCalledTimes(1);
   });
   it("refuses a system database", async () => {
     const response = await POST(request(undefined, { databases: ["system"] }));
