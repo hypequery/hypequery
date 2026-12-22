@@ -187,13 +187,13 @@ committed API Extractor reports in `packages/<pkg>/api-report/`, one per
 `exports` entry point. The `build` job runs `pnpm api:check`. If you change
 their public types, run `pnpm turbo run build --filter='@hypequery/*'` and then
 `pnpm api:report`. Commit the reports with a changeset that declares
-`Consumer-breaking:` (see `CLAUDE.md`). The `release-tooling` job blocks a PR
+`Consumer-breaking:` (see `.claude/CLAUDE.md`). The `release-tooling` job blocks a PR
 that changes a report without that declaration.
 
 ## Python SDK and CLI
 
 Python uses its own version, Towncrier fragments and PyPI release workflow. npm
 Changesets do not version Python. See the
-[Python release guide](python/hypequery/RELEASING.md), including its integrated
+[Python release guide](../python/hypequery/RELEASING.md), including its integrated
 beta checklist and npm prerequisites. Python tag pushes publish only after the
 exact-commit verification graph passes. Manual rehearsals build artifacts only.

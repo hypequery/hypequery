@@ -20,7 +20,7 @@ For a package’s first release, `changeset publish` can publish the version alr
 ## Consumer-breaking changes
 
 A changeset whose package's public API report changed needs a
-`Consumer-breaking:` line (decision 0030; see `CLAUDE.md`, "Public API
+`Consumer-breaking:` line (decision 0030; see `.claude/CLAUDE.md`, "Public API
 reports"). Under [RFC 0030](../specs/security-protocol/rfc/0030-deployment-target-capability-advertisement.md#5-compatibility-policy),
 a change that makes existing content produce a higher artifact version, such
 as a new feature that forces deployment contract 3, carries the line too, even
