@@ -573,6 +573,10 @@
       "mode": "100644",
       "blob": "c317162c5c2777844dfa7cf059c5da3474b443b8"
     },
+    "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": {
+      "mode": "100644",
+      "blob": "0d701932f6a6a3cf74598be2b509dc827301678e"
+    },
     "apps/web/src/db/activation-schema.ts": {
       "mode": "100644",
       "blob": "8dc6cd484574a4f719c8bf7697adbff274a36ebc"
@@ -637,6 +641,34 @@
       "mode": "100644",
       "blob": "8d7c3a5a654add5b8689ce952da0b719d831ad2e"
     },
+    "apps/web/src/ee/README.md": {
+      "mode": "100644",
+      "blob": "1231e4492257f1e65021c16e00ea7a037ab05c22"
+    },
+    "apps/web/src/ee/audit-log/access.ts": {
+      "mode": "100644",
+      "blob": "2a394e377cfd38847a9ffa320d25344781a21547"
+    },
+    "apps/web/src/ee/billing/stripe-config.test.ts": {
+      "mode": "100644",
+      "blob": "6a2c4bb0448e081fd6bfa815a3b517e2f86900cc"
+    },
+    "apps/web/src/ee/billing/stripe-config.ts": {
+      "mode": "100644",
+      "blob": "b9cbbe981556619287c73fdf3c9710f89c9196ed"
+    },
+    "apps/web/src/ee/billing/stripe-fixtures.ts": {
+      "mode": "100644",
+      "blob": "73117c2bd82e60c23bc424bc09d27d75c025d118"
+    },
+    "apps/web/src/ee/billing/subscription-state.test.ts": {
+      "mode": "100644",
+      "blob": "f37c387d55665e883b3230ca94464e6ba1c8aaae"
+    },
+    "apps/web/src/ee/billing/subscription-state.ts": {
+      "mode": "100644",
+      "blob": "2ff82d1b0199e69ae025f6f2e2a8a196a9734097"
+    },
     "apps/web/src/lib/activation/model.test.ts": {
       "mode": "100644",
       "blob": "7629c9d72bacffcdde361225d0d3e88234ab4590"
@@ -645,9 +677,33 @@
       "mode": "100644",
       "blob": "5e1eba138468e3298e55ddb1c61f2d3db42df2d0"
     },
+    "apps/web/src/lib/agent-feedback/cluster.test.ts": {
+      "mode": "100644",
+      "blob": "d5956e8b061f10e5188642832318d15bc840704c"
+    },
+    "apps/web/src/lib/agent-feedback/cluster.ts": {
+      "mode": "100644",
+      "blob": "17468488514b1ea98be7de60e714d56542d28d79"
+    },
     "apps/web/src/lib/agent-feedback/context.ts": {
       "mode": "100644",
       "blob": "fb5bab13c8d58fd9112ef83fec4e93c983eaab25"
+    },
+    "apps/web/src/lib/agent-feedback/digest.test.ts": {
+      "mode": "100644",
+      "blob": "9a4cbf734987654a777bedd138a8d9f5b24edf5a"
+    },
+    "apps/web/src/lib/agent-feedback/digest.ts": {
+      "mode": "100644",
+      "blob": "a67aabb07363c0700254ad5800a82195c106b0a0"
+    },
+    "apps/web/src/lib/agent-feedback/jobs.test.ts": {
+      "mode": "100644",
+      "blob": "c49f5fdc3145365766fc93bed496ce33e46bc1c2"
+    },
+    "apps/web/src/lib/agent-feedback/jobs.ts": {
+      "mode": "100644",
+      "blob": "dcdbc5140de0baaa76d727a433174c6d649174aa"
     },
     "apps/web/src/lib/analyses/document.ts": {
       "mode": "100644",
@@ -664,6 +720,50 @@
     "apps/web/src/lib/audit/events.ts": {
       "mode": "100644",
       "blob": "baf86aa46327149cf130a41be8f7a35a2b5ee6c3"
+    },
+    "apps/web/src/lib/billing/ai-credit-store.ts": {
+      "mode": "100644",
+      "blob": "dc7e2c19fd3680ca558623eb2d01a0498a6f8196"
+    },
+    "apps/web/src/lib/billing/ai-credit.ts": {
+      "mode": "100644",
+      "blob": "3d0153c70c9f5fbe98d64ebf73567e72453f0af1"
+    },
+    "apps/web/src/lib/billing/credit-meter.ts": {
+      "mode": "100644",
+      "blob": "bc261b9951d97612ef36a57f794d586f74be2ccd"
+    },
+    "apps/web/src/lib/billing/model-prices.ts": {
+      "mode": "100644",
+      "blob": "bf18db12781f13335fc9d79c8933e052a74849c1"
+    },
+    "apps/web/src/lib/billing/organization-plan.ts": {
+      "mode": "100644",
+      "blob": "2de54bb171deb0e82c7ca8b6c729f59ff4ae51fc"
+    },
+    "apps/web/src/lib/billing/plan-catalog.test.ts": {
+      "mode": "100644",
+      "blob": "142a22e38aac8a8dcac2e3c1f50db0a40cf9e1e0"
+    },
+    "apps/web/src/lib/billing/plan-catalog.ts": {
+      "mode": "100644",
+      "blob": "e1b9ccac998f25c4c7d0f4e442656af680fb0f61"
+    },
+    "apps/web/src/lib/billing/plan-enforcement.test.ts": {
+      "mode": "100644",
+      "blob": "74ff83556a8284ceb45beef0e3beb415f21a6480"
+    },
+    "apps/web/src/lib/billing/plan-enforcement.ts": {
+      "mode": "100644",
+      "blob": "51696a8fc570fa14875590edb7b3b744acbff464"
+    },
+    "apps/web/src/lib/billing/plan-limits.test.ts": {
+      "mode": "100644",
+      "blob": "a69374bb4834dd10c3e1c16ad5cdf923a6f55567"
+    },
+    "apps/web/src/lib/billing/plan-limits.ts": {
+      "mode": "100644",
+      "blob": "a3c027f3557dc7dc0a6e231d775a87f09b7aa07d"
     },
     "apps/web/src/lib/code/cli.ts": {
       "mode": "100644",
@@ -728,6 +828,14 @@
     "apps/web/src/lib/contracts/served-capabilities.ts": {
       "mode": "100644",
       "blob": "782a2c7f112c82ad58326ec45e7a8f3bb435550c"
+    },
+    "apps/web/src/lib/cron/auth.test.ts": {
+      "mode": "100644",
+      "blob": "d99287f2bf506661e2d252919167ff354772d9f3"
+    },
+    "apps/web/src/lib/cron/auth.ts": {
+      "mode": "100644",
+      "blob": "f5a7cd4ab3699d1bcdbddbea27fe84ef5c2eecbe"
     },
     "apps/web/src/lib/customer-access/access-mode.test.ts": {
       "mode": "100644",
@@ -873,6 +981,10 @@
       "mode": "100644",
       "blob": "73653bb2df29200be0ca3bdd5ae2b38f802a231a"
     },
+    "apps/web/src/lib/limits/limiter-store.ts": {
+      "mode": "100644",
+      "blob": "c2d2aeff76086207aa75432a01b7d96404497783"
+    },
     "apps/web/src/lib/mail/transport.test.ts": {
       "mode": "100644",
       "blob": "bfbca02595b036436242e8886057b8f8d714fc9f"
@@ -884,6 +996,38 @@
     "apps/web/src/lib/onboarding/preference.ts": {
       "mode": "100644",
       "blob": "d2da09541229ba571c892125cdcdf855c62c8f61"
+    },
+    "apps/web/src/lib/operations/define.ts": {
+      "mode": "100644",
+      "blob": "4acf0e95f4f2e2c7973d67dcfb38f3561c8cc996"
+    },
+    "apps/web/src/lib/operations/errors.ts": {
+      "mode": "100644",
+      "blob": "1d24c00c0ed945ee388ec8d3041624ac01910493"
+    },
+    "apps/web/src/lib/operations/run.ts": {
+      "mode": "100644",
+      "blob": "da1088659b411e23c6067bcbe343eaf89259d04d"
+    },
+    "apps/web/src/lib/operations/utils/json-safe.test.ts": {
+      "mode": "100644",
+      "blob": "aa5b4e2ac6cf2cda5696cedc0ac1554bcd17604b"
+    },
+    "apps/web/src/lib/operations/utils/json-safe.ts": {
+      "mode": "100644",
+      "blob": "1868d652d6d3d35a9d892d7418635d539f4573d1"
+    },
+    "apps/web/src/lib/operations/utils/validate.ts": {
+      "mode": "100644",
+      "blob": "af5ca92dbb646fa754a103d287b5bc0f4f0964f2"
+    },
+    "apps/web/src/lib/organizations/capabilities.test.ts": {
+      "mode": "100644",
+      "blob": "2b24231717c8b5c222687b3a754296ebdb90b0d2"
+    },
+    "apps/web/src/lib/organizations/capabilities.ts": {
+      "mode": "100644",
+      "blob": "7dabffc0bade8ce4fe70ba1add022b6f25956716"
     },
     "apps/web/src/lib/privacy/redact-credentials.test.ts": {
       "mode": "100644",
@@ -900,6 +1044,46 @@
     "apps/web/src/lib/privacy/redact-secrets.ts": {
       "mode": "100644",
       "blob": "675ac5277dfb960be34dac322d4581dba9db0de4"
+    },
+    "apps/web/src/lib/projects/default-target.ts": {
+      "mode": "100644",
+      "blob": "c57df9c5c42c911046ef33ed4d56dbc68b347b0d"
+    },
+    "apps/web/src/lib/projects/endpoint-slug.test.ts": {
+      "mode": "100644",
+      "blob": "bb66ebdd0a5f45e96afd912f398759bb0f79bab0"
+    },
+    "apps/web/src/lib/projects/endpoint-slug.ts": {
+      "mode": "100644",
+      "blob": "de5b24adbae4a2a5e143491a7f387930417e0f33"
+    },
+    "apps/web/src/lib/projects/project-selection.test.ts": {
+      "mode": "100644",
+      "blob": "9581cd011a384088d821f61488fcb7d3241977db"
+    },
+    "apps/web/src/lib/projects/project-selection.ts": {
+      "mode": "100644",
+      "blob": "97eb91b44447aa9d13c9dac6cd20135f402ac414"
+    },
+    "apps/web/src/lib/projects/project-target.ts": {
+      "mode": "100644",
+      "blob": "20d91fe187e83a4409d9901f6870bde87c022944"
+    },
+    "apps/web/src/lib/projects/protocol-target.test.ts": {
+      "mode": "100644",
+      "blob": "969aaf2df5aefeed56f6f146bcefcf39f18a8cea"
+    },
+    "apps/web/src/lib/projects/protocol-target.ts": {
+      "mode": "100644",
+      "blob": "c6f95fde88db0f8f8f64e76e102154b99b6e47fc"
+    },
+    "apps/web/src/lib/projects/provisioning.test.ts": {
+      "mode": "100644",
+      "blob": "d76f7a538e30a88333b9a6d245ed7610df1c48a1"
+    },
+    "apps/web/src/lib/projects/provisioning.ts": {
+      "mode": "100644",
+      "blob": "37af884516b0f1991b5198e004fcfa54bdebb41f"
     },
     "apps/web/src/lib/request-logs/assistant-model.ts": {
       "mode": "100644",
@@ -989,6 +1173,14 @@
       "mode": "100644",
       "blob": "285d85b0017b652043c45362f100590aa159d6ee"
     },
+    "apps/web/src/lib/self-hosted/telemetry.test.ts": {
+      "mode": "100644",
+      "blob": "a9bbaaf1428906653c7cc95de921d4904e4ad0eb"
+    },
+    "apps/web/src/lib/self-hosted/telemetry.ts": {
+      "mode": "100644",
+      "blob": "88281687988c2700adfe7dfa81157778c53b5a80"
+    },
     "apps/web/src/lib/semantic-draft/documents/proposal.ts": {
       "mode": "100644",
       "blob": "026e41ee8b44010365301801813030611d9bb869"
@@ -1076,6 +1268,10 @@
     "apps/web/vitest.isolation.config.ts": {
       "mode": "100644",
       "blob": "96fc994855fdcc7c28aec4c8f13627fe2f98cc9c"
+    },
+    "docs/self-hosting/telemetry.md": {
+      "mode": "100644",
+      "blob": "f4752820cefaee80caea54ae9621ee6b10def888"
     },
     "ee/LICENSE": {
       "mode": "100644",
@@ -2608,6 +2804,18 @@
     "pnpm-workspace.yaml": {
       "mode": "100644",
       "blob": "c95637ef59343de34d41234b00209b77555ea02e"
+    },
+    "scripts/check-ee-boundary.mjs": {
+      "mode": "100644",
+      "blob": "018faf51ade7bc8dcff6d760bcab94534bf1dcb8"
+    },
+    "scripts/ee-boundary-baseline.json": {
+      "mode": "100644",
+      "blob": "5edbb96bea086d978eeebb3fa4b02a8ca8d931ea"
+    },
+    "scripts/test-ee-boundary.mjs": {
+      "mode": "100644",
+      "blob": "61cc704ad7eaaa128658a56768213c45adb65e87"
     }
   }
 }
