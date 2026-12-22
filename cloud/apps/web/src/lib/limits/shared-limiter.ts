@@ -33,9 +33,12 @@ export type GatewayLimiterScope = {
    */
   readonly fallbackIdentity?: string;
   /**
-   * The signed-in user a request is made for (an MCP OAuth grant or the app
+   * The signed-in user an MCP request is made for (an OAuth grant or the app
    * session), whose per-user rate and daily quota it also spends, keyed by
-   * organisation and user. Absent for API keys and embed tokens.
+   * organisation and user. Absent for API keys and embed tokens, and for a
+   * member's REST queries: the allowance is sized for one agent, and a
+   * dashboard's tiles ask more than its burst at once. Those spend the
+   * member's `identity`, the project's and the organisation's.
    */
   readonly user?: { readonly userId: string };
   /**

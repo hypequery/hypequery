@@ -193,6 +193,9 @@
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
+    "apps/web/src/app/api/gateway/[project]/embed/dashboards/[[...path]]/route.ts": "Runs a dashboard's tiles too, as the customer's origin does.",
+    "apps/web/src/app/api/gateway/[project]/embed/embed-tile-routes.test.ts": "New in Core: drives both tile routes through the embed SDK.",
+    "apps/web/src/app/api/gateway/[project]/embed/tiles/query/route.ts": "New in Core: a draft tile on the app's own origin.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
@@ -238,6 +241,7 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
@@ -883,10 +887,6 @@
     "apps/web/src/app/api/gateway/[project]/embed/catalog/route.ts": {
       "mode": "100644",
       "blob": "1a0bf43060969a5d82af2391707060beb7464eb8"
-    },
-    "apps/web/src/app/api/gateway/[project]/embed/dashboards/[[...path]]/route.ts": {
-      "mode": "100644",
-      "blob": "9b625f25f90b7bdb85104ba1bdb27c1139dca08d"
     },
     "apps/web/src/app/api/gateway/[project]/embed/query/route.ts": {
       "mode": "100644",
@@ -3171,10 +3171,6 @@
     "apps/web/src/lib/limits/shared-limiter.test.ts": {
       "mode": "100644",
       "blob": "968fd74c083e9b2852762a2587cb5dc9a244ac0d"
-    },
-    "apps/web/src/lib/limits/shared-limiter.ts": {
-      "mode": "100644",
-      "blob": "dd566966e1fe94f84495c09a4de6ea80b1c1d7dc"
     },
     "apps/web/src/lib/mail/transport.test.ts": {
       "mode": "100644",

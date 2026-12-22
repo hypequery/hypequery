@@ -137,5 +137,7 @@ jobs:
       - name: Isolation
         run: |
           pnpm --filter @hypequery-app/execution-contract build
+          pnpm --filter @hypequery/onboard-engine build
+          pnpm --filter @hypequery/embed build
           pnpm --filter @hypequery-app/executor test:isolation
           pnpm --filter @hypequery-app/web test:isolation
