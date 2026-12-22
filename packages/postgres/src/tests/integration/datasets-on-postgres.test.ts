@@ -196,14 +196,7 @@ describe.skipIf(!url)('datasets on Postgres', () => {
 
 describe.skipIf(!url)('pg driver', () => {
   let pool: pg.Pool;
-  beforeAll(() => {
-    pool = new pg.Pool({ connectionString: url, max: 2 });
-    // PgBouncer reports a dropped session twice: Postgres's own error, then
-    // "server conn crashed?". The second can arrive once the client is released,
-    // when pg-pool re-emits it on the pool, where node-postgres expects the app to
-    // listen. Left off without a pooler, so an uncaught error there still fails.
-    if (pooled) pool.on('error', () => {});
-  });
+  beforeAll(() => { pool = new pg.Pool({ connectionString: url, max: 2 }); });
   afterAll(async () => { await pool?.end(); });
 
   it('rounds exact totals away from zero and float ties to even', async () => {
@@ -367,11 +360,20 @@ describe.skipIf(!url)('pg driver', () => {
     }
   });
 
-  it('fails a paused stream whose session is dropped, instead of throwing uncaught', async () => {
+  it('fails a paused stream whose session is dropped, instead of throwing uncaught', async ({ onTestFinished }) => {
     const driver = createPgDriver({ pool, streamBatchRows: 2 });
     const stream = await driver.stream!<{ g: number }>("SELECT g, 'hq-dropped' AS marker FROM generate_series(1, 10) g", []);
     const reader = stream.getReader();
     expect((await reader.read()).value).toHaveLength(2);
+    if (pooled) {
+      // PgBouncer can report the deliberate disconnect a second time on the
+      // pool after the driver has released the client. Keep other errors visible.
+      const onPoolError = (error: Error & { code?: string }) => {
+        if (error.code !== '08P01' || error.message !== 'server conn crashed?') throw error;
+      };
+      pool.on('error', onPoolError);
+      onTestFinished(() => { pool.off('error', onPoolError); });
+    }
     // What the server's idle-in-transaction timeout does to a stalled reader.
     await pool.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE '%_hq_stream%' AND state LIKE 'idle in transaction%' AND pid <> pg_backend_pid()");
     await new Promise(resolve => setTimeout(resolve, 200));
