@@ -130,12 +130,13 @@ async function updateWorkspace(
   const slug = deployed && existing ? existing.project.endpointSlug : input.slug;
   if (!(await isWorkspaceSlugAvailable(slug, organization.id))) return taken();
 
+  const data = {
+    ...(input.organisation.name === organization.name ? {} : { name: input.organisation.name }),
+    ...(slug === organization.slug ? {} : { slug }),
+  };
+  const renamed = Object.keys(data).length > 0;
   try {
-    const data = {
-      ...(input.organisation.name === organization.name ? {} : { name: input.organisation.name }),
-      ...(slug === organization.slug ? {} : { slug }),
-    };
-    if (Object.keys(data).length > 0) {
+    if (renamed) {
       await auth.api.updateOrganization({
         headers: request.headers,
         body: { organizationId: organization.id, data },
@@ -163,11 +164,28 @@ async function updateWorkspace(
         });
     return json({ organizationId: organization.id, target });
   } catch (error) {
+    // The organisation is saved by Better Auth, outside the project's transaction, so it is put back.
+    if (renamed) await restoreOrganization(request, organization);
     if (error instanceof EndpointSlugTakenError) return taken();
     if (error instanceof PlanLimitError) {
       return json(planLimitBody(error.refusal), PLAN_LIMIT_STATUS);
     }
     console.error("Could not save the project.", error);
     return json({ error: "Could not save the project." }, 500);
+  }
+}
+
+/** Undoes a rename whose project couldn't follow it; a failure is logged, not thrown. */
+async function restoreOrganization(
+  request: Request,
+  { id, name, slug }: Context["organization"],
+): Promise<void> {
+  try {
+    await auth.api.updateOrganization({
+      headers: request.headers,
+      body: { organizationId: id, data: { name, slug } },
+    });
+  } catch (error) {
+    console.error("Could not undo the organisation's rename.", error);
   }
 }

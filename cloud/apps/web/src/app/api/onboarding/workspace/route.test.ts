@@ -170,6 +170,24 @@ describe("POST /api/onboarding/workspace", () => {
       expect(mocks.createOrganization).not.toHaveBeenCalled();
     });
 
+    it("puts the organisation back when another project has the slug", async () => {
+      mocks.context.mockResolvedValue(context());
+      mocks.getTarget.mockResolvedValue({
+        project: { slug: "analytics", endpointSlug: "acme-old-analytics", currentRevision: null },
+      });
+      mocks.update.mockRejectedValue(new EndpointSlugTakenError());
+      expect(await post()).toEqual({
+        status: 409,
+        body: { error: "That URL is taken.", field: "slug" },
+      });
+      expect(mocks.updateOrganization).toHaveBeenCalledTimes(2);
+      expect(mocks.updateOrganization).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: { organizationId: "org1", data: { name: "Acme Co", slug: "acme-old" } },
+        }),
+      );
+    });
+
     it("keeps a deployed project's address", async () => {
       mocks.context.mockResolvedValue(context());
       mocks.getTarget.mockResolvedValue({
