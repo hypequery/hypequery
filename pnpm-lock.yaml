@@ -443,9 +443,15 @@ importers:
       ora:
         specifier: ^10.0.0
         version: 10.0.0
+      pg:
+        specifier: ^8.13.1
+        version: 8.23.1
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
     devDependencies:
       '@hypequery/mcp':
         specifier: workspace:*
@@ -456,9 +462,15 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@types/pg':
+        specifier: ^8.11.10
+        version: 8.23.1
       '@types/prompts':
         specifier: ^2.4.9
         version: 2.4.9
+      '@types/semver':
+        specifier: ^7.7.1
+        version: 7.8.0
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
@@ -630,6 +642,36 @@ importers:
       ajv:
         specifier: ^8.17.1
         version: 8.20.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  packages/postgres:
+    devDependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:^
+        version: link:../clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:^
+        version: link:../datasets
+      '@hypequery/mcp':
+        specifier: workspace:^
+        version: link:../mcp-server
+      '@hypequery/serve':
+        specifier: workspace:^
+        version: link:../serve
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.12
+      '@types/pg':
+        specifier: ^8.11.10
+        version: 8.23.1
+      pg:
+        specifier: ^8.13.1
+        version: 8.23.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -2310,6 +2352,9 @@ packages:
 
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/send@1.2.1':
     resolution: {integrity: sha512-arsCikDvlU99zl1g69TcAB3mzZPpxgw0UQnaHeC1Nwb015xp8bknZv5rIfri9xTOcMuaVgvabfIRA7PSZVuZIQ==}
@@ -5405,6 +5450,8 @@ snapshots:
   '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.4
+
+  '@types/semver@7.8.0': {}
 
   '@types/send@1.2.1':
     dependencies:

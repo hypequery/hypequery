@@ -14,7 +14,10 @@ import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DatasetQuery, TimeGrain } from '../types.js';
 import { baseMeasureNames, getBaseMeasure, isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
 import { totalFilterScopes } from './total-filter-removal.js';
-import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
+import { PERIOD_ORDER_COLUMN, renderedPeriod } from './period-order.js';
+import { hiddenColumnName } from './hidden-column.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
 import { measureDependencyNames } from './measure-dependencies.js';
@@ -63,7 +66,7 @@ export function multiStageBaseInputs(ds: AnyDatasetInstance, selected: readonly 
 
 /** Refuse a multi-stage plan on a dialect it has not been verified on. */
 export function assertMultiStageDialect(dialect: DatasetSqlDialectRules, names: readonly string[]): void {
-  if (dialect.name === 'clickhouse' || names.length === 0) return;
+  if (dialect.multiStageMeasures === true || names.length === 0) return;
   throw new Error(`Nested and total measures (${names.map(name => `"${name}"`).join(', ')}) are not supported on the "${dialect.name}" dialect.`);
 }
 
@@ -107,7 +110,8 @@ export function buildMultiStageDatasetSql(
 ): PlannedStatement {
   const validation = validateDatasetQueryInput(ds, query, options.context);
   if (!validation.valid) throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
-  const dialect = resolveDatasetSqlDialect(options.builderFactory);
+  // Zoned rules keep instants while grouping, so a repeated DST hour stays two hours.
+  const dialect = zonedDatasetSqlDialect(resolveDatasetSqlDialect(options.builderFactory), canonicalTimezone(query.timezone));
   assertRawSqlForDialect(ds, dialect);
   const selected = query.measures ?? baseMeasureNames(ds.measures);
   assertMultiStageDialect(dialect, selectedMultiStageMeasures(ds, selected));
@@ -140,11 +144,11 @@ export function buildMultiStageDatasetSql(
   });
   const range = !fills || ds.timeKey === undefined ? undefined : resolveTimeAxisRange(ds, query.filters ?? []);
   const bounds = range === undefined ? [] : [`_hq_ms_bounds AS (SELECT `
-    + `${dialect.parseTimestamp(parameters.bind(range.start.text, 'string'), sourceTimezoneSql(dialect))} AS _hq_lower, `
-    + `${dialect.parseTimestamp(parameters.bind(range.end.text, 'string'), sourceTimezoneSql(dialect))} AS _hq_upper)`];
+    + `${dialect.parseTimestamp(parameters.bind(range.start.text, 'string'), sourceTimezoneSql(dialect, source.timezone))} AS _hq_lower, `
+    + `${dialect.parseTimestamp(parameters.bind(range.end.text, 'string'), sourceTimezoneSql(dialect, source.timezone))} AS _hq_upper)`];
   const fillRange: MultiStageFillRange | undefined = range === undefined ? undefined : {
     join: 'CROSS JOIN _hq_ms_bounds AS fb', lower: 'fb._hq_lower', upper: 'fb._hq_upper',
-    upperInclusive: String(Number(range.upperInclusive)),
+    upperInclusive: dialect.booleanLiteral(range.upperInclusive),
   };
   const evaluator = new MultiStageEvaluator(
     dialect, queryMeasureDefinitions(ds, [...selected]) as Record<string, DatasetMeasureDefinition>,
@@ -169,18 +173,28 @@ export function buildMultiStageDatasetSql(
     if (keys.length === 0) return `CROSS JOIN ${values} AS m${index}`;
     return `LEFT JOIN ${values} AS m${index} ON ${keys.map(key => dialect.isNotDistinctFrom(`g.${key.alias}`, `m${index}.${key.alias}`)).join(' AND ')}`;
   });
+  // Render the bucket last; a rendered period can repeat, so sort by the bucket.
+  const rendered = query.by ? renderedPeriod(dialect, 'g._hq_period', query.by, query.timezone, options.periodAsBucket === true) : undefined;
+  const outputNames = [...(query.by ? ['period'] : []), ...source.dimensions.map(dimension => dimension.name), ...selected];
+  const orderColumn = hiddenColumnName(PERIOD_ORDER_COLUMN, outputNames);
+  const orderKey = rendered === undefined ? [] : [`g._hq_period AS ${quote(orderColumn)}`];
   const projections = [
-    ...(query.by ? [`g._hq_period AS ${quote('period')}`] : []),
+    ...(query.by ? [`${rendered ?? 'g._hq_period'} AS ${quote('period')}`] : []),
     ...source.dimensions.map(dimension => `g.${dimension.alias} AS ${quote(dimension.name)}`),
     ...selected.map((name, index) => `m${index}.${STAGE_VALUE} AS ${quote(name)}`),
+    ...orderKey,
   ];
+  const outputs = orderKey.length === 0
+    ? '*'
+    : outputNames.map(name => quote(name)).join(', ');
+  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length > 0 ? orderColumn : field);
   const ctes = [...source.ctes, ...unfilteredCtes, ...bounds, ...evaluator.ctes];
-  let text = `WITH ${ctes.join(',\n')} SELECT * FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
+  let text = `WITH ${ctes.join(',\n')} SELECT ${outputs} FROM (SELECT ${projections.join(', ')} FROM ${groups} AS g ${joins.join(' ')}) AS _hq_result`;
   if (query.having?.length) text += ` WHERE ${datasetHavingSql(query.having, name => quote(name), parameters)}`;
   if (query.orderBy?.length) {
-    text += ` ORDER BY ${query.orderBy.map(order => dialect.orderTerm(quote(order.field), semanticOrderDirection(order.direction))).join(', ')}`;
+    text += ` ORDER BY ${query.orderBy.map(order => dialect.orderTerm(sortColumn(order.field), semanticOrderDirection(order.direction))).join(', ')}`;
   } else if (query.by) {
-    text += ` ORDER BY ${dialect.orderTerm(quote('period'), 'ASC')}`;
+    text += ` ORDER BY ${dialect.orderTerm(sortColumn('period'), 'ASC')}`;
   }
   text += dialect.paginate(options.executionLimit ?? query.limit, query.offset);
   return { text, parameters };

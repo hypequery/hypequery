@@ -73,12 +73,12 @@ Provenance is attached to every publish.
 
 Each package needs a trusted publisher on npmjs.com. Code can't create it. A
 maintainer with publish rights on the `@hypequery` packages and 2FA enabled
-sets one up for each of these 11 packages:
+sets one up for each of these 12 packages:
 
 `@hypequery/agent`, `@hypequery/cli`, `@hypequery/clickhouse`,
 `@hypequery/cloud-client`, `@hypequery/datasets`, `@hypequery/deployment`,
-`@hypequery/mcp`, `@hypequery/protocol`, `@hypequery/protocol-conformance`,
-`@hypequery/react`, `@hypequery/serve`
+`@hypequery/mcp`, `@hypequery/postgres`, `@hypequery/protocol`,
+`@hypequery/protocol-conformance`, `@hypequery/react`, `@hypequery/serve`
 
 **On the website**, for each package:
 
@@ -98,14 +98,14 @@ sets one up for each of these 11 packages:
 **Or from a terminal** (npm 11.15.0 or later, logged in, account 2FA on):
 
 ```bash
-for p in agent cli clickhouse cloud-client datasets deployment mcp protocol protocol-conformance react serve; do
+for p in agent cli clickhouse cloud-client datasets deployment mcp postgres protocol protocol-conformance react serve; do
   npm trust github "@hypequery/$p" --repo hypequery/hypequery --file ci.yml --allow-publish
 done
 npm trust list @hypequery/datasets   # check one
 ```
 
 A new trusted publisher expires if it doesn't publish within 2 days. Set up all
-11 shortly before merging the PR that switches to OIDC. The first push to `main`
+12 shortly before merging the PR that switches to OIDC. The first push to `main`
 after that publishes a canary of every package, which activates every
 configuration at once. If one expires, delete it and create it again.
 

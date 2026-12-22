@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateEnvTemplate, appendToEnv } from './env.js';
+import { generateEnvTemplate, generatePostgresEnvTemplate, appendToEnv } from './env.js';
 
 describe('env template', () => {
   describe('generateEnvTemplate', () => {
@@ -44,6 +44,20 @@ describe('env template', () => {
   });
 
   describe('appendToEnv', () => {
+    it('preserves application database settings following a ClickHouse section', () => {
+      const existing = '# Hypequery Configuration\nCLICKHOUSE_URL=http://old\n\nDATABASE_URL=postgres://app/db\n';
+      const next = appendToEnv(existing, '# Hypequery Configuration\nCLICKHOUSE_URL=http://new\n');
+      expect(next).toContain('DATABASE_URL=postgres://app/db');
+      expect(next).not.toContain('http://old');
+    });
+
+    it('keeps an application DATABASE_URL when the section writes HYPEQUERY_POSTGRES_URL', () => {
+      const existing = '# Hypequery Configuration\nCLICKHOUSE_URL=http://old\n\nDATABASE_URL=postgres://app/db\n';
+      const next = appendToEnv(existing, generatePostgresEnvTemplate('postgres://analytics/db', 'HYPEQUERY_POSTGRES_URL'));
+      expect(next).toContain('DATABASE_URL=postgres://app/db');
+      expect(next).toContain('HYPEQUERY_POSTGRES_URL=postgres://analytics/db');
+    });
+
     it('should append to empty env file', () => {
       const result = appendToEnv('', generateEnvTemplate({
         host: 'http://localhost:8123',
@@ -106,5 +120,29 @@ OTHER_VAR=value
       expect(result).toContain('EXISTING_VAR=value\n');
       expect(result).toContain('CLICKHOUSE_URL=http://localhost:8123');
     });
+  });
+});
+
+describe('generatePostgresEnvTemplate', () => {
+  it('writes DATABASE_URL and replaces it in an existing hypequery section', () => {
+    const env = generatePostgresEnvTemplate('postgres://u:p@h/db');
+    expect(env).toBe('# Hypequery Configuration\nDATABASE_URL=postgres://u:p@h/db\n');
+    expect(appendToEnv(`OTHER=1\n\n${env}`, generatePostgresEnvTemplate('postgres://u:p@h/other')))
+      .toBe('OTHER=1\n\n# Hypequery Configuration\nDATABASE_URL=postgres://u:p@h/other');
+    expect(generatePostgresEnvTemplate('postgres://YOUR_USER@h/db')).toContain('Replace this placeholder');
+  });
+
+  it('replaces a placeholder section, its note included, when rerun with a real URL', () => {
+    const placeholder = generatePostgresEnvTemplate('postgres://YOUR_USER:YOUR_PASSWORD@localhost:5432/YOUR_DATABASE');
+    const result = appendToEnv(`OTHER=1\n\n${placeholder}`, generatePostgresEnvTemplate('postgres://u:p@h/db'));
+    expect(result).toBe('OTHER=1\n\n# Hypequery Configuration\nDATABASE_URL=postgres://u:p@h/db');
+    expect(result).not.toContain('YOUR_');
+  });
+
+  it('replaces a ClickHouse placeholder section the same way', () => {
+    const placeholder = generateEnvTemplate({ url: 'YOUR_CLICKHOUSE_URL', database: 'YOUR_DATABASE', username: 'default', password: 'YOUR_PASSWORD' });
+    const result = appendToEnv(placeholder, generateEnvTemplate({ url: 'http://localhost:8123', database: 'db', username: 'default', password: '' }));
+    expect(result).not.toContain('YOUR_');
+    expect(result.match(/CLICKHOUSE_URL=/g)).toHaveLength(1);
   });
 });

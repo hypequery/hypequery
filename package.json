@@ -11,6 +11,7 @@
     "packages/deployment",
     "packages/examples-schema",
     "packages/mcp-server",
+    "packages/postgres",
     "packages/protocol",
     "packages/protocol-conformance",
     "packages/react",
