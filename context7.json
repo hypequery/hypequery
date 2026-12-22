@@ -19,9 +19,9 @@
     "CLAUDE.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
-    "BRANCH_SUMMARY.md",
+    "mcp-branch-summary.md",
     "release-commands.md",
-    "security_best_practices_report.md"
+    "security-best-practices.md"
   ],
   "rules": [
     "TypeScript: import the query builder from @hypequery/clickhouse. Generate schema types with `npx hypequery generate` (from @hypequery/cli) before writing queries.",

@@ -24,7 +24,7 @@ Any user-facing change to a published package needs a changeset in the PR:
 pnpm changeset
 ```
 
-Pick the affected packages and semver bump. Patch for fixes, minor for features. **Never pick major** without explicit user confirmation — majors are planned events in this repo (see the deprecation policy in CLAUDE.md: shipped exports are `@deprecated`, not removed, until a planned major).
+Pick the affected packages and semver bump. Patch for fixes, minor for features. **Never pick major** without explicit user confirmation — majors are planned events in this repo (see the deprecation policy in .claude/CLAUDE.md: shipped exports are `@deprecated`, not removed, until a planned major).
 
 ## Cutting a stable release
 
@@ -49,4 +49,4 @@ Pick the affected packages and semver bump. Patch for fixes, minor for features.
 - `npm view @hypequery/<pkg> version` matches the new version.
 - `npm view @hypequery/<pkg> dist-tags` — stable went to `latest`, not `canary`.
 
-Reference: `release-commands.md` at the repo root is the human-maintained source of truth; if it disagrees with this skill, trust it and flag the drift.
+Reference: `docs/release-commands.md` is the human-maintained source of truth; if it disagrees with this skill, trust it and flag the drift.
