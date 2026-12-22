@@ -201,7 +201,7 @@ All code added in this branch builds and works correctly.
 - `packages/mcp-server/QUICKSTART.md` - 5-minute setup
 - `packages/mcp-server/TESTING.md` - Comprehensive testing guide
 - `plans/semantic-layer-launch-plan.md` - Updated with progress
-- `BRANCH_SUMMARY.md` - This file
+- `docs/archive/mcp-branch-summary.md` - This file
 
 ---
 
@@ -229,7 +229,7 @@ git add packages/clickhouse/src/cli/type-parsing.test.ts
 git add packages/clickhouse/src/cli/type-parsing.js
 git add package.json
 git add plans/
-git add BRANCH_SUMMARY.md
+git add docs/archive/mcp-branch-summary.md
 
 git commit -m "feat: Phase 1 semantic layer launch - MCP server + dataset auto-gen
 
