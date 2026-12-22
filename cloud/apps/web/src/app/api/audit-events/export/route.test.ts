@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getOrganizationRequestContext: vi.fn(),
   listAuditEvents: vi.fn(),
+  organizationHasEntitlement: vi.fn(),
 }));
 
 vi.mock("@/lib/organizations/request-context", () => ({
@@ -12,6 +13,9 @@ vi.mock("@/lib/audit/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/audit/store")>();
   return { decodeAuditCursor: actual.decodeAuditCursor, listAuditEvents: mocks.listAuditEvents };
 });
+vi.mock("@/lib/billing/organization-entitlements", () => ({
+  organizationHasEntitlement: mocks.organizationHasEntitlement,
+}));
 vi.mock("@/db", () => ({ db: {}, databaseDriver: "node-postgres" }));
 
 import { GET } from "./route";
@@ -40,10 +44,10 @@ const event = {
 describe("audit log export route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.organizationHasEntitlement.mockResolvedValue(true);
     mocks.getOrganizationRequestContext.mockResolvedValue(context("admin"));
     mocks.listAuditEvents.mockResolvedValue({ events: [event], nextCursor: null });
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it("downloads the organisation's own log as CSV", async () => {
     const response = await GET(new Request(url));
@@ -80,11 +84,18 @@ describe("audit log export route", () => {
     expect((await GET(new Request(url))).status).toBe(401);
   });
 
-  it("does not exist on a self-hosted instance without a licence", async () => {
-    vi.stubEnv("HYPEQUERY_CLOUD_REGION", "");
-    expect((await GET(new Request(url))).status).toBe(404);
-    expect(mocks.getOrganizationRequestContext).not.toHaveBeenCalled();
-    vi.stubEnv("HYPEQUERY_EE_LICENSE_KEY", "hq_pro_example");
-    expect((await GET(new Request(url))).status).toBe(200);
+  it("refuses an organisation whose plan lacks it, and reads nothing", async () => {
+    mocks.getOrganizationRequestContext.mockResolvedValue(context("owner"));
+    mocks.organizationHasEntitlement.mockResolvedValue(false);
+    const refused = await GET(new Request(url));
+    expect(refused.status).toBe(402);
+    await expect(refused.json()).resolves.toEqual({
+      error: "This organisation's plan doesn't include the audit log. Events are still recorded.",
+    });
+    expect(mocks.organizationHasEntitlement).toHaveBeenCalledWith(
+      "organization-id",
+      "audit-log-export",
+    );
+    expect(mocks.listAuditEvents).not.toHaveBeenCalled();
   });
 });

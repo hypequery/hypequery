@@ -4,7 +4,6 @@ vi.mock("@/db", () => ({ db: {}, databaseDriver: "node-postgres" }));
 
 import type { AuditEventView } from "@/lib/audit/store";
 
-import { auditLogExportEnabled, auditLogViewerEnabled } from "./access";
 import {
   AUDIT_CSV_COLUMNS,
   auditCsvRow,
@@ -34,18 +33,6 @@ async function collect(lines: AsyncGenerator<string>) {
   for await (const line of lines) out.push(line);
   return out;
 }
-
-describe("audit log entitlements", () => {
-  it("come with every hosted plan and a self-hosted licence, and not with the open-source plan", () => {
-    for (const enabled of [auditLogViewerEnabled, auditLogExportEnabled]) {
-      expect(enabled({ HYPEQUERY_CLOUD_REGION: "eu" })).toBe(true);
-      expect(enabled({})).toBe(false);
-      expect(enabled({ HYPEQUERY_EE_LICENSE_KEY: "hq_pro_example" })).toBe(true);
-      expect(enabled({ HYPEQUERY_EE_LICENSE_KEY: "hq_ee_example" })).toBe(true);
-      expect(enabled({ HYPEQUERY_EE_LICENSE_KEY: "not-a-key" })).toBe(false);
-    }
-  });
-});
 
 describe("the audit log export", () => {
   it("quotes what CSV needs quoted and defuses spreadsheet formulas", () => {

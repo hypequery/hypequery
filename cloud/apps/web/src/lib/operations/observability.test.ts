@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getOrganizationTenantUsage: vi.fn(),
   getOrganizationEmbedChatUsage: vi.fn(),
   listAuditEvents: vi.fn(),
+  organizationHasEntitlement: vi.fn(),
 }));
 
 vi.mock("@/lib/request-logs/store", () => ({
@@ -22,6 +23,9 @@ vi.mock("@/lib/usage-metering/store", () => ({
 vi.mock("@/lib/audit/store", () => ({
   listAuditEvents: mocks.listAuditEvents,
   decodeAuditCursor: () => null,
+}));
+vi.mock("@/lib/billing/organization-entitlements", () => ({
+  organizationHasEntitlement: mocks.organizationHasEntitlement,
 }));
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: async () => ({
@@ -58,6 +62,7 @@ const run = (
 describe("observability operations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.organizationHasEntitlement.mockResolvedValue(true);
     mocks.getRequestLogOverview.mockResolvedValue({
       entries: [],
       summary: {},
@@ -111,22 +116,19 @@ describe("observability operations", () => {
     });
   });
 
-  it("refuses the audit log on a self-hosted instance without a licence", async () => {
-    vi.stubEnv("HYPEQUERY_CLOUD_REGION", "");
-    try {
-      mocks.listAuditEvents.mockClear();
-      await expect(run(auditList, {}, "admin")).rejects.toMatchObject({
-        code: "FORBIDDEN",
-        message: expect.stringContaining("self-hosted licence"),
-      });
-      expect(mocks.listAuditEvents).not.toHaveBeenCalled();
-      vi.stubEnv("HYPEQUERY_EE_LICENSE_KEY", "hq_ee_example");
-      mocks.listAuditEvents.mockResolvedValue({ events: [], nextCursor: null });
-      await expect(run(auditList, {}, "admin")).resolves.toEqual({ events: [], nextCursor: null });
-    } finally {
-      vi.unstubAllEnvs();
-    }
+  it("refuses the audit log to an organisation whose plan lacks it, and nothing else", async () => {
+    mocks.organizationHasEntitlement.mockResolvedValue(false);
+    await expect(run(auditList, {}, "admin")).rejects.toMatchObject({
+      code: "PLAN_FEATURE_REQUIRED",
+    });
+    expect(mocks.organizationHasEntitlement).toHaveBeenCalledWith(
+      "organization-id",
+      "audit-log-viewer",
+    );
+    expect(mocks.listAuditEvents).not.toHaveBeenCalled();
+    await expect(run(logsQuery, { project: "analytics" }, "admin")).resolves.toBeDefined();
   });
+
   describe("logs.get", () => {
     const requestId = "3f1d9c2e-5b4a-4c8d-9e7f-1a2b3c4d5e6f";
     const entry = {

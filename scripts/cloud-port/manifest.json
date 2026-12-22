@@ -180,11 +180,20 @@
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
+    "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
+    "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
+    "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
+    "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
+    "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
+    "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
+    "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
+    "apps/web/src/app/api/audit-events/route.ts": "Gating redesign: asks for the organisation's plan and answers 402 without it.",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
+    "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
@@ -201,6 +210,8 @@
     "apps/web/src/lib/entitlements/plans.ts": "Gating redesign: two self-hosted plans, open source and enterprise; the key prefix table moved to signed licences (license.ts).",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
@@ -609,34 +620,6 @@
       "mode": "100644",
       "blob": "c317162c5c2777844dfa7cf059c5da3474b443b8"
     },
-    "apps/web/src/app/(app)/settings/audit/page.test.tsx": {
-      "mode": "100644",
-      "blob": "9f701fe6a4670596f78fe2b589755c274c0083c0"
-    },
-    "apps/web/src/app/(app)/settings/audit/page.tsx": {
-      "mode": "100644",
-      "blob": "f01035a231105ff8f3ef0888a839c38fa2975f97"
-    },
-    "apps/web/src/app/(app)/settings/layout.tsx": {
-      "mode": "100644",
-      "blob": "adf548fd9d2cb793aeb8ef8447b8257431dbfa34"
-    },
-    "apps/web/src/app/api/audit-events/export/route.test.ts": {
-      "mode": "100644",
-      "blob": "c097fcb9f466c0ae42f03c82b7bfd5c2c3e7040d"
-    },
-    "apps/web/src/app/api/audit-events/export/route.ts": {
-      "mode": "100644",
-      "blob": "5dd4185aac13bf65366968cbc6f98e57d92c734f"
-    },
-    "apps/web/src/app/api/audit-events/route.test.ts": {
-      "mode": "100644",
-      "blob": "7210d009badcd36c766e97f557e9a18d6c747c17"
-    },
-    "apps/web/src/app/api/audit-events/route.ts": {
-      "mode": "100644",
-      "blob": "3d62676336bd687f00b2731f0d4c705c10ed7715"
-    },
     "apps/web/src/auth-cookies.test.ts": {
       "mode": "100644",
       "blob": "b686fcfee9276dee93799e36ee81ed5c9669dfda"
@@ -792,10 +775,6 @@
     "apps/web/src/ee/audit-log/audit-log-table.tsx": {
       "mode": "100644",
       "blob": "174ca21f0d35b5377b55bb584c8dfff52449c4a7"
-    },
-    "apps/web/src/ee/audit-log/export.test.ts": {
-      "mode": "100644",
-      "blob": "2d27ba3639df9aef654c86fb0c09fa16d4513393"
     },
     "apps/web/src/ee/audit-log/export.ts": {
       "mode": "100644",
@@ -1232,14 +1211,6 @@
     "apps/web/src/lib/onboarding/preference.ts": {
       "mode": "100644",
       "blob": "d2da09541229ba571c892125cdcdf855c62c8f61"
-    },
-    "apps/web/src/lib/operations/observability.test.ts": {
-      "mode": "100644",
-      "blob": "d91c34732bb0448b755049945e256923ddea41f3"
-    },
-    "apps/web/src/lib/operations/observability.ts": {
-      "mode": "100644",
-      "blob": "0415ac7e7408e2379c6e9cde30b064a2cac4b5f3"
     },
     "apps/web/src/lib/operations/utils/json-safe.test.ts": {
       "mode": "100644",

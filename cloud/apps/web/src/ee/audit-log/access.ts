@@ -6,8 +6,8 @@ import { organizationHasEntitlement } from "@/lib/billing/organization-entitleme
  * every instance writes its audit events (`lib/audit`), so a licence added
  * later shows the whole history.
  */
-export const AUDIT_LOG_VIEWER_UNLICENSED =
-  "Reading the audit log needs a hypequery self-hosted licence. Events are still recorded.";
+export const AUDIT_LOG_NOT_IN_PLAN =
+  "This organisation's plan doesn't include the audit log. Events are still recorded.";
 
 export function auditLogViewerEnabled(organizationId: string): Promise<boolean> {
   return organizationHasEntitlement(organizationId, "audit-log-viewer");

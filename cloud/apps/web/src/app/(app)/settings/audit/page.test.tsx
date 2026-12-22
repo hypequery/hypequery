@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getOrganizationContext: vi.fn(),
   listAuditEvents: vi.fn(),
+  organizationHasEntitlement: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -25,6 +26,9 @@ vi.mock("@/lib/audit/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/audit/store")>();
   return { decodeAuditCursor: actual.decodeAuditCursor, listAuditEvents: mocks.listAuditEvents };
 });
+vi.mock("@/lib/billing/organization-entitlements", () => ({
+  organizationHasEntitlement: mocks.organizationHasEntitlement,
+}));
 vi.mock("@/db", () => ({ db: {}, databaseDriver: "node-postgres" }));
 
 import AuditLogPage from "./page";
@@ -68,6 +72,7 @@ describe("audit log page", () => {
       organization: { id: "organization-1", name: "Acme" },
     });
     mocks.listAuditEvents.mockResolvedValue({ events: [event], nextCursor: null });
+    mocks.organizationHasEntitlement.mockResolvedValue(true);
   });
 
   it("keeps Who and What with the time at phone width so Details has room to wrap", async () => {
@@ -84,25 +89,40 @@ describe("audit log page", () => {
     expect(details!.text).toContain("hqgw_v1_abcdefgh…");
   });
 
-  afterEach(() => vi.unstubAllEnvs());
-
   it("offers the export beside the log", async () => {
     expect(await render()).toContain('href="/api/audit-events/export"');
   });
 
-  it("does not exist on a self-hosted instance without a licence, and reads nothing", async () => {
-    vi.stubEnv("HYPEQUERY_CLOUD_REGION", "");
-    await expect(render()).rejects.toThrow("not found");
-    expect(mocks.getOrganizationContext).not.toHaveBeenCalled();
-    expect(mocks.listAuditEvents).not.toHaveBeenCalled();
-  });
+  it.each(["admin", "member"])(
+    "does not exist for the %s of an organisation whose plan lacks it, and reads nothing",
+    async (role) => {
+      mocks.getOrganizationContext.mockResolvedValue({
+        membership: { role },
+        organization: { id: "organization-1", name: "Acme" },
+      });
+      mocks.organizationHasEntitlement.mockResolvedValue(false);
+      await expect(render()).rejects.toThrow("not found");
+      expect(mocks.organizationHasEntitlement).toHaveBeenCalledWith(
+        "organization-1",
+        "audit-log-viewer",
+      );
+      expect(mocks.listAuditEvents).not.toHaveBeenCalled();
+    },
+  );
 
-  it("is there on a licensed self-hosted instance", async () => {
-    vi.stubEnv("HYPEQUERY_CLOUD_REGION", "");
-    vi.stubEnv("HYPEQUERY_EE_LICENSE_KEY", "hq_pro_example");
+  it("shows the log without the export when the plan has only the viewer", async () => {
+    mocks.organizationHasEntitlement.mockImplementation(
+      async (_organization: string, entitlement: string) => entitlement === "audit-log-viewer",
+    );
     const html = await render();
     expect(html).toContain("Adam Admin");
-    expect(html).toContain('href="/api/audit-events/export"');
+    expect(html).not.toContain("/api/audit-events/export");
+  });
+
+  it("sends a signed-out visitor to sign in before asking about a plan", async () => {
+    mocks.getOrganizationContext.mockResolvedValue(null);
+    await expect(render()).rejects.toThrow("redirect /login");
+    expect(mocks.organizationHasEntitlement).not.toHaveBeenCalled();
   });
 
   it("tells a Developer to ask an admin", async () => {

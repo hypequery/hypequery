@@ -154,6 +154,7 @@ export const auditList = defineOperation({
     "List the organisation's audit log: publishes, rollbacks, members, keys and connection changes.",
   scope: "organization",
   capability: "audit:read",
+  entitlement: "audit-log-viewer",
   destructive: false,
   http: { method: "GET", path: "/org/audit" },
   input: z.object({
@@ -163,11 +164,6 @@ export const auditList = defineOperation({
   output: z.object({ events: records, nextCursor: z.string().nullable() }),
   errors: [],
   handler: async ({ actor }, input) => {
-    // A paid feature when self-hosted (decision 0034 §4). Events are recorded either way.
-    const { AUDIT_LOG_VIEWER_UNLICENSED, auditLogViewerEnabled } =
-      await import("@/ee/audit-log/access");
-    if (!auditLogViewerEnabled())
-      throw new OperationError("FORBIDDEN", AUDIT_LOG_VIEWER_UNLICENSED);
     const [{ decodeAuditCursor }, { readAuditLog }] = await Promise.all([
       import("@/lib/audit/store"),
       import("@/ee/audit-log/viewer"),

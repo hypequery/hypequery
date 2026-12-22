@@ -19,10 +19,10 @@ export default async function AuditLogPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  // A paid feature when self-hosted (decision 0034 §4). Events are recorded either way.
-  if (!auditLogViewerEnabled()) notFound();
   const context = await getOrganizationContext(new Headers(await headers()));
   if (!context) redirect("/login");
+  // Before the role check: without the feature there is nothing to ask an admin for.
+  if (!(await auditLogViewerEnabled(context.organization.id))) notFound();
   if (!can(context.membership.role, "audit:read")) {
     return (
       <p className="px-4 py-5 text-base text-muted-foreground">
@@ -33,7 +33,10 @@ export default async function AuditLogPage({
 
   const parameter = (await searchParams).cursor;
   const cursor = decodeAuditCursor(typeof parameter === "string" ? parameter : null);
-  const { events, nextCursor } = await readAuditLog(context.organization.id, { cursor });
+  const [{ events, nextCursor }, canExport] = await Promise.all([
+    readAuditLog(context.organization.id, { cursor }),
+    auditLogExportEnabled(context.organization.id),
+  ]);
 
   return (
     <PageContent>
@@ -42,7 +45,7 @@ export default async function AuditLogPage({
         title="Audit log"
         description={`Publishes, rollbacks, members, keys and billing changes in ${context.organization.name}, newest first.`}
         actions={
-          auditLogExportEnabled() ? (
+          canExport ? (
             <Button asChild size="sm" variant="outline">
               <a href="/api/audit-events/export" download>
                 Export CSV
