@@ -297,6 +297,7 @@ async function runInit(options: InitOptions, funnel: InitFunnel): Promise<void> 
     } else {
       const { hasValidConnection: valid, tableCount } = await testPostgresConnection(postgresUrl);
       hasValidConnection = valid;
+      connectionResult = valid ? 'ok' : 'failed';
       funnel.update({ connection_result: valid ? 'ok' : 'failed', ...(valid ? { table_count_bucket: countBucket(tableCount) } : {}) });
       if (!valid) {
         if (noInteractive) {

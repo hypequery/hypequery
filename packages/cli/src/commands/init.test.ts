@@ -5,6 +5,7 @@ import * as prompts from '../utils/prompts.js';
 import * as detectDb from '../utils/detect-database.js';
 import * as findFiles from '../utils/find-files.js';
 import { logger } from '../utils/logger.js';
+import { disableJsonOutput, enableJsonOutput } from '../utils/machine-output.js';
 import { mockProcessExit, ProcessExitError } from '../test-utils.js';
 import { CommandLifecycle } from '../utils/telemetry/lifecycle.js';
 import { TelemetryInvocation } from '../utils/telemetry/invocation.js';
@@ -943,6 +944,17 @@ describe('init command - graceful failure handling', () => {
       expect(mockWithPostgresClient).toHaveBeenCalledWith(URL, expect.any(Function));
       expect(mockGenerateDatasets).toHaveBeenCalledWith(expect.objectContaining({ introspector: expect.anything() }));
       expect(installScaffoldDependencies).toHaveBeenCalledWith('datasets', 'postgres');
+    });
+
+    it('reports the Postgres connection test in its machine-readable result', async () => {
+      const out: string[] = [];
+      enableJsonOutput(text => { out.push(text); });
+      try {
+        await initCommand({ database: 'postgres', allTables: true, noInteractive: true });
+      } finally {
+        disableJsonOutput();
+      }
+      expect(JSON.parse(out.join(''))).toMatchObject({ database: 'postgres', connection: 'ok', datasetsGenerated: true });
     });
 
     it('says when the database is a primary, and stays quiet on a replica', async () => {
