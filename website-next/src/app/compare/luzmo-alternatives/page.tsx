@@ -40,7 +40,7 @@ const extLink = 'underline decoration-border-strong underline-offset-4 hover:tex
 
 const tableRows = [
   ['Luzmo', 'Embedded BI: editor, dashboards, Flex SDK', '19 databases, including ClickHouse', 'Embed-token parameter overrides, or a connection per tenant', 'Platform fee plus usage, from €1,995/month (annual)', 'A complete white-labelled product on one plan'],
-  ['hypequery', 'Semantic layer (library)', 'ClickHouse only', 'Tenant key per dataset; un-scoped queries fail', 'Open source, free', 'ClickHouse teams who build their own UI'],
+  ['hypequery', 'Semantic layer (library)', 'ClickHouse and Postgres', 'Tenant key per dataset; un-scoped queries fail', 'Open source, free', 'ClickHouse teams who build their own UI'],
   ['Embeddable', 'Your React components plus a no-code builder, on Cube', 'ClickHouse, Postgres, Snowflake, BigQuery and more', 'Security context in a token; filters or access policies', 'Flat subscription, custom pricing (contact sales)', 'Engineers build components, others build dashboards'],
   ['Cube', 'Semantic layer (service)', 'About 26 engines, including ClickHouse', 'JWT security context with queryRewrite', 'Per developer plus hourly infrastructure', 'One model over many databases'],
   ['Sigma', 'BI with secure embedding', 'ClickHouse in beta', 'JWT claims, row-level security, Sigma Tenants', 'Custom pricing (contact sales)', 'Customers who analyse data themselves'],
@@ -57,7 +57,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Is there an open-source alternative to Luzmo?',
     answer:
-      'Yes. Metabase has an AGPL open-source edition that can embed dashboards, with a “Powered by Metabase” badge. Apache Superset is Apache 2.0 and embeds through guest tokens. hypequery and Cube Core are Apache 2.0 data layers you build your own dashboards on; hypequery supports ClickHouse only.',
+      'Yes. Metabase has an AGPL open-source edition that can embed dashboards, with a “Powered by Metabase” badge. Apache Superset is Apache 2.0 and embeds through guest tokens. hypequery and Cube Core are Apache 2.0 data layers you build your own dashboards on; hypequery supports ClickHouse and Postgres.',
   },
   {
     question: 'Who are Luzmo’s main competitors?',
@@ -206,7 +206,7 @@ export default function LuzmoAlternativesPage() {
                 product.
               </p>
               <p>
-                <strong className="text-text">Trade-off:</strong> ClickHouse only, and no editor of any kind. See{' '}
+                <strong className="text-text">Trade-off:</strong> ClickHouse and Postgres only, and no editor of any kind. See{' '}
                 <Link href="/compare/hypequery-vs-luzmo" className={inlineLink}>
                   hypequery vs Luzmo
                 </Link>

@@ -95,12 +95,12 @@ const categories: Category[] = [
         id: 'hypequery',
         name: 'hypequery',
         url: 'https://hypequery.com',
-        what: 'An open-source semantic layer for ClickHouse. Datasets (measures, dimensions, joins and tenant rules) are TypeScript or Python modules in your application repo, and the same definitions are served in-process, over HTTP with an OpenAPI spec, as React hooks and as MCP tools. hypequery is our product.',
+        what: 'An open-source semantic layer for ClickHouse and Postgres. Datasets (measures, dimensions, joins and tenant rules) are TypeScript or Python modules in your application repo, and the same definitions are served in-process, over HTTP with an OpenAPI spec, as React hooks and as MCP tools. hypequery is our product.',
         embedding: 'Headless: typed endpoints and React hooks; you render the charts.',
         tenancy: 'A tenant key on each dataset. Queries without a trusted tenant throw, and callers cannot filter on the tenant column themselves.',
         pricing: <>Open source (Apache 2.0) and free.</>,
         bestFor: 'Engineering teams on ClickHouse who want one typed model behind in-app dashboards, a public API and agents.',
-        watchOut: 'ClickHouse only: no Postgres, BigQuery or Snowflake. No dashboard builder, and the libraries ship no chart components.',
+        watchOut: 'ClickHouse and Postgres (from TypeScript) only: no BigQuery or Snowflake. No dashboard builder, and the libraries ship no chart components.',
       },
     ],
   },
@@ -311,7 +311,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'What are the open-source embedded analytics options?',
     answer:
-      'Apache Superset (Apache 2.0) and Metabase (AGPL open source edition) are open-source BI tools that can embed dashboards; Metabase’s free embeds keep its badge. Cube Core (Apache 2.0) and hypequery (Apache 2.0, ClickHouse only) are open-source semantic layers you build your own dashboards on.',
+      'Apache Superset (Apache 2.0) and Metabase (AGPL open source edition) are open-source BI tools that can embed dashboards; Metabase’s free embeds keep its badge. Cube Core (Apache 2.0) and hypequery (Apache 2.0, ClickHouse and Postgres) are open-source semantic layers you build your own dashboards on.',
   },
   {
     question: 'What is the best embedded analytics platform?',

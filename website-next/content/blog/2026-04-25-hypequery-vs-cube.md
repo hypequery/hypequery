@@ -61,7 +61,7 @@ The entire stack lives in your existing TypeScript codebase. There is no separat
 | Embedded UI | Hosted dashboards and React Embed SDK on Cube Cloud Premium and Enterprise | No dashboard builder; the libraries ship no chart components, so you use your own UI |
 | Caching / pre-aggregations | Cube Store caching and managed pre-aggregations | Optional result cache; [ClickHouse materialized views](/blog/a-guide-to-materialized-views-in-clickhouse) or [projections](/blog/clickhouse-projections-vs-materialized-views) for rollups |
 | Operations | Run Cube Core and Cube Store, or use Cube Cloud | Run the libraries in your existing backend and operate ClickHouse |
-| Databases | ClickHouse and many other SQL sources | ClickHouse only |
+| Databases | ClickHouse and many other SQL sources | ClickHouse and Postgres (Postgres from TypeScript) |
 | MCP and agents | Hosted MCP server and agents in Cube Cloud | `@hypequery/mcp` or the Python MCP server over datasets |
 | Pricing | Cube Core is Apache 2.0; Cube Cloud has a Free plan, then $40 or $80 per developer per month | Apache 2.0 libraries are free |
 

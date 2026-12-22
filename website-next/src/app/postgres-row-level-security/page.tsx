@@ -9,8 +9,8 @@ import { updatedFor } from '@/data/page-dates';
 
 // Guide to Postgres row-level security for multi-tenant apps, written for the
 // case the RLS tutorials skip: dashboards, APIs and AI agents running the
-// queries. It must not claim hypequery runs on Postgres until Postgres
-// datasets are released; today the tenantKey mention is ClickHouse only.
+// queries. hypequery datasets run on Postgres through @hypequery/postgres, so
+// the API-layer section points at it; merge only once that package is on npm.
 const PATH = '/postgres-row-level-security';
 const TITLE = 'Postgres Row-Level Security for Multi-Tenant Apps and AI';
 const DESCRIPTION =
@@ -159,6 +159,11 @@ const faqItems: FaqItem[] = [
 ];
 
 const nextLinks: HubLink[] = [
+  {
+    href: '/postgres-mcp',
+    title: 'A read-only Postgres MCP server',
+    description: 'Agents query named measures, scoped to one tenant, instead of writing SQL.',
+  },
   {
     href: '/postgres-analytics',
     title: 'Postgres analytics getting slow?',
@@ -402,7 +407,11 @@ export default function PostgresRowLevelSecurityPage() {
             <li>
               <strong className="font-medium text-text">Or don’t give it SQL.</strong> An agent that can only ask for
               named measures, such as revenue by month, can’t write a query that reaches another tenant. That is the
-              API-layer approach below.
+              API-layer approach below, and what a{' '}
+              <Link href="/postgres-mcp" className={inlineLink}>
+                governed Postgres MCP server
+              </Link>{' '}
+              does.
             </li>
           </ul>
         </div>
@@ -427,14 +436,20 @@ export default function PostgresRowLevelSecurityPage() {
         />
         <div className="mt-8 max-w-[760px] space-y-4 text-body text-text-muted">
           <p>
-            hypequery is an API layer of this kind for ClickHouse. A dataset with a{' '}
+            hypequery is an API layer of this kind, for Postgres (through{' '}
+            <code className={inlineCode}>@hypequery/postgres</code>) and ClickHouse. A dataset with a{' '}
             <code className={inlineCode}>tenantKey</code> won’t run without a tenant, every query is filtered to it, and
             dashboards, the HTTP API and the{' '}
-            <Link href="/docs/mcp/safety" className={inlineLink}>
+            <Link href="/postgres-mcp" className={inlineLink}>
               MCP server for agents
             </Link>{' '}
-            all go through the same definitions. If your app stays on Postgres and the event tables move to ClickHouse,
-            the tenant rules move with the metric definitions instead of being rewritten as ClickHouse row policies.
+            all go through the same definitions. On Postgres each query also runs in a{' '}
+            <code className={inlineCode}>READ ONLY</code> transaction with a statement timeout, and your RLS policies
+            still apply underneath as the second layer.
+          </p>
+          <p>
+            If the event tables later move to ClickHouse, the tenant rules move with the metric definitions instead of
+            being rewritten as ClickHouse row policies.
           </p>
         </div>
       </HubSection>

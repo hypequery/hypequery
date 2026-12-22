@@ -612,7 +612,7 @@ export default function SaasAnalyticsBackendPage() {
               comparison explains.
             </li>
             <li>
-              Your analytics live in BigQuery or Snowflake and will stay there. hypequery works with ClickHouse only.
+              Your analytics live in BigQuery or Snowflake and will stay there. hypequery works with ClickHouse and Postgres only.
             </li>
           </ul>
         }

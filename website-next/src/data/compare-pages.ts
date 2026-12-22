@@ -293,7 +293,7 @@ export const comparePages: ComparePageConfig[] = [
     alternativeName: 'Cube',
     chooseAlternativeWhen: [
       'BI tools such as Tableau, Power BI or Metabase need the same metric definitions as your app, through Cube’s Postgres-compatible SQL API.',
-      'Your metrics span several databases, not only ClickHouse.',
+      'Your metrics span warehouses such as Snowflake or BigQuery, not only ClickHouse and Postgres.',
       'Expensive queries hit by many users need managed pre-aggregations in Cube Store.',
       'A data team owns metric definitions separately from the product engineers who consume them.',
       'You want the vendor to host analytics agents and chat on top of the semantic layer, as Cube Cloud does.',
@@ -316,7 +316,7 @@ export const comparePages: ComparePageConfig[] = [
       },
       {
         label: 'Databases',
-        hypequery: 'ClickHouse only, by design',
+        hypequery: 'ClickHouse and Postgres (Postgres from TypeScript)',
         alternative: 'Many SQL sources, including ClickHouse, Snowflake, BigQuery and Postgres',
       },
       {
@@ -897,7 +897,7 @@ export const comparePages: ComparePageConfig[] = [
       },
       {
         label: 'Data sources',
-        hypequery: 'ClickHouse only: ClickHouse Cloud, self-hosted ClickHouse, chDB',
+        hypequery: 'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
         alternative: '18 official drivers maintained by Metabase, plus community drivers',
       },
       {

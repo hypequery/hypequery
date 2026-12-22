@@ -43,7 +43,7 @@ const options: Option[] = [
     name: 'hypequery',
     what: 'A semantic layer defined in TypeScript or Python inside your application. Datasets, measures, relationships and a tenant key are code; the same definition serves a typed HTTP API, React hooks and an MCP server. Apache 2.0.',
     bestFor: 'ClickHouse, which the dbt Semantic Layer does not support, and analytics that live inside your product.',
-    watchOut: 'ClickHouse only. No BI tool integrations or dashboard builder. Python is in beta. Metrics live in the app repo, not the dbt project.',
+    watchOut: 'ClickHouse and Postgres only (Postgres from TypeScript). No BI tool integrations or dashboard builder. Python is in beta. Metrics live in the app repo, not the dbt project.',
   },
   {
     id: 'lightdash',
@@ -99,7 +99,7 @@ const options: Option[] = [
 const tableRows = [
   ['dbt Semantic Layer', 'YAML in the dbt project', 'Snowflake, BigQuery, Databricks, Redshift, Postgres, Trino', 'GraphQL, JDBC, Python SDK; BI integrations', 'dbt MCP server', 'Paid dbt plan (Starter and up)'],
   ['Cube', 'YAML or JavaScript', 'Many, including ClickHouse', 'REST, GraphQL, Postgres-wire SQL', 'Hosted, Cube Cloud', 'Core Apache 2.0; Cloud paid'],
-  ['hypequery', 'TypeScript or Python', 'ClickHouse only', 'Typed HTTP API, React hooks, in-process calls', 'Built in, no SQL tool', 'Apache 2.0'],
+  ['hypequery', 'TypeScript or Python', 'ClickHouse and Postgres (Postgres from TypeScript)', 'Typed HTTP API, React hooks, in-process calls', 'Built in, no SQL tool', 'Apache 2.0'],
   ['Lightdash', 'dbt YAML or Lightdash YAML', 'dbt adapters, including ClickHouse', 'BI UI', 'Lightdash Cloud; Enterprise to self-host', 'MIT, enterprise folder commercial'],
   ['Wren AI', 'MDL', '22+, including ClickHouse', 'CLI', 'Yes', 'Apache 2.0 code; Cloud commercial'],
   ['Boring Semantic Layer', 'Python', 'Ibis backends', 'Python', 'Built in', 'MIT'],

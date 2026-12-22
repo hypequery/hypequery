@@ -293,7 +293,7 @@ const optionRows = [
     </Link>,
     'TypeScript or Python files in your application repo',
     'Function calls, a typed HTTP API, React hooks, an MCP server',
-    'ClickHouse',
+    'ClickHouse; Postgres from TypeScript',
     'Apache 2.0',
     'A tenant key on each dataset, filled from the authenticated session; queries without it fail',
   ],
@@ -369,7 +369,12 @@ const faqItems: FaqItem[] = [
   {
     question: 'What is a good semantic layer for ClickHouse?',
     answer:
-      'Cube supports ClickHouse as a standalone service with its own APIs and caching. The dbt Semantic Layer does not run on ClickHouse today, because MetricFlow support is experimental and unreleased. hypequery datasets are ClickHouse-only and live as TypeScript or Python in your application repo, which suits a team that wants the metrics inside its own backend with no extra service to run.',
+      'Cube supports ClickHouse as a standalone service with its own APIs and caching. The dbt Semantic Layer does not run on ClickHouse today, because MetricFlow support is experimental and unreleased. hypequery datasets run on ClickHouse, and on Postgres from TypeScript, and live as TypeScript or Python in your application repo, which suits a team that wants the metrics inside its own backend with no extra service to run.',
+  },
+  {
+    question: 'Is there a semantic layer for Postgres?',
+    answer:
+      'Cube and the hosted dbt Semantic Layer both connect to Postgres, each as a separate service. hypequery runs on Postgres as a library through @hypequery/postgres: datasets are TypeScript modules in your app, each query runs in a read-only transaction with a statement timeout, and the same datasets run on ClickHouse if an events table moves there later.',
   },
   {
     question: 'Is there a TypeScript semantic layer?',
@@ -771,7 +776,7 @@ export default function SemanticLayerPage() {
         intro={
           <>
             <p>
-              hypequery is our open-source semantic layer for ClickHouse, written in TypeScript or Python (beta). Each
+              hypequery is our open-source semantic layer for ClickHouse and Postgres, written in TypeScript or Python (beta; Postgres from TypeScript). Each
               table is a <code className={inlineCode}>dataset</code> with dimensions,{' '}
               <Link href="/docs/datasets/measures" className={inlineLink}>
                 measures

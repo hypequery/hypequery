@@ -115,7 +115,7 @@ const glanceRows = [
   ],
   [
     'Supported databases',
-    'ClickHouse only (Cloud, self-hosted, chDB)',
+    'ClickHouse (Cloud, self-hosted, chDB) and Postgres (from TypeScript)',
     '19 database integrations, ClickHouse among them',
   ],
   [
@@ -161,7 +161,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'Does Luzmo support ClickHouse?',
     answer:
-      'Yes. ClickHouse is one of 19 database integrations on Luzmo’s connect page, and Luzmo’s multi-tenant guide lists ClickHouse among the connections whose credentials can be swapped per customer with account_overrides. hypequery supports only ClickHouse.',
+      'Yes. ClickHouse is one of 19 database integrations on Luzmo’s connect page, and Luzmo’s multi-tenant guide lists ClickHouse among the connections whose credentials can be swapped per customer with account_overrides. hypequery supports ClickHouse and Postgres.',
   },
   {
     question: 'How much does Luzmo cost compared with hypequery?',
@@ -261,8 +261,8 @@ export default function HypequeryVsLuzmoPage() {
             <p>
               hypequery datasets are TypeScript (or Python) modules in your application repo. Your backend imports them,
               so a renamed measure breaks the type check for every caller in the same pull request, and the history of a
-              metric is your git history. Because hypequery targets only ClickHouse, the query layer can compile straight
-              to ClickHouse SQL, without a translation layer for other engines.
+              metric is your git history. Each engine has its own query builder, so measures compile straight to native
+              ClickHouse or Postgres SQL rather than through a generic translation layer.
             </p>
           </>
         }
@@ -413,7 +413,7 @@ export default function HypequeryVsLuzmoPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>Product or customer teams should build and change dashboards without an engineering release.</li>
             <li>Your customers expect to make their own dashboards, which the embedded editor provides.</li>
-            <li>Your data is in Postgres, Snowflake, BigQuery or another of Luzmo’s 19 databases that hypequery does not support.</li>
+            <li>Your data is in Snowflake, BigQuery or another of Luzmo’s 19 databases that hypequery does not support.</li>
             <li>You want AI answers and a chat component out of the box, through Luzmo IQ.</li>
             <li>You need mobile embedding; Luzmo ships a React Native component.</li>
             <li>A hosted platform with one published plan suits you better than running analytics in your own backend.</li>

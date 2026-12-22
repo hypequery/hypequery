@@ -109,7 +109,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'What are examples of headless BI tools?',
     answer:
-      'Cube described itself as a headless BI platform when it renamed from Cube.js in 2022, and now describes Cube Core as the headless foundation under its agentic analytics product. GoodData lists Headless BI under its product menu and offers Python, JavaScript and React SDKs. Embeddable is a front-end platform built to work with headless BI tools like Cube. hypequery is an open-source semantic layer for ClickHouse that serves typed endpoints, React hooks and MCP tools.',
+      'Cube described itself as a headless BI platform when it renamed from Cube.js in 2022, and now describes Cube Core as the headless foundation under its agentic analytics product. GoodData lists Headless BI under its product menu and offers Python, JavaScript and React SDKs. Embeddable is a front-end platform built to work with headless BI tools like Cube. hypequery is an open-source semantic layer for ClickHouse and Postgres that serves typed endpoints, React hooks and MCP tools.',
   },
   {
     question: 'Is headless BI the same as embedded analytics?',
@@ -352,7 +352,7 @@ export default function HeadlessBiPage() {
           <div className={marketing.card}>
             <h3 className="text-[17px] font-medium tracking-tight text-text">Built for ClickHouse</h3>
             <p className="mt-3 text-sm leading-6 text-text-muted">
-              It supports only ClickHouse, so measures map to ClickHouse functions. <code className={inlineCode}>approxCountDistinct</code>{' '}
+              On ClickHouse, measures map to ClickHouse functions. <code className={inlineCode}>approxCountDistinct</code>{' '}
               uses <code className={inlineCode}>uniq</code>, <code className={inlineCode}>argMax</code> is there, and{' '}
               <code className={inlineCode}>merge</code> reads aggregate states that a materialized view stored.
             </p>
@@ -397,7 +397,7 @@ export default function HeadlessBiPage() {
                 product and customer teams a builder. hypequery does not.
               </li>
               <li>
-                hypequery supports only ClickHouse. If your metrics span Snowflake, Postgres and ClickHouse, Cube
+                hypequery supports ClickHouse and Postgres. If your metrics span Snowflake, BigQuery and ClickHouse, Cube
                 supports many more databases behind one model.
               </li>
               <li>

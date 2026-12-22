@@ -853,8 +853,8 @@ export default async function ClickHouseEmbeddedAnalyticsPage() {
             <p>hypequery is infrastructure for engineers, not a dashboard product. It is the wrong choice when:</p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                Your analytics must stay in Postgres, BigQuery or Snowflake. hypequery queries ClickHouse only, so
-                Postgres data has to be copied into ClickHouse first.
+                Your analytics must stay in BigQuery or Snowflake. hypequery queries ClickHouse and Postgres only, so
+                warehouse data has to be copied into one of them first.
               </li>
               <li>
                 Non-engineers need to build and change customer dashboards in a drag-and-drop editor. Check{' '}

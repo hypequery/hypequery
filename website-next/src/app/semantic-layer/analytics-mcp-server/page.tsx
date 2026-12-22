@@ -126,7 +126,7 @@ const serverRows = [
     '`list_datasets`, `get_dataset_schema`, `query_metric`, `query_dataset`',
     'None',
     'stdio, or HTTP with your app’s auth; tenant from server config or verified credential',
-    'Apache 2.0; ClickHouse only',
+    'Apache 2.0; ClickHouse and Postgres',
   ],
   [
     'Cube',

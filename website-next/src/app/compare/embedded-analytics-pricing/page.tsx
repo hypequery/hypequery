@@ -71,7 +71,7 @@ const scenarioRows = [
   ['Luzmo', 'One plan, billed annually', '€1,995/month (€23,940/year)', 'If usage stays within 500 AI conversations and 100M Warp rows a month, and the contract is not MAU-based'],
   ['Preset, embedded viewers', '20 bundles of 50 viewers × $500 = $10,000, plus 3 Professional seats × $20 = $60', '$10,060/month', 'Assumes the entry bundle rate holds at 1,000 viewers; Enterprise lists volume discounts of up to 90%'],
   ['Apache Superset, self-hosted', '$0 licence', '$0 plus hosting', 'You operate it, including guest-token auth'],
-  ['hypequery', '$0 licence', '$0 plus hosting', 'You build the dashboards; ClickHouse only'],
+  ['hypequery', '$0 licence', '$0 plus hosting', 'You build the dashboards; ClickHouse and Postgres'],
   ['Luzmo MAU contracts, Embeddable, Sigma, Looker, GoodData, Sisense, ThoughtSpot Enterprise, Cube Cloud', 'Not enough published to compute', 'Ask for a quote', 'See the notes below for what each one scales on'],
 ];
 
@@ -104,7 +104,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'What is the cheapest way to embed analytics for 1,000 customer users?',
     answer:
-      'By licence cost, Apache Superset, Metabase open source (with its badge) and hypequery (ClickHouse only, you build the UI) cost nothing. Among paid tools, Metabase Pro with guest embeds is $575 a month regardless of viewer count. Hosting and engineering time are extra in every case.',
+      'By licence cost, Apache Superset, Metabase open source (with its badge) and hypequery (ClickHouse and Postgres, you build the UI) cost nothing. Among paid tools, Metabase Pro with guest embeds is $575 a month regardless of viewer count. Hosting and engineering time are extra in every case.',
   },
 ];
 
