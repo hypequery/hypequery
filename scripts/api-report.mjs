@@ -6,7 +6,7 @@
 //   node scripts/api-report.mjs           regenerate the committed reports
 //   node scripts/api-report.mjs --check   fail if a report is missing or stale
 //
-// Policy: CLAUDE.md ("Public API reports"); decision 0030.
+// Policy: .claude/CLAUDE.md ("Public API reports"); decision 0030.
 
 import { Extractor, ExtractorConfig, ExtractorLogLevel } from '@microsoft/api-extractor';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -130,7 +130,7 @@ if (stale.length > 0) {
   console.error([
     '',
     'Run `pnpm api:report` after building, commit packages/*/api-report/, and add a',
-    'changeset for each changed package with a `Consumer-breaking:` line (see CLAUDE.md).',
+    'changeset for each changed package with a `Consumer-breaking:` line (see .claude/CLAUDE.md).',
   ].join('\n'));
 }
 if (failed || stale.length > 0) process.exit(1);

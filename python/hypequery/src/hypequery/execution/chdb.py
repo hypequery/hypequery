@@ -424,9 +424,9 @@ def _connect(path: str, database: str) -> _ChdbConnection:
     except Exception as exc:
         # Startup configuration, not a request: say what to fix and keep the cause.
         raise RuntimeError(
-            f"chDB could not open {path!r} ({exc}). A process holds one chDB path at a "
-            "time; if another path is open, close every chDB connection or session on "
-            "it first."
+            f"chDB could not open {path!r} ({exc}). Before chdb-core 26.12 a process "
+            "holds one chDB path at a time; if another path is open, close every chDB "
+            "connection or session on it first, or upgrade chdb-core."
         ) from exc
     if database != "default":
         try:
@@ -445,8 +445,10 @@ def create_chdb_executor(path: str = IN_MEMORY, *, database: str = "default") ->
 
     *path* is a directory that keeps its tables between runs, or
     ``":memory:"``, whose tables are discarded when the last connection to it
-    closes. chDB holds one path per process: every connection to it shares one
-    engine, and another path opens only once they are all closed. Unqualified
+    closes. Every connection to a path shares one database. From chdb-core
+    26.12 a process can open several paths side by side; before it, chDB holds
+    one path per process and another opens only once every connection to the
+    first is closed. Unqualified
     dataset sources resolve in *database*, which must already exist.
     """
 

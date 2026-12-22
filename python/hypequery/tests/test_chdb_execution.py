@@ -466,8 +466,22 @@ def test_async_executor_refuses_work_after_close() -> None:
     asyncio.run(scenario())
 
 
+def chdb_core_version() -> tuple[int, ...]:
+    from importlib.metadata import version
+
+    return tuple(int(part) for part in version("chdb-core").split(".")[:2])
+
+
+# chdb-core 26.12 lifted the engine's one-path-per-process limit. The lock and
+# the dependency floors resolve chdb-core on opposite sides of it, so each test
+# below runs in one set and is skipped in the other.
+MULTI_PATH_ENGINE = (26, 12)
+
+
 @needs_chdb
 def test_a_second_path_is_refused_actionably(tmp_path: object) -> None:
+    if chdb_core_version() >= MULTI_PATH_ENGINE:
+        pytest.skip("this chdb-core opens several paths per process")
     # A fresh process: this one already holds the in-memory database.
     result = run_python(
         f"""
@@ -484,6 +498,35 @@ def test_a_second_path_is_refused_actionably(tmp_path: object) -> None:
         create_chdb_executor({str(tmp_path) + "/b"!r}).close()
         """
     )
+    assert result.returncode == 0, result.stderr
+
+
+@needs_chdb
+def test_two_paths_stay_apart_on_a_multi_path_engine(tmp_path: object) -> None:
+    if chdb_core_version() < MULTI_PATH_ENGINE:
+        pytest.skip("this chdb-core holds one path per process")
+    # A fresh process: this one already holds the in-memory database. Each path
+    # gets a table of its own; each executor must see only its own path's table.
+    script = """
+        import chdb
+        from hypequery.datasets.planner import CompiledQuery
+        from hypequery.execution import create_chdb_executor
+
+        ROOT = __ROOT__
+        for name in ("a", "b"):
+            seed = chdb.connect(ROOT + "/" + name)
+            seed.query("CREATE TABLE default.only_" + name + " (x UInt8) ENGINE = Log")
+            seed.close()
+
+        a = create_chdb_executor(ROOT + "/a")
+        b = create_chdb_executor(ROOT + "/b")
+        tables = CompiledQuery("SELECT name FROM system.tables WHERE database = 'default'", {})
+        assert a.execute(tables).named_rows() == ({"name": "only_a"},)
+        assert b.execute(tables).named_rows() == ({"name": "only_b"},)
+        a.close()
+        b.close()
+        """
+    result = run_python(script.replace("__ROOT__", repr(str(tmp_path))))
     assert result.returncode == 0, result.stderr
 
 
