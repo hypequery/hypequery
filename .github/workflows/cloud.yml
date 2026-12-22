@@ -1,0 +1,141 @@
+# The self-hostable app in cloud/. Runs only when cloud/, its port tooling or
+# this file changes; the packages' CI is ci.yml.
+name: Cloud
+
+on:
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "cloud/**"
+      - "scripts/cloud-port/**"
+      - ".github/workflows/cloud.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - "scripts/cloud-port/**"
+      - ".github/workflows/cloud.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  port:
+    name: Port
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - name: Port tooling tests
+        run: node --test "scripts/cloud-port/**/*.test.mjs"
+
+      # Every file in cloud/ is an exact copy from the pinned hypequery-cloud
+      # commit, or listed as adapted with a reason
+      # (scripts/cloud-port/manifest.json).
+      - name: cloud/ matches the manifest
+        run: node scripts/cloud-port/cli.mjs check
+
+  # cloud/ is its own pnpm workspace, outside the root one.
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cloud/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Format
+        run: pnpm format:check
+
+      # Code under the commercial licence is reached only from listed files.
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+  # Migrates an empty Postgres with apps/web's migrations, then runs the
+  # organisation, project and tenant isolation suites of the executor and
+  # apps/web against it. More of apps/web's join as the code they cover is ported.
+  isolation:
+    name: Isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: hypequery
+          POSTGRES_PASSWORD: ci
+          POSTGRES_USER: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d hypequery"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/hypequery
+      ISOLATION_DATABASE_URL: postgresql://ci:ci@localhost:5432/hypequery
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cloud/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Migrations
+        run: |
+          pnpm --filter @hypequery-app/web db:migrate
+          pnpm --filter @hypequery-app/web db:validate
+
+      - name: Isolation
+        run: |
+          pnpm --filter @hypequery-app/execution-contract build
+          pnpm --filter @hypequery-app/executor test:isolation
+          pnpm --filter @hypequery-app/web test:isolation

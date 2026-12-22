@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/page';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { SiPython, SiTypescript } from 'react-icons/si';
 import { absoluteUrl, ogImage } from '@/lib/site';

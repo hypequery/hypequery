@@ -1,0 +1,43 @@
+{
+  "name": "@hypequery/onboard-engine",
+  "version": "0.1.0",
+  "description": "hypequery's onboarding analysis for ClickHouse: schema discovery, grain and join checks, query-history observations, column roles and access bounds. The hypequery CLI loads it at runtime.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hypequery/hypequery-cloud.git",
+    "directory": "packages/onboard-engine"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/esm-specifiers.mjs dist",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hypequery/protocol": "0.31.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.5.4",
+    "vitest": "^5.1.2"
+  }
+}
