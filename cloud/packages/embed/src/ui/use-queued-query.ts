@@ -70,6 +70,67 @@ export function createRecentCache<T>({ ttlMs, max }: { ttlMs: number; max: numbe
 export type RecentCache<T> = ReturnType<typeof createRecentCache<T>>;
 
 /**
+ * Identical queries in flight at once share one run: a dashboard whose tiles
+ * ask the same thing, or a card remounting mid-query. Each caller can still
+ * leave on its own `signal`; the shared run is cancelled only once every
+ * caller has left.
+ */
+export function createInFlight<T>() {
+  const running = new Map<
+    string,
+    { readonly result: Promise<T>; readonly controller: AbortController; callers: number }
+  >();
+  return function shared(
+    key: string,
+    start: (signal: AbortSignal) => Promise<T>,
+    signal: AbortSignal,
+  ): Promise<T> {
+    const aborted = () =>
+      signal.reason ?? new DOMException("The query was cancelled.", "AbortError");
+    if (signal.aborted) return Promise.reject(aborted());
+    let entry = running.get(key);
+    if (!entry) {
+      const controller = new AbortController();
+      const result = start(controller.signal);
+      const created = { result, controller, callers: 0 };
+      running.set(key, created);
+      const done = () => {
+        if (running.get(key) === created) running.delete(key);
+      };
+      result.then(done, done);
+      entry = created;
+    }
+    const joined = entry;
+    joined.callers += 1;
+    return new Promise<T>((resolve, reject) => {
+      let left = false;
+      const leave = () => {
+        left = true;
+        joined.callers -= 1;
+        if (joined.callers === 0) {
+          if (running.get(key) === joined) running.delete(key);
+          joined.controller.abort();
+        }
+        reject(aborted());
+      };
+      signal.addEventListener("abort", leave, { once: true });
+      joined.result.then(
+        (value) => {
+          signal.removeEventListener("abort", leave);
+          if (!left) resolve(value);
+        },
+        (error: unknown) => {
+          signal.removeEventListener("abort", leave);
+          if (!left) reject(error);
+        },
+      );
+    });
+  };
+}
+
+export type InFlight<T> = ReturnType<typeof createInFlight<T>>;
+
+/**
  * One query, run through `queue` once `enabled`, answered at once from
  * `cache` when it was seen recently. `key` names everything the query
  * depends on: a new key aborts the old query and runs the new one. Once a
@@ -82,12 +143,15 @@ export function useQueuedQuery<T>({
   run,
   queue,
   cache,
+  share,
   enabled = true,
 }: {
   readonly key: string;
   readonly run: (signal: AbortSignal) => Promise<T>;
   readonly queue: QueryQueue;
   readonly cache: RecentCache<T>;
+  /** Joins an identical query already in flight instead of running it again. */
+  readonly share?: InFlight<T>;
   readonly enabled?: boolean;
 }): {
   readonly value: T | null;
@@ -117,7 +181,8 @@ export function useQueuedQuery<T>({
     if (fresh !== null || !go) return;
     const controller = new AbortController();
     // A superseded query still waiting gives up its place in the queue.
-    queue(() => run(controller.signal), controller.signal).then(
+    const start = (signal: AbortSignal) => queue(() => run(signal), signal);
+    (share ? share(key, start, controller.signal) : start(controller.signal)).then(
       (value) => {
         cache.set(key, value);
         // A superseded run that finished anyway (its runner ignored the abort) never lands.
@@ -132,7 +197,7 @@ export function useQueuedQuery<T>({
     return () => controller.abort();
     // `request` names everything the query depends on; a host's queue and cache are its own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, go, fresh, queue, cache]);
+  }, [request, go, fresh, queue, cache, share]);
 
   const current =
     fresh !== null ? { value: fresh, error: null } : result?.request === request ? result : null;

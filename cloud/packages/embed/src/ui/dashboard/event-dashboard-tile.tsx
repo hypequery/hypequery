@@ -63,9 +63,8 @@ export function EventDashboardTile({
   const visible = useNearViewport(element, { live: true }) || eager;
   const runEventTile = source.runEventTile;
   const { rows, error, requestId, loading, retry } = useEventAnalysisData({
-    runner: runEventTile,
     key: ["tile", dashboardId, tile.id, tile.dataset, tile.operation],
-    run: (signal) => runEventTile!(dashboardId, tile, signal),
+    run: runEventTile && ((signal) => runEventTile(dashboardId, tile, signal)),
     enabled: visible,
   });
   const height = tile.layout?.h === 2 ? 440 : 220;

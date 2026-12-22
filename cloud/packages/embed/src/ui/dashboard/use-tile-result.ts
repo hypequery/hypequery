@@ -1,15 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  createQueryQueue,
-  createRecentCache,
-  defaultPageSize,
-  useQueuedQuery,
-  type QueryQueue,
-  type RecentCache,
-  type ServerPaging,
-} from "../index";
+import { defaultPageSize, useQueuedQuery, type ServerPaging } from "../index";
+import { useQueryStore } from "../query-store";
 import { retryWhenBusy } from "../retry-when-busy";
 import type { AnalysisTile } from "./lib/document";
 import type { TileResult } from "./lib/tile-result";
@@ -20,39 +13,11 @@ export type { TileRun } from "./source";
 type Sort = NonNullable<ServerPaging["sort"]>;
 
 /**
- * Tiles one page runs at once, per source (four); the rest stay loading until
- * a slot frees, and a tile the gateway refused as busy asks again
- * (`retryWhenBusy`). Apart from answer cards' queues, so a dashboard never
- * holds up a chat. Results seen recently are kept, so paging back, or a tile
- * remounting, shows at once.
+ * Tiles run through the store's own lane, apart from answer cards, so a
+ * dashboard never holds up a chat; a tile the gateway refused as busy asks
+ * again (`retryWhenBusy`). Results seen recently are kept, so paging back, or
+ * a tile remounting, shows at once.
  */
-const perSource = new WeakMap<
-  DashboardSource["runTile"],
-  {
-    readonly queue: QueryQueue;
-    readonly cache: RecentCache<TileResult>;
-    /** The `forgetTileResults` call its cache dates from. */
-    readonly generation: number;
-  }
->();
-// Counted rather than holding every cache, so a source's cache goes with it.
-let generation = 0;
-function sourceQueue(runTile: DashboardSource["runTile"]) {
-  let found = perSource.get(runTile);
-  if (!found || found.generation !== generation) {
-    found = {
-      queue: found?.queue ?? createQueryQueue(4),
-      cache: createRecentCache<TileResult>({ ttlMs: 30_000, max: 100 }),
-      generation,
-    };
-    perSource.set(runTile, found);
-  }
-  return found;
-}
-/** Forgets every recent result, e.g. between tests. */
-export function forgetTileResults() {
-  generation += 1;
-}
 
 /**
  * What of a tile changes its numbers: its dataset, query, chart shape and
@@ -102,7 +67,7 @@ export function useTileResult({
   const fromDashboard = useOptionalDashboardSource();
   const runTile = given ?? fromDashboard?.runTile;
   if (!runTile) throw new Error("Tiles need a runTile: inside a dashboard, or passed in.");
-  const { queue, cache } = sourceQueue(runTile);
+  const { tiles } = useQueryStore();
   const base = JSON.stringify([
     run.kind,
     run.kind === "saved"
@@ -122,8 +87,7 @@ export function useTileResult({
   const table = tile.chart.type === "table" || tile.chart.type === "pivot";
   const { value, error, loading, retry } = useQueuedQuery({
     key,
-    queue,
-    cache,
+    ...tiles,
     enabled,
     // A tile refused only because the gateway was busy (its own neighbours
     // queued ahead) waits and asks again, still loading, keeping its place.

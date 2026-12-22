@@ -50,6 +50,7 @@ function fakeClient() {
     deleteDashboard: vi.fn(async () => undefined),
     duplicateDashboard: vi.fn(async () => ({ id: "copy-1", title: "Copy", revision: 1 })),
   };
+  Object.assign(mocks, { identityVersion: 0, onIdentityChange: () => () => {} });
   return mocks as typeof mocks & EmbedClient;
 }
 

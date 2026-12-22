@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { EmbedClient } from "./client";
@@ -25,6 +26,7 @@ import { dashboardOfAnswer, withAnswer } from "./ui/dashboard/lib/pin-answer";
 import { asCardResult } from "./ui/dashboard/library/use-card-actions";
 import { pageFiltersFor } from "./ui/query-edit";
 import { TooltipProvider } from "./ui/tooltip";
+import { createQueryStore, QueryStoreProvider } from "./ui/query-store";
 
 interface EmbedContextValue {
   readonly client: EmbedClient;
@@ -133,6 +135,16 @@ export function EmbedProvider({
   );
   // Popovers and tooltips mount in here, inside the scoped styles and the frame.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const identityVersion = useIdentityVersion(client);
+  const pageFiltersKey = JSON.stringify(pageFilters);
+  // What this embed fetched recently. A new person, or new page filters (which
+  // narrow every query), get a new store: nothing fetched before carries over,
+  // even a query still in flight.
+  const store = useMemo(
+    () => createQueryStore(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [client, identityVersion, pageFiltersKey],
+  );
   return (
     <EmbedContext.Provider value={value}>
       <div
@@ -143,15 +155,17 @@ export function EmbedProvider({
         style={themeVariables(theme)}
       >
         <PortalContainerContext.Provider value={root}>
-          <EmbedAnswers
-            {...(showQuery === undefined ? {} : { showQuery })}
-            controls={controls}
-            {...(Chart ? { Chart } : {})}
-          >
-            <AssistantIconContext.Provider value={theme?.icon}>
-              <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
-            </AssistantIconContext.Provider>
-          </EmbedAnswers>
+          <QueryStoreProvider store={store}>
+            <EmbedAnswers
+              {...(showQuery === undefined ? {} : { showQuery })}
+              controls={controls}
+              {...(Chart ? { Chart } : {})}
+            >
+              <AssistantIconContext.Provider value={theme?.icon}>
+                <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+              </AssistantIconContext.Provider>
+            </EmbedAnswers>
+          </QueryStoreProvider>
         </PortalContainerContext.Provider>
       </div>
     </EmbedContext.Provider>
@@ -252,8 +266,21 @@ export function useEmbed(): EmbedContextValue {
   return value;
 }
 
-/** One catalog request per client: it changes only when the token's permission set does. */
-const catalogs = new WeakMap<EmbedClient, Promise<EmbedCatalog>>();
+/** Goes up when the client's token comes to be for someone else. */
+function useIdentityVersion(client: EmbedClient) {
+  const subscribe = useCallback((notify: () => void) => client.onIdentityChange(notify), [client]);
+  const read = () => client.identityVersion;
+  return useSyncExternalStore(subscribe, read, read);
+}
+
+/**
+ * One catalog request per client and person: it changes only when the
+ * token's permission set does, which a new person may bring.
+ */
+const catalogs = new WeakMap<
+  EmbedClient,
+  { readonly identityVersion: number; readonly pending: Promise<EmbedCatalog> }
+>();
 
 /**
  * The datasets and fields the end user may query and their permission set's
@@ -262,6 +289,7 @@ const catalogs = new WeakMap<EmbedClient, Promise<EmbedCatalog>>();
  */
 export function useEmbedCatalog() {
   const { client } = useEmbed();
+  const identityVersion = useIdentityVersion(client);
   const [state, setState] = useState<{
     readonly client: EmbedClient;
     readonly catalog: EmbedCatalog | null;
@@ -269,12 +297,16 @@ export function useEmbedCatalog() {
   } | null>(null);
   useEffect(() => {
     let live = true;
-    let pending = catalogs.get(client);
+    const known = catalogs.get(client);
+    let pending = known?.identityVersion === identityVersion ? known.pending : undefined;
     if (!pending) {
-      pending = client.getCatalog();
-      catalogs.set(client, pending);
+      const loading = client.getCatalog();
+      pending = loading;
+      catalogs.set(client, { identityVersion, pending: loading });
       // A failure isn't cached: the next mount asks again.
-      pending.catch(() => catalogs.delete(client));
+      loading.catch(() => {
+        if (catalogs.get(client)?.pending === loading) catalogs.delete(client);
+      });
     }
     pending.then(
       (catalog) => live && setState({ client, catalog, error: null }),
@@ -284,7 +316,9 @@ export function useEmbedCatalog() {
     return () => {
       live = false;
     };
-  }, [client]);
+  }, [client, identityVersion]);
+  // The previous person's catalog shows until the new one loads: it only
+  // shapes the controls, and the server checks every query against the token.
   const current = state?.client === client ? state : null;
   return {
     catalog: current?.catalog ?? null,

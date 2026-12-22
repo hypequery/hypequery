@@ -44,6 +44,8 @@ function fakeClient(threads: ThreadSummary[]) {
       yield { type: "done" };
     }),
     runQuery: vi.fn(async () => []),
+    identityVersion: 0,
+    onIdentityChange: () => () => {},
   } as unknown as EmbedClient & Record<string, ReturnType<typeof vi.fn>>;
 }
 

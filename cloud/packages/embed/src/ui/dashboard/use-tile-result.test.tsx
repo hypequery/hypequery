@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { AnalysisTile } from "./lib/document";
 import type { TileResult } from "./lib/tile-result";
-import { forgetTileResults, tileRunKey, useTileResult } from "./use-tile-result";
+import type { ReactNode } from "react";
+import { createQueryStore, QueryStoreProvider, type QueryStore } from "../query-store";
+import { tileRunKey, useTileResult } from "./use-tile-result";
 
 afterEach(cleanup);
 
@@ -27,19 +29,26 @@ describe("tileRunKey", () => {
   });
 });
 
-describe("forgetTileResults", () => {
-  it("drops the results a source kept, so the tile runs again", async () => {
+describe("recent tile results", () => {
+  it("are kept by the store, and a new store runs the tile again", async () => {
     const result: TileResult = { rows: [], notes: [] };
     const runTile = vi.fn(async () => result);
+    let store: QueryStore = createQueryStore();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryStoreProvider store={store}>{children}</QueryStoreProvider>
+    );
     const render = () =>
-      renderHook(() => useTileResult({ run: { kind: "preview" }, tile, enabled: true, runTile }));
+      renderHook(() => useTileResult({ run: { kind: "preview" }, tile, enabled: true, runTile }), {
+        wrapper,
+      });
     const first = render();
     await waitFor(() => expect(first.result.current.result).toBe(result));
     first.unmount();
     // Seen recently: answered at once.
     expect(render().result.current.result).toBe(result);
     expect(runTile).toHaveBeenCalledOnce();
-    forgetTileResults();
+    // Someone else, or other page filters: a new store, nothing carried over.
+    store = createQueryStore();
     const again = render();
     expect(again.result.current.loading).toBe(true);
     await waitFor(() => expect(again.result.current.result).toBe(result));

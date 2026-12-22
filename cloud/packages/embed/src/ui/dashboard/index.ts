@@ -25,7 +25,7 @@ export {
 export { ValueList } from "./filters/value-list";
 export type { FilterGroup, FilterValue, ValueLoader } from "./filters/types";
 export { useDashboard, type DashboardState } from "./use-dashboard";
-export { forgetTileResults, tileRunKey, useTileResult } from "./use-tile-result";
+export { tileRunKey, useTileResult } from "./use-tile-result";
 export { VersionHistory } from "./versions";
 export {
   DashboardSourceProvider,

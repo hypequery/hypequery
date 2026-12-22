@@ -152,6 +152,7 @@ function fakeClient(options: { allowExport?: boolean; analysis?: StoredDashboard
       signal?: AbortSignal,
     ) => mocks.runTile({ tile }, body, signal),
   });
+  Object.assign(mocks, { identityVersion: 0, onIdentityChange: () => () => {} });
   return mocks as typeof mocks & EmbedClient;
 }
 

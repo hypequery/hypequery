@@ -304,14 +304,15 @@ function EventPreview({
   const current = settled && JSON.stringify([dataset, settled]) === key ? settled : null;
   const operationToRun = current ?? IDLE;
   const { rows, error, requestId, loading, retry } = useEventAnalysisData({
-    runner: runEventTile,
     key: ["preview", dataset, operationToRun],
-    run: (signal) =>
-      runEventTile!(
-        null,
-        { id: "preview", title: title || "Preview", dataset, operation: operationToRun },
-        signal,
-      ),
+    run:
+      runEventTile &&
+      ((signal) =>
+        runEventTile(
+          null,
+          { id: "preview", title: title || "Preview", dataset, operation: operationToRun },
+          signal,
+        )),
     enabled: Boolean(current),
   });
   return (
