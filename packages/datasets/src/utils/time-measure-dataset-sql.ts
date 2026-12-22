@@ -112,6 +112,8 @@ export function buildTimeMeasureDatasetSql(
     ds, query, options, source.dimensions,
     [...source.ctes, ...timeAxis.ctes, ...[...shiftedInputs.values()].flatMap(input => input.ctes), scanCte, ...values],
     `${timeAxis.guard} + ${timeAxis.rangeGuard} + ${timeAxis.postSeriesGuard}`,
+    false,
+    axis.grain,
   );
   return { statement: { text, parameters }, preflight: { text: timeAxis.timeAxisSql, parameters } };
 }

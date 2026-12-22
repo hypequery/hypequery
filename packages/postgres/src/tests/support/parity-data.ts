@@ -63,6 +63,8 @@ export function parityOrders(count = 1500): ParityOrder[] {
   for (const instant of [
     '2026-03-08 06:30:00.000', '2026-03-08 07:30:00.000', '2026-03-08 08:15:00.000', '2026-03-07 07:30:00.000',
     '2025-11-02 05:30:00.000', '2025-11-02 06:30:00.000', '2025-11-02 06:45:00.000',
+    // 01:59 before the fall-back and 01:00 after it: wall-clock order would swap them.
+    '2025-11-02 05:59:00.000', '2025-11-02 06:00:30.000',
   ]) {
     rows.push({ tenant_id: 'acme', customer_id: 7, status: 'paid', region_code: 'us', is_gift: false, amount_cents: 1234, created_at: instant });
   }
