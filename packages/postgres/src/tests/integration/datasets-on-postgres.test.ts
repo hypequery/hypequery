@@ -199,6 +199,13 @@ describe.skipIf(!url)('pg driver', () => {
       .toEqual([{ float_value: 1.2, exact_value: 1.3 }]);
   });
 
+  it('rounds exact values at precisions beyond 15 places', async () => {
+    const { formulaFunction } = postgresDatasetSqlDialect;
+    const sql = `SELECT ${formulaFunction('round', ['1.1234567890123456789::numeric', '18'])}::text AS fine,
+      ${formulaFunction('round', ['1234567890123456789012::numeric', '-18'])}::text AS coarse`;
+    expect(await createPgDriver({ pool }).query(sql, [])).toEqual([{ fine: '1.123456789012345679', coarse: '1235000000000000000000' }]);
+  });
+
   it('keeps float ties-to-even when a derived measure rounds another', async () => {
     const { formulaFunction, formulaBinary } = postgresDatasetSqlDialect;
     // The outer round reads the inner one through a column, as a derived
@@ -258,6 +265,24 @@ describe.skipIf(!url)('pg driver', () => {
       expect(() => createPgDriver({ pool, searchPath: ['pg_catalog'] })).toThrow(/placed automatically/);
     } finally {
       await pool.query('DROP SCHEMA "Search Path" CASCADE');
+    }
+  });
+
+  it('returns ISO dates whatever the session DateStyle', async () => {
+    const single = new pg.Pool({ connectionString: url, max: 1 });
+    try {
+      // A session default the driver must override inside its transaction.
+      // A transaction pooler may run the next statement on another server
+      // connection, so the default itself is checked only on a direct one.
+      await single.query("SET DateStyle = 'SQL, DMY'");
+      if (!process.env.POSTGRES_POOLER) {
+        expect(await single.query("SELECT DATE '2025-12-28'::text AS d").then(r => r.rows[0].d)).toBe('28/12/2025');
+      }
+      expect(await createPgDriver({ pool: single }).query(
+        "SELECT DATE '2025-12-28' AS d, TIMESTAMP '2025-12-28 13:45:00' AS ts", [],
+      )).toEqual([{ d: '2025-12-28', ts: '2025-12-28 13:45:00' }]);
+    } finally {
+      await single.end();
     }
   });
 
