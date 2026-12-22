@@ -99,6 +99,10 @@ jobs:
         run: pnpm lint
       - name: Build all hypequery packages
         run: pnpm turbo run build --filter='@hypequery/*'
+      # Type-checks each package's source and test files (tsconfig.test.json),
+      # which `pnpm test` and the build don't cover.
+      - name: Type-check packages and tests
+        run: pnpm types
       # Fails when the public types of protocol, datasets or deployment change
       # without an updated packages/<pkg>/api-report/*.api.md. Fix locally with
       # `pnpm api:report`; see .claude/CLAUDE.md ("Public API reports").
