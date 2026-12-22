@@ -6,7 +6,7 @@
  *   node scripts/generate-cloud-operations.mjs          regenerate
  *   node scripts/generate-cloud-operations.mjs --check  exit 1 if the committed file is stale
  *
- * Refresh the spec with `pnpm --filter @hypequery/cloud-client spec:update`, then run this.
+ * How the spec itself is updated: specs/cloud-api/README.md.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

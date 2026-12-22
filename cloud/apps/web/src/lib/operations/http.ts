@@ -1,3 +1,5 @@
+import { publicAppOrigin } from "@/lib/endpoints/app-origin";
+import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { looksLikeManagementToken } from "@/lib/management-tokens/token";
 import { withoutCookie } from "@/lib/http/without-cookie";
@@ -78,10 +80,14 @@ async function readActor(request: Request, mutation: boolean): Promise<Operation
 async function readInput(request: Request, params: Record<string, string>) {
   const query = Object.fromEntries(new URL(request.url).searchParams);
   if (request.method === "GET" || request.method === "DELETE") return { ...query, ...params };
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) {
-    throw new OperationError("INVALID_INPUT", "The request body is too large.");
-  }
+  const text = await readBoundedBody(request, MAX_BODY_BYTES).catch((error: unknown) => {
+    throw new OperationError(
+      "INVALID_INPUT",
+      error instanceof RequestBodyTooLargeError
+        ? "The request body is too large."
+        : "The request body isn't valid UTF-8 JSON.",
+    );
+  });
   let body: unknown = {};
   if (text.trim()) {
     try {
@@ -119,7 +125,7 @@ export async function handleOperationRequest(
     const raw = await readInput(request, params);
     const result = await runOperation(operation, actor, raw, {
       requestId,
-      origin: new URL(request.url).origin,
+      origin: publicAppOrigin(request),
       request,
       channel: { surface: "v1", userAgent: request.headers.get("user-agent") },
     });

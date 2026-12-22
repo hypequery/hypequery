@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const mocks = vi.hoisted(() => ({ resolveProjectTarget: vi.fn() }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: mocks.resolveProjectTarget,
 }));
@@ -260,5 +261,31 @@ describe("connector calls", () => {
   it("refuses a tool the scopes don't include", async () => {
     const result = await executor(["data:read"]).callTool("releases_rollback", {});
     expect(result).toMatchObject({ isError: true });
+  });
+
+  it("links to the app's origin when the connector is served on its own host", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://cloud.hypequery.com");
+    const link = defineOperation({
+      name: "connections.link",
+      summary: "Get a link to the connection form.",
+      scope: "organization",
+      capability: "workspace:view",
+      destructive: false,
+      http: { method: "GET", path: "/link" },
+      input: z.object({}),
+      output: z.object({ url: z.string() }),
+      errors: [],
+      handler: async ({ origin }) => ({ url: new URL("/connect/token", origin).toString() }),
+    });
+    const result = await createConnectorExecutor({
+      // That host serves the connector only: a link to it would be a 404.
+      request: new Request("https://mcp.hypequery.com/mcp", { method: "POST" }),
+      actor,
+      scopes: ["manage:read"],
+      signal: new AbortController().signal,
+      operations: [link] as never,
+    }).callTool("connections_link", {});
+    vi.unstubAllEnvs();
+    expect(result.structuredContent).toEqual({ url: "https://cloud.hypequery.com/connect/token" });
   });
 });

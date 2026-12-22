@@ -5,6 +5,7 @@ import { createCliAuthorizationCode } from "@/lib/cli-auth/store";
 import { CLI_ENVIRONMENT_UNSUPPORTED } from "@/lib/cli-auth/policy";
 import { canAuthorizeCli } from "@/lib/management-tokens/policy";
 import { isCliAuthState, parseLoopbackRedirectUri } from "@/lib/cli-auth/pkce";
+import { readCliJson } from "@/lib/cli-auth/request-body";
 import { isPkceS256Challenge } from "@/lib/secrets/pkce";
 import { isGitBranchName } from "@/lib/projects/branch-target";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readCliJson(request);
   if (typeof body === "object" && body !== null && "environment" in body) {
     return NextResponse.json(
       { error: CLI_ENVIRONMENT_UNSUPPORTED },

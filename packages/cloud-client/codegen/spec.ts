@@ -1,11 +1,10 @@
 /**
- * Compares this repository's copy of Cloud's operations spec with Cloud's.
+ * Works with `specs/cloud-api/operations-v1.json`, which the app in `cloud/`
+ * generates from its operation registry (`cloud/apps/web/src/lib/operations`).
  *
- *   node codegen/spec.ts check  <path-or-url>   exit 1 and list the drift if they differ
- *   node codegen/spec.ts update <path-or-url>   take Cloud's copy and regenerate the client
- *
- * Cloud's copy is the source of truth: `specs/cloud-api/operations-v1.json` in
- * the hypequery Cloud repository.
+ *   node codegen/spec.ts update                 regenerate the client from the committed spec
+ *   node codegen/spec.ts check  <path-or-url>   exit 1 and list the drift from another copy
+ *   node codegen/spec.ts update <path-or-url>   take another copy and regenerate the client
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,9 +22,10 @@ async function readSource(location: string): Promise<string> {
 }
 
 async function main(): Promise<number> {
-  const [command, location] = process.argv.slice(2);
+  const [command, given] = process.argv.slice(2);
+  const location = given ?? (command === 'update' ? SPEC_PATH : undefined);
   if ((command !== 'check' && command !== 'update') || !location) {
-    console.error('Usage: node codegen/spec.ts <check|update> <path-or-url>');
+    console.error('Usage: node codegen/spec.ts <check <path-or-url> | update [path-or-url]>');
     return 2;
   }
   const text = await readSource(location);
@@ -37,18 +37,18 @@ async function main(): Promise<number> {
 
   if (command === 'check') {
     if (isEmptyDiff(diff)) {
-      console.log('specs/cloud-api/operations-v1.json matches Cloud.');
+      console.log('specs/cloud-api/operations-v1.json matches.');
       return 0;
     }
     console.error(`specs/cloud-api/operations-v1.json differs from ${location}:\n${formatDiff(diff)}`);
-    console.error(`\nRun \`pnpm --filter @hypequery/cloud-client spec:update ${location}\` to take Cloud's copy.`);
+    console.error(`\nRun \`pnpm --filter @hypequery/cloud-client spec:update ${location}\` to take that copy.`);
     return 1;
   }
 
   const specText = text.endsWith('\n') ? text : `${text}\n`;
   writeFileSync(SPEC_PATH, specText);
   writeFileSync(SPEC_SOURCE_PATH, `${JSON.stringify({
-    note: 'Written by `pnpm --filter @hypequery/cloud-client spec:update`. Do not edit operations-v1.json by hand: change it in hypequery Cloud and update.',
+    note: 'Written by `pnpm --filter @hypequery/cloud-client spec:update`. Do not edit operations-v1.json by hand: change the operations in cloud/apps/web/src/lib/operations, then see README.md.',
     sha256: createHash('sha256').update(specText).digest('hex'),
   }, null, 2)}\n`);
   writeFileSync(GENERATED_PATH, renderClientModule(next));

@@ -9,6 +9,7 @@ import {
   denyDeviceAuthorization,
   findPendingDeviceAuthorization,
 } from "@/lib/cli-auth/device-store";
+import { readCliJson } from "@/lib/cli-auth/request-body";
 import { canAuthorizeCli } from "@/lib/management-tokens/policy";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const parsed = approveSchema.safeParse(await request.json().catch(() => null));
+  const parsed = approveSchema.safeParse(await readCliJson(request));
   const userCode = parsed.success ? normalizeUserCode(parsed.data.userCode) : null;
   if (!parsed.success || !userCode) {
     return json({ error: "Enter the code shown in your terminal." }, 400);

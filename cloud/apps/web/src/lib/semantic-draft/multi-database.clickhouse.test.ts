@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPortableSemanticExecutor } from "@hypequery/datasets";
 import { createDeploymentSemanticDataPlane } from "@hypequery/deployment";
+import { validateProtocolDeploymentContractAtLowestVersion } from "@hypequery/protocol";
 import {
   discoverSchema,
   measureProbeSql,
@@ -222,7 +223,8 @@ describe.skipIf(!binary)("datasets across two databases on real ClickHouse", () 
 
     // Core's planner: responses (default database) joined to hq_retail.orders.
     const plane = createDeploymentSemanticDataPlane({
-      deployment: contract,
+      // As publishing stores it: contract 2, since nothing here needs contract 3.
+      deployment: validateProtocolDeploymentContractAtLowestVersion(contract),
       activationRevision: "a".repeat(64),
       authenticate: async () => ({ subject: "fixture-member", roles: [], scopes: [] }),
       execute: createPortableSemanticExecutor({

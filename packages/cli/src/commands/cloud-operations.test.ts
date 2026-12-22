@@ -309,6 +309,10 @@ describe('a representative command per group', () => {
       body: { name: 'viewers', label: 'Viewers', datasets: '*', starterPrompts: ['Revenue, by month', 'Churn'] },
     },
     {
+      argv: ['customer-context', 'set', '--project', 'shop', '--layer', 'allCustomers', '--text', 'Prices exclude VAT.'],
+      method: 'PUT', path: '/v1/projects/shop/customers/context', body: { layer: 'allCustomers', text: 'Prices exclude VAT.' },
+    },
+    {
       argv: ['customer-limits', 'set', '--project', 'shop', '--requests-per-minute', 'null', '--daily-executions', '100',
         '--chat-tokens-per-month', 'null'],
       method: 'PATCH', path: '/v1/projects/shop/customers/limits',

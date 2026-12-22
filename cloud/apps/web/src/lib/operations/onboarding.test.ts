@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   contractCustomerScope: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({
   loadOrCreateDraft: mocks.loadOrCreateDraft,
   saveSetupAnswers: mocks.saveSetupAnswers,

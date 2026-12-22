@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   promoteDraft: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/deployments/versions", () => ({
   getCurrentPublishedVersion: mocks.getCurrentPublishedVersion,
 }));

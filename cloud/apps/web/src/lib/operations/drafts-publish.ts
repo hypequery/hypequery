@@ -8,6 +8,7 @@ import { defineOperation } from "./define";
 import { OperationError } from "./errors";
 import { activationRefused } from "./releases";
 import { assertWorkingDraft, draftInput, draftOf, withDraftErrors } from "./utils/drafts";
+import { CONNECTION_FAILURES } from "./utils/connection-failure";
 import { definedFields } from "./utils/fields";
 import { record, sha256Hex, uuid } from "./utils/shapes";
 
@@ -255,7 +256,13 @@ export const draftsOpen = defineOperation({
     tables: z.array(z.object({ name: z.string(), database: z.string().optional() })),
     datasets: z.array(z.string()),
   }),
-  errors: ["DRAFT_NOT_FOUND", "DRAFT_READ_ONLY", "CONNECTION_NOT_SAVED"],
+  errors: [
+    "DRAFT_NOT_FOUND",
+    "DRAFT_READ_ONLY",
+    "STALE_REVISION",
+    "CONNECTION_NOT_SAVED",
+    ...CONNECTION_FAILURES,
+  ],
   handler: async ({ project, actor }, input) => {
     const { openDraftSession } = await import("@/lib/assistant/draft-session");
     return withDraftErrors(
@@ -286,7 +293,7 @@ export const draftsOpen = defineOperation({
           datasets: session.draft.contract.datasets.map((dataset) => String(dataset.name)),
         };
       },
-      { connection: true },
+      { connection: true, conflict: "The draft changed while it was opening; open it again." },
     );
   },
 });
@@ -313,38 +320,45 @@ export const draftsSave = defineOperation({
     releaseIdentity: z.string().describe("Pass as releaseIdentity to drafts.promote."),
     stagingUrl: z.string(),
   }),
-  errors: ["STALE_REVISION", "DRAFT_NOT_FOUND", "DRAFT_NOT_READY", "DRAFT_READ_ONLY"],
+  errors: [
+    "STALE_REVISION",
+    "DRAFT_NOT_FOUND",
+    "DRAFT_NOT_READY",
+    "DRAFT_READ_ONLY",
+    "CONNECTION_NOT_SAVED",
+    ...CONNECTION_FAILURES,
+  ],
   handler: async ({ project, actor }, input) => {
-    const [{ saveWorkingDraft }, { loadOrCreateDraft }, { draftIdentityOf }, errors] =
-      await Promise.all([
-        import("@/lib/semantic-draft/save"),
-        import("@/lib/semantic-draft/draft/store"),
-        import("@/lib/semantic-draft/publish/publish"),
-        import("@/lib/semantic-draft/draft/draft-errors"),
-      ]);
+    const [{ saveWorkingDraft }, { loadOrCreateDraft }, { draftIdentityOf }] = await Promise.all([
+      import("@/lib/semantic-draft/save"),
+      import("@/lib/semantic-draft/draft/store"),
+      import("@/lib/semantic-draft/publish/publish"),
+    ]);
     let outcome;
     try {
-      const expectedIdentity =
-        input.expectedIdentity ??
-        draftIdentityOf((await loadOrCreateDraft(project, actor.userId, input.draft)).contract);
-      if (!expectedIdentity) {
-        throw new OperationError("DRAFT_NOT_READY", "Add at least one dataset before saving.");
-      }
-      outcome = await saveWorkingDraft({
-        target: project,
-        draftId: input.draft,
-        userId: actor.userId,
-        organizationId: actor.organizationId,
-        role: actor.role,
-        expectedDraftIdentity: expectedIdentity,
-      });
+      outcome = await withDraftErrors(
+        async () => {
+          const expectedIdentity =
+            input.expectedIdentity ??
+            draftIdentityOf((await loadOrCreateDraft(project, actor.userId, input.draft)).contract);
+          if (!expectedIdentity) {
+            throw new OperationError("DRAFT_NOT_READY", "Add at least one dataset before saving.");
+          }
+          return saveWorkingDraft({
+            target: project,
+            draftId: input.draft,
+            userId: actor.userId,
+            organizationId: actor.organizationId,
+            role: actor.role,
+            expectedDraftIdentity: expectedIdentity,
+          });
+        },
+        { connection: true, conflict: "The draft changed while it was saving; open it again." },
+      );
     } catch (error) {
-      // A code-owned project, found by the store or by the release claim (0020 §6).
+      // A code-owned project, found by the release claim (0020 §6); the store's is mapped above.
       const { ProjectOwnershipError } = await import("@/lib/control-plane/authoring");
-      if (
-        error instanceof errors.SemanticDraftReadOnlyError ||
-        error instanceof ProjectOwnershipError
-      ) {
+      if (error instanceof ProjectOwnershipError) {
         throw new OperationError("DRAFT_READ_ONLY", "This project's model lives in a repository.");
       }
       // Any other intake conflict is the draft moving under us: deleted,

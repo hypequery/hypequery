@@ -1,5 +1,6 @@
 import { ClickHouseConnectionError } from "@/lib/clickhouse/test-connection";
 import { OperationError } from "@/lib/operations/errors";
+import { connectionFailure } from "@/lib/operations/utils/connection-failure";
 import { openDraftSession } from "@/lib/assistant/draft-session";
 import {
   SemanticDraftConnectionError,
@@ -59,7 +60,7 @@ export function connectorDraftTools(): DraftTools {
           throw new OperationError("CONNECTION_NOT_SAVED", error.message);
         }
         if (error instanceof ClickHouseConnectionError) {
-          throw new OperationError("CONNECTION_UNREACHABLE", error.message);
+          throw connectionFailure(error.kind, error.message);
         }
         throw error;
       }

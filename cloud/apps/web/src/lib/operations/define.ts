@@ -60,7 +60,7 @@ export type OperationChannel = {
 export type OperationContext<Scope extends OperationScope> = {
   readonly actor: OperationActor;
   readonly requestId: string;
-  /** The app origin the request reached, for URLs in results. */
+  /** The app's public origin, for URLs in results (`publicAppOrigin`). */
   readonly origin: string;
   /** The incoming request, for the few operations that act as the member's own session. */
   readonly request?: Request;

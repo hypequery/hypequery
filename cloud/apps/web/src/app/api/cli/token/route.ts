@@ -9,6 +9,7 @@ import {
 import { isPkceVerifier } from "@/lib/secrets/pkce";
 import { cliDeploymentFields } from "@/lib/cli-auth/deployment";
 import { cliCloudOrigin } from "@/lib/cli-auth/origin";
+import { readCliJson } from "@/lib/cli-auth/request-body";
 import {
   exchangeCliAuthorizationCode,
   readCliAuthorizationCode,
@@ -56,7 +57,7 @@ function bearerToken(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const parsed = tokenSchema.safeParse(await request.json().catch(() => null));
+  const parsed = tokenSchema.safeParse(await readCliJson(request));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "invalid_request" },

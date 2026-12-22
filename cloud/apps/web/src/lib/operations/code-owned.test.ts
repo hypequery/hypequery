@@ -14,6 +14,7 @@ async function readOnlyError() {
   return new SemanticDraftReadOnlyError();
 }
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({
   loadOrCreateDraft: async () => {
     throw await readOnlyError();

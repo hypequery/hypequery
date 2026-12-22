@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import { clickHouseConnectionSchema } from "@hypequery/onboard-engine/connection-input";
-import type { ClickHouseConnectionError } from "@/lib/clickhouse/test-connection";
 import { defineOperation } from "./define";
 import { OperationError } from "./errors";
+import { connectionFailure } from "./utils/connection-failure";
 import { record } from "./utils/shapes";
 
 // Services load when an operation runs, so reading the registry needs no database.
@@ -16,17 +16,6 @@ const connectionView = z.object({
   username: z.string(),
   verifiedAt: z.coerce.string().nullable().optional(),
 });
-
-/** A ClickHouse refusal as the code that says what to do next. */
-function connectionFailure(kind: ClickHouseConnectionError["kind"], message: string): never {
-  const code =
-    kind === "access"
-      ? "CONNECTION_AUTH_FAILED"
-      : kind === "query"
-        ? "CONNECTION_QUERY_FAILED"
-        : "CONNECTION_UNREACHABLE";
-  throw new OperationError(code, message);
-}
 
 export const connectionsGet = defineOperation({
   name: "connections.get",
@@ -88,7 +77,7 @@ export const connectionsSave = defineOperation({
       case "upload-connection":
         throw new OperationError("CONNECTION_DATABASE_LOCKED", outcome.message);
       case "connection-failed":
-        return connectionFailure(outcome.kind, outcome.message);
+        throw connectionFailure(outcome.kind, outcome.message);
     }
   },
 });
@@ -149,7 +138,7 @@ export const connectionsTest = defineOperation({
       );
     }
     if (outcome.status === "failed")
-      return connectionFailure(outcome.error.kind, outcome.error.message);
+      throw connectionFailure(outcome.error.kind, outcome.error.message);
     return { ok: true as const, access: outcome.access as unknown as Record<string, unknown> };
   },
 });

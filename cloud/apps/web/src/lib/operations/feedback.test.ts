@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ resolveProjectTarget: vi.fn() }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: mocks.resolveProjectTarget,
 }));

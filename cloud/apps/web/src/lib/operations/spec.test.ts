@@ -10,8 +10,19 @@ import { operationsSpec } from "./spec";
 describe("operations-v1.json", () => {
   it("matches the committed spec (update with vitest -u and review the diff)", async () => {
     await expect(`${JSON.stringify(operationsSpec(), null, 2)}\n`).toMatchFileSnapshot(
-      "../../../../../specs/cloud-api/operations-v1.json",
+      "../../../../../../specs/cloud-api/operations-v1.json",
     );
+  });
+
+  it("declares the plan error on every operation a plan can leave out", () => {
+    const { operations } = operationsSpec();
+    const declared = operations
+      .filter(({ errors }) => errors.includes("PLAN_FEATURE_REQUIRED"))
+      .map(({ name }) => name);
+    expect(declared).toEqual(
+      OPERATIONS.filter(({ entitlement }) => entitlement).map(({ name }) => name),
+    );
+    expect(declared).toContain("audit.list");
   });
 
   it("never gates a change behind a view capability", () => {

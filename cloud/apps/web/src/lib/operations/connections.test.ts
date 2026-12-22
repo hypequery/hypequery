@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   testProjectConnection: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/project-connection/connection-service", () => mocks);
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: async () => ({ status: "found", target }),

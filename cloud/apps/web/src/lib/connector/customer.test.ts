@@ -7,6 +7,7 @@ import { DATA_TOOLS } from "./tools";
 import type { OperationDefinition } from "@/lib/operations/define";
 import { z } from "zod";
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/control-plane/active-contract", () => ({}));
 vi.mock("@/lib/projects/project-target", () => ({}));
 vi.mock("@/lib/mcp/target-executor", () => ({}));

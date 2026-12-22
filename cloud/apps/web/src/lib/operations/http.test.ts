@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 const mocks = vi.hoisted(() => ({
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   authenticateManagementToken: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.getOrganizationRequestContext,
 }));
@@ -92,7 +93,20 @@ const create = defineOperation({
   handler: async () => ({ created: true as const }),
 });
 
-const operations = [list, remove, revoke, create] as never;
+const link = defineOperation({
+  name: "things.link",
+  summary: "Link to a thing in the app.",
+  scope: "organization",
+  capability: "workspace:view",
+  destructive: false,
+  http: { method: "GET", path: "/things/link" },
+  input: z.object({}),
+  output: z.object({ url: z.string() }),
+  errors: [],
+  handler: async ({ origin }) => ({ url: new URL("/things", origin).toString() }),
+});
+
+const operations = [list, remove, revoke, create, link] as never;
 
 function request(path: string, init: RequestInit = {}) {
   return new Request(`https://cloud.hypequery.com/v1${path}`, init);
@@ -103,6 +117,7 @@ async function envelope(response: Response) {
 }
 
 describe("handleOperationRequest", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.isSameOriginRequest.mockReturnValue(false);
@@ -123,6 +138,46 @@ describe("handleOperationRequest", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ things: ["a"] });
     expect(response.headers.get("x-hypequery-request-id")).toMatch(/^req_[0-9a-f]{32}$/);
+  });
+
+  it("builds URLs on the configured origin, not the address a proxy forwarded to", async () => {
+    const forwarded = () =>
+      handleOperationRequest(
+        new Request("http://10.0.0.7:3000/v1/things/link"),
+        ["things", "link"],
+        operations,
+      );
+    vi.stubEnv("BETTER_AUTH_URL", "https://analytics.example.com");
+    expect(await (await forwarded()).json()).toEqual({
+      url: "https://analytics.example.com/things",
+    });
+
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    expect(await (await forwarded()).json()).toEqual({ url: "http://10.0.0.7:3000/things" });
+  });
+
+  it("stops reading a body at the limit instead of taking all of it", async () => {
+    mocks.isSameOriginRequest.mockReturnValue(true);
+    let sent = 0;
+    const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 100) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const response = await handleOperationRequest(
+      request("/things", { method: "POST", body, duplex: "half" } as RequestInit),
+      ["things"],
+      operations,
+    );
+    expect(response.status).toBe(400);
+    expect(await envelope(response)).toMatchObject({
+      code: "INVALID_INPUT",
+      message: "The request body is too large.",
+    });
+    expect(sent).toBeLessThan(10);
   });
 
   it("answers an unknown route with the envelope, a hint and a docs link", async () => {

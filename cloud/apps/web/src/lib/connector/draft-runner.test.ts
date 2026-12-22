@@ -13,6 +13,7 @@ vi.mock("@/lib/assistant/tools", async (original) => ({
   runTool: mocks.runTool,
 }));
 
+import { ClickHouseConnectionError } from "@/lib/clickhouse/test-connection";
 import { SemanticDraftNotFoundError } from "@/lib/semantic-draft/draft/draft-errors";
 import { connectorDraftTools } from "./draft-runner";
 import { draftToolSpecs, isReadOnlyDraftTool } from "./draft-tools";
@@ -75,5 +76,17 @@ describe("connector draft runner", () => {
       message: expect.stringContaining("drafts_open"),
     });
     expect(mocks.runTool).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["access", "CONNECTION_AUTH_FAILED"],
+    ["query", "CONNECTION_QUERY_FAILED"],
+    ["connection", "CONNECTION_UNREACHABLE"],
+  ] as const)("says why ClickHouse failed: %s is %s", async (kind, code) => {
+    mocks.openDraftSession.mockRejectedValue(
+      new ClickHouseConnectionError("Refused.", undefined, kind),
+    );
+    const { run } = connectorDraftTools();
+    await expect(run({ ...input, name: "get_draft", args: {} })).rejects.toMatchObject({ code });
   });
 });

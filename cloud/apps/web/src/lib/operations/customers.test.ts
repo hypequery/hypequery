@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/embed-access/store", () => ({
   EmbedAccessConflictError: mocks.EmbedAccessConflictError,
   createEmbedTenant: mocks.createEmbedTenant,

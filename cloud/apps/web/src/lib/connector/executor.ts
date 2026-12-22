@@ -1,6 +1,7 @@
 import { MCPToolError, createMCPErrorResponse, type MCPToolExecutor } from "@hypequery/mcp";
 
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { publicAppOrigin } from "@/lib/endpoints/app-origin";
 import { can } from "@/lib/organizations/capabilities";
 import type { McpPrincipalContext } from "@/lib/mcp/authorization";
 import { createTargetDataExecutor } from "@/lib/mcp/target-executor";
@@ -142,7 +143,7 @@ export function createConnectorExecutor(input: ConnectorExecutorInput): MCPToolE
     input.operations ?? OPERATIONS,
     input.drafts?.tools ?? [],
   );
-  const origin = new URL(input.request.url).origin;
+  const origin = publicAppOrigin(input.request);
   const dataExecutor =
     input.dataExecutor ??
     (async ({ target, principal }) =>

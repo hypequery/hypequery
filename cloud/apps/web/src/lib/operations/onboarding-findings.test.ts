@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const fingerprint = JSON.stringify(["versioned:orders", "secret-sample"]);
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({
   loadOrCreateDraft: mocks.loadOrCreateDraft,
   loadDraft: mocks.loadDraft,

@@ -25,6 +25,7 @@ function errorsFor(operation: OperationDefinition): OperationErrorCode[] {
       ...COMMON_ERRORS,
       ...(operation.scope === "project" ? PROJECT_ERRORS : []),
       ...(operation.destructive ? (["CONFIRMATION_REQUIRED"] as const) : []),
+      ...(operation.entitlement ? (["PLAN_FEATURE_REQUIRED"] as const) : []),
       ...operation.errors,
     ]),
   ].sort();
@@ -32,9 +33,9 @@ function errorsFor(operation: OperationDefinition): OperationErrorCode[] {
 
 /**
  * `operations-v1.json`: every operation's route, permission and JSON Schemas,
- * and the error catalog. Core commits a copy as
- * `specs/cloud-api/operations-v1.json` to build `@hypequery/cloud-client` and
- * the `/docs/errors` pages without this repository.
+ * and the error catalog. Committed at the repository root as
+ * `specs/cloud-api/operations-v1.json`, which `@hypequery/cloud-client` and
+ * the CLI's `cloud` commands are generated from.
  */
 export function operationsSpec(operations: readonly OperationDefinition[] = OPERATIONS) {
   return {

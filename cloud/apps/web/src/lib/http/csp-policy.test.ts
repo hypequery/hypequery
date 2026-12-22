@@ -226,8 +226,12 @@ describe("CSP per route type in production", () => {
     // Middleware leaves customer hosts to next.config's static rule.
     const response = await request("/orders", "acme.hypequery.app");
     expect(response.headers.get("content-security-policy")).toBeNull();
-    const customer = securityHeaderRules(true).find((rule) => rule.has)!;
-    const headers = Object.fromEntries(customer.headers.map(({ key, value }) => [key, value]));
+    // Two rules match one: the static headers, and a CSP the sign-in pages are left out of.
+    const headers = Object.fromEntries(
+      securityHeaderRules(true)
+        .filter((rule) => rule.has)
+        .flatMap((rule) => rule.headers.map(({ key, value }) => [key, value])),
+    );
     expect(headers["Content-Security-Policy-Report-Only"]).toBeUndefined();
     const policy = parse(headers["Content-Security-Policy"]!);
     const { "script-src": script, "frame-ancestors": ancestors, ...rest } = policy;

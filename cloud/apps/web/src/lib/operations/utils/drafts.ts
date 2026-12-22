@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { OperationContext } from "../define";
 import { OperationError } from "../errors";
+import { connectionFailure } from "./connection-failure";
 import { uuid } from "./shapes";
 
 /** What every operation on one draft takes. */
@@ -36,7 +37,7 @@ export function assertWorkingDraft(
 type DraftErrorMapping = {
   /** STALE_REVISION's message when the draft moved; without it a conflict isn't mapped. */
   readonly conflict?: string;
-  /** A missing ClickHouse connection as CONNECTION_NOT_SAVED. */
+  /** A missing ClickHouse connection as CONNECTION_NOT_SAVED, and a failing one by its cause. */
   readonly connection?: true;
   /** draft-update's refusals: a real conflict as UPDATE_CONFLICTS, the rest DRAFT_NOT_READY. */
   readonly update?: true;
@@ -50,9 +51,10 @@ export async function withDraftErrors<T>(
   run: () => Promise<T>,
   mapping: DraftErrorMapping = {},
 ): Promise<T> {
-  const [errors, update] = await Promise.all([
+  const [errors, update, clickhouse] = await Promise.all([
     import("@/lib/semantic-draft/draft/draft-errors"),
     mapping.update ? import("@/lib/deployments/draft-update") : null,
+    mapping.connection ? import("@/lib/clickhouse/test-connection") : null,
   ]);
   try {
     return await run();
@@ -76,6 +78,9 @@ export async function withDraftErrors<T>(
     }
     if (mapping.connection && error instanceof errors.SemanticDraftConnectionError) {
       throw new OperationError("CONNECTION_NOT_SAVED", error.message);
+    }
+    if (clickhouse && error instanceof clickhouse.ClickHouseConnectionError) {
+      throw connectionFailure(error.kind, error.message);
     }
     throw error;
   }

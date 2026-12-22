@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   revokeSigningKey: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/customer-access/set-access-mode", () => ({
   setCustomerAccessMode: mocks.setCustomerAccessMode,
 }));

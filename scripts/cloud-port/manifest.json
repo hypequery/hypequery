@@ -191,6 +191,9 @@
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/route.ts": "Gating redesign: asks for the organisation's plan and answers 402 without it.",
+    "apps/web/src/app/api/cli/authorize/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/cli/device/approve/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/cli/token/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
@@ -209,13 +212,22 @@
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/cli-auth/device-request.ts": "Fixed in Core: reads at most 16 KB from an unauthenticated caller.",
+    "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
+    "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
+    "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
+    "apps/web/src/lib/connector/executor.test.ts": "Covers the origin of links in results.",
+    "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
+    "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
-    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one.",
+    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
@@ -230,6 +242,7 @@
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
+    "apps/web/src/lib/endpoints/app-origin.ts": "New in Core: publicAppOrigin, the origin URLs in results are built on.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
     "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
@@ -245,20 +258,43 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/http/csp-policy.test.ts": "Reads both customer-host header rules: the CSP is its own rule in Core, so sign-in pages can send theirs.",
     "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
+    "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections-link.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
+    "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
+    "apps/web/src/lib/operations/draft-evidence.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/draft-lifecycle.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/drafts-publish.ts": "Fixed in Core: drafts.open and drafts.save map every draft and ClickHouse error instead of answering INTERNAL.",
+    "apps/web/src/lib/operations/drafts-save.test.ts": "Covers the draft and ClickHouse errors of drafts.open and drafts.save.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/feedback.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/http.test.ts": "Covers the result origin and the body limit.",
+    "apps/web/src/lib/operations/http.ts": "Fixed in Core: URLs in results use the configured origin, and a body is cut off at the limit instead of read in full.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
+    "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
+    "apps/web/src/lib/operations/spec.test.ts": "The spec is committed at this repository's root, not in cloud/. Also covers PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
+    "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
+    "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": "Fixed in Core after the port: a sign-in whose provider keys can't be read is temporarily unavailable, not denied.",
     "apps/web/src/lib/tenant-mcp/id-token.test.ts": "Covers unreadable provider keys in id-token.ts.",
     "apps/web/src/lib/tenant-mcp/id-token.ts": "Fixed in Core after the port: tells unreadable provider keys from an invalid ID token.",
@@ -730,17 +766,9 @@
       "mode": "100644",
       "blob": "b01c8ed1cc94841f403922a0ed9efc2e7012f82d"
     },
-    "apps/web/src/app/api/cli/authorize/route.ts": {
-      "mode": "100644",
-      "blob": "e50a9b810614664928d35e55d15ca4c71b409898"
-    },
     "apps/web/src/app/api/cli/device/approve/route.test.ts": {
       "mode": "100644",
       "blob": "441fe003f106a7d7d8e661f4fbf1b30e12fdb010"
-    },
-    "apps/web/src/app/api/cli/device/approve/route.ts": {
-      "mode": "100644",
-      "blob": "671fe16dcd0e84f0928e927d093befd50a096eb2"
     },
     "apps/web/src/app/api/cli/device/code/route.test.ts": {
       "mode": "100644",
@@ -761,10 +789,6 @@
     "apps/web/src/app/api/cli/token/route.test.ts": {
       "mode": "100644",
       "blob": "cadea85b2abf97def96d7571b96d7581db401f06"
-    },
-    "apps/web/src/app/api/cli/token/route.ts": {
-      "mode": "100644",
-      "blob": "2492b5a15af9120b377aaa24253649f37c2686ad"
     },
     "apps/web/src/app/api/customer-gateway/[[...path]]/route.ts": {
       "mode": "100644",
@@ -2018,10 +2042,6 @@
       "mode": "100644",
       "blob": "7fcf8e85dabccc9bda0c0738dd40789d31659b7e"
     },
-    "apps/web/src/lib/cli-auth/device-request.ts": {
-      "mode": "100644",
-      "blob": "502e831d58ee26efe0abb05e6ee2afe89a7d09ed"
-    },
     "apps/web/src/lib/cli-auth/device-store.test.ts": {
       "mode": "100644",
       "blob": "6e34aa7cea627180c50567a9641250a47d11b8e8"
@@ -2222,21 +2242,9 @@
       "mode": "100644",
       "blob": "a600201cc5784fb0a347696a701925b55f88654c"
     },
-    "apps/web/src/lib/connector/customer.test.ts": {
-      "mode": "100644",
-      "blob": "1b686b672d4a7b87e436fcc56cdf89028ea3a203"
-    },
     "apps/web/src/lib/connector/customer.ts": {
       "mode": "100644",
       "blob": "bffb74ac8f4d84aa3036818218ea581f4dca5515"
-    },
-    "apps/web/src/lib/connector/draft-runner.test.ts": {
-      "mode": "100644",
-      "blob": "51de457a1a30d0924aca0b872055d4679a96084b"
-    },
-    "apps/web/src/lib/connector/draft-runner.ts": {
-      "mode": "100644",
-      "blob": "1a0fa87bc45a65dcf6b8bedbea3f06f6c35d0bf3"
     },
     "apps/web/src/lib/connector/draft-tools.test.ts": {
       "mode": "100644",
@@ -2245,14 +2253,6 @@
     "apps/web/src/lib/connector/draft-tools.ts": {
       "mode": "100644",
       "blob": "21825480455f93114f826433ad2028b17a0e0ef9"
-    },
-    "apps/web/src/lib/connector/executor.test.ts": {
-      "mode": "100644",
-      "blob": "c79975263b1aa0eb411bb28ce5a818bab325021a"
-    },
-    "apps/web/src/lib/connector/executor.ts": {
-      "mode": "100644",
-      "blob": "73977a88941c32dc3f6d28cdbc4784b40f0282d8"
     },
     "apps/web/src/lib/connector/instructions.ts": {
       "mode": "100644",
@@ -2273,10 +2273,6 @@
     "apps/web/src/lib/connector/prompts.ts": {
       "mode": "100644",
       "blob": "4b2c8163c3dc30ebb75aa0f72768bc7358419c1e"
-    },
-    "apps/web/src/lib/connector/route.test.ts": {
-      "mode": "100644",
-      "blob": "bc09db71561e592c67748ff3feeda27c58536439"
     },
     "apps/web/src/lib/connector/route.ts": {
       "mode": "100644",
@@ -3322,10 +3318,6 @@
       "mode": "100644",
       "blob": "02f6ff94e9b09dbec23b2f9a6ddbde7e2d4e1e2d"
     },
-    "apps/web/src/lib/endpoints/app-origin.ts": {
-      "mode": "100644",
-      "blob": "a7b151fe10952b38b7792b34ce87cb05f9217d89"
-    },
     "apps/web/src/lib/endpoints/customer-host.test.ts": {
       "mode": "100644",
       "blob": "13f24c869b81d88774717dbfdc7c1908a5e5cfce"
@@ -3597,10 +3589,6 @@
     "apps/web/src/lib/http/client-address.ts": {
       "mode": "100644",
       "blob": "76cfe88cf5db0e104fc5466a41900ade4729895f"
-    },
-    "apps/web/src/lib/http/csp-policy.test.ts": {
-      "mode": "100644",
-      "blob": "d479eb0f507de4d1e91468813e71ff2158beff62"
     },
     "apps/web/src/lib/http/csp-report.test.ts": {
       "mode": "100644",
@@ -3966,37 +3954,13 @@
       "mode": "100644",
       "blob": "4dfd369ca578588181d2084b9d879a45ab78fe6e"
     },
-    "apps/web/src/lib/operations/code-owned.test.ts": {
-      "mode": "100644",
-      "blob": "963db1238a426dbbd72f252da22bff4a8e550645"
-    },
-    "apps/web/src/lib/operations/connections-link.test.ts": {
-      "mode": "100644",
-      "blob": "763d8a02d98836f4241b809c8756bb81547fbcf8"
-    },
-    "apps/web/src/lib/operations/connections.test.ts": {
-      "mode": "100644",
-      "blob": "945ab8c673c204d3ce009e804e5e8713df6b389e"
-    },
-    "apps/web/src/lib/operations/connections.ts": {
-      "mode": "100644",
-      "blob": "fae5c3840b53d3f9dd8eaa0afef6e6f0006a2a79"
-    },
     "apps/web/src/lib/operations/customer-app.ts": {
       "mode": "100644",
       "blob": "f1e5f94032bba26bbadf187745394ea666791693"
     },
-    "apps/web/src/lib/operations/customer-auth.test.ts": {
-      "mode": "100644",
-      "blob": "6229d9c251ca711e6dedb6402208a19f5a9b3bed"
-    },
     "apps/web/src/lib/operations/customer-auth.ts": {
       "mode": "100644",
       "blob": "6e5b95887a0d0773ace95872355fc699c1cff9d1"
-    },
-    "apps/web/src/lib/operations/customer-context.test.ts": {
-      "mode": "100644",
-      "blob": "67fcf0bb73ef71dc7cab9e8166796d499737403b"
     },
     "apps/web/src/lib/operations/customer-context.ts": {
       "mode": "100644",
@@ -4006,25 +3970,13 @@
       "mode": "100644",
       "blob": "64e747c369bdbbb70cbe38fd56ca8ce400ba1549"
     },
-    "apps/web/src/lib/operations/customers.test.ts": {
-      "mode": "100644",
-      "blob": "536087cf095b4fa2b35ba7c052bd0254018f157b"
-    },
     "apps/web/src/lib/operations/customers.ts": {
       "mode": "100644",
       "blob": "13e4ea737905580950f90ce16ecdcbcdba1e9321"
     },
-    "apps/web/src/lib/operations/draft-evidence.test.ts": {
-      "mode": "100644",
-      "blob": "26cbd9e0aaf6257e2e66d9ad876237d868755f6c"
-    },
     "apps/web/src/lib/operations/draft-evidence.ts": {
       "mode": "100644",
       "blob": "4baa8cc0366a50da357fe240bd975e7c39c47559"
-    },
-    "apps/web/src/lib/operations/draft-lifecycle.test.ts": {
-      "mode": "100644",
-      "blob": "0a91f564cba4d8df8bb62080656eb403d7e27799"
     },
     "apps/web/src/lib/operations/draft-lifecycle.ts": {
       "mode": "100644",
@@ -4034,29 +3986,9 @@
       "mode": "100644",
       "blob": "8ede559d04202dd0015e164d01f707e4c0b937e1"
     },
-    "apps/web/src/lib/operations/drafts-publish.ts": {
-      "mode": "100644",
-      "blob": "6a422d3d897b32b21036ba28f1dfa6e968376a40"
-    },
-    "apps/web/src/lib/operations/drafts-save.test.ts": {
-      "mode": "100644",
-      "blob": "3fbc3c6314aed917caa62816fd9b340b2db59cb6"
-    },
-    "apps/web/src/lib/operations/feedback.test.ts": {
-      "mode": "100644",
-      "blob": "33dd0d23329b158e05544f37dea048638d2243ca"
-    },
     "apps/web/src/lib/operations/feedback.ts": {
       "mode": "100644",
       "blob": "740815975a35391e694478b5aa62498a69d817ce"
-    },
-    "apps/web/src/lib/operations/http.test.ts": {
-      "mode": "100644",
-      "blob": "82b97ffed0177cb3bdb6479827a32df0d885d2f2"
-    },
-    "apps/web/src/lib/operations/http.ts": {
-      "mode": "100644",
-      "blob": "6b6c0b5e9c4ee03a90dd5fb23f247e816c573109"
     },
     "apps/web/src/lib/operations/keys.ts": {
       "mode": "100644",
@@ -4073,14 +4005,6 @@
     "apps/web/src/lib/operations/members.ts": {
       "mode": "100644",
       "blob": "8a070683b64dc85d2fbfacdc66af1715798f3302"
-    },
-    "apps/web/src/lib/operations/onboarding-findings.test.ts": {
-      "mode": "100644",
-      "blob": "e2a7b819244742fdd5ad415321d20bbb3362893e"
-    },
-    "apps/web/src/lib/operations/onboarding.test.ts": {
-      "mode": "100644",
-      "blob": "bcbea87ac16680af3e8d47e9b3b0c3254e6fbd0a"
     },
     "apps/web/src/lib/operations/organization-update.test.ts": {
       "mode": "100644",
@@ -4110,21 +4034,9 @@
       "mode": "100644",
       "blob": "5bb9b2e4dfe66f41650d7bb229d3b7790647998a"
     },
-    "apps/web/src/lib/operations/releases.test.ts": {
-      "mode": "100644",
-      "blob": "255ffe1fbdb2e9178ebb7c36875b97c2e490c49f"
-    },
     "apps/web/src/lib/operations/releases.ts": {
       "mode": "100644",
       "blob": "667a17dffc934367e70bb6e474ada11a1b6ddbac"
-    },
-    "apps/web/src/lib/operations/spec.test.ts": {
-      "mode": "100644",
-      "blob": "209b4b5fe5c36801f6b143c2d768ecedf7ed4222"
-    },
-    "apps/web/src/lib/operations/spec.ts": {
-      "mode": "100644",
-      "blob": "79fd008ccf6ed053f5791b7e4365a7017b0b4656"
     },
     "apps/web/src/lib/operations/utils/agent-evidence.test.ts": {
       "mode": "100644",
@@ -4145,10 +4057,6 @@
     "apps/web/src/lib/operations/utils/audit-actor.ts": {
       "mode": "100644",
       "blob": "467195c8863333def1eff529e0bbabba420e26d0"
-    },
-    "apps/web/src/lib/operations/utils/drafts.ts": {
-      "mode": "100644",
-      "blob": "9d628437c03cf159643f8ea065b8c19830d58ee2"
     },
     "apps/web/src/lib/operations/utils/fields.ts": {
       "mode": "100644",
@@ -4905,10 +4813,6 @@
     "apps/web/src/lib/semantic-draft/ledger/number-check-ledger-records.ts": {
       "mode": "100644",
       "blob": "78ec5f33db81a32e7822bbb7d1b3ebd2a4c2faf1"
-    },
-    "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": {
-      "mode": "100644",
-      "blob": "c039a33159b61808a967f9df44a675071a9bcea2"
     },
     "apps/web/src/lib/semantic-draft/publish/confirm-measures.test.ts": {
       "mode": "100644",

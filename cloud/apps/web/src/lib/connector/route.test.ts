@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   authenticateConnectorToken: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.getOrganizationRequestContext,
 }));

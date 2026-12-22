@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   replayNamedDraft: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/deployments/draft-resource", () => ({
   loadDraftResource: mocks.loadDraftResource,
 }));

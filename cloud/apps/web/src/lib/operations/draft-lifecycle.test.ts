@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   loadOrCreateDraft: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/deployments/draft-resource", () => ({
   loadDraftResource: mocks.loadDraftResource,
   workingDraftView: (working: { deploymentDraftId: string }) => ({ id: working.deploymentDraftId }),

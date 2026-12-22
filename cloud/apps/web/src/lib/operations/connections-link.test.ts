@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/clickhouse/connection-links", () => ({
   createConnectionLink: async () => ({
     token: `hqcl_${"a".repeat(43)}`,

@@ -1,3 +1,5 @@
+import { readCliBody, readCliJson } from "./request-body";
+
 /**
  * Request bodies for the device endpoints. RFC 8628 clients send
  * `application/x-www-form-urlencoded`; the hypequery CLI sends JSON like the
@@ -9,7 +11,7 @@ export async function readDeviceParameters(
 ): Promise<Record<string, unknown> | null> {
   const type = request.headers.get("content-type") ?? "";
   if (type.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
-    const form = new URLSearchParams(await request.text().catch(() => ""));
+    const form = new URLSearchParams((await readCliBody(request)) ?? "");
     const parameters: Record<string, unknown> = Object.fromEntries(form);
     const capabilities = form.get("capabilities");
     if (capabilities !== null) {
@@ -17,7 +19,7 @@ export async function readDeviceParameters(
     }
     return parameters;
   }
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readCliJson(request);
   return typeof body === "object" && body !== null && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : null;

@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   saveWorkingDraft: vi.fn(),
   loadOrCreateDraft: vi.fn(),
+  openDraftSession: vi.fn(),
   loadDraftResource: vi.fn(),
   readDraftReview: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
+vi.mock("@/lib/assistant/draft-session", () => ({ openDraftSession: mocks.openDraftSession }));
+vi.mock("@/lib/control-plane/authoring", () => ({ ProjectOwnershipError: class extends Error {} }));
 vi.mock("@/lib/semantic-draft/save", () => ({ saveWorkingDraft: mocks.saveWorkingDraft }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({ loadOrCreateDraft: mocks.loadOrCreateDraft }));
 vi.mock("@/lib/semantic-draft/publish/publish", () => ({ draftIdentityOf: () => "c".repeat(64) }));
@@ -21,7 +25,14 @@ vi.mock("@/lib/projects/project-target", () => ({
 
 import type { OperationDefinition } from "./define";
 import { OperationError } from "./errors";
-import { draftsReview, draftsSave } from "./drafts-publish";
+import { ClickHouseConnectionError } from "@/lib/clickhouse/test-connection";
+import {
+  SemanticDraftConflictError,
+  SemanticDraftConnectionError,
+  SemanticDraftNotFoundError,
+  SemanticDraftReadOnlyError,
+} from "@/lib/semantic-draft/draft/draft-errors";
+import { draftsOpen, draftsReview, draftsSave } from "./drafts-publish";
 import { runOperation } from "./run";
 
 const draft = "00000000-0000-4000-8000-000000000009";
@@ -128,5 +139,21 @@ describe("drafts.save and drafts.review", () => {
     await expect(run(draftsReview, { project: "analytics", draft })).resolves.toEqual({
       review: { changes: [] },
     });
+  });
+
+  it.each([
+    ["DRAFT_NOT_FOUND", new SemanticDraftNotFoundError()],
+    ["DRAFT_READ_ONLY", new SemanticDraftReadOnlyError()],
+    ["STALE_REVISION", new SemanticDraftConflictError()],
+    ["CONNECTION_NOT_SAVED", new SemanticDraftConnectionError()],
+    ["CONNECTION_AUTH_FAILED", new ClickHouseConnectionError("Refused.", undefined, "access")],
+    ["CONNECTION_UNREACHABLE", new ClickHouseConnectionError("Timed out.")],
+  ])("opening or saving a draft answers %s, and declares it", async (code, error) => {
+    mocks.openDraftSession.mockRejectedValue(error);
+    mocks.loadOrCreateDraft.mockRejectedValue(error);
+    for (const operation of [draftsOpen, draftsSave]) {
+      expect((await failure(run(operation, { project: "analytics", draft })))?.code).toBe(code);
+      expect(operation.errors).toContain(code);
+    }
   });
 });

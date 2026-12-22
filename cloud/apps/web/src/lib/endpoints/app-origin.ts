@@ -1,3 +1,5 @@
+import { oauthIssuer } from "@/lib/mcp-oauth/metadata";
+
 /**
  * Where the hypequery app's connector is served (decision 0019 §14).
  *
@@ -13,6 +15,16 @@
  *
  * Unset (the default) means today's behaviour: one origin, the app one.
  */
+
+/**
+ * The origin URLs in results are built on: this deployment's configured one
+ * (`BETTER_AUTH_URL`). The request's own is wrong on the connector's separate
+ * host, which serves none of the app's pages, and behind a proxy that forwards
+ * to an internal address. It is used only when nothing is configured.
+ */
+export function publicAppOrigin(request: Request): string {
+  return oauthIssuer() ?? new URL(request.url).origin;
+}
 
 /** The connector's path on every origin that serves it. */
 export const CONNECTOR_PATH = "/mcp";

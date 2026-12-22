@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   writeTenantNote: vi.fn(),
 }));
 
+vi.mock("@/lib/billing/organization-entitlements", () => ({ organizationHasEntitlement: vi.fn() }));
 vi.mock("@/lib/customer-context/store", () => mocks);
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: async () => ({
