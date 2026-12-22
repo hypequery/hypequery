@@ -124,7 +124,7 @@ describe('reading contract 2 and 3 together', () => {
     const kept = validateProtocolDeploymentContractAtLowestVersion(approximate.value);
     expect(kept.version).toBe(3);
 
-    const datasets = (approximate.value.datasets as Record<string, unknown>[]).map(dataset => ({
+    const datasets = (approximate.value.datasets as Record<string, unknown>[]).map((dataset): Record<string, unknown> => ({
       ...dataset,
       measures: (dataset.measures as Record<string, unknown>[])
         .map(measure => ({ ...measure, aggregation: 'countDistinct', approximate: undefined }))

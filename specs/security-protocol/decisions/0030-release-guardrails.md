@@ -32,7 +32,7 @@ noticed them.
    - `NPM_TOKEN` is not kept as a fallback. npm doesn't need it for trusted
      publishing, and a token that can expire is the failure this decision
      removes.
-   - Setup steps: `release-commands.md`.
+   - Setup steps: `docs/release-commands.md`.
 2. **Every publish is verified.**
    - Before publishing, the job records the versions it will publish.
    - Afterwards, each version must resolve with `npm view`, and its tarball must

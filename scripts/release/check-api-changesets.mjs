@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PR check: a change to a committed public API report
 // (packages/<pkg>/api-report/*.api.md) needs a changeset, added in the same PR,
-// that bumps the package and declares `Consumer-breaking:`. See CLAUDE.md
+// that bumps the package and declares `Consumer-breaking:`. See .claude/CLAUDE.md
 // ("Public API reports").
 //
 //   --base <ref>   the PR base (e.g. origin/main); needs full history
