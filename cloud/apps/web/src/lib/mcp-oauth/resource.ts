@@ -55,6 +55,9 @@ export function parseMcpResource(
   return { resource: url.toString(), target };
 }
 
+/** Whether a path is a draft's MCP endpoint, whose tokens name the draft and not the live endpoint. */
+export const isDraftMcpPath = (pathname: string) => DRAFT_MCP_RESOURCE_PATH.test(pathname);
+
 /** Resolve customer-host resources against the project row before issuing a token. */
 export async function resolveMcpResource(
   resource: string,

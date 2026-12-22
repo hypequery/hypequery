@@ -3,7 +3,7 @@ import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/sdk/c
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/auth";
 import { GET as discoverMetadata } from "@/app/.well-known/oauth-authorization-server/api/auth/route";
 import { GET as authorize, POST as authPost } from "@/app/api/auth/[...all]/route";
@@ -16,6 +16,19 @@ import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { revokeMcpOAuthGrant } from "@/lib/mcp-oauth/provider-grants";
 import { MCP_RESOURCE_CLIENT_ID, mcpResourceClientSecret } from "@/lib/mcp-oauth/provider-resource";
 import { addMember, purgeIsolationRows, seedOrganisation } from "./fixtures";
+
+// The draft is made up: what is under test is the resource its tokens are bound to.
+const draft = vi.hoisted(() => ({
+  id: "0b6f4a52-6f0e-4d0a-9c4e-3a1d5e7f9b21",
+  target: undefined as { project: string; environment: string } | undefined,
+}));
+vi.mock("@/lib/control-plane/drafts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/control-plane/drafts")>()),
+  readDraftDeploymentContract: async (project: string, draftId: string) =>
+    draftId === draft.id && project === draft.target?.project
+      ? { draftId, target: draft.target }
+      : undefined,
+}));
 
 const origin = "http://localhost:3000";
 const redirectUri = "http://127.0.0.1:49231/callback";
@@ -33,10 +46,13 @@ describe("Better Auth MCP OAuth in the app", () => {
   let userId: string;
   let customerResource: string;
   let stagingCustomerResource: string;
+  let draftResource: string;
 
   beforeAll(async () => {
     await purgeIsolationRows();
     organization = await seedOrganisation("better-auth-mcp");
+    draft.target = organization.production.target;
+    draftResource = `${origin}/api/gateway/${organization.production.protocolName}/draft/${draft.id}/mcp`;
     // Consent grants only customers from the registry.
     await createEmbedTenant(organization.production.id, {
       tenantKey: "customer-42",
@@ -93,7 +109,7 @@ describe("Better Auth MCP OAuth in the app", () => {
           token_endpoint_auth_method: "none",
           grant_types: ["authorization_code", "refresh_token"],
           response_types: ["code"],
-          resources: [resource, customerResource],
+          resources: [resource, customerResource, draftResource],
         }),
       }),
     );
@@ -110,12 +126,17 @@ describe("Better Auth MCP OAuth in the app", () => {
     await purgeIsolationRows();
   });
 
-  it.each(["legacy", "customer"])(
+  it.each(["legacy", "customer", "draft"])(
     "issues, refreshes and revokes a grant for the %s resource",
     async (address) => {
       const target = organization.production.target;
       const legacyResource = `${origin}/api/gateway/${organization.production.protocolName}/mcp`;
-      const resource = address === "customer" ? customerResource : legacyResource;
+      const resource =
+        address === "customer"
+          ? customerResource
+          : address === "draft"
+            ? draftResource
+            : legacyResource;
       const otherResource = address === "customer" ? legacyResource : customerResource;
       const verifier = randomBytes(32).toString("base64url");
       const url = new URL(`${origin}/api/auth/oauth2/authorize`);

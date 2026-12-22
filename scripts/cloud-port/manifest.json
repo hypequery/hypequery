@@ -203,6 +203,7 @@
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
@@ -218,6 +219,8 @@
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
+    "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
     "apps/web/src/lib/embed-chat/feedback.test.ts": "Uses a password as its redacted example, not a value shaped like a provider's key.",
     "apps/web/src/lib/embed-chat/handler.test.ts": "Covers a turn that finished before this one was claimed.",
@@ -242,8 +245,10 @@
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
+    "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
+    "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
@@ -1279,10 +1284,6 @@
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": {
       "mode": "100644",
       "blob": "d4b18e426e23abe5b2f05d669045d792844c20d4"
-    },
-    "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "b6099f9ae608eb0d514ebfe470b7f8434e439639"
     },
     "apps/web/src/isolation/mcp-resource-client-secret.isolation.test.ts": {
       "mode": "100644",
@@ -2392,14 +2393,6 @@
       "mode": "100644",
       "blob": "f7b7881015f0e1a7a147f0853f3efa7eb5dc8880"
     },
-    "apps/web/src/lib/dashboards/tile-runner.test.ts": {
-      "mode": "100644",
-      "blob": "4f6d712f8a260d7345113433aee584a3b58daeb5"
-    },
-    "apps/web/src/lib/dashboards/tile-runner.ts": {
-      "mode": "100644",
-      "blob": "becfcb3657fcbaf924d8ca29269039521702cf0b"
-    },
     "apps/web/src/lib/dashboards/view-state.test.ts": {
       "mode": "100644",
       "blob": "089cbb9ed9bd4f57da2cf3dbf2999840cab1cd9d"
@@ -3308,10 +3301,6 @@
       "mode": "100644",
       "blob": "32a39aee0d6424bd1f2b742925d43bf623a6ebbd"
     },
-    "apps/web/src/lib/mcp-oauth/resource.ts": {
-      "mode": "100644",
-      "blob": "4f3914257c0f3d2bcab58faada3f2753d46b6609"
-    },
     "apps/web/src/lib/mcp/agent-sdk.test.ts": {
       "mode": "100644",
       "blob": "b55d614de6e3bb9cb3fca397476fdbf6b550696a"
@@ -3319,10 +3308,6 @@
     "apps/web/src/lib/mcp/authorization.test.ts": {
       "mode": "100644",
       "blob": "589f101983725a4ad09542ffec1997fbe3167e31"
-    },
-    "apps/web/src/lib/mcp/authorization.ts": {
-      "mode": "100644",
-      "blob": "a20fb64112ab5fbfa61762546288f2b299eabda8"
     },
     "apps/web/src/lib/mcp/discovery-cache.ts": {
       "mode": "100644",
@@ -4292,6 +4277,10 @@
       "mode": "100644",
       "blob": "81c1e10b5d5bcbb3e45a64341c6ad6324a69530d"
     },
+    "apps/web/src/lib/uploads/connect-origin.ts": {
+      "mode": "100644",
+      "blob": "0a5b3e4dc374af963165d70e61a34bea8a977b37"
+    },
     "apps/web/src/lib/uploads/lifecycle.test.ts": {
       "mode": "100644",
       "blob": "4d3421aa100a955f404dae3ce201c0af6fd49f44"
@@ -4351,6 +4340,14 @@
     "apps/web/src/lib/utils.ts": {
       "mode": "100644",
       "blob": "0047b4e8e4a674620e1ae43f91f8a664cf003cb5"
+    },
+    "apps/web/src/middleware.test.ts": {
+      "mode": "100644",
+      "blob": "7d26a9be9454e56058b40c3e167506ce5a9f75c7"
+    },
+    "apps/web/src/middleware.ts": {
+      "mode": "100644",
+      "blob": "0148bf66f23d6178b466adc362f235de6dde68f9"
     },
     "apps/web/tsconfig.json": {
       "mode": "100644",

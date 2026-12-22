@@ -543,6 +543,8 @@ async function table(plan: TilePlan): Promise<TileResult> {
   };
 }
 
+const ONLY_SUMS_TOTAL = "Totals are shown only for measures that add up.";
+
 async function pivot(plan: TilePlan, budget: ChartBudget): Promise<TileResult> {
   const { base, chart, catalog, request } = plan;
   const measures = base.measures ?? [];
@@ -588,12 +590,22 @@ async function pivot(plan: TilePlan, budget: ChartBudget): Promise<TileResult> {
   const sums = !chart.additive || additiveOf(chart, measures).length === measures.length;
   const withTotals = wantsTotals && !base.having?.length && sums;
   if (!series) {
-    // One column: the page itself, with every measure.
-    const cells = await rowsOf(
-      plan,
-      project(base, [x], measures, { orderBy: [{ field: x, direction: "asc" }], offset }),
-    );
-    return { rows: cells.rows.slice(0, size), page, notes: [] };
+    // One column: the page itself, with every measure. Its total covers every row, not the page's.
+    const [cells, grand] = await Promise.all([
+      rowsOf(
+        plan,
+        project(base, [x], measures, { orderBy: [{ field: x, direction: "asc" }], offset }),
+      ),
+      withTotals ? rowsOf(plan, project(base, [], measures)) : null,
+    ]);
+    return {
+      rows: cells.rows.slice(0, size),
+      page,
+      ...(withTotals
+        ? { pivotTotals: { rows: [], columns: [], grand: grand?.rows[0] ?? null } }
+        : {}),
+      notes: wantsTotals && !sums ? [ONLY_SUMS_TOTAL] : [],
+    };
   }
   // The page's rows, as a filter: their values, or for periods the time they span.
   const whole = offset === 0 && !rowsPage.more;
@@ -612,7 +624,7 @@ async function pivot(plan: TilePlan, budget: ChartBudget): Promise<TileResult> {
   const keep = (rows: readonly Row[]) => rows.filter((row) => onPage.has(String(row[x])));
   // Columns across the top: ranked, or periods at a grain that fits.
   const notes: string[] = [];
-  if (wantsTotals && !sums) notes.push("Totals are shown only for measures that add up.");
+  if (wantsTotals && !sums) notes.push(ONLY_SUMS_TOTAL);
   let grain: Grain | undefined;
   let sIn: TileFilter | null = null;
   let sOut: TileFilter | null = null;

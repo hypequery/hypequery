@@ -742,6 +742,32 @@ describe("pivots with transforms", () => {
 });
 
 describe("pivots past their first page", () => {
+  it("totals every row, not the page's, when the pivot has no split", async () => {
+    const { input } = plan(
+      { dimensions: ["customer"], measures: ["revenue", "orders"] },
+      { type: "pivot", x: "customer", table: { totals: "bottom" } },
+      { request: { page: { offset: 25, limit: 25 } } },
+    );
+    const result = await runTile(input);
+    expect(result.rows).toHaveLength(25);
+    expect(result.page?.hasMore).toBe(true);
+    expect(result.pivotTotals).toEqual({
+      rows: [],
+      columns: [],
+      grand: { revenue: totalRevenue, orders: rows.length },
+    });
+  });
+
+  it("says why a pivot with no split has no totals", async () => {
+    const { input } = plan(
+      { dimensions: ["customer"], measures: ["avg_order"] },
+      { type: "pivot", x: "customer", table: { totals: "bottom" } },
+    );
+    const result = await runTile(input);
+    expect(result.pivotTotals).toBeUndefined();
+    expect(result.notes.join(" ")).toMatch(/only for measures that add up/);
+  });
+
   it("keeps the last page to its own rows", async () => {
     const { input } = plan(
       { dimensions: ["customer", "plan"], measures: ["revenue"] },
