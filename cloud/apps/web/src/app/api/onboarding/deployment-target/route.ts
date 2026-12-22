@@ -6,6 +6,7 @@ import {
   provisionDeploymentTarget,
   updateDeploymentTarget,
 } from "@/lib/projects/provisioning";
+import { isUniqueViolation } from "@/db/errors";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof PlanLimitError)
       return NextResponse.json(planLimitBody(error.refusal), { status: PLAN_LIMIT_STATUS });
+    console.error("Could not provision the deployment target.", error);
     return NextResponse.json(
       { error: "Could not provision the deployment target." },
       { status: 500 },
@@ -167,10 +169,13 @@ export async function PATCH(request: Request) {
       );
     }
     return response(target);
-  } catch {
-    return NextResponse.json(
-      { error: "Could not update the project. The slug may already be in use." },
-      { status: 409 },
-    );
+  } catch (error) {
+    if (isUniqueViolation(error))
+      return NextResponse.json(
+        { error: "Could not update the project. The slug is already in use." },
+        { status: 409 },
+      );
+    console.error("Could not update the project.", error);
+    return NextResponse.json({ error: "Could not update the project." }, { status: 500 });
   }
 }

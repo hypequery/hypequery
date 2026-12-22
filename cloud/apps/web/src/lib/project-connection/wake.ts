@@ -59,13 +59,20 @@ export function wakeProjectConnection(
   const cached = recent.get(key);
   if (cached && now() - cached.at < FRESH_MS) return cached.outcome;
 
-  const outcome: Promise<ConnectionWakeOutcome> = ping(target, dependencies).then((result) => {
-    // A slower, older ping never replaces a newer one's entry.
-    if (recent.get(key)?.outcome !== outcome) return result;
-    if (result.status !== "ok") recent.delete(key);
-    else recent.set(key, { at: now(), outcome });
-    return result;
-  });
+  const outcome: Promise<ConnectionWakeOutcome> = ping(target, dependencies).then(
+    (result) => {
+      // A slower, older ping never replaces a newer one's entry.
+      if (recent.get(key)?.outcome !== outcome) return result;
+      if (result.status !== "ok") recent.delete(key);
+      else recent.set(key, { at: now(), outcome });
+      return result;
+    },
+    (error: unknown) => {
+      // The saved connection couldn't be read: the next ping reads it again.
+      if (recent.get(key)?.outcome === outcome) recent.delete(key);
+      throw error;
+    },
+  );
   // In flight: a second ping for this project waits on the same query.
   recent.set(key, { at: now(), outcome });
   return outcome;

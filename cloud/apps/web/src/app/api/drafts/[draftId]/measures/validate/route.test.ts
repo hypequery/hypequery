@@ -118,4 +118,10 @@ describe("shared dataset preview with dimensions", () => {
     ).toBe(400);
     expect(mocks.validate).not.toHaveBeenCalled();
   });
+  it("refuses a malformed staged proposal instead of failing on it", async () => {
+    const response = await POST(request({ ...body, against: { datasets: [null] } }), params);
+    expect(response.status).toBe(422);
+    expect((await response.json()).issues.length).toBeGreaterThan(0);
+    expect(mocks.validate).not.toHaveBeenCalled();
+  });
 });

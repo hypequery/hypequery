@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -46,10 +47,10 @@ export async function PATCH(request: Request) {
   if (auth.response) return auth.response;
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (raw.length > 1000000) return json({ error: "Setting is too large." }, 413);
-    body = JSON.parse(raw);
-  } catch {
+    body = JSON.parse(await readBoundedBody(request, 1_000_000));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError)
+      return json({ error: "Setting is too large." }, 413);
     return json({ error: "Invalid setting." }, 400);
   }
   const parsed = samplePolicySchema.safeParse(body);

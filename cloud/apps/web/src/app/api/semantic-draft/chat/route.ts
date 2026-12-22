@@ -12,6 +12,7 @@ import {
   ensureDraftThread,
   readDraftThread,
   readThread,
+  releaseTurn,
   stopTurn,
   type AssistantThread,
 } from "@/lib/assistant/threads";
@@ -204,32 +205,38 @@ export async function POST(request: Request) {
   const claimed = await claimTurn(owner, thread.id);
   if (!claimed) return log.reject(json({ error: BUSY }, 409), "thread-busy");
   thread = { ...thread, ...claimed };
-  // Decision 0022: a member who may read across customers queries tenant-scoped datasets.
-  if (mode.kind !== "embed")
-    mode = { ...mode, allCustomers: can(auth.context.membership.role, "data:all-customers") };
-  // Analysts can't edit the model: a missing metric becomes a request to the team.
-  if (mode.kind === "published" && !can(auth.context.membership.role, "deployment:publish"))
-    mode = { ...mode, modelChanges: "request" };
-  // A flagged step of the member's own earlier answer; this turn diagnoses it. A flag on
-  // an answer they can't read (another member's, or gone) is dropped: the turn runs as usual.
-  if (mode.kind === "published" && parsed.data.flag) {
-    const flag = parsed.data.flag;
-    const flagged = await readRecordByAnswer(owner, flag.answerId).catch(() => null);
-    if (flagged)
-      mode = {
-        ...mode,
-        flag: {
-          answerId: flag.answerId,
-          recordId: flagged.id,
-          ...(flag.partId ? { partId: flag.partId } : {}),
-          ...(flag.reason ? { reason: flag.reason } : {}),
-          record: projectRecord(flagged, flag.answerId, { scores: true }),
-        },
-      };
+  try {
+    // Decision 0022: a member who may read across customers queries tenant-scoped datasets.
+    if (mode.kind !== "embed")
+      mode = { ...mode, allCustomers: can(auth.context.membership.role, "data:all-customers") };
+    // Analysts can't edit the model: a missing metric becomes a request to the team.
+    if (mode.kind === "published" && !can(auth.context.membership.role, "deployment:publish"))
+      mode = { ...mode, modelChanges: "request" };
+    // A flagged step of the member's own earlier answer; this turn diagnoses it. A flag on
+    // an answer they can't read (another member's, or gone) is dropped: the turn runs as usual.
+    if (mode.kind === "published" && parsed.data.flag) {
+      const flag = parsed.data.flag;
+      const flagged = await readRecordByAnswer(owner, flag.answerId).catch(() => null);
+      if (flagged)
+        mode = {
+          ...mode,
+          flag: {
+            answerId: flag.answerId,
+            recordId: flagged.id,
+            ...(flag.partId ? { partId: flag.partId } : {}),
+            ...(flag.reason ? { reason: flag.reason } : {}),
+            record: projectRecord(flagged, flag.answerId, { scores: true }),
+          },
+        };
+    }
+    // With approval on, the turn proposes on top of what is still waiting for a decision.
+    if (mode.kind === "draft" && mode.approval === "ask" && draft)
+      mode = { ...mode, base: stagedContract(draft.contract, claimed.entries) };
+  } catch (error) {
+    // The turn never started: free the chat now, not when the claim expires.
+    await releaseTurn(owner, thread.id, claimed.claim).catch(() => undefined);
+    return log.reject(draftErrorResponse(error, "start the conversation"), "start-failed");
   }
-  // With approval on, the turn proposes on top of what is still waiting for a decision.
-  if (mode.kind === "draft" && mode.approval === "ask" && draft)
-    mode = { ...mode, base: stagedContract(draft.contract, claimed.entries) };
 
   // The turn record: what this turn did, with content, kept as long as the thread.
   const active = mode.kind === "published" && live ? await live.catch(() => undefined) : undefined;

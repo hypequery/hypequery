@@ -50,4 +50,9 @@ describe("onboarding telemetry authorization", () => {
       expect((await POST(request(body))).status).toBe(400);
     expect(mocks.record).not.toHaveBeenCalled();
   });
+  it("refuses a body over the limit", async () => {
+    const big = { step: "model", event: "entered", padding: "x".repeat(300) };
+    expect((await POST(request(big))).status).toBe(400);
+    expect(mocks.record).not.toHaveBeenCalled();
+  });
 });

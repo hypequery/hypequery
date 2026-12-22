@@ -84,6 +84,7 @@ export async function POST(request: Request) {
     }
     // Most likely the slug was claimed since the check above.
     if (!(await isWorkspaceSlugAvailable(slug).catch(() => true))) return taken();
+    console.error("Could not create the organisation.", error);
     return json({ error: "Could not create the organisation." }, 500);
   }
 
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
     if (error instanceof PlanLimitError) {
       return json(planLimitBody(error.refusal), PLAN_LIMIT_STATUS);
     }
+    console.error("Could not create the project.", error);
     return json({ error: "Could not create the project." }, 500);
   }
 }
@@ -139,8 +141,9 @@ async function updateWorkspace(
         body: { organizationId: organization.id, data },
       });
     }
-  } catch {
+  } catch (error) {
     if (!(await isWorkspaceSlugAvailable(slug, organization.id).catch(() => true))) return taken();
+    console.error("Could not update the organisation.", error);
     return json({ error: "Could not update the organisation." }, 500);
   }
 
@@ -164,6 +167,7 @@ async function updateWorkspace(
     if (error instanceof PlanLimitError) {
       return json(planLimitBody(error.refusal), PLAN_LIMIT_STATUS);
     }
+    console.error("Could not save the project.", error);
     return json({ error: "Could not save the project." }, 500);
   }
 }

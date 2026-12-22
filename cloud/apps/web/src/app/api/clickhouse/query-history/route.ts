@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 import { getClickHouseConnection } from "@/lib/clickhouse/connection-store";
@@ -41,12 +42,12 @@ export async function PATCH(request: Request) {
   if (auth.response) return auth.response;
   if (!can(auth.context.membership.role, "connection:manage"))
     return json({ error: "Only admins can change query-history consent." }, 403);
-  const raw = await request.text();
-  if (raw.length > 8192) return json({ error: "Setting is too large." }, 413);
   let value: unknown;
   try {
-    value = JSON.parse(raw);
-  } catch {
+    value = JSON.parse(await readBoundedBody(request, 8192));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError)
+      return json({ error: "Setting is too large." }, 413);
     return json({ error: "Invalid setting." }, 400);
   }
   const parsed = input.safeParse(value);

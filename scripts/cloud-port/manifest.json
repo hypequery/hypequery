@@ -213,9 +213,20 @@
     "apps/web/src/app/api/cli/authorize/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/device/approve/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/token/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/clickhouse/connection/access/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/clickhouse/connection/databases/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/clickhouse/connection/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/clickhouse/query-history/route.test.ts": "Covers the body limit.",
+    "apps/web/src/app/api/clickhouse/query-history/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
+    "apps/web/src/app/api/clickhouse/sample-policy/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
     "apps/web/src/app/api/clickhouse/test/route.test.ts": "Covers a missing default database.",
     "apps/web/src/app/api/clickhouse/test/route.ts": "Fixed in Core after the port: a chosen default the server doesn't have still lists the databases to choose from (PR #1169 review).",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
+    "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal.",
+    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": "A malformed staged proposal is refused instead of failing the request.",
+    "apps/web/src/app/api/drafts/[draftId]/route.test.ts": "Covers a failed delete.",
+    "apps/web/src/app/api/drafts/[draftId]/route.ts": "A failed delete is logged and answered with an error.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
     "apps/web/src/app/api/gateway/[project]/embed/dashboards/[[...path]]/route.ts": "Runs a dashboard's tiles too, as the customer's origin does.",
@@ -223,6 +234,13 @@
     "apps/web/src/app/api/gateway/[project]/embed/tiles/query/route.ts": "New in Core: a draft tile on the app's own origin.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
+    "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
+    "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500.",
+    "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
+    "apps/web/src/app/api/onboarding/events/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
+    "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
+    "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
@@ -247,6 +265,7 @@
     "apps/web/src/lib/cli-auth/device-request.ts": "Fixed in Core: reads at most 16 KB from an unauthenticated caller.",
     "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
     "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
+    "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": "Updated to the join sampling rules the engine follows; it had gone stale because it only runs with a ClickHouse binary.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
     "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -324,6 +343,8 @@
     "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
     "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
+    "apps/web/src/lib/project-connection/wake.test.ts": "Covers a failed read of the saved connection.",
+    "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
@@ -335,6 +356,8 @@
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
+    "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
     "apps/web/src/lib/sign-in/oidc-provider.test.ts": "New in Core: OpenID Connect sign-in starts through the social endpoint the button calls.",
     "apps/web/src/lib/sign-in/refusals.test.ts": "New in Core: tests for signInRefusalMessage.",
     "apps/web/src/lib/sign-in/refusals.ts": "Adds signInRefusalMessage for the sign-in page.",
@@ -986,17 +1009,9 @@
       "mode": "100644",
       "blob": "256de6336a7ddb0dea63b36bb9f5078dd3ab0078"
     },
-    "apps/web/src/app/api/clickhouse/connection/access/route.ts": {
-      "mode": "100644",
-      "blob": "6d209f5d6e365f13f9f0ac504742ce32a3a4c298"
-    },
     "apps/web/src/app/api/clickhouse/connection/databases/route.test.ts": {
       "mode": "100644",
       "blob": "872fc154b026d3fbdf03095236b7238c89169093"
-    },
-    "apps/web/src/app/api/clickhouse/connection/databases/route.ts": {
-      "mode": "100644",
-      "blob": "1d82d21408322d26aba6c904946244e73deba097"
     },
     "apps/web/src/app/api/clickhouse/connection/query-time.test.ts": {
       "mode": "100644",
@@ -1005,10 +1020,6 @@
     "apps/web/src/app/api/clickhouse/connection/route.test.ts": {
       "mode": "100644",
       "blob": "12966fecaa835b97bdb40ee8553bd1113b68032b"
-    },
-    "apps/web/src/app/api/clickhouse/connection/route.ts": {
-      "mode": "100644",
-      "blob": "040ec03ae6398184ff426cb0aacfee00af9f6032"
     },
     "apps/web/src/app/api/clickhouse/connection/switch-to-uploads/route.test.ts": {
       "mode": "100644",
@@ -1034,21 +1045,9 @@
       "mode": "100644",
       "blob": "1e7cd2fcc825bd3995c8cc314b3746a7534347f2"
     },
-    "apps/web/src/app/api/clickhouse/query-history/route.test.ts": {
-      "mode": "100644",
-      "blob": "aadd967a1fb7a5ccbef93cea08189fa6f9caf100"
-    },
-    "apps/web/src/app/api/clickhouse/query-history/route.ts": {
-      "mode": "100644",
-      "blob": "dbccb010d1eda259a23a654fc5280ad64cb6b8a0"
-    },
     "apps/web/src/app/api/clickhouse/sample-policy/route.test.ts": {
       "mode": "100644",
       "blob": "c97163a556d7eccceb68d0117c010296297b7f81"
-    },
-    "apps/web/src/app/api/clickhouse/sample-policy/route.ts": {
-      "mode": "100644",
-      "blob": "16438e5a455d441e6a9c09fbeb586e35e1a22152"
     },
     "apps/web/src/app/api/connect/[token]/route.test.ts": {
       "mode": "100644",
@@ -1077,10 +1076,6 @@
     "apps/web/src/app/api/deployment-targets/route.test.ts": {
       "mode": "100644",
       "blob": "975be41c50b909d110864ffdf2e542c83cd3134d"
-    },
-    "apps/web/src/app/api/deployment-targets/route.ts": {
-      "mode": "100644",
-      "blob": "dc770d6973c14a011f62c41a1faa0e7ed3362b81"
     },
     "apps/web/src/app/api/deployment-targets/selection/route.test.ts": {
       "mode": "100644",
@@ -1150,14 +1145,6 @@
       "mode": "100644",
       "blob": "cd8b272bd10dc25728023d8d6aa08a3f12529be5"
     },
-    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": {
-      "mode": "100644",
-      "blob": "8badfa3ac3f0fd3eafe0ee4a5bce3cc4bf3951e0"
-    },
-    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": {
-      "mode": "100644",
-      "blob": "635d50b0698f2f207aa8f519642fdaa9b054ed91"
-    },
     "apps/web/src/app/api/drafts/[draftId]/promote/route.test.ts": {
       "mode": "100644",
       "blob": "54e5a923bda4f3daf7159ce104b803796867da27"
@@ -1181,14 +1168,6 @@
     "apps/web/src/app/api/drafts/[draftId]/review/route.ts": {
       "mode": "100644",
       "blob": "51eb7572c5f4fd266383500cd5a4ad7a38deb9b7"
-    },
-    "apps/web/src/app/api/drafts/[draftId]/route.test.ts": {
-      "mode": "100644",
-      "blob": "686d902e6544872ea482024e7f0ea8c0211407a0"
-    },
-    "apps/web/src/app/api/drafts/[draftId]/route.ts": {
-      "mode": "100644",
-      "blob": "1d98c8aabbeb212ae330cddbc9eba8d4d8311a97"
     },
     "apps/web/src/app/api/drafts/[draftId]/save/route.ts": {
       "mode": "100644",
@@ -1446,22 +1425,6 @@
       "mode": "100644",
       "blob": "4b692975446c1391af2ae5be4d012c266bc9f704"
     },
-    "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": {
-      "mode": "100644",
-      "blob": "7c23ae66fe35563162d5e8e40563cd2ff1381261"
-    },
-    "apps/web/src/app/api/onboarding/deployment-target/route.ts": {
-      "mode": "100644",
-      "blob": "d9945dd00d937bd5eeac226f70ae81eeffaed67e"
-    },
-    "apps/web/src/app/api/onboarding/events/route.test.ts": {
-      "mode": "100644",
-      "blob": "21cd9598a8edc5df541bbdb01045325ed3e4c3ff"
-    },
-    "apps/web/src/app/api/onboarding/events/route.ts": {
-      "mode": "100644",
-      "blob": "71d2f4339a0f393266c5173086938f090a8a34d4"
-    },
     "apps/web/src/app/api/onboarding/export/route.test.ts": {
       "mode": "100644",
       "blob": "573f45cdeef02dd78fb446154c67e8964b1e4b63"
@@ -1481,10 +1444,6 @@
     "apps/web/src/app/api/onboarding/workspace/route.test.ts": {
       "mode": "100644",
       "blob": "fdeba0e2bbb35513124c5042571049062bda6416"
-    },
-    "apps/web/src/app/api/onboarding/workspace/route.ts": {
-      "mode": "100644",
-      "blob": "0490c00c33ef0c8a362be8ff38cd4bea1e1d19c0"
     },
     "apps/web/src/app/api/organization/access-policy/route.test.ts": {
       "mode": "100644",
@@ -1509,14 +1468,6 @@
     "apps/web/src/app/api/semantic-draft/business-profile/route.ts": {
       "mode": "100644",
       "blob": "696ed3af553134685207c61e9b6b0c234754fdec"
-    },
-    "apps/web/src/app/api/semantic-draft/chat/route.test.ts": {
-      "mode": "100644",
-      "blob": "1d91e5297f2adf7c9296e28830d02659ff262057"
-    },
-    "apps/web/src/app/api/semantic-draft/chat/route.ts": {
-      "mode": "100644",
-      "blob": "fbd168ee3086e144be092fb85f5ce098a7609855"
     },
     "apps/web/src/app/api/semantic-draft/column-semantics/route.test.ts": {
       "mode": "100644",
@@ -3097,10 +3048,6 @@
     "apps/web/src/lib/clickhouse/grain-checks.test.ts": {
       "mode": "100644",
       "blob": "ad557f859f1b12cbae6771a0eecda51a54b01f4a"
-    },
-    "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": {
-      "mode": "100644",
-      "blob": "1cc8a1643fbab0e930b4c3cf6f1c8e5474829ffc"
     },
     "apps/web/src/lib/clickhouse/onboard-engine-query-limits.test.ts": {
       "mode": "100644",
@@ -5354,14 +5301,6 @@
       "mode": "100644",
       "blob": "ab271cd1b8fcbc8d782076123d8b74ca7a8e35ae"
     },
-    "apps/web/src/lib/project-connection/wake.test.ts": {
-      "mode": "100644",
-      "blob": "56d4571828d0607eb87eda8f0ff71fa032c05803"
-    },
-    "apps/web/src/lib/project-connection/wake.ts": {
-      "mode": "100644",
-      "blob": "6bc46900df98099a10576c4477c59a80cec1f900"
-    },
     "apps/web/src/lib/projects/branch-target.test.ts": {
       "mode": "100644",
       "blob": "492a20ba4887fb5b31a3dce23334748f5bfb68f0"
@@ -6361,14 +6300,6 @@
     "apps/web/src/lib/semantic-draft/runs/worker.ts": {
       "mode": "100644",
       "blob": "966a66633fc4d24637b662cf6e5cc251c14706ce"
-    },
-    "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": {
-      "mode": "100644",
-      "blob": "46d0c261ed7dc7e564c0ea3c0a55c4b42ed90a45"
-    },
-    "apps/web/src/lib/semantic-draft/save-as-measure.ts": {
-      "mode": "100644",
-      "blob": "62165d843629c69a3299a0e20fe9091bc1bd6ef7"
     },
     "apps/web/src/lib/semantic-draft/save.ts": {
       "mode": "100644",

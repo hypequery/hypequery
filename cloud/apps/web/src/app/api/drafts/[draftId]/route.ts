@@ -74,15 +74,20 @@ export async function DELETE(request: Request, { params }: Params) {
   if (auth.error) return auth.error;
 
   const { draftId } = await params;
-  const deleted = await deleteDraft({
-    organizationId: auth.organizationId,
-    draftId,
-    userId: auth.userId,
-    anyCreator: can(auth.role, "organization:manage"),
-  });
-  if (deleted.status === "refused") return json({ error: deleted.message }, 409);
-  if (deleted.status === "not-found") return json({ error: "Draft not found." }, 404);
-  return json({ deleted: true }, 200);
+  try {
+    const deleted = await deleteDraft({
+      organizationId: auth.organizationId,
+      draftId,
+      userId: auth.userId,
+      anyCreator: can(auth.role, "organization:manage"),
+    });
+    if (deleted.status === "refused") return json({ error: deleted.message }, 409);
+    if (deleted.status === "not-found") return json({ error: "Draft not found." }, 404);
+    return json({ deleted: true }, 200);
+  } catch (error) {
+    console.error("Draft deletion failed.", error);
+    return json({ error: "Could not delete the draft." }, 500);
+  }
 }
 
 const workingSchema = z

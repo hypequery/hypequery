@@ -105,4 +105,10 @@ describe("waking a project's ClickHouse", () => {
     await expect(wake()).resolves.toEqual({ status: "ok" });
     expect(query).toHaveBeenCalledTimes(2);
   });
+
+  it("reads the saved connection again after a read of it failed", async () => {
+    stored.mockRejectedValueOnce(new Error("database is down"));
+    await expect(wake()).rejects.toThrow("database is down");
+    await expect(wake()).resolves.toEqual({ status: "ok" });
+  });
 });

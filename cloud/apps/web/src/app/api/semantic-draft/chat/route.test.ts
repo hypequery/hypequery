@@ -966,6 +966,24 @@ describe("semantic draft chat route", () => {
     expect(entry.changes.after.datasets[0].name).toBe("orders");
   });
 
+  it("frees the chat when a turn can't start after claiming it", async () => {
+    const claim = new Date();
+    mocks.releaseTurn.mockResolvedValue(undefined);
+    mocks.claimTurn.mockResolvedValue({
+      claim,
+      messages: [],
+      contextTokens: 0,
+      compactions: 0,
+      // A stored change set this version can't read.
+      entries: [{ kind: "turn", changes: { status: "pending", before: null, after: null } }],
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await POST(request({ message: "Hi" }));
+    expect(response.status).toBe(500);
+    expect(mocks.releaseTurn).toHaveBeenCalledWith(expect.anything(), expect.anything(), claim);
+    logged.mockRestore();
+  });
+
   it("builds a new proposal on top of one still pending, and tells the model decisions", async () => {
     const pending = {
       ...EMPTY_CONTRACT,

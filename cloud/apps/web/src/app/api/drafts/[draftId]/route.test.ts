@@ -126,4 +126,16 @@ describe("draft rename and delete routes", () => {
     mocks.result.mockResolvedValue([]);
     expect((await DELETE(request(), params)).status).toBe(404);
   });
+
+  it("answers with an error when the delete fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.result.mockRejectedValueOnce(new Error("database is down"));
+    const response = await DELETE(
+      new Request("https://cloud.hypequery.com/api/drafts/x", { method: "DELETE" }),
+      params,
+    );
+    expect(response.status).toBe(500);
+    expect((await response.json()).error).toBe("Could not delete the draft.");
+    logged.mockRestore();
+  });
 });

@@ -56,7 +56,8 @@ export async function GET(request: Request) {
       );
     }
     return NextResponse.json({ access: outcome.access }, { headers: noStoreHeaders });
-  } catch {
+  } catch (error) {
+    console.error("Could not check the ClickHouse connection.", error);
     return NextResponse.json(
       { error: "Could not check the ClickHouse connection." },
       { status: 500, headers: noStoreHeaders },

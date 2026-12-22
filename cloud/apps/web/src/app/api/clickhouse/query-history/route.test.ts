@@ -62,3 +62,7 @@ it("rejects authorization before looking up a connection", async () => {
   expect((await PATCH(request())).status).toBe(403);
   expect(mocks.source).not.toHaveBeenCalled();
 });
+it("refuses a body over the limit", async () => {
+  expect((await PATCH(request({ padding: "x".repeat(9_000) }))).status).toBe(413);
+  expect(mocks.save).not.toHaveBeenCalled();
+});

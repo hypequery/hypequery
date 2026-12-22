@@ -48,7 +48,8 @@ export async function GET(request: Request) {
     if (outcome.status === "not-saved") return fail("No connection has been saved.", 404);
     if (outcome.status === "failed") return fail(outcome.error.message, 502);
     return NextResponse.json(outcome.listing, { headers: noStoreHeaders });
-  } catch {
+  } catch (error) {
+    console.error("Could not list the databases.", error);
     return fail("Could not list the databases.", 500);
   }
 }

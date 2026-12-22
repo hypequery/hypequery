@@ -106,6 +106,7 @@ describe.skipIf(!process.env.CLICKHOUSE_LOCAL_BINARY)("join measurement at size"
           {
             ...monthly("202609"),
             engine: "ReplacingMergeTree",
+            sortingKey: "topic_id, comment_id",
             engineMetadata: { family: "ReplacingMergeTree", versionColumn: "version" },
           },
         ),
@@ -163,11 +164,8 @@ INSERT INTO bookings SELECT leftPad(hex(number), 6, '0'), concat('FL', toString(
         parent_rows: 2_500_000,
         parent_keys: 2_500_000,
       });
-      // The reverse direction is measured too: flight ids repeat across bookings.
-      expect(find(report.candidates, "flights.flight_id", "bookings.flight_id")).toMatchObject({
-        outcome: "rejected",
-        repeatedParentKeys: 27_016,
-      });
+      // `flight_id` names flights, so the reverse direction isn't a candidate.
+      expect(find(report.candidates, "flights.flight_id", "bookings.flight_id")).toBeUndefined();
       // Every cap was sized to its plan and none reached the ceiling.
       expect(db.caps.length).toBeGreaterThan(0);
       expect(Math.max(...db.caps.map((cap) => cap.maxRowsRead))).toBeLessThan(5_000_000);
@@ -229,11 +227,10 @@ INSERT INTO responses SELECT number, number % 14, 'GB', if(number % 14 = 3, left
       expect(candidate!.reason).toContain(
         "1,489 booking_ref values repeat in bookings (99.3% unique)",
       );
-      // Reference columns rank ahead of same-named descriptive columns such as country.
-      const order = report.candidates.map((item) => `${item.child.table}.${item.child.column}`);
-      expect(order.indexOf("responses.booking_ref")).toBeLessThan(
-        order.indexOf("responses.country"),
-      );
+      // Reference columns are checked; same-named descriptive columns such as country aren't.
+      const children = report.candidates.map((item) => `${item.child.table}.${item.child.column}`);
+      expect(children).toContain("responses.booking_ref");
+      expect(children).not.toContain("responses.country");
     } finally {
       db.done();
     }
@@ -281,8 +278,10 @@ INSERT INTO responses SELECT number % 20, if(number % 20 < 12, concat('BL-', toS
         "responses.customer_ref",
         "subscribers.subscriber_id",
       )!;
-      // The newest partition alone says every key matches.
-      expect(candidate).toMatchObject({ outcome: "proposed", containment: 1, parentUniqueness: 1 });
+      // Keys are sampled from every partition, so the older ones' misses show too.
+      expect(candidate).toMatchObject({ outcome: "proposed", parentUniqueness: 1 });
+      expect(candidate.containment).toBeGreaterThan(0.6);
+      expect(candidate.containment).toBeLessThan(0.95);
       expect(candidate.split).toMatchObject({
         table: "projects",
         column: "source",

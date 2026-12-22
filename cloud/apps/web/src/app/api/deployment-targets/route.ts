@@ -98,6 +98,7 @@ export async function POST(request: Request) {
         status: PLAN_LIMIT_STATUS,
         headers: noStoreHeaders,
       });
+    console.error("Could not create the project.", error);
     return NextResponse.json(
       { error: "Could not create the project." },
       { status: 500, headers: noStoreHeaders },

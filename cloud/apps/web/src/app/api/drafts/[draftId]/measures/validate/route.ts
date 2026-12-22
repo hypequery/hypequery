@@ -4,6 +4,7 @@ import {
   type DraftParams,
 } from "@/lib/deployments/draft-resource";
 import { json } from "@/lib/http/json";
+import { gateProtocol } from "@/lib/semantic-draft/checks/gates";
 import { loadOrCreateDraft, readManagedBy } from "@/lib/semantic-draft/draft/store";
 import {
   measureEditRequestSchema,
@@ -30,6 +31,10 @@ export async function POST(request: Request, { params }: DraftParams) {
       return json({ error: "This draft cannot be edited in hypequery." }, 409);
     if (draft.revision !== parsed.data.expectedRevision)
       return json({ error: "This draft changed. Reload it before editing again." }, 409);
+    if (parsed.data.against) {
+      const gate = gateProtocol(parsed.data.against);
+      if (!gate.ok) return json({ ok: false, issues: gate.issues, references: [] }, 422);
+    }
     const result = validateMeasureEdits(
       (parsed.data.against as typeof draft.contract | undefined) ?? draft.contract,
       draft.schema,

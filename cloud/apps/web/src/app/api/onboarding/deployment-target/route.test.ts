@@ -212,4 +212,24 @@ describe("onboarding deployment target", () => {
     expect(response.status).toBe(409);
     expect(mocks.updateDeploymentTarget).not.toHaveBeenCalled();
   });
+
+  it("names a taken slug, and doesn't blame the slug for another failure", async () => {
+    mocks.getDefaultDeploymentTarget.mockResolvedValue({
+      project: { id: "project-id", slug: "analytics", currentRevision: null },
+    });
+    mocks.updateDeploymentTarget.mockRejectedValueOnce(
+      Object.assign(new Error("query failed"), { cause: { code: "23505" } }),
+    );
+    const taken = await PATCH(request(input, "PATCH"));
+    expect(taken.status).toBe(409);
+    expect((await taken.json()).error).toContain("slug");
+
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.updateDeploymentTarget.mockRejectedValueOnce(new Error("database is down"));
+    const failed = await PATCH(request(input, "PATCH"));
+    expect(failed.status).toBe(500);
+    expect((await failed.json()).error).not.toContain("slug");
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
 });

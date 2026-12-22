@@ -200,5 +200,12 @@ describe("Save as a measure", () => {
         dataset: "users",
       }),
     ).toMatch(/no dataset "users"/);
+    for (const formula of [
+      { op: "add", args: ["revenue", { op: "round" }] },
+      { op: "toString", args: ["revenue", "revenue"] },
+    ])
+      expect(refuse(request({ kind: "formula", formula }))).toMatch(
+        /The formula can't be read|can't be saved as a measure/,
+      );
   });
 });

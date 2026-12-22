@@ -57,7 +57,8 @@ export async function GET(request: Request) {
       );
     }
     return response(connection);
-  } catch {
+  } catch (error) {
+    console.error("Could not read the ClickHouse connection.", error);
     return NextResponse.json(
       { error: "Could not read the ClickHouse connection." },
       { status: 500, headers: noStoreHeaders },

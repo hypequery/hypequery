@@ -96,8 +96,9 @@ function formulaText(node: unknown, measures: ReadonlySet<string>): string {
   }
   if (typeof node !== "object" || node === null) throw new Error("The formula can't be read.");
   const { op, args } = node as FormulaNode;
+  if (typeof op !== "string" || !Array.isArray(args)) throw new Error("The formula can't be read.");
   const parts = args.map((arg) => formulaText(arg, measures));
-  if (op in BINARY && parts.length === 2) {
+  if (Object.hasOwn(BINARY, op) && parts.length === 2) {
     // A measure divides by a value of zero as no value, not infinity.
     const right =
       op === "divide" && typeof args[1] !== "number" ? `nullifzero(${parts[1]})` : parts[1];
