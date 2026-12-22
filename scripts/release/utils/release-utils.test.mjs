@@ -8,7 +8,7 @@ import {
   parseChangeset,
 } from './api-changesets.mjs';
 import { DAY_MS, evaluateCanaryStaleness } from './canary-staleness.mjs';
-import { mergePackageLists, parsePackageList, publishablePackages } from './publishable-packages.mjs';
+import { includesPackageVersion, mergePackageLists, parsePackageList, publishablePackages } from './publishable-packages.mjs';
 import { integrityMatches, pollUntilVerified, retryDelayMs, settleWithinBudget } from './registry-verification.mjs';
 import { alreadyReported, eventMarker, planDuplicateCleanup, publishFailureMarkdown } from './release-issue.mjs';
 
@@ -45,6 +45,16 @@ test('mergePackageLists de-duplicates on name@version', () => {
   const a = [{ name: 'b', version: '1.0.0' }, { name: 'a', version: '1.0.0' }];
   const b = [{ name: 'a', version: '1.0.0' }, { name: 'a', version: '1.1.0' }];
   assert.deepEqual(mergePackageLists(a, b).map((pkg) => `${pkg.name}@${pkg.version}`), ['a@1.0.0', 'a@1.1.0', 'b@1.0.0']);
+});
+
+test('registry eligibility survives empty Changesets output and requires the exact package version', () => {
+  const mcp = { name: '@hypequery/mcp', version: '0.19.1' };
+  const empty = parsePackageList('[]');
+  assert.equal(includesPackageVersion(mergePackageLists([mcp], empty), mcp), true);
+  assert.equal(includesPackageVersion(mergePackageLists(empty, [mcp]), mcp), true);
+  assert.equal(includesPackageVersion(empty, mcp), false);
+  assert.equal(includesPackageVersion([{ ...mcp, name: '@hypequery/cli' }], mcp), false);
+  assert.equal(includesPackageVersion([{ ...mcp, version: '0.0.0-canary-123' }], mcp), false);
 });
 
 test('integrityMatches checks an SRI sha512 value', () => {

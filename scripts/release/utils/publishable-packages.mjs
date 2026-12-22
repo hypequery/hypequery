@@ -49,3 +49,8 @@ export function mergePackageLists(...lists) {
 export function packageSpec(pkg) {
   return `${pkg.name}@${pkg.version}`;
 }
+
+/** Match the exact workspace version, excluding other releases of the same package. */
+export function includesPackageVersion(packages, { name, version }) {
+  return packages.some((pkg) => pkg.name === name && pkg.version === version);
+}
