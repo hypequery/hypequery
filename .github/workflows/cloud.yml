@@ -1,0 +1,46 @@
+# The self-hostable app in cloud/. Runs only when cloud/, its port tooling or
+# this file changes; the packages' CI is ci.yml.
+name: Cloud
+
+on:
+  pull_request:
+    branches: ["**"]
+    paths:
+      - "cloud/**"
+      - "scripts/cloud-port/**"
+      - ".github/workflows/cloud.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - "scripts/cloud-port/**"
+      - ".github/workflows/cloud.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  port:
+    name: Port
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - name: Port tooling tests
+        run: node --test "scripts/cloud-port/**/*.test.mjs"
+
+      # Every file in cloud/ is an exact copy from the pinned hypequery-cloud
+      # commit, or listed as adapted with a reason
+      # (scripts/cloud-port/manifest.json).
+      - name: cloud/ matches the manifest
+        run: node scripts/cloud-port/cli.mjs check

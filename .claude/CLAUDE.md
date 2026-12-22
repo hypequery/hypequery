@@ -23,6 +23,7 @@ pnpm + Turbo monorepo. `pnpm-workspace.yaml` is the authoritative workspace list
 | `recipes/` | Recipes registry (`recipe.json`), same rules as examples |
 | `guides/` | Long-form guides whose `*.sql` is run against the seed in CI |
 | `website-next/` | Next.js + Fumadocs site. Docs live in `website-next/docs/` |
+| `cloud/` | The self-hostable hypequery app, being ported from the private `hypequery-cloud` repository. Each file is an exact copy from one pinned commit, recorded in `scripts/cloud-port/manifest.json`; CI fails on an unrecorded edit. Add files with `node scripts/cloud-port/cli.mjs copy --from <hypequery-cloud checkout> <path>…`, never by hand; a file that must differ goes in the manifest's `adapted` with a reason. `cloud/ee/` and `cloud/apps/web/src/ee/` are under the commercial licence in `cloud/ee/LICENSE`; everything else in `cloud/` is Apache-2.0 |
 | `testing/` | Manual, model-executable E2E test specs (see `testing/README.md`) |
 | `specs/` | RFCs, decisions, and conformance fixtures (`specs/security-protocol/`) |
 
