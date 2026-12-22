@@ -31,7 +31,13 @@ export const SECRET_INPUT_FIELDS: Readonly<Record<string, readonly string[]>> = 
  */
 export const CONNECTOR_OFF_WITHOUT_SECRET_OUTPUT: Readonly<Record<string, string>> = {
   'connections.save': 'Takes the ClickHouse password as input; the output is the connection without it.',
+  'customerContext.get': "The notes sent to every customer's assistant stay off the connector with changing them.",
+  'customerContext.set': "A saved note reaches every end user's next turn; the output is the notes, not a secret.",
+  'jwtIssuer.save': 'Trusting an issuer lets its keys sign in as any customer; the output is the issuer, not a secret.',
+  'members.changeRole': 'A promotion is a new way into Admin; the output is the member.',
+  'members.invite': 'It emails whichever address it is given; the output is the invitation, without a token.',
   'oidcClient.save': 'Takes the OIDC client secret as input; the output never echoes it.',
+  'org.setAccessPolicy': 'Widening it lets anyone be invited; the output is the policy.',
   'samplePolicy.set': 'A model never widens what it is shown; the output is the policy, not a secret.',
 };
 

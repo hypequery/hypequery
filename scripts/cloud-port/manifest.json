@@ -191,6 +191,9 @@
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/route.ts": "Gating redesign: asks for the organisation's plan and answers 402 without it.",
+    "apps/web/src/app/api/cli/authorize/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/cli/device/approve/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
+    "apps/web/src/app/api/cli/token/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
@@ -199,6 +202,8 @@
     "apps/web/src/app/api/gateway/[project]/embed/tiles/query/route.ts": "New in Core: a draft tile on the app's own origin.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
+    "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
+    "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -209,13 +214,22 @@
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/cli-auth/device-request.ts": "Fixed in Core: reads at most 16 KB from an unauthenticated caller.",
+    "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
+    "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
+    "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
+    "apps/web/src/lib/connector/executor.test.ts": "Covers the origin of links in results.",
+    "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
+    "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
-    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one.",
+    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
@@ -230,6 +244,7 @@
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
+    "apps/web/src/lib/endpoints/app-origin.ts": "New in Core: publicAppOrigin, the origin URLs in results are built on.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
     "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
@@ -245,20 +260,43 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/http/csp-policy.test.ts": "Reads both customer-host header rules: the CSP is its own rule in Core, so sign-in pages can send theirs.",
     "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
+    "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections-link.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
+    "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
+    "apps/web/src/lib/operations/draft-evidence.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/draft-lifecycle.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/drafts-publish.ts": "Fixed in Core: drafts.open and drafts.save map every draft and ClickHouse error instead of answering INTERNAL.",
+    "apps/web/src/lib/operations/drafts-save.test.ts": "Covers the draft and ClickHouse errors of drafts.open and drafts.save.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/feedback.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/http.test.ts": "Covers the result origin and the body limit.",
+    "apps/web/src/lib/operations/http.ts": "Fixed in Core: URLs in results use the configured origin, and a body is cut off at the limit instead of read in full.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
+    "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
+    "apps/web/src/lib/operations/spec.test.ts": "The spec is committed at this repository's root, not in cloud/. Also covers PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
+    "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
+    "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/tenant-mcp/authorize-handlers.ts": "Fixed in Core after the port: a sign-in whose provider keys can't be read is temporarily unavailable, not denied.",
     "apps/web/src/lib/tenant-mcp/id-token.test.ts": "Covers unreadable provider keys in id-token.ts.",
     "apps/web/src/lib/tenant-mcp/id-token.ts": "Fixed in Core after the port: tells unreadable provider keys from an invalid ID token.",
@@ -726,6 +764,34 @@
       "mode": "100644",
       "blob": "37a85f247b57edaa34e5257812dcad4b4ac2e85d"
     },
+    "apps/web/src/app/api/cli/authorize/route.test.ts": {
+      "mode": "100644",
+      "blob": "b01c8ed1cc94841f403922a0ed9efc2e7012f82d"
+    },
+    "apps/web/src/app/api/cli/device/approve/route.test.ts": {
+      "mode": "100644",
+      "blob": "441fe003f106a7d7d8e661f4fbf1b30e12fdb010"
+    },
+    "apps/web/src/app/api/cli/device/code/route.test.ts": {
+      "mode": "100644",
+      "blob": "55be0021ac30070effc604a1a69f0f99610ab843"
+    },
+    "apps/web/src/app/api/cli/device/code/route.ts": {
+      "mode": "100644",
+      "blob": "d42da75169de3834ffc58793d8986d7ddb39999b"
+    },
+    "apps/web/src/app/api/cli/device/token/route.test.ts": {
+      "mode": "100644",
+      "blob": "b1269d27f0c09fba9b29d76ad7d7f8fbf99747fa"
+    },
+    "apps/web/src/app/api/cli/device/token/route.ts": {
+      "mode": "100644",
+      "blob": "dae32456e7e95b9d983e7bac82c7ae47dafbb3de"
+    },
+    "apps/web/src/app/api/cli/token/route.test.ts": {
+      "mode": "100644",
+      "blob": "cadea85b2abf97def96d7571b96d7581db401f06"
+    },
     "apps/web/src/app/api/customer-gateway/[[...path]]/route.ts": {
       "mode": "100644",
       "blob": "0e4879b22f7200759fca50cf307dd79f35f54a9a"
@@ -954,6 +1020,10 @@
       "mode": "100644",
       "blob": "800ab4e67784e8a97bff16c96fe012daa82c69b0"
     },
+    "apps/web/src/app/mcp/route.ts": {
+      "mode": "100644",
+      "blob": "34df34afaefbdbf34be40d3a04342eff33f04a26"
+    },
     "apps/web/src/app/v1/deployments/[...path]/route.test.ts": {
       "mode": "100644",
       "blob": "ba6019d4da197f5a525ff28ff6fb63e9cd4867ad"
@@ -961,6 +1031,14 @@
     "apps/web/src/app/v1/deployments/[...path]/route.ts": {
       "mode": "100644",
       "blob": "a5457375eb71a5404bf9acd2315ad277918782e0"
+    },
+    "apps/web/src/app/v1/org/[[...path]]/route.ts": {
+      "mode": "100644",
+      "blob": "cde84dbc96052a8dac6e47f17e50946af4f23f16"
+    },
+    "apps/web/src/app/v1/projects/[[...path]]/route.ts": {
+      "mode": "100644",
+      "blob": "98f86ac7e40029b45ebcd8c2768473cf85ca3553"
     },
     "apps/web/src/auth-cookies.test.ts": {
       "mode": "100644",
@@ -1190,6 +1268,10 @@
       "mode": "100644",
       "blob": "d38315b85ff14f1030b3ed6d9b5371b9e453ae1b"
     },
+    "apps/web/src/isolation/access-matrix.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "9ab826d7a425b788706f72b247b1f68bd192300d"
+    },
     "apps/web/src/isolation/ai-credit.isolation.test.ts": {
       "mode": "100644",
       "blob": "c49ad31eb90097c5bfda4e59afc30d2e6af1c54d"
@@ -1198,9 +1280,17 @@
       "mode": "100644",
       "blob": "1e33d3f31531ceb2a12678cdcdddb4b427565ab5"
     },
+    "apps/web/src/isolation/answer-feedback.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "523c546aeebb813040e1d4e38f70b1f16c8843dd"
+    },
     "apps/web/src/isolation/assistant-request-log.isolation.test.ts": {
       "mode": "100644",
       "blob": "79ca4de8acfe27262f8573961c4ccc5104731ddc"
+    },
+    "apps/web/src/isolation/assistant-threads.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "f6c585061ff5bd0fe02809b936b0aca7860db83f"
     },
     "apps/web/src/isolation/audit-log.isolation.test.ts": {
       "mode": "100644",
@@ -1209,6 +1299,18 @@
     "apps/web/src/isolation/auth-rate-limit.isolation.test.ts": {
       "mode": "100644",
       "blob": "5cc35d8d86114cb5ecbb243783fc4d3253f57c1e"
+    },
+    "apps/web/src/isolation/business-context-bundle.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "20f90c0230084295b15036bb92de8ae6ce4d65af"
+    },
+    "apps/web/src/isolation/chat-turn-record.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "233e6ddf8c087356b57488daed0ef5c6b02881a3"
+    },
+    "apps/web/src/isolation/cli-device-sign-in.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "2439c6149bf2b9868cbf332a21b5d023b43eab3e"
     },
     "apps/web/src/isolation/code-draft-base.isolation.test.ts": {
       "mode": "100644",
@@ -1222,6 +1324,14 @@
       "mode": "100644",
       "blob": "618c71b5fae0f5145cf4d81d0abb4ad8023d0372"
     },
+    "apps/web/src/isolation/connector-oauth.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "ae657d044380fcbdd89ec56065d9a47bb47ddbb6"
+    },
+    "apps/web/src/isolation/connector-session-lifetime.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "80fb0677aef3abe5a376f53f1513aee037b40db5"
+    },
     "apps/web/src/isolation/control-plane.isolation.test.ts": {
       "mode": "100644",
       "blob": "7a3c9c19c32d65359fa079436dbc382befd53cb7"
@@ -1229,6 +1339,10 @@
     "apps/web/src/isolation/csv-upload-append-replace.isolation.test.ts": {
       "mode": "100644",
       "blob": "55d383d797d78ee0e681001e5ef58eb15100c4e5"
+    },
+    "apps/web/src/isolation/customer-access-prove-principals.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "f94a5faf5e6ae520cbf8fd24882d7c2cd381d14a"
     },
     "apps/web/src/isolation/customer-access.isolation.test.ts": {
       "mode": "100644",
@@ -1242,13 +1356,33 @@
       "mode": "100644",
       "blob": "988592a1d70e15bfa56063814813a9eccf2a7f32"
     },
+    "apps/web/src/isolation/customers-in-app.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "c51ec52e91b28184f0057aeeaa2e235a49515d2e"
+    },
+    "apps/web/src/isolation/dashboards.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "5eb759448a802af063d4eb071b5aa353ed3ff52a"
+    },
     "apps/web/src/isolation/data-retention.isolation.test.ts": {
       "mode": "100644",
       "blob": "a8d7c9ab97f372da96c32c6f502a2f4453030c90"
     },
+    "apps/web/src/isolation/document-decisions.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "86dd2970b8dd36d77aa73b239ace54d2fe565e52"
+    },
+    "apps/web/src/isolation/draft-evidence.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "0b394bd47a2459a4cf4a09fbd1538a04d72c9592"
+    },
     "apps/web/src/isolation/draft-gateway.isolation.test.ts": {
       "mode": "100644",
       "blob": "69df0b419127e9b1597616dbf312577fb7a18987"
+    },
+    "apps/web/src/isolation/draft-working-copies.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "9aa53457b1a8da240ffaf056191a7c2d74ca2a96"
     },
     "apps/web/src/isolation/embed-ask.isolation.test.ts": {
       "mode": "100644",
@@ -1286,6 +1420,10 @@
       "mode": "100644",
       "blob": "d4b18e426e23abe5b2f05d669045d792844c20d4"
     },
+    "apps/web/src/isolation/management-tokens.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "97f1b68787b8f8696799c9f63ff4e53b097f20f2"
+    },
     "apps/web/src/isolation/mcp-resource-client-secret.isolation.test.ts": {
       "mode": "100644",
       "blob": "79aca17a3654f463fd622605804209e719da1525"
@@ -1294,13 +1432,29 @@
       "mode": "100644",
       "blob": "b73122093a1cac9049eb3d55b7688bc8ee1d8cb5"
     },
+    "apps/web/src/isolation/member-changes.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "cec6303d48056c5fc20a08a1fcb8371821a24d9e"
+    },
     "apps/web/src/isolation/member-queries.isolation.test.ts": {
       "mode": "100644",
       "blob": "313d30299b4ad10cbc991ec641e3275814df63fb"
     },
+    "apps/web/src/isolation/metric-requests.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "9ff33249534a2369e9a414105066ccc6fb8f8e6f"
+    },
+    "apps/web/src/isolation/onboarding-runs.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "be3b98856d41436e4a5be161bf0c533007307079"
+    },
     "apps/web/src/isolation/organization-plan.isolation.test.ts": {
       "mode": "100644",
       "blob": "88223a65907bf94cdf550990a3291133fcef2ee6"
+    },
+    "apps/web/src/isolation/organization-update.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "6ec51b5ba944c91124ae87db9c4abaaed03b7ee3"
     },
     "apps/web/src/isolation/plan-usage.isolation.test.ts": {
       "mode": "100644",
@@ -1310,6 +1464,14 @@
       "mode": "100644",
       "blob": "8b27c6a68b59f5bb4101fb7cb5aaf1e665dd7d55"
     },
+    "apps/web/src/isolation/project-boundaries.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "d01d834fad49682b94cdbcca6990329a44bd81d2"
+    },
+    "apps/web/src/isolation/query-history.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "8b12d94f7868f94d1d78d8f6e75083543e59a8d2"
+    },
     "apps/web/src/isolation/release-field-sql-check.isolation.test.ts": {
       "mode": "100644",
       "blob": "075adb6b15afe32c9381cd748f2070086d700744"
@@ -1317,6 +1479,10 @@
     "apps/web/src/isolation/request-log-explain.isolation.test.ts": {
       "mode": "100644",
       "blob": "dc4baca3c95f15a8b91b6d62951794ba031f34aa"
+    },
+    "apps/web/src/isolation/request-log-filters.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "b8be2ce673d1f36740eef6174becc478bab14ca5"
     },
     "apps/web/src/isolation/request-log-history.isolation.test.ts": {
       "mode": "100644",
@@ -1333,6 +1499,10 @@
     "apps/web/src/isolation/secret-context.isolation.test.ts": {
       "mode": "100644",
       "blob": "4e3cd2f82c51397b653f3b3bae5f33b94e55c5af"
+    },
+    "apps/web/src/isolation/semantic-draft.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "6b8a26baa3721cdab4841bc4e68aa8b2878f7cbb"
     },
     "apps/web/src/isolation/session-cookies.isolation.test.ts": {
       "mode": "100644",
@@ -1570,6 +1740,22 @@
       "mode": "100644",
       "blob": "f0beec01e9459069aef1b28108a0aa6e8fbab34b"
     },
+    "apps/web/src/lib/assistant/chat-types.ts": {
+      "mode": "100644",
+      "blob": "18ab13b78b0a0c03d8d5ba7537cbb0336ed062ab"
+    },
+    "apps/web/src/lib/assistant/diagnose-tool.ts": {
+      "mode": "100644",
+      "blob": "758d11fb297feef05cbd6938c0ccc515e97a0bb8"
+    },
+    "apps/web/src/lib/assistant/draft-session.ts": {
+      "mode": "100644",
+      "blob": "53ff2cee60ab991cdf2ddc9712964b2449129c26"
+    },
+    "apps/web/src/lib/assistant/event-analysis-tool.ts": {
+      "mode": "100644",
+      "blob": "fd61a25dc497ceafbb949bcdae576190275872bc"
+    },
     "apps/web/src/lib/assistant/injection-corpus.test.ts": {
       "mode": "100644",
       "blob": "3dbc289fffd5cb7d49b4c06d602a2a8b2b10523a"
@@ -1577,6 +1763,46 @@
     "apps/web/src/lib/assistant/limits.ts": {
       "mode": "100644",
       "blob": "be0fe67acbb0a6193319660bd691a3693a1ea5fa"
+    },
+    "apps/web/src/lib/assistant/metric-requests.test.ts": {
+      "mode": "100644",
+      "blob": "88d383e529df7682893e7ed51141db3f7b2ae872"
+    },
+    "apps/web/src/lib/assistant/metric-requests.ts": {
+      "mode": "100644",
+      "blob": "6619231ff41ee412311f935014cd3f4d1d8d078e"
+    },
+    "apps/web/src/lib/assistant/resolve-tool.ts": {
+      "mode": "100644",
+      "blob": "d8d5fb67f1f4d66366133cf1a234f8b47d194176"
+    },
+    "apps/web/src/lib/assistant/thread-groups.ts": {
+      "mode": "100644",
+      "blob": "e3f5b9e459233c78ffdd7f5f823f1635804c8ef9"
+    },
+    "apps/web/src/lib/assistant/threads.ts": {
+      "mode": "100644",
+      "blob": "5473f1704f2bc1c484ef617b32796ec80206670a"
+    },
+    "apps/web/src/lib/assistant/tool-run-joins.test.ts": {
+      "mode": "100644",
+      "blob": "cfc19ee2fc10f49e46a653f8c1a2f8ef90174f18"
+    },
+    "apps/web/src/lib/assistant/tool-run.test.ts": {
+      "mode": "100644",
+      "blob": "db092ee860ae6318f94a7d1563873ee27c9501c3"
+    },
+    "apps/web/src/lib/assistant/tool-run.ts": {
+      "mode": "100644",
+      "blob": "e717327524edef59d8c4c042726c05b0965e1755"
+    },
+    "apps/web/src/lib/assistant/tools.test.ts": {
+      "mode": "100644",
+      "blob": "6aec621dad33ff14ae521e51e18373400845353b"
+    },
+    "apps/web/src/lib/assistant/tools.ts": {
+      "mode": "100644",
+      "blob": "fc86006401976e693e05dd161989221d526520c9"
     },
     "apps/web/src/lib/audit/acting.ts": {
       "mode": "100644",
@@ -1690,6 +1916,10 @@
       "mode": "100644",
       "blob": "2164c72e45f7c53e22dba0ae5663359178fb6414"
     },
+    "apps/web/src/lib/chat-record/projection.ts": {
+      "mode": "100644",
+      "blob": "e1b518597f96063dbccbe21c53ea38709ed26dcc"
+    },
     "apps/web/src/lib/chat-record/prompt.ts": {
       "mode": "100644",
       "blob": "fca8aea3d8de4003a4d1380341b75f429af76524"
@@ -1750,6 +1980,14 @@
       "mode": "100644",
       "blob": "b7778170f3d68f75db9214be0df56acb23ea4169"
     },
+    "apps/web/src/lib/chat/questions.test.ts": {
+      "mode": "100644",
+      "blob": "1f7e1861525bf1f632fd60c1d8e5a9b1cc6410bc"
+    },
+    "apps/web/src/lib/chat/questions.ts": {
+      "mode": "100644",
+      "blob": "c6ff97ade18d6d712a91c7499850f7f54a4c2972"
+    },
     "apps/web/src/lib/chat/surfaces.ts": {
       "mode": "100644",
       "blob": "ebd6cf1fbecfb8ea2c6a881f54d95c4c166275f2"
@@ -1782,9 +2020,85 @@
       "mode": "100644",
       "blob": "8ac8a86560345ea06aa2d84a1b9362d8b1948605"
     },
+    "apps/web/src/lib/cli-auth/deployment.ts": {
+      "mode": "100644",
+      "blob": "cc85de45a295e415a5c241dce34e5328fa04ebcc"
+    },
+    "apps/web/src/lib/cli-auth/device-approval.ts": {
+      "mode": "100644",
+      "blob": "e3df9ac20edbdd1278a46890eb40096a14ab3702"
+    },
+    "apps/web/src/lib/cli-auth/device-code.test.ts": {
+      "mode": "100644",
+      "blob": "609611d74a173b71a63b2a0c2f895b7a9d4f1e98"
+    },
+    "apps/web/src/lib/cli-auth/device-code.ts": {
+      "mode": "100644",
+      "blob": "fdc1daa3ad1aec04db4f9136916f173aef9bb007"
+    },
+    "apps/web/src/lib/cli-auth/device-rate-limit.test.ts": {
+      "mode": "100644",
+      "blob": "b77ac02fa916ffebb63c9a1a5d097685165a45a5"
+    },
+    "apps/web/src/lib/cli-auth/device-rate-limit.ts": {
+      "mode": "100644",
+      "blob": "7fcf8e85dabccc9bda0c0738dd40789d31659b7e"
+    },
+    "apps/web/src/lib/cli-auth/device-store.test.ts": {
+      "mode": "100644",
+      "blob": "6e34aa7cea627180c50567a9641250a47d11b8e8"
+    },
+    "apps/web/src/lib/cli-auth/device-store.ts": {
+      "mode": "100644",
+      "blob": "13878c09b4e69642f65bc7705ded8b931c811f3a"
+    },
+    "apps/web/src/lib/cli-auth/membership.ts": {
+      "mode": "100644",
+      "blob": "5a680c9e2500abf6e0b4d07d867489ede73b6f7d"
+    },
+    "apps/web/src/lib/cli-auth/origin.ts": {
+      "mode": "100644",
+      "blob": "0e048a98a65e9e50596083cabbc4874ada92fdfa"
+    },
+    "apps/web/src/lib/cli-auth/pkce.test.ts": {
+      "mode": "100644",
+      "blob": "944630c9889760a79fe9d631b3b62412d0aacdb7"
+    },
+    "apps/web/src/lib/cli-auth/pkce.ts": {
+      "mode": "100644",
+      "blob": "83d54ae80908974b55e7cdab0618c006675104c4"
+    },
+    "apps/web/src/lib/cli-auth/policy.ts": {
+      "mode": "100644",
+      "blob": "c30a36a99a6a3361dd420d0164951e05845b4683"
+    },
+    "apps/web/src/lib/cli-auth/store.test.ts": {
+      "mode": "100644",
+      "blob": "3530c1349128f5cd897f43e562b829c9fd238fdf"
+    },
+    "apps/web/src/lib/cli-auth/store.ts": {
+      "mode": "100644",
+      "blob": "6a37fd7896a9415b1d18a157b5abe6db6727eaed"
+    },
+    "apps/web/src/lib/cli-auth/user-code.ts": {
+      "mode": "100644",
+      "blob": "d4d5a47785dff579bf6554ee3a668b36fb0d16e1"
+    },
+    "apps/web/src/lib/clickhouse/column-role-names.test.ts": {
+      "mode": "100644",
+      "blob": "4c9900adb0707ab73a216f368064fa23f9563d16"
+    },
     "apps/web/src/lib/clickhouse/column-semantics-currency.test.ts": {
       "mode": "100644",
       "blob": "f9ba5678c62f73eec21f0a4441ab272264dbbe1f"
+    },
+    "apps/web/src/lib/clickhouse/column-semantics.test.ts": {
+      "mode": "100644",
+      "blob": "62fb290a13cf622a3f876bc5b78b4ae02f7df0f8"
+    },
+    "apps/web/src/lib/clickhouse/connection-links.ts": {
+      "mode": "100644",
+      "blob": "bbcf533af1728846272ce04f35c3407b4c6aa544"
     },
     "apps/web/src/lib/clickhouse/connection-store.test.ts": {
       "mode": "100644",
@@ -1810,9 +2124,17 @@
       "mode": "100644",
       "blob": "7b10c8a9a6cf3f03a4488440809377a02371feb5"
     },
+    "apps/web/src/lib/clickhouse/query-history-store.ts": {
+      "mode": "100644",
+      "blob": "1c644b11c598c802ed35015c9e98dedd81055659"
+    },
     "apps/web/src/lib/clickhouse/query-response-limit.test.ts": {
       "mode": "100644",
       "blob": "aa930d2dd9a94b7d07dbdd3785eff30360eb03f5"
+    },
+    "apps/web/src/lib/clickhouse/sample-policy-store.ts": {
+      "mode": "100644",
+      "blob": "5ac97c8869235df091713ea7c6e0921f33d85040"
     },
     "apps/web/src/lib/clickhouse/stored-connection-query.test.ts": {
       "mode": "100644",
@@ -1922,6 +2244,22 @@
       "mode": "100644",
       "blob": "a600201cc5784fb0a347696a701925b55f88654c"
     },
+    "apps/web/src/lib/connector/customer.ts": {
+      "mode": "100644",
+      "blob": "bffb74ac8f4d84aa3036818218ea581f4dca5515"
+    },
+    "apps/web/src/lib/connector/draft-tools.test.ts": {
+      "mode": "100644",
+      "blob": "27209764889304425b750d74a2f1d8ab11203f45"
+    },
+    "apps/web/src/lib/connector/draft-tools.ts": {
+      "mode": "100644",
+      "blob": "21825480455f93114f826433ad2028b17a0e0ef9"
+    },
+    "apps/web/src/lib/connector/instructions.ts": {
+      "mode": "100644",
+      "blob": "39fb113ddb98216f6748381b1cf57b1b35f3be21"
+    },
     "apps/web/src/lib/connector/oauth.test.ts": {
       "mode": "100644",
       "blob": "ea9373037b7958b801b1f965ac66d99bfca06793"
@@ -1930,6 +2268,18 @@
       "mode": "100644",
       "blob": "29f35296bcc27e5b12ab9ca14e131dbbc7741315"
     },
+    "apps/web/src/lib/connector/prompts.test.ts": {
+      "mode": "100644",
+      "blob": "c2e033c0b420c8863fead2e6ab3510f54e236860"
+    },
+    "apps/web/src/lib/connector/prompts.ts": {
+      "mode": "100644",
+      "blob": "4b2c8163c3dc30ebb75aa0f72768bc7358419c1e"
+    },
+    "apps/web/src/lib/connector/route.ts": {
+      "mode": "100644",
+      "blob": "e5f2b9e9d0567d3c07791bd5ce99c3e975695aa9"
+    },
     "apps/web/src/lib/connector/tools.test.ts": {
       "mode": "100644",
       "blob": "4e11cb3ebb10ace8439940d9b6965942b01de16e"
@@ -1937,6 +2287,10 @@
     "apps/web/src/lib/connector/tools.ts": {
       "mode": "100644",
       "blob": "0a35325f94ed4a277f7a224023403010f45a3aa2"
+    },
+    "apps/web/src/lib/connector/trust-anchors.test.ts": {
+      "mode": "100644",
+      "blob": "d987008cb786aa2a4c7b7ab2696e59efaa9550f8"
     },
     "apps/web/src/lib/contracts/accessors.ts": {
       "mode": "100644",
@@ -2306,6 +2660,14 @@
       "mode": "100644",
       "blob": "98c7cce457f33fb82f174069e8f26e38665e8325"
     },
+    "apps/web/src/lib/dashboards/assistant.test.ts": {
+      "mode": "100644",
+      "blob": "66cd468add270e28fc91fca671b16d90c441211c"
+    },
+    "apps/web/src/lib/dashboards/assistant.ts": {
+      "mode": "100644",
+      "blob": "47110d6be2ca312539aca12aedcfb7ad3b42afb9"
+    },
     "apps/web/src/lib/dashboards/chart-labels.test.ts": {
       "mode": "100644",
       "blob": "a3d8be14acb4f11ed18e44247a3c015f57b19845"
@@ -2313,6 +2675,22 @@
     "apps/web/src/lib/dashboards/chart-labels.ts": {
       "mode": "100644",
       "blob": "5ea8fe6d7d25988a5729dd8114152bc0b13681ae"
+    },
+    "apps/web/src/lib/dashboards/defaults.test.ts": {
+      "mode": "100644",
+      "blob": "5bf10ff39922a5305d6fe6a10707af229ee7875c"
+    },
+    "apps/web/src/lib/dashboards/defaults.ts": {
+      "mode": "100644",
+      "blob": "b5a41f837330b8ef633ecfc930085e2f83205ec3"
+    },
+    "apps/web/src/lib/dashboards/describe.test.ts": {
+      "mode": "100644",
+      "blob": "d418006c379d56fe324f1b8732b478582272afc2"
+    },
+    "apps/web/src/lib/dashboards/describe.ts": {
+      "mode": "100644",
+      "blob": "7177fa81973af7528dde9022390fd7d1441ea892"
     },
     "apps/web/src/lib/dashboards/edits.test.ts": {
       "mode": "100644",
@@ -2338,9 +2716,17 @@
       "mode": "100644",
       "blob": "ba188206a032f5796ec847fe69b8f869f39b6b2c"
     },
+    "apps/web/src/lib/dashboards/live-state.ts": {
+      "mode": "100644",
+      "blob": "cf73c4c02f57012e50c8c506fda2ece3b996e101"
+    },
     "apps/web/src/lib/dashboards/memory-dataset.fixture.ts": {
       "mode": "100644",
       "blob": "7ad56cfcfabcc471621202ad55779723c2ec26d0"
+    },
+    "apps/web/src/lib/dashboards/store.ts": {
+      "mode": "100644",
+      "blob": "f883b86515f5e579be77d7f2a18497c9d6ffcddd"
     },
     "apps/web/src/lib/dashboards/theme.test.ts": {
       "mode": "100644",
@@ -2457,6 +2843,138 @@
     "apps/web/src/lib/deployments/code-draft-check-report.ts": {
       "mode": "100644",
       "blob": "1530442313aaf24030b2fa4dc61599544bfc31e9"
+    },
+    "apps/web/src/lib/deployments/code-draft-check-store.test.ts": {
+      "mode": "100644",
+      "blob": "ce4443abb996b35154900ab084c7225746aa7697"
+    },
+    "apps/web/src/lib/deployments/code-draft-check-store.ts": {
+      "mode": "100644",
+      "blob": "44e69388ca7df25a96080305a6710ac9cef77e9c"
+    },
+    "apps/web/src/lib/deployments/code-draft-checks.test.ts": {
+      "mode": "100644",
+      "blob": "adbab26bbb85bb0fa7be63506ee209d00e9a0060"
+    },
+    "apps/web/src/lib/deployments/code-draft-checks.ts": {
+      "mode": "100644",
+      "blob": "eb7f3185e0096a3414820b4f81b20cec26e89ad4"
+    },
+    "apps/web/src/lib/deployments/draft-admin-service.test.ts": {
+      "mode": "100644",
+      "blob": "3c86e3b92959ead84ce017bb347e00fadaf342fe"
+    },
+    "apps/web/src/lib/deployments/draft-admin-service.ts": {
+      "mode": "100644",
+      "blob": "c2df9ea2ccec7d1e64b999f2461fa1b0252bf7c0"
+    },
+    "apps/web/src/lib/deployments/draft-archive.ts": {
+      "mode": "100644",
+      "blob": "da822b9f529c4a0c4172a733db026946a6c8e09e"
+    },
+    "apps/web/src/lib/deployments/draft-resource.ts": {
+      "mode": "100644",
+      "blob": "abbc0aff73f3f02ac985536dffb46bccfa34e7f8"
+    },
+    "apps/web/src/lib/deployments/draft-review.test.ts": {
+      "mode": "100644",
+      "blob": "4ad32d570253c2ddb1fe0714daca9dcf04112be9"
+    },
+    "apps/web/src/lib/deployments/draft-review.ts": {
+      "mode": "100644",
+      "blob": "a256ba9d150ff0344d33eddb173ddcaa8ed1b9eb"
+    },
+    "apps/web/src/lib/deployments/draft-status.test.ts": {
+      "mode": "100644",
+      "blob": "cf2b6db5c13491201f43775acb5852481ec7ad8b"
+    },
+    "apps/web/src/lib/deployments/draft-status.ts": {
+      "mode": "100644",
+      "blob": "02205085b46f384c8eae3985b21399d3fbc76e7c"
+    },
+    "apps/web/src/lib/deployments/draft-update.ts": {
+      "mode": "100644",
+      "blob": "7874c65f2225c42b3ede5805a21b7861685c1582"
+    },
+    "apps/web/src/lib/deployments/drafts.test.ts": {
+      "mode": "100644",
+      "blob": "6353f27c74537c43710287be9a6dfae474668d91"
+    },
+    "apps/web/src/lib/deployments/drafts.ts": {
+      "mode": "100644",
+      "blob": "671a391e8a370fa754e7e3afcabfc3cc4e65e21a"
+    },
+    "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": {
+      "mode": "100644",
+      "blob": "1f58dcb0f9ff3b040cc9ba1df89d5a3b0c06010c"
+    },
+    "apps/web/src/lib/deployments/impact/breaking-usage.ts": {
+      "mode": "100644",
+      "blob": "11ddd49287bf9260bae05fb88a7c2aaa22a464d6"
+    },
+    "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
+      "mode": "100644",
+      "blob": "54e946f259088b95d2bbcf635282272ff24ecb3c"
+    },
+    "apps/web/src/lib/deployments/impact/dashboard-impact.test.ts": {
+      "mode": "100644",
+      "blob": "87c3ebe8837d9e41d66acc992cda8f184e3a51d9"
+    },
+    "apps/web/src/lib/deployments/impact/dashboard-impact.ts": {
+      "mode": "100644",
+      "blob": "e8750979d84667d5deb4d1551d14b364c0f3710e"
+    },
+    "apps/web/src/lib/deployments/impact/draft-impact.ts": {
+      "mode": "100644",
+      "blob": "ef9985c1a1c0f7137b1f42118f853c919def3b47"
+    },
+    "apps/web/src/lib/deployments/impact/named-draft-replay.ts": {
+      "mode": "100644",
+      "blob": "a818588a1988d5dc1b04693f12721f7f4a20c17b"
+    },
+    "apps/web/src/lib/deployments/impact/replay-model.ts": {
+      "mode": "100644",
+      "blob": "2c534ba3a7422fbd38503611c6dcbd15e47e4f89"
+    },
+    "apps/web/src/lib/deployments/impact/replay-service.test.ts": {
+      "mode": "100644",
+      "blob": "a02dd1dc40be5e74bad7fe8e2cd67d644646b89d"
+    },
+    "apps/web/src/lib/deployments/impact/replay-service.ts": {
+      "mode": "100644",
+      "blob": "7a19e1231d369dfcf4e77e8fc3e37182bd5b342a"
+    },
+    "apps/web/src/lib/deployments/impact/replay.test.ts": {
+      "mode": "100644",
+      "blob": "007e154453d186f9ab7a3724397e1a77ca1836db"
+    },
+    "apps/web/src/lib/deployments/impact/replay.ts": {
+      "mode": "100644",
+      "blob": "0d6ae6a885791863d513cbb97bbbd4743d9931a0"
+    },
+    "apps/web/src/lib/deployments/promote-service.test.ts": {
+      "mode": "100644",
+      "blob": "1e2a04e9bd300579ce39f8366822dfd8978935ac"
+    },
+    "apps/web/src/lib/deployments/promote-service.ts": {
+      "mode": "100644",
+      "blob": "fb6bf6e8addd13c1f78b0f95dbbf3b4d8c83d94d"
+    },
+    "apps/web/src/lib/deployments/version-service.test.ts": {
+      "mode": "100644",
+      "blob": "1824f9a5ab128840d8a00e688290e9e28fc66390"
+    },
+    "apps/web/src/lib/deployments/version-service.ts": {
+      "mode": "100644",
+      "blob": "48d3bce357f30dc9e09d4225661c5e81b1e2186c"
+    },
+    "apps/web/src/lib/deployments/versions.test.ts": {
+      "mode": "100644",
+      "blob": "3a42b74bb2a766021af19f25a7a34025cfcebc38"
+    },
+    "apps/web/src/lib/deployments/versions.ts": {
+      "mode": "100644",
+      "blob": "02ee09b2dbe1ae0a8d7339787535ce5a7dc8eae3"
     },
     "apps/web/src/lib/embed-access/disabled-tenant.ts": {
       "mode": "100644",
@@ -2801,10 +3319,6 @@
     "apps/web/src/lib/endpoints/app-origin.test.ts": {
       "mode": "100644",
       "blob": "02f6ff94e9b09dbec23b2f9a6ddbde7e2d4e1e2d"
-    },
-    "apps/web/src/lib/endpoints/app-origin.ts": {
-      "mode": "100644",
-      "blob": "a7b151fe10952b38b7792b34ce87cb05f9217d89"
     },
     "apps/web/src/lib/endpoints/customer-host.test.ts": {
       "mode": "100644",
@@ -3390,6 +3904,10 @@
       "mode": "100644",
       "blob": "0e0fb55875a996f77546a12cc3b7b8ce9281e9b2"
     },
+    "apps/web/src/lib/mcp/tool-annotations.test.ts": {
+      "mode": "100644",
+      "blob": "0f001877f95a82ffeeb1ebe5a90ab77fdcd3c550"
+    },
     "apps/web/src/lib/mcp/tool-annotations.ts": {
       "mode": "100644",
       "blob": "91e7b844229da0399bebdf9fc86d64262eecfe21"
@@ -3437,6 +3955,114 @@
     "apps/web/src/lib/onboarding/store.ts": {
       "mode": "100644",
       "blob": "4dfd369ca578588181d2084b9d879a45ab78fe6e"
+    },
+    "apps/web/src/lib/operations/customer-app.ts": {
+      "mode": "100644",
+      "blob": "f1e5f94032bba26bbadf187745394ea666791693"
+    },
+    "apps/web/src/lib/operations/customer-auth.ts": {
+      "mode": "100644",
+      "blob": "6e5b95887a0d0773ace95872355fc699c1cff9d1"
+    },
+    "apps/web/src/lib/operations/customer-context.ts": {
+      "mode": "100644",
+      "blob": "ae6b5aa053316d9eeb237ea97e503bd55199dd32"
+    },
+    "apps/web/src/lib/operations/customer-scope.ts": {
+      "mode": "100644",
+      "blob": "64e747c369bdbbb70cbe38fd56ca8ce400ba1549"
+    },
+    "apps/web/src/lib/operations/customers.ts": {
+      "mode": "100644",
+      "blob": "13e4ea737905580950f90ce16ecdcbcdba1e9321"
+    },
+    "apps/web/src/lib/operations/draft-evidence.ts": {
+      "mode": "100644",
+      "blob": "4baa8cc0366a50da357fe240bd975e7c39c47559"
+    },
+    "apps/web/src/lib/operations/draft-lifecycle.ts": {
+      "mode": "100644",
+      "blob": "b10a3581baf7afa376ef6f81149b478e86ddc808"
+    },
+    "apps/web/src/lib/operations/draft-onboarding.ts": {
+      "mode": "100644",
+      "blob": "8ede559d04202dd0015e164d01f707e4c0b937e1"
+    },
+    "apps/web/src/lib/operations/feedback.ts": {
+      "mode": "100644",
+      "blob": "740815975a35391e694478b5aa62498a69d817ce"
+    },
+    "apps/web/src/lib/operations/keys.ts": {
+      "mode": "100644",
+      "blob": "35b31744b03df4169147a579516a6687bcc1b5eb"
+    },
+    "apps/web/src/lib/operations/management-tokens.ts": {
+      "mode": "100644",
+      "blob": "f9092a1166694c8208fe1d97f74bc8d951959db6"
+    },
+    "apps/web/src/lib/operations/members-keys.test.ts": {
+      "mode": "100644",
+      "blob": "55565e92b1bccd8cb0d2717d570162353f472a36"
+    },
+    "apps/web/src/lib/operations/members.ts": {
+      "mode": "100644",
+      "blob": "8a070683b64dc85d2fbfacdc66af1715798f3302"
+    },
+    "apps/web/src/lib/operations/organization-update.test.ts": {
+      "mode": "100644",
+      "blob": "5c11562bb209d0dc2723db97e1ca9f8983b78fc6"
+    },
+    "apps/web/src/lib/operations/parity.json": {
+      "mode": "100644",
+      "blob": "bba44255b6f7028ef3f3bcdeea8d41dfcf2ad4c0"
+    },
+    "apps/web/src/lib/operations/path-match.test.ts": {
+      "mode": "100644",
+      "blob": "e5cb5d3983698f1ef1d2b249743386c6b34ee315"
+    },
+    "apps/web/src/lib/operations/path-match.ts": {
+      "mode": "100644",
+      "blob": "7b233fef603ca71e5bc52950790b6ac5c345c253"
+    },
+    "apps/web/src/lib/operations/projects.ts": {
+      "mode": "100644",
+      "blob": "9b79816874fa5ecc2845dfbf575ceaf0dff715b9"
+    },
+    "apps/web/src/lib/operations/registry.test.ts": {
+      "mode": "100644",
+      "blob": "9bb324a01bdb6376e5b346e18f6da9a4390a053a"
+    },
+    "apps/web/src/lib/operations/registry.ts": {
+      "mode": "100644",
+      "blob": "5bb9b2e4dfe66f41650d7bb229d3b7790647998a"
+    },
+    "apps/web/src/lib/operations/releases.ts": {
+      "mode": "100644",
+      "blob": "667a17dffc934367e70bb6e474ada11a1b6ddbac"
+    },
+    "apps/web/src/lib/operations/utils/agent-evidence.test.ts": {
+      "mode": "100644",
+      "blob": "c6813d1907e91bdbc4d02a1d2a022412e538a766"
+    },
+    "apps/web/src/lib/operations/utils/agent-evidence.ts": {
+      "mode": "100644",
+      "blob": "14439170cddd6a70665e35cab34e0d2260d1a69b"
+    },
+    "apps/web/src/lib/operations/utils/agent-findings.test.ts": {
+      "mode": "100644",
+      "blob": "51782f0aaf27014d4c9c37935a5e0f6533bb3963"
+    },
+    "apps/web/src/lib/operations/utils/agent-findings.ts": {
+      "mode": "100644",
+      "blob": "c3711c66f9b33bcdd47ee60ee1739e27b3f5d7f1"
+    },
+    "apps/web/src/lib/operations/utils/audit-actor.ts": {
+      "mode": "100644",
+      "blob": "467195c8863333def1eff529e0bbabba420e26d0"
+    },
+    "apps/web/src/lib/operations/utils/fields.ts": {
+      "mode": "100644",
+      "blob": "afd4a5d02c63911e3f417376d3332981dc5c471a"
     },
     "apps/web/src/lib/operations/utils/json-safe.test.ts": {
       "mode": "100644",
@@ -3541,6 +4167,18 @@
     "apps/web/src/lib/privacy/redact-secrets.ts": {
       "mode": "100644",
       "blob": "675ac5277dfb960be34dac322d4581dba9db0de4"
+    },
+    "apps/web/src/lib/project-connection/connection-service.test.ts": {
+      "mode": "100644",
+      "blob": "c3c836345f3d4831076685ef6b780712aca1ac10"
+    },
+    "apps/web/src/lib/project-connection/connection-service.ts": {
+      "mode": "100644",
+      "blob": "0c71f4bcabe588740925db0c92c920c4daedbce5"
+    },
+    "apps/web/src/lib/project-connection/query-time.test.ts": {
+      "mode": "100644",
+      "blob": "ab271cd1b8fcbc8d782076123d8b74ca7a8e35ae"
     },
     "apps/web/src/lib/projects/branch-target.test.ts": {
       "mode": "100644",
@@ -3818,6 +4456,14 @@
       "mode": "100644",
       "blob": "285d85b0017b652043c45362f100590aa159d6ee"
     },
+    "apps/web/src/lib/semantic-draft/__fixtures__/working-copy-writers.sql.json": {
+      "mode": "100644",
+      "blob": "7e13aa55a646678a22c1a7c1980b7b1420972e18"
+    },
+    "apps/web/src/lib/semantic-draft/canonical-fingerprints.test.ts": {
+      "mode": "100644",
+      "blob": "71ac6abc8c02419ad70d1746781862e60a64b102"
+    },
     "apps/web/src/lib/semantic-draft/checks/anchor-search.clickhouse.test.ts": {
       "mode": "100644",
       "blob": "0dae43ad6edfc4e2d3a110d79b5c3ac0fd6ef815"
@@ -3854,6 +4500,14 @@
       "mode": "100644",
       "blob": "6c45174ede1727c58682d9b838493db69469a320"
     },
+    "apps/web/src/lib/semantic-draft/checks/held-reasons.test.ts": {
+      "mode": "100644",
+      "blob": "8b327566f6df98855b72bd4060e957401710f14e"
+    },
+    "apps/web/src/lib/semantic-draft/checks/held-reasons.ts": {
+      "mode": "100644",
+      "blob": "4cbfec01b0bdd56ec9708428b28c9c2d1d9edbb8"
+    },
     "apps/web/src/lib/semantic-draft/checks/issue-path.test.ts": {
       "mode": "100644",
       "blob": "96058f0b1a446176335130b82861a2a4e99003f6"
@@ -3861,6 +4515,14 @@
     "apps/web/src/lib/semantic-draft/checks/issue-path.ts": {
       "mode": "100644",
       "blob": "e8478b7b67e42393bcf452624b573a19b8d80e1e"
+    },
+    "apps/web/src/lib/semantic-draft/checks/join-candidate-acceptance.test.ts": {
+      "mode": "100644",
+      "blob": "d79477cdcd3260b8af14a7f494625843d867fddc"
+    },
+    "apps/web/src/lib/semantic-draft/checks/join-candidate-acceptance.ts": {
+      "mode": "100644",
+      "blob": "afc607b6f9a015db0deec85438a3d3c67959fd8f"
     },
     "apps/web/src/lib/semantic-draft/checks/measure-confidence.test.ts": {
       "mode": "100644",
@@ -3902,9 +4564,37 @@
       "mode": "100644",
       "blob": "d706655e9ba39f8e6d4059e03cbe6c8bf039bc9f"
     },
+    "apps/web/src/lib/semantic-draft/contract/derived-formula.ts": {
+      "mode": "100644",
+      "blob": "54027874da54a8614351ba04f2caa75db89dc13d"
+    },
+    "apps/web/src/lib/semantic-draft/contract/dimension-dependencies.test.ts": {
+      "mode": "100644",
+      "blob": "9089c7f1ac8b210ad45aa82f6b744d2333f828d4"
+    },
+    "apps/web/src/lib/semantic-draft/contract/dimension-dependencies.ts": {
+      "mode": "100644",
+      "blob": "083b41704e043677e9729a1942bfd04824b5ad83"
+    },
+    "apps/web/src/lib/semantic-draft/contract/dimension-input.ts": {
+      "mode": "100644",
+      "blob": "e0d95f467888f808360db7471f002b04757ccea1"
+    },
     "apps/web/src/lib/semantic-draft/contract/draft-contract.ts": {
       "mode": "100644",
       "blob": "bd448150c72c3a45b197f86a9a7fe7410eef8d16"
+    },
+    "apps/web/src/lib/semantic-draft/contract/field-filters.test.ts": {
+      "mode": "100644",
+      "blob": "2a7024d7f1d778063a60fb25d7ec251a4a7139a3"
+    },
+    "apps/web/src/lib/semantic-draft/contract/field-filters.ts": {
+      "mode": "100644",
+      "blob": "73f3df592d6226934ce08ec9f0444b696918cc50"
+    },
+    "apps/web/src/lib/semantic-draft/contract/field-suggestions.ts": {
+      "mode": "100644",
+      "blob": "80bb9b4d8b92cabdd4955f29e2add3eb2c6ccff4"
     },
     "apps/web/src/lib/semantic-draft/contract/filter-input.ts": {
       "mode": "100644",
@@ -3918,6 +4608,14 @@
       "mode": "100644",
       "blob": "7c5446798175e5cea0c1e49d306d4bb24b4f2827"
     },
+    "apps/web/src/lib/semantic-draft/contract/measure-input.ts": {
+      "mode": "100644",
+      "blob": "c54aec47d8db4c90af36387e5d2dc936a481c26c"
+    },
+    "apps/web/src/lib/semantic-draft/contract/relationship-keys.ts": {
+      "mode": "100644",
+      "blob": "f92a83a3b8a1939a78efbbc5f49ccc83a4f0cc4a"
+    },
     "apps/web/src/lib/semantic-draft/documents/document-decision-store.ts": {
       "mode": "100644",
       "blob": "8eff8faecc5fd98b30b43181c9c5c506e0c7d81d"
@@ -3929,6 +4627,14 @@
     "apps/web/src/lib/semantic-draft/documents/document-decisions.ts": {
       "mode": "100644",
       "blob": "e95acfea46eb8d73e6d90721f2f471a67faf9178"
+    },
+    "apps/web/src/lib/semantic-draft/documents/document-writes.test.ts": {
+      "mode": "100644",
+      "blob": "a593053ce7839f542f45b054381023c21045f9fa"
+    },
+    "apps/web/src/lib/semantic-draft/documents/document-writes.ts": {
+      "mode": "100644",
+      "blob": "d91a155c4c0013e1b4d9cff78bf764b78e528d36"
     },
     "apps/web/src/lib/semantic-draft/documents/documents.test.ts": {
       "mode": "100644",
@@ -3990,6 +4696,14 @@
       "mode": "100644",
       "blob": "3613514918d6862af66b23d9371ad1fb9264d754"
     },
+    "apps/web/src/lib/semantic-draft/eligibility/publication-holds.test.ts": {
+      "mode": "100644",
+      "blob": "73d3afb7ffad1bb5b9f859fcb80777d06ba94de1"
+    },
+    "apps/web/src/lib/semantic-draft/eligibility/publication-holds.ts": {
+      "mode": "100644",
+      "blob": "c6e6e34cedd6b95e695dcdd503b3216b360a1dba"
+    },
     "apps/web/src/lib/semantic-draft/evidence/currency-findings.test.ts": {
       "mode": "100644",
       "blob": "9d102f2e68eaa38c920e5c09f6aca4e39f4fb36e"
@@ -4006,6 +4720,14 @@
       "mode": "100644",
       "blob": "a580984edd1712a11dd21f18ffd1af8250c2b243"
     },
+    "apps/web/src/lib/semantic-draft/evidence/history-join-hints.test.ts": {
+      "mode": "100644",
+      "blob": "fe1e72f26c891791be2d07c835a9d04ee6517472"
+    },
+    "apps/web/src/lib/semantic-draft/evidence/history-join-hints.ts": {
+      "mode": "100644",
+      "blob": "d1437ed437dbcb36c21c0b7beed23856ef7702cc"
+    },
     "apps/web/src/lib/semantic-draft/evidence/ledger-store.ts": {
       "mode": "100644",
       "blob": "ae0dd8f357e5ceb36fda12c86d560a2f26f14294"
@@ -4021,6 +4743,10 @@
     "apps/web/src/lib/semantic-draft/evidence/number-findings.ts": {
       "mode": "100644",
       "blob": "6721f2e7f157a82b5684664496c32228894a4742"
+    },
+    "apps/web/src/lib/semantic-draft/evidence/query-history.ts": {
+      "mode": "100644",
+      "blob": "49043a1f86ef85f7dd5bc603254f16867e8394ed"
     },
     "apps/web/src/lib/semantic-draft/issues/issues.test.ts": {
       "mode": "100644",
@@ -4041,6 +4767,10 @@
     "apps/web/src/lib/semantic-draft/issues/resolution.ts": {
       "mode": "100644",
       "blob": "719d9d3a4532b764b07b6bc077df0416649673fa"
+    },
+    "apps/web/src/lib/semantic-draft/issues/table-blockers.test.ts": {
+      "mode": "100644",
+      "blob": "4fed042be81b0c2c4bb2a9e0b3b6a2c7608927fe"
     },
     "apps/web/src/lib/semantic-draft/issues/table-blockers.ts": {
       "mode": "100644",
@@ -4086,17 +4816,173 @@
       "mode": "100644",
       "blob": "78ec5f33db81a32e7822bbb7d1b3ebd2a4c2faf1"
     },
+    "apps/web/src/lib/semantic-draft/publish/confirm-measures.test.ts": {
+      "mode": "100644",
+      "blob": "aa63a54cac0823ceaa489cf84f90376841c94b12"
+    },
+    "apps/web/src/lib/semantic-draft/publish/confirm-measures.ts": {
+      "mode": "100644",
+      "blob": "a30a2c51ded560faac6a0a15b3e506c02ca29f21"
+    },
+    "apps/web/src/lib/semantic-draft/publish/publication-plan.test.ts": {
+      "mode": "100644",
+      "blob": "00d0e1a84e90ff58b15d26a02f01228126531741"
+    },
+    "apps/web/src/lib/semantic-draft/publish/publication-plan.ts": {
+      "mode": "100644",
+      "blob": "1bd768d48a24ccd1891a9f61728752f52b3f8dbf"
+    },
+    "apps/web/src/lib/semantic-draft/publish/publish.test.ts": {
+      "mode": "100644",
+      "blob": "aa5985292a42aa34fbd58c2d1922b0420882f70c"
+    },
+    "apps/web/src/lib/semantic-draft/publish/publish.ts": {
+      "mode": "100644",
+      "blob": "cc9cca2d44691d1436cdc3672d5c4cf462ac3bcd"
+    },
+    "apps/web/src/lib/semantic-draft/request.test.ts": {
+      "mode": "100644",
+      "blob": "e7bec7d373b67ffab2f4a5111d39ee57184b8384"
+    },
+    "apps/web/src/lib/semantic-draft/request.ts": {
+      "mode": "100644",
+      "blob": "73d242f7609d21dbe2a70354c3bf0da532a0c252"
+    },
+    "apps/web/src/lib/semantic-draft/review/diff.test.ts": {
+      "mode": "100644",
+      "blob": "21d2220b62b780852a9bf78f60a02c04a221e30d"
+    },
+    "apps/web/src/lib/semantic-draft/review/diff.ts": {
+      "mode": "100644",
+      "blob": "f18b8b79d3e2d472937123a18a02029e5e2df741"
+    },
+    "apps/web/src/lib/semantic-draft/review/document-diff.test.ts": {
+      "mode": "100644",
+      "blob": "c778aa9aaa1932a44744ae18030f77cfff81b498"
+    },
+    "apps/web/src/lib/semantic-draft/review/document-diff.ts": {
+      "mode": "100644",
+      "blob": "8a6c7b8cf16cbf8e7b7b0c6c5daec5cf3bd87d3e"
+    },
+    "apps/web/src/lib/semantic-draft/review/merge.test.ts": {
+      "mode": "100644",
+      "blob": "6cd8993b122ce185d3faa785119ce680d261ec67"
+    },
+    "apps/web/src/lib/semantic-draft/review/merge.ts": {
+      "mode": "100644",
+      "blob": "354b355515a318ebdb47a4c09f7d05d1fc9ecac5"
+    },
+    "apps/web/src/lib/semantic-draft/runs/actions.ts": {
+      "mode": "100644",
+      "blob": "4a886b0994c433a9ad1044fab1f98fd46bb5a0c8"
+    },
+    "apps/web/src/lib/semantic-draft/runs/producer.test.ts": {
+      "mode": "100644",
+      "blob": "7f9bc726e94a2f421d9d31620fb111ed4feb2584"
+    },
+    "apps/web/src/lib/semantic-draft/runs/producer.ts": {
+      "mode": "100644",
+      "blob": "29242f1c0a9b7efeb8782fd2735bb454c78736bd"
+    },
     "apps/web/src/lib/semantic-draft/runs/run-state.ts": {
       "mode": "100644",
       "blob": "8a2f99748cba3a18b65a9722029e0c503c9a795f"
+    },
+    "apps/web/src/lib/semantic-draft/runs/state.test.ts": {
+      "mode": "100644",
+      "blob": "94568afdded3d4a1e73ff3c68dd76e74cec085fa"
+    },
+    "apps/web/src/lib/semantic-draft/runs/state.ts": {
+      "mode": "100644",
+      "blob": "75bc20faff62330d111b3b34589bd14c3f57f7b0"
     },
     "apps/web/src/lib/semantic-draft/runs/status.ts": {
       "mode": "100644",
       "blob": "a7896172eb44d78c527d6b4bfb3743e3ffcda62e"
     },
+    "apps/web/src/lib/semantic-draft/runs/store.test.ts": {
+      "mode": "100644",
+      "blob": "f2a09ad9b68604a1365f4a33442e92fe7c9a3990"
+    },
+    "apps/web/src/lib/semantic-draft/runs/store.ts": {
+      "mode": "100644",
+      "blob": "c9dba11118c3f09d08848b9a8252a939f7a4836a"
+    },
+    "apps/web/src/lib/semantic-draft/runs/worker.test.ts": {
+      "mode": "100644",
+      "blob": "4cd85adf05500536e611d7b13bb5cf70c22523d2"
+    },
+    "apps/web/src/lib/semantic-draft/runs/worker.ts": {
+      "mode": "100644",
+      "blob": "966a66633fc4d24637b662cf6e5cc251c14706ce"
+    },
+    "apps/web/src/lib/semantic-draft/save.ts": {
+      "mode": "100644",
+      "blob": "e37fab2c1a5c21d88d401c6cad2d3df119479549"
+    },
     "apps/web/src/lib/semantic-draft/setup/setup-answers.ts": {
       "mode": "100644",
       "blob": "42eb7d1639c974e94f999e9b2fa2f17b3d4f4165"
+    },
+    "apps/web/src/lib/semantic-draft/setup/setup.test.ts": {
+      "mode": "100644",
+      "blob": "9c1408f447551b7a61068fec3297733777cd1280"
+    },
+    "apps/web/src/lib/semantic-draft/setup/setup.ts": {
+      "mode": "100644",
+      "blob": "0f61f07e82d18337aa7de3956e8040cb96829a4c"
+    },
+    "apps/web/src/lib/semantic-draft/tools/__fixtures__/semantic-draft-tools.json": {
+      "mode": "100644",
+      "blob": "857b2fc36d0fcfd9a01d12ae1dd5c80c58e3a561"
+    },
+    "apps/web/src/lib/semantic-draft/tools/check-join-tool.test.ts": {
+      "mode": "100644",
+      "blob": "55a5640a7901b825329798d8370e0dc642e26cb3"
+    },
+    "apps/web/src/lib/semantic-draft/tools/check-join-tool.ts": {
+      "mode": "100644",
+      "blob": "b1bc218555cf7d252922bbe662f2d965947d03be"
+    },
+    "apps/web/src/lib/semantic-draft/tools/confirm-measures-tool.ts": {
+      "mode": "100644",
+      "blob": "f062a39ecc190a35581e0f4b999504207d54a7cc"
+    },
+    "apps/web/src/lib/semantic-draft/tools/dataset-tool-edits.ts": {
+      "mode": "100644",
+      "blob": "1f8585622d72fa46ff35c56a942689b907bfce97"
+    },
+    "apps/web/src/lib/semantic-draft/tools/edit-tools.test.ts": {
+      "mode": "100644",
+      "blob": "7af29d18bcb48462cff9b046e5e3c6592a4703bf"
+    },
+    "apps/web/src/lib/semantic-draft/tools/relationship-guard.ts": {
+      "mode": "100644",
+      "blob": "da320a91c00a0160231dfe4c2c61893abe871e7e"
+    },
+    "apps/web/src/lib/semantic-draft/tools/tool-inputs.ts": {
+      "mode": "100644",
+      "blob": "da1b6f5f6c1de88a22dc96da901237b4b9103e81"
+    },
+    "apps/web/src/lib/semantic-draft/tools/tool-schemas.snapshot.test.ts": {
+      "mode": "100644",
+      "blob": "2ad5b1721f8b1e5628468a5bdfa69064693553fc"
+    },
+    "apps/web/src/lib/semantic-draft/tools/tool-schemas.ts": {
+      "mode": "100644",
+      "blob": "2ae3f99fae2a98d794ebb9afad08019c1911d56f"
+    },
+    "apps/web/src/lib/semantic-draft/tools/tools.test.ts": {
+      "mode": "100644",
+      "blob": "0721b6ba05f4991e465978ab2fe748ed5e073b4b"
+    },
+    "apps/web/src/lib/semantic-draft/tools/tools.ts": {
+      "mode": "100644",
+      "blob": "b84c9b106a874f5a53055e46535acd17b847500a"
+    },
+    "apps/web/src/lib/semantic-draft/working-copy-writers.test.ts": {
+      "mode": "100644",
+      "blob": "dd728cdaeb609f3a6df6b5819c5e95df32992773"
     },
     "apps/web/src/lib/sign-in/config.test.ts": {
       "mode": "100644",

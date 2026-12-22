@@ -18,7 +18,7 @@ export const CLOUD_ERRORS = {
     status: 401,
     category: "unauthenticated",
     retryable: false,
-    hint: "Sign in to hypequery Cloud, or send a valid bearer token.",
+    hint: "Sign in to hypequery, or send a valid bearer token.",
     docsUrl: "https://hypequery.com/docs/errors/unauthenticated",
   },
   FORBIDDEN: {
@@ -32,7 +32,7 @@ export const CLOUD_ERRORS = {
     status: 403,
     category: "forbidden",
     retryable: false,
-    hint: "Send the request from the Cloud app, or authenticate with a bearer token instead of a cookie.",
+    hint: "Send the request from the hypequery app, or authenticate with a bearer token instead of a cookie.",
     docsUrl: "https://hypequery.com/docs/errors/invalid-request-origin",
   },
   OPERATION_NOT_FOUND: {
@@ -249,7 +249,7 @@ export const CLOUD_ERRORS = {
     status: 409,
     category: "correctable_input",
     retryable: false,
-    hint: "Choose another slug: organisation slugs are unique across hypequery Cloud.",
+    hint: "Choose another slug: organisation slugs are unique across hypequery.",
     docsUrl: "https://hypequery.com/docs/errors/organization-slug-taken",
   },
   MEMBER_NOT_FOUND: {
@@ -312,7 +312,7 @@ export const CLOUD_ERRORS = {
     status: 409,
     category: "correctable_input",
     retryable: false,
-    hint: "Tell the user the live model was built in Cloud and publishing this code draft replaces it, after which the project is managed in code; once they agree, repeat the call with takeOwnership: true.",
+    hint: "Tell the user the live model was built in hypequery and publishing this code draft replaces it, after which the project is managed in code; once they agree, repeat the call with takeOwnership: true.",
     docsUrl: "https://hypequery.com/docs/errors/ownership-change-required",
   },
   CONFIRMATION_REQUIRED: {
@@ -321,6 +321,27 @@ export const CLOUD_ERRORS = {
     retryable: false,
     hint: "Show the user what will change; once they agree, repeat the call with `confirm: true`.",
     docsUrl: "https://hypequery.com/docs/errors/confirmation-required",
+  },
+  PLAN_PROJECT_LIMIT: {
+    status: 402,
+    category: "budget_exceeded",
+    retryable: false,
+    hint: "The organisation's plan has no room for another project; an Admin can upgrade it. Tell the user rather than retrying.",
+    docsUrl: "https://hypequery.com/docs/errors/plan-project-limit",
+  },
+  PLAN_SEAT_LIMIT: {
+    status: 402,
+    category: "budget_exceeded",
+    retryable: false,
+    hint: "The organisation's plan has no free seat (members and pending invitations); remove someone or cancel an invitation, or an Admin can upgrade. Tell the user rather than retrying.",
+    docsUrl: "https://hypequery.com/docs/errors/plan-seat-limit",
+  },
+  PLAN_FEATURE_REQUIRED: {
+    status: 402,
+    category: "forbidden",
+    retryable: false,
+    hint: "The organisation's plan, or this instance's licence, doesn't include this feature. Tell the user rather than retrying.",
+    docsUrl: "https://hypequery.com/docs/errors/plan-feature-required",
   },
   RATE_LIMITED: {
     status: 429,
@@ -375,8 +396,30 @@ export interface ProjectsConnectInfoInput {
 /** Output of `projects.connectInfo`. */
 export interface ProjectsConnectInfoOutput {
   live: boolean;
+  /** The customers' MCP URL. mcpServers names every MCP URL. */
   mcp: {
     url: string;
+  };
+  /** Every MCP URL, as Connect shows them. */
+  mcpServers: {
+    /** Any member, every project, with OAuth. */
+    member: {
+      url: string;
+      label: string;
+      summary: string;
+    };
+    /** This project, with an mcp:invoke key. */
+    project: {
+      url: string;
+      label: string;
+      summary: string;
+    };
+    /** The customer's own users. */
+    customers: {
+      url: string;
+      label: string;
+      summary: string;
+    };
   };
   rest: {
     baseUrl: string;
@@ -512,6 +555,8 @@ export interface DraftsListOutput {
     name: string;
     source: "code" | "chat";
     status: "live" | "ready" | "unsaved";
+    /** Finer than status: behind (Production moved; update first) and changes (unpublished working changes, e.g. held measures). */
+    state: "archived" | "unsaved" | "live" | "behind" | "changes" | "ready";
     /** Pass as releaseIdentity to publish. */
     latestReleaseIdentity: string | null;
     /** Pass as expectedRevision to publish. */
@@ -623,7 +668,7 @@ export interface DraftsPromoteInput {
   /** The live revision, or null for a first publish. */
   expectedRevision: string | null;
   expectedWorkingRevision?: number;
-  /** Code drafts over a model built in Cloud: true only after the user agreed the project is then managed in code. */
+  /** Code drafts over a model built in hypequery: true only after the user agreed the project is then managed in code. */
   takeOwnership?: boolean;
   /** This operation is destructive: set `confirm: true` once the user has agreed to it. The server refuses it otherwise (CONFIRMATION_REQUIRED). */
   confirm: true;
@@ -1003,8 +1048,13 @@ export interface CustomerScopeListOutput {
     /** Each request names a customer and sees only its rows. */
     scoped: boolean;
     scopedBy: string | null;
-    /** A customer-looking column the dataset exposes without being scoped by it. */
+    /** A customer-looking column the dataset exposes without being scoped by it, or with via, the key linking it to a scoped dataset. */
     candidate: string | null;
+    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared. */
+    via: {
+      dataset: string;
+      customerColumn: string | null;
+    } | null;
     /** A member confirmed it is the same for every customer. */
     shared: boolean;
   }>;
@@ -1029,8 +1079,13 @@ export interface CustomerScopeConfirmSharedOutput {
     /** Each request names a customer and sees only its rows. */
     scoped: boolean;
     scopedBy: string | null;
-    /** A customer-looking column the dataset exposes without being scoped by it. */
+    /** A customer-looking column the dataset exposes without being scoped by it, or with via, the key linking it to a scoped dataset. */
     candidate: string | null;
+    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared. */
+    via: {
+      dataset: string;
+      customerColumn: string | null;
+    } | null;
     /** A member confirmed it is the same for every customer. */
     shared: boolean;
   }>;
@@ -1395,6 +1450,55 @@ export interface CustomerLimitsSetOutput {
   defaults: Record<string, unknown>;
 }
 
+/** Input for `customerContext.get`. */
+export interface CustomerContextGetInput {
+  project: string;
+  /**
+   * A customer's id from tenants.list, to preview as.
+   * @format uuid
+   */
+  tenant?: string;
+}
+
+/** Output of `customerContext.get`. */
+export interface CustomerContextGetOutput {
+  allCustomers: string | null;
+  customer: {
+    /** @format uuid */
+    tenant: string;
+    note: string | null;
+  } | null;
+  tenantsWithNotes: Array<string>;
+  preview: string;
+}
+
+/** Input for `customerContext.set`. */
+export interface CustomerContextSetInput {
+  project: string;
+  /** allCustomers: every customer; customer: the one named by tenant. */
+  layer: "allCustomers" | "customer";
+  /**
+   * Required for layer customer; for allCustomers, the preview's.
+   * @format uuid
+   */
+  tenant?: string;
+  /** The note; empty or null clears it. */
+  text: string | null;
+}
+
+/** Output of `customerContext.set`. */
+export interface CustomerContextSetOutput {
+  allCustomers: string | null;
+  customer: {
+    /** @format uuid */
+    tenant: string;
+    note: string | null;
+  } | null;
+  tenantsWithNotes: Array<string>;
+  preview: string;
+  redacted: Array<string>;
+}
+
 /** Input for `tenantGrants.list`. */
 export interface TenantGrantsListInput {
   project: string;
@@ -1704,7 +1808,7 @@ export interface CustomerAppSetInput {
   /** The company name customers search for and see. */
   displayName: string;
   /**
-   * Email domains of your customers' users, such as northwind.com. No webmail.
+   * Email domains of your customers' users, such as acme.com. No webmail.
    * @default []
    */
   discoveryDomains?: Array<string>;
@@ -1813,7 +1917,7 @@ export interface OrgSetAccessPolicyOutput {
 export interface OrganizationUpdateInput {
   /** The organisation's display name. */
   name?: string;
-  /** The organisation's slug, unique across hypequery Cloud. */
+  /** The organisation's slug, unique across hypequery. */
   slug?: string;
   /** Required to change the slug, after the user agrees: the CLI, links and new projects' API addresses use the new one. */
   confirm?: boolean;
@@ -2249,6 +2353,16 @@ export interface CloudOperationTypes {
     output: CustomerLimitsSetOutput;
     inputRequired: true;
   };
+  "customerContext.get": {
+    input: CustomerContextGetInput;
+    output: CustomerContextGetOutput;
+    inputRequired: true;
+  };
+  "customerContext.set": {
+    input: CustomerContextSetInput;
+    output: CustomerContextSetOutput;
+    inputRequired: true;
+  };
   "tenantGrants.list": {
     input: TenantGrantsListInput;
     output: TenantGrantsListOutput;
@@ -2462,7 +2576,7 @@ export const OPERATIONS = {
   },
   "projects.connectInfo": {
     name: "projects.connectInfo",
-    summary: "Where the project is served: the MCP URL, the REST base and dataset URLs, and the client contract.",
+    summary: "Where the project is served: the MCP URLs, the REST base and dataset URLs, and the client contract.",
     scope: "project",
     capability: "workspace:view",
     destructive: false,
@@ -2480,7 +2594,7 @@ export const OPERATIONS = {
     method: "POST",
     path: "/projects",
     pathParams: [],
-    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_EXISTS","UNAUTHENTICATED"],
+    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PLAN_PROJECT_LIMIT","PROJECT_EXISTS","UNAUTHENTICATED"],
   },
   "projects.rename": {
     name: "projects.rename",
@@ -2528,7 +2642,7 @@ export const OPERATIONS = {
   },
   "releases.rollback": {
     name: "releases.rollback",
-    summary: "Make an earlier published version live again. The project's owner follows it: rolling back to a version built in Cloud makes the model editable in Cloud again, and to one deployed from code makes it managed in code.",
+    summary: "Make an earlier published version live again. The project's owner follows it: rolling back to a version built in hypequery makes the model editable in hypequery again, and to one deployed from code makes it managed in code.",
     scope: "project",
     capability: "deployment:publish",
     destructive: true,
@@ -2557,7 +2671,7 @@ export const OPERATIONS = {
     method: "POST",
     path: "/projects/{project}/drafts/open",
     pathParams: ["project"],
-    errors: ["CONNECTION_NOT_SAVED","DRAFT_NOT_FOUND","DRAFT_READ_ONLY","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","UNAUTHENTICATED"],
+    errors: ["CONNECTION_AUTH_FAILED","CONNECTION_NOT_SAVED","CONNECTION_QUERY_FAILED","CONNECTION_UNREACHABLE","DRAFT_NOT_FOUND","DRAFT_READ_ONLY","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","STALE_REVISION","UNAUTHENTICATED"],
   },
   "drafts.save": {
     name: "drafts.save",
@@ -2568,7 +2682,7 @@ export const OPERATIONS = {
     method: "POST",
     path: "/projects/{project}/drafts/{draft}/save",
     pathParams: ["project","draft"],
-    errors: ["DRAFT_NOT_FOUND","DRAFT_NOT_READY","DRAFT_READ_ONLY","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","STALE_REVISION","UNAUTHENTICATED"],
+    errors: ["CONNECTION_AUTH_FAILED","CONNECTION_NOT_SAVED","CONNECTION_QUERY_FAILED","CONNECTION_UNREACHABLE","DRAFT_NOT_FOUND","DRAFT_NOT_READY","DRAFT_READ_ONLY","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","STALE_REVISION","UNAUTHENTICATED"],
   },
   "drafts.review": {
     name: "drafts.review",
@@ -2583,7 +2697,7 @@ export const OPERATIONS = {
   },
   "drafts.checks": {
     name: "drafts.checks",
-    summary: "Run Cloud's number checks on a code draft's saved release.",
+    summary: "Run hypequery's number checks on a code draft's saved release.",
     scope: "project",
     capability: "deployment:publish",
     destructive: false,
@@ -2623,7 +2737,7 @@ export const OPERATIONS = {
     method: "PATCH",
     path: "/projects/{project}/drafts/{draft}",
     pathParams: ["project","draft"],
-    errors: ["DRAFT_NAME_TAKEN","DRAFT_NOT_FOUND","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","UNAUTHENTICATED"],
+    errors: ["DRAFT_NAME_TAKEN","DRAFT_NOT_FOUND","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","RELEASE_CHANGE_REFUSED","UNAUTHENTICATED"],
   },
   "drafts.delete": {
     name: "drafts.delete",
@@ -2634,7 +2748,7 @@ export const OPERATIONS = {
     method: "DELETE",
     path: "/projects/{project}/drafts/{draft}",
     pathParams: ["project","draft"],
-    errors: ["CONFIRMATION_REQUIRED","DRAFT_NOT_FOUND","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","UNAUTHENTICATED"],
+    errors: ["CONFIRMATION_REQUIRED","DRAFT_NOT_FOUND","FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","RELEASE_CHANGE_REFUSED","UNAUTHENTICATED"],
   },
   "drafts.archived": {
     name: "drafts.archived",
@@ -2931,7 +3045,7 @@ export const OPERATIONS = {
     method: "GET",
     path: "/org/audit",
     pathParams: [],
-    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","UNAUTHENTICATED"],
+    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PLAN_FEATURE_REQUIRED","UNAUTHENTICATED"],
   },
   "tenants.list": {
     name: "tenants.list",
@@ -3042,6 +3156,28 @@ export const OPERATIONS = {
     path: "/projects/{project}/customers/limits",
     pathParams: ["project"],
     errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","UNAUTHENTICATED"],
+  },
+  "customerContext.get": {
+    name: "customerContext.get",
+    summary: "Read the note for all customers' assistants and, for a chosen customer, its own note and the exact block its model receives.",
+    scope: "project",
+    capability: "embed:view",
+    destructive: false,
+    method: "GET",
+    path: "/projects/{project}/customers/context",
+    pathParams: ["project"],
+    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","TENANT_NOT_FOUND","UNAUTHENTICATED"],
+  },
+  "customerContext.set": {
+    name: "customerContext.set",
+    summary: "Replace the all-customers note or one customer's note (plain text, up to 2,048 characters; empty clears it). It reaches the next turn of every affected end user.",
+    scope: "project",
+    capability: "embed:manage",
+    destructive: false,
+    method: "PUT",
+    path: "/projects/{project}/customers/context",
+    pathParams: ["project"],
+    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PROJECT_NOT_FOUND","TENANT_NOT_FOUND","UNAUTHENTICATED"],
   },
   "tenantGrants.list": {
     name: "tenantGrants.list",
@@ -3283,7 +3419,7 @@ export const OPERATIONS = {
     method: "POST",
     path: "/org/members/invitations",
     pathParams: [],
-    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","UNAUTHENTICATED"],
+    errors: ["FORBIDDEN","INTERNAL","INVALID_INPUT","INVALID_REQUEST_ORIGIN","PLAN_SEAT_LIMIT","UNAUTHENTICATED"],
   },
   "members.cancelInvitation": {
     name: "members.cancelInvitation",
@@ -3432,7 +3568,7 @@ export const OPERATIONS = {
     name: "managementTokens.revoke",
     summary: "Revoke one of your management tokens; the CLI using it is signed out on its next call.",
     scope: "organization",
-    capability: "workspace:view",
+    capability: "cli:authorize",
     destructive: true,
     method: "DELETE",
     path: "/org/management-tokens/{token}",
@@ -3471,7 +3607,7 @@ export interface CloudClientOperations {
      */
     get(input: ProjectsGetInput, options?: CallOptions): Promise<ProjectsGetOutput>;
     /**
-     * Where the project is served: the MCP URL, the REST base and dataset URLs, and the client contract.
+     * Where the project is served: the MCP URLs, the REST base and dataset URLs, and the client contract.
      *
      * `GET /projects/{project}/connect-info` · project scope · needs `workspace:view`
      * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
@@ -3481,7 +3617,7 @@ export interface CloudClientOperations {
      * Create a project: one ClickHouse connection, one live data model, its own URLs.
      *
      * `POST /projects` · organization scope · needs `project:create`
-     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_EXISTS, UNAUTHENTICATED
+     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PLAN_PROJECT_LIMIT, PROJECT_EXISTS, UNAUTHENTICATED
      */
     create(input: ProjectsCreateInput, options?: CallOptions): Promise<ProjectsCreateOutput>;
     /**
@@ -3515,7 +3651,7 @@ export interface CloudClientOperations {
      */
     get(input: ReleasesGetInput, options?: CallOptions): Promise<ReleasesGetOutput>;
     /**
-     * Make an earlier published version live again. The project's owner follows it: rolling back to a version built in Cloud makes the model editable in Cloud again, and to one deployed from code makes it managed in code.
+     * Make an earlier published version live again. The project's owner follows it: rolling back to a version built in hypequery makes the model editable in hypequery again, and to one deployed from code makes it managed in code.
      *
      * `POST /projects/{project}/releases/{version}/rollback` · project scope · needs `deployment:publish`
      * Destructive: requires `confirm: true`.
@@ -3535,14 +3671,14 @@ export interface CloudClientOperations {
      * Open your working draft (created on first use, with the ClickHouse schema discovered) or a named draft, and see what it holds.
      *
      * `POST /projects/{project}/drafts/open` · project scope · needs `deployment:publish`
-     * Errors: CONNECTION_NOT_SAVED, DRAFT_NOT_FOUND, DRAFT_READ_ONLY, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
+     * Errors: CONNECTION_AUTH_FAILED, CONNECTION_NOT_SAVED, CONNECTION_QUERY_FAILED, CONNECTION_UNREACHABLE, DRAFT_NOT_FOUND, DRAFT_READ_ONLY, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, STALE_REVISION, UNAUTHENTICATED
      */
     open(input: DraftsOpenInput, options?: CallOptions): Promise<DraftsOpenOutput>;
     /**
      * Save the draft as a staging release after its publish gates pass. Nothing goes live; publishing is drafts.promote.
      *
      * `POST /projects/{project}/drafts/{draft}/save` · project scope · needs `deployment:publish`
-     * Errors: DRAFT_NOT_FOUND, DRAFT_NOT_READY, DRAFT_READ_ONLY, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, STALE_REVISION, UNAUTHENTICATED
+     * Errors: CONNECTION_AUTH_FAILED, CONNECTION_NOT_SAVED, CONNECTION_QUERY_FAILED, CONNECTION_UNREACHABLE, DRAFT_NOT_FOUND, DRAFT_NOT_READY, DRAFT_READ_ONLY, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, STALE_REVISION, UNAUTHENTICATED
      */
     save(input: DraftsSaveInput, options?: CallOptions): Promise<DraftsSaveOutput>;
     /**
@@ -3553,7 +3689,7 @@ export interface CloudClientOperations {
      */
     review(input: DraftsReviewInput, options?: CallOptions): Promise<DraftsReviewOutput>;
     /**
-     * Run Cloud's number checks on a code draft's saved release.
+     * Run hypequery's number checks on a code draft's saved release.
      *
      * `POST /projects/{project}/drafts/{draft}/checks` · project scope · needs `deployment:publish`
      * Errors: DRAFT_NOT_CHECKABLE, DRAFT_NOT_FOUND, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
@@ -3578,7 +3714,7 @@ export interface CloudClientOperations {
      * Rename a draft. Its id and staging URL stay the same.
      *
      * `PATCH /projects/{project}/drafts/{draft}` · project scope · needs `deployment:publish`
-     * Errors: DRAFT_NAME_TAKEN, DRAFT_NOT_FOUND, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
+     * Errors: DRAFT_NAME_TAKEN, DRAFT_NOT_FOUND, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, RELEASE_CHANGE_REFUSED, UNAUTHENTICATED
      */
     rename(input: DraftsRenameInput, options?: CallOptions): Promise<DraftsRenameOutput>;
     /**
@@ -3586,7 +3722,7 @@ export interface CloudClientOperations {
      *
      * `DELETE /projects/{project}/drafts/{draft}` · project scope · needs `deployment:publish`
      * Destructive: requires `confirm: true`.
-     * Errors: CONFIRMATION_REQUIRED, DRAFT_NOT_FOUND, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
+     * Errors: CONFIRMATION_REQUIRED, DRAFT_NOT_FOUND, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, RELEASE_CHANGE_REFUSED, UNAUTHENTICATED
      */
     delete(input: DraftsDeleteInput, options?: CallOptions): Promise<DraftsDeleteOutput>;
     /**
@@ -3790,7 +3926,7 @@ export interface CloudClientOperations {
      * List the organisation's audit log: publishes, rollbacks, members, keys and connection changes.
      *
      * `GET /org/audit` · organization scope · needs `audit:read`
-     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, UNAUTHENTICATED
+     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PLAN_FEATURE_REQUIRED, UNAUTHENTICATED
      */
     list(input?: AuditListInput, options?: CallOptions): Promise<AuditListOutput>;
   };
@@ -3871,6 +4007,22 @@ export interface CloudClientOperations {
      * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED
      */
     set(input: CustomerLimitsSetInput, options?: CallOptions): Promise<CustomerLimitsSetOutput>;
+  };
+  customerContext: {
+    /**
+     * Read the note for all customers' assistants and, for a chosen customer, its own note and the exact block its model receives.
+     *
+     * `GET /projects/{project}/customers/context` · project scope · needs `embed:view`
+     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, TENANT_NOT_FOUND, UNAUTHENTICATED
+     */
+    get(input: CustomerContextGetInput, options?: CallOptions): Promise<CustomerContextGetOutput>;
+    /**
+     * Replace the all-customers note or one customer's note (plain text, up to 2,048 characters; empty clears it). It reaches the next turn of every affected end user.
+     *
+     * `PUT /projects/{project}/customers/context` · project scope · needs `embed:manage`
+     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, TENANT_NOT_FOUND, UNAUTHENTICATED
+     */
+    set(input: CustomerContextSetInput, options?: CallOptions): Promise<CustomerContextSetOutput>;
   };
   tenantGrants: {
     /**
@@ -4044,7 +4196,7 @@ export interface CloudClientOperations {
      * Invite someone by email as a Developer (member) or an Admin; they get an email to accept. The organisation's approved email domains apply.
      *
      * `POST /org/members/invitations` · organization scope · needs `organization:manage`
-     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, UNAUTHENTICATED
+     * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PLAN_SEAT_LIMIT, UNAUTHENTICATED
      */
     invite(input: MembersInviteInput, options?: CallOptions): Promise<MembersInviteOutput>;
     /**
@@ -4156,7 +4308,7 @@ export interface CloudClientOperations {
     /**
      * Revoke one of your management tokens; the CLI using it is signed out on its next call.
      *
-     * `DELETE /org/management-tokens/{token}` · organization scope · needs `workspace:view`
+     * `DELETE /org/management-tokens/{token}` · organization scope · needs `cli:authorize`
      * Destructive: requires `confirm: true`.
      * Errors: CONFIRMATION_REQUIRED, FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, MANAGEMENT_TOKEN_NOT_FOUND, UNAUTHENTICATED
      */

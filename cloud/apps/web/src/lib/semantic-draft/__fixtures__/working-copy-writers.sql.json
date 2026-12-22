@@ -1,0 +1,320 @@
+{
+  "saveOnboardingAnswers": {
+    "set": [
+      "contract_json=<46b1c9705fb7>::jsonb",
+      "onboarding_entry_ids_json=<09e2662f0677>::jsonb",
+      "onboarding_resolutions_json=<3297f9c04377>::jsonb",
+      "revision=revision+1",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(<c76fa91029cf>::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveSetupAnswers": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<b6122681e963>::jsonb",
+      "setup_answers_json=\"{\\\"anchor\\\":{\\\"question\\\":\\\"other\\\"}}\"::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "COALESCE(setup_answers_json,'null'::jsonb)=\"null\"::jsonb",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveSetupAnswersFromAnswers": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<b6122681e963>::jsonb",
+      "setup_answers_json=\"{\\\"anchor\\\":{\\\"question\\\":\\\"q\\\"},\\\"other\\\":1}\"::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "COALESCE(setup_answers_json,'null'::jsonb)=\"{\\\"anchor\\\":{\\\"question\\\":\\\"q\\\"}}\"::jsonb",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveMeasureChecks": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "schema_json=<2a65132ef027>::jsonb"
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveMeasureConfirmations": {
+    "set": [
+      "onboarding_entry_ids_json=<9573f93614d0>::jsonb",
+      "schema_json=<addd83b228ae>::jsonb"
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(<532f111d1105>::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveGrainCheckSchema": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<7454acd0571d>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "schema_json=<6a0e951f5da2>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveColumnSemantics": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<1c278b6eb8c9>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveJoinCandidates": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<7454acd0571d>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveJoinCandidatesWithContract": {
+    "set": [
+      "contract_json=<46b1c9705fb7>::jsonb",
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<7454acd0571d>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveDraftEvidence": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<7454acd0571d>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "COALESCE(setup_answers_json,'null'::jsonb)=\"{\\\"anchor\\\":{\\\"question\\\":\\\"q\\\"}}\"::jsonb",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveDraftContract": {
+    "set": [
+      "contract_json=<46b1c9705fb7>::jsonb",
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveDraftContractUnversioned": {
+    "set": [
+      "contract_json=<46b1c9705fb7>::jsonb",
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveBusinessProfile": {
+    "set": [
+      "business_profile_json=\"{\\\"summary\\\":\\\"New\\\"}\"::jsonb",
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "rescanSchema": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<14448530162e>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "commitRunCell": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<7454acd0571d>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u9\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "EXISTS(SELECT 1 FROM run)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "schema_json=<b6122681e963>::jsonb",
+      "setup_answers_json IS NOT DISTINCT FROM \"{\\\"anchor\\\":{\\\"question\\\":\\\"q\\\"}}\"::jsonb"
+    ],
+    "rest": "WITH eligible AS(SELECT project_id FROM semantic_draft WHERE(\"semantic_draft\".\"project_id\"=\"p1\" and \"semantic_draft\".\"deployment_draft_id\"=\"d1\" and \"semantic_draft\".\"revision\"=4 and \"semantic_draft\".\"archived_at\" is null and EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL) and NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')) AND setup_answers_json IS NOT DISTINCT FROM \"{\\\"anchor\\\":{\\\"question\\\":\\\"q\\\"}}\"::jsonb AND contract_json=<c42311a47c70>::jsonb AND schema_json=<b6122681e963>::jsonb AND EXISTS(SELECT 1 FROM project p JOIN member m ON m.organization_id=p.organization_id AND m.user_id=\"u9\" JOIN clickhouse_connection c ON c.project_id=p.id WHERE p.id=\"p1\" AND m.role IN('owner','admin','member') AND c.host=\"h\" AND c.database=\"shop\" AND c.username=\"u\" AND c.verified_at=\"2026-11-01T00:00:00.000Z\" FOR SHARE OF m,c,p) AND NOT EXISTS(SELECT 1 FROM onboarding_query_history_setting WHERE project_id=\"p1\") FOR UPDATE),run AS(UPDATE onboarding_run SET state_json=<01a5c55fd8c2>::jsonb WHERE project_id=\"p1\" AND draft_id=\"d1\" AND state_json=<642a5e261462>::jsonb AND state_json->>'status'='running' AND(state_json->>'leaseUntil')::timestamptz>now() AND EXISTS(SELECT 1 FROM eligible) RETURNING project_id),working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  },
+  "saveQueryHistory": {
+    "set": [
+      "onboarding_entry_ids_json=\"[]\"::jsonb",
+      "revision=revision+1",
+      "schema_json=<fb1b523f7764>::jsonb",
+      "updated_at=now()",
+      "updated_by_user_id=\"u1\""
+    ],
+    "where": [
+      "\"semantic_draft\".\"archived_at\" is null",
+      "\"semantic_draft\".\"deployment_draft_id\"=\"d1\"",
+      "\"semantic_draft\".\"project_id\"=\"p1\"",
+      "\"semantic_draft\".\"revision\"=4",
+      "EXISTS(SELECT 1 FROM clickhouse_connection c WHERE c.project_id=\"p1\" AND c.host=\"h\" AND c.database=\"shop\" AND c.username=\"u\" AND c.verified_at=\"2026-11-01T00:00:00.000Z\" FOR SHARE)",
+      "EXISTS(SELECT 1 FROM deployment_draft d WHERE d.id=\"d1\" AND d.archived_at IS NULL)",
+      "NOT EXISTS(SELECT 1 FROM project p WHERE p.id=\"p1\" AND p.managed_by='code')",
+      "contract_json=<c42311a47c70>::jsonb",
+      "project_id IN(SELECT project_id FROM consent)",
+      "schema_json=<b6122681e963>::jsonb"
+    ],
+    "rest": "WITH consent AS(SELECT project_id FROM onboarding_query_history_setting WHERE project_id=\"p1\" AND enabled AND revision=2 AND connection_fingerprint=<17fc06064686> FOR UPDATE),working AS(… RETURNING project_id,deployment_draft_id),ledger AS(INSERT INTO onboarding_entry(project_id,draft_id,id,entry_json) SELECT w.project_id,w.deployment_draft_id,entry->>'id',entry FROM working w CROSS JOIN jsonb_array_elements(\"[]\"::jsonb) entry ON CONFLICT DO NOTHING) SELECT project_id FROM working"
+  }
+}

@@ -22,6 +22,7 @@ the same operations spec as the REST API, so they cover everything an agent or t
 | [`tenants`](#tenants) | list, create, update, remove |
 | [`permission-sets`](#permission-sets) | list, create, update, remove |
 | [`customer-limits`](#customer-limits) | get, set |
+| [`customer-context`](#customer-context) | get, set |
 | [`tenant-grants`](#tenant-grants) | list, revoke-tenant, revoke |
 | [`customer-access`](#customer-access) | get, set-mode, create-key, prove |
 | [`customer-settings`](#customer-settings) | get, set |
@@ -79,7 +80,7 @@ Operation `projects.get`; your role needs `workspace:view`.
 
 ### `hypequery projects connect-info`
 
-Where the project is served: the MCP URL, the REST base and dataset URLs, and the client contract.
+Where the project is served: the MCP URLs, the REST base and dataset URLs, and the client contract.
 
 | Argument or flag | Value | Description |
 | --- | --- | --- |
@@ -152,7 +153,7 @@ Operation `releases.get`; your role needs `workspace:view`.
 
 ### `hypequery releases rollback <version>`
 
-Make an earlier published version live again. The project's owner follows it: rolling back to a version built in Cloud makes the model editable in Cloud again, and to one deployed from code makes it managed in code.
+Make an earlier published version live again. The project's owner follows it: rolling back to a version built in hypequery makes the model editable in hypequery again, and to one deployed from code makes it managed in code.
 
 | Argument or flag | Value | Description |
 | --- | --- | --- |
@@ -217,7 +218,7 @@ Operation `drafts.review`; your role needs `deployment:publish`.
 
 ### `hypequery drafts checks <draft>`
 
-Run Cloud's number checks on a code draft's saved release.
+Run hypequery's number checks on a code draft's saved release.
 
 | Argument or flag | Value | Description |
 | --- | --- | --- |
@@ -239,7 +240,7 @@ Publish a draft's saved release to production.
 | `--release-identity` | text | The draft's latestReleaseIdentity you reviewed. Required. |
 | `--expected-revision` | text, or `null` | The live revision, or null for a first publish. Required. |
 | `--expected-working-revision` | whole number | `expectedWorkingRevision` |
-| `--take-ownership` / `--no-take-ownership` | flag | Code drafts over a model built in Cloud: true only after the user agreed the project is then managed in code. |
+| `--take-ownership` / `--no-take-ownership` | flag | Code drafts over a model built in hypequery: true only after the user agreed the project is then managed in code. |
 | `--yes` | flag | Confirms the change. Required without a terminal. |
 | `--input-json` | JSON, `@file` or `-` | The whole input as one object; flags override its fields. |
 
@@ -803,6 +804,34 @@ Set each customer's query rate, daily query limit and chat tokens; null keeps th
 
 Operation `customerLimits.set`; your role needs `embed:manage`.
 
+## customer-context
+
+### `hypequery customer-context get`
+
+Read the note for all customers' assistants and, for a chosen customer, its own note and the exact block its model receives.
+
+| Argument or flag | Value | Description |
+| --- | --- | --- |
+| `--project` | text | Cloud project slug. Defaults to the project your sign-in names. |
+| `--tenant` | text | A customer's id from tenants.list, to preview as. |
+| `--input-json` | JSON, `@file` or `-` | The whole input as one object; flags override its fields. |
+
+Operation `customerContext.get`; your role needs `embed:view`.
+
+### `hypequery customer-context set`
+
+Replace the all-customers note or one customer's note (plain text, up to 2,048 characters; empty clears it). It reaches the next turn of every affected end user.
+
+| Argument or flag | Value | Description |
+| --- | --- | --- |
+| `--project` | text | Cloud project slug. Defaults to the project your sign-in names. |
+| `--layer` | `allCustomers`, `customer` | allCustomers: every customer; customer: the one named by tenant. Required. |
+| `--tenant` | text | Required for layer customer; for allCustomers, the preview's. |
+| `--text` | text, or `null` | The note; empty or null clears it. Required. |
+| `--input-json` | JSON, `@file` or `-` | The whole input as one object; flags override its fields. |
+
+Operation `customerContext.set`; your role needs `embed:manage`.
+
 ## tenant-grants
 
 ### `hypequery tenant-grants list`
@@ -1081,7 +1110,7 @@ List or unlist this company in the hypequery app, with the name customers search
 | --- | --- | --- |
 | `--enabled` / `--no-enabled` | flag | Customers can find this company in the hypequery app. Required. |
 | `--display-name` | text | The company name customers search for and see. Required. |
-| `--discovery-domains` | text, repeatable | Email domains of your customers' users, such as northwind.com. No webmail. |
+| `--discovery-domains` | text, repeatable | Email domains of your customers' users, such as acme.com. No webmail. |
 | `--expected-revision` | whole number | From customerApp.get; 0 before the first save. Required. |
 | `--project` | text | Cloud project slug. Defaults to the project your sign-in names. |
 | `--yes` | flag | Confirms the change. Required without a terminal. |
@@ -1183,7 +1212,7 @@ Change the organisation's name or slug, as its settings in the dashboard do. Cha
 | Argument or flag | Value | Description |
 | --- | --- | --- |
 | `--name` | text | The organisation's display name. |
-| `--slug` | text | The organisation's slug, unique across hypequery Cloud. |
+| `--slug` | text | The organisation's slug, unique across hypequery. |
 | `--yes` | flag | Confirms a change Cloud asks about. |
 | `--input-json` | JSON, `@file` or `-` | The whole input as one object; flags override its fields. |
 
@@ -1293,7 +1322,7 @@ Revoke one of your management tokens; the CLI using it is signed out on its next
 | `--yes` | flag | Confirms the change. Required without a terminal. |
 | `--input-json` | JSON, `@file` or `-` | The whole input as one object; flags override its fields. |
 
-Operation `managementTokens.revoke`; your role needs `workspace:view`. Destructive: refused without `--yes` unless you confirm at a terminal.
+Operation `managementTokens.revoke`; your role needs `cli:authorize`. Destructive: refused without `--yes` unless you confirm at a terminal.
 
 ## feedback
 

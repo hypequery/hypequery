@@ -5,6 +5,7 @@ import { projectProtocolTarget } from "@/lib/projects/protocol-target";
 import { canDeploymentCredentialAccess } from "../deployment-credentials/token";
 import { cloudClientContract } from "../client-contract/live-client-contract";
 import { createHostedEndpoints } from "../endpoints/hosted-endpoints";
+import { publicAppOrigin } from "../endpoints/app-origin";
 import { endpointSlugForTarget } from "../endpoints/customer-target";
 import { readActivationState } from "./activation-state";
 import { readActiveDeploymentContract } from "./active-contract";
@@ -244,7 +245,7 @@ export async function handleLiveDeploymentRequest(request: Request): Promise<Res
       if (!endpointSlug) throw new Error("Deployment endpoint was not provisioned.");
       return Response.json(
         createHostedEndpoints({
-          origin: new URL(request.url).origin,
+          origin: publicAppOrigin(request),
           endpointSlug,
           target: parsed.target,
           deployment: active?.deployment,

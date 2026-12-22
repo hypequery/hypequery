@@ -43,7 +43,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
   },
   {
     "name": "projects.connectInfo",
-    "summary": "Where the project is served: the MCP URL, the REST base and dataset URLs, and the client contract.",
+    "summary": "Where the project is served: the MCP URLs, the REST base and dataset URLs, and the client contract.",
     "scope": "project",
     "capability": "workspace:view",
     "destructive": false,
@@ -203,7 +203,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
   },
   {
     "name": "releases.rollback",
-    "summary": "Make an earlier published version live again. The project's owner follows it: rolling back to a version built in Cloud makes the model editable in Cloud again, and to one deployed from code makes it managed in code.",
+    "summary": "Make an earlier published version live again. The project's owner follows it: rolling back to a version built in hypequery makes the model editable in hypequery again, and to one deployed from code makes it managed in code.",
     "scope": "project",
     "capability": "deployment:publish",
     "destructive": true,
@@ -351,7 +351,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
   },
   {
     "name": "drafts.checks",
-    "summary": "Run Cloud's number checks on a code draft's saved release.",
+    "summary": "Run hypequery's number checks on a code draft's saved release.",
     "scope": "project",
     "capability": "deployment:publish",
     "destructive": false,
@@ -423,7 +423,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
           "maximum": 9007199254740991
         },
         "takeOwnership": {
-          "description": "Code drafts over a model built in Cloud: true only after the user agreed the project is then managed in code.",
+          "description": "Code drafts over a model built in hypequery: true only after the user agreed the project is then managed in code.",
           "type": "boolean"
         }
       },
@@ -2052,6 +2052,77 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     }
   },
   {
+    "name": "customerContext.get",
+    "summary": "Read the note for all customers' assistants and, for a chosen customer, its own note and the exact block its model receives.",
+    "scope": "project",
+    "capability": "embed:view",
+    "destructive": false,
+    "connector": false,
+    "method": "GET",
+    "path": "/projects/{project}/customers/context",
+    "input": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "tenant": {
+          "description": "A customer's id from tenants.list, to preview as.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "required": [
+        "project"
+      ]
+    }
+  },
+  {
+    "name": "customerContext.set",
+    "summary": "Replace the all-customers note or one customer's note (plain text, up to 2,048 characters; empty clears it). It reaches the next turn of every affected end user.",
+    "scope": "project",
+    "capability": "embed:manage",
+    "destructive": false,
+    "connector": false,
+    "method": "PUT",
+    "path": "/projects/{project}/customers/context",
+    "input": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "string",
+          "enum": [
+            "allCustomers",
+            "customer"
+          ],
+          "description": "allCustomers: every customer; customer: the one named by tenant."
+        },
+        "tenant": {
+          "description": "Required for layer customer; for allCustomers, the preview's.",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "text": {
+          "description": "The note; empty or null clears it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "project",
+        "layer",
+        "text"
+      ]
+    }
+  },
+  {
     "name": "tenantGrants.list",
     "summary": "List customers' users signed in to MCP, by customer and user.",
     "scope": "project",
@@ -2392,7 +2463,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     "scope": "project",
     "capability": "credentials:manage",
     "destructive": false,
-    "connector": true,
+    "connector": false,
     "method": "PUT",
     "path": "/projects/{project}/customers/jwt-issuer",
     "input": {
@@ -2815,7 +2886,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
         },
         "discoveryDomains": {
           "default": [],
-          "description": "Email domains of your customers' users, such as northwind.com. No webmail.",
+          "description": "Email domains of your customers' users, such as acme.com. No webmail.",
           "maxItems": 20,
           "type": "array",
           "items": {
@@ -2861,7 +2932,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     "scope": "organization",
     "capability": "organization:manage",
     "destructive": false,
-    "connector": true,
+    "connector": false,
     "method": "POST",
     "path": "/org/members/invitations",
     "input": {
@@ -2915,7 +2986,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     "scope": "organization",
     "capability": "organization:manage",
     "destructive": true,
-    "connector": true,
+    "connector": false,
     "method": "PATCH",
     "path": "/org/members/{member}",
     "input": {
@@ -2984,7 +3055,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     "scope": "organization",
     "capability": "organization:manage",
     "destructive": false,
-    "connector": true,
+    "connector": false,
     "method": "PUT",
     "path": "/org/access-policy",
     "input": {
@@ -3029,7 +3100,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
           "maxLength": 100
         },
         "slug": {
-          "description": "The organisation's slug, unique across hypequery Cloud.",
+          "description": "The organisation's slug, unique across hypequery.",
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
@@ -3277,7 +3348,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
     "name": "managementTokens.revoke",
     "summary": "Revoke one of your management tokens; the CLI using it is signed out on its next call.",
     "scope": "organization",
-    "capability": "workspace:view",
+    "capability": "cli:authorize",
     "destructive": true,
     "connector": true,
     "method": "DELETE",

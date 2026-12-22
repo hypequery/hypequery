@@ -62,14 +62,12 @@ retryable, hint, docsUrl) and `OPERATIONS` lists every route.
 
 ## Where the types come from
 
-The spec's source is the hypequery Cloud repository. This repository keeps a
-copy at [`specs/cloud-api/operations-v1.json`](../../specs/cloud-api/README.md),
+The app in `cloud/` generates the spec from its operations. It is committed at [`specs/cloud-api/operations-v1.json`](../../specs/cloud-api/README.md),
 and `src/generated/operations.ts` is generated from it and committed.
 
 ```bash
-pnpm --filter @hypequery/cloud-client spec:check <path-or-url>   # has Cloud's spec drifted from ours?
-pnpm --filter @hypequery/cloud-client spec:update <path-or-url>  # take Cloud's copy and regenerate
-pnpm --filter @hypequery/cloud-client generate                   # regenerate from our copy
+pnpm --filter @hypequery/cloud-client spec:update                # after the spec changed: regenerate the client
+pnpm --filter @hypequery/cloud-client spec:check <path-or-url>   # how does another copy of the spec differ?
 ```
 
 A unit test fails if the generated file is out of date with the spec.

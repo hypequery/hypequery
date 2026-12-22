@@ -9,7 +9,7 @@ pnpm + Turbo monorepo. `pnpm-workspace.yaml` is the authoritative workspace list
 | Path | What it is |
 |------|------------|
 | `packages/clickhouse` | Core query builder (`@hypequery/clickhouse`) |
-| `packages/cloud-client` | Typed client for hypequery Cloud's `/v1` operations, generated from `specs/cloud-api/operations-v1.json` (Cloud's copy is the source) |
+| `packages/cloud-client` | Typed client for hypequery Cloud's `/v1` operations, generated from `specs/cloud-api/operations-v1.json`, which `cloud/`'s operation registry generates (see `specs/cloud-api/README.md`) |
 | `packages/datasets` | Semantic layer: datasets, measures, dimensions |
 | `packages/serve` | `defineServe`, router, HTTP adapters |
 | `packages/react` | TanStack Query hooks |

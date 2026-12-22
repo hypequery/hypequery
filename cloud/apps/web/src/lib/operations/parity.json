@@ -1,0 +1,813 @@
+{
+  "$comment": "Every dashboard route method, Better Auth client call and server-component read, mapped to the registry operation that covers it, an exemption with its reason, or the planned row that will cover it. scripts/check-operation-parity.mjs checks it against the routes and specs/cloud-api/operations-v1.json (AG-03).",
+  "routes": {
+    "DELETE /api/assistant/threads/[threadId]": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "DELETE /api/assistant/verified-answers": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "DELETE /api/cli/token": {
+      "exempt": "CLI sign-in itself: it issues the management token, which no operation may mint (0019 §3); device sign-in is separate"
+    },
+    "DELETE /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/dashboards/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "DELETE /api/deployment-credentials/[credentialId]": {
+      "operation": "deployKeys.revoke"
+    },
+    "DELETE /api/drafts/[draftId]": {
+      "operation": "drafts.delete"
+    },
+    "DELETE /api/embed/jwt-issuer": {
+      "operation": "jwtIssuer.remove"
+    },
+    "DELETE /api/embed/mcp-grants": {
+      "operation": "tenantGrants.revokeTenant"
+    },
+    "DELETE /api/embed/mcp-grants/[grantId]": {
+      "operation": "tenantGrants.revoke"
+    },
+    "DELETE /api/embed/oidc-client": {
+      "operation": "oidcClient.remove"
+    },
+    "DELETE /api/embed/permission-sets/[permissionSetId]": {
+      "operation": "permissionSets.remove"
+    },
+    "DELETE /api/embed/signing-keys/[keyId]": {
+      "operation": "signingKeys.revoke"
+    },
+    "DELETE /api/embed/tenants/[tenantId]": {
+      "operation": "tenants.remove"
+    },
+    "DELETE /api/gateway-credentials/[credentialId]": {
+      "operation": "apiKeys.revoke"
+    },
+    "DELETE /api/gateway/[project]/embed/dashboards/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/gateway/[project]/embed/threads/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/gateway/[project]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "DELETE /api/semantic-draft": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "DELETE /mcp": {
+      "exempt": "The member connector itself"
+    },
+    "DELETE /v1/org/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "DELETE /v1/projects/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "GET /api/assistant/inbox/answer": {
+      "exempt": "The Inbox: the one answer an item is about, opened on screen by Developers and Admins before they act; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/inbox": {
+      "exempt": "The Inbox: what members and customers sent the team, closed on screen by Developers and Admins; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/records": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/answers/[answerId]/record": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/records/[recordId]": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/threads": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/threads/[threadId]": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/assistant/threads/[threadId]/replies": {
+      "exempt": "The team's replies on a member's own sent answers; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "GET /api/audit-events": {
+      "operation": "audit.list"
+    },
+    "GET /api/audit-events/export": {
+      "exempt": "A file download of audit.list: the whole log as CSV or NDJSON, a paid feature when self-hosted"
+    },
+    "GET /api/auth/[...all]": {
+      "exempt": "Better Auth's own endpoints: sign-in, sessions, OAuth"
+    },
+    "GET /(auth)/oauth/resume": {
+      "exempt": "Sign-in itself: resumes a pending OAuth authorization into Better Auth's authorize endpoint after sign-in"
+    },
+    "GET /api/clickhouse/connection": {
+      "operation": "connections.get"
+    },
+    "GET /api/clickhouse/connection/access": {
+      "operation": "connections.test"
+    },
+    "GET /api/clickhouse/connection/wake": {
+      "operation": "connections.test"
+    },
+    "GET /api/clickhouse/connection/unbounded-checks": {
+      "exempt": "Item 22: an Owner or Admin's consent, given on screen after a warning, to run checks without ClickHouse limits; never a model's or a script's choice."
+    },
+    "GET /api/clickhouse/connection/databases": {
+      "pending": "Settings follow-up: changing a saved connection's databases over the connector; connections.save takes a whole connection, password included, today"
+    },
+    "GET /api/clickhouse/query-history": {
+      "operation": "connections.queryHistory"
+    },
+    "GET /api/clickhouse/sample-policy": {
+      "operation": "samplePolicy.get"
+    },
+    "GET /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/dashboards/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "GET /api/deployment-credentials": {
+      "operation": "deployKeys.list"
+    },
+    "GET /api/deployment-targets": {
+      "operation": "projects.list"
+    },
+    "GET /api/deployments/dashboard-impact": {
+      "pending": "Releases.activate and releases.rollback over the connector should report the dashboard tiles a release would break, as Make live and Roll back do"
+    },
+    "GET /api/deployments/status": {
+      "exempt": "UI polling only: a change token that tells the Data model and Releases pages when to refresh; agents read releases.status"
+    },
+    "GET /api/deployments/versions": {
+      "operation": "releases.list"
+    },
+    "GET /api/deployments/versions/[version]": {
+      "operation": "releases.get"
+    },
+    "GET /api/drafts": {
+      "operation": "drafts.list"
+    },
+    "GET /api/drafts/[draftId]": {
+      "operation": "drafts.get"
+    },
+    "GET /api/drafts/[draftId]/archive": {
+      "operation": "drafts.archived"
+    },
+    "GET /api/drafts/[draftId]/impact": {
+      "operation": "drafts.impact"
+    },
+    "GET /api/drafts/[draftId]/review": {
+      "operation": "drafts.review"
+    },
+    "GET /api/drafts/[draftId]/update": {
+      "operation": "drafts.update"
+    },
+    "GET /api/embed/access": {
+      "operation": "customerAccess.get"
+    },
+    "GET /api/embed/app-listing": {
+      "operation": "customerApp.get"
+    },
+    "GET /api/embed/context": {
+      "operation": "customerContext.get"
+    },
+    "GET /api/embed/jwt-issuer": {
+      "operation": "jwtIssuer.get"
+    },
+    "GET /api/embed/mcp-grants": {
+      "operation": "tenantGrants.list"
+    },
+    "GET /api/embed/oidc-client": {
+      "operation": "oidcClient.get"
+    },
+    "GET /api/embed/permission-sets": {
+      "operation": "permissionSets.list"
+    },
+    "GET /api/embed/permission-sets/[permissionSetId]": {
+      "operation": "permissionSets.list"
+    },
+    "GET /api/embed/settings": {
+      "operation": "customerSettings.get"
+    },
+    "GET /api/embed/signing-keys": {
+      "operation": "signingKeys.list"
+    },
+    "GET /api/embed/tenant-limits": {
+      "operation": "customerLimits.get"
+    },
+    "GET /api/embed/tenants": {
+      "operation": "tenants.list"
+    },
+    "GET /api/embed/tenants/[tenantId]": {
+      "exempt": "One customer for its Settings › Customer access › Customers page; agents read the same row from tenants.list"
+    },
+    "GET /api/embed/tenants/[tenantId]/users": {
+      "exempt": "One customer's users and their activity for its Settings › Customer access › Customers page; no agent operation yet"
+    },
+    "GET /api/embed/tenants/[tenantId]/context": {
+      "operation": "customerContext.get"
+    },
+    "GET /api/gateway-credentials": {
+      "operation": "apiKeys.list"
+    },
+    "GET /api/gateway/[project]/[resource]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/embed/dashboards/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/embed/catalog": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/embed/threads/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/embed/usage": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/draft/[draftId]/[resource]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "GET /api/healthz": {
+      "exempt": "Health check"
+    },
+    "GET /api/onboarding/customer-scope": {
+      "operation": "customerScope.list"
+    },
+    "GET /api/onboarding/deployment-status": {
+      "operation": "releases.status"
+    },
+    "GET /api/onboarding/deployment-target": {
+      "operation": "projects.get"
+    },
+    "GET /api/activation": {
+      "exempt": "Setup progress for the launchpad: which first steps a project has reached"
+    },
+    "GET /api/onboarding/slug": {
+      "exempt": "Setup form's live URL availability check"
+    },
+    "GET /api/organization/access-policy": {
+      "operation": "org.accessPolicy"
+    },
+    "GET /api/readyz": {
+      "exempt": "Health check"
+    },
+    "GET /api/semantic-draft": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/business-profile": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/document-decisions": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/ledger": {
+      "operation": "drafts.evidence"
+    },
+    "GET /api/semantic-draft/measure-confidence": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/number-checks": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/passing": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/publish": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/query-history": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/runs": {
+      "operation": "drafts.runStatus"
+    },
+    "GET /api/sidebar-navigation": {
+      "exempt": "Dashboard navigation"
+    },
+    "GET /mcp": {
+      "exempt": "The member connector itself"
+    },
+    "GET /v1/deployments/[...path]": {
+      "exempt": "Deployment protocol (Core), called by the CLI directly"
+    },
+    "GET /v1/org/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "GET /v1/projects/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "OPTIONS /api/auth/[...all]": {
+      "exempt": "Better Auth's own endpoints: sign-in, sessions, OAuth"
+    },
+    "OPTIONS /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "OPTIONS /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "OPTIONS /api/gateway/[project]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "OPTIONS /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "OPTIONS /api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "OPTIONS /mcp": {
+      "exempt": "The member connector itself"
+    },
+    "PATCH /api/assistant/inbox": {
+      "exempt": "The Inbox: what members and customers sent the team, closed on screen by Developers and Admins; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "PATCH /api/assistant/threads/[threadId]": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "PATCH /api/clickhouse/connection": {
+      "exempt": "The connection's maximum query time, changed on screen in Settings › Connection after reading what a longer limit costs; not an operation agents run."
+    },
+    "PATCH /api/clickhouse/query-history": {
+      "operation": "connections.setQueryHistory"
+    },
+    "PATCH /api/clickhouse/sample-policy": {
+      "operation": "samplePolicy.set"
+    },
+    "PATCH /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PATCH /api/drafts/[draftId]": {
+      "operation": "drafts.rename"
+    },
+    "PATCH /api/embed/tenants/[tenantId]": {
+      "operation": "tenants.update"
+    },
+    "PATCH /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PATCH /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PATCH /api/onboarding/deployment-target": {
+      "operation": "projects.rename"
+    },
+    "PATCH /api/semantic-draft": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "PATCH /api/semantic-draft/business-profile": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "PATCH /api/semantic-draft/setup": {
+      "operation": "drafts.setup"
+    },
+    "PATCH /v1/org/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "PATCH /v1/projects/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "POST /api/assistant/answers": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/event-answers": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/corrections": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/fixes": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/fixes/undo": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/fixes/preview": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/answers/[answerId]/record/events": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/threads/[threadId]/changes": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/assistant/threads/[threadId]/compact": {
+      "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "POST /api/auth/[...all]": {
+      "exempt": "Better Auth's own endpoints: sign-in, sessions, OAuth"
+    },
+    "POST /api/billing/checkout": {
+      "exempt": "Buying a plan is done by an Admin in the browser through Stripe Checkout ($-02)"
+    },
+    "POST /api/billing/portal": {
+      "exempt": "Stripe's Customer Portal is a browser page for an Admin ($-02)"
+    },
+    "POST /api/billing/webhook": {
+      "exempt": "Stripe's signed webhook, not a member operation ($-02)"
+    },
+    "POST /api/cli/authorize": {
+      "exempt": "CLI sign-in itself: it issues the management token, which no operation may mint (0019 §3); device sign-in is separate"
+    },
+    "POST /api/cli/token": {
+      "exempt": "CLI sign-in itself: it issues the management token, which no operation may mint (0019 §3); device sign-in is separate"
+    },
+    "POST /api/cli/device/approve": {
+      "exempt": "Device sign-in itself: approving leads to a management token, which no operation may mint (0019 §3)"
+    },
+    "POST /api/cli/device/code": {
+      "exempt": "Device sign-in itself: it starts the sign-in that issues a management token, which no operation may mint (0019 §3)"
+    },
+    "POST /api/cli/device/token": {
+      "exempt": "Device sign-in itself: it issues the management token, which no operation may mint (0019 §3)"
+    },
+    "POST /api/clickhouse/connection": {
+      "operation": "connections.save"
+    },
+    "POST /api/clickhouse/connection/switch-to-uploads": {
+      "exempt": "An Owner or Admin's confirmed switch of the project's data source in Settings; never a model's or a script's choice."
+    },
+    "PUT /api/settings/dashboard-cache": {
+      "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."
+    },
+    "POST /api/clickhouse/connection/unbounded-checks": {
+      "exempt": "Item 22: an Owner or Admin's consent, given on screen after a warning, to run checks without ClickHouse limits; never a model's or a script's choice."
+    },
+    "POST /api/clickhouse/sample-policy": {
+      "exempt": "Raw sample values for a person to review on screen; never given to a model or a script."
+    },
+    "POST /api/clickhouse/test": {
+      "exempt": "Test-before-save is a form step; connections.save tests before saving"
+    },
+    "POST /api/csp-report": {
+      "exempt": "Browser security reports"
+    },
+    "POST /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/dashboards/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "POST /api/deployment-credentials": {
+      "operation": "deployKeys.create"
+    },
+    "POST /api/deployment-targets": {
+      "operation": "projects.create"
+    },
+    "POST /api/deployments/activate": {
+      "pending": "AG-09a follow-up: activate a stored release by identity"
+    },
+    "POST /api/deployments/versions/[version]/rollback": {
+      "operation": "releases.rollback"
+    },
+    "POST /api/drafts": {
+      "pending": "AG-15b: create a draft over the connector"
+    },
+    "POST /api/drafts/[draftId]/checks": {
+      "operation": "drafts.checks"
+    },
+    "POST /api/drafts/[draftId]/impact/replay": {
+      "operation": "drafts.replay"
+    },
+    "POST /api/drafts/[draftId]/measures/validate": {
+      "pending": "AG-15b: draft editing over the connector"
+    },
+    "POST /api/drafts/[draftId]/promote": {
+      "operation": "drafts.promote"
+    },
+    "POST /api/drafts/[draftId]/refresh-base": {
+      "operation": "drafts.refreshBase"
+    },
+    "POST /api/drafts/[draftId]/reopen": {
+      "operation": "drafts.reopen"
+    },
+    "POST /api/drafts/[draftId]/save": {
+      "operation": "drafts.save"
+    },
+    "POST /api/drafts/[draftId]/update": {
+      "operation": "drafts.applyUpdate"
+    },
+    "POST /api/embed/permission-sets": {
+      "operation": "permissionSets.create"
+    },
+    "POST /api/embed/signing-keys": {
+      "operation": "signingKeys.create"
+    },
+    "POST /api/embed/tenants": {
+      "operation": "tenants.create"
+    },
+    "POST /api/feedback": {
+      "operation": "feedback.create"
+    },
+    "POST /api/gateway-credentials": {
+      "operation": "apiKeys.create"
+    },
+    "POST /api/gateway/[project]/embed/dashboards/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/embed/query": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/embed/tenants": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/embed/threads/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/embed/tokens": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/events/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/draft/[draftId]/events/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "POST /api/oauth/authorize": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "POST /api/oauth/authorize/tenants": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "POST /api/oauth/connector": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "POST /api/oauth/customer/discover": {
+      "exempt": "AG-16a: an unauthenticated customer finds a listed company during OAuth sign-in to the app; no member acts"
+    },
+    "POST /api/oauth/customer/start": {
+      "exempt": "AG-16a: an unauthenticated customer starts their company's tenant sign-in during OAuth; no member acts"
+    },
+    "POST /api/onboarding/access/prove": {
+      "operation": "customerAccess.prove"
+    },
+    "POST /api/onboarding/customer-scope": {
+      "operation": "customerScope.confirmShared"
+    },
+    "POST /api/onboarding/deployment-target": {
+      "operation": "projects.create"
+    },
+    "POST /api/onboarding/events": {
+      "exempt": "Onboarding analytics"
+    },
+    "POST /api/onboarding/export": {
+      "pending": "AG-15c-3: export to code"
+    },
+    "POST /api/onboarding/workspace": {
+      "exempt": "Browser setup: creates a member's first organisation and project together; agents act inside an existing organisation"
+    },
+    "POST /api/semantic-draft": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "GET /api/semantic-draft/chat": {
+      "exempt": "Resumes the browser's stream of a server-owned chat turn; on the connector, Claude holds the conversation"
+    },
+    "DELETE /api/semantic-draft/chat": {
+      "exempt": "Stops a server-owned chat turn from the browser; on the connector, Claude holds the conversation"
+    },
+    "POST /api/semantic-draft/chat": {
+      "exempt": "Dashboard assistant chat; on the connector, Claude holds the conversation"
+    },
+    "POST /api/semantic-draft/column-semantics": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/document-decisions": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/grain-checks": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/issues": {
+      "operation": "drafts.answer"
+    },
+    "POST /api/semantic-draft/join-candidates": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/measure-confirmations": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/measures": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/number-checks": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/passing": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/query-history": {
+      "pending": "AG-15a-2/AG-15b: onboarding findings and draft editing over the connector"
+    },
+    "POST /api/semantic-draft/runs": {
+      "operation": "drafts.run"
+    },
+    "POST /api/semantic-draft/save": {
+      "operation": "drafts.save"
+    },
+    "POST /mcp": {
+      "exempt": "The member connector itself"
+    },
+    "POST /v1/deployments/[...path]": {
+      "exempt": "Deployment protocol (Core), called by the CLI directly"
+    },
+    "POST /v1/org/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "POST /v1/projects/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "PUT /api/clickhouse/connection/databases": {
+      "pending": "Settings follow-up: changing a saved connection's databases over the connector; connections.save takes a whole connection, password included, today"
+    },
+    "PUT /api/customer-gateway/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PUT /api/dashboards/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "PUT /api/deployment-targets/selection": {
+      "exempt": "The browser's selected project; the API names projects instead"
+    },
+    "PUT /api/drafts/[draftId]": {
+      "exempt": "Whole-contract replacement from the dashboard editor; agents change a model with the draft tools, which run the same gates per change"
+    },
+    "PUT /api/embed/access": {
+      "operation": "customerAccess.setMode"
+    },
+    "PUT /api/embed/app-listing": {
+      "operation": "customerApp.set"
+    },
+    "PUT /api/embed/context": {
+      "operation": "customerContext.set"
+    },
+    "PUT /api/embed/jwt-issuer": {
+      "operation": "jwtIssuer.save"
+    },
+    "PUT /api/embed/oidc-client": {
+      "operation": "oidcClient.save"
+    },
+    "PUT /api/embed/permission-sets/[permissionSetId]": {
+      "operation": "permissionSets.update"
+    },
+    "PUT /api/embed/settings": {
+      "operation": "customerSettings.set"
+    },
+    "PUT /api/embed/tenant-limits": {
+      "operation": "customerLimits.set"
+    },
+    "PUT /api/embed/tenants/[tenantId]/context": {
+      "operation": "customerContext.set"
+    },
+    "PUT /api/gateway/[project]/embed/dashboards/[[...path]]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PUT /api/gateway/[project]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PUT /api/gateway/[project]/draft/[draftId]/execute/[...path]": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "PUT /api/organization/access-policy": {
+      "operation": "org.setAccessPolicy"
+    },
+    "PUT /v1/deployments/[...path]": {
+      "exempt": "Deployment protocol (Core), called by the CLI directly"
+    },
+    "PUT /v1/org/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "PUT /v1/projects/[[...path]]": {
+      "exempt": "The registry's own mount"
+    },
+    "GET /api/connect/[token]": {
+      "exempt": "The dashboard form behind connections.link: a person enters the connection there, so it is never an operation"
+    },
+    "POST /api/connect/[token]": {
+      "exempt": "The dashboard form behind connections.link: a person enters the connection there, so it is never an operation"
+    },
+    "GET /.well-known/oauth-authorization-server": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "OPTIONS /.well-known/oauth-authorization-server": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "GET /.well-known/oauth-authorization-server/api/auth": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "OPTIONS /.well-known/oauth-authorization-server/api/auth": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "GET /.well-known/oauth-protected-resource/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "OPTIONS /.well-known/oauth-protected-resource/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "GET /.well-known/oauth-protected-resource/api/gateway/[project]/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "OPTIONS /.well-known/oauth-protected-resource/api/gateway/[project]/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "GET /.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "OPTIONS /.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp": {
+      "exempt": "OAuth discovery metadata (RFC 8414 / RFC 9728) for MCP clients: public, not a member action"
+    },
+    "GET /api/cron/agent-feedback/cluster": {
+      "exempt": "Scheduled job, called with CRON_SECRET; not a member action (0019 §9)"
+    },
+    "GET /api/cron/agent-feedback/digest": {
+      "exempt": "Scheduled job, called with CRON_SECRET; not a member action (0019 §9)"
+    },
+    "GET /api/uploads": {
+      "exempt": "CSV uploads (decision 0023): the browser posts files straight to S3 with a presigned POST, which an agent can't do; exempt during the private beta"
+    },
+    "POST /api/uploads": {
+      "exempt": "CSV uploads (decision 0023): the browser posts files straight to S3 with a presigned POST, which an agent can't do; exempt during the private beta"
+    },
+    "DELETE /api/uploads/[id]": {
+      "exempt": "CSV uploads (decision 0023): the browser posts files straight to S3 with a presigned POST, which an agent can't do; exempt during the private beta"
+    },
+    "POST /api/uploads/[id]/complete": {
+      "exempt": "CSV uploads (decision 0023): the browser posts files straight to S3 with a presigned POST, which an agent can't do; exempt during the private beta"
+    },
+    "POST /api/uploads/[id]/retry": {
+      "exempt": "CSV uploads (decision 0023): the browser posts files straight to S3 with a presigned POST, which an agent can't do; exempt during the private beta"
+    },
+    "GET /api/self-hosted/certificate": {
+      "exempt": "The bundled proxy asks whether a hostname is a project's before getting its certificate"
+    }
+  },
+  "clientCalls": {
+    "authClient.organization.acceptInvitation": {
+      "exempt": "The invitee accepts in the browser"
+    },
+    "authClient.organization.cancelInvitation": {
+      "operation": "members.cancelInvitation"
+    },
+    "authClient.organization.inviteMember": {
+      "operation": "members.invite"
+    },
+    "authClient.organization.removeMember": {
+      "operation": "members.remove"
+    },
+    "authClient.organization.setActive": {
+      "exempt": "The browser's selected organisation"
+    },
+    "authClient.organization.updateMemberRole": {
+      "operation": "members.changeRole"
+    }
+  },
+  "pages": {
+    "app/(app)/logs/(list)/page.tsx": {
+      "operation": "logs.query"
+    },
+    "app/(app)/settings/page.tsx": {
+      "operation": "managementTokens.list"
+    },
+    "app/(app)/settings/members/page.tsx": {
+      "operation": "members.list"
+    },
+    "app/(app)/settings/usage/page.tsx": {
+      "operation": "usage.get"
+    }
+  }
+}

@@ -8,12 +8,16 @@ on:
     paths:
       - "cloud/**"
       - "scripts/cloud-port/**"
+      # Generated from the app's operations; its test compares the two.
+      - "specs/cloud-api/**"
       - ".github/workflows/cloud.yml"
   push:
     branches: [main]
     paths:
       - "cloud/**"
       - "scripts/cloud-port/**"
+      # Generated from the app's operations; its test compares the two.
+      - "specs/cloud-api/**"
       - ".github/workflows/cloud.yml"
 
 permissions:
