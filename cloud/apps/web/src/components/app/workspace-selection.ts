@@ -1,0 +1,51 @@
+export type WorkspaceDraftOption = {
+  id: string;
+  name: string;
+  source: "code" | "chat";
+  stale?: boolean;
+  latestReleaseIdentity?: string | null;
+  currentRevision?: string | null;
+  baseRevision?: string | null;
+  status?: "live" | "ready" | "unsaved";
+  updatedAt?: string;
+  wasActive?: boolean;
+};
+export function draftWorkspaceHref(
+  draft: Pick<WorkspaceDraftOption, "id" | "source">,
+  pathname?: string,
+) {
+  const path =
+    pathname === "/datasets/review" || pathname === "/datasets/update"
+      ? pathname
+      : pathname === "/datasets" || draft.source === "code"
+        ? "/datasets"
+        : "/chat";
+  return `${path}?draft=${encodeURIComponent(draft.id)}`;
+}
+/** A draft's Review & publish page. */
+export function draftReviewHref(draftId: string) {
+  return `/datasets/review?draft=${encodeURIComponent(draftId)}`;
+}
+/** Project changes clear all release, API, file and draft selections, and leave setup. */
+export function targetSwitchHref(pathname: string) {
+  // A setup step belongs to the project being set up; the other project opens normally.
+  return pathname === "/chat" ||
+    pathname.startsWith("/onboarding") ||
+    pathname === "/datasets/review" ||
+    pathname === "/datasets/update"
+    ? "/datasets"
+    : pathname;
+}
+/**
+ * Carry workspace selection through navigation without losing page filters.
+ * Dashboards always show Production, so they drop it. Deployments show
+ * Production too, but keep it: a visit to Releases shouldn't end the draft.
+ */
+export function workspaceNavigationHref(href: string, draftId?: string | null) {
+  const url = new URL(href, "http://workspace.local");
+  const productionOnly = /^\/dashboards(\/|$)/.test(url.pathname);
+  if (!productionOnly && draftId !== null && draftId !== undefined)
+    url.searchParams.set("draft", draftId);
+  else url.searchParams.delete("draft");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
