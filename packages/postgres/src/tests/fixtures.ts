@@ -79,6 +79,8 @@ export function defineDatasets(schema: string) {
       monthToDate: measure.toDate('revenue', 'month'),
       running: measure.cumulative('revenue'),
       runningOrders: measure.cumulative('orders'),
+      // Named like the hidden sort column a rendered period adds; must not clash with it.
+      _hq_period_order: measure.cumulative('orders'),
       priorYear: measure.shift('revenue', { amount: 1, unit: 'year' }),
       priorMonth: measure.shift('revenue', { amount: 1, unit: 'month' }),
       priorHour: measure.shift('revenue', { amount: 1, unit: 'hour' }),
