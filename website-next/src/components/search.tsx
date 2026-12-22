@@ -1,6 +1,6 @@
 'use client';
 
-import { useDocsSearch } from 'fumadocs-core/search/client';
+import { useFetchSearch } from 'fumadocs-core/search/client';
 import {
   SearchDialog,
   SearchDialogClose,
@@ -14,12 +14,10 @@ import {
 } from 'fumadocs-ui/components/dialog/search';
 
 export default function DefaultSearchDialog(props: SharedProps) {
-  const { search, setSearch, query } = useDocsSearch({
-    type: 'fetch',
-  });
+  const search = useFetchSearch({});
 
   return (
-    <SearchDialog search={search} onSearchChange={setSearch} isLoading={query.isLoading} {...props}>
+    <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>
@@ -27,7 +25,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList items={query.data !== 'empty' ? query.data : null} />
+        <SearchDialogList />
       </SearchDialogContent>
     </SearchDialog>
   );
