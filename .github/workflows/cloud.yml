@@ -74,6 +74,10 @@ jobs:
       - name: Format
         run: pnpm format:check
 
+      # Code under the commercial licence is reached only from listed files.
+      - name: Lint
+        run: pnpm lint
+
       - name: Typecheck
         run: pnpm typecheck
 

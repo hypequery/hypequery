@@ -163,6 +163,14 @@
     {
       "path": "docs/mcp-better-auth-switch-analysis.md",
       "reason": "A prelaunch analysis for our hosted deployment"
+    },
+    {
+      "path": "apps/web/src/lib/agent-feedback/digest.ts",
+      "reason": "Ported as apps/web/src/ee/agent-feedback/digest.ts"
+    },
+    {
+      "path": "apps/web/src/lib/agent-feedback/digest.test.ts",
+      "reason": "Ported as apps/web/src/ee/agent-feedback/digest.test.ts"
     }
   ],
   "adapted": {
@@ -171,6 +179,33 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
+    "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
+    "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
+    "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
+    "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
+    "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
+    "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
+    "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
+    "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
+    "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
+    "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
+    "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
+    "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
+    "apps/web/src/lib/entitlements/instance.ts": "Gating redesign: answers only for our own service's features; the instance's plan moved to instance-plan.ts, which needs Node's crypto.",
+    "apps/web/src/lib/entitlements/license-public-keys.ts": "Core-only: the keys a licence may be signed with.",
+    "apps/web/src/lib/entitlements/license.fixtures.ts": "Core-only: signs licences for tests.",
+    "apps/web/src/lib/entitlements/license.test.ts": "Core-only: tests license.ts and scripts/license-key.mjs.",
+    "apps/web/src/lib/entitlements/license.ts": "Core-only: signed licence keys.",
+    "apps/web/src/lib/entitlements/plans.ts": "Gating redesign: two self-hosted plans, open source and enterprise; the key prefix table moved to signed licences (license.ts).",
+    "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
+    "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
+    "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
+    "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
+    "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
@@ -222,7 +257,8 @@
     "packages/onboard-engine/src/query-history.test.ts": "Covers the composite-join rule added to query-history.ts.",
     "packages/onboard-engine/src/query-history.ts": "Fixed in Core after the port: a join is recorded only when its whole ON condition is one equality (PR #1145 review).",
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
-    "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land."
+    "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land.",
+    "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
   },
   "files": {
     ".gitignore": {
@@ -573,10 +609,6 @@
       "mode": "100644",
       "blob": "c317162c5c2777844dfa7cf059c5da3474b443b8"
     },
-    "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": {
-      "mode": "100644",
-      "blob": "0d701932f6a6a3cf74598be2b509dc827301678e"
-    },
     "apps/web/src/db/activation-schema.ts": {
       "mode": "100644",
       "blob": "8dc6cd484574a4f719c8bf7697adbff274a36ebc"
@@ -641,14 +673,6 @@
       "mode": "100644",
       "blob": "8d7c3a5a654add5b8689ce952da0b719d831ad2e"
     },
-    "apps/web/src/ee/README.md": {
-      "mode": "100644",
-      "blob": "1231e4492257f1e65021c16e00ea7a037ab05c22"
-    },
-    "apps/web/src/ee/audit-log/access.ts": {
-      "mode": "100644",
-      "blob": "2a394e377cfd38847a9ffa320d25344781a21547"
-    },
     "apps/web/src/ee/billing/stripe-config.test.ts": {
       "mode": "100644",
       "blob": "6a2c4bb0448e081fd6bfa815a3b517e2f86900cc"
@@ -689,14 +713,6 @@
       "mode": "100644",
       "blob": "fb5bab13c8d58fd9112ef83fec4e93c983eaab25"
     },
-    "apps/web/src/lib/agent-feedback/digest.test.ts": {
-      "mode": "100644",
-      "blob": "9a4cbf734987654a777bedd138a8d9f5b24edf5a"
-    },
-    "apps/web/src/lib/agent-feedback/digest.ts": {
-      "mode": "100644",
-      "blob": "a67aabb07363c0700254ad5800a82195c106b0a0"
-    },
     "apps/web/src/lib/agent-feedback/jobs.test.ts": {
       "mode": "100644",
       "blob": "c49f5fdc3145365766fc93bed496ce33e46bc1c2"
@@ -736,10 +752,6 @@
     "apps/web/src/lib/billing/model-prices.ts": {
       "mode": "100644",
       "blob": "bf18db12781f13335fc9d79c8933e052a74849c1"
-    },
-    "apps/web/src/lib/billing/organization-plan.ts": {
-      "mode": "100644",
-      "blob": "2de54bb171deb0e82c7ca8b6c729f59ff4ae51fc"
     },
     "apps/web/src/lib/billing/plan-catalog.test.ts": {
       "mode": "100644",
@@ -788,14 +800,6 @@
     "apps/web/src/lib/config/gateway-limits.ts": {
       "mode": "100644",
       "blob": "9ad3803171e16cd363b74f4c83a1f71f8f445b69"
-    },
-    "apps/web/src/lib/config/server-environment.test.ts": {
-      "mode": "100644",
-      "blob": "c6484a233d8c4f516de76a5847fd11f045ad0a3a"
-    },
-    "apps/web/src/lib/config/server-environment.ts": {
-      "mode": "100644",
-      "blob": "ff2d765ddb814d06cca3eaa232c7ae14e0f86b5e"
     },
     "apps/web/src/lib/contracts/accessors.ts": {
       "mode": "100644",
@@ -893,22 +897,6 @@
       "mode": "100644",
       "blob": "f8988ba6f15f99b6516a31243a4cf88c59d17f29"
     },
-    "apps/web/src/lib/entitlements/entitlements.test.ts": {
-      "mode": "100644",
-      "blob": "626161ce269586fc9ae7ed1ad30d95dbc1233729"
-    },
-    "apps/web/src/lib/entitlements/entitlements.ts": {
-      "mode": "100644",
-      "blob": "b22996de35e7d015f51f596d70b3a3e6748c4f02"
-    },
-    "apps/web/src/lib/entitlements/instance.ts": {
-      "mode": "100644",
-      "blob": "f2ae2477430a9581094b12b7f3fbdce22fb9662f"
-    },
-    "apps/web/src/lib/entitlements/plans.ts": {
-      "mode": "100644",
-      "blob": "bcf97d451eece8a9f266b7500d9382445742b68b"
-    },
     "apps/web/src/lib/http/bounded-body.test.ts": {
       "mode": "100644",
       "blob": "8118ce1ede6c8f4e3941a8206b958320fe4c15a2"
@@ -996,18 +984,6 @@
     "apps/web/src/lib/onboarding/preference.ts": {
       "mode": "100644",
       "blob": "d2da09541229ba571c892125cdcdf855c62c8f61"
-    },
-    "apps/web/src/lib/operations/define.ts": {
-      "mode": "100644",
-      "blob": "4acf0e95f4f2e2c7973d67dcfb38f3561c8cc996"
-    },
-    "apps/web/src/lib/operations/errors.ts": {
-      "mode": "100644",
-      "blob": "1d24c00c0ed945ee388ec8d3041624ac01910493"
-    },
-    "apps/web/src/lib/operations/run.ts": {
-      "mode": "100644",
-      "blob": "da1088659b411e23c6067bcbe343eaf89259d04d"
     },
     "apps/web/src/lib/operations/utils/json-safe.test.ts": {
       "mode": "100644",
@@ -1173,14 +1149,6 @@
       "mode": "100644",
       "blob": "285d85b0017b652043c45362f100590aa159d6ee"
     },
-    "apps/web/src/lib/self-hosted/telemetry.test.ts": {
-      "mode": "100644",
-      "blob": "a9bbaaf1428906653c7cc95de921d4904e4ad0eb"
-    },
-    "apps/web/src/lib/self-hosted/telemetry.ts": {
-      "mode": "100644",
-      "blob": "88281687988c2700adfe7dfa81157778c53b5a80"
-    },
     "apps/web/src/lib/semantic-draft/documents/proposal.ts": {
       "mode": "100644",
       "blob": "026e41ee8b44010365301801813030611d9bb869"
@@ -1268,10 +1236,6 @@
     "apps/web/vitest.isolation.config.ts": {
       "mode": "100644",
       "blob": "96fc994855fdcc7c28aec4c8f13627fe2f98cc9c"
-    },
-    "docs/self-hosting/telemetry.md": {
-      "mode": "100644",
-      "blob": "f4752820cefaee80caea54ae9621ee6b10def888"
     },
     "ee/LICENSE": {
       "mode": "100644",
@@ -2808,10 +2772,6 @@
     "scripts/check-ee-boundary.mjs": {
       "mode": "100644",
       "blob": "018faf51ade7bc8dcff6d760bcab94534bf1dcb8"
-    },
-    "scripts/ee-boundary-baseline.json": {
-      "mode": "100644",
-      "blob": "5edbb96bea086d978eeebb3fa4b02a8ca8d931ea"
     },
     "scripts/test-ee-boundary.mjs": {
       "mode": "100644",

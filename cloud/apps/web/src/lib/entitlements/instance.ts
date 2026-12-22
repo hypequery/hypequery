@@ -1,18 +1,11 @@
 /**
  * Which deployment this is (decision 0034 §2). `HYPEQUERY_CLOUD_REGION` marks
  * our hosted deployment and is set nowhere else; everything else is a
- * self-hosted instance whose plan comes from `HYPEQUERY_EE_LICENSE_KEY`.
+ * self-hosted instance, whose plan is in `instance-plan.ts`.
  *
- * Reads `process.env` directly so middleware can use it. The values are
- * validated at boot by `parseServerEnvironment`.
- *
- * This and plan resolution are the only readers of the marker: a feature asks
- * for an entitlement instead.
+ * Reads `process.env` directly and imports nothing, so middleware can use it.
+ * The values are validated at boot by `parseServerEnvironment`.
  */
-
-import { hasEntitlement, type Entitlement } from "./entitlements";
-import { cloudPlan, selfHostedPlan, type CloudOrganizationPlan, type Plan } from "./plans";
-import type { SelfHostedPlan } from "./plans";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -27,31 +20,21 @@ export function isHostedCloud(environment: Environment = process.env): boolean {
   return cloudRegion(environment) !== null;
 }
 
-export function licenseKey(environment: Environment = process.env): string | undefined {
-  return environment.HYPEQUERY_EE_LICENSE_KEY?.trim() || undefined;
-}
-
-/** A self-hosted instance's plan; null in our hosted deployment, where plans are per organisation. */
-export function instancePlan(environment: Environment = process.env): SelfHostedPlan | null {
-  return isHostedCloud(environment) ? null : selfHostedPlan(licenseKey(environment));
-}
-
-/** The plan an organisation's entitlements come from. */
-export function planOf(
-  organizationPlan: CloudOrganizationPlan,
-  environment: Environment = process.env,
-): Plan {
-  return instancePlan(environment) ?? cloudPlan(organizationPlan);
-}
+/**
+ * How we run our own service. These belong to the deployment, not to a plan:
+ * no licence turns them on, and they are the same for every organisation.
+ */
+export const HOSTED_ENTITLEMENTS = ["cloud-billing", "cloud-agent-feedback-digest"] as const;
+export type HostedEntitlement = (typeof HOSTED_ENTITLEMENTS)[number];
 
 /**
- * Whether the deployment has an entitlement that doesn't depend on the
- * organisation: everything self-hosted (one plan per instance), and in our
- * hosted deployment what every hosted plan includes.
+ * Whether this deployment runs one of our own service's features. Anything a
+ * customer can buy depends on their organisation, so it is not accepted here:
+ * ask `organizationHasEntitlement` (`lib/billing/organization-entitlements.ts`).
  */
 export function instanceHasEntitlement(
-  entitlement: Entitlement,
+  entitlement: HostedEntitlement,
   environment: Environment = process.env,
 ): boolean {
-  return hasEntitlement(instancePlan(environment) ?? "cloud:beta", entitlement);
+  return HOSTED_ENTITLEMENTS.includes(entitlement) && isHostedCloud(environment);
 }

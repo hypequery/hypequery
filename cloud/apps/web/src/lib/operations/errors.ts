@@ -304,6 +304,12 @@ export const OPERATION_ERRORS = {
     retryable: false,
     hint: "The organisation's plan has no free seat (members and pending invitations); remove someone or cancel an invitation, or an Admin can upgrade. Tell the user rather than retrying.",
   },
+  PLAN_FEATURE_REQUIRED: {
+    status: 402,
+    category: "forbidden",
+    retryable: false,
+    hint: "The organisation's plan, or this instance's licence, doesn't include this feature. Tell the user rather than retrying.",
+  },
   RATE_LIMITED: {
     status: 429,
     category: "budget_exceeded",

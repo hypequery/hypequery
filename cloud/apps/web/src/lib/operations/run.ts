@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
+import { organizationHasEntitlement } from "@/lib/billing/organization-entitlements";
 import { can } from "@/lib/organizations/capabilities";
 import { resolveProjectTarget } from "@/lib/projects/project-target";
 import {
@@ -41,7 +42,8 @@ async function projectContext(actor: OperationActor, slug: unknown) {
 
 /**
  * Runs one operation for one member, whichever surface called it (`/v1`, the
- * connector): authorize with the member's live role, validate the input,
+ * connector): authorize with the member's live role, check the
+ * organisation's plan includes the feature, validate the input,
  * confirm destructive changes, resolve the project, run, and parse the output
  * (as JSON can carry it) so a handler can never return fields its schema
  * doesn't declare.
@@ -75,6 +77,15 @@ export async function runOperation(
     throw new OperationError(
       "FORBIDDEN",
       `This token is limited to one project, so it can't run ${operation.name}.`,
+    );
+  }
+  if (
+    operation.entitlement &&
+    !(await organizationHasEntitlement(actor.organizationId, operation.entitlement))
+  ) {
+    throw new OperationError(
+      "PLAN_FEATURE_REQUIRED",
+      `This organisation's plan doesn't include ${operation.name}.`,
     );
   }
   const input = validated(operation.input, raw, `The input for ${operation.name} is invalid.`);

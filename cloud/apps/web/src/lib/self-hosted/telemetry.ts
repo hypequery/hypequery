@@ -5,12 +5,14 @@
  * buckets: no hostname, name, email, slug or query text. `telemetry.test.ts`
  * pins it, and docs/self-hosting/telemetry.md lists it for operators.
  *
- * `TELEMETRY_ENABLED=false` turns it off on the `oss` plan. A licensed
- * instance always sends it, with its key: that is how licence use is seen.
+ * `TELEMETRY_ENABLED=false` turns it off. With a licence key set it is always
+ * sent, with the licence's id: that is how licence use is seen, and it is
+ * Langfuse's rule too.
  */
 
-import { hasEntitlement } from "@/lib/entitlements/entitlements";
-import { instancePlan, isHostedCloud, licenseKey } from "@/lib/entitlements/instance";
+import { isHostedCloud } from "@/lib/entitlements/instance";
+import { instancePlan } from "@/lib/entitlements/instance-plan";
+import { licenseKey, licenseStatus } from "@/lib/entitlements/license";
 import type { SelfHostedPlan } from "@/lib/entitlements/plans";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -53,7 +55,9 @@ export type TelemetrySettings =
       readonly enabled: true;
       readonly url: string;
       readonly plan: SelfHostedPlan;
-      /** Set when the operator asked for it off but the plan is licensed. */
+      /** A licence key is set, in date or not, so it can't be turned off. */
+      readonly licensed: boolean;
+      /** Set when the operator asked for it off but has a licence key. */
       readonly optOutIgnored: boolean;
     };
 
@@ -62,13 +66,13 @@ export function telemetrySettings(environment: Environment): TelemetrySettings {
   if (isHostedCloud(environment) || plan === null) return { enabled: false, reason: "hosted" };
   if (environment.NODE_ENV !== "production") return { enabled: false, reason: "not-production" };
   const optedOut = value(environment, TELEMETRY_ENABLED) === "false";
-  if (optedOut && hasEntitlement(plan, "telemetry-opt-out")) {
-    return { enabled: false, reason: "opted-out" };
-  }
+  const licensed = licenseKey(environment) !== undefined;
+  if (optedOut && !licensed) return { enabled: false, reason: "opted-out" };
   return {
     enabled: true,
     url: value(environment, TELEMETRY_URL) ?? DEFAULT_TELEMETRY_URL,
     plan,
+    licensed,
     optOutIgnored: optedOut,
   };
 }
@@ -82,9 +86,9 @@ export function telemetryNotice(settings: TelemetrySettings): string {
   }
   const origin = new URL(settings.url).origin;
   const fields = "The fields are listed in docs/self-hosting/telemetry.md.";
-  if (!hasEntitlement(settings.plan, "telemetry-opt-out")) {
+  if (settings.licensed) {
     const ignored = settings.optOutIgnored ? ` ${TELEMETRY_ENABLED}=false is ignored.` : "";
-    return `Instance telemetry is on: a licensed instance sends bucketed usage counts and its licence key to ${origin} every 12 hours.${ignored} ${fields}`;
+    return `Instance telemetry is on: an instance with a licence key sends bucketed usage counts and its licence id to ${origin} every 12 hours.${ignored} ${fields}`;
   }
   return `Instance telemetry is on: bucketed usage counts, with no names, hosts or query text, go to ${origin} every 12 hours. ${TELEMETRY_ENABLED}=false turns it off. ${fields}`;
 }
@@ -167,8 +171,8 @@ export interface TelemetryPayload {
   readonly sentAt: string;
   readonly version: string;
   readonly plan: SelfHostedPlan;
-  /** Only from a licensed instance. */
-  readonly licenseKey?: string;
+  /** The licence's id, never the key. Only from an instance with a licence, in date or not. */
+  readonly licenseId?: string;
   /** A tenant or an end user was served in the last seven days. */
   readonly activated: boolean;
   readonly totals: Readonly<Record<TotalField, CountBucket>>;
@@ -199,14 +203,14 @@ export function telemetryPayload(input: {
   readonly counts: InstanceCounts;
   readonly settings: InstanceSettings;
 }): TelemetryPayload {
-  const key = input.plan === "oss" ? undefined : licenseKey(input.environment);
+  const license = licenseStatus(input.environment, input.now);
   return {
     schema: TELEMETRY_SCHEMA,
     instanceId: input.instanceId,
     sentAt: input.now.toISOString(),
     version: instanceVersion(input.environment),
     plan: input.plan,
-    ...(key ? { licenseKey: key } : {}),
+    ...("license" in license ? { licenseId: license.license.id } : {}),
     activated: input.counts.last7d.tenantRequests > 0 || input.counts.last7d.endUserRequests > 0,
     totals: buckets(TOTAL_FIELDS, input.counts.totals),
     last12h: buckets(ACTIVITY_FIELDS, input.counts.last12h),

@@ -23,8 +23,9 @@ Start-up prints whether it is on:
 TELEMETRY_ENABLED=false
 ```
 
-An instance with a licence key always sends it, with the key: that is how
-licence use is counted. To send reports somewhere else first (to inspect
+An instance with a licence key always sends it, with the licence's id: that is
+how licence use is counted, and `TELEMETRY_ENABLED=false` is ignored while a
+key is set. To send reports somewhere else first (to inspect
 them, say), set `HYPEQUERY_TELEMETRY_URL`.
 
 ## What is sent
@@ -67,8 +68,8 @@ them, say), set `HYPEQUERY_TELEMETRY_URL`.
 | --- | --- |
 | `schema` | The version of this format |
 | `instanceId` | A random id made when the instance first reports, kept in its database. It is not derived from anything about you |
-| `sentAt`, `version`, `plan` | When, which release, and `oss`, `self-hosted:pro` or `self-hosted:enterprise` |
-| `licenseKey` | Only from an instance with a licence key |
+| `sentAt`, `version`, `plan` | When, which release, and `oss` or `self-hosted:enterprise` |
+| `licenseId` | Only from an instance with a licence key: the licence's id. The key itself, and the name on it, are never sent |
 | `activated` | Whether a customer or an end user was served in the last seven days |
 | `totals` | How many organisations, users and projects exist, and how many projects are connected to ClickHouse and have a published model |
 | `last12h`, `last7d` | Requests through project endpoints; those made for one of your customers; those made by a signed-in end user; MCP requests; assistant turns, and those in embeds; distinct customers served |

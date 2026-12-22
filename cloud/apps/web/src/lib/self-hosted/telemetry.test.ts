@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { signLicense } from "@/lib/entitlements/license.fixtures";
 import {
   ACTIVITY_FIELDS,
   COUNT_BUCKETS,
@@ -16,6 +17,10 @@ import {
   type InstanceSettings,
   type TelemetryStore,
 } from "./telemetry";
+
+vi.mock("@/lib/entitlements/license-public-keys", async () => ({
+  LICENSE_PUBLIC_KEYS: [(await import("@/lib/entitlements/license.fixtures")).TEST_PUBLIC_KEY],
+}));
 
 const production = { NODE_ENV: "production" };
 const now = new Date("2026-12-12T10:00:00.000Z");
@@ -58,6 +63,7 @@ describe("instance telemetry settings", () => {
       enabled: true,
       url: DEFAULT_TELEMETRY_URL,
       plan: "oss",
+      licensed: false,
       optOutIgnored: false,
     });
     expect(telemetrySettings({ ...production, TELEMETRY_ENABLED: "false" })).toEqual({
@@ -79,15 +85,30 @@ describe("instance telemetry settings", () => {
   });
 
   it("stays on for a licensed instance, and says the opt-out was ignored", () => {
+    const key = signLicense();
     const licensed = {
       ...production,
-      HYPEQUERY_EE_LICENSE_KEY: "hq_pro_example",
+      HYPEQUERY_EE_LICENSE_KEY: key,
       TELEMETRY_ENABLED: "false",
     };
     const result = telemetrySettings(licensed);
-    expect(result).toMatchObject({ enabled: true, plan: "self-hosted:pro", optOutIgnored: true });
+    expect(result).toMatchObject({
+      enabled: true,
+      plan: "self-hosted:enterprise",
+      optOutIgnored: true,
+    });
     expect(telemetryNotice(result)).toContain("TELEMETRY_ENABLED=false is ignored");
-    expect(telemetryNotice(result)).not.toContain("hq_pro_example");
+    expect(telemetryNotice(result)).not.toContain(key);
+  });
+
+  it("stays on after a licence has ended, for as long as its key is set", () => {
+    const result = telemetrySettings({
+      ...production,
+      HYPEQUERY_EE_LICENSE_KEY: signLicense({ expiresAt: "2020-01-01T00:00:00.000Z" }),
+      TELEMETRY_ENABLED: "false",
+    });
+    expect(result).toMatchObject({ enabled: true, plan: "oss", optOutIgnored: true });
+    expect(telemetryNotice(result)).toContain("TELEMETRY_ENABLED=false is ignored");
   });
 
   it("tells the operator where reports go and how to stop them", () => {
@@ -207,7 +228,7 @@ describe("the telemetry payload", () => {
     const payload = telemetryPayload({
       instanceId: "id",
       now,
-      environment: { ...production, HYPEQUERY_EE_LICENSE_KEY: "hq_ee_example" },
+      environment: { ...production, HYPEQUERY_EE_LICENSE_KEY: signLicense() },
       plan: "self-hosted:enterprise",
       counts,
       settings,
@@ -230,13 +251,20 @@ describe("the telemetry payload", () => {
     expect(page).toContain("TELEMETRY_ENABLED=false");
   });
 
-  it("carries the licence key only from a licensed instance", () => {
-    const environment = { ...production, HYPEQUERY_EE_LICENSE_KEY: "hq_ee_example" };
-    const base = { instanceId: "id", now, environment, counts, settings };
-    expect(telemetryPayload({ ...base, plan: "self-hosted:enterprise" }).licenseKey).toBe(
-      "hq_ee_example",
+  it("carries the licence's id, never the key, and only when there is a licence", () => {
+    const key = signLicense({ id: "lic_acme" });
+    const base = { instanceId: "id", now, counts, settings };
+    const licensed = telemetryPayload({
+      ...base,
+      environment: { ...production, HYPEQUERY_EE_LICENSE_KEY: key },
+      plan: "self-hosted:enterprise",
+    });
+    expect(licensed.licenseId).toBe("lic_acme");
+    expect(JSON.stringify(licensed)).not.toContain(key);
+    expect(JSON.stringify(licensed)).not.toContain("Acme");
+    expect(telemetryPayload({ ...base, environment: production, plan: "oss" })).not.toHaveProperty(
+      "licenseId",
     );
-    expect(telemetryPayload({ ...base, plan: "oss" })).not.toHaveProperty("licenseKey");
   });
 
   it("is not activated until a tenant or an end user is served", () => {

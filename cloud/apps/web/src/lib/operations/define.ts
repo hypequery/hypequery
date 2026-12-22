@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import type { Entitlement } from "@/lib/entitlements/entitlements";
 import { can, type Capability } from "@/lib/organizations/capabilities";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
 import type { OperationErrorCode } from "./errors";
@@ -93,6 +94,12 @@ export type OperationDefinition<
   readonly summary: string;
   readonly scope: Scope;
   readonly capability: Capability;
+  /**
+   * The paid feature this operation is part of, when it is one. The runner
+   * refuses an organisation whose plan doesn't include it with
+   * `PLAN_FEATURE_REQUIRED`, on every surface.
+   */
+  readonly entitlement?: Entitlement;
   /**
    * Destructive operations need `confirm: true`. On MCP every operation that
    * isn't a GET carries `destructiveHint`, so Claude asks first.

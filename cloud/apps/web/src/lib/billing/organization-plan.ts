@@ -4,12 +4,12 @@ import { db } from "@/db";
 import { organizationSubscriptions } from "@/db/schema";
 import { PLAN_CATALOG, type OrganizationPlan, type PlanAllowances } from "./plan-catalog";
 import { effectivePlan } from "@/ee/billing/subscription-state";
-import { instancePlan } from "@/lib/entitlements/instance";
+import { instancePlan } from "@/lib/entitlements/instance-plan";
 import { cloudPlan, type Plan } from "@/lib/entitlements/plans";
 
 export type OrganizationPlanAssignment = {
   readonly plan: OrganizationPlan;
-  /** The plan its entitlements come from (`lib/entitlements`). */
+  /** The plan its entitlements come from (`organization-entitlements.ts`). */
   readonly tier: Plan;
   readonly allowances: PlanAllowances;
   /** When the trial ends, on `beta` only; null on a paid plan or with no end date. */
@@ -29,7 +29,7 @@ export async function readOrganizationPlan(
   organizationId: string,
   now: Date = new Date(),
 ): Promise<OrganizationPlanAssignment> {
-  const selfHosted = instancePlan();
+  const selfHosted = instancePlan(process.env, now);
   if (selfHosted) {
     return {
       plan: "self_hosted",

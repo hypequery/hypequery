@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { generateSealingKeyPair } from "@hypequery-app/execution-contract/local-sealing";
 
+import { signLicense } from "@/lib/entitlements/license.fixtures";
 import { parseServerEnvironment } from "./server-environment";
+
+vi.mock("@/lib/entitlements/license-public-keys", async () => ({
+  LICENSE_PUBLIC_KEYS: [(await import("@/lib/entitlements/license.fixtures")).TEST_PUBLIC_KEY],
+}));
 
 const base = {
   NODE_ENV: "development",
@@ -400,16 +405,19 @@ describe("server environment", () => {
 
     it("reads a self-hosted plan from the licence key", () => {
       expect(
-        parseServerEnvironment({ ...base, HYPEQUERY_EE_LICENSE_KEY: "hq_pro_example" })
-          .instancePlan,
-      ).toBe("self-hosted:pro");
-      expect(
-        parseServerEnvironment({ ...base, HYPEQUERY_EE_LICENSE_KEY: "hq_ee_example" }).instancePlan,
+        parseServerEnvironment({ ...base, HYPEQUERY_EE_LICENSE_KEY: signLicense() }).instancePlan,
       ).toBe("self-hosted:enterprise");
     });
 
+    it("starts on the open plan when the licence has ended: a lapse never stops an instance", () => {
+      const lapsed = signLicense({ expiresAt: "2020-01-01T00:00:00.000Z" });
+      expect(
+        parseServerEnvironment({ ...base, HYPEQUERY_EE_LICENSE_KEY: lapsed }).instancePlan,
+      ).toBe("oss");
+    });
+
     it("refuses a licence key it doesn't recognise, so a typo isn't a silent downgrade", () => {
-      for (const key of ["hq_pro_", "hq_team_example", "example"]) {
+      for (const key of ["hq_ee_example", signLicense().slice(0, -4), "example"]) {
         expect(() => parseServerEnvironment({ ...base, HYPEQUERY_EE_LICENSE_KEY: key })).toThrow(
           /HYPEQUERY_EE_LICENSE_KEY/,
         );
@@ -422,8 +430,8 @@ describe("server environment", () => {
         instancePlan: null,
       });
       expect(() =>
-        parseServerEnvironment({ ...hosted, HYPEQUERY_EE_LICENSE_KEY: "hq_ee_example" }),
-      ).toThrow(/HYPEQUERY_EE_LICENSE_KEY/);
+        parseServerEnvironment({ ...hosted, HYPEQUERY_EE_LICENSE_KEY: signLicense() }),
+      ).toThrow(/is for self-hosted instances/);
       for (const region of ["EU", "eu west", "1eu"]) {
         expect(() => parseServerEnvironment({ ...base, HYPEQUERY_CLOUD_REGION: region })).toThrow(
           /HYPEQUERY_CLOUD_REGION/,

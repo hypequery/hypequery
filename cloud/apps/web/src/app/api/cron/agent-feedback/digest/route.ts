@@ -1,5 +1,5 @@
 import { clusterAgentFeedback } from "@/lib/agent-feedback/jobs";
-import { sendFeedbackDigest } from "@/lib/agent-feedback/digest";
+import { sendFeedbackDigest } from "@/ee/agent-feedback/digest";
 import { runCronJob } from "@/lib/cron/auth";
 import { instanceHasEntitlement } from "@/lib/entitlements/instance";
 

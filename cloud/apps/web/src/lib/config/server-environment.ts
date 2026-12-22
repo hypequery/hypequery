@@ -11,16 +11,13 @@ import {
   type CloudAssistantModel,
 } from "@/lib/assistant/limits";
 import { appLegalLinkProblems } from "@/lib/endpoints/app-listing";
-import {
-  CLOUD_REGION_PATTERN,
-  cloudRegion,
-  isHostedCloud,
-  licenseKey,
-} from "@/lib/entitlements/instance";
+import { CLOUD_REGION_PATTERN, cloudRegion, isHostedCloud } from "@/lib/entitlements/instance";
+import { instancePlan } from "@/lib/entitlements/instance-plan";
+import { licenseKey, licenseProblem } from "@/lib/entitlements/license";
 import { mailConfigurationProblems } from "@/lib/mail/transport";
 import { parseSignInConfig, type SignInConfig } from "@/lib/sign-in/config";
 import { isLocalSealingConfigured, localSealingProblems } from "@/lib/secrets/local-sealing-cipher";
-import { planOfLicenseKey, selfHostedPlan, type SelfHostedPlan } from "@/lib/entitlements/plans";
+import type { SelfHostedPlan } from "@/lib/entitlements/plans";
 import { appMcpOriginProblem } from "@/lib/endpoints/app-origin";
 import { customerDomainProblems } from "@/lib/endpoints/customer-host";
 
@@ -329,17 +326,13 @@ export function parseServerEnvironment(environment: Environment): ServerEnvironm
   if (region && !CLOUD_REGION_PATTERN.test(region)) {
     errors.push("HYPEQUERY_CLOUD_REGION must be a short lowercase name, such as eu.");
   }
-  const license = licenseKey(environment);
-  if (license && region) {
+  if (licenseKey(environment) && region) {
     errors.push(
       "HYPEQUERY_EE_LICENSE_KEY is for self-hosted instances: unset it or HYPEQUERY_CLOUD_REGION.",
     );
   }
-  if (license && !planOfLicenseKey(license)) {
-    errors.push(
-      "HYPEQUERY_EE_LICENSE_KEY is not a licence key (it starts with hq_pro_ or hq_ee_).",
-    );
-  }
+  const badLicense = licenseProblem(environment);
+  if (badLicense) errors.push(badLicense);
 
   if (errors.length) {
     throw new Error(
@@ -362,7 +355,7 @@ export function parseServerEnvironment(environment: Environment): ServerEnvironm
     // Feedback goes to us, so only our hosted deployment collects it.
     betaFeedbackEnabled: Boolean(region) && feedbackFlag !== "false",
     cloudRegion: region,
-    instancePlan: region ? null : selfHostedPlan(license),
+    instancePlan: instancePlan(environment),
     ...(anthropicApiKey ? { anthropicApiKey } : {}),
     ...(redisUrl ? { redisUrl } : {}),
     ...(signIn.google
