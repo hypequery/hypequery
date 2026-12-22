@@ -65,6 +65,8 @@ export async function invokeExecutionServiceShared(
   input: ExecutorInvocationInput,
   dependencies: ExecutorClientDependencies = {},
 ): Promise<SharedInvocation> {
+  // A caller that has already gone starts nothing, so nothing is left to cancel.
+  if (input.signal?.aborted) return { result: executionCancelled(), shared: false };
   const key = executionKey(input.request);
   const existing = inflight.get(key);
   const entry: Inflight =
@@ -99,7 +101,6 @@ export async function invokeExecutionServiceShared(
       entry.controller.abort(input.signal?.reason);
     }
   };
-  if (input.signal?.aborted) leave();
   input.signal?.addEventListener("abort", leave, { once: true });
   try {
     const result = await raceAbort(entry.result, input.signal);
@@ -122,7 +123,6 @@ function raceAbort(
   signal: AbortSignal | undefined,
 ): Promise<CloudSemanticExecutionResponse> {
   if (!signal) return promise;
-  if (signal.aborted) return Promise.resolve(executionCancelled());
   return new Promise((resolve, reject) => {
     const onAbort = () => resolve(executionCancelled());
     signal.addEventListener("abort", onAbort, { once: true });

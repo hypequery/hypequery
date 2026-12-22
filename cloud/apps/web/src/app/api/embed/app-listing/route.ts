@@ -19,7 +19,11 @@ function view(listing: Awaited<ReturnType<typeof readCustomerAppListing>>) {
 export async function GET(request: Request) {
   const context = await embedRequestContext(request, "view");
   if (context instanceof Response) return context;
-  return embedJson({ listing: view(await readCustomerAppListing(context.projectId)) });
+  try {
+    return embedJson({ listing: view(await readCustomerAppListing(context.projectId)) });
+  } catch {
+    return embedJson({ error: "Could not load the listing." }, 500);
+  }
 }
 
 /** Lists or unlists the company (Admins). Unlisting keeps existing connections. */
@@ -35,7 +39,12 @@ export async function PUT(request: Request) {
       400,
     );
   }
-  const saved = await saveCustomerAppListing(context.projectId, parsed.data, context.userId);
+  let saved;
+  try {
+    saved = await saveCustomerAppListing(context.projectId, parsed.data, context.userId);
+  } catch {
+    return embedJson({ error: "Could not save the listing." }, 500);
+  }
   switch (saved.status) {
     case "saved":
       return embedJson({ listing: view(saved.listing) });

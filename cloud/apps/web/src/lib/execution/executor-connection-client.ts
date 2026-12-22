@@ -63,9 +63,9 @@ async function post(
   const pool = dependencies.pool ?? resolveExecutionPool(target);
   const doFetch = dependencies.fetch ?? globalThis.fetch;
   const endpoint = new URL(path.replace(/^\//, ""), `${pool.url.href.replace(/\/?$/, "/")}`);
-  let response: Response;
+  let text: string;
   try {
-    response = await doFetch(endpoint, {
+    const response = await doFetch(endpoint, {
       method: "POST",
       headers: { authorization: `Bearer ${pool.token}`, "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -73,11 +73,12 @@ async function post(
       // The destination is resolved server-side; a redirect is never followed.
       redirect: "error",
     });
+    // Bounded at the source: the executor stops reading ClickHouse at `maxBytes`.
+    // The timeout still runs here, so an answer that stalls is unreachable too.
+    text = await response.text();
   } catch {
     throw new ExecutorConnectionError("HQ_CLOUD_EXECUTOR_UNREACHABLE");
   }
-  // Bounded at the source: the executor stops reading ClickHouse at `maxBytes`.
-  const text = await response.text();
   try {
     return JSON.parse(text);
   } catch {

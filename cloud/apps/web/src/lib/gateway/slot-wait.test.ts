@@ -37,4 +37,15 @@ describe("acquireWithWait", () => {
         .allowed,
     ).toBe(false);
   });
+
+  it("takes no slot for a caller that went away while waiting", async () => {
+    const controller = new AbortController();
+    const acquire = vi.fn().mockResolvedValueOnce(busy).mockResolvedValue(granted);
+    const permit = await acquireWithWait({ acquire }, scope, {
+      signal: controller.signal,
+      sleep: async () => controller.abort(),
+    });
+    expect(permit.allowed).toBe(false);
+    expect(acquire).toHaveBeenCalledOnce();
+  });
 });

@@ -106,6 +106,16 @@ describe("in-flight deduplication", () => {
     expect(calls.list[1]!.signal!.aborted).toBe(true);
   });
 
+  it("runs nothing for a caller that has already gone", async () => {
+    const { result, shared } = await invokeExecutionServiceShared({
+      request: request(),
+      signal: AbortSignal.abort(),
+    });
+    expect(result).toMatchObject({ ok: false, failure: { category: "cancelled" } });
+    expect(shared).toBe(false);
+    expect(calls.list).toHaveLength(0);
+  });
+
   it("starts afresh once an execution has finished", async () => {
     const first = invokeExecutionServiceShared({ request: request() });
     calls.list[0]!.resolve(ok);

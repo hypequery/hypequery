@@ -189,6 +189,8 @@
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/route.ts": "Gating redesign: asks for the organisation's plan and answers 402 without it.",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
+    "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
+    "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -220,6 +222,12 @@
     "apps/web/src/lib/entitlements/license.test.ts": "Core-only: tests license.ts and scripts/license-key.mjs.",
     "apps/web/src/lib/entitlements/license.ts": "Core-only: signed licence keys.",
     "apps/web/src/lib/entitlements/plans.ts": "Gating redesign: two self-hosted plans, open source and enterprise; the key prefix table moved to signed licences (license.ts).",
+    "apps/web/src/lib/execution/executor-connection-client.test.ts": "New in Core: tests for executor-connection-client.ts.",
+    "apps/web/src/lib/execution/executor-connection-client.ts": "Reports an answer cut off partway as an unreachable executor.",
+    "apps/web/src/lib/execution/inflight-executions.test.ts": "Tests a caller that has already gone.",
+    "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
+    "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
+    "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
@@ -675,10 +683,6 @@
     "apps/web/src/app/api/embed/access/route.ts": {
       "mode": "100644",
       "blob": "00cab60dd9738e84144f1db5f6129c52500fec0f"
-    },
-    "apps/web/src/app/api/embed/app-listing/route.ts": {
-      "mode": "100644",
-      "blob": "1077157ca457eb88353e2eed999de3ce79a7632b"
     },
     "apps/web/src/app/api/embed/context/route.test.ts": {
       "mode": "100644",
@@ -2316,10 +2320,6 @@
       "mode": "100644",
       "blob": "1fa77c9fb54d7b1cacb1e1c9f652abc16e62ec56"
     },
-    "apps/web/src/lib/execution/executor-connection-client.ts": {
-      "mode": "100644",
-      "blob": "100a63953d6d9ab1468e13410016406a22d57043"
-    },
     "apps/web/src/lib/execution/executor-destination.test.ts": {
       "mode": "100644",
       "blob": "492abaf16512fc2cbf9b4077303a4f184782239d"
@@ -2327,14 +2327,6 @@
     "apps/web/src/lib/execution/executor-destination.ts": {
       "mode": "100644",
       "blob": "b7a89ac0e424dd074e4d7b79b4b6f8818d06c67c"
-    },
-    "apps/web/src/lib/execution/inflight-executions.test.ts": {
-      "mode": "100644",
-      "blob": "1eabe6e07843a8442f879d59afa480f699390fdf"
-    },
-    "apps/web/src/lib/execution/inflight-executions.ts": {
-      "mode": "100644",
-      "blob": "cca88d2cef57c7fd66fbe98f2f41904eed12965a"
     },
     "apps/web/src/lib/execution/query-time-limit.test.ts": {
       "mode": "100644",
@@ -2495,14 +2487,6 @@
     "apps/web/src/lib/gateway/settle.ts": {
       "mode": "100644",
       "blob": "e181857cb5e0e6fea7930811a82a96c3275b4f7a"
-    },
-    "apps/web/src/lib/gateway/slot-wait.test.ts": {
-      "mode": "100644",
-      "blob": "42950369aa4088145dd169ee3e527a8e4e9bdaab"
-    },
-    "apps/web/src/lib/gateway/slot-wait.ts": {
-      "mode": "100644",
-      "blob": "d5bcc8764f57502e61ca40c3c10f1170c657bd0c"
     },
     "apps/web/src/lib/http/bounded-body.test.ts": {
       "mode": "100644",

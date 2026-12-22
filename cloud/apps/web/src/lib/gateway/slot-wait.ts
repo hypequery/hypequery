@@ -31,6 +31,8 @@ export async function acquireWithWait(
     if (left <= 0) return permit;
     // Jittered and growing, so waiters don't all retry in step.
     await sleep(Math.min(left, delay * (0.75 + Math.random() / 2)));
+    // Asking again could be granted, spending a gone caller's quota on nothing.
+    if (options.signal?.aborted) return permit;
     delay = Math.min(delay * 1.5, 1_000);
   }
 }
