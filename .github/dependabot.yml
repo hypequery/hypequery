@@ -1,5 +1,5 @@
 # HQ-61: routine updates grouped weekly; security updates open as advisories
-# are published. Triage policy: CONTRIBUTING.md ("Dependency advisories").
+# are published. Triage policy: .github/CONTRIBUTING.md ("Dependency advisories").
 version: 2
 updates:
   - package-ecosystem: npm
