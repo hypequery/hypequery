@@ -34,8 +34,8 @@ Importing `hypequery.execution` does not import the driver or open a connection.
 A chDB connection runs one query at a time and can't stop a running one. Its `max_execution_time` is shortened to the
 caller's remaining time, in whole seconds with a one-second minimum. The async executor returns promptly on
 cancellation or deadline expiry; a synchronous `execute()` waits until the running query finishes or reaches that
-limit, which can be after the caller's deadline. A process holds one chDB path
-at a time. See [Embedded ClickHouse (chDB)](/docs/python/datasets/chdb).
+limit, which can be after the caller's deadline. Before chdb-core 26.12 a process
+holds one chDB path at a time. See [Embedded ClickHouse (chDB)](/docs/python/datasets/chdb).
 
 Pass the executor to `create_dataset_client(executor=...)` or `create_async_dataset_client(executor=...)`.
 
