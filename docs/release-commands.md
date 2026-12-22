@@ -46,7 +46,10 @@ registry availability or provenance.
 
 ### MCP Registry
 
-When a stable release publishes `@hypequery/mcp`, main's `mcp-registry` job
+The stable release verifies the versions missing from npm before publishing
+together with any versions reported by Changesets. Changesets can return an
+empty list after a successful publish. When the verified list includes the
+exact workspace version of `@hypequery/mcp`, main's `mcp-registry` job
 lists that version in the official MCP Registry as
 `io.github.hypequery/hypequery`. It publishes `packages/mcp-server/server.json`,
 whose versions the release version step keeps equal to the package's.

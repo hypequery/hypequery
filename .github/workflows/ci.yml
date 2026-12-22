@@ -461,8 +461,9 @@ jobs:
       pull-requests: write
       id-token: write # npm trusted publishing and provenance
     outputs:
-      # publishedPackages is a JSON list of { name, version } for this run.
-      mcp_published: ${{ steps.changesets.outputs.published == 'true' && contains(steps.changesets.outputs.publishedPackages, '"@hypequery/mcp"') }}
+      # Changesets can report [] after publishing. Use the exact npm version
+      # verified from the pre-publish inventory and the action's output.
+      mcp_verified: ${{ steps.verify.outputs.package_verified }}
       published_packages: ${{ steps.changesets.outputs.publishedPackages }}
 
     steps:
@@ -507,9 +508,13 @@ jobs:
           # and npm authenticates with OIDC.
           NPM_CONFIG_PROVENANCE: 'true'
       - name: Verify published packages resolve on npm
+        id: verify
         env:
           PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
-        run: node scripts/release/verify-npm-publish.mjs --packages-file "$RUNNER_TEMP/publish-expected.json" --packages-json "$PUBLISHED"
+        run: |
+          node scripts/release/verify-npm-publish.mjs \
+            --packages-file "$RUNNER_TEMP/publish-expected.json" --packages-json "$PUBLISHED" \
+            --check-package packages/mcp-server/package.json
       # The release-failure-alert job reads this to name the missing versions.
       - name: Keep the recorded versions for the failure report
         if: always()
@@ -576,7 +581,7 @@ jobs:
   # A stable @hypequery/mcp release is also listed in the official MCP Registry.
   mcp-registry:
     needs: release
-    if: needs.release.outputs.mcp_published == 'true'
+    if: needs.release.outputs.mcp_verified == 'true'
     permissions:
       contents: read
       id-token: write
