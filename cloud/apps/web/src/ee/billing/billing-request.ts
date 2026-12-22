@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
+import { instanceHasEntitlement } from "@/lib/entitlements/instance";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
@@ -59,6 +60,9 @@ export function appOrigin() {
  * configured answers 404, as if the routes didn't exist.
  */
 export async function authorizeBillingRequest(request: Request) {
+  if (!instanceHasEntitlement("cloud-billing")) {
+    return { ok: false, response: billingError("Billing is not enabled.", 404) } as const;
+  }
   if (!isSameOriginRequest(request)) {
     return { ok: false, response: billingError("Invalid request origin.", 403) } as const;
   }

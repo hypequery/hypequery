@@ -8,6 +8,12 @@ const { database } = vi.hoisted(() => ({
 vi.mock("@/db", () => ({
   db: { select: database, execute: database, insert: database, update: database },
 }));
+vi.mock("@/lib/organizations/request-context", () => ({
+  getOrganizationRequestContext: vi.fn(async () => null),
+}));
+import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
+import { POST as checkout } from "@/app/api/billing/checkout/route";
+import { POST as portal } from "@/app/api/billing/portal/route";
 import { stripeBilling } from "@/ee/billing/stripe-client";
 import { readOrganizationPlan } from "@/lib/billing/organization-plan";
 
@@ -28,6 +34,19 @@ describe("a self-hosted instance", () => {
 
   it("has no billing, even with a Stripe key", () => {
     expect(stripeBilling()).toBeNull();
+  });
+
+  it.each([
+    ["checkout", checkout],
+    ["portal", portal],
+  ] as const)("returns 404 for %s before checking the origin or session", async (path, post) => {
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+    const url = `http://localhost:3000/api/billing/${path}`;
+    for (const origin of ["http://localhost:3000", "https://other.example"]) {
+      const response = await post(new Request(url, { method: "POST", headers: { origin } }));
+      expect(response.status).toBe(404);
+    }
+    expect(getOrganizationRequestContext).not.toHaveBeenCalled();
   });
 
   it("puts every organisation on the self-hosted plan, with no limits and no read", async () => {
