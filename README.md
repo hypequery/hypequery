@@ -152,6 +152,10 @@ Setup for Claude Desktop, Cursor and Codex, and how it compares with ClickHouse'
 
 If hypequery saves you from another copied SQL string or drifting metric, a GitHub star helps the next team find it.
 
+## Project resources
+
+[Contributing](./.github/CONTRIBUTING.md) · [Security policy](./.github/SECURITY.md) · [Package changelogs](./docs/CHANGELOG.md)
+
 ## License
 
 Apache-2.0. See [LICENSE](./LICENSE).

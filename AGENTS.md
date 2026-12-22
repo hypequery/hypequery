@@ -1,7 +1,7 @@
 # Codex repository instructions
 
 Follow the repository layout, commands, API policies, and release guidance in
-`CLAUDE.md`.
+`.claude/CLAUDE.md`.
 
 ## Code organization
 
@@ -21,7 +21,7 @@ Follow the repository layout, commands, API policies, and release guidance in
 - The changeset for a package whose report changed must contain a
   `Consumer-breaking:` line. Use `no` for additive-only changes. Otherwise say
   what breaks and give a migration note. See "Public API reports" in
-  `CLAUDE.md`.
+  `.claude/CLAUDE.md`.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

@@ -18,7 +18,7 @@ export function alreadyReported(issue, marker) {
   return texts.some((text) => text.includes(marker));
 }
 
-const RUNBOOK = 'See `release-commands.md` ("Release guardrails") for causes and fixes.';
+const RUNBOOK = 'See `docs/release-commands.md` ("Release guardrails") for causes and fixes.';
 
 /**
  * Body for a failed publish job. `missing` are versions that do not resolve on
