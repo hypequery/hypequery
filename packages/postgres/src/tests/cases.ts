@@ -87,9 +87,9 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     timezone: 'America/New_York',
   },
   'minute-hidden-name-dst-fall': {
-    by: 'minute', measures: ['orders', '_hq_period_order'],
+    by: 'minute', dimensions: ['_hq_period_order'], measures: ['orders', 'runningOrders'],
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-11-02 01:55:00', '2025-11-02 02:05:00'] }],
-    timezone: 'America/New_York', orderBy: [{ field: 'period', direction: 'desc' }],
+    timezone: 'America/New_York', orderBy: [{ field: 'period', direction: 'desc' }, { field: '_hq_period_order', direction: 'asc' }],
   },
   'relationship-dimension-time-measures': {
     by: 'month', dimensions: ['customer.country'], measures: ['revenue', 'running', 'priorMonth'],
