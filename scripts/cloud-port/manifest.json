@@ -236,6 +236,7 @@
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
@@ -1816,10 +1817,6 @@
     "apps/web/src/isolation/fixtures.ts": {
       "mode": "100644",
       "blob": "ae5da03af669e3878e406ba5ba415b80abfcc408"
-    },
-    "apps/web/src/isolation/gateway-limiter.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "d4b18e426e23abe5b2f05d669045d792844c20d4"
     },
     "apps/web/src/isolation/management-tokens.isolation.test.ts": {
       "mode": "100644",

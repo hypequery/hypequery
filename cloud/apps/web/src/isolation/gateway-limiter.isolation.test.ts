@@ -112,6 +112,9 @@ describe("shared gateway limiter", () => {
       instance({
         ...LIMITS,
         identity: { requestsPerMinute: 6_000, burst: 100, maxConcurrent: 2 },
+        // Room for all six. A caller that wins its own slot but loses the race for an
+        // organisation's is refused, so a tighter limit would sometimes admit fewer than two.
+        organization: { ...LIMITS.organization, maxConcurrent: 6 },
       }),
     );
     const caller = scope(acme, "racer");
