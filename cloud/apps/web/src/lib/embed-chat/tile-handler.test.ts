@@ -177,15 +177,23 @@ function call(
   options: {
     user?: unknown;
     analyses?: readonly Stored[];
-    gateway?: (query: RuntimeQuery) => Response;
+    gateway?: (query: RuntimeQuery, signal?: AbortSignal) => Response | Promise<Response>;
     tileCache?: TileCache;
+    /** The viewer's request's: they closed the page. */
+    signal?: AbortSignal;
   } = {},
 ) {
   const queries: RuntimeQuery[] = [];
   const runQuery = vi.fn(
-    async (_request: Request, _target: unknown, _path: string, query: unknown) => {
+    async (
+      _request: Request,
+      _target: unknown,
+      _path: string,
+      query: unknown,
+      signal?: AbortSignal,
+    ) => {
       queries.push(query as RuntimeQuery);
-      if (options.gateway) return options.gateway(query as RuntimeQuery);
+      if (options.gateway) return options.gateway(query as RuntimeQuery, signal);
       const outcome = runMemoryQuery(memory, query as RuntimeQuery);
       return outcome.ok
         ? Response.json({ data: outcome.rows, meta: { pagination: outcome.page } })
@@ -209,6 +217,7 @@ function call(
       method: "POST",
       headers: { authorization: "Bearer hqemb_v1_token" },
       body: typeof body === "string" ? body : JSON.stringify(body),
+      ...(options.signal ? { signal: options.signal } : {}),
     }),
     TARGET,
     route,
@@ -469,6 +478,63 @@ describe("saved analysis tile run on the server", () => {
       message: "Busy.",
       busy: true,
     });
+  });
+
+  it("stops a tile's queries when the viewer leaves, unless another view waits on them", async () => {
+    const cache = tileCache(memoryTileStore());
+    const signals: AbortSignal[] = [];
+    /** A query that runs until it is aborted. */
+    const gateway = (_query: RuntimeQuery, signal?: AbortSignal) =>
+      new Promise<Response>((_resolve, reject) => {
+        signals.push(signal!);
+        signal!.addEventListener("abort", () => reject(signal!.reason as Error), { once: true });
+      });
+    const [first, second] = [new AbortController(), new AbortController()];
+    const one = call(saved(), {}, { tileCache: cache, gateway, signal: first.signal });
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    const two = call(saved(), {}, { tileCache: cache, gateway, signal: second.signal });
+    // Long enough for the second view to join the run.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    first.abort();
+    expect((await one.response).status).toBe(499);
+    expect(signals[0]!.aborted).toBe(false);
+
+    second.abort();
+    expect((await two.response).status).toBe(499);
+    expect(signals[0]!.aborted).toBe(true);
+    expect(two.runQuery).not.toHaveBeenCalled();
+  });
+
+  it("tells every view that shared a refused run why, and whether to ask again", async () => {
+    const cache = tileCache(memoryTileStore());
+    let refuse!: () => void;
+    const gateway = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          refuse = () =>
+            resolve(
+              Response.json(
+                { error: { code: "HQ_CLOUD_GATEWAY_RATE_LIMITED", message: "Busy.", busy: true } },
+                { status: 429, headers: { "Retry-After": "1" } },
+              ),
+            );
+        }),
+    );
+    const one = call(saved(), {}, { tileCache: cache, gateway });
+    await vi.waitFor(() => expect(gateway).toHaveBeenCalledTimes(1));
+    const two = call(saved(), {}, { tileCache: cache, gateway });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    refuse();
+
+    for (const response of [await one.response, await two.response]) {
+      expect(response.status).toBe(429);
+      expect((await response.json()).error).toMatchObject({
+        code: "HQ_CLOUD_GATEWAY_RATE_LIMITED",
+        busy: true,
+      });
+    }
+    expect(gateway).toHaveBeenCalledTimes(1);
   });
 });
 

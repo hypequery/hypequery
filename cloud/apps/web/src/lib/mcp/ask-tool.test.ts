@@ -9,6 +9,8 @@ vi.mock("@/lib/embed-chat/catalog", () => ({
 }));
 
 import { projectProtocolTarget } from "@/lib/projects/protocol-target";
+import type { AskDependencies } from "@/lib/embed-chat/ask";
+import { EMBED_TOKEN_LIMIT_NOTICE } from "@/lib/embed-chat/loop";
 import { ASK_MAX_RESULT_BYTES, ASK_TOOL_NAME, askResult, withAskTool } from "./ask-tool";
 import type { McpPrincipalContext } from "./authorization";
 
@@ -72,7 +74,11 @@ const answerUse = (dataset = "shipments") => ({
 
 function setup(
   responses: Message[],
-  options: { rows?: Record<string, unknown>[]; refused?: string | null } = {},
+  options: {
+    rows?: Record<string, unknown>[];
+    refused?: string | null;
+    readCustomerContext?: AskDependencies["readCustomerContext"];
+  } = {},
 ) {
   const { client, stream } = fakeClient(responses);
   const usageStore = {
@@ -105,7 +111,8 @@ function setup(
         usageStore: usageStore as never,
         checkAiCredit: async () => null,
         readPermissionSet: async () => ({ modelTier: "standard", limits: {} }),
-        readCustomerContext: async () => ({ allCustomers: null, customer: null }),
+        readCustomerContext:
+          options.readCustomerContext ?? (async () => ({ allCustomers: null, customer: null })),
         meter: () => async () => undefined,
         assistantLog: { write: log },
         runQuery,
@@ -203,6 +210,58 @@ describe("MCP ask", () => {
     ]);
     expect(result.content[0]!.text.length).toBeLessThanOrEqual(ASK_MAX_RESULT_BYTES);
     expect(result.structuredContent.answers[0]).toMatchObject({ showingFirst: 25 });
+  });
+
+  it("measures the result in bytes, not characters", () => {
+    const wide = Array.from({ length: 50 }, (_, index) => ({ label: "\u65e5".repeat(400), index }));
+    const result = askResult("Text.", [
+      { title: "Wide", dataset: "d", chart: { type: "table" }, rowCount: 50, rows: wide },
+    ]);
+    expect(Buffer.byteLength(result.content[0]!.text)).toBeLessThanOrEqual(ASK_MAX_RESULT_BYTES);
+  });
+
+  it("says when the turn stopped at a token cap after an answer", async () => {
+    const { executor, usageStore } = setup([{ stop_reason: "tool_use", content: [answerUse()] }]);
+    usageStore.addChatTokens.mockResolvedValue({
+      tenantTokens: Number.MAX_SAFE_INTEGER,
+      organizationTokens: Number.MAX_SAFE_INTEGER,
+    });
+
+    const result = await executor().callTool(ASK_TOOL_NAME, { question: "Which carrier leads?" });
+
+    expect(result.structuredContent).toMatchObject({
+      answers: [{ title: "Shipments by carrier" }],
+      notice: EMBED_TOKEN_LIMIT_NOTICE,
+    });
+  });
+
+  it("says when the turn failed after an answer, and keeps the answer", async () => {
+    const { executor } = setup([
+      { stop_reason: "tool_use", content: [answerUse()] },
+      { stop_reason: "max_tokens", content: [{ type: "text", text: "DHL lea" }] },
+    ]);
+
+    const result = await executor().callTool(ASK_TOOL_NAME, { question: "Which carrier leads?" });
+
+    expect(result.structuredContent).toMatchObject({
+      answers: [{ title: "Shipments by carrier" }],
+      notice: "The answer was too long. Try a narrower question.",
+    });
+  });
+
+  it("logs a question that fails before the model runs", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { executor, log } = setup([], {
+      readCustomerContext: async () => {
+        throw new Error("db");
+      },
+    });
+
+    const result = await executor().callTool(ASK_TOOL_NAME, { question: "Which carrier leads?" });
+
+    expect(result).toMatchObject({ isError: true });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ status: 500 }));
   });
 
   it("refuses with the embed's usage limit before the model runs", async () => {

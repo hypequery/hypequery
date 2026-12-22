@@ -301,18 +301,16 @@ export async function handleThreadsRequest(
     },
     dependencies.assistantLog,
   );
-  const thread = await store.readThread(threads, id.data, now());
+  let thread = await store.readThread(threads, id.data, now());
   if (!thread) return log.reject(notFound(), "HQ_CLOUD_THREAD_NOT_FOUND");
-  if (thread.messageCount >= store.MAX_THREAD_MESSAGES) {
-    return log.reject(
-      error(
-        409,
-        "HQ_CLOUD_THREAD_FULL",
-        "This conversation is full. Start a new one to keep asking.",
-      ),
+  const threadFull = () =>
+    error(
+      409,
       "HQ_CLOUD_THREAD_FULL",
+      "This conversation is full. Start a new one to keep asking.",
     );
-  }
+  if (thread.messageCount >= store.MAX_THREAD_MESSAGES)
+    return log.reject(threadFull(), "HQ_CLOUD_THREAD_FULL");
 
   const readPermissionSet =
     dependencies.readPermissionSet ??
@@ -386,7 +384,7 @@ export async function handleThreadsRequest(
   // One turn per thread at a time, claimed before anything costs money. The claim's time
   // identifies this turn: Stop releases it, and writes under it fail afterwards.
   const claim = now();
-  const baseCount = await store.claimTurn(threads, thread.id, claim);
+  const baseCount = await store.claimTurn(threads, id.data, claim);
   if (baseCount === null) {
     return log.reject(
       error(409, "HQ_CLOUD_THREAD_BUSY", "A reply is already in progress in this conversation."),
@@ -394,7 +392,7 @@ export async function handleThreadsRequest(
     );
   }
   /** Frees this turn's claim, never a newer turn's. */
-  const release = () => store.releaseTurn(threads, thread.id, claim).catch(() => undefined);
+  const release = () => store.releaseTurn(threads, id.data, claim).catch(() => undefined);
   let events: AsyncIterable<unknown>;
   // Until the run takes the claim over (it frees the claim when it ends), anything that refuses
   // or throws frees it here, or the thread stays busy until the claim expires.
@@ -403,6 +401,14 @@ export async function handleThreadsRequest(
       await release();
       return log.reject(response, code);
     };
+    // Another turn may have finished between the read above and the claim. Nothing else can
+    // store one now, so what is read here is what this turn answers from.
+    if (thread.messageCount !== baseCount) {
+      thread = await store.readThread(threads, id.data, now());
+      if (!thread) return await refuse(notFound(), "HQ_CLOUD_THREAD_NOT_FOUND");
+      if (thread.messageCount >= store.MAX_THREAD_MESSAGES)
+        return await refuse(threadFull(), "HQ_CLOUD_THREAD_FULL");
+    }
     // AI credit and the tenant's token cap, then the message reserved: the same
     // admission as MCP's `ask`.
     const admitted = await admitEmbedMessage(owner, permissionSet.limits, now, dependencies);
@@ -450,7 +456,7 @@ export async function handleThreadsRequest(
       runEmbedThreadTurn({
         store,
         threads,
-        threadId: thread.id,
+        threadId: id.data,
         claim,
         baseCount,
         deadline,
@@ -529,7 +535,7 @@ export async function handleThreadsRequest(
   // Redis, the reply is also published so a reload or remount can rejoin it as it streams.
   return detachedTurnResponse({
     events,
-    streamId: turnStreamId(thread.id, claim),
+    streamId: turnStreamId(id.data, claim),
     ...(dependencies.after ? { schedule: dependencies.after } : {}),
     ...(dependencies.turnBody ? { turnBody: dependencies.turnBody } : {}),
     onError: (cause) => console.error("Embedded chat turn failed.", cause),

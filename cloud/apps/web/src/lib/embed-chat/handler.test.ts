@@ -834,6 +834,44 @@ describe("threads API", () => {
     expect((await call("POST", [ID, "messages"], { text: "q" })).status).toBe(409);
   });
 
+  it("answers from the thread as claimed, when a turn finished since it was read", async () => {
+    const { call, store, stream } = setup();
+    const earlier = [
+      { seq: 0, role: "user", content: [{ type: "text", text: "First question" }] },
+      { seq: 1, role: "assistant", content: [{ type: "text", text: "First answer" }] },
+    ];
+    // Read before another tab's turn was stored, claimed after it.
+    store.readThread
+      .mockResolvedValueOnce({ id: ID, title: "t", messageCount: 0, messages: [] } as never)
+      .mockResolvedValueOnce({
+        id: ID,
+        title: "t",
+        messageCount: 2,
+        messages: earlier,
+      } as never);
+
+    await events(await call("POST", [ID, "messages"], { text: "And then?" }));
+
+    const [request] = stream.mock.calls[0] as unknown as [{ messages: unknown[] }];
+    expect(JSON.stringify(request.messages)).toContain("First answer");
+  });
+
+  it("refuses a thread another turn filled since it was read, and frees the claim", async () => {
+    const { call, store, stream } = setup();
+    const at = (messageCount: number) =>
+      ({ id: ID, title: "t", messageCount, messages: [] }) as never;
+    store.readThread.mockResolvedValueOnce(at(398)).mockResolvedValueOnce(at(400));
+    store.claimTurn.mockResolvedValueOnce(400);
+
+    const response = await call("POST", [ID, "messages"], { text: "q" });
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe("HQ_CLOUD_THREAD_FULL");
+    expect(store.releaseTurn).toHaveBeenCalledWith(THREADS, ID, expect.any(Date));
+    expect(store.reserveMessage).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
+  });
+
   it("says so when the assistant or a published model isn't available", async () => {
     expect(
       (await setup({ client: null }).call("POST", [ID, "messages"], { text: "q" })).status,

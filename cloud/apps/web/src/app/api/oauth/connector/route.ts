@@ -25,30 +25,34 @@ export async function POST(request: Request) {
   if ("error" in context) return json({ error: context.error }, context.status);
   if (!parsed.success) return json({ error: "Invalid consent request." }, 400);
 
-  await ensureConnectorOAuthResource(context.resource);
-  const consent = await auth.handler(
-    new Request(`${context.issuer}/api/auth/oauth2/consent`, {
-      method: "POST",
-      headers: {
-        ...clientAddressHeader(request.headers),
-        cookie: request.headers.get("cookie") ?? "",
-        origin: context.issuer,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ accept: parsed.data.accept, oauth_query: parsed.data.oauthQuery }),
-    }),
-  );
-  const result = (await consent.json()) as { url?: string; error?: string };
-  if (!consent.ok || !result.url) {
-    return json({ error: result.error ?? "The authorization request expired." }, consent.status);
+  try {
+    await ensureConnectorOAuthResource(context.resource);
+    const consent = await auth.handler(
+      new Request(`${context.issuer}/api/auth/oauth2/consent`, {
+        method: "POST",
+        headers: {
+          ...clientAddressHeader(request.headers),
+          cookie: request.headers.get("cookie") ?? "",
+          origin: context.issuer,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ accept: parsed.data.accept, oauth_query: parsed.data.oauthQuery }),
+      }),
+    );
+    const result = (await consent.json()) as { url?: string; error?: string };
+    if (!consent.ok || !result.url) {
+      return json({ error: result.error ?? "The authorization request expired." }, consent.status);
+    }
+    if (parsed.data.accept) {
+      await approveConnectorGrant({
+        userId: context.userId,
+        clientId: context.clientId,
+        organizationId: context.organizationId,
+        scopes: context.scopes,
+      });
+    }
+    return json({ redirectTo: result.url });
+  } catch {
+    return json({ error: "Could not complete the connection." }, 500);
   }
-  if (parsed.data.accept) {
-    await approveConnectorGrant({
-      userId: context.userId,
-      clientId: context.clientId,
-      organizationId: context.organizationId,
-      scopes: context.scopes,
-    });
-  }
-  return json({ redirectTo: result.url });
 }

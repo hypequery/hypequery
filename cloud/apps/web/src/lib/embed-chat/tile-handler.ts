@@ -43,7 +43,7 @@ import { pageFilterContext } from "./page-filters";
  * any other dataset answers like one that doesn't exist. Every query the
  * runner issues goes through the gateway as the end user (`gatewayQuery`),
  * so their tenant, constraints, permission set, limits, metering and request
- * logs apply. Results aren't cached: each end user's are their tenant's own.
+ * logs apply. Results are cached for the same end user only (see `cacheScope`).
  */
 
 const pageFilters = z.array(tileFilterSchema).max(10).optional();
@@ -254,7 +254,10 @@ export async function handleEmbedTileRequest(
           (await import("@/lib/projects/dashboard-cache")).readDashboardCacheSeconds
         )(target)
       : null;
+  /** The viewer closed the page or moved on: nobody reads the answer. */
+  const gone = () => new Response(null, { status: 499, headers: noStore });
   const outcome = await runTileWithin({
+    signal: request.signal,
     tile,
     display,
     body,
@@ -286,7 +289,11 @@ export async function handleEmbedTileRequest(
           cacheSeconds,
         }
       : {}),
+  }).catch((cause: unknown) => {
+    if (request.signal.aborted) return null;
+    throw cause;
   });
+  if (!outcome || request.signal.aborted) return gone();
   if (outcome.ok) return Response.json(outcome.result, { headers: noStore });
   const refused = refusal as GatewayRefusal | null;
   if (refused && refused.status === outcome.status)
@@ -296,6 +303,16 @@ export async function handleEmbedTileRequest(
       refused.message,
       refused.retryAfter ? { "Retry-After": refused.retryAfter } : {},
       refused.busy,
+    );
+  // Refused in a run another view of this end user's started: it saw the response, this one the
+  // outcome, which still says the gateway's code and whether to ask again.
+  if (outcome.status === 429)
+    return error(
+      429,
+      outcome.code ?? "HQ_CLOUD_EMBED_TILE_FAILED",
+      outcome.error,
+      {},
+      outcome.busy,
     );
   return error(
     outcome.status,

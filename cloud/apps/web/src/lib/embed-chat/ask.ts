@@ -49,7 +49,13 @@ export type AskAnswer = {
 };
 
 export type AskOutcome =
-  | { readonly ok: true; readonly text: string; readonly answers: readonly AskAnswer[] }
+  | {
+      readonly ok: true;
+      readonly text: string;
+      readonly answers: readonly AskAnswer[];
+      /** Why the reply stopped before it was finished, when it did. Safe to show the end user. */
+      readonly notice?: string;
+    }
   | { readonly ok: false; readonly refusal: "usage-limit"; readonly limit: EmbedUsageLimit }
   | {
       readonly ok: false;
@@ -132,6 +138,17 @@ export async function askEmbeddedAssistant(
       message: EMBED_CHAT_UNAVAILABLE.message,
     });
 
+  /** Work before the model runs: a failure there still ends the question's log entry. */
+  const logged = async <T>(work: () => Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } catch (cause) {
+      log.trace.fail("start-failed");
+      await log.finish({ status: 500 });
+      throw cause;
+    }
+  };
+
   const readPermissionSet =
     dependencies.readPermissionSet ??
     (async (projectId: string, permissionSetId: string) =>
@@ -139,7 +156,9 @@ export async function askEmbeddedAssistant(
         projectId,
         permissionSetId,
       ));
-  const permissionSet = await readPermissionSet(owner.projectId, endUser.permissionSetId);
+  const permissionSet = await logged(() =>
+    readPermissionSet(owner.projectId, endUser.permissionSetId),
+  );
   if (!permissionSet)
     return refuse(403, "HQ_CLOUD_ACCESS_PERMISSION_SET_MISSING", {
       ok: false,
@@ -155,7 +174,9 @@ export async function askEmbeddedAssistant(
       : dependencies.client;
   if (!client) return unavailable(EMBED_CHAT_UNAVAILABLE.code);
 
-  const admitted = await admitEmbedMessage(owner, permissionSet.limits, now, dependencies);
+  const admitted = await logged(() =>
+    admitEmbedMessage(owner, permissionSet.limits, now, dependencies),
+  );
   if (!admitted.ok) {
     switch (admitted.refusal) {
       case "not-found":
@@ -173,13 +194,15 @@ export async function askEmbeddedAssistant(
   }
   const { organizationId, caps, metering } = admitted;
   const tenant = { projectId: owner.projectId, tenantKey: owner.tenantKey };
-  const customerContext = await (
-    dependencies.readCustomerContext ??
-    (await import("@/lib/customer-context/store")).readCustomerContext
-  )(tenant);
-  const catalog = embedChatCatalog(snapshot.deployment, endUser.principal, endUser.permission, {
-    relationshipMeasures: await executorSupports("relationship-measures"),
-  });
+  const { customerContext, catalog } = await logged(async () => ({
+    customerContext: await (
+      dependencies.readCustomerContext ??
+      (await import("@/lib/customer-context/store")).readCustomerContext
+    )(tenant),
+    catalog: embedChatCatalog(snapshot.deployment, endUser.principal, endUser.permission, {
+      relationshipMeasures: await executorSupports("relationship-measures"),
+    }),
+  }));
   const allowed = new Set(Object.keys(endUser.permission));
   const runQuery =
     dependencies.runQuery ??
@@ -206,6 +229,7 @@ export async function askEmbeddedAssistant(
   const answers: AskAnswer[] = [];
   let text = "";
   let failure: string | null = null;
+  let notice: string | null = null;
   const signal = AbortSignal.any([
     AbortSignal.timeout(TURN_DEADLINE_MS),
     ...(input.signal ? [input.signal] : []),
@@ -264,6 +288,9 @@ export async function askEmbeddedAssistant(
           ...(event.requestId ? { requestId: event.requestId } : {}),
         });
         break;
+      case "notice":
+        notice = event.message;
+        break;
       case "error":
         failure = event.message;
         break;
@@ -271,5 +298,8 @@ export async function askEmbeddedAssistant(
   }
   if (failure !== null && answers.length === 0)
     return { ok: false, refusal: "failed", message: failure };
-  return { ok: true, text: text.trim(), answers };
+  // Answers already drawn are kept, with why there is no more: without it the caller's
+  // assistant would read a cut-off reply as the whole one.
+  const stopped = failure ?? notice;
+  return { ok: true, text: text.trim(), answers, ...(stopped ? { notice: stopped } : {}) };
 }

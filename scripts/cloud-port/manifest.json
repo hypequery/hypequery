@@ -184,6 +184,8 @@
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
+    "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
+    "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": "Names the authorization server by its own issuer, as the live endpoint does.",
     "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
@@ -191,6 +193,8 @@
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
+    "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
+    "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -211,7 +215,12 @@
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
     "apps/web/src/lib/embed-chat/feedback.test.ts": "Uses a password as its redacted example, not a value shaped like a provider's key.",
+    "apps/web/src/lib/embed-chat/handler.test.ts": "Covers a turn that finished before this one was claimed.",
+    "apps/web/src/lib/embed-chat/handler.ts": "Reads the thread again when a turn finished before this one was claimed.",
+    "apps/web/src/lib/embed-chat/tile-handler.test.ts": "Covers a viewer who leaves and a refusal shared by two views.",
+    "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
@@ -229,6 +238,8 @@
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
+    "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
+    "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
@@ -685,10 +696,6 @@
       "mode": "100644",
       "blob": "835b6459778125c0704086765f1cae61e9849946"
     },
-    "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": {
-      "mode": "100644",
-      "blob": "da92ce99fef14c3093fa91fdc2ca9131c4598e13"
-    },
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/mcp/route.test.ts": {
       "mode": "100644",
       "blob": "39810925b068d4887cb8a41b0dafe4a09bd0da0c"
@@ -932,10 +939,6 @@
     "apps/web/src/app/api/oauth/authorize/tenants/route.ts": {
       "mode": "100644",
       "blob": "467fee387f06dadc90c49d7a6a10fb98a0cb5d68"
-    },
-    "apps/web/src/app/api/oauth/connector/route.ts": {
-      "mode": "100644",
-      "blob": "6554274503fefa5884ece2eaf10757301176fd16"
     },
     "apps/web/src/app/api/oauth/customer/discover/route.ts": {
       "mode": "100644",
@@ -2533,10 +2536,6 @@
       "mode": "100644",
       "blob": "36d1ff2b0ed1fdf7423c6988e4d5613866dac163"
     },
-    "apps/web/src/lib/embed-chat/ask.ts": {
-      "mode": "100644",
-      "blob": "bf61c37659cb09aae15b915677995102875dc864"
-    },
     "apps/web/src/lib/embed-chat/catalog-handler.test.ts": {
       "mode": "100644",
       "blob": "a785dda594d547d3535348b79da8e96cbeddeffd"
@@ -2572,14 +2571,6 @@
     "apps/web/src/lib/embed-chat/gateway-query.ts": {
       "mode": "100644",
       "blob": "5e9e0257b0268290abbc0c66f42b92439804e252"
-    },
-    "apps/web/src/lib/embed-chat/handler.test.ts": {
-      "mode": "100644",
-      "blob": "df38e9df0415ecd1d7e078cc81552b33b295fb2b"
-    },
-    "apps/web/src/lib/embed-chat/handler.ts": {
-      "mode": "100644",
-      "blob": "8fde11256871dee7981a309f417cdb21b94322bc"
     },
     "apps/web/src/lib/embed-chat/limits.test.ts": {
       "mode": "100644",
@@ -2640,14 +2631,6 @@
     "apps/web/src/lib/embed-chat/thread-access.ts": {
       "mode": "100644",
       "blob": "9d3e4ab44beffa646cb72a1e117ca97f768c08b0"
-    },
-    "apps/web/src/lib/embed-chat/tile-handler.test.ts": {
-      "mode": "100644",
-      "blob": "4ee5fb23573405c909ed3ac8cff9fa37371fd582"
-    },
-    "apps/web/src/lib/embed-chat/tile-handler.ts": {
-      "mode": "100644",
-      "blob": "9968e2af5d154ae477d8614744d2f5f38306af06"
     },
     "apps/web/src/lib/embed-chat/tool-handlers.ts": {
       "mode": "100644",
@@ -3336,14 +3319,6 @@
     "apps/web/src/lib/mcp/agent-sdk.test.ts": {
       "mode": "100644",
       "blob": "b55d614de6e3bb9cb3fca397476fdbf6b550696a"
-    },
-    "apps/web/src/lib/mcp/ask-tool.test.ts": {
-      "mode": "100644",
-      "blob": "3c247f21d89042c33fb7ba5456b232eef63259e3"
-    },
-    "apps/web/src/lib/mcp/ask-tool.ts": {
-      "mode": "100644",
-      "blob": "989deaca5ecd518ef3f163ee34a94782514c247c"
     },
     "apps/web/src/lib/mcp/authorization.test.ts": {
       "mode": "100644",

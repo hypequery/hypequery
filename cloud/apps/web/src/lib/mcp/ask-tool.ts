@@ -69,7 +69,7 @@ export function askTool(): Tool {
       "Ask the data assistant one question about your organisation's data, in plain language. " +
       "It chooses the datasets and runs the queries itself, and returns its answer text, the " +
       `rows behind each answer (up to ${ASK_MAX_ROWS_PER_ANSWER} per answer) and the chart it ` +
-      "would draw for each. Each call is one assistant message against your daily limit and " +
+      "would draw for each. A `notice` says the reply stopped before it was finished. Each call is one assistant message against your daily limit and " +
       "starts a new conversation, so include everything the question needs. To run exact " +
       "queries yourself, use list_datasets, get_dataset_schema and query_dataset.",
     inputSchema: {
@@ -92,11 +92,12 @@ type ShownAnswer = Omit<AskAnswer, "rows"> & {
 };
 
 /** The reply, with each answer's rows halved until the whole fits. */
-export function askResult(text: string, answers: readonly AskAnswer[]) {
+export function askResult(text: string, answers: readonly AskAnswer[], notice?: string) {
   let shown = ASK_MAX_ROWS_PER_ANSWER;
   for (;;) {
-    const value: { text: string; answers: ShownAnswer[] } = {
+    const value: { text: string; notice?: string; answers: ShownAnswer[] } = {
       text,
+      ...(notice ? { notice } : {}),
       answers: answers.map((answer) => ({
         ...answer,
         rows: answer.rows.slice(0, shown),
@@ -104,7 +105,7 @@ export function askResult(text: string, answers: readonly AskAnswer[]) {
       })),
     };
     const serialized = forModel(JSON.stringify(value));
-    if (serialized.length <= ASK_MAX_RESULT_BYTES || shown === 0)
+    if (Buffer.byteLength(serialized) <= ASK_MAX_RESULT_BYTES || shown === 0)
       return { content: [{ type: "text" as const, text: serialized }], structuredContent: value };
     shown = Math.floor(shown / 2);
   }
@@ -221,7 +222,9 @@ export function withAskTool(executor: MCPToolExecutor, options: AskToolOptions):
       },
       options.dependencies,
     );
-    return outcome.ok ? askResult(outcome.text, outcome.answers) : refusal(outcome, now());
+    return outcome.ok
+      ? askResult(outcome.text, outcome.answers, outcome.notice)
+      : refusal(outcome, now());
   }
 
   return {

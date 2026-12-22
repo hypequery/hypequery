@@ -3,7 +3,7 @@ import {
   buildProtectedResourceMetadata,
   mcpResourceIdentifier,
 } from "@/lib/endpoints/protected-resource";
-import { OAUTH_CORS_HEADERS, oauthIssuer } from "@/lib/mcp-oauth/metadata";
+import { OAUTH_CORS_HEADERS, oauthAuthorizationServerIssuer } from "@/lib/mcp-oauth/metadata";
 import { readDraftDeploymentContract } from "@/lib/control-plane/drafts";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +27,12 @@ export async function GET(request: Request, context: RouteContext) {
   const resource = resourcePath === undefined ? undefined : mcpResourceIdentifier(resourcePath);
   if (resource === undefined) return notFound();
 
-  return Response.json(buildProtectedResourceMetadata(resource, undefined, oauthIssuer()), {
-    headers: { ...OAUTH_CORS_HEADERS, "Cache-Control": "no-store" },
-  });
+  // The authorization server's own issuer, as the live endpoint's metadata names it: a client
+  // refuses a server whose metadata gives another (RFC 8414 §3.3).
+  return Response.json(
+    buildProtectedResourceMetadata(resource, undefined, oauthAuthorizationServerIssuer()),
+    { headers: { ...OAUTH_CORS_HEADERS, "Cache-Control": "no-store" } },
+  );
 }
 
 export function OPTIONS() {
