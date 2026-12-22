@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { encodeRequestLogCursor } from "./cursor";
+import { parseRequestLogQuery } from "./query";
+
+describe("request log query", () => {
+  it("parses bounded closed filters and a cursor", () => {
+    const now = new Date("2026-09-21T12:00:00.000Z");
+    const cursor = encodeRequestLogCursor({
+      startedAt: new Date("2026-09-21T11:00:00.000Z"),
+      requestId: "request-1",
+    });
+    expect(
+      parseRequestLogQuery(
+        {
+          range: "1h",
+          status: "error",
+          transport: "mcp",
+          cache: "not-applicable",
+          outcome: "forbidden",
+          dataset: " orders ",
+          q: " HQ_SEMANTIC_FORBIDDEN ",
+          cursor,
+        },
+        now,
+      ),
+    ).toMatchObject({
+      range: "1h",
+      since: new Date("2026-09-21T11:00:00.000Z"),
+      status: "error",
+      transport: "mcp",
+      cacheStatus: "not-applicable",
+      outcomeCategory: "forbidden",
+      datasetName: "orders",
+      search: "HQ_SEMANTIC_FORBIDDEN",
+      cursor: { startedAt: new Date("2026-09-21T11:00:00.000Z"), requestId: "request-1" },
+    });
+  });
+
+  it("drops unsupported values and defaults to 24 hours", () => {
+    const query = parseRequestLogQuery({
+      range: "month",
+      transport: "grpc",
+      outcome: "secret",
+      source: "chat",
+      target: "staging",
+    });
+    expect(query).toMatchObject({
+      range: "24h",
+      status: undefined,
+      transport: undefined,
+      source: undefined,
+      target: { kind: "all" },
+      outcomeCategory: undefined,
+      cursor: null,
+    });
+  });
+
+  it("reads the shell's draft selection as the draft target", () => {
+    const draft = "6F1C2A8E-4B1D-4C3E-9A7F-2D5E8B9C0A1F";
+    expect(parseRequestLogQuery({ draft, target: "published", source: "mcp" })).toMatchObject({
+      target: { kind: "draft", draftId: draft.toLowerCase() },
+      source: "mcp",
+    });
+  });
+
+  it("keeps Published only on request and ignores a malformed draft ID", () => {
+    expect(parseRequestLogQuery({ target: "published" }).target).toEqual({ kind: "published" });
+    expect(parseRequestLogQuery({ draft: "'; drop table", target: "published" }).target).toEqual({
+      kind: "published",
+    });
+    expect(parseRequestLogQuery({ draft: ["not-a-uuid"] }).target).toEqual({ kind: "all" });
+  });
+
+  it("filters by tenant and by an end user's pseudonym, never by a raw subject", () => {
+    const hash = "a".repeat(64);
+    expect(parseRequestLogQuery({ tenant: " acme ", user: hash.toUpperCase() })).toMatchObject({
+      tenantId: "acme",
+      endUserSubjectHash: hash,
+    });
+    const refused = parseRequestLogQuery({ tenant: "acme;drop", user: "user@acme.example" });
+    expect(refused.tenantId).toBeUndefined();
+    expect(refused.endUserSubjectHash).toBeUndefined();
+  });
+
+  it("accepts only documented refusal reasons", () => {
+    expect(parseRequestLogQuery({ reason: "refused" }).reason).toBe("refused");
+    expect(parseRequestLogQuery({ reason: "HQ_CLOUD_ACCESS_TENANT_DISABLED" }).reason).toBe(
+      "HQ_CLOUD_ACCESS_TENANT_DISABLED",
+    );
+    expect(parseRequestLogQuery({ reason: "HQ_CLOUD_TENANT_RATE_LIMITED" }).reason).toBe(
+      "HQ_CLOUD_TENANT_RATE_LIMITED",
+    );
+    expect(parseRequestLogQuery({ reason: "%' OR 1=1" }).reason).toBeUndefined();
+  });
+});

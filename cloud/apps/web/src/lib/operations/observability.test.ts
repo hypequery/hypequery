@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getRequestLogOverview: vi.fn(),
+  getRequestLogEntry: vi.fn(),
+  getOrganizationUsageOverview: vi.fn(),
+  getOrganizationTenantUsage: vi.fn(),
+  getOrganizationEmbedChatUsage: vi.fn(),
+  listAuditEvents: vi.fn(),
+}));
+
+vi.mock("@/lib/request-logs/store", () => ({
+  getRequestLogOverview: mocks.getRequestLogOverview,
+  getRequestLogEntry: mocks.getRequestLogEntry,
+  REQUEST_LOG_RETENTION_DAYS: 7,
+}));
+vi.mock("@/lib/usage-metering/store", () => ({
+  getOrganizationUsageOverview: mocks.getOrganizationUsageOverview,
+  getOrganizationTenantUsage: mocks.getOrganizationTenantUsage,
+  getOrganizationEmbedChatUsage: mocks.getOrganizationEmbedChatUsage,
+}));
+vi.mock("@/lib/audit/store", () => ({
+  listAuditEvents: mocks.listAuditEvents,
+  decodeAuditCursor: () => null,
+}));
+vi.mock("@/lib/projects/project-target", () => ({
+  resolveProjectTarget: async () => ({
+    status: "found",
+    target: { project: { id: "project-id" } },
+  }),
+}));
+
+import type { OperationActor, OperationDefinition } from "./define";
+import { OperationError } from "./errors";
+import { auditList, logsGet, logsQuery, usageGet } from "./observability";
+import { runOperation } from "./run";
+
+const run = (
+  operation: unknown,
+  raw: Record<string, unknown>,
+  role: string,
+  managementToken?: OperationActor["managementToken"],
+) =>
+  runOperation(
+    operation as OperationDefinition,
+    {
+      userId: "user-id",
+      organizationId: "organization-id",
+      organizationSlug: "acme",
+      role,
+      via: managementToken ? "management-token" : "bearer",
+      ...(managementToken ? { managementToken } : {}),
+    },
+    raw,
+    { requestId: "req_test", origin: "https://cloud.hypequery.com" },
+  );
+
+describe("observability operations", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getRequestLogOverview.mockResolvedValue({
+      entries: [],
+      summary: {},
+      nextCursor: null,
+      retentionDays: 7,
+    });
+  });
+
+  it("filters logs by the given fields and shows bodies only to roles that may see them", async () => {
+    await run(logsQuery, { project: "analytics", status: "error", range: "1h" }, "member");
+    expect(mocks.getRequestLogOverview).toHaveBeenLastCalledWith(
+      "project-id",
+      expect.objectContaining({
+        status: "error",
+        range: "1h",
+        limit: 50,
+        includeRequestBodies: true,
+        includeEndUserLabels: false,
+      }),
+    );
+
+    await run(logsQuery, { project: "analytics" }, "admin");
+    expect(mocks.getRequestLogOverview).toHaveBeenLastCalledWith(
+      "project-id",
+      expect.objectContaining({ includeEndUserLabels: true }),
+    );
+  });
+
+  it("returns usage counters as JSON numbers", async () => {
+    mocks.getOrganizationUsageOverview.mockResolvedValue({ currentMonth: { total: 42n } });
+    mocks.getOrganizationTenantUsage.mockResolvedValue({ tenants: [] });
+    mocks.getOrganizationEmbedChatUsage.mockResolvedValue({ totals: { tokens: 7n } });
+
+    await expect(run(usageGet, {}, "member")).resolves.toEqual({
+      queries: { currentMonth: { total: 42 } },
+      tenants: { tenants: [] },
+      embedChat: { totals: { tokens: 7 } },
+    });
+  });
+
+  it("keeps the audit log to roles that may read it", async () => {
+    await expect(run(auditList, {}, "member")).rejects.toBeInstanceOf(OperationError);
+    mocks.listAuditEvents.mockResolvedValue({ events: [], nextCursor: null });
+    await expect(run(auditList, { limit: "10" }, "admin")).resolves.toEqual({
+      events: [],
+      nextCursor: null,
+    });
+    expect(mocks.listAuditEvents).toHaveBeenCalledWith("organization-id", {
+      cursor: null,
+      limit: 10,
+    });
+  });
+
+  it("refuses the audit log on a self-hosted instance without a licence", async () => {
+    vi.stubEnv("HYPEQUERY_CLOUD_REGION", "");
+    try {
+      mocks.listAuditEvents.mockClear();
+      await expect(run(auditList, {}, "admin")).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        message: expect.stringContaining("self-hosted licence"),
+      });
+      expect(mocks.listAuditEvents).not.toHaveBeenCalled();
+      vi.stubEnv("HYPEQUERY_EE_LICENSE_KEY", "hq_ee_example");
+      mocks.listAuditEvents.mockResolvedValue({ events: [], nextCursor: null });
+      await expect(run(auditList, {}, "admin")).resolves.toEqual({ events: [], nextCursor: null });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+  describe("logs.get", () => {
+    const requestId = "3f1d9c2e-5b4a-4c8d-9e7f-1a2b3c4d5e6f";
+    const entry = {
+      requestId,
+      tenantId: "northwind",
+      endUser: { subjectHash: "a".repeat(64), label: null },
+      datasetName: "shipments",
+      releaseIdentity: "b".repeat(64),
+      releaseVersion: "v12",
+      requestBody: { kind: "dataset", dataset: "shipments", measures: ["late"] },
+      durationMs: 42,
+      responseRows: 1,
+    };
+
+    it("finds one request in the caller's project, with the release, version and query", async () => {
+      mocks.getRequestLogEntry.mockResolvedValue(entry);
+
+      await expect(
+        run(logsGet, { project: "analytics", requestId: requestId.toUpperCase() }, "member"),
+      ).resolves.toEqual({ entry, retentionDays: 7 });
+      expect(mocks.getRequestLogEntry).toHaveBeenCalledWith("project-id", requestId, {
+        includeRequestBodies: true,
+        includeEndUserLabels: false,
+      });
+    });
+
+    it("follows logs.query's rules for bodies and end-user labels", async () => {
+      mocks.getRequestLogEntry.mockResolvedValue(entry);
+
+      await run(logsGet, { project: "analytics", requestId }, "admin");
+      expect(mocks.getRequestLogEntry).toHaveBeenLastCalledWith("project-id", requestId, {
+        includeRequestBodies: true,
+        includeEndUserLabels: true,
+      });
+
+      // A management token capped below logs:view-bodies sees no query values.
+      await run(logsGet, { project: "analytics", requestId }, "admin", {
+        id: "token-id",
+        capabilities: ["workspace:view"],
+        projectId: null,
+      });
+      expect(mocks.getRequestLogEntry).toHaveBeenLastCalledWith("project-id", requestId, {
+        includeRequestBodies: false,
+        includeEndUserLabels: false,
+      });
+    });
+
+    it("refuses roles without workspace access before reading", async () => {
+      await expect(
+        run(logsGet, { project: "analytics", requestId }, "analyst"),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(mocks.getRequestLogEntry).not.toHaveBeenCalled();
+    });
+
+    it("answers not found for an ID outside the project, and refuses what isn't an ID", async () => {
+      mocks.getRequestLogEntry.mockResolvedValue(null);
+      await expect(
+        run(logsGet, { project: "analytics", requestId }, "admin"),
+      ).rejects.toMatchObject({ code: "REQUEST_NOT_FOUND" });
+
+      await expect(
+        run(logsGet, { project: "analytics", requestId: "orders%" }, "admin"),
+      ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+      // An operation's own `req_…` ID is refused with which ID to give instead.
+      await expect(
+        run(logsGet, { project: "analytics", requestId: "req_0123456789abcdef" }, "admin"),
+      ).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+        issues: [
+          {
+            path: "requestId",
+            message: expect.stringMatching(
+              /x-hypequery-request-id.*com\.hypequery\/requestId.*req_/s,
+            ),
+          },
+        ],
+      });
+      expect(mocks.getRequestLogEntry).toHaveBeenCalledTimes(1);
+    });
+
+    it("is a read-only operation under the project's logs", () => {
+      expect(logsGet).toMatchObject({
+        destructive: false,
+        capability: "workspace:view",
+        http: { method: "GET", path: "/projects/{project}/logs/{requestId}" },
+      });
+      expect(logsGet.surfaces?.connector).not.toBe(false);
+    });
+  });
+});
