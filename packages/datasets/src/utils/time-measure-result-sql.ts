@@ -1,6 +1,7 @@
 import { semanticOrderDirection } from './semantic-query-syntax.js';
 import type { AnyDatasetInstance, DatasetQuery, TimeGrain } from '../types.js';
 import { PERIOD_ORDER_COLUMN, renderedPeriod } from './period-order.js';
+import { hiddenColumnName } from './hidden-column.js';
 import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
 import { getDerivedMeasure } from './dataset-measures.js';
@@ -24,7 +25,9 @@ export function buildTimeMeasureResultSql(
   // `_hq_values` holds buckets: render them here and sort by the bucket.
   const period = quote('period');
   const rendered = renderedPeriod(dialect, period, grain, query.timezone, options.periodAsBucket === true);
-  const orderKey = rendered === undefined ? [] : [`${period} AS ${quote(PERIOD_ORDER_COLUMN)}`];
+  const outputNames = ['period', ...dims.map(dimension => dimension.name), ...selected];
+  const orderColumn = hiddenColumnName(PERIOD_ORDER_COLUMN, outputNames);
+  const orderKey = rendered === undefined ? [] : [`${period} AS ${quote(orderColumn)}`];
   const projections = [
     rendered === undefined ? period : `${rendered} AS ${period}`,
     ...dims.map(dimension => quote(dimension.name)),
@@ -36,14 +39,13 @@ export function buildTimeMeasureResultSql(
   ];
   // Keep toSQL independently guarded too. This branch produces no valid
   // result rows, and forces axis validation even when _hq_values is empty.
-  const outputNames = ['period', ...dims.map(dimension => dimension.name), ...selected];
-  const nullProjections = [...outputNames, ...(orderKey.length ? [PERIOD_ORDER_COLUMN] : [])]
+  const nullProjections = [...outputNames, ...(orderKey.length ? [orderColumn] : [])]
     .map(name => `NULL AS ${quote(name)}`).join(', ');
   const resultCte = `_hq_result AS (SELECT ${projections.join(', ')} FROM _hq_values`
     + ` UNION ALL SELECT ${nullProjections} FROM _hq_bounds WHERE ${validationGuard} = 1)`;
   let sql = `WITH ${[...ctes, resultCte].join(',\n')} SELECT ${outputNames.map(name => quote(name)).join(', ')} FROM _hq_result`;
   const order = query.orderBy?.length ? query.orderBy : [{ field: 'period', direction: 'asc' }];
-  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length ? PERIOD_ORDER_COLUMN : field);
+  const sortColumn = (field: string) => quote(field === 'period' && orderKey.length ? orderColumn : field);
   sql += ` ORDER BY ${order.map(item => dialect.orderTerm(sortColumn(item.field), semanticOrderDirection(item.direction))).join(', ')}`;
   const limit = options.executionLimit ?? query.limit;
   sql += dialect.paginate(limit, query.offset);
