@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { organization, user } from "@/db/schema";
+import { member, organization, user } from "@/db/schema";
 import { slugify } from "@/lib/onboarding/workspace-slug";
+import { can } from "@/lib/organizations/capabilities";
 import {
   readProjectConnection,
   saveProjectConnection,
@@ -54,6 +55,15 @@ export const initStore: InitStore = {
       .where(eq(organization.slug, slug))
       .limit(1);
     return rows[0]?.id ?? null;
+  },
+
+  async managesOrganization(userId, organizationId) {
+    const [row] = await db
+      .select({ role: member.role })
+      .from(member)
+      .where(and(eq(member.userId, userId), eq(member.organizationId, organizationId)))
+      .limit(1);
+    return can(row?.role, "project:create") && can(row?.role, "connection:manage");
   },
 
   async createOrganization({ name, slug, userId }) {

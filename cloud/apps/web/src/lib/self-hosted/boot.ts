@@ -1,3 +1,5 @@
+import { licenseNotice } from "@/lib/entitlements/license";
+
 import { openMigrationSession } from "./migration-session";
 import { runsSelfHostedStartup, startSelfHostedInstance } from "./startup";
 import { telemetryNotice, telemetrySettings } from "./telemetry";
@@ -29,6 +31,8 @@ export async function bootSelfHostedInstance(): Promise<void> {
   }
   if (!runsSelfHostedStartup(process.env)) return;
 
+  const license = licenseNotice(process.env);
+  if (license) log(license);
   log(telemetryNotice(telemetrySettings(process.env)));
   // Loaded here, not at the top: they open the database pool.
   const [{ startScheduler }, { selfHostedJobs }, { jobLeaseStore }, { serverEnvironment }] =

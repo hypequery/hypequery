@@ -8,6 +8,8 @@ export interface InitStore {
   /** An account that signs in with this password, its email already verified. */
   createUser(user: InitConfig["user"]): Promise<string>;
   findOrganizationId(slug: string): Promise<string | null>;
+  /** Whether the user is a member who may create its projects and change their connections. */
+  managesOrganization(userId: string, organizationId: string): Promise<boolean>;
   /** The user becomes the organisation's owner. */
   createOrganization(input: { name: string; slug: string; userId: string }): Promise<string>;
   /** The organisation's project at `{slug}.<customer domain>`, created when missing. */
@@ -64,6 +66,13 @@ export async function initializeInstance(
       userId,
     });
     options.log(`Init: created the organisation ${config.workspace.slug}.`);
+  } else if (!(await store.managesOrganization(userId, organizationId))) {
+    // Anyone who can sign up may have taken the name. Saving the connection here
+    // would let that organisation's members query the operator's ClickHouse.
+    options.log(
+      `Init: the organisation ${config.workspace.slug} exists and ${config.user.email} can't manage it, so its project and connection were left alone. Set HYPEQUERY_INIT_ORG_SLUG to another name, or make that account an admin.`,
+    );
+    return;
   }
   const project = await store.ensureProject({
     organizationId,

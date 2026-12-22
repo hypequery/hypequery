@@ -95,6 +95,8 @@ export async function migrateUnderLock(
       }
     }
   } finally {
-    await session.query(`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`);
+    // Closing the session frees the lock too, so a failure here must not hide
+    // the one that stopped the migration.
+    await session.query(`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`).catch(() => undefined);
   }
 }

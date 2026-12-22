@@ -85,4 +85,16 @@ describe("migrations at start-up", () => {
     await expect(migrateUnderLock(fake, { executorRole: null })).rejects.toThrow(/already exists/);
     expect(calls.at(-1)).toMatch(/pg_advisory_unlock/);
   });
+
+  it("reports the migration's own failure when the connection is gone too", async () => {
+    const { fake } = session({ failMigration: true });
+    const query = fake.query.bind(fake);
+    fake.query = async (sql, parameters) => {
+      if (sql.includes("unlock")) throw new Error("Connection terminated");
+      return query(sql, parameters);
+    };
+    await expect(migrateUnderLock(fake, { executorRole: null })).rejects.toThrow(
+      "relation already exists",
+    );
+  });
 });

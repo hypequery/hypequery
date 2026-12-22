@@ -71,6 +71,7 @@ describe("init configuration", () => {
 function store(state: {
   users?: Record<string, string>;
   organizations?: Record<string, string>;
+  manages?: boolean;
   connected?: boolean;
   failures?: number;
 }) {
@@ -82,6 +83,7 @@ function store(state: {
     findUserId: vi.fn(async (email) => users[email] ?? null),
     createUser: vi.fn(async (user) => (users[user.email] = "user-1")),
     findOrganizationId: vi.fn(async (slug) => organizations[slug] ?? null),
+    managesOrganization: vi.fn(async () => state.manages ?? true),
     createOrganization: vi.fn(async ({ slug }) => (organizations[slug] = "org-1")),
     ensureProject: vi.fn(async ({ organizationId }) => ({
       organizationId,
@@ -148,6 +150,16 @@ describe("headless init", () => {
     expect(fake.createUser).not.toHaveBeenCalled();
     expect(fake.createOrganization).not.toHaveBeenCalled();
     expect(fake.saveConnection).not.toHaveBeenCalled();
+  });
+
+  it("leaves alone an organisation its user can't manage", async () => {
+    const fake = store({ organizations: { "acme-analytics": "org-9" }, manages: false });
+    const run = options();
+    await initializeInstance(config, fake, run);
+    expect(fake.managesOrganization).toHaveBeenCalledWith("user-1", "org-9");
+    expect(fake.ensureProject).not.toHaveBeenCalled();
+    expect(fake.saveConnection).not.toHaveBeenCalled();
+    expect(run.log).toHaveBeenCalledWith(expect.stringContaining("left alone"));
   });
 
   it("stops at the account when no workspace is asked for", async () => {

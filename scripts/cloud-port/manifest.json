@@ -324,6 +324,14 @@
     "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
     "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
+    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
+    "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
+    "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
+    "apps/web/src/lib/self-hosted/init.ts": "Fixed in Core: init leaves alone an organisation its user can't manage, so the operator's connection never lands in someone else's.",
+    "apps/web/src/lib/self-hosted/migration-session.test.ts": "New in Core: which connection failures are retried.",
+    "apps/web/src/lib/self-hosted/migration-session.ts": "Fixed in Core: a login Postgres refuses is reported at once, not after a minute of retries.",
+    "apps/web/src/lib/self-hosted/migrations.test.ts": "Covers a failed unlock.",
+    "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
@@ -4922,10 +4930,6 @@
       "mode": "100644",
       "blob": "285d85b0017b652043c45362f100590aa159d6ee"
     },
-    "apps/web/src/lib/self-hosted/boot.ts": {
-      "mode": "100644",
-      "blob": "9b3e96a55ef878b23054847fabaf14c301d46a5e"
-    },
     "apps/web/src/lib/self-hosted/certificate-ask.test.ts": {
       "mode": "100644",
       "blob": "3e33d689af847d9ce8c3c0013b0a0166bf804623"
@@ -4946,33 +4950,9 @@
       "mode": "100644",
       "blob": "957dec9697a85d842382a0357d949a6618e87c3e"
     },
-    "apps/web/src/lib/self-hosted/init-store.ts": {
-      "mode": "100644",
-      "blob": "b4a10870a18e90856ea9b5c3fa871ea85e037ac1"
-    },
-    "apps/web/src/lib/self-hosted/init.test.ts": {
-      "mode": "100644",
-      "blob": "3afc84f8c8faaeda14b2cd66fe6bd7092ac24b33"
-    },
-    "apps/web/src/lib/self-hosted/init.ts": {
-      "mode": "100644",
-      "blob": "7f78a2136724cac5707369cfbdaed19b8fbf1911"
-    },
     "apps/web/src/lib/self-hosted/jobs.ts": {
       "mode": "100644",
       "blob": "24be2c741e0a55d93f02e032d00a7e7aec21dbbc"
-    },
-    "apps/web/src/lib/self-hosted/migration-session.ts": {
-      "mode": "100644",
-      "blob": "3a33138cd20bbfcfad9009bc9b778f2a85ee76c8"
-    },
-    "apps/web/src/lib/self-hosted/migrations.test.ts": {
-      "mode": "100644",
-      "blob": "e45fe727f103f649a303cd3730a3dbdea420c571"
-    },
-    "apps/web/src/lib/self-hosted/migrations.ts": {
-      "mode": "100644",
-      "blob": "7cea324e00411b59cb04287fe220fd046809f612"
     },
     "apps/web/src/lib/self-hosted/scheduler-store.ts": {
       "mode": "100644",

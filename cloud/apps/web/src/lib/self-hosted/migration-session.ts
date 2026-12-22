@@ -14,6 +14,16 @@ export function migrationsFolder(workingDirectory: string = process.cwd()): stri
   return path.join(workingDirectory, "drizzle");
 }
 
+/**
+ * Postgres answered, and will answer the same next time: a wrong password, a
+ * refused login or a database that doesn't exist.
+ */
+const PERMANENT_CODES = new Set(["28P01", "28000", "3D000"]);
+
+function isPermanent(error: unknown): boolean {
+  return PERMANENT_CODES.has(String((error as { code?: unknown } | null)?.code));
+}
+
 async function connect(databaseUrl: string, attempts: number, waitMs: number): Promise<Client> {
   for (let attempt = 1; ; attempt += 1) {
     const client = new Client({ connectionString: databaseUrl });
@@ -22,7 +32,7 @@ async function connect(databaseUrl: string, attempts: number, waitMs: number): P
       return client;
     } catch (error) {
       await client.end().catch(() => undefined);
-      if (attempt >= attempts) throw error;
+      if (attempt >= attempts || isPermanent(error)) throw error;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
   }
@@ -30,7 +40,8 @@ async function connect(databaseUrl: string, attempts: number, waitMs: number): P
 
 /**
  * One connection to Postgres, retried while the database starts: a service
- * that starts beside its database often starts first.
+ * that starts beside its database often starts first. A login Postgres refuses
+ * is reported at once.
  */
 export async function openMigrationSession(
   databaseUrl: string,
