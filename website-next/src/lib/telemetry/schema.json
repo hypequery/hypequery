@@ -203,6 +203,7 @@
       "values": [
         "clickhouse",
         "chdb",
+        "postgres",
         "bigquery",
         "unknown"
       ]
@@ -225,6 +226,7 @@
             "generate:manifest",
             "generate:client",
             "export:client-contract",
+            "check",
             "login",
             "logout",
             "deploy",
@@ -1065,6 +1067,7 @@
           }
         },
         "export:client-contract": {},
+        "check": {},
         "login": {},
         "logout": {},
         "deploy": {},
@@ -1099,6 +1102,7 @@
               "generate:manifest",
               "generate:client",
               "export:client-contract",
+              "check",
               "login",
               "logout",
               "deploy",
@@ -1141,6 +1145,7 @@
               "generate:manifest",
               "generate:client",
               "export:client-contract",
+              "check",
               "login",
               "logout",
               "deploy",
@@ -1675,6 +1680,7 @@
             "generate:manifest",
             "generate:client",
             "export:client-contract",
+            "check",
             "login",
             "logout",
             "deploy",
@@ -1806,6 +1812,7 @@
       "--tables",
       "--exclude-tables",
       "--tenant-column",
+      "--database",
       "--force",
       "--check",
       "--diff"
@@ -1827,6 +1834,11 @@
       "--stdout",
       "--check",
       "--force"
+    ],
+    "check": [
+      "--path",
+      "--database",
+      "--tenant"
     ],
     "login": [
       "--cloud-url",

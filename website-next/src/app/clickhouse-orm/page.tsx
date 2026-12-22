@@ -156,6 +156,18 @@ export default function ClickHouseOrmPage() {
             'The useful part of the ORM promise is that types come from the database. hypequery gives you exactly that for ClickHouse.',
         },
       ]}
+      faq={[
+        {
+          question: 'Is there an ORM for ClickHouse in Node.js?',
+          answer:
+            'Not a full ORM: ClickHouse is an analytics database without transactions or row-level updates in the usual sense, so ORM features like relations and unit-of-work tracking do not fit. Prisma, Drizzle and TypeORM do not support ClickHouse. Node.js and TypeScript teams use the official @clickhouse/client with SQL, or a query builder made for ClickHouse such as hypequery, which generates types from the live schema and runs on top of @clickhouse/client.',
+        },
+        {
+          question: 'Does Kysely support ClickHouse?',
+          answer:
+            'Kysely has no official ClickHouse dialect. The community dialect @founderpath/kysely-clickhouse, listed in the Kysely docs, handles the connection, but you write the Database interface by hand and ClickHouse runtime types such as UInt64 (returned as a string) and DateTime are left to you. hypequery generates those types from the live ClickHouse schema.',
+        },
+      ]}
       readingLinks={[
         {
           href: '/clickhouse-query-builder',

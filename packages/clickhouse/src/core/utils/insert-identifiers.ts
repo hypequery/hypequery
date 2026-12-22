@@ -1,4 +1,4 @@
-const IDENTIFIER_PART = /^[A-Za-z_][A-Za-z0-9_]*$/;
+import { PLAIN_IDENTIFIER as IDENTIFIER_PART } from './identifiers.js';
 
 export function assertSafeIdentifier(identifier: string, label: string): void {
   if (!IDENTIFIER_PART.test(identifier)) {

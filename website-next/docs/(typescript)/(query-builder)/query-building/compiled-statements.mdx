@@ -1,0 +1,167 @@
+---
+title: Compiled statements and parameter binding
+description: Send query values to ClickHouse as typed query parameters, run raw SQL safely with compiled templates, and prepare for @hypequery/clickhouse 3.0.
+---
+
+import { CodeBlock } from 'fumadocs-ui/components/codeblock';
+
+By default, `@hypequery/clickhouse` 2.x escapes each value and writes it into the SQL text. From 2.16 you can send values separately instead, as typed [ClickHouse query parameters](https://clickhouse.com/docs/interfaces/cli#cli-queries-with-parameters). With separate parameters a value can never change the statement, and the SQL you log contains no user data.
+
+All of this is opt-in in 2.x. Server-side binding becomes the default in 3.0.
+
+## Bind builder values server-side
+
+Set `parameterBinding: 'server'` when you create the builder:
+
+<CodeBlock>
+```typescript
+import { createQueryBuilder } from '@hypequery/clickhouse';
+
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  username: process.env.CLICKHOUSE_USER,
+  password: process.env.CLICKHOUSE_PASSWORD,
+  database: process.env.CLICKHOUSE_DATABASE,
+  parameterBinding: 'server',
+});
+
+await db.table('events')
+  .where('account_id', 'eq', 42)
+  .where('status', 'in', ['active', 'paused'])
+  .select(['id'])
+  .execute();
+// ClickHouse receives:
+//   SELECT id FROM events WHERE account_id = {hq_p0:UInt8} AND status IN ({hq_p1:String}, {hq_p2:String})
+// with query_params { hq_p0: 42, hq_p1: 'active', hq_p2: 'paused' }
+```
+</CodeBlock>
+
+You don't need to change any queries. The setting covers everything that runs through the adapter: builder queries, streams, Arrow streams, `rawQuery()`, and dataset queries from `@hypequery/datasets`.
+
+Each value gets the type ClickHouse would give the literal hypequery renders today. `42` is `UInt8` and `-1` is `Int8`. Strings are `String`, booleans are `Bool`, and a `Date` becomes a UTC `DateTime` (or `DateTime64(3)` when it has milliseconds). Arrays and objects you pass as single values are still sent as JSON text. As a result, comparisons ClickHouse accepts with literals behave the same with parameters, including comparing a string with a `UInt64`, `Date`, `DateTime` or `UUID` column.
+
+`toSQL()` still shows values rendered into the SQL, so you can read it. To see what ClickHouse actually receives, use `compile()`.
+
+## Compile a builder query
+
+`compile()` returns a `CompiledStatement`. It contains the SQL with typed placeholders, the parameters beside it, and the query's settings:
+
+<CodeBlock>
+```typescript
+const statement = db.table('events')
+  .where('account_id', 'eq', 42)
+  .select(['id'])
+  .compile();
+
+statement.sql;
+// SELECT id FROM events WHERE account_id = {hq_p0:UInt8}
+statement.parameters;
+// [{ name: 'hq_p0', type: 'UInt8', value: 42 }]
+
+const rows = await db.query(statement);
+```
+</CodeBlock>
+
+`compile()` replaces `toSQLWithParams()`, which is deprecated.
+
+## Run raw SQL with a compiled template
+
+`compiled` is a tagged template. Every interpolated value becomes a typed placeholder, and only `raw()` expressions are written into the SQL as you wrote them:
+
+<CodeBlock>
+```typescript
+import { compiled, param, raw } from '@hypequery/clickhouse';
+
+const rows = await db.query<{ day: string; signups: string }>(compiled`
+  SELECT toDate(created_at) AS day, count() AS signups
+  FROM signups
+  WHERE account_id = ${param('UInt64', accountId)}
+    AND plan IN ${param('Array(String)', plans)}
+    AND created_at >= ${since}
+    AND ${raw('deleted = 0')}
+  GROUP BY day
+  ORDER BY day
+`);
+```
+</CodeBlock>
+
+- `param(type, value)` binds a value with the ClickHouse type you give. Use it for compound values (`Array(...)`, `Map(...)`, `Tuple(...)`) and whenever the inferred type isn't the one you want.
+- Plain values are typed like the literals in the previous section.
+- `null` is written as `NULL`.
+- `undefined` throws.
+
+The builder runs compiled statements with:
+
+| Method | Returns |
+| --- | --- |
+| `db.query(statement)` | rows |
+| `db.stream(statement)` | a `ReadableStream` of row batches |
+| `db.streamArrow(statement)` | Arrow IPC stream bytes (leave out `FORMAT`) |
+| `db.command(statement)` | `{ queryId }`, for DDL, `OPTIMIZE`, `SYSTEM`, `KILL QUERY` and other statements without rows |
+
+Compiled statements always bind their values server-side, whatever `parameterBinding` is set to.
+
+## Errors
+
+The compiled methods throw a `HypequeryError` with a stable `code`, so you don't have to match driver classes or message text. The ClickHouse error number is in `clickhouseCode`, and the driver's own error is kept as `cause`.
+
+<CodeBlock>
+```typescript
+import { HypequeryError } from '@hypequery/clickhouse';
+
+try {
+  await db.query(statement);
+} catch (error) {
+  if (error instanceof HypequeryError && error.code === 'QUERY_TIMEOUT') {
+    // retry with a smaller range
+  }
+  throw error;
+}
+```
+</CodeBlock>
+
+The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
+
+## Check the settings you send
+
+`settingsPolicy` checks every query's ClickHouse settings against an allowlist: `DEFAULT_ALLOWED_SETTINGS` plus anything you add.
+
+<CodeBlock>
+```typescript
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  settingsPolicy: { mode: 'warn', allow: ['max_partitions_per_insert_block'] },
+});
+```
+</CodeBlock>
+
+`warn` emits one `HYPEQUERY_UNLISTED_SETTING` process warning per unlisted setting and still sends it. `enforce` rejects the query before anything is sent. Without a policy, nothing is checked.
+
+## Quote unusual identifiers
+
+Unquoted names must match `[A-Za-z_][A-Za-z0-9_]*`. For any other name (spaces, dots, keywords), use `quoteIdentifier()`. `isPlainIdentifier()` tells you whether a name needs quoting. In 3.0, unquoted names outside that grammar will be rejected before the query runs.
+
+## Custom adapters
+
+`DatabaseAdapter` gains optional compiled capabilities: `queryCompiled`, `streamCompiled`, `streamArrowCompiled` and `command`. Each takes a `CompiledStatement` and must send its `parameters` separately from `sql`, for example as ClickHouse `query_params` or through an embedded engine's binding API. When an adapter doesn't implement them, hypequery falls back to the positional `query(sql, params)` contract, which keeps working unchanged throughout 2.x.
+
+An adapter that only receives positional calls can still bind natively by converting them with `toCompiledStatement(sql, params)`.
+
+## Preparing for 3.0
+
+2.16 deprecates the APIs that 3.0 is expected to remove. Everything below keeps working in 2.x.
+
+| Deprecated in 2.16 | Use instead |
+| --- | --- |
+| `rawQuery(sql, params)`, `rawStream`, `rawArrowStream` | `` db.query(compiled`...`) ``, `db.stream(...)`, `db.streamArrow(...)`, and `db.command(...)` for DDL |
+| `toSQLWithParams()` | `compile()` |
+| `having(condition, params)` with positional parameters | `havingRaw()` against a selected alias, or an outer `db.from(...)` query |
+| `QueryBuilder.raw(sql)`, which adds to HAVING | `havingRaw(sql)` |
+| `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
+| `ClickHouseConnection` | pass connection options or an adapter to `createQueryBuilder()` |
+| Browser use with `@clickhouse/client-web` | a server-side API ([Serve](/docs/embedded-runtime) or your own backend) |
+| The exported `logger` singleton | an injected logger (3.0) |
+| `generateTypes`, `@hypequery/clickhouse/cli`, `hypequery-generate-types` | `npx hypequery generate` from `@hypequery/cli` |
+| The dataset API on the package root (`sql`, `dimension`, `metric`, …) | `@hypequery/datasets` |
+
+The best first step is to turn on `parameterBinding: 'server'` and run your test suite.

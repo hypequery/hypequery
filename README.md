@@ -10,10 +10,11 @@
 <p align="center">A <a href="https://clickhouse.com/docs/integrations/connectors/data-visualization/community-integrations/hypequery-and-clickhouse">ClickHouse</a> community integration.</p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/org/hypequery"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhypequery.com%2Fapi%2Fnpm-downloads&amp;logo=npm" alt="Total npm downloads across hypequery packages" /></a>
   <a href="https://glama.ai/mcp/servers/hypequery/hypequery"><img src="https://glama.ai/mcp/servers/hypequery/hypequery/badges/score.svg" alt="hypequery/hypequery MCP server" /></a>
 </p>
 
-hypequery is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
+[hypequery](https://hypequery.com) is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
 
 <p align="center">
   <a href="https://hypequery.com/docs/quick-start">TypeScript quick start</a> ·
@@ -151,6 +152,10 @@ Setup for Claude Desktop, Cursor and Codex, and how it compares with ClickHouse'
 - [MooseStack migration guide](https://hypequery.com/blog/migrating-moosestack-to-hypequery)
 
 If hypequery saves you from another copied SQL string or drifting metric, a GitHub star helps the next team find it.
+
+## Project resources
+
+[Contributing](./.github/CONTRIBUTING.md) · [Security policy](./.github/SECURITY.md) · [Package changelogs](./docs/CHANGELOG.md)
 
 ## License
 

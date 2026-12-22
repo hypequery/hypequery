@@ -1,6 +1,7 @@
 import posthog from 'posthog-js';
 import { ANALYTICS_APP, hasAnalyticsConsent, pageSection } from '@/lib/analytics';
 import { isLocalHostname } from '@/lib/local-host';
+import { POSTHOG_RELAY_PATH } from '@/lib/analytics-relay';
 
 /**
  * Starts PostHog before the app becomes interactive.
@@ -15,7 +16,8 @@ import { isLocalHostname } from '@/lib/local-host';
  * applies changes made after load.
  */
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
-const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com';
+// Our own domain by default (lib/analytics-relay.ts): ad blockers drop *.i.posthog.com.
+const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || POSTHOG_RELAY_PATH;
 // Local development stays out of production metrics unless this is set.
 const captureLocal = process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true';
 const environment = process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.NODE_ENV;

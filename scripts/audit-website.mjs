@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs `npm audit --omit=dev` for website-next and fails on any high or
 // critical advisory that is not in website-next/audit-allowlist.json, or whose
-// allowlist entry is past its review date. Policy: CONTRIBUTING.md
+// allowlist entry is past its review date. Policy: .github/CONTRIBUTING.md
 // ("Dependency advisories"). Usage: node scripts/audit-website.mjs
 
 import { spawnSync } from 'node:child_process';

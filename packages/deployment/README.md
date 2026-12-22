@@ -1,6 +1,6 @@
 # @hypequery/deployment
 
-Provider-neutral building blocks for receiving, verifying, activating, and invoking Hypequery deployment bundles.
+Provider-neutral building blocks for receiving, verifying, activating, and invoking [hypequery](https://hypequery.com) deployment bundles.
 
 This package is for deployment providers and self-hosted control planes.
 

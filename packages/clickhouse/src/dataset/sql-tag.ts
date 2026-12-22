@@ -18,6 +18,8 @@
 
 /**
  * Represents a SQL expression with metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export interface SQLExpression {
   readonly __brand: 'SQLExpression';
@@ -36,6 +38,8 @@ export interface SQLExpression {
  * @param strings - Template string array
  * @param values - Interpolated values
  * @returns SQLExpression object
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function sql(
   strings: TemplateStringsArray,
@@ -78,6 +82,8 @@ export function sql(
  *
  * @param value - Value to check
  * @returns True if value is a SQLExpression
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function isSQLExpression(value: unknown): value is SQLExpression {
   return (
@@ -96,6 +102,8 @@ export function isSQLExpression(value: unknown): value is SQLExpression {
  *
  * @param value - Value to convert
  * @returns SQL string
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function toSQLString(value: string | SQLExpression): string {
   if (typeof value === 'string') {

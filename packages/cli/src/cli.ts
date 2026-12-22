@@ -9,6 +9,7 @@ import { startCommand, type StartOptions } from './commands/start.js';
 import { onboardCommand, schemaCommand, type OnboardOptions } from './commands/onboard.js';
 import { examplesListCommand, type ExamplesListOptions } from './commands/examples.js';
 import { createCommand, type CreateOptions } from './commands/create.js';
+import { checkCommand, type CheckOptions } from './commands/check.js';
 import { devCommand, type DevOptions } from './commands/dev.js';
 import { generateCommand, type GenerateOptions } from './commands/generate.js';
 import { generateDatasetsCommand, type GenerateDatasetsOptions } from './commands/generate-datasets.js';
@@ -267,7 +268,7 @@ program
   .description('Initialize a new hypequery project')
   .option('--path <path>', 'Output directory (default: analytics/)')
   .option('--style <style>', 'Scaffold style: queries or datasets')
-  .option('--database <type>', 'Database driver: clickhouse (default) or chdb for embedded, zero-server ClickHouse')
+  .option('--database <type>', 'Database driver: clickhouse (default), chdb for embedded ClickHouse, or postgres')
   .option('--chdb-path <path>', 'Embedded chDB data directory (with --database chdb; omit for in-memory)')
   .option('--auth <mode>', 'Auth scaffold mode: none or context')
   .option('--all-tables', 'Generate datasets for all discovered tables when using --style datasets')
@@ -405,6 +406,16 @@ program
     await onboardCommand(action, source, options);
   }));
 
+program
+  .command('check [file]')
+  .description('Plan every dataset\'s queries on the database with EXPLAIN, without running them')
+  .option('--path <path>', 'Analytics directory (loads <path>/api.ts or <path>/queries.ts)')
+  .option('--database <type>', 'clickhouse or postgres (detected from the environment by default)')
+  .option('--tenant <id>', 'Tenant id compiled into tenant-scoped queries (only planned)')
+  .action(runCommand(async (file: string | undefined, options: CheckOptions) => {
+    await checkCommand(file, options);
+  }));
+
 // Generate command
 addTypeGenerationOptions(program.command('generate'))
   .action(runCommand(async (options: GenerateOptions) => {
@@ -418,7 +429,7 @@ addTypeGenerationOptions(program.command('generate:types'))
 
 program
   .command('generate:datasets')
-  .description('Generate dataset definitions from ClickHouse schema')
+  .description('Generate dataset definitions from a ClickHouse or Postgres schema')
   .option('-o, --output <path>', 'Output file (default: analytics/datasets.ts)')
   .option('--path <path>', 'Analytics directory (derives <path>/datasets.ts)')
   .option('--tables <names>', 'Only generate for specific tables (comma-separated)')
@@ -427,6 +438,7 @@ program
     '--tenant-column <column>',
     'Set tenantKey to this column on tables that have it (requires a trusted runtime tenant scope)',
   )
+  .option('--database <type>', 'Database to introspect: clickhouse or postgres (default: auto-detect)')
   .option('--force', 'Replace an existing output file when generated contents differ')
   .option('--check', 'Exit with an error when the output file is missing or out of date')
   .option('--diff', 'Print generated changes without writing them')

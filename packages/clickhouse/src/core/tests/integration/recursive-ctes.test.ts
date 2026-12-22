@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { initializeTestConnection, setupTestDatabase } from './setup';
+import { initializeTestConnection, serverVersionAtLeast, setupTestDatabase } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 describe('Integration Tests - Recursive CTEs', () => {
@@ -13,7 +13,10 @@ describe('Integration Tests - Recursive CTEs', () => {
       }
     }, SETUP_TIMEOUT);
 
-    test('executes JSON objects at the top level and inside compound parameters', async () => {
+    test('executes JSON objects at the top level and inside compound parameters', async (ctx) => {
+      // ClickHouse 25.8 cannot parse a JSON object containing an escaped quote
+      // from this text form; 26.x can. The first fixed release is not pinned.
+      if (!(await serverVersionAtLeast(26, 1))) ctx.skip();
       const payload = { label: "O'Brien", path: 'a\\b', quote: '"quoted"', nested: { values: ['x', 'y'] } };
       const rows = await db.withCTE('json_values', {
         sql: `SELECT {payload:JSON} AS payload, {values:Array(JSON)} AS values,

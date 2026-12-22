@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import semver from 'semver';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { childProcessStdio } from './machine-output.js';
@@ -11,7 +12,7 @@ const ZOD_SCAFFOLD_VERSION = '^4.6.6';
 const CHDB_SCAFFOLD_VERSION = '^3.2.0';
 const STABLE_SCAFFOLD_PACKAGES = ['@hypequery/clickhouse', '@hypequery/serve', `zod@${ZOD_SCAFFOLD_VERSION}`] as const;
 type ScaffoldStyle = 'queries' | 'datasets';
-type ScaffoldDatabase = 'clickhouse' | 'chdb';
+type ScaffoldDatabase = 'clickhouse' | 'chdb' | 'postgres';
 const CLI_PACKAGE_PATH = fileURLToPath(new URL('../../package.json', import.meta.url));
 
 type PackageManager = 'pnpm' | 'yarn' | 'npm' | 'bun';
@@ -121,6 +122,28 @@ function formatManualCommand(manager: PackageManager, packages: string[], canary
   return [MANUAL_COMMANDS[manager], ...getPeerRelaxFlags(manager, canary), ...packages].join(' ');
 }
 
+// Stable init preserves existing dependencies. Reject incompatible pins before
+// writing the project. Canary init replaces them with a matching snapshot.
+export async function assertPostgresScaffoldCompatibility(): Promise<void> {
+  const [project, cli] = await Promise.all([readProjectPackageJson(), readCliPackageJson()]);
+  if (!project || isCanaryVersion(cli?.version)) return;
+
+  for (const [name, minimum] of Object.entries({
+    '@hypequery/datasets': '0.38.0',
+    '@hypequery/postgres': '0.1.0',
+  })) {
+    const range = getDependencyVersion(project, name);
+    if (!range) continue;
+    const required = `>=${minimum}`;
+    const incompatible = semver.validRange(range) && !semver.intersects(range, required);
+    // A broad range can still have an older version installed from the lockfile.
+    const installed = incompatible ? undefined : (await readProjectPackageJson(path.join(process.cwd(), 'node_modules', name)))?.version;
+    if (incompatible || (installed && semver.valid(installed) && semver.lt(installed, minimum))) {
+      throw new Error(`Postgres requires ${name} ${required}. Upgrade ${name} from ${installed ?? range} and rerun hypequery init.`);
+    }
+  }
+}
+
 export function resolveScaffoldPackages(
   cliVersion: string | undefined,
   style: ScaffoldStyle = 'queries',
@@ -128,6 +151,18 @@ export function resolveScaffoldPackages(
 ): string[] {
   const includeDatasets = style === 'datasets';
   const includeChdb = database === 'chdb';
+
+  if (database === 'postgres') {
+    // Datasets over the Postgres engine; no ClickHouse builder.
+    const pin = isCanaryVersion(cliVersion) ? `@${cliVersion}` : '';
+    return [
+      `@hypequery/postgres${pin}`,
+      `@hypequery/datasets${pin}`,
+      `@hypequery/serve${pin}`,
+      'pg',
+      `zod@${ZOD_SCAFFOLD_VERSION}`,
+    ];
+  }
 
   if (isCanaryVersion(cliVersion)) {
     return [
@@ -203,15 +238,21 @@ export async function installScaffoldDependencies(
     readCliPackageJson(),
   ]);
   if (!pkgJson) {
-    const packages = [
+    const packages = database === 'postgres' ? resolveScaffoldPackages(undefined, style, database) : [
       '@hypequery/clickhouse',
       '@hypequery/serve',
       ...(style === 'datasets' ? ['@hypequery/datasets'] : []),
       'zod',
       ...(database === 'chdb' ? ['chdb'] : []),
     ];
-    logger.warn(`package.json not found. Install ${packages.join(', ')} manually.`);
+    const devPackages = database === 'postgres' ? ` (and ${POSTGRES_TYPES} as a dev dependency)` : '';
+    logger.warn(`package.json not found. Install ${packages.join(', ')}${devPackages} manually.`);
     return;
+  }
+
+  // The generated Postgres client imports `pg`, which ships no types of its own.
+  if (database === 'postgres' && shouldInstallPackage(pkgJson, POSTGRES_TYPES)) {
+    await installDevDependency(POSTGRES_TYPES);
   }
 
   const requestedPackages = resolveScaffoldPackages(cliPkgJson?.version, style, database);
@@ -250,6 +291,8 @@ export async function installScaffoldDependencies(
     }
   }
 }
+
+const POSTGRES_TYPES = '@types/pg';
 
 export const installServeDependencies = installScaffoldDependencies;
 

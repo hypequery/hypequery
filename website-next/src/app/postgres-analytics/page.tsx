@@ -300,6 +300,11 @@ const nextLinks: HubLink[] = [
     description: 'The benchmark behind the numbers on this page, and every way to move data across.',
   },
   {
+    href: '/blog/clickhouse-vs-postgres',
+    title: 'ClickHouse vs PostgreSQL',
+    description: 'How the two databases differ on storage, updates, transactions, scaling and SQL.',
+  },
+  {
     href: '/saas-analytics-backend',
     title: 'Build a SaaS analytics backend in TypeScript',
     description: 'Postgres for the app, ClickHouse for analytics, and a typed API between them.',
@@ -591,9 +596,9 @@ export default function PostgresAnalyticsPage() {
             </li>
             <li>
               <strong className="font-medium text-text">Built for a database the app also uses.</strong> Statements go
-              over the extended protocol, which rejects more than one statement. On a direct or session-mode
-              connection, cancelling a request cancels the query on the server; behind a transaction-mode pooler it
-              runs on until <code className={inlineCode}>statement_timeout</code>, so keep that low. Point the pool at
+              over the extended protocol, which rejects more than one statement. Cancelling a request cancels the
+              query on the server, except behind a transaction-mode pooler, which hides the backend’s process id: there
+              it runs until <code className={inlineCode}>statement_timeout</code>, so keep that low. Point the pool at
               a replica and the app’s primary never sees the load.
             </li>
             <li>

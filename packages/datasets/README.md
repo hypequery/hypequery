@@ -1,6 +1,6 @@
 # @hypequery/datasets
 
-The code-first TypeScript semantic layer for ClickHouse.
+The code-first TypeScript semantic layer for ClickHouse from [hypequery](https://hypequery.com).
 
 `@hypequery/datasets` gives product teams one trusted definition for dimensions, measures, metrics, relationships, time grains, and multi-tenant isolation. Keep analytics meaning in the same repo as your application, then reuse it in backend jobs, HTTP APIs, React dashboards, and MCP tools for AI agents.
 

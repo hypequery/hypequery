@@ -9,7 +9,9 @@ import { generateDatasets } from './dataset-generator.js';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TSC_TIMEOUT_MS = 30_000;
+// tsc type-checks the whole datasets source here. That takes ~20-25s on a busy
+// CI runner (a few seconds locally), so 30s was too tight and flaked on main.
+const TSC_TIMEOUT_MS = 120_000;
 
 const mockQuery = vi.fn();
 

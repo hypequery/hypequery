@@ -68,6 +68,10 @@ export function completeDatasetSqlDialect(dialect: DatasetSqlDialect): DatasetSq
       name: dialect.name,
       quoteIdentifier: (identifier: string) => dialect.quoteIdentifier(identifier),
       quoteQualifiedName: (name: string) => name.split('.').map(part => dialect.quoteIdentifier(part)).join('.'),
+      // Capabilities are the engine's to declare: a hook for another engine
+      // borrows ClickHouse spellings, not its calculation stage (LIMIT BY)
+      // or multi-stage measures, which stay refused as before.
+      ...(dialect.name === clickhouseDatasetSqlDialect.name ? {} : { calculationStage: undefined, multiStageMeasures: undefined }),
     });
     resolved.set(dialect, rules);
   }
@@ -79,4 +83,9 @@ export function resolveDatasetSqlDialect(factory: QueryBuilderFactoryInput): Dat
   return factory.datasetSqlDialect
     ? completeDatasetSqlDialect(factory.datasetSqlDialect)
     : clickhouseDatasetSqlDialect;
+}
+
+/** The rules for planning in `timezone`: the engine's zoned rules, if it has them. */
+export function zonedDatasetSqlDialect(dialect: DatasetSqlDialectRules, timezone: string): DatasetSqlDialectRules {
+  return dialect.withQueryTimezone?.(timezone) ?? dialect;
 }

@@ -369,8 +369,8 @@ const results = await db
   .select(['user_id'])
   .sum('total', 'total_spent')
   .groupBy(['user_id'])
-  .raw('SUM(total) > 1000')
-  .raw('COUNT(DISTINCT product_id) >= 3')
+  .havingRaw('SUM(total) > 1000')
+  .havingRaw('COUNT(DISTINCT product_id) >= 3')
   .execute();
 
 ```

@@ -73,6 +73,37 @@ export class StatementParameters {
   }
 
   /**
+   * Take in another family's planned statement: its markers are re-bound in
+   * this family, so its values render here in text order. This is how a
+   * numbered-placeholder dialect (Postgres `$n`) composes statements: a
+   * rendered statement's `$1` would collide with this family's own.
+   */
+  adopt(statement: PlannedStatement): string {
+    const source = statement.parameters;
+    if (source === this) return statement.text;
+    // A value the source reads twice stays one value here.
+    const rebound = new Map<string, string>();
+    return statement.text.replace(MARKER, (_match, nonce: string, kind: string, position: string) => {
+      if (nonce !== source.nonce) throw new Error('Statement contains a marker from another compilation.');
+      const index = Number(position);
+      if (kind === 'b') {
+        const piece = source.pieces[index];
+        if (!piece) throw new Error('Statement contains an unknown builder marker.');
+        this.pieces.push(piece);
+        return this.marker('b', this.pieces.length - 1);
+      }
+      const bound = source.values[index];
+      if (!bound) throw new Error('Statement contains an unknown parameter marker.');
+      const key = `${kind}:${index}`;
+      const existing = rebound.get(key);
+      if (existing !== undefined) return existing;
+      const marker = bound.type === undefined ? this.bind(bound.value) : this.bind(bound.value, bound.type);
+      rebound.set(key, marker);
+      return marker;
+    });
+  }
+
+  /**
    * Embed a query builder's statement.
    *
    * On positional `?` dialects the builder's own statement is embedded as one

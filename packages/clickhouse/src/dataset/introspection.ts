@@ -35,6 +35,8 @@ import {
  *
  * @param dimension - Dimension definition (any format)
  * @returns Introspected dimension metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function introspectDimension(
   dimension: DatasetDefinition['dimensions'][string]
@@ -58,6 +60,8 @@ export function introspectDimension(
  *
  * @param metric - Metric definition
  * @returns Introspected metric metadata
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function introspectMetric(
   metric: DatasetDefinition['metrics'][string]
@@ -89,6 +93,8 @@ export function introspectMetric(
  * console.log(schema.dimensions.region.description);
  * console.log(schema.metrics.revenue.format);
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getDatasetSchema(
   datasets: DatasetsMap,
@@ -130,6 +136,8 @@ export function getDatasetSchema(
  * const allDatasets = listDatasets(datasets);
  * // ['orders', 'customers', 'products']
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function listDatasets(datasets: DatasetsMap): string[] {
   return listDatasetNames(datasets);
@@ -149,6 +157,8 @@ export function listDatasets(datasets: DatasetsMap): string[] {
  *   console.log(`Description: ${schema.description}`);
  * }
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function getAllDatasetSchemas(
   datasets: DatasetsMap
@@ -181,6 +191,8 @@ export function getAllDatasetSchemas(
  * //   Examples: US, EU, APAC
  * // ...
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function summarizeDataset(
   datasets: DatasetsMap,
@@ -256,6 +268,8 @@ export function summarizeDataset(
  * const json = datasetsToJSON(datasets);
  * // Send to LLM as context for query generation
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function datasetsToJSON(datasets: DatasetsMap): string {
   const schemas = getAllDatasetSchemas(datasets);
@@ -281,6 +295,8 @@ export function datasetsToJSON(datasets: DatasetsMap): string {
  * //   ...
  * // ]
  * ```
+ *
+ * @deprecated The legacy dataset API in `@hypequery/clickhouse` is superseded by `@hypequery/datasets` (`dataset()`, `createDatasetClient({ queryBuilder })`). Removed in 3.0.
  */
 export function summarizeAllDatasets(
   datasets: DatasetsMap

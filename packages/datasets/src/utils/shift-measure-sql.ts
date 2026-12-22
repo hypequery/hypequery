@@ -5,12 +5,14 @@ import type { TimeMeasureAxis } from './time-measure-axis.js';
 import { calendarShiftAtFineGrain } from './shift-measure-grains.js';
 import { shiftWallTimeGuardSql } from './shift-wall-time-sql.js';
 import { anchoredCalendarShiftSql } from './calendar-shift-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
+import { isSubDayTimeGrain } from './portable-grains.js';
 
 /** Preserve the selected portion of a bucket and both authored endpoint operators. */
 export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasureDefinition, axis: TimeMeasureAxis, period?: string) {
   const first = period ?? '_hq_first';
   const last = period ?? '_hq_last';
-  const end = dialect.addTime(last, 1, axis.grain);
+  const end = addBucketsSql(dialect, last, 1, axis.grain);
   const calendar = calendarShiftAtFineGrain(shift.interval, axis.grain);
   // Clamp the bucket anchor, then retain its width. Independently clamping both
   // dates would turn March 30–31 into February 28–28, dropping an entire day.
@@ -20,12 +22,20 @@ export function shiftRangeSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasu
     ? anchoredCalendarShiftSql(dialect, point, anchor, shift.interval)
     : dialect.subtractTime(point, shift.interval.amount, shift.interval.unit);
   const upper = shiftBound(dialect.least(end, '_hq_upper'), last);
-  const shiftedEnd = dialect.addTime(dialect.subtractTime(last, shift.interval.amount, shift.interval.unit), 1, axis.grain);
+  const shiftedStart = dialect.subtractTime(last, shift.interval.amount, shift.interval.unit);
+  const wholeBucketEnd = dialect.addTime(shiftedStart, 1, axis.grain);
+  // An hour bucket can be shorter than an hour where a fractional offset change
+  // restarts the wall-clock grid (ClickHouse 26.12+): keep its real length in
+  // minutes. Shifting its end on its own would collapse a repeated DST hour,
+  // whose end shares its start's wall time, to an empty window.
+  const shiftedEnd = isSubDayTimeGrain(axis.grain)
+    ? dialect.least(wholeBucketEnd, dialect.addTime(shiftedStart, dialect.timeDiff('minute', last, end), 'minute'))
+    : wholeBucketEnd;
   return {
     lower: shiftBound(dialect.greatest(first, '_hq_lower'), first),
     upper: calendar ? dialect.ifElse(`_hq_upper >= ${end}`, shiftedEnd, upper) : upper,
-    lowerInclusive: period ? `(${period} > _hq_lower OR ${Number(axis.lowerInclusive)})` : String(Number(axis.lowerInclusive)),
-    upperInclusive: `(_hq_upper < ${end} AND ${Number(axis.upperInclusive)})`,
+    lowerInclusive: period ? `(${period} > _hq_lower OR ${dialect.booleanLiteral(axis.lowerInclusive)})` : dialect.booleanLiteral(axis.lowerInclusive),
+    upperInclusive: `(_hq_upper < ${end} AND ${dialect.booleanLiteral(axis.upperInclusive)})`,
   };
 }
 
@@ -46,7 +56,7 @@ export function shiftCalendarGuardSql(dialect: DatasetSqlDialectRules, shift: Sh
 
 /** Validate each output bucket after the series exists, including empty source populations. */
 export function shiftWallTimeSeriesGuardSql(dialect: DatasetSqlDialectRules, shift: ShiftMeasureDefinition, grain: TimeMeasureAxis['grain']): string {
-  const end = dialect.addTime('_hq_period', 1, grain);
+  const end = addBucketsSql(dialect, '_hq_period', 1, grain);
   return shiftWallTimeGuardSql(
     dialect, shift.interval, grain, '_hq_series CROSS JOIN _hq_bounds',
     '_hq_period', dialect.greatest('_hq_period', '_hq_lower'), dialect.least(end, '_hq_upper'), end,
@@ -73,7 +83,7 @@ export function shiftBucketCtes(dialect: DatasetSqlDialectRules, shift: ShiftMea
       // A DST transition can map a one-hour output bucket to zero or two
       // source hours. Enumerate source bucket keys and keep exact endpoints.
       // The equality join avoids a source-rows × output-series Cartesian product.
-      `${keys} AS (SELECT *, ${dialect.addTime(bucket, dialect.seriesIndex(count), grain)} AS _hq_source_period FROM ${ranges})`,
+      `${keys} AS (SELECT *, ${addBucketsSql(dialect, bucket, dialect.seriesIndex(count), grain)} AS _hq_source_period FROM ${ranges})`,
     ],
     rowsSql: `SELECT r.*, b._hq_period FROM _hq_scanned${join}`,
   };

@@ -23,6 +23,21 @@ function utcText(value: Date): string {
 }
 
 /**
+ * The ClickHouse type and UTC text a server-side parameter needs to stand in
+ * for {@link dateToSqlExpression}: `DateTime('UTC')` for whole seconds in the
+ * `DateTime` range, `DateTime64(3, 'UTC')` for everything else.
+ */
+export function dateToParameter(value: Date): { type: string; text: string } {
+  assertValidDate(value);
+  const ms = value.getTime();
+  const text = utcText(value);
+  if (ms % 1000 === 0 && ms >= 0 && ms <= DATETIME_MAX_MS) {
+    return { type: "DateTime('UTC')", text: text.slice(0, 19) };
+  }
+  return { type: "DateTime64(3, 'UTC')", text };
+}
+
+/**
  * A ClickHouse expression for the instant. Whole seconds in the `DateTime`
  * range render as `toDateTime(..., 'UTC')`, so they also fit `IN` lists over
  * `DateTime` columns; anything else renders as `toDateTime64(..., 3, 'UTC')`.

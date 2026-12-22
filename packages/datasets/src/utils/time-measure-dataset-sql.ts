@@ -7,14 +7,17 @@ import { baseMeasureNames, getBaseMeasure, getDerivedMeasure, isMultiStageMeasur
 import { selectedTimeMeasures } from './time-query-measures.js';
 import { analyzeTimeMeasureAxis } from './time-measure-axis.js';
 import { validateDatasetQueryInput } from './dataset-query-validation.js';
-import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { resolveDatasetSqlDialect, zonedDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { canonicalTimezone } from './query-timezone.js';
 import { assertRawSqlForDialect } from './raw-sql-dialect-check.js';
 import { StatementParameters, type PlannedStatement } from './statement-parameters.js';
 import { shiftBucketCtes } from './shift-measure-sql.js';
 import { buildTimeMeasureSourceSql } from './time-measure-source-sql.js';
+import { timeMeasureScanBounds } from './time-measure-scan-bounds.js';
 import { buildTimeMeasureAxisSql } from './time-measure-axis-sql.js';
 import { buildTimeMeasureValuesSql, windowMeasureRowsSql, windowScanStartSql } from './time-measure-values-sql.js';
 import { buildTimeMeasureResultSql } from './time-measure-result-sql.js';
+import { addBucketsSql } from './time-bucket-step-sql.js';
 
 /** A time-measure statement and the axis check that must run before it. */
 export interface PlannedTimeMeasureStatements {
@@ -34,8 +37,10 @@ export function buildTimeMeasureDatasetSql(
   if (!validation.valid) throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
   // A filled series fills only the measures it names, so name the defaults.
   const query = input.measures === undefined ? { ...input, measures: baseMeasureNames(ds.measures) } : input;
-  const dialect = resolveDatasetSqlDialect(options.builderFactory);
-  assertRawSqlForDialect(ds, dialect);
+  const engine = resolveDatasetSqlDialect(options.builderFactory);
+  assertRawSqlForDialect(ds, engine);
+  // Every time-measure expression is planned in the query timezone.
+  const dialect = zonedDatasetSqlDialect(engine, canonicalTimezone(query.timezone));
   const { axis } = analyzeTimeMeasureAxis(
     ds, options.seriesLimit === undefined ? query : { ...query, limit: options.seriesLimit },
   );
@@ -63,7 +68,9 @@ export function buildTimeMeasureDatasetSql(
   }
   const baseNames = new Set([...needed].map(name => timeMeasures.get(name)?.measure ?? name));
 
-  const source = buildTimeMeasureSourceSql(ds, query, baseNames, axis.filters, options, parameters);
+  const source = buildTimeMeasureSourceSql(
+    ds, query, baseNames, axis.filters, options, parameters, { scanBounds: timeMeasureScanBounds(ds, query, axis) },
+  );
   const timeAxis = buildTimeMeasureAxisSql(parameters, source, axis, shifts);
   const shiftedInputs = new Map<string, ReturnType<typeof shiftBucketCtes>>();
   [...needed].forEach((name, index) => {
@@ -72,7 +79,7 @@ export function buildTimeMeasureDatasetSql(
   });
 
   // Scan only requested populations: intervening rows must not introduce dimensions.
-  const end = dialect.addTime('_hq_last', 1, axis.grain);
+  const end = addBucketsSql(dialect, '_hq_last', 1, axis.grain);
   const populations: string[] = [];
   if (timeMeasures.size === 0) {
     // A plain filled series (RFC 0029) reads the exact range, measures or
@@ -108,6 +115,8 @@ export function buildTimeMeasureDatasetSql(
     ds, query, options, source.dimensions,
     [...source.ctes, ...timeAxis.ctes, ...[...shiftedInputs.values()].flatMap(input => input.ctes), scanCte, ...values],
     `${timeAxis.guard} + ${timeAxis.rangeGuard} + ${timeAxis.postSeriesGuard}`,
+    false,
+    axis.grain,
   );
   return { statement: { text, parameters }, preflight: { text: timeAxis.timeAxisSql, parameters } };
 }

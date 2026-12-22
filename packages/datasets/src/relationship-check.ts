@@ -83,12 +83,13 @@ export async function checkRelationships(
       ? [...(entry.columns ?? [entry.column]), entry.target.tenantKey as string]
       : entry.columns;
     assertTableSource(entry.target, 'a relationship target');
+    const column = (name: string) => dialect.columnReference(name);
     let qb = datasetSourceBuilder(factory, entry.target)
-      .count(entry.column, ROWS_ALIAS)
-      .countDistinct(distinctColumns ? dialect.packRow(distinctColumns) : entry.column, KEYS_ALIAS);
+      .count(column(entry.column), ROWS_ALIAS)
+      .countDistinct(distinctColumns ? dialect.packRow(distinctColumns.map(column)) : column(entry.column), KEYS_ALIAS);
     // count() skips a NULL key but a packed row counts it, so filter NULL keys
     // out of both: under a multi-tenant scope one would cancel a duplicate.
-    for (const column of entry.columns ?? [entry.column]) qb = qb.where(column, 'isNotNull', undefined);
+    for (const name of entry.columns ?? [entry.column]) qb = qb.where(column(name), 'isNotNull', undefined);
     qb = applyRowScope(qb, datasetRowScope(entry.target, options.context));
 
     const [row] = await qb.execute<Record<string, unknown>>({

@@ -238,8 +238,9 @@ describe('authorized projection keeps measures a join reaches', () => {
     expect(() => validateProtocolDeploymentContract(contract)).not.toThrow();
     const customers = contract.datasets.find(dataset => String(dataset.name) === 'customers')!;
     expect((customers as { filters?: unknown[] }).filters).toEqual([]);
-    const vipCount = (customers.measures as readonly { name: unknown; filters: unknown[] }[])
-      .find(measure => String(measure.name) === 'vipCount')!;
+    const vipCount = customers.measures.find(measure => String(measure.name) === 'vipCount')!;
+    // Only a base measure carries `filters`; a derived one has none.
+    if (!('filters' in vipCount)) throw new Error('vipCount should be a base measure');
     expect(vipCount.filters).toEqual([{
       kind: 'logical',
       operator: 'not',

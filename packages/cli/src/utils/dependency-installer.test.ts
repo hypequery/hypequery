@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { logger } from './logger.js';
-import { installScaffoldDependencies, resolveScaffoldPackages } from './dependency-installer.js';
+import { assertPostgresScaffoldCompatibility, installScaffoldDependencies, resolveScaffoldPackages } from './dependency-installer.js';
 
 const { spawnMock } = vi.hoisted(() => ({
   spawnMock: vi.fn(),
@@ -46,6 +46,31 @@ describe('dependency installer', () => {
     process.env = originalEnv;
     cwdSpy.mockRestore();
   });
+
+  it.each([
+    ['dependencies', '@hypequery/datasets', '^0.37.0'],
+    ['devDependencies', '@hypequery/datasets', '~0.36.0'],
+    ['dependencies', '@hypequery/postgres', '0.0.0'],
+  ])('rejects incompatible %s entry %s %s', async (section, name, range) => {
+    vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify({ [section]: { [name]: range } }))
+      .mockResolvedValueOnce('{"version":"1.0.0"}');
+    await expect(assertPostgresScaffoldCompatibility()).rejects.toThrow(`Upgrade ${name}`);
+  });
+
+  it('checks the installed version when a broad range admits old releases', async () => {
+    vi.mocked(readFile).mockResolvedValueOnce('{"dependencies":{"@hypequery/datasets":"*"}}')
+      .mockResolvedValueOnce('{"version":"1.0.0"}')
+      .mockResolvedValueOnce('{"version":"0.37.0"}');
+    await expect(assertPostgresScaffoldCompatibility()).rejects.toThrow('Upgrade @hypequery/datasets from 0.37.0');
+  });
+
+  it.each([['1.0.0', '^0.38.0'], ['0.0.0-canary-123', '^0.37.0']])(
+    'accepts CLI %s with datasets %s', async (version, range) => {
+      vi.mocked(readFile).mockResolvedValueOnce(JSON.stringify({ dependencies: { '@hypequery/datasets': range } }))
+        .mockResolvedValueOnce(JSON.stringify({ version }));
+      await expect(assertPostgresScaffoldCompatibility()).resolves.toBeUndefined();
+    },
+  );
 
   it('keeps stable scaffold packages for non-canary CLI versions', () => {
     expect(resolveScaffoldPackages('1.1.1')).toEqual([
@@ -113,6 +138,32 @@ describe('dependency installer', () => {
       'zod@^4.6.6',
       'chdb@^3.2.0',
     ]);
+  });
+
+  it('adds @types/pg as a dev dependency for the Postgres scaffold', async () => {
+    const pkg = JSON.stringify({
+      name: 'fixture-app',
+      packageManager: 'pnpm@10.0.0',
+      dependencies: {
+        '@hypequery/postgres': '^0.1.0',
+        '@hypequery/datasets': '^0.38.0',
+        '@hypequery/serve': '^1.3.0',
+        pg: '^8.13.0',
+        zod: '^3.23.8',
+      },
+    });
+    vi.mocked(readFile)
+      .mockResolvedValueOnce(pkg)
+      .mockResolvedValueOnce(JSON.stringify({ name: '@hypequery/cli', version: '1.3.1' }))
+      .mockResolvedValueOnce(pkg);
+
+    await installScaffoldDependencies('datasets', 'postgres');
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      'pnpm',
+      ['add', '-D', '@types/pg'],
+      expect.objectContaining({ cwd: '/tmp/project' }),
+    );
   });
 
   it('installs chdb when the other scaffold dependencies already exist', async () => {
@@ -367,5 +418,15 @@ describe('dependency installer', () => {
     await installScaffoldDependencies();
 
     expect(spawnMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('resolveScaffoldPackages (postgres)', () => {
+  it('installs the Postgres engine and pg, never the ClickHouse builder', () => {
+    expect(resolveScaffoldPackages('1.2.3', 'datasets', 'postgres')).toEqual([
+      '@hypequery/postgres', '@hypequery/datasets', '@hypequery/serve', 'pg', 'zod@^4.6.6',
+    ]);
+    expect(resolveScaffoldPackages('0.0.0-canary-20261026', 'datasets', 'postgres')[0])
+      .toBe('@hypequery/postgres@0.0.0-canary-20261026');
   });
 });

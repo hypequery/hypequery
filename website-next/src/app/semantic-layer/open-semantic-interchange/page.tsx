@@ -14,9 +14,9 @@ import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
 
 const PATH = '/semantic-layer/open-semantic-interchange';
-const TITLE = 'Apache Ossie: Open Semantic Interchange (OSI) Explained';
+const TITLE = 'Open Semantic Interchange (OSI) and Apache Ossie';
 const DESCRIPTION =
-  'Apache Ossie, formerly Open Semantic Interchange (OSI): who is behind it, what the spec covers and leaves out, and which tools convert to it.';
+  'Open Semantic Interchange (OSI) is now Apache Ossie: who is behind it, what the spec covers and leaves out, an example model, and which tools convert to it.';
 const VERIFIED_ON = 'November 10, 2026';
 
 export const metadata = spokeMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });

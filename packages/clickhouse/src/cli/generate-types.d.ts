@@ -20,6 +20,9 @@ export interface GenerateTypesOptions {
 
 /**
  * Converts a ClickHouse type string to a TypeScript type string.
+ *
+ * @deprecated Use `@hypequery/cli` (`npx hypequery generate`). The type generator in
+ * `@hypequery/clickhouse` and the `hypequery-generate-types` bin are removed in 3.0.
  */
 export declare function clickhouseToTsType(type: string): string;
 
@@ -27,11 +30,17 @@ export declare function clickhouseToTsType(type: string): string;
  * Generates TypeScript type definitions from the ClickHouse database schema
  * @param outputPath - The file path where the type definitions will be written
  * @param options - Options for type generation
+ *
+ * @deprecated Use `@hypequery/cli` (`npx hypequery generate`). The type generator in
+ * `@hypequery/clickhouse` and the `hypequery-generate-types` bin are removed in 3.0.
  */
 export declare function generateTypes(outputPath: string, options?: GenerateTypesOptions): Promise<void>;
 
 /**
  * Generates TypeScript type definition contents from a ClickHouse client.
+ *
+ * @deprecated Use `@hypequery/cli` (`npx hypequery generate`). The type generator in
+ * `@hypequery/clickhouse` and the `hypequery-generate-types` bin are removed in 3.0.
  */
 export declare function generateTypeDefinitions(
   client: TypeGenerationClickHouseClient,

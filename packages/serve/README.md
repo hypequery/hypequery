@@ -1,6 +1,6 @@
 # @hypequery/serve
 
-Turn TypeScript ClickHouse queries into trusted analytics APIs.
+Turn TypeScript ClickHouse queries into trusted analytics APIs with [hypequery](https://hypequery.com).
 
 `@hypequery/serve` lets one query contract run inside your app, over HTTP, through OpenAPI, in typed React hooks, or as an agent tool. Inputs are validated, outputs stay typed, and authentication and tenant context live at the server boundary.
 
