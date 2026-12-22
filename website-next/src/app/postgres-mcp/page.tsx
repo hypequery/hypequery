@@ -266,7 +266,7 @@ claude mcp list`,
         description:
           '@hypequery/postgres builds one parameterised SELECT per request and runs it with guard rails meant for a database that also serves your app.',
         paragraphs: [
-          'By default every query runs in its own READ ONLY transaction (readOnly: false is the only way out) with statement_timeout, a UTC session time zone and standard_conforming_strings pinned. Statements go over the extended protocol, which rejects more than one statement, and cancelling a request cancels the query on the server.',
+          'By default every query runs in its own READ ONLY transaction (readOnly: false is the only way out) with statement_timeout, a UTC session time zone and standard_conforming_strings pinned. Statements go over the extended protocol, which rejects more than one statement. On a direct or session-mode connection, cancelling a request cancels the query on the server; behind a transaction-mode pooler (such as Supabase’s port 6543 or PgBouncer in transaction mode) it runs on until statement_timeout.',
           'Point the pool at a read replica and a role that can only SELECT the tables you expose, and the agent has three layers between it and your data: the dataset catalog, the read-only transaction, and the role.',
         ],
         codePanel: {

@@ -116,7 +116,7 @@ export const Events = dataset('events', {
   source: 'events',
   tenantKey: 'tenant_id',   // every query is scoped to one customer
   timeKey: 'occurred_at',
-  dimensions: { eventType: dimension.string() },
+  dimensions: { eventType: dimension.string({ column: 'event_type' }) },
   measures: {
     events: measure.count('id'),
     activeUsers: measure.countDistinct('user_id'),
@@ -591,8 +591,10 @@ export default function PostgresAnalyticsPage() {
             </li>
             <li>
               <strong className="font-medium text-text">Built for a database the app also uses.</strong> Statements go
-              over the extended protocol, which rejects more than one statement, and cancelling a request cancels the
-              query on the server. Point the pool at a replica and the app’s primary never sees the load.
+              over the extended protocol, which rejects more than one statement. On a direct or session-mode
+              connection, cancelling a request cancels the query on the server; behind a transaction-mode pooler it
+              runs on until <code className={inlineCode}>statement_timeout</code>, so keep that low. Point the pool at
+              a replica and the app’s primary never sees the load.
             </li>
             <li>
               <strong className="font-medium text-text">Move tables later without rewriting consumers.</strong> The
