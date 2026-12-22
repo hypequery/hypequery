@@ -672,6 +672,14 @@
       "mode": "100644",
       "blob": "43881b17ba02afb230f5923466391e5511ab6939"
     },
+    "apps/web/.env.example": {
+      "mode": "100644",
+      "blob": "3399438281da571b5de727990b853f9e195b36f7"
+    },
+    "apps/web/components.json": {
+      "mode": "100644",
+      "blob": "3289f237ad66d002bb00537dcb4db43d55c71634"
+    },
     "apps/web/drizzle.config.ts": {
       "mode": "100644",
       "blob": "cbb4bb9a03f0af8fc040a90eab0cc6c8d5b7b14c"
@@ -687,6 +695,50 @@
     "apps/web/drizzle/meta/_journal.json": {
       "mode": "100644",
       "blob": "0a431b1b99347a7899958318aafba3325e591ad2"
+    },
+    "apps/web/next-env.d.ts": {
+      "mode": "100644",
+      "blob": "a419cbe4e3a5e8d4b481b851dbf4ac767de069e6"
+    },
+    "apps/web/next.config.mjs": {
+      "mode": "100644",
+      "blob": "6549eb7c1d270ac66382fa72984e9de9a47bcc96"
+    },
+    "apps/web/postcss.config.mjs": {
+      "mode": "100644",
+      "blob": "61e36849cf7cfa9f1f71b4a3964a4953e3e243d3"
+    },
+    "apps/web/public/apple-touch-icon.png": {
+      "mode": "100644",
+      "blob": "b0dfb19270ecbbf54988d7617a3cc2b2296ab9c0"
+    },
+    "apps/web/public/favicon-48x48.png": {
+      "mode": "100644",
+      "blob": "5194ae9f346f5f846be54e7fe54d3569f28a2629"
+    },
+    "apps/web/public/favicon-96x96.png": {
+      "mode": "100644",
+      "blob": "82f9a3c6ffbd5baff3ff5078280be3389a5681c3"
+    },
+    "apps/web/public/favicon.ico": {
+      "mode": "100644",
+      "blob": "927009219e75edd8b29222d2af0c5bcb1fad329c"
+    },
+    "apps/web/public/hypequery-mark.svg": {
+      "mode": "100644",
+      "blob": "891036351c8e04da9241a0be4e9a4c37c29fc281"
+    },
+    "apps/web/public/icon-192.png": {
+      "mode": "100644",
+      "blob": "90331ba59ab55fed4d7380b8d934dd7d2750e45f"
+    },
+    "apps/web/public/icon-512.png": {
+      "mode": "100644",
+      "blob": "da81a267040fb0960ea0cc6c156cb3b7a5b649ae"
+    },
+    "apps/web/public/og-image.png": {
+      "mode": "100644",
+      "blob": "537a64c25135fa74e0466c754e163fec94db303e"
     },
     "apps/web/scripts/check-release-field-sql.mjs": {
       "mode": "100644",
@@ -735,6 +787,106 @@
     "apps/web/scripts/validate-migrations.mjs": {
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
+    },
+    "apps/web/src/app/(auth)/accept-invitation/page.tsx": {
+      "mode": "100644",
+      "blob": "f7eaa0d8802df114025e103f4d8a76d92468c61d"
+    },
+    "apps/web/src/app/(auth)/cli/authorize/authorize-client.tsx": {
+      "mode": "100644",
+      "blob": "bfdb3424d736c5957a01325778a715af181c3fba"
+    },
+    "apps/web/src/app/(auth)/cli/authorize/page.tsx": {
+      "mode": "100644",
+      "blob": "6ef0e2ad0492dc7bbe93a3ed3453e72606c9506c"
+    },
+    "apps/web/src/app/(auth)/cli/device/device-client.tsx": {
+      "mode": "100644",
+      "blob": "22d5866bdbefab23c6d3edf718968aff86a38ae9"
+    },
+    "apps/web/src/app/(auth)/cli/device/device-code-entry.tsx": {
+      "mode": "100644",
+      "blob": "b1dc6c991b11a6356fb6ff4bc16fb05be4cd76af"
+    },
+    "apps/web/src/app/(auth)/cli/device/page.tsx": {
+      "mode": "100644",
+      "blob": "26ba96b14603dd79156d10530e7604c91b2880ca"
+    },
+    "apps/web/src/app/(auth)/connect/[token]/connect-client.tsx": {
+      "mode": "100644",
+      "blob": "29fe23ebe710db3768d39c731bcff8c1cbb6a3a9"
+    },
+    "apps/web/src/app/(auth)/connect/[token]/page.tsx": {
+      "mode": "100644",
+      "blob": "3e0c73e9ef69ede198a9a27cc7ed2a462eb710b7"
+    },
+    "apps/web/src/app/(auth)/layout.tsx": {
+      "mode": "100644",
+      "blob": "9e2be609fd4860d7adb3d3b0fb06ca5aa5875041"
+    },
+    "apps/web/src/app/(auth)/login/page.tsx": {
+      "mode": "100644",
+      "blob": "abd5a6df13995deed2df462d18449263d6346cbc"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/authorize-client.tsx": {
+      "mode": "100644",
+      "blob": "93557c2d984358ef208bfc713b9814c117b7c2b7"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/connector-authorize-client.tsx": {
+      "mode": "100644",
+      "blob": "566cbc0fb6550099a5368134b4922b5089b6a667"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/consent-decision.test.tsx": {
+      "mode": "100644",
+      "blob": "9ddb60549175e2c7ca034efa42d7bf8fb0d7c1ff"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/consent-decision.tsx": {
+      "mode": "100644",
+      "blob": "268940627ea51f16b94aac4e93dc53894ba6e7f4"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/page.tsx": {
+      "mode": "100644",
+      "blob": "7d720de38a817bf1d6e32212062a323ba22d6d93"
+    },
+    "apps/web/src/app/(auth)/oauth/authorize/tenant-picker.tsx": {
+      "mode": "100644",
+      "blob": "81a21413341a0db62c6ec4e5507f12b65f201c90"
+    },
+    "apps/web/src/app/(auth)/oauth/connect/customer/customer-connect-client.tsx": {
+      "mode": "100644",
+      "blob": "afa5ef1201c9ded19a95f0f5e81b1ea3412eadff"
+    },
+    "apps/web/src/app/(auth)/oauth/connect/customer/page.tsx": {
+      "mode": "100644",
+      "blob": "f47349188909309551deb97e32e56c0882158b84"
+    },
+    "apps/web/src/app/(auth)/oauth/connect/oauth-query.ts": {
+      "mode": "100644",
+      "blob": "5b9c5b29c0fcf87b06b5ab7fb9290f1fa72e7a31"
+    },
+    "apps/web/src/app/(auth)/oauth/connect/page.tsx": {
+      "mode": "100644",
+      "blob": "5d01282a7d56b4a6882df162fd4cf34c07007d94"
+    },
+    "apps/web/src/app/(auth)/oauth/resume/route.test.ts": {
+      "mode": "100644",
+      "blob": "0e0f6657e23deb034f89bdf2f8541c1de9637058"
+    },
+    "apps/web/src/app/(auth)/oauth/resume/route.ts": {
+      "mode": "100644",
+      "blob": "2047159d5a320c6ddab7ce85fd972c859fee26cb"
+    },
+    "apps/web/src/app/(auth)/recover-account/page.tsx": {
+      "mode": "100644",
+      "blob": "0fda73a485438bf2951d3450905967314f761f6e"
+    },
+    "apps/web/src/app/(auth)/reset-password/page.tsx": {
+      "mode": "100644",
+      "blob": "b3b15c5f8d3348ce5a787e30c8bea6ce3d1a8613"
+    },
+    "apps/web/src/app/(auth)/signup/page.tsx": {
+      "mode": "100644",
+      "blob": "57f13e1840140d13eff8ca48a38266c3068a996c"
     },
     "apps/web/src/app/.well-known/oauth-authorization-server/api/auth/route.ts": {
       "mode": "100644",
@@ -791,6 +943,22 @@
     "apps/web/src/app/api/cli/token/route.test.ts": {
       "mode": "100644",
       "blob": "cadea85b2abf97def96d7571b96d7581db401f06"
+    },
+    "apps/web/src/app/api/clickhouse/test/route.test.ts": {
+      "mode": "100644",
+      "blob": "58e11b00256a89a6b8c9091a366f2865e0a942f7"
+    },
+    "apps/web/src/app/api/clickhouse/test/route.ts": {
+      "mode": "100644",
+      "blob": "ad12ba710fa16667548443477c0b68935aecaf65"
+    },
+    "apps/web/src/app/api/connect/[token]/route.test.ts": {
+      "mode": "100644",
+      "blob": "1040f560a1ae037cbf239658a015c77a18fc84f7"
+    },
+    "apps/web/src/app/api/connect/[token]/route.ts": {
+      "mode": "100644",
+      "blob": "a0aaeb38357c1a9c6deda0a38653a85e61a4b58e"
     },
     "apps/web/src/app/api/customer-gateway/[[...path]]/route.ts": {
       "mode": "100644",
@@ -1020,9 +1188,37 @@
       "mode": "100644",
       "blob": "800ab4e67784e8a97bff16c96fe012daa82c69b0"
     },
+    "apps/web/src/app/error.tsx": {
+      "mode": "100644",
+      "blob": "a6c329046d99e3db1cd3cbe19149587251027030"
+    },
+    "apps/web/src/app/global-error.tsx": {
+      "mode": "100644",
+      "blob": "b52d85f63dfab82b38592393299d90248794dd70"
+    },
+    "apps/web/src/app/globals.css": {
+      "mode": "100644",
+      "blob": "1930f301752a3da43b36540f8f7c306c72396218"
+    },
+    "apps/web/src/app/layout.tsx": {
+      "mode": "100644",
+      "blob": "15ce4edb3bd121bb548774f97254819babf79e82"
+    },
+    "apps/web/src/app/manifest.ts": {
+      "mode": "100644",
+      "blob": "1a30060894d02def20400a11f69beffd8a34ef64"
+    },
     "apps/web/src/app/mcp/route.ts": {
       "mode": "100644",
       "blob": "34df34afaefbdbf34be40d3a04342eff33f04a26"
+    },
+    "apps/web/src/app/not-found.tsx": {
+      "mode": "100644",
+      "blob": "1ffbd08ad117cbb3e74d09dfa4fa191a09e6c603"
+    },
+    "apps/web/src/app/page.tsx": {
+      "mode": "100644",
+      "blob": "367edccfd5e436d1585486bb6b412204fd03b190"
     },
     "apps/web/src/app/v1/deployments/[...path]/route.test.ts": {
       "mode": "100644",
@@ -1052,9 +1248,53 @@
       "mode": "100644",
       "blob": "3a787a54d1ab02b87510e17b75cc38435be61021"
     },
+    "apps/web/src/components/app/brand-logo.tsx": {
+      "mode": "100644",
+      "blob": "6cd730f2b04b719d9a52020b6c3dae1a887fc755"
+    },
+    "apps/web/src/components/app/deployment-target-create-form.tsx": {
+      "mode": "100644",
+      "blob": "ccbac16a6c9ee3d1d0f9deb4e366504fd59dabbc"
+    },
+    "apps/web/src/components/app/deployment-target-list.tsx": {
+      "mode": "100644",
+      "blob": "e67232518b31eded285c5b370d1818ac92414463"
+    },
+    "apps/web/src/components/app/deployment-target-selector.test.tsx": {
+      "mode": "100644",
+      "blob": "c4746b8b134f186ebeb57b22c0345cd7e84a72f3"
+    },
+    "apps/web/src/components/app/deployment-target-selector.tsx": {
+      "mode": "100644",
+      "blob": "882c889f6586bee612baf809187151cbcbf7c45b"
+    },
+    "apps/web/src/components/app/deployment-target-utils.ts": {
+      "mode": "100644",
+      "blob": "e7145c4cac7fb5b7722d72e0895f25c6ae5a78ba"
+    },
+    "apps/web/src/components/app/page-heading.tsx": {
+      "mode": "100644",
+      "blob": "8f2f0be992003eefa104cecace84cf3da61240bd"
+    },
+    "apps/web/src/components/app/route-error.test.tsx": {
+      "mode": "100644",
+      "blob": "12eb0b4a994c4f76f2e3ac6c1e1d4bed4e818a95"
+    },
+    "apps/web/src/components/app/route-error.tsx": {
+      "mode": "100644",
+      "blob": "a72e328c80ef386b5e65d88015a9e3ab88091cfb"
+    },
+    "apps/web/src/components/app/route-problem.tsx": {
+      "mode": "100644",
+      "blob": "3415c710bf96b4ffaf525311ab6f7c006a0490c9"
+    },
     "apps/web/src/components/app/sidebar-navigation-links.tsx": {
       "mode": "100644",
       "blob": "3a1ac3429404dada14652d9abf642971110ddb02"
+    },
+    "apps/web/src/components/app/theme-toggle.tsx": {
+      "mode": "100644",
+      "blob": "d4ce8bab0a29256003b06c5e8ecc289a51158646"
     },
     "apps/web/src/components/app/workspace-selection.test.ts": {
       "mode": "100644",
@@ -1063,6 +1303,82 @@
     "apps/web/src/components/app/workspace-selection.ts": {
       "mode": "100644",
       "blob": "c8cdd0ca204abcabbc9edd110a02303709105e85"
+    },
+    "apps/web/src/components/auth/accept-invitation.tsx": {
+      "mode": "100644",
+      "blob": "b1fce490406dae51c99db2d9100c4c203393a3a7"
+    },
+    "apps/web/src/components/auth/auth-notice.tsx": {
+      "mode": "100644",
+      "blob": "8c86c47a9b2b80df13cb888e443700c2d484d8c2"
+    },
+    "apps/web/src/components/auth/provider-sign-in-button.tsx": {
+      "mode": "100644",
+      "blob": "b5531edc1250fdc213e8efa1dbea9288050aa418"
+    },
+    "apps/web/src/components/auth/reset-password.tsx": {
+      "mode": "100644",
+      "blob": "a59e29ae548024b253069ae84218b92803225367"
+    },
+    "apps/web/src/components/auth/sign-in-form.tsx": {
+      "mode": "100644",
+      "blob": "0e552e60075de451d227c1a31002282bfc10b1b7"
+    },
+    "apps/web/src/components/auth/sign-in-methods.tsx": {
+      "mode": "100644",
+      "blob": "3d2493c78991c11e9b21b6fa4f07f26ff6ef46e1"
+    },
+    "apps/web/src/components/clickhouse/clickhouse-connection-form.tsx": {
+      "mode": "100644",
+      "blob": "4590a6f4520fe42fbe59beb2ce2925b700e450ca"
+    },
+    "apps/web/src/components/clickhouse/clickhouse-connection-summary.test.tsx": {
+      "mode": "100644",
+      "blob": "8ae541d520c5002369484c19b4272d3a67e5b1e0"
+    },
+    "apps/web/src/components/clickhouse/clickhouse-connection-summary.tsx": {
+      "mode": "100644",
+      "blob": "0217be2ba239eb803a36801558819ebc73a0da56"
+    },
+    "apps/web/src/components/clickhouse/clickhouse-database-picker.test.tsx": {
+      "mode": "100644",
+      "blob": "3d12bee239b4913784642b2b9aa7d667f94e4363"
+    },
+    "apps/web/src/components/clickhouse/clickhouse-database-picker.tsx": {
+      "mode": "100644",
+      "blob": "212646ba00bbecc3fc045d199582d730a26c0f33"
+    },
+    "apps/web/src/components/clickhouse/connection-capability-notice.test.tsx": {
+      "mode": "100644",
+      "blob": "f946f61089439a02d083a4037dc01a0dcfd8a03b"
+    },
+    "apps/web/src/components/clickhouse/connection-capability-notice.tsx": {
+      "mode": "100644",
+      "blob": "4a58baffaf88afcdd3c27fa4565204833a8d4cd9"
+    },
+    "apps/web/src/components/clickhouse/database-selection.test.ts": {
+      "mode": "100644",
+      "blob": "440381559bd164022ed01f12928ddffbed3b1fbd"
+    },
+    "apps/web/src/components/clickhouse/database-selection.ts": {
+      "mode": "100644",
+      "blob": "35468418bae3c641edd7dbdf32753c549df8018f"
+    },
+    "apps/web/src/components/clickhouse/readonly-risk-notice.test.tsx": {
+      "mode": "100644",
+      "blob": "665628ca128533343819f23a5fa2aaacf479ff45"
+    },
+    "apps/web/src/components/clickhouse/readonly-risk-notice.tsx": {
+      "mode": "100644",
+      "blob": "8f8a1dc5c7c4ff0ccd331ab3429430652b40bbf9"
+    },
+    "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": {
+      "mode": "100644",
+      "blob": "5df6133fc26a701a4b97f006986168a18039d93a"
+    },
+    "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": {
+      "mode": "100644",
+      "blob": "38e7200ef77c693e89105661cce8b8b0dcfe3b22"
     },
     "apps/web/src/components/dashboards/page/filter-bar.test.tsx": {
       "mode": "100644",
@@ -1088,6 +1404,30 @@
       "mode": "100644",
       "blob": "ccb17364a6c8965028ec3d7831d4746e34c146bf"
     },
+    "apps/web/src/components/onboarding/onboarding-actions.tsx": {
+      "mode": "100644",
+      "blob": "e9d8acbbde7f7676241d3f6a041d3572bddcc6a1"
+    },
+    "apps/web/src/components/onboarding/onboarding-form-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "ca7b9abf0ecb02c8620d9020fab86c308a5da7ed"
+    },
+    "apps/web/src/components/onboarding/onboarding-page-heading.tsx": {
+      "mode": "100644",
+      "blob": "d07e886f67d8047493b403a870b85816528ab3dc"
+    },
+    "apps/web/src/components/onboarding/onboarding-shell.test.tsx": {
+      "mode": "100644",
+      "blob": "220d8099478396112f333934d65e452d4065beb3"
+    },
+    "apps/web/src/components/onboarding/onboarding-shell.tsx": {
+      "mode": "100644",
+      "blob": "cb2b7586be6e2e34405ff7d06bbd32f9e5ff1063"
+    },
+    "apps/web/src/components/onboarding/onboarding-styles.ts": {
+      "mode": "100644",
+      "blob": "145090a42cd75fe7d1d4aeff51c106040674b578"
+    },
     "apps/web/src/components/settings/settings-navigation.test.tsx": {
       "mode": "100644",
       "blob": "79edc4b535e96bab16c8b46b90f104a1927cfe38"
@@ -1108,9 +1448,21 @@
       "mode": "100644",
       "blob": "4661892d68e131c506062e1877973ff64623d5ac"
     },
+    "apps/web/src/components/ui/checkbox.tsx": {
+      "mode": "100644",
+      "blob": "acbb2295583c63fa5782a0960fa84406a42d4201"
+    },
     "apps/web/src/components/ui/client-directive.test.ts": {
       "mode": "100644",
       "blob": "bd8071351f49a7cdb23d8ab7ab9414837565067d"
+    },
+    "apps/web/src/components/ui/code-tokens.test.ts": {
+      "mode": "100644",
+      "blob": "77ad124c3ab085b75f8e42b0672b4144a2faac1c"
+    },
+    "apps/web/src/components/ui/code-tokens.ts": {
+      "mode": "100644",
+      "blob": "c04ff086a57b06cfb38a108e65801c29a3bc5cf9"
     },
     "apps/web/src/components/ui/content-sidebar.test.tsx": {
       "mode": "100644",
@@ -1119,6 +1471,14 @@
     "apps/web/src/components/ui/content-sidebar.tsx": {
       "mode": "100644",
       "blob": "163ceb7f41ce7cfc80303219b1ad8bc268f61ad8"
+    },
+    "apps/web/src/components/ui/copy-button.tsx": {
+      "mode": "100644",
+      "blob": "07ad3803ec38e197dad1c5c15cee378f1f0557f9"
+    },
+    "apps/web/src/components/ui/copyable-code-block.tsx": {
+      "mode": "100644",
+      "blob": "5376c397941596c7ba03fcb1f7159d1318cec76f"
     },
     "apps/web/src/components/ui/data-table-features.ts": {
       "mode": "100644",
@@ -1132,6 +1492,30 @@
       "mode": "100644",
       "blob": "68acb2ce6ba41b3110a9c8c49f8824a1b9a943cf"
     },
+    "apps/web/src/components/ui/error-notice.tsx": {
+      "mode": "100644",
+      "blob": "a8b28ba2d6016592b257148727e98e9456208373"
+    },
+    "apps/web/src/components/ui/field.tsx": {
+      "mode": "100644",
+      "blob": "6004cde3e9968bf27c2abf8cee961abce7292090"
+    },
+    "apps/web/src/components/ui/form.tsx": {
+      "mode": "100644",
+      "blob": "2a2c67b22b4cc6d9023bb084d2250f6316bb9230"
+    },
+    "apps/web/src/components/ui/hypequery-mark.tsx": {
+      "mode": "100644",
+      "blob": "e59d55957f98fc1cd964d073f36cd386eafae468"
+    },
+    "apps/web/src/components/ui/input.tsx": {
+      "mode": "100644",
+      "blob": "55e8056e04f11d8dfd896d3df8be1ee37b1a91ec"
+    },
+    "apps/web/src/components/ui/label.tsx": {
+      "mode": "100644",
+      "blob": "817683e159feda1a047e4657bc3c661bb3fab939"
+    },
     "apps/web/src/components/ui/local-date-time.tsx": {
       "mode": "100644",
       "blob": "ab2ae73bbbdf9870b768bc0792c621667734c4e7"
@@ -1139,6 +1523,14 @@
     "apps/web/src/components/ui/page-section.tsx": {
       "mode": "100644",
       "blob": "54c86f4b9d1d52be62b13b3f88b6843cda26eacc"
+    },
+    "apps/web/src/components/ui/popover.tsx": {
+      "mode": "100644",
+      "blob": "436675aa75bdb16af94dd29d50cc6ef26cc370d6"
+    },
+    "apps/web/src/components/ui/radio-group.tsx": {
+      "mode": "100644",
+      "blob": "77dcccc71fa8ac32877e4a11e26a647a56811fda"
     },
     "apps/web/src/components/ui/resizable-sidebar.test.tsx": {
       "mode": "100644",
@@ -1148,9 +1540,21 @@
       "mode": "100644",
       "blob": "6d321c199d16e9967f604353f06fbafeec0becf7"
     },
+    "apps/web/src/components/ui/search-input.tsx": {
+      "mode": "100644",
+      "blob": "270b4cc5f6371e969b93c47edf24caa91becb4c9"
+    },
+    "apps/web/src/components/ui/select.tsx": {
+      "mode": "100644",
+      "blob": "4f98c7d5d148531b09552e32f51e8ee7d356ae3b"
+    },
     "apps/web/src/components/ui/skeleton.tsx": {
       "mode": "100644",
       "blob": "5b51afc192089035ed13d537b04a2fb79efcd191"
+    },
+    "apps/web/src/components/ui/sonner.tsx": {
+      "mode": "100644",
+      "blob": "6b5fd9afb169ebc162eba2c70f97d04a340e436e"
     },
     "apps/web/src/components/ui/table.tsx": {
       "mode": "100644",
@@ -1267,6 +1671,10 @@
     "apps/web/src/ee/billing/subscription-store.ts": {
       "mode": "100644",
       "blob": "d38315b85ff14f1030b3ed6d9b5371b9e453ae1b"
+    },
+    "apps/web/src/instrumentation-client.ts": {
+      "mode": "100644",
+      "blob": "961f1b7ba40a67da1fad7ff7f48f04f931c7e775"
     },
     "apps/web/src/isolation/access-matrix.isolation.test.ts": {
       "mode": "100644",
@@ -1740,6 +2148,14 @@
       "mode": "100644",
       "blob": "f0beec01e9459069aef1b28108a0aa6e8fbab34b"
     },
+    "apps/web/src/lib/analytics/browser.test.ts": {
+      "mode": "100644",
+      "blob": "de7ebe0c5cd6ca5d9ffa811c5d949a1bdc8214fb"
+    },
+    "apps/web/src/lib/analytics/browser.ts": {
+      "mode": "100644",
+      "blob": "adcc6ce163e3ef715ab0736e1c8573e6aaf2199a"
+    },
     "apps/web/src/lib/assistant/chat-types.ts": {
       "mode": "100644",
       "blob": "18ab13b78b0a0c03d8d5ba7537cbb0336ed062ab"
@@ -2096,6 +2512,18 @@
       "mode": "100644",
       "blob": "62fb290a13cf622a3f876bc5b78b4ae02f7df0f8"
     },
+    "apps/web/src/lib/clickhouse/connection-fixes.test.ts": {
+      "mode": "100644",
+      "blob": "63815ae89a5cf7475797b07f29bcc45849fcb878"
+    },
+    "apps/web/src/lib/clickhouse/connection-fixes.ts": {
+      "mode": "100644",
+      "blob": "f1ac4a2b2bb34a37d151d5c67bcf26bd663bfd4d"
+    },
+    "apps/web/src/lib/clickhouse/connection-link-access.ts": {
+      "mode": "100644",
+      "blob": "e262eabeb21dd04bad4d0868103b75273a536996"
+    },
     "apps/web/src/lib/clickhouse/connection-links.ts": {
       "mode": "100644",
       "blob": "bbcf533af1728846272ce04f35c3407b4c6aa544"
@@ -2168,6 +2596,10 @@
       "mode": "100644",
       "blob": "a74094cbab0b90735153f75a018685e9e48845a1"
     },
+    "apps/web/src/lib/client/auth-client.ts": {
+      "mode": "100644",
+      "blob": "27fa8a891ad5cae053a2a984c4617f345c124b03"
+    },
     "apps/web/src/lib/client/browser-state.ts": {
       "mode": "100644",
       "blob": "3467e8e5b400986f6741f5587841314ab9ec4e61"
@@ -2199,6 +2631,14 @@
     "apps/web/src/lib/client/sidebar-state.ts": {
       "mode": "100644",
       "blob": "88720e5f73917e6c5d6116b6a0f2794bba10cec9"
+    },
+    "apps/web/src/lib/client/use-async-action.test.ts": {
+      "mode": "100644",
+      "blob": "ecfd2b4455bc0fb3474610323fc10a1c92401f2d"
+    },
+    "apps/web/src/lib/client/use-async-action.ts": {
+      "mode": "100644",
+      "blob": "dc323c7f698626ce0ca5c9198e2e80f2c20178cb"
     },
     "apps/web/src/lib/code/cli.ts": {
       "mode": "100644",

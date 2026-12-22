@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 2 32 32" fill="none">
+  <defs><mask id="face" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="36" style="mask-type:luminance">
+    <rect width="32" height="36" fill="white"/>
+    <g fill="black"><rect x="14" y="20.5" width="3.5" height="5" rx="1.75"/><rect x="23" y="20.5" width="3.5" height="5" rx="1.75"/></g>
+  </mask></defs>
+  <path fill="#3a3f8c" mask="url(#face)" d="M5 17H11V13A3 3 0 0 1 14 10H21V6A3 3 0 0 1 24 3H27A3 3 0 0 1 30 6V30A3 3 0 0 1 27 33H5A3 3 0 0 1 2 30V20A3 3 0 0 1 5 17Z"/>
+</svg>
