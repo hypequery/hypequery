@@ -57,7 +57,7 @@ export function buildDatasetQueryBuilder(
   let qb = scopedDatasetSource({
     builderFactory: options.builderFactory, ds, context: options.context, joinCtx, dialect, timezone: query.timezone,
   });
-  const { selectParts, groupByParts } = buildDimensionSelectionPlan(
+  const { selectParts, groupByParts, periodOrder } = buildDimensionSelectionPlan(
     ds, query.dimensions ?? [], query.by, joinCtx, query.timezone, dialect, options.periodAsBucket === true,
   );
   const measureNames = query.measures ?? baseMeasureNames(ds.measures);
@@ -100,6 +100,7 @@ export function buildDatasetQueryBuilder(
     joinCtx,
     dialect,
     { ds, dimensions: query.dimensions ?? [] },
+    periodOrder,
   );
 }
 

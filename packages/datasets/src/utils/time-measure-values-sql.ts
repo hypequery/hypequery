@@ -63,7 +63,6 @@ export function buildTimeMeasureValuesSql(
   dims: readonly TimeMeasureSqlDimension[],
   inputs: readonly TimeMeasureSqlInput[],
   axis: TimeMeasureAxis,
-  periodAsBucket = false,
 ): string[] {
   const ctes: string[] = [];
   const keys = dims.map(dimension => dimension.alias);
@@ -71,8 +70,8 @@ export function buildTimeMeasureValuesSql(
     ? ` CROSS JOIN (SELECT DISTINCT ${keys.join(', ')} FROM _hq_scanned) AS _hq_combinations`
     : '';
   ctes.push(`_hq_skeleton AS (SELECT * FROM _hq_series${combinations})`);
-  const period = periodAsBucket ? 's._hq_period' : dialect.periodValue('s._hq_period', axis.grain);
-  const projections = [`${period} AS period`, ...dims.map(dimension => `s.${dimension.alias} AS ${dialect.quoteIdentifier(dimension.name)}`)];
+  // The bucket; the result statement renders it, after sorting.
+  const projections = [`s._hq_period AS period`, ...dims.map(dimension => `s.${dimension.alias} AS ${dialect.quoteIdentifier(dimension.name)}`)];
   const joins: string[] = [];
   let index = 0;
   for (const input of inputs) {

@@ -66,9 +66,10 @@ export function buildDimensionSelectionPlan(
   timezone: string | undefined,
   dialect: DatasetSqlDialectRules,
   periodAsBucket = false,
-): { selectParts: string[]; groupByParts: string[] } {
+): { selectParts: string[]; groupByParts: string[]; periodOrder?: string } {
   const selectParts: string[] = [];
   const groupByParts = new Set<string>();
+  let periodOrder: string | undefined;
 
   if (grain) {
     if (!isSupportedTimeGrain(grain)) {
@@ -83,6 +84,8 @@ export function buildDimensionSelectionPlan(
     const value = periodAsBucket ? bucket : zoned.periodValue(bucket, grain);
     selectParts.push(`${value} AS ${period}`);
     groupByParts.add(value === bucket ? period : bucket);
+    // A rendered period can repeat; sort by the bucket it was rendered from.
+    if (value !== bucket) periodOrder = bucket;
   }
 
   for (const dimensionName of dimensions) {
@@ -105,7 +108,7 @@ export function buildDimensionSelectionPlan(
     }
   }
 
-  return { selectParts, groupByParts: Array.from(groupByParts) };
+  return { selectParts, groupByParts: Array.from(groupByParts), ...(periodOrder === undefined ? {} : { periodOrder }) };
 }
 
 export function applyAggregationSpec(
@@ -227,9 +230,15 @@ export function appendOrderLimitOffset(
   joinCtx: RelationshipBuilderContext | undefined,
   dialect: DatasetSqlDialectRules,
   selection?: { ds: DatasetShape; dimensions: readonly string[] },
+  periodOrder?: string,
 ): QueryBuilderLike {
+  const period = periodOrder ?? dialect.quoteIdentifier('period');
   if (orderBy && orderBy.length > 0) {
     for (const order of orderBy) {
+      if (order.field === 'period') {
+        qb = qb.orderBy(period, semanticOrderDirection(order.direction));
+        continue;
+      }
       // A selected related dimension orders by its guarded expression, for the
       // same alias-resolution reason it groups by it.
       const column = joinCtx && isQualifiedField(order.field) && selection?.dimensions.includes(order.field)
@@ -238,7 +247,7 @@ export function appendOrderLimitOffset(
       qb = qb.orderBy(column, semanticOrderDirection(order.direction));
     }
   } else if (grain) {
-    qb = qb.orderBy(dialect.quoteIdentifier("period"), "ASC");
+    qb = qb.orderBy(period, "ASC");
   }
 
   if (limit != null) {
