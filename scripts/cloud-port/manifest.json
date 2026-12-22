@@ -226,6 +226,12 @@
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/route.ts": "Gating redesign: asks for the organisation's plan and answers 402 without it.",
+    "apps/web/src/app/api/billing/checkout/route.test.ts": "Tests what Stripe's refusals answer.",
+    "apps/web/src/app/api/billing/checkout/route.ts": "Stripe's refusals are answered and logged, and two choices made at once say a checkout is already open.",
+    "apps/web/src/app/api/billing/portal/route.test.ts": "Tests what a Stripe refusal answers.",
+    "apps/web/src/app/api/billing/portal/route.ts": "Stripe's refusals are answered and logged.",
+    "apps/web/src/app/api/billing/webhook/route.test.ts": "Tests the body limit.",
+    "apps/web/src/app/api/billing/webhook/route.ts": "The body is bounded before its signature is checked.",
     "apps/web/src/app/api/cli/authorize/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/device/approve/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
     "apps/web/src/app/api/cli/token/route.ts": "Fixed in Core: reads at most 16 KB (request-body.ts).",
@@ -271,10 +277,11 @@
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/ee/billing/billing-request.ts": "Adds the shared answer for Stripe's refusals.",
+    "apps/web/src/ee/self-hosted.test.ts": "Licences are signed here, so a made-up key leaves the instance on the open-source tier.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
-    "apps/web/src/isolation/member-roles.isolation.test.ts": "Without the two billing routes and the Stripe mock, which are not ported yet. Restore them with billing.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
@@ -1086,30 +1093,6 @@
     "apps/web/src/app/api/auth/[...all]/route.ts": {
       "mode": "100644",
       "blob": "37a85f247b57edaa34e5257812dcad4b4ac2e85d"
-    },
-    "apps/web/src/app/api/billing/checkout/route.test.ts": {
-      "mode": "100644",
-      "blob": "395ef26749b72b5bdace075f0e131d13046b2caa"
-    },
-    "apps/web/src/app/api/billing/checkout/route.ts": {
-      "mode": "100644",
-      "blob": "54e958723a9eb0b47ad9d020f9e0beb5236025ce"
-    },
-    "apps/web/src/app/api/billing/portal/route.test.ts": {
-      "mode": "100644",
-      "blob": "330d910467126f51e6bdb5e5aabd4ad94235797c"
-    },
-    "apps/web/src/app/api/billing/portal/route.ts": {
-      "mode": "100644",
-      "blob": "d88ff2a49e830e70240feb1833d2425c989ac605"
-    },
-    "apps/web/src/app/api/billing/webhook/route.test.ts": {
-      "mode": "100644",
-      "blob": "6d6ce8aaac51cafd4692ddc056f7b4ad8d624e97"
-    },
-    "apps/web/src/app/api/billing/webhook/route.ts": {
-      "mode": "100644",
-      "blob": "2078a00d02ecb791803221a5307b7c3f35e87593"
     },
     "apps/web/src/app/api/cli/authorize/route.test.ts": {
       "mode": "100644",
@@ -2219,10 +2202,6 @@
       "mode": "100644",
       "blob": "9ba2820b5b1025514ecb0028f64e9f37a06b6a66"
     },
-    "apps/web/src/ee/billing/billing-request.ts": {
-      "mode": "100644",
-      "blob": "a6a733386c019a72ee523b6663a606a96a70ead6"
-    },
     "apps/web/src/ee/billing/stripe-client.ts": {
       "mode": "100644",
       "blob": "a1e0bc201360f06f05691465f9532c738638071c"
@@ -2258,10 +2237,6 @@
     "apps/web/src/ee/billing/subscription-store.ts": {
       "mode": "100644",
       "blob": "d38315b85ff14f1030b3ed6d9b5371b9e453ae1b"
-    },
-    "apps/web/src/ee/self-hosted.test.ts": {
-      "mode": "100644",
-      "blob": "ec21c5ff55f1f0bed7f35a0cc1fcd8ca21fcf814"
     },
     "apps/web/src/instrumentation-client.ts": {
       "mode": "100644",
@@ -2454,6 +2429,10 @@
     "apps/web/src/isolation/member-queries.isolation.test.ts": {
       "mode": "100644",
       "blob": "313d30299b4ad10cbc991ec641e3275814df63fb"
+    },
+    "apps/web/src/isolation/member-roles.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "0169f9a644629154173b1b5964957eb09be463b9"
     },
     "apps/web/src/isolation/metric-requests.isolation.test.ts": {
       "mode": "100644",

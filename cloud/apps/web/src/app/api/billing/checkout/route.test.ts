@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TEST_CONFIG } from "@/ee/billing/stripe-fixtures";
@@ -164,6 +165,30 @@ describe("billing checkout route", () => {
       status: "canceled",
     };
     expect((await checkout({ plan: "pro", interval: "month" })).status).toBe(200);
+  });
+
+  it("says a checkout is already open when two choices conflict at Stripe", async () => {
+    mocks.sessionsCreate.mockRejectedValue(
+      new Stripe.errors.StripeIdempotencyError({ type: "idempotency_error", message: "Keys…" }),
+    );
+    const response = await checkout({ plan: "pro", interval: "month" });
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain("A checkout was just started");
+  });
+
+  it("logs what Stripe refused and answers 502 without its message", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.customersCreate.mockRejectedValue(
+      new Stripe.errors.StripeAuthenticationError({
+        type: "authentication_error",
+        message: "Invalid API Key provided",
+      }),
+    );
+    const response = await checkout({ plan: "pro", interval: "month" });
+    expect(response.status).toBe(502);
+    expect(JSON.stringify(await response.json())).not.toContain("API Key");
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
   });
 
   it("leaves a plan assigned by hand alone", async () => {

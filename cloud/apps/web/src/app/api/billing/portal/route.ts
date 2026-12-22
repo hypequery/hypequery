@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   BILLING_RETURN_PATH,
   NO_STORE,
+  answeringStripeErrors,
   appOrigin,
   authorizeBillingRequest,
   billingError,
@@ -20,12 +21,15 @@ export async function POST(request: Request): Promise<Response> {
   const { context, billing } = authorized;
 
   const stored = await readOrganizationSubscription(context.organization.id);
-  if (!stored?.stripeCustomerId) {
+  const customer = stored?.stripeCustomerId;
+  if (!customer) {
     return billingError("This organisation has no billing account yet. Choose a plan first.", 409);
   }
-  const session = await billing.stripe.billingPortal.sessions.create({
-    customer: stored.stripeCustomerId,
-    return_url: `${appOrigin()}${BILLING_RETURN_PATH}`,
+  return answeringStripeErrors(async () => {
+    const session = await billing.stripe.billingPortal.sessions.create({
+      customer,
+      return_url: `${appOrigin()}${BILLING_RETURN_PATH}`,
+    });
+    return NextResponse.json({ url: session.url }, { headers: NO_STORE });
   });
-  return NextResponse.json({ url: session.url }, { headers: NO_STORE });
 }

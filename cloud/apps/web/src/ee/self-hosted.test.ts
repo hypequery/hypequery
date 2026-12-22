@@ -37,10 +37,11 @@ describe("a self-hosted instance", () => {
       allowances: expect.objectContaining({ executions: null, projects: null, seats: null }),
       trialEndsAt: null,
     });
+    // A key we didn't sign changes nothing.
     vi.stubEnv("HYPEQUERY_EE_LICENSE_KEY", "hq_ee_example");
     await expect(readOrganizationPlan("org-1")).resolves.toMatchObject({
       plan: "self_hosted",
-      tier: "self-hosted:enterprise",
+      tier: "oss",
     });
     expect(database).not.toHaveBeenCalled();
   });

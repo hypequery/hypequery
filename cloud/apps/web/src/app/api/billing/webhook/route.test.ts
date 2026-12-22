@@ -146,6 +146,26 @@ describe("stripe webhook route", () => {
     expect(state.writes).toHaveLength(0);
   });
 
+  it("refuses a body over the limit without reading it all", async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(new Uint8Array(256 * 1024));
+      },
+    });
+    const response = await POST(
+      new Request("https://cloud.hypequery.com/api/billing/webhook", {
+        method: "POST",
+        headers: { "stripe-signature": "t=1,v1=unchecked" },
+        body,
+        duplex: "half",
+      } as RequestInit),
+    );
+    expect(response.status).toBe(413);
+    expect(sent).toBeLessThan(10);
+  });
+
   it("handles checkout, upgrade, downgrade, cancellation and failed payment", async () => {
     seedCustomer("org_a", "cus_a");
 

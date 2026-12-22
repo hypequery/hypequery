@@ -38,6 +38,11 @@ vi.mock("@/auth", () => ({
     api: { getSession: mocks.getSession, getFullOrganization: mocks.getFullOrganization },
   },
 }));
+// Billing must never reach Stripe: unconfigured billing answers 404 after the role check.
+vi.mock("@/ee/billing/stripe-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ee/billing/stripe-client")>()),
+  stripeBilling: () => null,
+}));
 // Approving an MCP client registers a Better Auth resource; past the role check, stop there.
 vi.mock("@/lib/mcp-oauth/provider-resource", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/mcp-oauth/provider-resource")>()),
@@ -237,6 +242,18 @@ const ROUTES: readonly RouteCase[] = [
   ),
 
   route("/api/audit-events", "GET", ["audit:read"], () => import("@/app/api/audit-events/route")),
+  route(
+    "/api/billing/checkout",
+    "POST",
+    ["billing:manage"],
+    () => import("@/app/api/billing/checkout/route"),
+  ),
+  route(
+    "/api/billing/portal",
+    "POST",
+    ["billing:manage"],
+    () => import("@/app/api/billing/portal/route"),
+  ),
   route(
     "/api/cli/authorize",
     "POST",

@@ -4,6 +4,9 @@
     "app/(app)/settings/layout.tsx",
     "app/api/audit-events/export/route.ts",
     "app/api/audit-events/route.ts",
+    "app/api/billing/checkout/route.ts",
+    "app/api/billing/portal/route.ts",
+    "app/api/billing/webhook/route.ts",
     "app/api/cron/agent-feedback/digest/route.ts",
     "lib/billing/organization-plan.ts",
     "lib/operations/observability.ts"

@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TEST_CONFIG } from "@/ee/billing/stripe-fixtures";
@@ -57,6 +58,19 @@ describe("billing portal route", () => {
     mocks.billing = null;
     expect((await portal()).status).toBe(404);
     expect(mocks.portalCreate).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when Stripe refuses", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.portalCreate.mockRejectedValue(
+      new Stripe.errors.StripeInvalidRequestError({
+        type: "invalid_request_error",
+        message: "No configuration provided",
+      }),
+    );
+    expect((await portal()).status).toBe(502);
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
   });
 
   it("needs a billing account first", async () => {

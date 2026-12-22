@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   BILLING_RETURN_PATH,
   NO_STORE,
+  answeringStripeErrors,
   appOrigin,
   authorizeBillingRequest,
   billingError,
@@ -58,34 +59,36 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let customerId = stored?.stripeCustomerId ?? null;
-  if (!customerId) {
-    const customer = await billing.stripe.customers.create(
-      {
-        name: context.organization.name,
-        email: context.session.user.email,
-        metadata: { organizationId },
-      },
-      { idempotencyKey: `hq-org-customer-${organizationId}` },
-    );
-    customerId = await saveStripeCustomer(organizationId, customer.id);
-  }
+  return answeringStripeErrors(async () => {
+    let customerId = stored?.stripeCustomerId ?? null;
+    if (!customerId) {
+      const customer = await billing.stripe.customers.create(
+        {
+          name: context.organization.name,
+          email: context.session.user.email,
+          metadata: { organizationId },
+        },
+        { idempotencyKey: `hq-org-customer-${organizationId}` },
+      );
+      customerId = await saveStripeCustomer(organizationId, customer.id);
+    }
 
-  const returnUrl = `${appOrigin()}${BILLING_RETURN_PATH}`;
-  const session = await billing.stripe.checkout.sessions.create(
-    {
-      mode: "subscription",
-      customer: customerId,
-      client_reference_id: organizationId,
-      line_items: [{ price: priceId, quantity: 1 }],
-      allow_promotion_codes: true,
-      metadata: { organizationId },
-      subscription_data: { metadata: { organizationId } },
-      success_url: `${returnUrl}?checkout=success`,
-      cancel_url: `${returnUrl}?checkout=canceled`,
-    },
-    { idempotencyKey: checkoutIdempotencyKey(organizationId) },
-  );
-  if (!session.url) return billingError("Stripe didn't return a Checkout page.", 502);
-  return NextResponse.json({ url: session.url }, { headers: NO_STORE });
+    const returnUrl = `${appOrigin()}${BILLING_RETURN_PATH}`;
+    const session = await billing.stripe.checkout.sessions.create(
+      {
+        mode: "subscription",
+        customer: customerId,
+        client_reference_id: organizationId,
+        line_items: [{ price: priceId, quantity: 1 }],
+        allow_promotion_codes: true,
+        metadata: { organizationId },
+        subscription_data: { metadata: { organizationId } },
+        success_url: `${returnUrl}?checkout=success`,
+        cancel_url: `${returnUrl}?checkout=canceled`,
+      },
+      { idempotencyKey: checkoutIdempotencyKey(organizationId) },
+    );
+    if (!session.url) return billingError("Stripe didn't return a Checkout page.", 502);
+    return NextResponse.json({ url: session.url }, { headers: NO_STORE });
+  });
 }

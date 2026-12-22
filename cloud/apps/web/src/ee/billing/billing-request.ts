@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import Stripe from "stripe";
 
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { can } from "@/lib/organizations/capabilities";
@@ -13,6 +14,35 @@ export const BILLING_RETURN_PATH = "/settings/usage";
 
 export function billingError(error: string, status: number) {
   return NextResponse.json({ error }, { status, headers: NO_STORE });
+}
+
+/**
+ * Runs a billing route's Stripe calls, turning Stripe's refusals into answers
+ * the page can show. An idempotency conflict is two choices made at once for
+ * one organisation (`checkoutIdempotencyKey`); anything else Stripe refuses is
+ * logged. Other failures aren't Stripe's and are thrown on.
+ */
+export async function answeringStripeErrors(work: () => Promise<Response>): Promise<Response> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof Stripe.errors.StripeIdempotencyError) {
+      return billingError(
+        "A checkout was just started for this organisation. Finish it, or try again in a few minutes.",
+        409,
+      );
+    }
+    if (error instanceof Stripe.errors.StripeError) {
+      console.error("Stripe refused a billing request.", {
+        type: error.type,
+        code: error.code,
+        requestId: error.requestId,
+        message: error.message,
+      });
+      return billingError("Stripe couldn't complete that. Try again shortly.", 502);
+    }
+    throw error;
+  }
 }
 
 export function appOrigin() {

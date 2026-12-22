@@ -3,10 +3,14 @@ import type Stripe from "stripe";
 
 import { stripeBilling } from "@/ee/billing/stripe-client";
 import { handleStripeEvent } from "@/ee/billing/stripe-webhook";
+import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export const runtime = "nodejs";
+
+/** Far over any event Stripe sends; anyone can post here, so the body is bounded before its signature is checked. */
+const MAX_EVENT_BYTES = 1024 * 1024;
 
 /**
  * Stripe's webhook endpoint. The signature is checked against
@@ -27,7 +31,14 @@ export async function POST(request: Request) {
   if (!signature) {
     return NextResponse.json({ error: "Missing signature." }, { status: 400, headers: NO_STORE });
   }
-  const payload = await request.text();
+  let payload: string;
+  try {
+    payload = await readBoundedBody(request, MAX_EVENT_BYTES);
+  } catch (error) {
+    return error instanceof RequestBodyTooLargeError
+      ? NextResponse.json({ error: "The event is too large." }, { status: 413, headers: NO_STORE })
+      : NextResponse.json({ error: "Invalid body." }, { status: 400, headers: NO_STORE });
+  }
 
   let event: Stripe.Event;
   try {
