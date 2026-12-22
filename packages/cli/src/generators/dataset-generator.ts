@@ -508,7 +508,7 @@ function relationshipDefinitions(
     const stem = key.column.replace(/(_id|Id)$/, '');
     const safe = (candidate: string) => (isReservedSqlWord(candidate) ? `${candidate}Ref` : candidate);
     let name = safe(columnToCamelCase(stem === key.column ? `${key.column}_ref` : stem));
-    if (taken.has(name)) name = safe(columnToCamelCase(key.target));
+    if (!name || taken.has(name)) name = safe(columnToCamelCase(key.target));
     if (taken.has(name)) continue;
     taken.add(name);
     // A target that leads back here is typed explicitly, or its type is circular.

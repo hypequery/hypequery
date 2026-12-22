@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dstWallClockInstant } from '../utils/timestamp-instants.js';
+import { dstWallClockInstant, localReadingWithOffset } from '../utils/timestamp-instants.js';
 
 describe('dstWallClockInstant', () => {
   it('leaves ordinary readings alone', () => {
@@ -33,5 +33,14 @@ describe('dstWallClockInstant', () => {
     expect(dstWallClockInstant('2025-11-02T01:30:00Z', 'America/New_York')).toBeUndefined();
     expect(dstWallClockInstant('soon', 'America/New_York')).toBeUndefined();
     expect(dstWallClockInstant(42, 'America/New_York')).toBeUndefined();
+  });
+});
+
+describe('localReadingWithOffset', () => {
+  it('retains the calendar reading and the chosen offset through gaps and repeated hours', () => {
+    expect(localReadingWithOffset('2025-09-07', 'America/Santiago')).toBe('2025-09-07T00:00:00-03:00');
+    expect(localReadingWithOffset('2025-11-02 01:30:00.123456', 'America/New_York')).toBe('2025-11-02 01:30:00.123456-04:00');
+    expect(localReadingWithOffset('2025-11-02 03:30:00', 'America/New_York')).toBe('2025-11-02 03:30:00-05:00');
+    expect(localReadingWithOffset('2025-01-01', 'Asia/Kathmandu')).toBe('2025-01-01T00:00:00+05:45');
   });
 });

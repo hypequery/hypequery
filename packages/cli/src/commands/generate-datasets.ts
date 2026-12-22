@@ -224,7 +224,7 @@ export async function generateDatasetsCommand(options: GenerateDatasetsOptions =
         logger.indent('import { createPostgresQueryBuilder } from \'@hypequery/postgres\';');
         logger.indent('import pg from \'pg\';');
         logger.indent('');
-        logger.indent('const db = createPostgresQueryBuilder({ pool: new pg.Pool({ connectionString: process.env.DATABASE_URL }) });');
+        logger.indent('const db = createPostgresQueryBuilder({ pool: new pg.Pool({ connectionString: process.env.HYPEQUERY_POSTGRES_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL }) });');
       } else {
         logger.indent('import { createQueryBuilder } from \'@hypequery/clickhouse\';');
         logger.indent('');

@@ -2,7 +2,7 @@ import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import type { AnyDatasetInstance } from '../types.js';
 import type { BareColumnPredicate, PlannedFilter, PlannedFilterOperator } from './filter-predicate-tree.js';
 import { resolveDimensionFieldType, resolveFilterFieldType } from './filter-field-type.js';
-import { dstWallClockInstant, instantWallClock, parseTimestampInstant } from './timestamp-instants.js';
+import { dstWallClockInstant, instantWallClock, localReadingWithOffset, parseTimestampInstant } from './timestamp-instants.js';
 import { mixedInstantListError } from '../validation.js';
 import { datasetTimeKeys } from './dataset-time-keys.js';
 
@@ -120,17 +120,17 @@ export function queryTimeFilter(
   const localExpression = timeKey ? queryTimeSql(dialect, expression, timezone) : expression;
   // A bare column compared with converted values keeps an index usable. Only
   // base fields: a probe cannot read a joined relationship's columns.
+  const probe = () => `(SELECT ${expression} FROM ${dialect.quoteQualifiedName(ds.source)} LIMIT 0)`;
   const bare = (zone: string) => dialect.queryTimeValue && !filter.field.includes('.')
     ? {
       column: expression,
-      convert: (placeholder: string) => dialect.queryTimeValue!(
-        placeholder, zone, `(SELECT ${expression} FROM ${dialect.quoteQualifiedName(ds.source)} LIMIT 0)`,
-      ),
+      convert: (placeholder: string) => dialect.queryTimeValue!(placeholder, zone, probe()),
     }
     : undefined;
   // A local reading inside a DST repeat or gap names no single instant; read
   // it as ClickHouse does, so every engine compares the same rows.
-  if (timeKey && fieldType === 'timestamp') {
+  const withOffset = timeKey && fieldType === 'timestamp' ? dialect.queryTimeValueWithOffset : undefined;
+  if (timeKey && fieldType === 'timestamp' && !withOffset) {
     const zone = canonicalTimezone(timezone);
     const spell = (value: unknown) => dstWallClockInstant(value, zone) ?? value;
     const values = filter.value;
@@ -143,24 +143,36 @@ export function queryTimeFilter(
     }
     filter = { ...filter, value: rewritten };
   }
-  const local: QueryTimePredicate = { expression: localExpression, operator: filter.operator, value: filter.value };
-  // A null check has no value to read in any zone.
   if (fieldType !== 'timestamp' || filter.operator === 'like' || filter.operator === 'notLike'
-    || filter.operator === 'isNull' || filter.operator === 'isNotNull') return [local];
-  const localBare = timeKey ? bare(canonicalTimezone(timezone)) : undefined;
-  if (localBare) Object.assign(local, { bareColumn: localBare });
-
+    || filter.operator === 'isNull' || filter.operator === 'isNotNull') {
+    return [{ expression: localExpression, operator: filter.operator, value: filter.value }];
+  }
+  const local = (operator: PlannedFilterOperator, value: unknown): QueryTimePredicate => {
+    const predicate = { expression: localExpression, operator, value };
+    if (!timeKey) return predicate;
+    const zone = canonicalTimezone(timezone);
+    const items = Array.isArray(value) ? value : [value];
+    // Resolve only the local half of mixed bounds. Every member of a list
+    // uses the same SQL conversion, including readings outside the transition.
+    if (withOffset && items.some(item => dstWallClockInstant(item, zone))) {
+      const resolved = items.map(item => localReadingWithOffset(item, zone) ?? item);
+      return {
+        ...predicate, value: Array.isArray(value) ? resolved : resolved[0],
+        bareColumn: { column: expression, convert: placeholder => withOffset(placeholder, probe()) },
+      };
+    }
+    return { ...predicate, bareColumn: bare(zone) };
+  };
   const values = Array.isArray(filter.value) ? filter.value : [filter.value];
   const instants = values.map(parseTimestampInstant);
 
-  if (!instants.some(Boolean)) return [local];
+  if (!instants.some(Boolean)) return [local(filter.operator, filter.value)];
 
   const instantExpression = dialect.toQueryTimezone(expression, INSTANT_ZONE);
   const instantBare = bare(INSTANT_ZONE);
   const instantPredicate = (operator: PlannedFilterOperator, value: unknown): QueryTimePredicate => ({
     expression: instantExpression, operator, value, ...(instantBare ? { bareColumn: instantBare } : {}),
   });
-  const localPredicate = (operator: PlannedFilterOperator, value: unknown): QueryTimePredicate => ({ ...local, operator, value });
   const rewrite = (zone: string) => values.map((value, index) => {
     const instant = instants[index];
     return instant ? instantWallClock(instant, zone) : value;
@@ -174,12 +186,12 @@ export function queryTimeFilter(
     case 'between': {
       const bound = (index: number, operator: PlannedFilterOperator): QueryTimePredicate => instants[index]
         ? instantPredicate(operator, instantWallClock(instants[index]!, INSTANT_ZONE))
-        : localPredicate(operator, values[index]);
+        : local(operator, values[index]);
       return [bound(0, 'gte'), bound(1, 'lte')];
     }
     case 'notIn':
       return [
-        localPredicate('notIn', values.filter((_, index) => !instants[index])),
+        local('notIn', values.filter((_, index) => !instants[index])),
         instantPredicate('notIn', rewrite(INSTANT_ZONE).filter((_, index) => instants[index])),
       ];
     default:

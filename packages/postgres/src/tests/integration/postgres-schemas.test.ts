@@ -122,6 +122,21 @@ describe.skipIf(!url)('Postgres schemas', () => {
     })).toEqual([{ revenue }]);
   });
 
+  it('keeps dates local when midnight is skipped and resolves the timestamp bound by instant', async () => {
+    await pool.query(`INSERT INTO "${SCHEMA}"."Events" ("eventId", "tenantId", "Amount", "onDay", "createdAt")
+      VALUES (6, 'a', 50, '2025-09-07', '2025-09-07T02:30:00Z'), (7, 'a', 75, '2025-09-07', '2025-09-07T03:00:00Z')`);
+    try {
+      const query = {
+        measures: ['revenue'], timezone: 'America/Santiago',
+        filters: [{ field: 'at', operator: 'between', value: ['2025-09-07', '2025-09-08'] }],
+      };
+      expect(await run(events('onDay'), query)).toEqual([{ revenue: '125' }]);
+      expect(await run(events('createdAt'), query)).toEqual([{ revenue: '75' }]);
+    } finally {
+      await pool.query(`DELETE FROM "${SCHEMA}"."Events" WHERE "eventId" IN (6, 7)`);
+    }
+  });
+
   it('bounds the rows a time-measure query scans, through the time-key index', async () => {
     const compilation = client.compileDataset(events('createdAt'), {
       by: 'day', measures: ['rolling'], timezone: 'America/New_York',

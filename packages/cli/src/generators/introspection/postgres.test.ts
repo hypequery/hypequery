@@ -33,6 +33,7 @@ function catalog(): PostgresIntrospectionClient {
     ],
     'public.orders': [
       { column_name: 'id', data_type: 'bigint' },
+      { column_name: '_id', data_type: 'bigint' },
       { column_name: 'customer_id', data_type: 'bigint' },
       { column_name: 'createdAt', data_type: 'timestamp with time zone' },
       { column_name: 'amount', data_type: 'numeric' },
@@ -48,6 +49,7 @@ function catalog(): PostgresIntrospectionClient {
     ],
   };
   const keys = [
+    { source_schema: 'public', source_table: 'orders', source_column: '_id', target_schema: 'public', target_table: 'customers', target_column: 'id' },
     { source_schema: 'public', source_table: 'orders', source_column: 'customer_id', target_schema: 'public', target_table: 'customers', target_column: 'id' },
     { source_schema: 'billing', source_table: 'invoices', source_column: 'order_id', target_schema: 'public', target_table: 'orders', target_column: 'id' },
     { source_schema: 'public', source_table: 'orders', source_column: 'id', target_schema: 'public', target_table: 'gone', target_column: 'id' },
@@ -102,6 +104,7 @@ describe('Postgres dataset generation', () => {
     expect(generated).toContain('based on your Postgres database schema');
     expect(generated).toContain("import { belongsTo, dataset, dimension, measure } from '@hypequery/datasets';");
     expect(generated).toContain("customer: belongsTo(() => CustomersDataset, { from: 'customer_id', to: 'id' }),");
+    expect(generated).toContain("customers: belongsTo(() => CustomersDataset, { from: '_id', to: 'id' }),");
     // `order` is reserved, so the relationship (the join's alias) is `orderRef`.
     expect(generated).toContain("orderRef: belongsTo(() => OrdersDataset, { from: 'order_id', to: 'id' }),");
     expect(generated).toContain("export const BillingInvoicesDataset = dataset('billing_invoices', {");

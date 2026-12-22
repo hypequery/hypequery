@@ -71,6 +71,23 @@ describe('datasets the Postgres engine cannot run are refused up front', () => {
     ]);
   });
 
+  it('checks only selectable measures on an unregistered relationship target', () => {
+    const Customers = dataset('customers', {
+      source: 'customers',
+      dimensions: { id: dimension.number(), vip: dimension.boolean() },
+      measures: { anyVip: measure.max('vip'), hidden: measure.sum('id'), users: measure.countDistinct('id') },
+    });
+    const Sales = dataset('sales', {
+      source: 'sales',
+      dimensions: { customerId: dimension.number() },
+      measures: { n: measure.count('customerId') },
+      relationships: { customer: belongsTo(() => Customers, { from: 'customerId', to: 'id' }) },
+    });
+    expect(datasetQueryBuilderErrors(Sales, pg)).toEqual([
+      expect.stringMatching(/measure "customer.anyVip" takes the max of boolean field "vip"/),
+    ]);
+  });
+
   it('reports a relationship to a final dataset', () => {
     const Versions = dataset('versions', {
       source: 'analytics.versions', final: true,

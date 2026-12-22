@@ -610,6 +610,7 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
     periodValue(expression: string, grain: TimeGrain): string;
     placeholder(index: number, parameter: DatasetSqlBoundParameter): string;
     queryTimeValue?(value: string, timezone: string, probe: string): string;
+    queryTimeValueWithOffset?(value: string, probe: string): string;
     quoteQualifiedName(name: string): string;
     rawSqlExpressionError(sql: string): DatasetRawSqlExpressionError | undefined;
     reaggregate(aggregation: AggregationType, value: string): string;

@@ -94,6 +94,10 @@ export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSq
   queryTimeValue: (value: string, timezone: string, probe: string) =>
     `(CASE WHEN pg_typeof(${probe}) = 'date'::regtype THEN CAST(${value} AS timestamp) AT TIME ZONE 'UTC' `
     + `ELSE CAST(${value} AS timestamp) AT TIME ZONE ${stringLiteral(timezone)} END)`,
+  // The text cast keeps the parameter's offset intact for both interpretations.
+  queryTimeValueWithOffset: (value: string, probe: string) =>
+    `(CASE WHEN pg_typeof(${probe}) = 'date'::regtype THEN CAST(${value}::text AS timestamp) AT TIME ZONE 'UTC' `
+    + `ELSE CAST(${value}::text AS timestamptz) END)`,
   // Converted times are wall clocks without a zone; the zone is the query's.
   timezoneOf: (_time: string, timezone: string) => stringLiteral(timezone),
   clockPart: (part, time) => `FLOOR(EXTRACT(${part.toUpperCase()} FROM ${time}))::int`,

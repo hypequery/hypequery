@@ -141,6 +141,9 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
    * predicates convert the column with `toQueryTimezone` instead.
    */
   queryTimeValue?(value: string, timezone: string, probe: string): string;
+  /** A bound carrying both the local reading and its resolved offset, for DST folds and gaps.
+   * Date columns read the local part only. Timestamp columns use the instant. */
+  queryTimeValueWithOffset?(value: string, probe: string): string;
   /** Parse a timestamp from a string expression, such as a bound placeholder, in the zone `timezone` evaluates to. */
   parseTimestamp(value: string, timezone: string): string;
   /**

@@ -38,7 +38,7 @@
     "types": "tsc --project tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "@hypequery/datasets": ">=0.36.0"
+    "@hypequery/datasets": ">=0.38.0"
   },
   "devDependencies": {
     "@hypequery/clickhouse": "workspace:^",

@@ -3,6 +3,7 @@ import { toQueryBuilderFactory } from '../query-builder-protocol.js';
 import type { AggregationType, AnyDatasetInstance } from '../types.js';
 import { isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { listRelationshipMeasures } from './relationship-measures.js';
 import { rawSqlErrorMessage } from './raw-sql-dialect-check.js';
 
 /** The optional builder method each aggregation needs; core aggregations need none. */
@@ -51,11 +52,11 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
     errors.push(`final: true needs a row-version modifier (ClickHouse FINAL), which ${engine} does not have.`);
   }
 
-  for (const [name, definition] of Object.entries(ds.measures)) {
+  const checkMeasure = (owner: Partial<AnyDatasetInstance>, name: string, definition: AnyDatasetInstance['measures'][string]) => {
     // Mirrors assertMultiStageDialect: only engines that declare it evaluate nested and total measures.
     if (isMultiStageMeasure(definition) && dialect.multiStageMeasures !== true) {
       errors.push(`measure "${name}" is a ${isNestedMeasure(definition) ? 'nested' : 'total'} measure, which ${engine} does not support.`);
-      continue;
+      return;
     }
     const aggregation = 'aggregation' in definition ? definition.aggregation as AggregationType : undefined;
     const method = aggregation ? AGGREGATION_METHODS[aggregation] : undefined;
@@ -63,10 +64,11 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
       errors.push(`measure "${name}" uses ${aggregation}, which ${engine} does not support.`);
     }
     if ((aggregation === 'min' || aggregation === 'max') && dialect.booleanExtremes === false && !('sql' in definition && definition.sql)
-      && 'field' in definition && dimensionType(ds, definition.field as string) === 'boolean') {
+      && 'field' in definition && dimensionType(owner, definition.field as string) === 'boolean') {
       errors.push(`measure "${name}" takes the ${aggregation} of boolean field "${definition.field as string}", which ${engine} cannot do. Count the rows where it is true instead (a filtered count).`);
     }
-  }
+  };
+  for (const [name, definition] of Object.entries(ds.measures)) checkMeasure(ds, name, definition);
 
   for (const [name, relationship] of Object.entries(ds.relationships ?? {})) {
     // To-many links are metadata: no query joins them.
@@ -76,6 +78,11 @@ export function datasetQueryBuilderErrors(ds: AnyDatasetInstance, queryBuilder: 
       continue;
     }
     const target = relationship.target() as Partial<AnyDatasetInstance>;
+    if (target.measures) {
+      for (const [qualified, definition] of Object.entries(listRelationshipMeasures(name, relationship))) {
+        checkMeasure(target, qualified, definition);
+      }
+    }
     if (target.final && !dialect.finalTable) {
       errors.push(`relationship "${name}" joins final dataset "${target.name}", which ${engine} cannot read with FINAL.`);
     }

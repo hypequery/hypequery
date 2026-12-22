@@ -65,3 +65,16 @@ export function dstWallClockInstant(value: unknown, timezone: string, includeUni
   const fraction = /\.(\d+)$/.exec(String(value))?.[1];
   return fraction && fraction.length > 3 ? instant.replace(/\.\d{3}Z$/, `.${fraction}Z`) : instant;
 }
+
+/** Keep the calendar reading alongside the instant chosen for an ambiguous local time. */
+export function localReadingWithOffset(value: unknown, timezone: string): string | undefined {
+  const local = parseTimeBound(value);
+  const instant = dstWallClockInstant(value, timezone, true);
+  if (!local || !instant) return undefined;
+  const offset = (local.milliseconds - Date.parse(instant)) / 1000;
+  const seconds = Math.abs(offset);
+  const digits = (part: number) => String(Math.floor(part)).padStart(2, '0');
+  const clock = local.text.length === 10 ? local.text + 'T00:00:00' : local.text;
+  return clock + (offset < 0 ? '-' : '+') + digits(seconds / 3600) + ':' + digits(seconds / 60 % 60)
+    + (seconds % 60 ? ':' + digits(seconds % 60) : '');
+}

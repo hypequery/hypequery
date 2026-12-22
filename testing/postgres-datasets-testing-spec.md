@@ -83,7 +83,7 @@ export const analytics = createDatasetClient({ queryBuilder: db });
 ## 1. Aggregates against ground truth
 
 - **P1.1** `sum`, `count`, `countDistinct`, `avg`, `min`, `max` over `N`, grouped by
-  `C`, match `SELECT C, SUM(N), COUNT(N), COUNT(DISTINCT N), AVG(N), MIN(N), MAX(N) … GROUP BY C`.
+  `C`, match `SELECT C, COALESCE(SUM(N), 0), COUNT(N), COUNT(DISTINCT N), AVG(N), MIN(N), MAX(N) … GROUP BY C`.
   Compare numbers with a relative tolerance of 1e-9; `bigint` results arrive as strings.
 - **P1.2** `percentile(0.9)` matches `percentile_cont(0.9) WITHIN GROUP (ORDER BY N)`;
   `stddev`/`variance` match `stddev_samp`/`var_samp` (one-row groups are `null`).
