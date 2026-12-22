@@ -202,6 +202,8 @@
     "apps/web/src/app/api/gateway/[project]/embed/tiles/query/route.ts": "New in Core: a draft tile on the app's own origin.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
+    "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
+    "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",

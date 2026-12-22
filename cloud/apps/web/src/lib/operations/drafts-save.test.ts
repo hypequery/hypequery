@@ -114,6 +114,33 @@ describe("drafts.save and drafts.review", () => {
     });
   });
 
+  // The gates catch ClickHouse's errors, so these saves return instead of throwing.
+  it.each([
+    ["CONNECTION_AUTH_FAILED", { accessDenied: true }, "ClickHouse refused access: Bad password."],
+    ["CONNECTION_UNREACHABLE", { unreachable: true }, "Could not reach ClickHouse."],
+  ])("answers %s when only the connection stops the gates", async (code, flag, message) => {
+    const execution = { gate: "execution", ok: false, issues: [{ path: "$", message }], ...flag };
+    const save = () => failure(run(draftsSave, { project: "analytics", draft }));
+
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "gates-failed",
+      gates: [{ gate: "protocol", ok: true, issues: [] }, execution],
+    });
+    expect(await save()).toEqual({
+      code,
+      message: `The draft doesn't pass its publish gates. execution: ${message}`,
+    });
+
+    mocks.saveWorkingDraft.mockResolvedValue({
+      status: "gates-failed",
+      gates: [
+        { gate: "copy", ok: false, issues: [{ path: "$", message: "Too long." }] },
+        execution,
+      ],
+    });
+    expect((await save())?.code).toBe("DRAFT_NOT_READY");
+  });
+
   it("says held measures stop the save, with no gate failing", async () => {
     mocks.saveWorkingDraft.mockResolvedValue({
       status: "held",

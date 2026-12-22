@@ -8,7 +8,7 @@ import { defineOperation } from "./define";
 import { OperationError } from "./errors";
 import { activationRefused } from "./releases";
 import { assertWorkingDraft, draftInput, draftOf, withDraftErrors } from "./utils/drafts";
-import { CONNECTION_FAILURES } from "./utils/connection-failure";
+import { CONNECTION_FAILURES, gateConnectionFailure } from "./utils/connection-failure";
 import { definedFields } from "./utils/fields";
 import { record, sha256Hex, uuid } from "./utils/shapes";
 
@@ -377,11 +377,13 @@ export const draftsSave = defineOperation({
         throw new OperationError("DRAFT_NOT_FOUND", outcome.message);
       case "empty":
         throw new OperationError("DRAFT_NOT_READY", outcome.message);
-      case "gates-failed":
-        throw new OperationError(
-          "DRAFT_NOT_READY",
-          gateFailures("The draft doesn't pass its publish gates.", outcome.gates),
+      case "gates-failed": {
+        const message = gateFailures("The draft doesn't pass its publish gates.", outcome.gates);
+        throw (
+          gateConnectionFailure(outcome.gates, message) ??
+          new OperationError("DRAFT_NOT_READY", message)
         );
+      }
       case "held":
         throw new OperationError("DRAFT_NOT_READY", gateFailures(outcome.message, outcome.gates));
     }
