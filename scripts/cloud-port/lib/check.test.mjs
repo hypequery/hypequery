@@ -25,6 +25,16 @@ describe("portProblems", () => {
     assert.deepEqual(portProblems(m, t), []);
   });
 
+  it("accepts any file under a local path, but not a copy or an adapted file there", () => {
+    const local = [{ path: ".changeset", reason: "Unreleased changes" }];
+    const t = tree({ LICENSE: { mode: "100644", blob: A }, ".changeset/a.md": { mode: "100644", blob: B } });
+    assert.deepEqual(portProblems(manifest({ local }), t), []);
+    assert.equal(portProblems(manifest(), t).length, 1);
+    assert.deepEqual(portProblems(manifest({ local, adapted: { ".changeset/a.md": "Edited" } }), t), [
+      ".changeset/a.md is in the manifest and covered by local .changeset.",
+    ]);
+  });
+
   it("reports an edited copy, a wrong mode and an unlisted file", () => {
     const problems = portProblems(
       manifest({ files: { LICENSE: { mode: "100644", blob: A }, "run.sh": { mode: "100755", blob: A } } }),

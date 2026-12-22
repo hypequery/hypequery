@@ -5,6 +5,8 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/executor build",
+    "changeset": "changeset",
+    "release:version": "changeset version",
     "lint": "node scripts/test-ee-boundary.mjs && node scripts/check-ee-boundary.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -13,6 +15,7 @@
   },
   "packageManager": "pnpm@9.12.0",
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "prettier": "^3.10.1"
   },
   "pnpm": {

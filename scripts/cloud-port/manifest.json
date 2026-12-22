@@ -173,11 +173,23 @@
       "reason": "Ported as apps/web/src/ee/agent-feedback/digest.test.ts"
     }
   ],
+  "local": [
+    {
+      "path": ".changeset",
+      "reason": "Unreleased changes of the app, added and removed by every release"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "reason": "Written by each release"
+    }
+  ],
   "adapted": {
+    "apps/executor/Dockerfile": "Without the lines that copy patches/, which isn't ported yet.",
     "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
+    "apps/web/Dockerfile": "Without the lines that copy patches/ and evaluation/, which aren't ported yet.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
@@ -322,7 +334,7 @@
     "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
     "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
-    "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
+    "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land. Holds the app's version, and the scripts and dependency that change it.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -374,9 +386,14 @@
     "packages/onboard-engine/src/query-history.ts": "Fixed in Core after the port: a join is recorded only when its whole ON condition is one equality (PR #1145 review).",
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land.",
+    "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
   },
   "files": {
+    ".dockerignore": {
+      "mode": "100644",
+      "blob": "8be514da72c4f892ea1bf40bafd9668f6fc3fa3c"
+    },
     ".gitignore": {
       "mode": "100644",
       "blob": "c47f797882097af930eedc4651151d9a1d43dfd9"
@@ -404,10 +421,6 @@
     "apps/executor/.env.ingest.example": {
       "mode": "100644",
       "blob": "dfb613ae4f70e64a87ccadc7bb891c61080b3b42"
-    },
-    "apps/executor/Dockerfile": {
-      "mode": "100644",
-      "blob": "3e08af97e28e487dd27f410e4541df79421b3c48"
     },
     "apps/executor/package.json": {
       "mode": "100644",
@@ -7184,10 +7197,6 @@
     "packages/onboard-engine/vitest.config.ts": {
       "mode": "100644",
       "blob": "8fb6f2dcff4e2fd53bcae820251424c4156d6187"
-    },
-    "pnpm-workspace.yaml": {
-      "mode": "100644",
-      "blob": "c95637ef59343de34d41234b00209b77555ea02e"
     },
     "scripts/check-ee-boundary.mjs": {
       "mode": "100644",

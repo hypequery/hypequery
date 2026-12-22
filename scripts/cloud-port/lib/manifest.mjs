@@ -14,12 +14,17 @@ export function manifestShapeProblems(manifest) {
   if (!COMMIT.test(manifest.source?.commit ?? "")) {
     problems.push("source.commit must be a full 40-character commit id.");
   }
-  if (!Array.isArray(manifest.excluded)) {
-    problems.push("excluded must be a list.");
-  } else {
-    for (const entry of manifest.excluded) {
+  for (const [name, entries] of [
+    ["excluded", manifest.excluded],
+    ["local", manifest.local ?? []],
+  ]) {
+    if (!Array.isArray(entries)) {
+      problems.push(`${name} must be a list.`);
+      continue;
+    }
+    for (const entry of entries) {
       if (typeof entry?.path !== "string" || typeof entry?.reason !== "string" || !entry.reason) {
-        problems.push(`Every excluded entry needs a path and a reason: ${JSON.stringify(entry)}.`);
+        problems.push(`Every ${name} entry needs a path and a reason: ${JSON.stringify(entry)}.`);
       }
     }
   }
@@ -36,7 +41,7 @@ export function manifestShapeProblems(manifest) {
 
 export function readManifest(file) {
   const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
-  return { adapted: {}, files: {}, ...manifest };
+  return { adapted: {}, files: {}, local: [], ...manifest };
 }
 
 function sortedObject(object) {
@@ -48,6 +53,7 @@ export function writeManifest(file, manifest) {
   const ordered = {
     source: manifest.source,
     excluded: manifest.excluded,
+    local: manifest.local,
     adapted: sortedObject(manifest.adapted),
     files: sortedObject(manifest.files),
   };
