@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { EnsureQueryStore } from "../query-store";
 import type { AnswerRows, AnswerSource } from "../answer-source";
 import type { Row } from "../../protocol";
 import type { EventTile } from "./lib/event-tile";
@@ -142,7 +143,9 @@ export function DashboardSourceProvider({
   children: ReactNode;
 }) {
   return (
-    <DashboardSourceContext.Provider value={source}>{children}</DashboardSourceContext.Provider>
+    <DashboardSourceContext.Provider value={source}>
+      <EnsureQueryStore>{children}</EnsureQueryStore>
+    </DashboardSourceContext.Provider>
   );
 }
 

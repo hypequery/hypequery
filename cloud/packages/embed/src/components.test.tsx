@@ -40,6 +40,8 @@ function fakeClient(turn: TurnEvent[] = []) {
       page: { offset: 0, limit: 50, hasMore: false },
       notes: [],
     })),
+    identityVersion: 0,
+    onIdentityChange: () => () => {},
   } as unknown as EmbedClient & {
     sendMessage: ReturnType<typeof vi.fn>;
     runQuery: ReturnType<typeof vi.fn>;

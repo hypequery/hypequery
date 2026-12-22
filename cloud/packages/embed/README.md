@@ -67,8 +67,13 @@ cookie or storage. Any of these works:
     }),
   });
   const { token, expiresAt } = await response.json();
-  return Response.json({ token, expiresAt });
+  return Response.json({ token, expiresAt, subject: session.userId });
   ```
+
+  `subject` is optional. Recent results are kept in memory while it stays the
+  same, so a refreshed token for the same person keeps them; without it, every
+  new token drops them. It only scopes that cache: the token is what the
+  server checks.
 
 - **A managed signing key:** create one in the app and sign tokens locally with
   `mintAgentToken` from `@hypequery/agent`, with no network call. Tokens last

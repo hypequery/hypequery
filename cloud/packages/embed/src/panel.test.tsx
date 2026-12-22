@@ -218,6 +218,7 @@ function fakeClient(turn: TurnEvent[] = []) {
     runDraftTile: (tile: { id: string }, body: TileCall["body"], signal?: AbortSignal) =>
       mocks.runTile({ tile }, body, signal),
   });
+  Object.assign(mocks, { identityVersion: 0, onIdentityChange: () => () => {} });
   return mocks as typeof mocks & EmbedClient;
 }
 

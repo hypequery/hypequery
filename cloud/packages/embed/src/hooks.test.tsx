@@ -62,6 +62,8 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
     getDashboard: vi.fn(async () => analysis),
     saveDashboard: vi.fn(async () => ({ ...analysis, revision: 4 })),
     runDashboardTile: vi.fn(async () => ({ rows: [{ carrier: "DHL" }], notes: [] })),
+    identityVersion: 0,
+    onIdentityChange: () => () => {},
     ...overrides,
   } as unknown as EmbedClient & Record<string, ReturnType<typeof vi.fn>>;
 }

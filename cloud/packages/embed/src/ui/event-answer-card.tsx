@@ -8,12 +8,8 @@ import { ChartSkeleton } from "./charts/skeleton";
 import { describeEventOperation, EventAnalysisView } from "./charts/event-analysis";
 import type { EventOperation } from "./dashboard/lib/event-tile";
 import { QueryError, RequestId } from "./query-error";
-import {
-  createQueryQueue,
-  createRecentCache,
-  useQueuedQuery,
-  type RecentCache,
-} from "./use-queued-query";
+import { useQueuedQuery } from "./use-queued-query";
+import { useQueryStore } from "./query-store";
 import { useNearViewport } from "./use-near-viewport";
 import { cn } from "./utils";
 
@@ -24,52 +20,33 @@ import { cn } from "./utils";
  * the data says now, never the assistant's reply.
  */
 
-const queue = createQueryQueue(4);
-/**
- * Recent results per runner. A chat answer, a saved tile and an editor
- * preview can ask for the same dataset and operation through runners with
- * different permissions, so rows never cross from one runner to another.
- */
-const perRunner = new WeakMap<object, RecentCache<AnswerRows>>();
-function runnerCache(runner: object) {
-  let cache = perRunner.get(runner);
-  if (!cache) {
-    cache = createRecentCache<AnswerRows>({ ttlMs: 5 * 60_000, max: 50 });
-    perRunner.set(runner, cache);
-  }
-  return cache;
-}
-const NO_RUNNER = {};
-
 const rowsOf = (result: readonly Row[] | AnswerRows): AnswerRows =>
   Array.isArray(result) ? { rows: result } : (result as AnswerRows);
 
 export type EventAnalysisRequest = {
   /**
-   * The host function that runs it, e.g. the source's `runEventOperation` or
-   * `runEventTile`. Results are cached per runner. Undefined when this place
-   * can't run funnels or retention.
+   * Everything the rows depend on within the query store: what asks (an
+   * answer, a saved tile, the editor's preview), its dataset and operation.
    */
-  readonly runner: object | undefined;
-  /** Everything the rows depend on besides the runner: dataset, operation, saved tile. */
   readonly key: unknown;
-  readonly run: (signal: AbortSignal) => Promise<readonly Row[] | AnswerRows>;
+  /** Runs it; undefined where funnels and retention can't run. */
+  readonly run: ((signal: AbortSignal) => Promise<readonly Row[] | AnswerRows>) | undefined;
   readonly enabled?: boolean;
 };
 
-/** Runs one funnel or retention, queued and cached per runner like answer cards. */
-export function useEventAnalysisData({ runner, key, run, enabled = true }: EventAnalysisRequest) {
+/** Runs one funnel or retention through the store's events lane. */
+export function useEventAnalysisData({ key, run, enabled = true }: EventAnalysisRequest) {
+  const { events } = useQueryStore();
   const { value, error, loading, retry } = useQueuedQuery({
     key: JSON.stringify(key),
-    queue,
-    cache: runnerCache(runner ?? NO_RUNNER),
-    enabled: enabled && Boolean(runner),
-    run: async (signal) => rowsOf(await run(signal)),
+    ...events,
+    enabled: enabled && Boolean(run),
+    run: async (signal) => rowsOf(await run!(signal)),
   });
   const requestId = value?.requestId ?? (error as { requestId?: unknown } | null)?.requestId;
   return {
     rows: value?.rows ?? null,
-    error: !runner
+    error: !run
       ? "Funnels and retention can't run here."
       : loading || value
         ? null
@@ -77,7 +54,7 @@ export function useEventAnalysisData({ runner, key, run, enabled = true }: Event
           ? error.message
           : "The query could not run.",
     requestId: typeof requestId === "string" ? requestId : undefined,
-    loading: Boolean(runner) && loading,
+    loading: Boolean(run) && loading,
     retry,
   };
 }
@@ -99,9 +76,8 @@ export function EventAnswerCard({
   const { operation } = answer.event;
   const runEventOperation = source.runEventOperation;
   const { rows, error, requestId, loading, retry } = useEventAnalysisData({
-    runner: runEventOperation,
     key: ["answer", answer.dataset, operation],
-    run: (signal) => runEventOperation!(answer.dataset, operation, signal),
+    run: runEventOperation && ((signal) => runEventOperation(answer.dataset, operation, signal)),
     enabled: visible,
   });
   const label = operation.kind === "funnel" ? "Funnel" : "Retention";

@@ -172,16 +172,36 @@
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/vitest.config.ts": "Port-only: excludes src/secrets.test.ts, which imports apps/web ciphers that are not ported yet. Goes back to the source file when apps/web/src/lib/secrets lands.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land.",
+    "packages/embed/README.md": "Documents the optional token subject that keeps recent results across refreshes.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
+    "packages/embed/src/client-identity.test.ts": "New in Core: tests for the client's identity tracking.",
+    "packages/embed/src/client.ts": "Changed in Core after the port: tracks who the token is for (its subject, or the token itself) and notifies when that changes.",
+    "packages/embed/src/components.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/context.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches: EmbedProvider makes a new store when the person or the page filters change, and reloads the catalog for a new person.",
+    "packages/embed/src/controls.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/embed-query-store.test.tsx": "New in Core: EmbedProvider drops what it fetched for a new person or new page filters.",
+    "packages/embed/src/hooks.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/library.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/token.ts": "Changed in Core after the port: the token object may name its subject.",
+    "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider gives its own query store when none is above it.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
-    "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: two runners asking for the same operation each get their own rows.",
-    "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: funnel and retention results are cached per runner, so a chat answer, a saved tile and an editor preview never share rows; useEventAnalysisData takes { runner, key, run } (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
+    "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
+    "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
+    "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; useEventAnalysisData takes { key, run } and uses its events lane (PR #1147 review).",
+    "packages/embed/src/ui/in-flight.test.tsx": "New in Core: tests for shared in-flight queries.",
+    "packages/embed/src/ui/query-store.tsx": "New in Core: the query store (answer, tile and event lanes) and its provider.",
+    "packages/embed/src/ui/use-queued-query.ts": "Changed in Core after the port: identical queries in flight share one run (createInFlight).",
+    "packages/embed/src/workspace.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/network.test.ts": "Covers the Alibaba Cloud metadata address added to network.ts.",
@@ -520,10 +540,6 @@
       "mode": "100644",
       "blob": "98ab137a0c5767e462ca9561cdff23f469111f64"
     },
-    "packages/embed/README.md": {
-      "mode": "100644",
-      "blob": "a8e5b75b043a4a90e6fe8739200eb58544e8e30e"
-    },
     "packages/embed/consumer-tests/nodenext/index.html": {
       "mode": "100644",
       "blob": "769613151f97e96420f68f64f2ae77065b78b801"
@@ -644,25 +660,9 @@
       "mode": "100644",
       "blob": "c86fd257e0eaba47cf77d2ba107f3e3fa66c360b"
     },
-    "packages/embed/src/client.ts": {
-      "mode": "100644",
-      "blob": "de19012fb5f6b4e520ec3b295eb202fb09e5a7df"
-    },
-    "packages/embed/src/components.test.tsx": {
-      "mode": "100644",
-      "blob": "8175e6e6febaae9a941c7728718ebb55f8ba4347"
-    },
     "packages/embed/src/components.tsx": {
       "mode": "100644",
       "blob": "3d3f102581242d21f536d713d1047291ef381be7"
-    },
-    "packages/embed/src/context.tsx": {
-      "mode": "100644",
-      "blob": "d5f2e62046b17348b927434c362aaf1eddc0b096"
-    },
-    "packages/embed/src/controls.test.tsx": {
-      "mode": "100644",
-      "blob": "e2263c63ce6cd6d184d72c0243648983139c5611"
     },
     "packages/embed/src/embed-dashboard.test.ts": {
       "mode": "100644",
@@ -688,10 +688,6 @@
       "mode": "100644",
       "blob": "46ec467e54047f2978dd2885751819fc31a82bcf"
     },
-    "packages/embed/src/hooks.test.tsx": {
-      "mode": "100644",
-      "blob": "9b92c447dd3922f10804e9672e673162184ccc58"
-    },
     "packages/embed/src/hooks.ts": {
       "mode": "100644",
       "blob": "67eddb80a59a7ca1031ffb5291249ebba8600f1d"
@@ -700,17 +696,9 @@
       "mode": "100644",
       "blob": "7563eabe1fa660ff83ecaf171ef5b50bbfe46b7b"
     },
-    "packages/embed/src/library.test.tsx": {
-      "mode": "100644",
-      "blob": "3330c412f98d07a0b04284d2257559049a61b91a"
-    },
     "packages/embed/src/library.tsx": {
       "mode": "100644",
       "blob": "77172c9564d5ad7890c5b175ff87bbf248eeaa8e"
-    },
-    "packages/embed/src/panel.test.tsx": {
-      "mode": "100644",
-      "blob": "080a87997acc0802f4531df8018985d0fc2b94a6"
     },
     "packages/embed/src/protocol.test.ts": {
       "mode": "100644",
@@ -744,10 +732,6 @@
       "mode": "100644",
       "blob": "ef90b6bd5eaa51921273a5f2a475f5aae9a07187"
     },
-    "packages/embed/src/token.ts": {
-      "mode": "100644",
-      "blob": "568e841116fc66a17ff9382f14b9f05153e10c75"
-    },
     "packages/embed/src/ui/action-menu.tsx": {
       "mode": "100644",
       "blob": "f4ba8b3b530c33b514a2037cc215ec47068406c1"
@@ -775,10 +759,6 @@
     "packages/embed/src/ui/answer-reading.tsx": {
       "mode": "100644",
       "blob": "a55533d4b3d44b0c17d1f73b7124287864de84c8"
-    },
-    "packages/embed/src/ui/answer-source.tsx": {
-      "mode": "100644",
-      "blob": "977b939549148a93e125b5234de83c8238a755a2"
     },
     "packages/embed/src/ui/assistant-chat.tsx": {
       "mode": "100644",
@@ -1080,10 +1060,6 @@
       "mode": "100644",
       "blob": "b397b4dc8c878e6c6d238f2898bb4e661f42699e"
     },
-    "packages/embed/src/ui/dashboard/index.ts": {
-      "mode": "100644",
-      "blob": "d7afbf0ec280bbfea4fc1fe8afbeb97ded8070fe"
-    },
     "packages/embed/src/ui/dashboard/inline-title.tsx": {
       "mode": "100644",
       "blob": "6ccfd0a46c342e578f46634c14f3680569d910a9"
@@ -1227,10 +1203,6 @@
     "packages/embed/src/ui/dashboard/library/use-card-actions.ts": {
       "mode": "100644",
       "blob": "142336d9d8b99bbb77f8bc69f649c316f80ad639"
-    },
-    "packages/embed/src/ui/dashboard/source.tsx": {
-      "mode": "100644",
-      "blob": "606f863e19a08924398517fb737f4aca0eb351ee"
     },
     "packages/embed/src/ui/dashboard/tile-body.tsx": {
       "mode": "100644",
@@ -1379,14 +1351,6 @@
     "packages/embed/src/ui/dashboard/use-tile-resize.ts": {
       "mode": "100644",
       "blob": "d4f2777d86c935f7f338f95ca1bd51d0bdcf97c6"
-    },
-    "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": {
-      "mode": "100644",
-      "blob": "7f1aaa90756fdd61c5b1d19fad477b64cf315cb6"
-    },
-    "packages/embed/src/ui/dashboard/use-tile-result.ts": {
-      "mode": "100644",
-      "blob": "6d51d91ee8fdae036a1cfed70ce2d077415a16ff"
     },
     "packages/embed/src/ui/dashboard/versions.tsx": {
       "mode": "100644",
@@ -1560,17 +1524,9 @@
       "mode": "100644",
       "blob": "2510b0129114b811de45ee65a610207c7388c0c8"
     },
-    "packages/embed/src/ui/use-queued-query.ts": {
-      "mode": "100644",
-      "blob": "9e6252c8e45fa9c96c4d39812bc139ae21bc1f22"
-    },
     "packages/embed/src/ui/utils.ts": {
       "mode": "100644",
       "blob": "a5ef193506d07d0459fec4f187af08283094d7c8"
-    },
-    "packages/embed/src/workspace.test.tsx": {
-      "mode": "100644",
-      "blob": "15d2a4400c08105791d19789ca80ff404303722b"
     },
     "packages/embed/src/workspace.tsx": {
       "mode": "100644",

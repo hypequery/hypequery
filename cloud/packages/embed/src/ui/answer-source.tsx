@@ -10,13 +10,8 @@ import type {
   QueryFilter,
   Row,
 } from "../protocol";
-import {
-  createQueryQueue,
-  createRecentCache,
-  useQueuedQuery,
-  type QueryQueue,
-  type RecentCache,
-} from "./use-queued-query";
+import { useQueuedQuery } from "./use-queued-query";
+import { EnsureQueryStore, useQueryStore } from "./query-store";
 import {
   applyQueryTransforms,
   transformedFromFirstRows,
@@ -170,7 +165,11 @@ export function AnswerSourceProvider({
   source: AnswerSource;
   children: ReactNode;
 }) {
-  return <AnswerSourceContext.Provider value={source}>{children}</AnswerSourceContext.Provider>;
+  return (
+    <AnswerSourceContext.Provider value={source}>
+      <EnsureQueryStore>{children}</EnsureQueryStore>
+    </AnswerSourceContext.Provider>
+  );
 }
 
 /** The source the nearest provider gives. */
@@ -183,33 +182,6 @@ export function useAnswerSource(): AnswerSource {
   const source = useContext(AnswerSourceContext);
   if (!source) throw new Error("Answer cards must be used inside <AnswerSourceProvider>.");
   return source;
-}
-
-/** How long a card's rows are reused, e.g. when a chat is opened again. */
-const CACHE_MS = 5 * 60_000;
-/**
- * Queries a source runs at once. The gateway queues a burst for a free slot,
- * so this only keeps one browser from crowding the queue.
- */
-const CONCURRENT = 4;
-/**
- * Each source's own queue, and its recent rows (the newest 50), so reopening a
- * chat or switching threads doesn't re-query. Dashboard tiles queue apart.
- */
-const perSource = new WeakMap<
-  AnswerSource["runQuery"],
-  { readonly queue: QueryQueue; readonly cache: RecentCache<AnswerRows> }
->();
-function sourceQueue(runQuery: AnswerSource["runQuery"]) {
-  let found = perSource.get(runQuery);
-  if (!found) {
-    found = {
-      queue: createQueryQueue(CONCURRENT),
-      cache: createRecentCache<AnswerRows>({ ttlMs: CACHE_MS, max: 50 }),
-    };
-    perSource.set(runQuery, found);
-  }
-  return found;
 }
 
 /** A source's answer as rows plus the request that served them, if it said. */
@@ -255,12 +227,11 @@ export function useAnswerData(
   { enabled = true }: { readonly enabled?: boolean } = {},
 ) {
   const { runQuery } = useAnswerSource();
-  const { queue, cache } = sourceQueue(runQuery);
+  const { answers } = useQueryStore();
   const key = JSON.stringify([answer.dataset, answer.query]);
   const { value, error, loading, retry } = useQueuedQuery({
     key,
-    queue,
-    cache,
+    ...answers,
     enabled,
     run: (signal) => {
       const [dataset, query] = JSON.parse(key) as [string, DatasetQuery];
