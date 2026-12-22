@@ -16,7 +16,7 @@ import {
   rehydrateProtocolDeploymentContract,
 } from '../../index.js';
 import { toQueryBuilderFactory, type QueryBuilderFactoryLike, type QueryBuilderLike } from '../../query-builder-protocol.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const projectsTable = 'k17_projects';
 const responsesTable = 'k17_responses';

@@ -3,15 +3,17 @@
 Private workspace package. Owns the manifest schema for the hypequery examples
 registry and the validator that runs in `pnpm lint`.
 
-The registry is two folders at the repo root:
+The registry reads manifests from these directories.
 
 | Folder | Manifest | `kind` |
 | --- | --- | --- |
 | `examples/<slug>/` | `example.json` | `example` |
-| `recipes/<slug>/` | `recipe.json` | `recipe` |
+| `examples/recipes/<slug>/` | `recipe.json` | `recipe` |
+| `website-next/content/guides/<slug>/` | `guide.json` | `guide` |
 
+The validator skips the `recipes/` container when scanning for examples.
 Folders whose name starts with `_` (for example `examples/_seed`) are not
-registry entries and are skipped. The site (`/examples`, `/recipes`, Markdown
+registry entries and are skipped. The site (`/examples`, `/recipes`, `/guides`, Markdown
 twins, `llms.txt`), the CLI (`hypequery examples list`, `hypequery create`) and
 the examples CI workflow all read these manifests. Nothing else is a source of
 truth for what an example is.

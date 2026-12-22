@@ -1,11 +1,11 @@
 ---
 name: manual-test
-description: Execute one of the model-runnable E2E test specs in testing/ (cli, datasets, serve, mcp, react) against a real ClickHouse instance. Use when asked to manually test a package, run a testing spec, or verify a package end-to-end against live data.
+description: Execute one of the model-runnable E2E test specs in tests/ (cli, datasets, serve, mcp, react) against a real ClickHouse instance. Use when asked to manually test a package, run a testing spec, or verify a package end-to-end against live data.
 ---
 
 # Manual test spec runner
 
-Execute a spec from `testing/` end-to-end. These specs are written to be run by a model, not a script — read the spec fully, then follow its journeys in order.
+Execute a spec from `tests/` end-to-end. These specs are written to be run by a model, not a script — read the spec fully, then follow its journeys in order.
 
 ## Arguments
 

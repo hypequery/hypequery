@@ -9,7 +9,7 @@ import {
   TEST_CONNECTION_CONFIG,
   insertRows,
   runSql,
-} from '../../../../../testing/clickhouse/harness.mjs';
+} from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'relationship_check_targets';
 const qualifiedTable = `${TEST_CONNECTION_CONFIG.database}.${table}`;

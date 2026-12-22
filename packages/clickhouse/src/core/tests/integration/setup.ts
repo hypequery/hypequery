@@ -12,7 +12,7 @@ import {
   startClickHouseContainer as sharedStartClickHouseContainer,
   stopClickHouseContainer as sharedStopClickHouseContainer,
   waitForClickHouse as sharedWaitForClickHouse,
-} from '../../../../../../testing/clickhouse/harness.mjs';
+} from '../../../../../../tests/clickhouse/harness.mjs';
 
 // Disable the hypequery logger to prevent "logs after tests" errors
 // This must be done early in the setup, before any queries run

@@ -1,6 +1,6 @@
 name: Examples
 
-# Every registry entry (examples/*, recipes/*) is smoke-tested against the
+# Every registry entry (examples/*, examples/recipes/*) is smoke-tested against the
 # shared seed dataset. PRs test against the workspace packages; the nightly run
 # swaps them for the published @latest so a release regression surfaces here
 # before a user hits it with `npx @hypequery/cli create`.
@@ -10,8 +10,7 @@ on:
       - 'packages/**'
       - 'python/hypequery/**'
       - 'examples/**'
-      - 'recipes/**'
-      - 'guides/**'
+      - 'website-next/content/guides/**'
       - 'scripts/examples/**'
       - '.github/workflows/examples.yml'
       - 'pnpm-lock.yaml'
@@ -22,8 +21,7 @@ on:
       - 'packages/**'
       - 'python/hypequery/**'
       - 'examples/**'
-      - 'recipes/**'
-      - 'guides/**'
+      - 'website-next/content/guides/**'
       - 'scripts/examples/**'
       - '.github/workflows/examples.yml'
   schedule:
@@ -74,7 +72,7 @@ jobs:
       - id: guides
         name: Count guide SQL files
         run: |
-          count=$( [ -d guides ] && find guides -name '*.sql' | wc -l || echo 0 )
+          count=$( [ -d website-next/content/guides ] && find website-next/content/guides -name '*.sql' | wc -l || echo 0 )
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "Guide SQL files: $count"
 
@@ -193,8 +191,8 @@ jobs:
         run: docker compose -f examples/_seed/docker-compose.yml up -d --wait
       - name: Load the seed
         run: pnpm seed
-      - name: Run every guides/**/*.sql
-        run: find guides -name '*.sql' | sort | xargs node examples/_seed/dist/bin/run-sql.js
+      - name: Run every website-next/content/guides/**/*.sql
+        run: find website-next/content/guides -name '*.sql' | sort | xargs node examples/_seed/dist/bin/run-sql.js
 
   # Single status to mark as required: green only when every job above that
   # ran is green, and skipped matrix/guide jobs do not count as failures.

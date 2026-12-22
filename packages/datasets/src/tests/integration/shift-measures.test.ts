@@ -11,7 +11,7 @@ import { toQueryBuilderFactory } from '../../query-builder-protocol.js';
 import { clickhouseDatasetSqlDialect } from '../../utils/clickhouse-dataset-sql-dialect.js';
 import { divide, nullIfZero, subtract } from '../../formulas.js';
 import { hasWallClockHourGrid, offServerHourGrid } from '../support/server-hour-grid.js';
-import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq79_shift_execution';
 const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });

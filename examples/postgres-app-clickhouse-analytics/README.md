@@ -104,8 +104,8 @@ your app writes events straight to ClickHouse; account rows can follow via CDC (
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): add a latency percentile to the `Usage` dataset.
-- [retention-cohorts](../../recipes/retention-cohorts): cohort retention over the same events.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): add a latency percentile to the `Usage` dataset.
+- [retention-cohorts](https://hypequery.com/recipes/retention-cohorts): cohort retention over the same events.
 
 ## Related examples
 

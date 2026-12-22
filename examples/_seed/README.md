@@ -26,7 +26,7 @@ non-zero exit with both sides printed. It takes under ten seconds.
 | `pnpm --filter @hypequery-examples/seed seed:write-checksums` | Recreate, load, and overwrite `checksums.json`. Only after a deliberate generator or schema change. |
 | `pnpm --filter @hypequery-examples/seed run-sql -- /abs/path/a.sql ...` | Run `.sql` files statement by statement against the seed (the guides CI job). |
 
-Connection settings come from the same env vars the repo's `testing/` specs
+Connection settings come from the same env vars the repo's `tests/` specs
 use, with defaults that match `docker-compose.yml`:
 
 | Variable | Default |

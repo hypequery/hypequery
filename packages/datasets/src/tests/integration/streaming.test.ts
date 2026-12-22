@@ -6,7 +6,7 @@ import { measure } from '../../measure.js';
 import { divide, nullIfZero } from '../../formulas.js';
 import { createDatasetClient } from '../../executor.js';
 import { serializeSemanticMeasureValues } from '../../utils/semantic-result-serialization.js';
-import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });

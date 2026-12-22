@@ -7,7 +7,7 @@ import { createDatasetClient } from '../../executor.js';
 import { belongsTo } from '../../relationships.js';
 import { buildProtocolDeploymentContract } from '../../protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from '../../protocol-rehydrate.js';
-import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 // RFC 0028 on a live server: a UNION ALL activity stream over four tables,
 // with a ReplacingMergeTree branch read with FINAL and unmerged versions.

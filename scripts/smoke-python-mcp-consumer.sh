@@ -19,9 +19,9 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 mkdir -p "$HQ_SMOKE/artifacts" "$HQ_SMOKE/backend" "$HQ_SMOKE/consumer"
-cp "$HQ_ROOT"/testing/fixtures/python-client-browser/*.py "$HQ_SMOKE/backend/"
-cp "$HQ_ROOT"/testing/fixtures/python-client-browser/mcp-smoke.mjs "$HQ_SMOKE/consumer/smoke.mjs"
-cp "$HQ_ROOT"/testing/fixtures/python-client-browser/mcp-consumer.ts "$HQ_SMOKE/consumer/consumer.ts"
+cp "$HQ_ROOT"/tests/fixtures/python-client-browser/*.py "$HQ_SMOKE/backend/"
+cp "$HQ_ROOT"/tests/fixtures/python-client-browser/mcp-smoke.mjs "$HQ_SMOKE/consumer/smoke.mjs"
+cp "$HQ_ROOT"/tests/fixtures/python-client-browser/mcp-consumer.ts "$HQ_SMOKE/consumer/consumer.ts"
 
 cd "$HQ_ROOT"
 HQ_PACKAGES=(protocol datasets mcp-server)

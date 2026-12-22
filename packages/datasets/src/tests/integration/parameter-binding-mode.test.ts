@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
-import { TEST_CONNECTION_CONFIG } from '../../../../../testing/clickhouse/harness.mjs';
+import { TEST_CONNECTION_CONFIG } from '../../../../../tests/clickhouse/harness.mjs';
 
 /**
  * Guards the CI leg that reruns this suite with server-side binding: if the

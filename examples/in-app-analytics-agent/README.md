@@ -132,7 +132,7 @@ useChat                     POST /api/chat
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): the p95 measure the agent can query, explained.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): the p95 measure the agent can query, explained.
 
 ## Related examples
 

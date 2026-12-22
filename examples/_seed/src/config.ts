@@ -1,6 +1,6 @@
 /**
  * Connection settings, read from the same env vars the repo's testing specs
- * use (`testing/README.md`), with defaults matching docker-compose.yml.
+ * use (`tests/README.md`), with defaults matching docker-compose.yml.
  */
 export interface SeedConfig {
   url: string;

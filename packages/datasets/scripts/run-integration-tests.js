@@ -16,7 +16,7 @@ import {
   startClickHouseContainer,
   stopClickHouseContainer,
   waitForClickHouse,
-} from '../../../testing/clickhouse/harness.mjs';
+} from '../../../tests/clickhouse/harness.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

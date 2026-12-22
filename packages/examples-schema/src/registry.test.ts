@@ -31,12 +31,12 @@ describe('buildRegistry', () => {
     write(root, 'examples/nextjs-dashboard/README.md', '# Dash\n\nBody');
     write(root, 'examples/nextjs-dashboard/src/datasets/events.ts', 'export const x = 1;\n');
     write(root, 'examples/nextjs-dashboard/screenshot.png', 'png');
-    write(root, 'recipes/p95-latency/recipe.json', JSON.stringify(validRecipe));
-    write(root, 'recipes/p95-latency/README.md', '# p95');
-    write(root, 'recipes/p95-latency/src/datasets/events.ts', '');
-    write(root, 'recipes/p95-latency/dataset.ts', 'dataset');
-    write(root, 'recipes/p95-latency/expected.sql', 'SELECT 1');
-    write(root, 'recipes/p95-latency/output.json', '[]');
+    write(root, 'examples/recipes/p95-latency/recipe.json', JSON.stringify(validRecipe));
+    write(root, 'examples/recipes/p95-latency/README.md', '# p95');
+    write(root, 'examples/recipes/p95-latency/src/datasets/events.ts', '');
+    write(root, 'examples/recipes/p95-latency/dataset.ts', 'dataset');
+    write(root, 'examples/recipes/p95-latency/expected.sql', 'SELECT 1');
+    write(root, 'examples/recipes/p95-latency/output.json', '[]');
     write(root, 'website-next/src/app/clickhouse-nextjs/page.tsx', '');
     write(root, 'packages/clickhouse/package.json', JSON.stringify({ name: '@hypequery/clickhouse', version: '9.9.9' }));
     write(root, 'packages/examples-schema/package.json', JSON.stringify({ name: '@hypequery/examples-schema', version: '0.1.0', private: true }));
@@ -83,9 +83,9 @@ describe('buildRegistry', () => {
 
   it('expands {{sql:file}} includes in guide bodies and carries the SQL files', () => {
     const root = makeRepo();
-    write(root, 'guides/refreshable-materialized-views/guide.json', JSON.stringify(validGuide));
-    write(root, 'guides/refreshable-materialized-views/guide.md', '# Title\n\nIntro\n\n{{sql:sql/01-create.sql}}\n\nAfter');
-    write(root, 'guides/refreshable-materialized-views/sql/01-create.sql', 'CREATE TABLE t (a UInt8) ENGINE = Memory;\n');
+    write(root, 'website-next/content/guides/refreshable-materialized-views/guide.json', JSON.stringify(validGuide));
+    write(root, 'website-next/content/guides/refreshable-materialized-views/guide.md', '# Title\n\nIntro\n\n{{sql:sql/01-create.sql}}\n\nAfter');
+    write(root, 'website-next/content/guides/refreshable-materialized-views/sql/01-create.sql', 'CREATE TABLE t (a UInt8) ENGINE = Memory;\n');
     const registry = buildRegistry({ repoRoot: root });
     const [guide] = registry.entries;
     expect(guide.manifest.kind).toBe('guide');
@@ -94,7 +94,7 @@ describe('buildRegistry', () => {
     expect(guide.guide?.sqlFiles).toEqual([{ path: 'sql/01-create.sql', source: 'CREATE TABLE t (a UInt8) ENGINE = Memory;\n' }]);
 
     const issues: Array<{ file: string; message: string }> = [];
-    const out = expandSqlIncludes('{{sql:nope.sql}}', path.join(root, 'guides/refreshable-materialized-views'), 'guides/refreshable-materialized-views', issues);
+    const out = expandSqlIncludes('{{sql:nope.sql}}', path.join(root, 'website-next/content/guides/refreshable-materialized-views'), 'website-next/content/guides/refreshable-materialized-views', issues);
     expect(out).toBe('<!-- missing nope.sql -->');
     expect(issues[0].message).toContain('{{sql:nope.sql}}');
   });

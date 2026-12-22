@@ -139,7 +139,7 @@ query_dataset { dataset, dimensions, measures } ▶ ApiContractBackend ─▶ Ap
 
 ## Related recipes
 
-- [p95-latency](../../recipes/p95-latency): the `p95_latency_ms` measure the agent can ask for.
+- [p95-latency](https://hypequery.com/recipes/p95-latency): the `p95_latency_ms` measure the agent can ask for.
 
 ## Related examples
 

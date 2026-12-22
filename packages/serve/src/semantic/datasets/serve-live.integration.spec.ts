@@ -24,7 +24,7 @@ import {
   startClickHouseContainer,
   stopClickHouseContainer,
   waitForClickHouse,
-} from "../../../../../testing/clickhouse/harness.mjs";
+} from "../../../../../tests/clickhouse/harness.mjs";
 
 const Orders = dataset("orders", {
   source: "orders",

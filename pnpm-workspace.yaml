@@ -14,4 +14,4 @@ packages:
   - 'packages/tsconfig'
   - 'packages/examples-schema'
   - 'examples/*'
-  - 'recipes/*'
+  - 'examples/recipes/*'

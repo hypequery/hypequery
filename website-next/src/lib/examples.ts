@@ -4,8 +4,8 @@ import { entryHref, REPO_TREE_URL, type ManifestKind, type RegistryEntry } from 
 export * from './examples-core';
 
 /**
- * The examples registry, generated from every example.json and recipe.json
- * under examples/ and recipes/ by `pnpm examples:registry` (see
+ * The examples registry, generated from example, recipe and guide manifests
+ * under examples/ and website-next/content/guides/ by `pnpm examples:registry` (see
  * packages/examples-schema). The website is an npm project outside the pnpm
  * workspace, so it reads the committed JSON instead of the manifests; lint
  * fails when the file is stale. Types and pure helpers live in examples-core.ts.

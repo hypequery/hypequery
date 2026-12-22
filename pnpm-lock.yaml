@@ -344,6 +344,292 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
 
+  examples/recipes/async-inserts-node:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/cursor-pagination:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/dictionary-lookups:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/funnel-windowfunnel:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/grouparray-user-timelines:
+    dependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/iso-week-bucketing:
+    dependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/multiif-bucketing:
+    dependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/p95-latency:
+    dependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/projection-for-dataset-queries:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/replacingmergetree-upserts:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/retention-cohorts:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/sessionization:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/top-n-per-group-limit-by:
+    dependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
+
+  examples/recipes/ttl-data-retention:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.26.0
+        version: 1.26.0
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../../../packages/clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../../../packages/datasets
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
   examples/streamlit-dashboard: {}
 
   examples/usage-based-billing:
@@ -799,292 +1085,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
 
-  recipes/async-inserts-node:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/cursor-pagination:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/dictionary-lookups:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/funnel-windowfunnel:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/grouparray-user-timelines:
-    dependencies:
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/iso-week-bucketing:
-    dependencies:
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/multiif-bucketing:
-    dependencies:
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/p95-latency:
-    dependencies:
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/projection-for-dataset-queries:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/replacingmergetree-upserts:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/retention-cohorts:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/sessionization:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/top-n-per-group-limit-by:
-    dependencies:
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
-
-  recipes/ttl-data-retention:
-    dependencies:
-      '@clickhouse/client':
-        specifier: ^1.26.0
-        version: 1.26.0
-      '@hypequery/clickhouse':
-        specifier: workspace:*
-        version: link:../../packages/clickhouse
-      '@hypequery/datasets':
-        specifier: workspace:*
-        version: link:../../packages/datasets
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@edge-runtime/vm@3.2.0)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@6.4.6(@types/node@26.6.12)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.16)(yaml@2.8.3))
 
 packages:
 

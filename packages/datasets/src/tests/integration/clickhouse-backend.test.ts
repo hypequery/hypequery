@@ -13,7 +13,7 @@ import {
   TEST_CONNECTION_CONFIG,
   insertRows,
   runSql,
-} from '../../../../../testing/clickhouse/harness.mjs';
+} from '../../../../../tests/clickhouse/harness.mjs';
 
 const Orders = dataset('orders', {
   source: 'orders',
