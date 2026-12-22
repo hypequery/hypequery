@@ -23,6 +23,13 @@ export interface DatasetQueryExecutionOptions {
    * unpaged and an outer stage applies `query.limit` (RFC 0026 calculations).
    */
   seriesLimit?: number;
+  /**
+   * Internal: select `period` as the engine's bucket, before its wall-clock
+   * rendering, for an outer statement that joins, partitions or sorts on it
+   * and renders it last. A DST fall-back repeats a wall-clock hour; the
+   * buckets stay distinct and in order.
+   */
+  periodAsBucket?: boolean;
 }
 
 export function validateDatasetQuery(

@@ -11,6 +11,7 @@ import type { DatasetQueryExecutionOptions } from '../dataset-query.js';
 import { datasetHavingSql } from './dataset-having.js';
 import { StatementParameters, type PlannedStatement } from './statement-parameters.js';
 import { buildMultiStageDatasetSql, usesMultiStagePlan } from './multi-stage-dataset-sql.js';
+import { renderedPeriod } from './period-order.js';
 
 type BuildBaseQuery = (
   dataset: AnyDatasetInstance,
@@ -58,12 +59,16 @@ export function buildDerivedDatasetSql(
     orderBy: undefined,
     limit: undefined,
     offset: undefined,
-  }, { ...options, executionLimit: undefined, skipDefaultOrderBy: true });
+  }, { ...options, executionLimit: undefined, skipDefaultOrderBy: true, periodAsBucket: true });
   const parameters = new StatementParameters(dialect);
   const base = parameters.embedBuilder(inner);
 
   const projections: string[] = [];
-  if (query.by) projections.push(dialect.quoteIdentifier('period'));
+  // The grouped query keeps buckets; render them here and sort by the bucket.
+  const period = dialect.quoteIdentifier('period');
+  const rendered = query.by ? renderedPeriod(dialect, period, query.by, query.timezone, options.periodAsBucket === true) : undefined;
+  const sortColumn = (field: string) => (field === 'period' && rendered !== undefined ? `base.${period}` : dialect.quoteIdentifier(field));
+  if (query.by) projections.push(rendered === undefined ? period : `${rendered} AS ${period}`);
   for (const dimension of query.dimensions ?? []) projections.push(dialect.quoteIdentifier(dimension));
   for (const name of selected) {
     const derived = getDerivedMeasure(ds.measures, name);
@@ -81,10 +86,10 @@ export function buildDerivedDatasetSql(
 
   if (query.orderBy?.length) {
     text += ` ORDER BY ${query.orderBy.map(order => (
-      dialect.orderTerm(dialect.quoteIdentifier(order.field), semanticOrderDirection(order.direction))
+      dialect.orderTerm(sortColumn(order.field), semanticOrderDirection(order.direction))
     )).join(', ')}`;
   } else if (query.by) {
-    text += ` ORDER BY ${dialect.orderTerm(dialect.quoteIdentifier('period'), 'ASC')}`;
+    text += ` ORDER BY ${dialect.orderTerm(sortColumn('period'), 'ASC')}`;
   }
   const limit = options.executionLimit ?? query.limit;
   text += dialect.paginate(limit, query.offset);
