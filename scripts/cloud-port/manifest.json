@@ -181,6 +181,18 @@
     {
       "path": "CHANGELOG.md",
       "reason": "Written by each release"
+    },
+    {
+      "path": "apps/web/src/app/api/assistant/fixes/preview/route.test.ts",
+      "reason": "Tests the message a refused fix preview shows."
+    },
+    {
+      "path": "apps/web/src/lib/chat-record/scores.ts",
+      "reason": "Leaves the resolver's match scores out of a record for members who aren't Editors."
+    },
+    {
+      "path": "apps/web/src/app/api/assistant/records/[recordId]/route.test.ts",
+      "reason": "Tests who sees match scores in a record."
     }
   ],
   "adapted": {
@@ -206,6 +218,10 @@
     "apps/web/src/app/(auth)/reset-password/page.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": "Names the authorization server by its own issuer, as the live endpoint does.",
+    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.test.ts": "Checks the whole response for scores.",
+    "apps/web/src/app/api/assistant/answers/[answerId]/record/route.ts": "The whole record leaves match scores out for members who aren't Editors, not just its reading.",
+    "apps/web/src/app/api/assistant/fixes/preview/route.ts": "No longer adds a second full stop to the gateway's message.",
+    "apps/web/src/app/api/assistant/records/[recordId]/route.ts": "The record leaves match scores out for members who aren't Editors.",
     "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
     "apps/web/src/app/api/audit-events/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
@@ -255,8 +271,10 @@
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
+    "apps/web/src/isolation/member-roles.isolation.test.ts": "Without the two billing routes and the Stripe mock, which are not ported yet. Restore them with billing.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
@@ -284,6 +302,9 @@
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out.",
+    "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
+    "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -974,6 +995,94 @@
       "mode": "100644",
       "blob": "80ae3370c33ad9018a9d6ecfd61aa01a2bf3e7ef"
     },
+    "apps/web/src/app/api/assistant/answers/[answerId]/record/events/route.ts": {
+      "mode": "100644",
+      "blob": "7636d34580fe24d0187a602693ee11dea89b4cf3"
+    },
+    "apps/web/src/app/api/assistant/answers/route.test.ts": {
+      "mode": "100644",
+      "blob": "c0da3134445e4fdc3a03e7ca1af0107715ae0706"
+    },
+    "apps/web/src/app/api/assistant/answers/route.ts": {
+      "mode": "100644",
+      "blob": "a0a88fc38115a0f53827f203eb1d2d55209c3806"
+    },
+    "apps/web/src/app/api/assistant/corrections/route.ts": {
+      "mode": "100644",
+      "blob": "bb6818dbbbda9b760c75a6b6162fca7b9367418b"
+    },
+    "apps/web/src/app/api/assistant/event-answers/route.ts": {
+      "mode": "100644",
+      "blob": "58f28702dff70e89629d45ce9a82bf8a8af838ac"
+    },
+    "apps/web/src/app/api/assistant/fixes/route.test.ts": {
+      "mode": "100644",
+      "blob": "436d31c428f29c4ad2441e136bf16c258a25e1e1"
+    },
+    "apps/web/src/app/api/assistant/fixes/route.ts": {
+      "mode": "100644",
+      "blob": "84ddcd6e64b354c05e49a2c84b19d6c565313726"
+    },
+    "apps/web/src/app/api/assistant/fixes/undo/route.ts": {
+      "mode": "100644",
+      "blob": "571aac7295ce33356a06db8f3f9c5808a65b5cf9"
+    },
+    "apps/web/src/app/api/assistant/inbox/answer/route.test.ts": {
+      "mode": "100644",
+      "blob": "99022369e51b77b78d7c60830727371421c28b84"
+    },
+    "apps/web/src/app/api/assistant/inbox/answer/route.ts": {
+      "mode": "100644",
+      "blob": "402f5703e60d28bbbca59ad458baae718c7bbbf2"
+    },
+    "apps/web/src/app/api/assistant/inbox/route.test.ts": {
+      "mode": "100644",
+      "blob": "54320edbb48f91beeeb7195ebd3bca0274c2e053"
+    },
+    "apps/web/src/app/api/assistant/inbox/route.ts": {
+      "mode": "100644",
+      "blob": "7e8b1b67ee305d4c75ae721bc3370d4ec7031064"
+    },
+    "apps/web/src/app/api/assistant/records/route.ts": {
+      "mode": "100644",
+      "blob": "2154de03ab17c9e6df208a24a6a0234e7087ea9e"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/changes/route.test.ts": {
+      "mode": "100644",
+      "blob": "c3e0a827d9026e9811ae0a84f7c77fd14544ec7d"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/changes/route.ts": {
+      "mode": "100644",
+      "blob": "6d66068ecceba4c285e94d84cb92622c68df6475"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.test.ts": {
+      "mode": "100644",
+      "blob": "c4a52456b26785b6f24fe42a9d32f1bcfbb825fb"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.ts": {
+      "mode": "100644",
+      "blob": "4802a83f4874d28ef84c453e07fd50005acb9d0a"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.test.ts": {
+      "mode": "100644",
+      "blob": "bb4f0433394cd716b631b7062438f39be560e742"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.ts": {
+      "mode": "100644",
+      "blob": "bf49978cd5d8cbf4a5a23c86ea5df3e3eb377b40"
+    },
+    "apps/web/src/app/api/assistant/threads/[threadId]/route.ts": {
+      "mode": "100644",
+      "blob": "27be9332854005875b6ff45b8b44873a9a60cd20"
+    },
+    "apps/web/src/app/api/assistant/threads/route.ts": {
+      "mode": "100644",
+      "blob": "1123ad800917c0d98722b21cb4bf9a7e2bee1317"
+    },
+    "apps/web/src/app/api/assistant/verified-answers/route.ts": {
+      "mode": "100644",
+      "blob": "62f05a68f5ed9664d569800726ea48742d5520ae"
+    },
     "apps/web/src/app/api/auth/[...all]/route.ts": {
       "mode": "100644",
       "blob": "37a85f247b57edaa34e5257812dcad4b4ac2e85d"
@@ -1058,9 +1167,25 @@
       "mode": "100644",
       "blob": "a0aaeb38357c1a9c6deda0a38653a85e61a4b58e"
     },
+    "apps/web/src/app/api/cron/agent-feedback/cluster/route.ts": {
+      "mode": "100644",
+      "blob": "59269717f4c5fb48908325aa2475a0099b64311f"
+    },
+    "apps/web/src/app/api/csp-report/route.test.ts": {
+      "mode": "100644",
+      "blob": "ef64bb496c8641e6b1cfbcdcd5bd11debf13dcbf"
+    },
+    "apps/web/src/app/api/csp-report/route.ts": {
+      "mode": "100644",
+      "blob": "9e2b9fbcbcc5db61ca5888e280297a0845e36245"
+    },
     "apps/web/src/app/api/customer-gateway/[[...path]]/route.ts": {
       "mode": "100644",
       "blob": "0e4879b22f7200759fca50cf307dd79f35f54a9a"
+    },
+    "apps/web/src/app/api/dashboards/[[...path]]/route.ts": {
+      "mode": "100644",
+      "blob": "4e276be496467fff807c888ecd53cdb2dbabba22"
     },
     "apps/web/src/app/api/deployment-credentials/[credentialId]/route.ts": {
       "mode": "100644",
@@ -1293,6 +1418,14 @@
     "apps/web/src/app/api/embed/tenants/route.ts": {
       "mode": "100644",
       "blob": "854139c4a07e3fadf154183bd478ac47d9182714"
+    },
+    "apps/web/src/app/api/feedback/route.test.ts": {
+      "mode": "100644",
+      "blob": "fcf42aad941d2b0c7c05f8f8a79ae15c20b1f12d"
+    },
+    "apps/web/src/app/api/feedback/route.ts": {
+      "mode": "100644",
+      "blob": "3f8cdc409b346603ce04444c7c94e4901852487d"
     },
     "apps/web/src/app/api/gateway-credentials/[credentialId]/route.ts": {
       "mode": "100644",
@@ -1590,6 +1723,18 @@
       "mode": "100644",
       "blob": "0a43e3a60ca64c18751dabef352b49eb0cc2be18"
     },
+    "apps/web/src/app/api/settings/dashboard-cache/route.test.ts": {
+      "mode": "100644",
+      "blob": "bd1b5d9918ab60d63d54d686294177eaa4912f58"
+    },
+    "apps/web/src/app/api/settings/dashboard-cache/route.ts": {
+      "mode": "100644",
+      "blob": "caa3e42a781862f1032744e5df4dbbb639ac791e"
+    },
+    "apps/web/src/app/api/sidebar-navigation/route.ts": {
+      "mode": "100644",
+      "blob": "cc454a524c7e52b07816edb5ffc5485a7b99303a"
+    },
     "apps/web/src/app/api/uploads/[id]/complete/route.ts": {
       "mode": "100644",
       "blob": "490ac460e16919af2288dcbde1c6c5f5e46949ee"
@@ -1829,6 +1974,10 @@
     "apps/web/src/components/onboarding/onboarding-styles.ts": {
       "mode": "100644",
       "blob": "145090a42cd75fe7d1d4aeff51c106040674b578"
+    },
+    "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
+      "mode": "100644",
+      "blob": "1491df5969b7ab753c9e4b54a9d82aeea21dde73"
     },
     "apps/web/src/components/settings/settings-navigation.test.tsx": {
       "mode": "100644",
@@ -2094,6 +2243,10 @@
       "mode": "100644",
       "blob": "1e33d3f31531ceb2a12678cdcdddb4b427565ab5"
     },
+    "apps/web/src/isolation/analyst-dashboards.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "3f16e7b35f1ebd654083c47d05ac179a63605e86"
+    },
     "apps/web/src/isolation/answer-feedback.isolation.test.ts": {
       "mode": "100644",
       "blob": "523c546aeebb813040e1d4e38f70b1f16c8843dd"
@@ -2237,6 +2390,10 @@
     "apps/web/src/isolation/fixtures.ts": {
       "mode": "100644",
       "blob": "ae5da03af669e3878e406ba5ba415b80abfcc408"
+    },
+    "apps/web/src/isolation/inbox.isolation.test.ts": {
+      "mode": "100644",
+      "blob": "e3939084d229a8029b3e303bd4a06a8934e3e6c5"
     },
     "apps/web/src/isolation/management-tokens.isolation.test.ts": {
       "mode": "100644",
@@ -2430,6 +2587,10 @@
       "mode": "100644",
       "blob": "8b0be2ead3d76a708a8e730f6893b79323876ce0"
     },
+    "apps/web/src/lib/agent-feedback/ui-input.ts": {
+      "mode": "100644",
+      "blob": "a980621a7004daf969babb14ca97a3a01654a46e"
+    },
     "apps/web/src/lib/analyses/__snapshots__/tool-schemas.test.ts.snap": {
       "mode": "100644",
       "blob": "d2ac6b4dc8d24b3a341615108df6442bfbd2d3bb"
@@ -2477,6 +2638,14 @@
     "apps/web/src/lib/analyses/drift.ts": {
       "mode": "100644",
       "blob": "473913703ccedeef9a9be3e1e4b7ace348d39b06"
+    },
+    "apps/web/src/lib/analyses/event-tiles.test.ts": {
+      "mode": "100644",
+      "blob": "1dbc49b3de4125dff5bc404b050b71ca46cfd90f"
+    },
+    "apps/web/src/lib/analyses/event-tiles.ts": {
+      "mode": "100644",
+      "blob": "ef68ca5860e38ace0bc394d0917cdd4f59ec1759"
     },
     "apps/web/src/lib/analyses/filter-capabilities.ts": {
       "mode": "100644",
@@ -2602,6 +2771,10 @@
       "mode": "100644",
       "blob": "27ede73c4fbd304ba06993194875f1897c729a0a"
     },
+    "apps/web/src/lib/assistant/chat-stream.ts": {
+      "mode": "100644",
+      "blob": "e59d93109d7bd26358347a54d1f2994023af71cb"
+    },
     "apps/web/src/lib/assistant/chat-types.ts": {
       "mode": "100644",
       "blob": "18ab13b78b0a0c03d8d5ba7537cbb0336ed062ab"
@@ -2629,6 +2802,26 @@
     "apps/web/src/lib/assistant/event-analysis-tool.ts": {
       "mode": "100644",
       "blob": "fd61a25dc497ceafbb949bcdae576190275872bc"
+    },
+    "apps/web/src/lib/assistant/fixes.test.ts": {
+      "mode": "100644",
+      "blob": "b46cb62e30834df5cd658360aee774584d5998df"
+    },
+    "apps/web/src/lib/assistant/fixes.ts": {
+      "mode": "100644",
+      "blob": "6f751963fa9f3a6d53b9d53d1d66759b960a8fdc"
+    },
+    "apps/web/src/lib/assistant/inbox-items.test.ts": {
+      "mode": "100644",
+      "blob": "73fe5b61b0ad84f9b53c62f0981c81de5f069019"
+    },
+    "apps/web/src/lib/assistant/inbox-items.ts": {
+      "mode": "100644",
+      "blob": "c88b45592f11c328fe90150e15312102ff4b8e2e"
+    },
+    "apps/web/src/lib/assistant/inbox.ts": {
+      "mode": "100644",
+      "blob": "fdec67aeeadf52b4b94d9e09219ceae0953500bd"
     },
     "apps/web/src/lib/assistant/injection-corpus.test.ts": {
       "mode": "100644",
@@ -2673,6 +2866,18 @@
     "apps/web/src/lib/assistant/prompts.ts": {
       "mode": "100644",
       "blob": "bba8d1591f3a4c9dc10e7e54e8f41b6f8207aa17"
+    },
+    "apps/web/src/lib/assistant/published-chat-props.ts": {
+      "mode": "100644",
+      "blob": "b34c507b0d529967c224a071fe2396504c6b5902"
+    },
+    "apps/web/src/lib/assistant/published-starters.test.ts": {
+      "mode": "100644",
+      "blob": "4ba238d0b403f62a47af6e11ac0da98c0b55cb29"
+    },
+    "apps/web/src/lib/assistant/published-starters.ts": {
+      "mode": "100644",
+      "blob": "2014699d95eab7b51f18621e33e733a3583ff0fb"
     },
     "apps/web/src/lib/assistant/record-context.ts": {
       "mode": "100644",
@@ -2806,6 +3011,10 @@
       "mode": "100644",
       "blob": "7d0ef64f43b826c08677409309f267c15bd4d91f"
     },
+    "apps/web/src/lib/chat-record/access.ts": {
+      "mode": "100644",
+      "blob": "f5b5484b2310d90ce7fee3889ad1b8cb1821e393"
+    },
     "apps/web/src/lib/chat-record/claims.test.ts": {
       "mode": "100644",
       "blob": "0c311c0e07d8e895ad20bd48dc45635fc19526eb"
@@ -2821,6 +3030,10 @@
     "apps/web/src/lib/chat-record/feedback.ts": {
       "mode": "100644",
       "blob": "6226e026e23866e48787a172ab6b6e1f23695051"
+    },
+    "apps/web/src/lib/chat-record/fix-request.ts": {
+      "mode": "100644",
+      "blob": "75adc4899ff17f871e21678f239963cf75451047"
     },
     "apps/web/src/lib/chat-record/fix.test.ts": {
       "mode": "100644",
@@ -2929,6 +3142,18 @@
     "apps/web/src/lib/chat/transcript.ts": {
       "mode": "100644",
       "blob": "cda8939b8012c67f3fcc87833a856b45a5145a46"
+    },
+    "apps/web/src/lib/chat/transport.test.ts": {
+      "mode": "100644",
+      "blob": "b698614887e7c769a4a0ef9c321953367f7f6ae2"
+    },
+    "apps/web/src/lib/chat/transport.ts": {
+      "mode": "100644",
+      "blob": "a160a2d3afd52f41d182e7ac113d80f91ce12f00"
+    },
+    "apps/web/src/lib/chat/turn-limits.test.ts": {
+      "mode": "100644",
+      "blob": "1282bd91b5711c0bfd82a315197fbdff1779b56f"
     },
     "apps/web/src/lib/chat/turn-limits.ts": {
       "mode": "100644",
@@ -3626,6 +3851,10 @@
       "mode": "100644",
       "blob": "5ea8fe6d7d25988a5729dd8114152bc0b13681ae"
     },
+    "apps/web/src/lib/dashboards/client.ts": {
+      "mode": "100644",
+      "blob": "4f1c04646fb0eeaf2d1f1830c6a10f9d9efa449c"
+    },
     "apps/web/src/lib/dashboards/defaults.test.ts": {
       "mode": "100644",
       "blob": "5bf10ff39922a5305d6fe6a10707af229ee7875c"
@@ -3645,6 +3874,14 @@
     "apps/web/src/lib/dashboards/edits.test.ts": {
       "mode": "100644",
       "blob": "ef41cdf2d09425ad936cf6f16f27cae077c0291b"
+    },
+    "apps/web/src/lib/dashboards/export-parity.test.ts": {
+      "mode": "100644",
+      "blob": "abe83e279b6218bd86a7bca96e25ba047805056f"
+    },
+    "apps/web/src/lib/dashboards/export-stream.test.ts": {
+      "mode": "100644",
+      "blob": "7346d0c515b4d2d44e07bc0165fd8c9f0984f435"
     },
     "apps/web/src/lib/dashboards/field-catalog.test.ts": {
       "mode": "100644",
@@ -3666,6 +3903,10 @@
       "mode": "100644",
       "blob": "ba188206a032f5796ec847fe69b8f869f39b6b2c"
     },
+    "apps/web/src/lib/dashboards/handler.ts": {
+      "mode": "100644",
+      "blob": "96bbed508564072e8c35bbe2e06e37b250c3b625"
+    },
     "apps/web/src/lib/dashboards/live-state.ts": {
       "mode": "100644",
       "blob": "cf73c4c02f57012e50c8c506fda2ece3b996e101"
@@ -3674,9 +3915,21 @@
       "mode": "100644",
       "blob": "7ad56cfcfabcc471621202ad55779723c2ec26d0"
     },
+    "apps/web/src/lib/dashboards/routes.test.ts": {
+      "mode": "100644",
+      "blob": "d1f663b4108f66affd87b3f01bfb758dcf4d6034"
+    },
+    "apps/web/src/lib/dashboards/routes.ts": {
+      "mode": "100644",
+      "blob": "4aa575c30ec56264b61cefc8ba4610014b37c2d2"
+    },
     "apps/web/src/lib/dashboards/store.ts": {
       "mode": "100644",
       "blob": "f883b86515f5e579be77d7f2a18497c9d6ffcddd"
+    },
+    "apps/web/src/lib/dashboards/theme-store.ts": {
+      "mode": "100644",
+      "blob": "fefcff11dae20e16e6b3dab858e982c66a668c3f"
     },
     "apps/web/src/lib/dashboards/theme.test.ts": {
       "mode": "100644",
@@ -3730,9 +3983,17 @@
       "mode": "100644",
       "blob": "f7b7881015f0e1a7a147f0853f3efa7eb5dc8880"
     },
+    "apps/web/src/lib/dashboards/tile-sql.ts": {
+      "mode": "100644",
+      "blob": "f2ffcca003b086725041b687bcb566f2429a8cd6"
+    },
     "apps/web/src/lib/dashboards/view-state.test.ts": {
       "mode": "100644",
       "blob": "089cbb9ed9bd4f57da2cf3dbf2999840cab1cd9d"
+    },
+    "apps/web/src/lib/dashboards/view.ts": {
+      "mode": "100644",
+      "blob": "e471efed9901a2e1c2cf72aae2e6463f5638143b"
     },
     "apps/web/src/lib/datasets/contract-features.test.ts": {
       "mode": "100644",
@@ -3749,6 +4010,14 @@
     "apps/web/src/lib/datasets/contract-versions.test.ts": {
       "mode": "100644",
       "blob": "66a8eba6f7ff3155b81294d2aa5c4924553468d9"
+    },
+    "apps/web/src/lib/datasets/current-rows.test.ts": {
+      "mode": "100644",
+      "blob": "7232000bfd252c46594d5d7ce24f01490bfc0c72"
+    },
+    "apps/web/src/lib/datasets/current-rows.ts": {
+      "mode": "100644",
+      "blob": "c26436062a399e05836790f2daa67b3efaf5ba42"
     },
     "apps/web/src/lib/datasets/dataset-source.ts": {
       "mode": "100644",
