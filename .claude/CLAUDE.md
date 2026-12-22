@@ -27,7 +27,7 @@ pnpm + Turbo monorepo. `pnpm-workspace.yaml` is the authoritative workspace list
 | `testing/` | Manual, model-executable E2E test specs (see `testing/README.md`) |
 | `specs/` | RFCs, decisions, and conformance fixtures (`specs/security-protocol/`) |
 
-`CONTRIBUTING.md` is partially stale: it references a `website/` Starlight site (gone — replaced by `website-next/`) and lists only 4 packages.
+`.github/CONTRIBUTING.md` is partially stale: it references a `website/` Starlight site (gone — replaced by `website-next/`) and lists only 4 packages.
 
 ## Commands
 
@@ -68,8 +68,8 @@ pnpm examples:validate  # validate every example.json / recipe.json
   `@hypequery/deployment`, `@hypequery/serve`, `@hypequery/cli`,
   `@hypequery/mcp`, `@hypequery/protocol`,
   `@hypequery/protocol-conformance`, and `@hypequery/react`. No manual steps.
-- **Stable**: Changesets-driven. Any user-facing change to a published package needs a changeset (`pnpm changeset`) in the PR. Full flow in `release-commands.md`.
-- **Publishing** uses npm trusted publishing (OIDC). There is no npm token. Every publish is checked against the registry afterwards. A failed publish on `main`, or a canary more than 3 days stale, opens a `release-failure` issue. See "Release guardrails" in `release-commands.md`.
+- **Stable**: Changesets-driven. Any user-facing change to a published package needs a changeset (`pnpm changeset`) in the PR. Full flow in `docs/release-commands.md`.
+- **Publishing** uses npm trusted publishing (OIDC). There is no npm token. Every publish is checked against the registry afterwards. A failed publish on `main`, or a canary more than 3 days stale, opens a `release-failure` issue. See "Release guardrails" in `docs/release-commands.md`.
 
 ## Public API reports
 
