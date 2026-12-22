@@ -215,6 +215,24 @@ describe.skipIf(!url)('pg driver', () => {
     expect(await driver.query("SELECT current_setting('TimeZone') AS tz, $1::int AS n", [7])).toEqual([{ tz: 'UTC', n: 7 }]);
   });
 
+  it('returns ISO dates whatever the session DateStyle', async () => {
+    const single = new pg.Pool({ connectionString: url, max: 1 });
+    try {
+      // A session default the driver must override inside its transaction.
+      // A transaction pooler may run the next statement on another server
+      // connection, so the default itself is checked only on a direct one.
+      await single.query("SET DateStyle = 'SQL, DMY'");
+      if (!process.env.POSTGRES_POOLER) {
+        expect(await single.query("SELECT DATE '2025-12-28'::text AS d").then(r => r.rows[0].d)).toBe('28/12/2025');
+      }
+      expect(await createPgDriver({ pool: single }).query(
+        "SELECT DATE '2025-12-28' AS d, TIMESTAMP '2025-12-28 13:45:00' AS ts", [],
+      )).toEqual([{ d: '2025-12-28', ts: '2025-12-28 13:45:00' }]);
+    } finally {
+      await single.end();
+    }
+  });
+
   it('enforces the statement timeout and cancels on abort', async () => {
     await expect(createPgDriver({ pool, statementTimeoutMs: 50 }).query('SELECT pg_sleep(2)', [])).rejects.toThrow(/statement timeout/);
     const controller = new AbortController();
