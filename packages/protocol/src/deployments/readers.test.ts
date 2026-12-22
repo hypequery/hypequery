@@ -10,7 +10,13 @@ import {
   validateProtocolDeploymentContractV3,
   withDatasetAllowedFilters,
 } from './index.js';
-import type { ProtocolDatasetContract, ProtocolDeploymentDataset, ProtocolDeploymentDatasetV3 } from './index.js';
+import type {
+  ProtocolDatasetContract,
+  ProtocolDatasetFilter,
+  ProtocolDeploymentDataset,
+  ProtocolDeploymentDatasetV3,
+} from './index.js';
+import { parseProtocolIdentifier, parseProtocolQualifiedIdentifier } from '../identifiers/index.js';
 
 const FIXTURES = new URL('../../../../specs/security-protocol/fixtures/', import.meta.url);
 const success = (family: string) => JSON.parse(readFileSync(new URL(`${family}/success.json`, FIXTURES), 'utf8')) as { id: string; value: unknown }[];
@@ -20,7 +26,11 @@ const v2 = validateProtocolDeploymentContract(fixture('deployments-v2', 'derived
 const segmented = validateProtocolDeploymentContractV3(fixture('deployments-v3', 'segments')).datasets[0]!;
 const alternates = validateProtocolDeploymentContractV3(fixture('deployments-v3', 'alternate-time-fields')).datasets[0]!;
 
-const FILTER = { name: 'region', field: 'region', operators: ['eq'] } as const;
+const FILTER: ProtocolDatasetFilter = {
+  name: parseProtocolIdentifier('region'),
+  field: parseProtocolQualifiedIdentifier('region'),
+  operators: ['eq'],
+};
 
 describe('version-neutral contract readers (RFC 0030)', () => {
   it('reads the filter allow-list under either name', () => {
