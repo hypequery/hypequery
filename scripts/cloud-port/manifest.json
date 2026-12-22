@@ -238,7 +238,8 @@
     "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
     "apps/web/src/app/api/onboarding/events/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
-    "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/onboarding/workspace/route.test.ts": "Covers the undone organisation rename.",
+    "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow.",
     "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
     "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
@@ -1440,10 +1441,6 @@
     "apps/web/src/app/api/onboarding/slug/route.ts": {
       "mode": "100644",
       "blob": "87ccda716f68caf52031de278fe15a8f016a0e30"
-    },
-    "apps/web/src/app/api/onboarding/workspace/route.test.ts": {
-      "mode": "100644",
-      "blob": "fdeba0e2bbb35513124c5042571049062bda6416"
     },
     "apps/web/src/app/api/organization/access-policy/route.test.ts": {
       "mode": "100644",
