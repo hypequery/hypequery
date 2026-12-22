@@ -44,6 +44,8 @@ export type ConnectionResult =
       currentDatabase: string | null;
       databasesError?: string;
       databasesTruncated?: boolean;
+      /** The default that was chosen, when the server has no such database. */
+      missingDatabase?: string;
       /** Saving this tested connection failed; the test, and the databases it listed, stand. */
       saveError?: string;
     }
@@ -137,6 +139,11 @@ export function ClickHouseConnectionForm({
           {connectionIsCurrent && connection.status === "success" ? (
             <>
               <ConnectionSuccess>Connected: a test query ran.</ConnectionSuccess>
+              {connection.missingDatabase ? (
+                <ErrorNotice
+                  message={`This server has no database named ${connection.missingDatabase}. Check the databases chosen below.`}
+                />
+              ) : null}
               <ClickHouseDatabasePicker
                 databases={connection.databases}
                 selection={selection}

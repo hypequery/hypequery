@@ -54,3 +54,34 @@ it("keeps a successful test, and the databases it listed, when the save fails", 
   // Still connected: saving again needs no re-test.
   expect(result.current.connected).toBe(true);
 });
+
+it("drops a chosen database the server doesn't have, so the user can choose again", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url === "/api/clickhouse/test"
+        ? Response.json({
+            ok: true,
+            missingDatabase: "old",
+            databases: [
+              { name: "billing", tables: 2 },
+              { name: "default", tables: 0 },
+            ],
+            currentDatabase: "default",
+          })
+        : new Response(null, { status: 404 }),
+    ),
+  );
+  const { result } = renderHook(() => useClickHouseConnection({ onSaved: vi.fn() }));
+  await waitFor(() => expect(result.current.loadingExisting).toBe(false));
+  act(() => {
+    for (const [name, value] of Object.entries({ ...values, database: "old", databases: ["old"] }))
+      result.current.form.setValue(name as keyof typeof values, value as never);
+  });
+  await act(() => result.current.testConnection(result.current.form.getValues()));
+
+  expect(result.current.connection).toMatchObject({ status: "success", missingDatabase: "old" });
+  expect(result.current.selection).toEqual({ database: "billing", databases: ["billing"] });
+  // The new choice's grants haven't been checked.
+  expect(result.current.grantsCurrent).toBe(false);
+});

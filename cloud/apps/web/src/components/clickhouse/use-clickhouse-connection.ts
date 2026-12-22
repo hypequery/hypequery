@@ -174,6 +174,7 @@ export function useClickHouseConnection({
         currentDatabase?: string | null;
         databasesError?: string;
         databasesTruncated?: boolean;
+        missingDatabase?: string;
       };
       if (!response.ok || !result.ok) {
         setTested({
@@ -186,19 +187,19 @@ export function useClickHouseConnection({
       }
       const databases = result.databases ?? [];
       // A first test suggests a default, shown checked in the list; a chosen selection stays.
-      const kept = tested.databases.length
-        ? tested
-        : suggestedSelection(databases, result.currentDatabase);
-      if (!tested.databases.length) setSelection(kept);
+      // A default the server doesn't have leaves the choice to make again.
+      const checked = tested.databases.length > 0 && !result.missingDatabase;
+      if (!checked) setSelection(suggestedSelection(databases, result.currentDatabase));
       setTested({
         status: "success",
         signature: testedSignature,
         // Only a test sent with databases checked their grants.
-        testedSelection: tested.databases.length ? selectionKey(tested) : "",
+        testedSelection: checked ? selectionKey(tested) : "",
         databases,
         currentDatabase: result.currentDatabase ?? null,
         ...(result.databasesError ? { databasesError: result.databasesError } : {}),
         ...(result.databasesTruncated ? { databasesTruncated: true } : {}),
+        ...(result.missingDatabase ? { missingDatabase: result.missingDatabase } : {}),
         ...(result.access ? { access: result.access } : {}),
       });
     } catch (error) {
