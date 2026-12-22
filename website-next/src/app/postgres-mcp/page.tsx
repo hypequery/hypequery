@@ -117,7 +117,7 @@ export default function PostgresMcpPage() {
         steps: [
           {
             title: 'Install the packages',
-            description: 'In your project folder. You need Node.js 20 or newer. pg is a peer: bring your own pool.',
+            description: 'Run these commands in your project folder with Node.js 22 or newer. The example uses pg to create a connection pool.',
             code: `npm install @hypequery/postgres @hypequery/datasets @hypequery/mcp pg
 npm install -D tsx`,
             filename: 'terminal',
@@ -244,7 +244,7 @@ claude mcp list`,
         eyebrow: 'One governed contract',
         title: 'Publish the measures your product already trusts',
         description:
-          'Define dimensions, measures, relationships and the tenant column once in TypeScript. The MCP server turns that catalog into four tools: list_datasets, get_dataset_schema, query_metric and query_dataset.',
+          'Define dimensions, measures, relationships and the tenant column once in TypeScript. The quickstart exposes list_datasets, get_dataset_schema and query_dataset. Register named metrics to expose query_metric too.',
         bullets: [
           'Agents see only the datasets you register, with the descriptions you write',
           'Fields, filters, ordering and limits are validated before any SQL is built',
@@ -264,15 +264,15 @@ claude mcp list`,
         eyebrow: 'Safety',
         title: 'What each query is allowed to do on Postgres',
         description:
-          '@hypequery/postgres builds one parameterised SELECT per request and runs it with guard rails meant for a database that also serves your app.',
+          'The built-in driver runs parameterised queries with safeguards for a database that also serves your app.',
         paragraphs: [
-          'By default every query runs in its own READ ONLY transaction (readOnly: false is the only way out) with statement_timeout, a UTC session time zone and standard_conforming_strings pinned. Statements go over the extended protocol, which rejects more than one statement, and cancelling a request cancels the query on the server.',
+          'By default the built-in driver runs each query in a READ ONLY transaction with statement_timeout, a UTC session time zone and standard_conforming_strings pinned. Statements go over the extended protocol, which rejects more than one statement, and cancelling a request cancels the query on the server.',
           'Point the pool at a read replica and a role that can only SELECT the tables you expose, and the agent has three layers between it and your data: the dataset catalog, the read-only transaction, and the role.',
         ],
         codePanel: {
           eyebrow: '@hypequery/postgres',
           title: 'Guard rails you set once',
-          description: 'pg is not a dependency: pass any node-postgres Pool, or implement the one-method PostgresDriver interface over another client.',
+          description: 'Pass a node-postgres Pool to use the built-in safeguards. With a custom PostgresDriver, your driver is responsible for enforcing them.',
           code: safetyCode,
           filename: 'analytics/db.ts',
         },
@@ -294,7 +294,7 @@ claude mcp list`,
           description:
             'The same datasets run on ClickHouse. When an events table outgrows Postgres, copy it across and swap the query builder; the MCP tools, your API and the agent’s prompts stay the same.',
           paragraphs: [
-            'Every case in the datasets test corpus runs on both engines over the same rows and must return the same results, including time zones, percentiles and running totals. ClickHouse-only features such as FINAL and aggregate-state merges are the exception.',
+            'The parity suite compares results on both engines using the same rows, covering time zones, percentiles and running totals. ClickHouse-only features such as FINAL and aggregate-state merges are the exception.',
           ],
         },
       ]}
