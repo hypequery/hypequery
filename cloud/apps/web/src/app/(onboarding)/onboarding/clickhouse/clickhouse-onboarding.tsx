@@ -20,13 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UploadsPanel } from "@/components/uploads/uploads-panel";
 import { useUploads } from "@/components/uploads/use-uploads";
 import type { UploadAvailability } from "@/lib/uploads/availability";
-
-function requestedReturnPath() {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.search).get("returnTo") === "/datasets"
-    ? "/datasets"
-    : null;
-}
+import { requestedReturnPath } from "./return-path";
 
 /** The step's heading: a choice between the two ways to add data, or the one picked. */
 const HEADINGS = {

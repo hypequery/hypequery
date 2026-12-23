@@ -369,6 +369,26 @@
     {
       "path": "apps/web/src/lib/onboarding/client.test.ts",
       "reason": "Tests client.ts."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.test.tsx",
+      "reason": "Tests who is offered the connection form."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/read-only-connection.tsx",
+      "reason": "The data step for a member who can't change the connection."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/read-only-connection.test.tsx",
+      "reason": "Tests read-only-connection.tsx."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/return-path.ts",
+      "reason": "Where the data step returns to; shared by its two screens."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/review-publish-button.test.ts",
+      "reason": "Tests when a draft has something to review."
     }
   ],
   "adapted": {
@@ -400,6 +420,7 @@
     "apps/web/src/app/(auth)/login/page.tsx": "Fixed in Core: says why any sign-in came back refused, not only a closed sign-up.",
     "apps/web/src/app/(auth)/reset-password/page.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/app/(onboarding)/onboarding/clickhouse/clickhouse-onboarding.tsx": "Headings come from a table instead of a function with its own test.",
+    "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.tsx": "A member who can't change the connection sees it read-only, or who to ask.",
     "apps/web/src/app/(onboarding)/onboarding/datasets/page.test.tsx": "Covers retrying a project that failed to load.",
     "apps/web/src/app/(onboarding)/onboarding/datasets/page.tsx": "A project that failed to load shows an error and a retry; polls through usePoll. The CLI steps moved to cli-publication-steps.tsx.",
     "apps/web/src/app/(onboarding)/onboarding/organisation/page.test.tsx": "Covers the failed loads and their retries.",
@@ -453,6 +474,7 @@
     "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow.",
     "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
     "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed.",
+    "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
@@ -481,8 +503,8 @@
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
     "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes.",
     "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/client/answer-request.ts.",
-    "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field.",
-    "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx.",
+    "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
+    "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx. Arrow keys stay on a single question.",
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
@@ -524,16 +546,19 @@
     "apps/web/src/components/semantic-draft/checks/join-candidates.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/measure-review-queue.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/number-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
-    "apps/web/src/components/semantic-draft/documents/model-documents.test.tsx": "Covers a save that throws, and follows usePoll.",
+    "apps/web/src/components/semantic-draft/documents/editable-text.tsx": "Escape no longer saves the text it discards.",
+    "apps/web/src/components/semantic-draft/documents/model-documents.test.tsx": "Covers a save that throws, and follows usePoll. Covers Escape not saving.",
     "apps/web/src/components/semantic-draft/documents/model-documents.tsx": "Polls through usePoll while the tab is visible; a failed read says why.",
     "apps/web/src/components/semantic-draft/documents/use-profile-autosave.ts": "A save that throws no longer stops later saves.",
     "apps/web/src/components/semantic-draft/editor/dataset-field-contents.tsx": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
-    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts.",
+    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents.",
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.test.tsx": "Covers editing the label of a window and a shift.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.tsx": "A window or shift isn't asked for a column.",
     "apps/web/src/components/semantic-draft/editor/use-dataset-save.ts": "Announces draft changes through lib/client/drafts-refresh.ts.",
     "apps/web/src/components/semantic-draft/editor/use-dataset-validation.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
@@ -544,7 +569,9 @@
     "apps/web/src/components/semantic-draft/review/draft-review-documents.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
     "apps/web/src/components/semantic-draft/review/draft-update-review.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
-    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts.",
+    "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
     "apps/web/src/components/settings/assistant-sample-settings.tsx": "Uses the shared request, action and loading helpers.",
@@ -687,6 +714,8 @@
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged.",
+    "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged).",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
@@ -1368,10 +1397,6 @@
     "apps/web/src/app/(onboarding)/onboarding/clickhouse/back-control.test.tsx": {
       "mode": "100644",
       "blob": "56889ea36b27a99812406998ecc5056a7f342f5c"
-    },
-    "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.tsx": {
-      "mode": "100644",
-      "blob": "54120eeaed96115557a857e67f6751292fb9b2db"
     },
     "apps/web/src/app/(onboarding)/onboarding/layout.tsx": {
       "mode": "100644",
@@ -2125,10 +2150,6 @@
       "mode": "100644",
       "blob": "7abee7264e6d44a0dfa17115cf30dc199b4e2d38"
     },
-    "apps/web/src/app/api/semantic-draft/route.test.ts": {
-      "mode": "100644",
-      "blob": "b1ebc4278b86bf3d2e59dbcdada0fa83ec1bbc8d"
-    },
     "apps/web/src/app/api/semantic-draft/route.ts": {
       "mode": "100644",
       "blob": "37371fde6afcb531d03c0d9d2a569f9030a5bf5e"
@@ -2873,10 +2894,6 @@
       "mode": "100644",
       "blob": "99d696e69787d8d8f665f811ffa6aa532df60471"
     },
-    "apps/web/src/components/semantic-draft/documents/editable-text.tsx": {
-      "mode": "100644",
-      "blob": "ac48cb7e7241765767cdc6fdcf9649cc2bd8d179"
-    },
     "apps/web/src/components/semantic-draft/documents/glossary-document.tsx": {
       "mode": "100644",
       "blob": "38efe2078951334ee5631f727d73e99a28995815"
@@ -2969,14 +2986,6 @@
       "mode": "100644",
       "blob": "33f4c32a3028ddb17a36abe4c70bff9f15dec7b6"
     },
-    "apps/web/src/components/semantic-draft/editor/measure-row-form.test.tsx": {
-      "mode": "100644",
-      "blob": "73fda958cff2818b90495163e6c732ed14f348b8"
-    },
-    "apps/web/src/components/semantic-draft/editor/measure-row-form.tsx": {
-      "mode": "100644",
-      "blob": "449b1b86352519ca1efbb5969559b3e797b9f4e5"
-    },
     "apps/web/src/components/semantic-draft/editor/measure-table-interactions.test.tsx": {
       "mode": "100644",
       "blob": "221bdd2b9cb53fddeac93e92e66a0d68bc7f2d7e"
@@ -3064,14 +3073,6 @@
     "apps/web/src/components/semantic-draft/review/draft-update-skeleton.tsx": {
       "mode": "100644",
       "blob": "308bf23eeb7b8744dc2a29769ed26016527b4d42"
-    },
-    "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": {
-      "mode": "100644",
-      "blob": "b7484ccc7295a2b2237352b9a10f2789b663668f"
-    },
-    "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": {
-      "mode": "100644",
-      "blob": "0083a09f24e71de45cb9fad2d8f15ae3bdb9f9b6"
     },
     "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": {
       "mode": "100644",
@@ -7476,14 +7477,6 @@
     "apps/web/src/lib/semantic-draft/documents/proposal.ts": {
       "mode": "100644",
       "blob": "026e41ee8b44010365301801813030611d9bb869"
-    },
-    "apps/web/src/lib/semantic-draft/draft-state.ts": {
-      "mode": "100644",
-      "blob": "41b8c4a2bb069aacbb3a92003a3ef6fea26f063b"
-    },
-    "apps/web/src/lib/semantic-draft/draft-view.ts": {
-      "mode": "100644",
-      "blob": "848fe9e3fc537e1249e4cd1c34220ee0a2d75506"
     },
     "apps/web/src/lib/semantic-draft/draft/business-context.test.ts": {
       "mode": "100644",

@@ -30,6 +30,8 @@ describe("publishing what's ready", () => {
             releaseIdentity: "r",
             expectedRevision: null,
             expectedWorkingRevision: 7,
+            stagingUrl: "https://staging.example.com",
+            selection: preview.selection,
           });
         return Response.json({});
       }),

@@ -7,8 +7,10 @@ import type { DraftState } from "@/lib/semantic-draft/draft-state";
 export const NO_CHANGES_TO_REVIEW = "No changes to review. This draft matches Production.";
 
 /** False once a draft matches what is live; a first version always has something to review. */
-export function hasChangesToReview(state: Pick<DraftState, "draft" | "liveContract">) {
-  if (!state.liveContract) return true;
+export function hasChangesToReview(
+  state: Pick<DraftState, "draft" | "liveContract" | "documentsChanged">,
+) {
+  if (!state.liveContract || state.documentsChanged) return true;
   return diffContracts(state.liveContract, state.draft).changes.length > 0;
 }
 

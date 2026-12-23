@@ -9,6 +9,10 @@ import { staticGates } from "@/lib/semantic-draft/checks/gates";
 import { publicationEligibility } from "@/lib/semantic-draft/eligibility/publication-eligibility";
 import { draftIdentityOf } from "@/lib/semantic-draft/publish/publish";
 import { draftErrorResponse } from "@/lib/semantic-draft/request";
+import {
+  businessContextIdentity,
+  protocolContextToBusinessProfile,
+} from "@/lib/semantic-draft/draft/business-context";
 import { resetPhrase } from "@/lib/semantic-draft/draft/reset";
 import {
   loadOrCreateDraft,
@@ -65,6 +69,10 @@ export async function draftView(
     draft: draft.contract,
     /** What is live now, for "Show changes" against Production. */
     liveContract: active?.deployment ?? null,
+    /** By identity, as the review compares them: publishing would write other documents. */
+    documentsChanged:
+      businessContextIdentity(draft.businessProfile) !==
+      businessContextIdentity(protocolContextToBusinessProfile(active?.businessContext)),
     schema: draft.schema,
     businessProfile: draft.businessProfile,
     setupAnswers: draft.setupAnswers ?? null,

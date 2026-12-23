@@ -1,13 +1,14 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getClickHouseConnection } from "@/lib/clickhouse/connection-store";
-import { can } from "@/lib/organizations/capabilities";
+import { can, canManageConnection } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { setupStage, setupStageHref } from "@/lib/onboarding/stage";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 import { uploadAvailability } from "@/lib/uploads/availability";
 import { ClickHouseOnboarding } from "./clickhouse-onboarding";
+import { ReadOnlyConnection } from "./read-only-connection";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,24 @@ export default async function ClickHouseOnboardingPage() {
       managedBy: await readManagedBy(target.project.id),
     });
     if (stage === "workspace") redirect(setupStageHref(stage));
+  }
+  // A Developer builds the model on the connection an Owner or Admin saved.
+  if (context && target && !canManageConnection(context.membership.role)) {
+    const connection = await getClickHouseConnection(context.organization.id, target.project.id);
+    return (
+      <ReadOnlyConnection
+        connection={
+          connection && {
+            host: connection.host,
+            database: connection.database,
+            databases: [...connection.databases],
+            username: connection.username,
+            verifiedAt: connection.verifiedAt.toISOString(),
+            origin: connection.origin,
+          }
+        }
+      />
+    );
   }
   // Offered only where uploads are configured.
   const uploads = context ? await uploadAvailability() : null;

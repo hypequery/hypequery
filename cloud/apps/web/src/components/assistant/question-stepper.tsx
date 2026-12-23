@@ -53,7 +53,8 @@ export function QuestionStepper({
   const review = questions.length;
   // A single question needs no chips or review: answering it submits.
   const single = questions.length === 1;
-  const go = (next: number) => setIndex(Math.max(0, Math.min(review, next)));
+  const last = single ? 0 : review;
+  const go = (next: number) => setIndex(Math.max(0, Math.min(last, next)));
   const set = (id: string, change: Partial<QuestionAnswer>) =>
     setAnswers((current) => ({
       ...current,

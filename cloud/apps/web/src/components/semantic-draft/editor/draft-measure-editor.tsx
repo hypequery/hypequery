@@ -123,8 +123,13 @@ export function DraftMeasureEditor({
     [showChanges, state.liveContract, state.draft],
   );
   const changed = useMemo(
-    () => hasChangesToReview({ draft: state.draft, liveContract: state.liveContract }),
-    [state.draft, state.liveContract],
+    () =>
+      hasChangesToReview({
+        draft: state.draft,
+        liveContract: state.liveContract,
+        documentsChanged: state.documentsChanged,
+      }),
+    [state.draft, state.liveContract, state.documentsChanged],
   );
   useEffect(() => {
     onDirtyChange(dirty);

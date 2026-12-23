@@ -415,6 +415,12 @@ describe("model documents", () => {
     await user.type(screen.getByRole("textbox", { name: "Industry" }), "Retail");
     await user.keyboard("{Escape}");
     expect(screen.getByRole("textbox", { name: "Industry" })).toHaveProperty("value", "");
+    expect(save).toHaveBeenCalledTimes(1);
+    // The next edit saves as usual.
+    await user.type(screen.getByRole("textbox", { name: "Industry" }), "Footwear");
+    await user.tab();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]![0]).toMatchObject({ industry: "Footwear" });
   });
 
   it("writes goals and caveats as bullets, and conventions in place", async () => {

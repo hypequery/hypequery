@@ -25,7 +25,7 @@ export const readPassing = (draftId: string) =>
 export async function publishPassing(draftId: string, preview: PassingPreview) {
   if (!preview.canPublish || !preview.selectionIdentity)
     throw new Error("Nothing in this draft is ready to publish yet.");
-  const staged = await draftJson<{
+  const { releaseIdentity, expectedRevision, expectedWorkingRevision } = await draftJson<{
     releaseIdentity: string;
     expectedRevision: string | null;
     expectedWorkingRevision: number;
@@ -41,7 +41,8 @@ export async function publishPassing(draftId: string, preview: PassingPreview) {
   });
   await draftJson(`/api/drafts/${encodeURIComponent(draftId)}/promote`, {
     draftId,
-    json: staged,
+    // Only these: promote refuses the other fields staging answers with.
+    json: { releaseIdentity, expectedRevision, expectedWorkingRevision },
     fallback: "Could not publish the ready measures.",
   });
 }

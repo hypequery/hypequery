@@ -84,6 +84,17 @@ describe("measure row form interactions", { timeout: 20_000 }, () => {
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     expect(changed).toHaveBeenLastCalledWith({ name: "sales" }, undefined);
   });
+  it.each(["window", "shift"] as const)(
+    "saves a new label for a %s, which has no column to choose",
+    async (type) => {
+      const user = setupUser();
+      const apply = vi.fn();
+      render(<Harness initial={{ ...original, type, field: "" }} onApply={apply} />);
+      expect(screen.queryByRole("combobox", { name: "Measure column" })).toBeNull();
+      await user.type(screen.getByRole("textbox", { name: "Measure label" }), " to date{Enter}");
+      await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
+    },
+  );
   it("blocks pending validation and read-only submission while keeping Cancel and Close available", async () => {
     const user = setupUser();
     const apply = vi.fn(),

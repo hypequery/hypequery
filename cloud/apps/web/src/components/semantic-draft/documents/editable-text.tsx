@@ -67,6 +67,8 @@ export function EditableText({
     element.style.height = `${element.scrollHeight}px`;
     for (const [parent, top] of scrolled) parent.scrollTop = top;
   }, [text]);
+  // Escape leaves the field too, but its blur must not save what was typed.
+  const discarding = useRef(false);
   const commit = (next = text) => {
     if (next === saved.current) return;
     saved.current = next;
@@ -95,11 +97,13 @@ export function EditableText({
       onFocus={() => setFocused(true)}
       onBlur={() => {
         setFocused(false);
-        commit();
+        if (discarding.current) discarding.current = false;
+        else commit();
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           setText(saved.current);
+          discarding.current = true;
           event.currentTarget.blur();
           return;
         }

@@ -260,7 +260,8 @@ export function MeasureRowForm({
             </FormItem>
           )}
         />
-      ) : (
+      ) : value.type === "window" || value.type === "shift" ? null : (
+        // A window or shift keeps its definition: it has no column to choose.
         <SelectField
           {...shared}
           name="field"

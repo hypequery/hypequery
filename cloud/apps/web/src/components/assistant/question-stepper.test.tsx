@@ -91,6 +91,16 @@ describe("question stepper", () => {
     ]);
   });
 
+  it("stays on a single question when the arrow keys are pressed", async () => {
+    const user = userEvent.setup();
+    render(<QuestionStepper questions={[questions[0]!]} onSubmit={vi.fn()} />);
+    screen.getByRole("radio", { name: /Per currency/ }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("group", { name: "Currency" }).getAttribute("aria-hidden")).toBe(
+      "false",
+    );
+  });
+
   it("accepts every suggested option in one click and skips questions without one", async () => {
     const user = userEvent.setup();
     const submit = vi.fn();
