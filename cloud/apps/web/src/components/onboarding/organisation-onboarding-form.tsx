@@ -1,4 +1,3 @@
-import { useCustomerDomain } from "@/components/onboarding/customer-domain";
 import { useEffect, useState } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -12,8 +11,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { onboardingApi } from "@/lib/onboarding/client";
 import { WORKSPACE_SLUG_TAKEN, workspaceSlugProblem } from "@/lib/onboarding/workspace-slug";
 import { cn } from "@/lib/utils";
+import { useCustomerDomain } from "./customer-domain";
 import { OnboardingActions } from "./onboarding-actions";
 import { ONBOARDING_PRIMARY } from "./onboarding-styles";
 
@@ -38,13 +39,9 @@ export function useSlugAvailability(slug: string, enabled: boolean, taken: strin
     if (!enabled || workspaceSlugProblem(slug) || slug === taken) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void fetch(`/api/onboarding/slug?slug=${encodeURIComponent(slug)}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      })
-        .then(async (response) => {
-          const body = (await response.json()) as { available?: boolean; error?: string };
-          if (!response.ok) throw new Error(body.error ?? "Could not check the URL.");
+      void onboardingApi
+        .slugAvailability(slug, controller.signal)
+        .then((body) => {
           setResult({
             slug,
             availability: body.available

@@ -1,15 +1,18 @@
 /** Why a request failed, in words to show. `status` is 0 when no response came back. */
 export class RequestError extends Error {
   readonly status: number;
+  /** The response's JSON, when it had any: some routes say more than `error`. */
+  readonly body: unknown;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, body: unknown = null) {
     super(message);
     this.name = "RequestError";
     this.status = status;
+    this.body = body;
   }
 }
 
-const UNREACHABLE = "Couldn't reach hypequery. Check your connection and try again.";
+export const UNREACHABLE = "Couldn't reach hypequery. Check your connection and try again.";
 
 /** `error` as our routes send it: a string from `/api`, `{ message }` from `/v1`. */
 function errorIn(body: unknown): string | null {
@@ -49,6 +52,7 @@ export async function requestJson<T>(
     throw new RequestError(
       errorIn(body) ?? fallback ?? `Request failed (${response.status}).`,
       response.status,
+      body,
     );
   }
   return body as T;

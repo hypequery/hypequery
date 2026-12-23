@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import type { WorkspaceDraftOption } from "./workspace-selection";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
 import { requestJson, withJson } from "@/lib/client/fetch";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 
@@ -36,7 +37,7 @@ export function CreateDraftDialog({
       setOpen(false);
       setName("");
       onCreated({ ...draft, source: "chat" });
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
+      announceDraftsChanged();
     });
   return (
     <Dialog

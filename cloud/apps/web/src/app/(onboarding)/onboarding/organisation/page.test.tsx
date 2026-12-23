@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => {
   type State = {
     session: { data: unknown; isPending: boolean };
-    organizations: { data: unknown; isPending: boolean };
+    organizations: {
+      data: unknown;
+      isPending: boolean;
+      error?: { message: string };
+      refetch?: () => void;
+    };
   };
   let state: State = {
     session: { data: null, isPending: true },
@@ -50,6 +55,7 @@ const signedIn = { session: { activeOrganizationId: null }, user: { id: "u1" } }
 type Reply = { status?: number; body: unknown };
 let taken: Set<string>;
 let createReply: (body: { slug: string }) => Reply;
+let projectReply: Reply;
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input), "http://localhost");
   let reply: Reply;
@@ -63,11 +69,7 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
   } else if (url.pathname === "/api/onboarding/workspace") {
     reply = createReply(JSON.parse(String(init?.body)));
   } else if (url.pathname === "/api/onboarding/deployment-target") {
-    reply = {
-      body: {
-        target: { project: { name: "Production", endpointSlug: "acme", currentRevision: null } },
-      },
-    };
+    reply = projectReply;
   } else {
     reply = { status: 404, body: {} };
   }
@@ -82,6 +84,11 @@ const continueButton = () => screen.getByRole("button", { name: "Continue" }) as
 beforeEach(() => {
   taken = new Set();
   createReply = () => ({ body: { organizationId: "org1" } });
+  projectReply = {
+    body: {
+      target: { project: { name: "Production", endpointSlug: "acme", currentRevision: null } },
+    },
+  };
   vi.stubGlobal("fetch", fetchMock);
   auth.setActive.mockResolvedValue({ error: null });
   auth.set({
@@ -259,6 +266,60 @@ describe("workspace step", () => {
     await userEvent.click(continueButton());
     // "Step 1 of 2" holds: an existing workspace still sees its data step.
     await waitFor(() => expect(auth.push).toHaveBeenCalledWith("/onboarding/clickhouse"));
+  });
+
+  const acme = { id: "org1", name: "Acme", slug: "acme" };
+  const activeAcme = {
+    session: {
+      data: { ...signedIn, session: { activeOrganizationId: "org1" } },
+      isPending: false,
+    },
+    organizations: { data: [acme], isPending: false },
+  };
+
+  it("shows a failed project load with a retry, not a form that would replace the project", async () => {
+    auth.set(activeAcme);
+    const loaded = projectReply;
+    projectReply = { status: 500, body: { error: "Could not load the project." } };
+    render(<OrganisationOnboardingPage />);
+    expect(await screen.findByText("Could not load the project.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    projectReply = loaded;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Workspace details" })).toBeTruthy();
+    expect(projectInput().value).toBe("Production");
+  });
+
+  it("opens the first organisation when none is active, and can retry when that fails", async () => {
+    auth.set({ organizations: { data: [acme], isPending: false } });
+    auth.setActive.mockResolvedValueOnce({ error: { message: "Could not open Acme." } });
+    render(<OrganisationOnboardingPage />);
+    expect(await screen.findByText("Could not open Acme.")).toBeTruthy();
+    expect(auth.setActive).toHaveBeenCalledTimes(1);
+    auth.setActive.mockImplementationOnce(async () => {
+      auth.set(activeAcme);
+      return { error: null };
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Workspace details" })).toBeTruthy();
+    expect(orgInput().value).toBe("Acme");
+  });
+
+  it("doesn't offer a new workspace when the organisations could not be listed", async () => {
+    const refetch = vi.fn();
+    auth.set({
+      organizations: {
+        data: undefined,
+        isPending: false,
+        error: { message: "Could not list organisations." },
+        refetch,
+      },
+    });
+    render(<OrganisationOnboardingPage />);
+    expect(await screen.findByText("Could not list organisations.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("returns a CLI device sign-in to its approval once the workspace exists", async () => {

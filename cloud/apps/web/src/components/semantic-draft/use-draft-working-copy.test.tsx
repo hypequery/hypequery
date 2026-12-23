@@ -182,3 +182,25 @@ describe("check runs", () => {
     expect(result.current.publishError).toBeNull();
   });
 });
+
+it("says why a save or a rescan failed when the server can't be reached", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method) throw new TypeError("Failed to fetch");
+      return Response.json(draft(1));
+    }),
+  );
+  const { result } = renderHook(() => useDraftWorkingCopy(callbacks));
+  await waitFor(() => expect(result.current.state?.revision).toBe(1));
+  const item = { kind: "measure", name: "revenue" } as unknown as Parameters<
+    typeof result.current.save
+  >[1];
+  await act(async () => {
+    expect(await result.current.save("orders", item, {})).toContain("Could not connect.");
+  });
+  act(() => result.current.rescan());
+  await waitFor(() => expect(result.current.reviewError).toContain("Could not connect."));
+  // The editor is usable again.
+  expect(result.current.busy).toBe(false);
+});

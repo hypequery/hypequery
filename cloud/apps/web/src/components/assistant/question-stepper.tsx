@@ -2,55 +2,26 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { RiCheckLine as Check } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { chosenOf, type AskedQuestion, type QuestionAnswer } from "@/lib/chat/questions";
+import type { QuestionAnswer } from "@/lib/chat/questions";
 import { cn } from "@/lib/utils";
+import {
+  acceptedSuggestions,
+  describeAnswer,
+  hasSuggestion,
+  initialAnswers,
+  isAnswered,
+  skippedAnswer,
+  type Answers,
+  type StepperQuestion,
+} from "./question-answers";
+import { QuestionStep } from "./question-step";
 
-export type StepperQuestion = Pick<
-  AskedQuestion,
-  "id" | "header" | "question" | "detail" | "options" | "multiSelect" | "recommended"
-> & {
-  /** Evidence under the question, e.g. example rows; never sent anywhere. */
-  readonly extra?: ReactNode;
-  /** Placeholder for the free-text answer. */
-  readonly otherLabel?: string;
-  /** Multi-select: the options pre-selected and taken by "Accept all suggested". */
-  readonly suggested?: readonly string[];
-  /** Multi-select: a control that clears every option; choosing none is then an answer. */
-  readonly noneLabel?: string;
-  /** Short notes under an option's label, in place of "Suggested". */
-  readonly tags?: Readonly<Record<string, readonly string[]>>;
-};
+export type { StepperQuestion };
 
-/** An option's tags, or "Suggested" on the recommended one. */
-const tagsOf = (question: StepperQuestion, label: string): readonly string[] =>
-  question.tags?.[label] ?? (label === question.recommended ? ["Suggested"] : []);
-
-const suggestedOf = (question: StepperQuestion) =>
-  question.suggested ? [...question.suggested] : question.recommended ? [question.recommended] : [];
-
-const initial = (questions: readonly StepperQuestion[]) =>
-  Object.fromEntries(
-    questions.map((question) => [
-      question.id,
-      { id: question.id, selected: suggestedOf(question) } as QuestionAnswer,
-    ]),
-  );
-const initialSuggested = (questions: readonly StepperQuestion[]) =>
-  Object.fromEntries(
-    questions.map((question) => [
-      question.id,
-      (question.recommended || question.suggested
-        ? { id: question.id, selected: suggestedOf(question) }
-        : { id: question.id, selected: [], skipped: true }) as QuestionAnswer,
-    ]),
-  );
-const answered = (question: StepperQuestion, answer?: QuestionAnswer) =>
-  Boolean(answer?.skipped || chosenOf(answer).length || (answer && question.noneLabel));
-const describe = (question: StepperQuestion, answer?: QuestionAnswer) =>
-  !answer || answer.skipped
-    ? "Skipped"
-    : chosenOf(answer).join(", ") || question.noneLabel || "Not answered";
+/** Arrow keys move the caret there, not the stepper. */
+const isTextField = (target: EventTarget) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
  * Questions one at a time, sliding sideways, with a chip per question that
@@ -76,7 +47,7 @@ export function QuestionStepper({
   skipLabel?: string;
   disabled?: boolean;
 }) {
-  const [answers, setAnswers] = useState<Record<string, QuestionAnswer>>(() => initial(questions));
+  const [answers, setAnswers] = useState<Answers>(() => initialAnswers(questions));
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const review = questions.length;
@@ -88,24 +59,13 @@ export function QuestionStepper({
       ...current,
       [id]: { ...current[id]!, skipped: false, ...change },
     }));
-  const choose = (question: StepperQuestion, label: string) => {
-    const answer = answers[question.id]!;
-    if (question.multiSelect)
-      set(question.id, {
-        selected: answer.selected.includes(label)
-          ? answer.selected.filter((item) => item !== label)
-          : [...answer.selected, label],
-      });
-    // Choosing only selects: the member moves on with Next, so a choice can be read and changed.
-    else set(question.id, { selected: [label], other: undefined });
-  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if ((event.target as HTMLElement).tagName === "INPUT") return;
+    if (isTextField(event.target)) return;
     if (event.key === "ArrowRight") go(index + 1);
     if (event.key === "ArrowLeft") go(index - 1);
   };
   const busy = disabled || submitting;
-  const submit = async (final: Record<string, QuestionAnswer> = answers) => {
+  const submit = async (final: Answers = answers) => {
     setSubmitting(true);
     try {
       await onSubmit(questions.map((question) => final[question.id]!));
@@ -116,15 +76,14 @@ export function QuestionStepper({
 
   // Bottom left of each step, away from Skip and Next on the right.
   const acceptAll =
-    acceptAllLabel && questions.some((question) => question.recommended || question.suggested) ? (
+    acceptAllLabel && questions.some(hasSuggestion) ? (
       <Button
         type="button"
         size="sm"
         variant="outline"
         disabled={busy}
         loading={submitting}
-        // Questions without a suggestion are skipped: their default stands.
-        onClick={() => void submit(initialSuggested(questions))}
+        onClick={() => void submit(acceptedSuggestions(questions))}
       >
         {acceptAllLabel}
       </Button>
@@ -139,7 +98,7 @@ export function QuestionStepper({
       {single ? null : (
         <div role="tablist" aria-label="Questions" className="flex flex-wrap gap-1.5">
           {[...questions, null].map((question, at) => {
-            const done = question ? answered(question, answers[question.id]) : false;
+            const done = question ? isAnswered(question, answers[question.id]!) : false;
             return (
               <Button
                 key={question?.id ?? "review"}
@@ -186,133 +145,25 @@ export function QuestionStepper({
                   at !== index && "max-h-0 overflow-hidden",
                 )}
               >
-                <div className="space-y-1">
-                  <p className="font-medium">{question.question}</p>
-                  {question.detail ? (
-                    <p className="text-muted-foreground">{question.detail}</p>
-                  ) : null}
-                  {question.extra}
-                </div>
-                <div className="space-y-1.5">
-                  {question.options.map((item) => {
-                    const on = answer.selected.includes(item.label);
-                    return (
-                      <Button
-                        size="default"
-                        key={item.label}
-                        type="button"
-                        variant="ghost"
-                        role={question.multiSelect ? "checkbox" : "radio"}
-                        aria-checked={on}
-                        disabled={busy}
-                        onClick={() => choose(question, item.label)}
-                        className={cn(
-                          "flex h-auto w-full items-start justify-start gap-2.5 whitespace-normal rounded-lg border px-3 py-2 text-left font-normal transition-colors",
-                          on ? "border-accent bg-accent-soft" : "border-border hover:bg-bg-alt",
-                        )}
-                      >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "mt-0.5 flex size-4 shrink-0 items-center justify-center border",
-                            question.multiSelect ? "rounded" : "rounded-full",
-                            on ? "border-accent bg-accent text-white" : "border-border",
-                          )}
-                        >
-                          {on ? <Check className="size-3" /> : null}
-                        </span>
-                        <span className="min-w-0 space-y-0.5">
-                          <span className="block">{item.label}</span>
-                          {/* Tags get their own line, so a long label doesn't push them into a wrap. */}
-                          {tagsOf(question, item.label).length ? (
-                            <span className="flex flex-wrap text-sm text-muted-foreground">
-                              {tagsOf(question, item.label).map((tag, i) => (
-                                <span key={tag}>
-                                  {i ? (
-                                    <span aria-hidden className="mx-1.5">
-                                      ·
-                                    </span>
-                                  ) : null}
-                                  <span>{tag}</span>
-                                </span>
-                              ))}
-                            </span>
-                          ) : null}
-                          {item.description ? (
-                            <span className="block text-sm text-muted-foreground">
-                              {item.description}
-                            </span>
-                          ) : null}
-                        </span>
-                      </Button>
-                    );
-                  })}
-                  {question.multiSelect && question.noneLabel ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      // Stays focusable once nothing is ticked; pressed says so to screen readers.
-                      aria-pressed={!answer.selected.length}
-                      disabled={busy}
-                      onClick={() => set(question.id, { selected: [] })}
-                    >
-                      {question.noneLabel}
-                    </Button>
-                  ) : null}
-                  <Input
-                    aria-label={`Other answer for ${question.header}`}
-                    placeholder={question.otherLabel ?? "Something else…"}
-                    disabled={busy}
-                    value={answer.other ?? ""}
-                    onChange={(event) =>
-                      set(question.id, {
-                        other: event.target.value,
-                        ...(question.multiSelect ? {} : { selected: [] }),
-                      })
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        if (single) void submit();
-                        else go(at + 1);
-                      }
-                    }}
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  {at > 0 ? (
-                    <Button type="button" size="sm" variant="ghost" onClick={() => go(at - 1)}>
-                      Back
-                    </Button>
-                  ) : null}
-                  {acceptAll}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    // Skip sits with Next on the right; Accept all stays on the left.
-                    className="ml-auto text-muted-foreground"
-                    disabled={busy}
-                    onClick={() => {
-                      const skipped = { id: question.id, selected: [], skipped: true };
-                      set(question.id, skipped);
-                      if (single) void submit({ ...answers, [question.id]: skipped });
-                      else go(at + 1);
-                    }}
-                  >
-                    {skipLabel}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    loading={single && submitting}
-                    disabled={busy || !answered(question, answer)}
-                    onClick={() => (single ? void submit() : go(at + 1))}
-                  >
-                    {single ? submitLabel : "Next"}
-                  </Button>
-                </div>
+                <QuestionStep
+                  question={question}
+                  answer={answer}
+                  single={single}
+                  busy={busy}
+                  submitting={single && submitting}
+                  nextLabel={single ? submitLabel : "Next"}
+                  skipLabel={skipLabel}
+                  acceptAll={acceptAll}
+                  onChange={(change) => set(question.id, change)}
+                  onBack={at > 0 ? () => go(at - 1) : undefined}
+                  onSkip={() => {
+                    const skipped = skippedAnswer(question);
+                    set(question.id, skipped);
+                    if (single) void submit({ ...answers, [question.id]: skipped });
+                    else go(at + 1);
+                  }}
+                  onNext={() => (single ? void submit() : go(at + 1))}
+                />
                 {tell ? tell(question) : null}
               </div>
             );
@@ -344,7 +195,7 @@ export function QuestionStepper({
                   <span className="w-28 shrink-0 text-base text-muted-foreground">
                     {question.header}
                   </span>
-                  <span className="min-w-0">{describe(question, answers[question.id])}</span>
+                  <span className="min-w-0">{describeAnswer(question, answers[question.id]!)}</span>
                 </Button>
               ))}
             </div>

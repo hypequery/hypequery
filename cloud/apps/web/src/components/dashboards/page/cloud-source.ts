@@ -8,6 +8,7 @@ import type {
 } from "@hypequery/embed/internal/dashboard";
 import type { AnswerSource } from "@hypequery/embed/internal/ui";
 import { productionAnswers } from "@/components/assistant/answer-source";
+import { readAnswer } from "@/lib/client/answer-request";
 import { downloadFile } from "@/lib/client/download-file";
 import { requestLogHref } from "@/lib/request-logs/request-id";
 import {
@@ -17,7 +18,7 @@ import {
   saveDashboard,
   setDashboardShared,
 } from "@/lib/dashboards/client";
-import { errorOf } from "@/lib/semantic-draft/client/fetch";
+import { draftFetch, draftJson } from "@/lib/semantic-draft/client/fetch";
 import { viewBody } from "@hypequery/embed/internal/dashboard-lib/tile-query";
 
 /** Runs one tile on the server as the member: a saved tile, or a draft as it stands. */
@@ -31,10 +32,9 @@ export async function fetchTile(
     run.kind === "saved"
       ? `/api/dashboards/${encodeURIComponent(run.dashboardId)}/tiles/${encodeURIComponent(tile.id)}/query`
       : "/api/dashboards/tiles/query";
-  const response = await fetch(url, {
+  const response = await draftFetch(null, url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+    json: {
       ...body,
       ...(run.kind === "saved"
         ? { view: viewBody(run.view) }
@@ -43,25 +43,10 @@ export async function fetchTile(
             ...(run.display ? { display: run.display } : {}),
             ...(run.view ? { view: viewBody(run.view) } : {}),
           }),
-    }),
+    },
     signal,
   });
-  if (!response.ok) {
-    // Keep the failed request's id, so the tile can link to it in Logs.
-    const body = (await response
-      .clone()
-      .json()
-      .catch(() => null)) as { requestId?: unknown; busy?: unknown } | null;
-    const requestId = typeof body?.requestId === "string" ? body.requestId : undefined;
-    // No gateway slot was free for the whole wait: the tile asks again (`retryWhenBusy`).
-    const busy = response.status === 429 && body?.busy === true;
-    const wait = Number(response.headers.get("retry-after"));
-    throw Object.assign(new Error(await errorOf(response, "The query could not run.")), {
-      ...(requestId ? { requestId } : {}),
-      ...(busy ? { busy: true, ...(wait > 0 ? { retryAfterSeconds: wait } : {}) } : {}),
-    });
-  }
-  return (await response.json()) as TileResult;
+  return (await readAnswer<TileResult>(response, "The query could not run.")).body;
 }
 
 /** The SQL the tile editor's draft runs, compiled by the executor (decision 0031). */
@@ -70,18 +55,15 @@ export async function fetchTileSql(
   run: Extract<TileRun, { kind: "preview" }>,
   signal: AbortSignal,
 ): Promise<TileSql> {
-  const response = await fetch("/api/dashboards/tiles/sql", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+  return draftJson<TileSql>("/api/dashboards/tiles/sql", {
+    json: {
       tile,
       ...(run.display ? { display: run.display } : {}),
       ...(run.view ? { view: viewBody(run.view) } : {}),
-    }),
+    },
     signal,
+    fallback: "The SQL could not be read.",
   });
-  if (!response.ok) throw new Error(await errorOf(response, "The SQL could not be read."));
-  return (await response.json()) as TileSql;
 }
 
 /**
@@ -111,18 +93,14 @@ export function cloudDashboardSource(
       if (!dashboardId)
         return productionAnswers.runEventOperation!(tile.dataset, tile.operation, signal);
       const url = `/api/dashboards/${encodeURIComponent(dashboardId)}/event-tiles/${encodeURIComponent(tile.id)}/query`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-        signal,
-      });
-      const requestId = response.headers.get("x-hypequery-request-id") ?? undefined;
-      if (!response.ok)
-        throw Object.assign(new Error(await errorOf(response, "The analysis could not run.")), {
-          ...(requestId ? { requestId } : {}),
-        });
-      const { rows } = (await response.json()) as { rows: Record<string, unknown>[] };
+      const response = await draftFetch(null, url, { method: "POST", json: {}, signal });
+      const {
+        body: { rows },
+        requestId,
+      } = await readAnswer<{ rows: Record<string, unknown>[] }>(
+        response,
+        "The analysis could not run.",
+      );
       return { rows, ...(requestId ? { requestId } : {}) };
     },
     answers,

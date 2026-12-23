@@ -1,9 +1,8 @@
 "use client";
-import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
-import { RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import type { DataTableColumnDef } from "@/components/ui/data-table-features";
 import { MeasureDefinition } from "@/components/datasets/measure-definition";
 import type { MeasureEditDisplay } from "@/components/semantic-draft/editor/measure-display";
+import { RowOptions, UnsavedDot } from "./editing-table-parts";
 import type { MeasureEdit } from "@/lib/semantic-draft/contract/measure-input";
 
 export type MeasureEditingRow = {
@@ -25,13 +24,7 @@ export const measureEditingColumns: DataTableColumnDef<MeasureEditingRow>[] = [
     id: "status",
     enableSorting: false,
     header: "",
-    cell: ({ row }) =>
-      // An unchanged row holds the dot's place, so a first edit doesn't widen the column.
-      row.original.changed ? (
-        <span aria-label="Unsaved change" className="block size-1.5 rounded-full bg-amber-500" />
-      ) : (
-        <span aria-hidden className="block size-1.5" />
-      ),
+    cell: ({ row }) => <UnsavedDot changed={row.original.changed} />,
   },
   {
     id: "name",
@@ -81,32 +74,14 @@ export const measureEditingColumns: DataTableColumnDef<MeasureEditingRow>[] = [
     id: "actions",
     enableSorting: false,
     header: "",
-    cell: ({ row }) => (
-      <div className="flex justify-end">
-        <MoreActionsMenu
-          label={`Options for ${row.original.edit.name}`}
-          tooltip="Options"
-          width="w-36"
-        >
-          <ActionMenuItem
-            aria-label={`Edit ${row.original.edit.name}`}
-            disabled={row.original.disabled}
-            onSelect={row.original.editRow}
-          >
-            <RiEditLine aria-hidden />
-            Edit
-          </ActionMenuItem>
-          <ActionMenuItem
-            aria-label={`Delete ${row.original.edit.name}`}
-            destructive
-            disabled={row.original.disabled || row.original.checking}
-            onSelect={row.original.remove}
-          >
-            <RiDeleteBinLine aria-hidden />
-            Delete
-          </ActionMenuItem>
-        </MoreActionsMenu>
-      </div>
+    cell: ({ row: { original: row } }) => (
+      <RowOptions
+        name={row.edit.name}
+        editDisabled={row.disabled}
+        deleteDisabled={row.disabled || row.checking}
+        onEdit={row.editRow}
+        onDelete={row.remove}
+      />
     ),
   },
 ];

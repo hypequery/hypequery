@@ -11,10 +11,14 @@ import { DraftConflictComparison } from "./draft-conflict-comparison";
 export { DraftUpdateConflict } from "./draft-conflict-comparison";
 import type { DraftUpdate } from "@/lib/deployments/draft-update";
 import type { DraftMergeChoice } from "@/lib/semantic-draft/review/merge";
-import { draftErrorMessage, errorOf } from "../../../lib/semantic-draft/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { describeIssuePath } from "@/lib/semantic-draft/checks/issue-path";
-import { submitDraftUpdate } from "../../../lib/deployments/client/draft-update";
+import { submitDraftUpdate } from "@/lib/deployments/client/draft-update";
 import { useServerSeeded } from "@/lib/client/use-server-seeded";
+
+const LOAD_FAILED = "Could not load the draft update.";
 
 export function DraftUpdateReview({
   draftId,
@@ -29,24 +33,22 @@ export function DraftUpdateReview({
   const { key, current, refresh } = useServerSeeded<DraftUpdate>(
     draftId,
     initial ? ("update" in initial ? { value: initial.update } : initial) : undefined,
-    async (signal) => {
-      const response = await fetch(`/api/drafts/${encodeURIComponent(draftId)}/update`, {
-        cache: "no-store",
-        signal,
-      });
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not load the draft update."));
-      return ((await response.json()) as { update: DraftUpdate }).update;
-    },
-    (error) => draftErrorMessage(error, "Could not load the draft update."),
+    async (signal) =>
+      (
+        await draftJson<{ update: DraftUpdate }>(
+          `/api/drafts/${encodeURIComponent(draftId)}/update`,
+          { signal, fallback: LOAD_FAILED },
+        )
+      ).update,
+    (failure) => errorMessage(failure, LOAD_FAILED),
   );
   const [choices, setChoices] = useState<{
     key: string;
     values: Record<string, DraftMergeChoice>;
   } | null>(null);
   const [checked, setChecked] = useState<{ key: string; update: DraftUpdate } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const submitting = useAsyncAction({ fallback: "Could not update the draft." });
+  const { running: busy, error } = submitting;
   const update = current?.value;
   const resolutions = choices?.key === key ? choices.values : {};
   const choiceKey = JSON.stringify([key, resolutions]);
@@ -60,26 +62,21 @@ export function DraftUpdateReview({
     update?.conflicts.every((conflict) => Object.hasOwn(resolutions, conflict.id)) ?? false;
   const canApply = Boolean(candidate?.canApply && !error && !busy);
 
-  const submit = async (action: "preview" | "apply") => {
-    if (!update || busy || error || (action === "apply" && !canApply)) return;
-    setBusy(true);
-    try {
+  const submit = (action: "preview" | "apply") => {
+    if (!update || error || (action === "apply" && !canApply)) return;
+    return submitting.run(async () => {
       const result = await submitDraftUpdate(update, action, resolutions);
       if (action === "preview") {
         if (!result.update) throw new Error("Could not validate these choices.");
         setChecked({ key: choiceKey, update: result.update });
-      } else {
-        toast.success("Draft updated.");
-        // The shell's drafts changed too, and layouts don't re-render on navigation:
-        // the refresh queued behind the push renders the whole tree, shell included.
-        router.push(`/datasets/review?draft=${encodeURIComponent(draftId)}`);
-        router.refresh();
+        return;
       }
-    } catch (error) {
-      setError(draftErrorMessage(error, "Could not update the draft."));
-    } finally {
-      setBusy(false);
-    }
+      toast.success("Draft updated.");
+      // The shell's drafts changed too, and layouts don't re-render on navigation:
+      // the refresh queued behind the push renders the whole tree, shell included.
+      router.push(`/datasets/review?draft=${encodeURIComponent(draftId)}`);
+      router.refresh();
+    });
   };
   return (
     <DraftReviewPage page="conflicts" draftId={draftId}>
@@ -118,7 +115,7 @@ export function DraftUpdateReview({
               busy
                 ? undefined
                 : () => {
-                    setError(null);
+                    submitting.reset();
                     refresh();
                   }
             }

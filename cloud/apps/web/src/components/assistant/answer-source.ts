@@ -1,5 +1,6 @@
 import type { AnswerRows, AnswerSource } from "@hypequery/embed/internal/ui";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { readAnswer } from "@/lib/client/answer-request";
+import { draftFetch } from "@/lib/semantic-draft/client/fetch";
 
 /** The app's answer sources always say which request served the rows. */
 type CloudAnswerSource = Omit<AnswerSource, "runQuery"> & {
@@ -42,48 +43,31 @@ export const productionAnswers: CloudAnswerSource = {
 export const draftAnswers = (draftId: string): CloudAnswerSource => answersFor(draftId);
 
 function answersFor(draftId: string | null): CloudAnswerSource {
-  const rowsFrom = (path: string, failed: string) => async (body: unknown, signal: AbortSignal) => {
-    const response = await draftFetch(draftId, path, { method: "POST", json: body, signal });
-    // The gateway request behind this card's rows, or its refusal.
-    const requestId = response.headers.get("x-hypequery-request-id") ?? undefined;
-    if (!response.ok)
-      throw Object.assign(new Error(await errorOf(response, failed)), {
-        ...(requestId ? { requestId } : {}),
-      });
-    const { rows } = (await response.json()) as { rows?: Record<string, unknown>[] };
-    if (!Array.isArray(rows)) throw new Error(failed);
-    return { rows, ...(requestId ? { requestId } : {}) };
+  const run = async (
+    path: string,
+    json: unknown,
+    signal: AbortSignal,
+    failed: string,
+  ): Promise<AnswerRows> => {
+    const response = await draftFetch(draftId, path, { method: "POST", json, signal });
+    const { body, requestId } = await readAnswer<Partial<AnswerRows>>(response, failed);
+    if (!Array.isArray(body.rows)) throw new Error(failed);
+    return {
+      rows: body.rows,
+      ...(body.page ? { page: body.page } : {}),
+      ...(requestId ? { requestId } : {}),
+    };
   };
-  const eventRows = rowsFrom("/api/assistant/event-answers", "The analysis could not run.");
   return {
+    runQuery: (dataset, query, signal) =>
+      run("/api/assistant/answers", { dataset, query }, signal, "The query could not run."),
     // AN-V3: a funnel or retention card, on the same release as the query cards.
-    runEventOperation: (dataset, operation, signal) => eventRows({ dataset, operation }, signal),
-    runQuery: async (dataset, query, signal) => {
-      const response = await draftFetch(draftId, "/api/assistant/answers", {
-        method: "POST",
-        json: { dataset, query },
+    runEventOperation: (dataset, operation, signal) =>
+      run(
+        "/api/assistant/event-answers",
+        { dataset, operation },
         signal,
-      });
-      // The gateway request behind this card's rows, or its refusal.
-      const requestId = response.headers.get("x-hypequery-request-id") ?? undefined;
-      if (!response.ok) {
-        // Which limit refused it, and whether a second try can pass (a busy ClickHouse).
-        const said = (await response
-          .clone()
-          .json()
-          .catch(() => null)) as { code?: unknown; retryable?: unknown } | null;
-        throw Object.assign(new Error(await errorOf(response, "The query could not run.")), {
-          ...(requestId ? { requestId } : {}),
-          ...(typeof said?.code === "string" ? { code: said.code } : {}),
-          ...(typeof said?.retryable === "boolean" ? { retryable: said.retryable } : {}),
-        });
-      }
-      const { rows, page } = (await response.json()) as {
-        rows?: Record<string, unknown>[];
-        page?: AnswerRows["page"];
-      };
-      if (!Array.isArray(rows)) throw new Error("The query could not run.");
-      return { rows, ...(page ? { page } : {}), ...(requestId ? { requestId } : {}) };
-    },
+        "The analysis could not run.",
+      ),
   };
 }

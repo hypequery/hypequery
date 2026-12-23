@@ -2,7 +2,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { REPLAY_LIMITS, type ReplayReport } from "@/lib/deployments/impact/replay-model";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
+
+type ReplayResult = ReplayReport["results"][number];
+
+const OUTCOMES: Partial<Record<ReplayResult["outcome"], string>> = {
+  same: "Same sampled rows",
+  different: "Different sampled rows",
+  truncated: "Too many rows to compare",
+};
+
+/** What one model answered: its rows, or why there are none. */
+function answerText({ rows, status }: ReplayResult["published"]) {
+  if (rows !== null) return `${rows} row${rows === 1 ? "" : "s"}`;
+  return status ? `HTTP ${status}` : "no response";
+}
+
+/** Runs recent query shapes on both models, when asked, and compares the sampled rows. */
 export function DraftDataReplay({
   draftId,
   publishedRevision,
@@ -12,38 +30,25 @@ export function DraftDataReplay({
   publishedRevision: string;
   releaseIdentity: string | null;
 }) {
-  const [busy, setBusy] = useState(false),
-    [report, setReport] = useState<ReplayReport | null>(null),
-    [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<ReplayReport | null>(null);
+  const comparing = useAsyncAction({ fallback: "Could not compare query results." });
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => pending.current?.abort(), []);
-  async function compare() {
-    if (busy || !releaseIdentity) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    setReport(null);
-    setError(null);
-    try {
-      const response = await fetch(`/api/drafts/${encodeURIComponent(draftId)}/impact/replay`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ publishedRevision, releaseIdentity }),
-        signal: controller.signal,
-      });
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof body.error === "string" ? body.error : "Could not compare query results.",
-        );
-      if (!controller.signal.aborted) setReport(body.replay as ReplayReport);
-    } catch (failure) {
-      if (!controller.signal.aborted)
-        setError(failure instanceof Error ? failure.message : "Could not compare query results.");
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+  const compare = () =>
+    comparing.run(async () => {
+      const controller = new AbortController();
+      pending.current = controller;
+      setReport(null);
+      const { replay } = await draftJson<{ replay: ReplayReport }>(
+        `/api/drafts/${encodeURIComponent(draftId)}/impact/replay`,
+        {
+          json: { publishedRevision, releaseIdentity },
+          signal: controller.signal,
+          fallback: "Could not compare query results.",
+        },
+      );
+      setReport(replay);
+    });
   return (
     <section
       aria-labelledby="data-replay-title"
@@ -63,7 +68,7 @@ export function DraftDataReplay({
           type="button"
           size="sm"
           variant="outline"
-          loading={busy}
+          loading={comparing.running}
           loadingText="Comparing…"
           onClick={() => void compare()}
         >
@@ -74,7 +79,7 @@ export function DraftDataReplay({
           Prepare a saved staging model before comparing data.
         </p>
       )}
-      {error ? <ErrorNotice message={error} /> : null}
+      {comparing.error ? <ErrorNotice message={comparing.error} /> : null}
       {report ? (
         <div role="status" className="space-y-2 text-base">
           {!report.selected ? (
@@ -92,25 +97,8 @@ export function DraftDataReplay({
                   {result.dataset} · sample {index + 1}
                 </span>
                 <span>
-                  {result.outcome === "same"
-                    ? "Same sampled rows"
-                    : result.outcome === "different"
-                      ? "Different sampled rows"
-                      : result.outcome === "truncated"
-                        ? "Too many rows to compare"
-                        : "Not compared"}{" "}
-                  · Published{" "}
-                  {result.published.rows === null
-                    ? result.published.status
-                      ? `HTTP ${result.published.status}`
-                      : "no response"
-                    : `${result.published.rows} row${result.published.rows === 1 ? "" : "s"}`}{" "}
-                  / Draft{" "}
-                  {result.draft.rows === null
-                    ? result.draft.status
-                      ? `HTTP ${result.draft.status}`
-                      : "no response"
-                    : `${result.draft.rows} row${result.draft.rows === 1 ? "" : "s"}`}
+                  {OUTCOMES[result.outcome] ?? "Not compared"} · Published{" "}
+                  {answerText(result.published)} / Draft {answerText(result.draft)}
                 </span>
               </li>
             ))}

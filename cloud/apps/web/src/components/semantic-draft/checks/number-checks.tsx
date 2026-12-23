@@ -1,13 +1,18 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { Input } from "@/components/ui/input";
 import type { NumberCheck, NumberCheckTarget } from "@/lib/semantic-draft/checks/number-checks";
-import { draftFetch, errorOf } from "../../../lib/semantic-draft/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 
 type Offered = NumberCheckTarget & { value: number };
+
+const ENDPOINT = "/api/semantic-draft/number-checks";
+const SAVE_FAILED = "Could not save your answer.";
 
 const format = (value: number | null | undefined) =>
   value === null || value === undefined
@@ -33,86 +38,75 @@ export function NumberChecks({
     latest.current = model;
   });
   const draftId = state.deploymentDraftId;
-  const [offered, setOffered] = useState<Offered[] | null>(null);
   const [index, setIndex] = useState(0);
   const [wrong, setWrong] = useState(false);
   const [expected, setExpected] = useState("");
   const [result, setResult] = useState<NumberCheck | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    draftFetch(draftId, "/api/semantic-draft/number-checks", { cache: "no-store" })
-      .then(async (response) => {
-        const body = (await response.json()) as { checks?: Offered[] };
-        if (active && response.ok) setOffered(body.checks ?? []);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [draftId]);
+  const answering = useAsyncAction({ fallback: SAVE_FAILED });
+  const { running: busy, error } = answering;
+  // Optional: when the numbers can't be read, there is nothing to ask.
+  const { data: offered } = useLoaded(
+    useCallback(
+      async () =>
+        (
+          await draftJson<{ checks?: Offered[] }>(ENDPOINT, {
+            draftId,
+            fallback: "Could not read the numbers.",
+          })
+        ).checks ?? [],
+      [draftId],
+    ),
+  );
 
   if (!offered?.length || index >= offered.length) return null;
   const check = offered[index]!;
 
-  const record = async (verdict: NumberCheck["verdict"], value?: number) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await draftFetch(draftId, "/api/semantic-draft/number-checks", {
-        method: "POST",
-        json: {
-          revision: model.state!.revision,
-          dataset: check.dataset,
-          measure: check.measure,
+  const answer = <T,>(item: Offered, body: object, fallback: string) =>
+    draftJson<T>(ENDPOINT, {
+      draftId,
+      json: { dataset: item.dataset, measure: item.measure, ...body },
+      fallback,
+    });
+  /** The saved answer, or undefined when it couldn't be saved (`error` says why). */
+  const record = (verdict: NumberCheck["verdict"], value?: number) =>
+    answering.run(async () => {
+      const saved = await answer<{ check: NumberCheck }>(
+        check,
+        {
+          revision: state.revision,
           verdict,
           ...(value === undefined ? {} : { expected: value }),
         },
-      });
-      if (!response.ok) throw new Error(await errorOf(response, "Could not save your answer."));
-      const body = (await response.json()) as { check: NumberCheck };
+        SAVE_FAILED,
+      );
       await model.reload();
-      return body.check;
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not save your answer.");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  };
+      return saved.check;
+    });
   const next = () => {
     setIndex(index + 1);
     setWrong(false);
     setExpected("");
     setResult(null);
   };
-  const skipAll = async () => {
-    setBusy(true);
-    setError(null);
-    let at = index;
-    let revision = latest.current.state!.revision;
-    try {
-      for (; at < offered.length; at++) {
-        const item = offered[at]!;
-        const response = await draftFetch(draftId, "/api/semantic-draft/number-checks", {
-          method: "POST",
-          json: { revision, dataset: item.dataset, measure: item.measure, verdict: "skipped" },
-        });
-        if (!response.ok) throw new Error(await errorOf(response, "Could not skip these numbers."));
-        // Each answer moves the revision on; the next one sends the one it returned.
-        revision = ((await response.json()) as { revision: number }).revision;
+  const skipAll = () =>
+    answering.run(async () => {
+      let revision = latest.current.state!.revision;
+      let at = index;
+      try {
+        for (; at < offered.length; at++) {
+          // Each answer moves the revision on; the next one sends the one it returned.
+          ({ revision } = await answer<{ revision: number }>(
+            offered[at]!,
+            { revision, verdict: "skipped" },
+            "Could not skip these numbers.",
+          ));
+        }
+      } finally {
+        // Stops on the number that failed, so it isn't reported as skipped.
+        setIndex(at);
+        await latest.current.reload();
       }
-    } catch (failure) {
-      // Stop on the number that failed, so it isn't reported as skipped.
-      setError(failure instanceof Error ? failure.message : "Could not skip these numbers.");
-    } finally {
-      await latest.current.reload();
-      setBusy(false);
-      setIndex(at);
-    }
-  };
+    });
   const number = Number(expected.replace(/[,\s]/g, ""));
   const explained = result?.explanations?.[0];
 

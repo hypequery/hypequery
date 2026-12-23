@@ -5,7 +5,8 @@ import { retryableReason } from "@/lib/semantic-draft/checks/held-reasons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QuestionStepper, type StepperQuestion } from "@/components/assistant/question-stepper";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
 import { sendToChat } from "@/lib/semantic-draft/client/chat-events";
 import { needsALook, type MeasureConfidence } from "@/lib/semantic-draft/checks/measure-confidence";
 import {
@@ -144,21 +145,20 @@ export function useMeasureReview({
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    void draftFetch(draftId, "/api/semantic-draft/measure-confidence", {
-      cache: "no-store",
+    draftJson<{ measures: MeasureConfidence[] }>("/api/semantic-draft/measure-confidence", {
+      draftId,
       signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await errorOf(response, "Could not review measures."));
-        const body = (await response.json()) as { measures: MeasureConfidence[] };
+      fallback: "Could not review measures.",
+    }).then(
+      (body) => {
         if (controller.signal.aborted) return;
         setMeasures(body.measures);
         setError(null);
-      })
-      .catch((failure) => {
-        if (!controller.signal.aborted)
-          setError(failure instanceof Error ? failure.message : "Could not review measures.");
-      });
+      },
+      (failure: unknown) => {
+        if (!controller.signal.aborted) setError(errorMessage(failure));
+      },
+    );
     return () => controller.abort();
   }, [draftId, key, enabled]);
 
@@ -179,7 +179,7 @@ export function useMeasureReview({
       setOpen(false);
       await latest.current.reload();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not confirm these measures.");
+      setError(errorMessage(failure, "Could not confirm these measures."));
     } finally {
       setConfirming(false);
       setGeneration((value) => value + 1);
@@ -215,9 +215,7 @@ export function useMeasureReview({
               await latest.current.reload();
               if (checkAgain(answers)) await latest.current.runChecks({ fresh: true });
             } catch (failure) {
-              setError(
-                failure instanceof Error ? failure.message : "Could not confirm these measures.",
-              );
+              setError(errorMessage(failure, "Could not confirm these measures."));
             } finally {
               setGeneration((value) => value + 1);
             }

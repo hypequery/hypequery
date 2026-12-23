@@ -14,9 +14,6 @@ import { filterIssueField } from "@/lib/semantic-draft/edits/filter-field-errors
 import { measureIssueField } from "@/lib/semantic-draft/edits/measure-field-errors";
 import { rowChangesOf } from "@/lib/semantic-draft/review/row-changes";
 import { AddDatasetDialog } from "./add-dataset-dialog";
-import { saveMeasureChanges } from "@/lib/semantic-draft/client/measure-editor";
-import { addDataset, removeDataset } from "@/lib/semantic-draft/edits/dataset-lifecycle";
-import type { AnyContract } from "@/lib/contracts";
 import { DraftEditorAlerts } from "./draft-editor-alerts";
 import { sameDraftPage, useUnsavedChangesGuard } from "../use-unsaved-changes-guard";
 import { DraftEditorHeader } from "./draft-editor-header";
@@ -28,6 +25,7 @@ import { ShowChangesToggle } from "./row-changes";
 import type { StagingStatus } from "../checks/use-auto-staging";
 import { sessionFor, useDatasetEditSession } from "./use-dataset-edit-session";
 import { tupleElementColumns } from "@hypequery/onboard-engine/tuple-elements";
+import { useDatasetLifecycle } from "./use-dataset-lifecycle";
 import { useDatasetSave } from "./use-dataset-save";
 import { useDatasetValidation } from "./use-dataset-validation";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
@@ -160,44 +158,21 @@ export function DraftMeasureEditor({
     if (target.view === "dataset" && !canLeave(target.dataset)) return;
     navigate(target);
   };
-  // Adding or removing a dataset saves at once (there is nothing half-typed to wait for),
-  // but only from a settled editor, so no edit is ever overwritten.
-  const [datasetError, setDatasetError] = useState<string | null>(null);
   const settled = !disabled && !dirty && !rowEditing && !save.saving && !model.checking;
-  const changeDatasets = async (
-    build: (contract: AnyContract) => AnyContract | string,
-    land: (contract: AnyContract) => ModelPage,
-  ) => {
-    if (!settled) {
-      setDatasetError("Wait for the draft to finish saving, then try again.");
-      return false;
-    }
-    const next = build(state.draft);
-    if (typeof next === "string") {
-      setDatasetError(next);
-      return false;
-    }
-    try {
-      const result = await saveMeasureChanges(state, next, state.revision);
-      const target = land(result.draft);
-      model.setState(result);
+  const lifecycle = useDatasetLifecycle({
+    model,
+    settled,
+    onSaved: (saved, page) => {
       setSession(
         sessionFor(
-          result,
-          target.view === "dataset" ? target.dataset : (result.draft.datasets[0]?.name ?? ""),
+          saved,
+          page.view === "dataset" ? page.dataset : (saved.draft.datasets[0]?.name ?? ""),
         ),
       );
-      setDatasetError(null);
       onDirtyChange(false);
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-      navigate(target);
-      return true;
-    } catch (cause) {
-      if ((cause as { status?: number }).status === 409) void model.reload();
-      setDatasetError(cause instanceof Error ? cause.message : "Could not save the draft.");
-      return false;
-    }
-  };
+      navigate(page);
+    },
+  });
   const followPage = useEffectEvent((name: string) => {
     // Saving or reloading: follow once it's done.
     if (model.busy || save.saving) return;
@@ -244,15 +219,8 @@ export function DraftMeasureEditor({
           removal: {
             name: dataset.name,
             disabled: !settled,
-            error: datasetError,
-            onRemove: () =>
-              changeDatasets(
-                (contract) => removeDataset(contract, dataset.name),
-                (contract) =>
-                  contract.datasets[0]
-                    ? { view: "dataset", dataset: contract.datasets[0].name, tab: "measures" }
-                    : { view: "documents", doc: "business" },
-              ),
+            error: lifecycle.error,
+            onRemove: () => lifecycle.remove(dataset.name),
           },
         }
       : {}),
@@ -329,13 +297,8 @@ export function DraftMeasureEditor({
             schema={state.schema}
             datasetNames={state.draft.datasets.map((item) => item.name)}
             disabled={model.readOnly || stale || model.busy}
-            error={datasetError}
-            onAdd={(table, name) =>
-              changeDatasets(
-                (contract) => addDataset(contract, state.schema, table, name),
-                () => ({ view: "dataset", dataset: name, tab: "measures" }),
-              )
-            }
+            error={lifecycle.error}
+            onAdd={lifecycle.add}
           />
         }
         filterCount={filters.length}

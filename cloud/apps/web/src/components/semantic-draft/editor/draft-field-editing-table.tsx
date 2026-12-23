@@ -1,24 +1,19 @@
 "use client";
-import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { useState, useMemo, type ReactNode } from "react";
 import { useTable } from "@tanstack/react-table";
-import { useDatasetHeading } from "@/components/datasets/dataset-heading";
-import { RiDeleteBinLine, RiEditLine, RiAddLine } from "@remixicon/react";
 import { dataTableFeatures, type DataTableColumnDef } from "@/components/ui/data-table-features";
 import { useStableSort, type SortState } from "@/components/ui/use-stable-sort";
 import { DataTableView } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import type { RowChanges } from "@/lib/semantic-draft/review/row-changes";
 import { RemovedRows, rowChangeClass } from "./row-changes";
+import {
+  DeleteRowDialog,
+  EditingTableToolbar,
+  RowOptions,
+  UnsavedDot,
+} from "./editing-table-parts";
+
 export type DraftFieldEdit = { originalName?: string; name: string; label: string };
 export type DraftFieldRowEditor<T> = { index: number; value: T };
 export type DraftFieldTableProps<T extends DraftFieldEdit> = {
@@ -94,7 +89,6 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
   renderEditor: (editor: DraftFieldRowEditor<T>, adding: boolean) => ReactNode;
 }) {
   const [filter, setFilter] = useState("");
-  const heading = useDatasetHeading();
   const [pendingDelete, setPendingDelete] = useState<{ index: number; edit: T } | null>(null);
   const columns = useMemo<DataTableColumnDef<Row<T>>[]>(
     () => [
@@ -102,16 +96,7 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
         id: "status",
         header: "",
         enableSorting: false,
-        cell: ({ row }) =>
-          // An unchanged row holds the dot's place, so a first edit doesn't widen the column.
-          row.original.changed ? (
-            <span
-              aria-label="Unsaved change"
-              className="block size-1.5 rounded-full bg-amber-500"
-            />
-          ) : (
-            <span aria-hidden className="block size-1.5" />
-          ),
+        cell: ({ row }) => <UnsavedDot changed={row.original.changed} />,
       },
       ...fields.map((field) => ({
         id: field.key,
@@ -129,32 +114,14 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
         id: "actions",
         header: "",
         enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex justify-end">
-            <MoreActionsMenu
-              label={`Options for ${kind} ${row.original.edit.name}`}
-              tooltip="Options"
-              width="w-36"
-            >
-              <ActionMenuItem
-                aria-label={`Edit ${kind} ${row.original.edit.name}`}
-                disabled={row.original.disabled || row.original.readOnly}
-                onSelect={row.original.editRow}
-              >
-                <RiEditLine aria-hidden />
-                Edit
-              </ActionMenuItem>
-              <ActionMenuItem
-                aria-label={`Delete ${kind} ${row.original.edit.name}`}
-                destructive
-                disabled={row.original.disabled || row.original.checking || row.original.readOnly}
-                onSelect={row.original.remove}
-              >
-                <RiDeleteBinLine aria-hidden />
-                Delete
-              </ActionMenuItem>
-            </MoreActionsMenu>
-          </div>
+        cell: ({ row: { original: row } }) => (
+          <RowOptions
+            name={`${kind} ${row.edit.name}`}
+            editDisabled={row.disabled || row.readOnly}
+            deleteDisabled={row.disabled || row.checking || row.readOnly}
+            onEdit={row.editRow}
+            onDelete={row.remove}
+          />
         ),
       },
     ],
@@ -202,7 +169,7 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
     getRowId: (row) => String(row.index),
   });
   const deleteIsCurrent =
-    pendingDelete &&
+    pendingDelete !== null &&
     edits[pendingDelete.index] === pendingDelete.edit &&
     !disabled &&
     !checking &&
@@ -210,34 +177,16 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
     !readOnlyNames.includes(pendingDelete.edit.originalName ?? "");
   return (
     <div className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {heading}
-        <Input
-          aria-label={searchLabel}
-          placeholder={`${searchLabel}…`}
-          className="ml-auto h-8 max-w-64 px-2 text-base"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-        <div className="flex items-center gap-2">
-          {toolbarStart}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={`Add ${kind}`}
-            disabled={disabled || Boolean(editor)}
-            onClick={() => {
-              setFilter("");
-              onAdd();
-            }}
-          >
-            <RiAddLine className="size-3.5" />
-            Add
-          </Button>
-          {toolbarEnd}
-        </div>
-      </div>
+      <EditingTableToolbar
+        searchLabel={searchLabel}
+        filter={filter}
+        onFilter={setFilter}
+        addLabel={`Add ${kind}`}
+        addDisabled={disabled || Boolean(editor)}
+        onAdd={onAdd}
+        start={toolbarStart}
+        end={toolbarEnd}
+      />
       {suggestions}
       <DataTableView
         table={table}
@@ -257,45 +206,14 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
         }
       />
       <RemovedRows changes={changes} kind={kind} />
-      <Dialog
-        open={Boolean(pendingDelete)}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="pr-6 text-lg">Delete {pendingDelete?.edit.name}?</DialogTitle>
-            <DialogDescription>
-              This removes the {kind} from your draft and saves the deletion automatically.
-              Definitions that use it must be updated first. Published data is unaffected.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              autoFocus
-              onClick={() => setPendingDelete(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={!deleteIsCurrent}
-              onClick={() => {
-                if (deleteIsCurrent && pendingDelete) onRemove(pendingDelete.index);
-                setPendingDelete(null);
-              }}
-            >
-              Delete {kind}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteRowDialog
+        kind={kind}
+        name={pendingDelete?.edit.name ?? null}
+        description={`This removes the ${kind} from your draft and saves the deletion automatically. Definitions that use it must be updated first. Published data is unaffected.`}
+        canDelete={deleteIsCurrent}
+        onDelete={() => pendingDelete && onRemove(pendingDelete.index)}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

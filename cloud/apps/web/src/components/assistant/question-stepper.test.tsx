@@ -109,6 +109,26 @@ describe("question stepper", () => {
       { id: "statuses", selected: [], skipped: true },
     ]);
   });
+  it("leaves the arrow keys to a text field, and moves between questions with them elsewhere", async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestionStepper
+        questions={questions}
+        onSubmit={vi.fn()}
+        tell={() => <textarea aria-label="Tell the assistant" />}
+      />,
+    );
+    const shown = (name: string) =>
+      screen.getByRole("group", { name }).getAttribute("aria-hidden") === "false";
+    await user.type(
+      screen.getByRole("textbox", { name: "Tell the assistant" }),
+      "hello{ArrowRight}",
+    );
+    expect(shown("Currency")).toBe(true);
+    screen.getByRole("radio", { name: /Per currency/ }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(shown("Audience")).toBe(true);
+  });
   it("offers no accept-all when nothing is suggested", () => {
     render(
       <QuestionStepper

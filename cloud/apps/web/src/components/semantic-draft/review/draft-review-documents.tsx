@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import type { DocumentChange } from "@/lib/semantic-draft/review/document-diff";
 import type { ChangeKind } from "@/lib/semantic-draft/review/diff";
-import { CHANGE_STYLES } from "./review-change-styles";
+import { ChangeBadge, CHANGE_STYLES } from "./change-badge";
 
 /** The document entries in the review's sidebar; `?doc=` names one. */
 export const REVIEW_DOCUMENTS = [
@@ -41,12 +41,7 @@ export function ReviewDocumentDetail({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2.5">
-        <span
-          aria-label={change}
-          className={`rounded-md px-2 py-1 font-mono ${CHANGE_STYLES[change].tone}`}
-        >
-          {CHANGE_STYLES[change].symbol}
-        </span>
+        <ChangeBadge change={change} heading />
         <h2 className="min-w-0 text-lg font-semibold">{entry.label}</h2>
         <span className="text-base text-muted-foreground">
           document · {entry.changes.length} {entry.changes.length === 1 ? "change" : "changes"}
@@ -58,12 +53,7 @@ export function ReviewDocumentDetail({
             key={`${item.reordered ? "order" : "entry"}:${item.name}`}
             className="flex items-start gap-2.5 py-2.5"
           >
-            <span
-              aria-label={item.change}
-              className={`flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-base ${CHANGE_STYLES[item.change].tone}`}
-            >
-              {CHANGE_STYLES[item.change].symbol}
-            </span>
+            <ChangeBadge change={item.change} />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-base font-medium">
                 {item.name}

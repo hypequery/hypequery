@@ -1,3 +1,4 @@
+import { RequestError } from "@/lib/client/fetch";
 import { describeIssuePath } from "@/lib/semantic-draft/checks/issue-path";
 import type { GateIssue, GateResult } from "@/lib/semantic-draft/checks/gate-types";
 
@@ -137,4 +138,46 @@ export function draftErrorMessage(error: unknown, fallback: string) {
     if (message.trim()) return message;
   }
   return fallback;
+}
+
+/**
+ * The JSON a draft request answers with, or a RequestError with the message to
+ * show (see `errorOf` and `draftErrorMessage`) and the response's status, 0
+ * when none came back. `json` is sent as the body, as a POST unless `method`
+ * says otherwise; `contract` names the model a validation failure is about.
+ */
+export async function draftJson<T>(
+  path: string,
+  {
+    draftId,
+    json,
+    method = json === undefined ? undefined : "POST",
+    signal,
+    fallback,
+    contract,
+  }: {
+    draftId?: string | null;
+    json?: unknown;
+    method?: string;
+    signal?: AbortSignal;
+    fallback: string;
+    contract?: unknown;
+  },
+): Promise<T> {
+  let status = 0;
+  try {
+    const response = await draftFetch(draftId, path, {
+      cache: "no-store",
+      ...(method ? { method } : {}),
+      json,
+      signal,
+    });
+    status = response.status;
+    if (!response.ok) throw new RequestError(await errorOf(response, fallback, contract), status);
+    return (await response.json()) as T;
+  } catch (failure) {
+    // A caller that cancelled its request gets its own reason back.
+    if (failure instanceof RequestError || signal?.aborted) throw failure;
+    throw new RequestError(draftErrorMessage(failure, fallback), status);
+  }
 }

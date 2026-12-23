@@ -13,11 +13,10 @@ import { cn } from "@/lib/utils";
 import type { DraftReview } from "@/lib/deployments/draft-review";
 import type { ItemChange } from "@/lib/semantic-draft/review/diff";
 import { comparisonRows } from "@/lib/semantic-draft/review/review-comparison";
-import { CHANGE_STYLES } from "./review-change-styles";
+import { ChangeBadge, ChangeNavButton, CHANGE_STYLES } from "./change-badge";
 import { useSearchParams } from "next/navigation";
 import { ReviewDocumentDetail, overallChange, reviewDocuments } from "./draft-review-documents";
 
-const styles = CHANGE_STYLES;
 const identity = (change: ItemChange) =>
   JSON.stringify([change.dataset, change.item, change.name, change.change]);
 const displayValue = (input: unknown, field: string) =>
@@ -55,8 +54,8 @@ type PropertyRow = ReturnType<typeof comparisonRows>[number];
 const sideTone = (row: PropertyRow, side: "before" | "after") =>
   row.changed && row[side] !== undefined
     ? side === "before"
-      ? "bg-destructive/10 text-destructive"
-      : "bg-success/10 text-emerald-800 dark:text-emerald-300"
+      ? CHANGE_STYLES.removed.tone
+      : CHANGE_STYLES.added.tone
     : "text-muted-foreground";
 
 function sideColumn(side: "before" | "after", header: ReactNode): ColumnDef<PropertyRow> {
@@ -144,10 +143,10 @@ export function DraftReviewComparison({ review }: { review: DraftReview }) {
             aria-pressed={filter === kind}
             aria-controls="review-changes"
             onClick={() => setFilter((current) => (current === kind ? null : kind))}
-            className={`h-auto gap-1.5 rounded-full px-3 py-1 text-base ${styles[kind].tone} ${filter === kind ? "ring-2 ring-foreground/40" : ""}`}
+            className={`h-auto gap-1.5 rounded-full px-3 py-1 text-base ${CHANGE_STYLES[kind].tone} ${filter === kind ? "ring-2 ring-foreground/40" : ""}`}
           >
             <span className="font-mono font-semibold">
-              {styles[kind].symbol}
+              {CHANGE_STYLES[kind].symbol}
               {review.diff.summary[kind] + (review.documents?.summary[kind] ?? 0)}
             </span>{" "}
             {kind}
@@ -193,30 +192,14 @@ export function DraftReviewComparison({ review }: { review: DraftReview }) {
                     </span>
                   </h2>
                   {items.map((change) => (
-                    <Button
+                    <ChangeNavButton
                       key={identity(change)}
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-pressed={
-                        selected !== undefined && identity(selected) === identity(change)
-                      }
-                      aria-controls="review-change-detail"
-                      onClick={() => select(identity(change))}
-                      className={`mb-1 h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg px-3 py-2 text-left whitespace-normal ${selected !== undefined && identity(selected) === identity(change) ? "bg-accent-soft" : ""}`}
+                      change={change.change}
+                      selected={selected !== undefined && identity(selected) === identity(change)}
+                      onSelect={() => select(identity(change))}
+                      name={<code className="block break-all text-base">{change.name}</code>}
+                      note={change.item}
                     >
-                      <span
-                        aria-label={change.change}
-                        className={`flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-base ${styles[change.change].tone}`}
-                      >
-                        {styles[change.change].symbol}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <code className="block break-all text-base">{change.name}</code>
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {change.item}
-                        </span>
-                      </span>
                       {change.breaking ? (
                         <span className="rounded bg-destructive px-1.5 py-0.5 text-xs text-destructive-foreground">
                           BREAKING
@@ -227,7 +210,7 @@ export function DraftReviewComparison({ review }: { review: DraftReview }) {
                           Access widens
                         </span>
                       ) : null}
-                    </Button>
+                    </ChangeNavButton>
                   ))}
                 </div>
               ))}
@@ -236,36 +219,16 @@ export function DraftReviewComparison({ review }: { review: DraftReview }) {
                   <h2 className="flex items-center gap-2 px-3 py-3 text-base text-muted-foreground">
                     <span className="font-semibold text-foreground">Documents</span>
                   </h2>
-                  {documents.map((entry) => {
-                    const change = overallChange(entry.changes);
-                    const pressed = selectedDocument?.id === entry.id;
-                    return (
-                      <Button
-                        key={entry.id}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-pressed={pressed}
-                        aria-controls="review-change-detail"
-                        onClick={() => select(`doc:${entry.id}`, entry.id)}
-                        className={`mb-1 h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg px-3 py-2 text-left whitespace-normal ${pressed ? "bg-accent-soft" : ""}`}
-                      >
-                        <span
-                          aria-label={change}
-                          className={`flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-base ${styles[change].tone}`}
-                        >
-                          {styles[change].symbol}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-base">{entry.label}</span>
-                          <span className="text-xs font-normal text-muted-foreground">
-                            {entry.changes.length}{" "}
-                            {entry.changes.length === 1 ? "change" : "changes"}
-                          </span>
-                        </span>
-                      </Button>
-                    );
-                  })}
+                  {documents.map((entry) => (
+                    <ChangeNavButton
+                      key={entry.id}
+                      change={overallChange(entry.changes)}
+                      selected={selectedDocument?.id === entry.id}
+                      onSelect={() => select(`doc:${entry.id}`, entry.id)}
+                      name={<span className="block text-base">{entry.label}</span>}
+                      note={`${entry.changes.length} ${entry.changes.length === 1 ? "change" : "changes"}`}
+                    />
+                  ))}
                 </div>
               ) : null}
             </aside>
@@ -279,12 +242,7 @@ export function DraftReviewComparison({ review }: { review: DraftReview }) {
               ) : selected ? (
                 <>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span
-                      aria-label={selected.change}
-                      className={`rounded-md px-2 py-1 font-mono ${styles[selected.change].tone}`}
-                    >
-                      {styles[selected.change].symbol}
-                    </span>
+                    <ChangeBadge change={selected.change} heading />
                     <h2 className="min-w-0 break-all font-mono text-lg font-semibold">
                       {selected.dataset}
                       {selected.item === "dataset" ? "" : `.${selected.name}`}

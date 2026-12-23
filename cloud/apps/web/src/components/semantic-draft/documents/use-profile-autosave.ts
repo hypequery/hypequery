@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { errorMessage } from "@/lib/client/error-message";
 import { sameDraftPage, useUnsavedChangesGuard } from "../use-unsaved-changes-guard";
 import type { BusinessProfile } from "@/lib/semantic-draft/draft/business-profile";
 
@@ -39,7 +40,9 @@ export function useProfileAutosave(
     const patch = pending.current;
     pending.current = null;
     setStatus({ kind: "saving" });
-    const error = await save.current({ ...latest.current, ...patch });
+    const error = await save
+      .current({ ...latest.current, ...patch })
+      .catch((failure: unknown) => errorMessage(failure, "Could not save. Try again."));
     running.current = false;
     if (error) {
       // Kept for the next attempt: a later edit, or the retry button.

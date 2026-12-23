@@ -246,7 +246,7 @@ function FormulaField({
                 node={arg}
                 measures={measures}
                 disabled={disabled}
-                path={`${path} ${node.function === "round" && index === 1 ? "decimals" : node.function === "coalesce" && index === 1 ? "fallback" : `input ${index + 1}`}`}
+                path={`${path} ${node.function === "coalesce" && index === 1 ? "fallback" : `input ${index + 1}`}`}
                 depth={depth + 1}
                 onChange={(next) =>
                   onChange({

@@ -1,21 +1,15 @@
 "use client";
 
-import { startTransition, useRef, useSyncExternalStore } from "react";
+import { startTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 
+import { useDocumentVisible } from "@/lib/client/use-document-visible";
 import { usePoll } from "@/lib/client/use-poll";
 import type { DeploymentLiveStatus } from "@/lib/deployments/live-status";
 
 export const DEPLOYMENT_STATUS_URL = "/api/deployments/status";
 export const STATUS_POLL_IN_PROGRESS_MS = 750;
 export const STATUS_POLL_IDLE_MS = 2_500;
-
-function subscribeVisibility(onChange: () => void) {
-  document.addEventListener("visibilitychange", onChange);
-  return () => document.removeEventListener("visibilitychange", onChange);
-}
-const isDocumentVisible = () => document.visibilityState === "visible";
-const isServerVisible = () => false;
 
 /**
  * Keeps a live deployment view current without re-rendering it on a timer:
@@ -30,7 +24,7 @@ export function useDeploymentStatusRefresh(rendered: {
   readonly inProgress: boolean;
 }) {
   const router = useRouter();
-  const visible = useSyncExternalStore(subscribeVisibility, isDocumentVisible, isServerVisible);
+  const visible = useDocumentVisible();
   // Survives pauses: coming back to the tab polls at once and refreshes only on a change.
   const seen = useRef<string | null>(null);
 

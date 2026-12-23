@@ -29,13 +29,12 @@ function requestedReturnPath() {
 }
 
 /** The step's heading: a choice between the two ways to add data, or the one picked. */
-export function onboardingHeading(mode: "choose" | "connect" | "upload"): {
-  title: string;
-  description?: string;
-} {
-  if (mode === "choose") return { title: "Add your data" };
-  return { title: mode === "upload" ? "Upload CSV files" : "Connect ClickHouse" };
-}
+const HEADINGS = {
+  choose: "Add your data",
+  connect: "Connect ClickHouse",
+  upload: "Upload CSV files",
+} as const;
+type Mode = keyof typeof HEADINGS;
 
 /** Holds the choice's shape while the saved connection loads, so nothing jumps. */
 function ChoiceSkeleton() {
@@ -118,7 +117,7 @@ export function ClickHouseOnboarding({
 }) {
   const router = useRouter();
   const [advancing, setAdvancing] = useState(false);
-  const [mode, setMode] = useState<"choose" | "connect" | "upload">(initialMode);
+  const [mode, setMode] = useState<Mode>(initialMode);
   const continueToNext = () => {
     void trackOnboarding({ step: "clickhouse", event: "completed" });
     setAdvancing(true);
@@ -143,11 +142,7 @@ export function ClickHouseOnboarding({
 
   return (
     <div className={ONBOARDING_STEP}>
-      <OnboardingPageHeading
-        step={2}
-        title={onboardingHeading(effectiveMode).title}
-        description={onboardingHeading(effectiveMode).description}
-      />
+      <OnboardingPageHeading step={2} title={HEADINGS[effectiveMode]} />
       {clickhouse.loadingExisting ? (
         effectiveMode === "choose" ? (
           <ChoiceSkeleton />

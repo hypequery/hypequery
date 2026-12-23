@@ -17,6 +17,8 @@ const DEFAULT_HEIGHT = 320;
 const MIN_HEIGHT = 160;
 /** How far an arrow key moves the panel's edge. */
 const STEP = 24;
+/** The container's height until it has been measured. */
+const ASSUMED_CONTAINER = 800;
 
 const read = (key: string) => {
   try {
@@ -35,6 +37,8 @@ export function useResizablePanel(storageKey: string = MODEL_PANEL_KEY) {
   const container = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
   const [dragging, setDragging] = useState(false);
+  // The tallest it can be, for assistive technology: measured as the handle takes focus.
+  const [limit, setLimit] = useState(ASSUMED_CONTAINER - MIN_CANVAS);
 
   // Read after mount so server and client markup agree.
   useEffect(() => {
@@ -44,7 +48,7 @@ export function useResizablePanel(storageKey: string = MODEL_PANEL_KEY) {
   }, [storageKey]);
 
   const max = useCallback(
-    () => Math.max(MIN_HEIGHT, (container.current?.clientHeight ?? 800) - MIN_CANVAS),
+    () => Math.max(MIN_HEIGHT, (container.current?.clientHeight ?? ASSUMED_CONTAINER) - MIN_CANVAS),
     [],
   );
   const clamp = useCallback(
@@ -69,15 +73,16 @@ export function useResizablePanel(storageKey: string = MODEL_PANEL_KEY) {
 
   // A shrinking window can't leave the panel too tall: the panel's max-height (see
   // PANEL_MAX_HEIGHT) holds it below the container, whatever the stored height says.
-  const shown = height;
-
   const handle = {
     role: "separator" as const,
     tabIndex: 0,
     "aria-orientation": "horizontal" as const,
     "aria-label": "Resize dataset details",
     "aria-valuemin": MIN_HEIGHT,
-    "aria-valuenow": shown,
+    "aria-valuemax": limit,
+    // CSS holds a height stored in a taller window to the limit; say what shows.
+    "aria-valuenow": Math.min(height, limit),
+    onFocus: () => setLimit(max()),
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
@@ -90,7 +95,7 @@ export function useResizablePanel(storageKey: string = MODEL_PANEL_KEY) {
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
       event.currentTarget.releasePointerCapture(event.pointerId);
       setDragging(false);
-      persist(shown);
+      persist(height);
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
@@ -100,10 +105,10 @@ export function useResizablePanel(storageKey: string = MODEL_PANEL_KEY) {
           ? max()
           : event.key === "End"
             ? MIN_HEIGHT
-            : shown + (event.key === "ArrowUp" ? STEP : -STEP),
+            : height + (event.key === "ArrowUp" ? STEP : -STEP),
       );
     },
     onDoubleClick: () => set(DEFAULT_HEIGHT),
   };
-  return { container, height: shown, dragging, handle };
+  return { container, height, dragging, handle };
 }

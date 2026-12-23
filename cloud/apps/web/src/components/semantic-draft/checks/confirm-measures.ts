@@ -1,4 +1,4 @@
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 
 /**
  * Records a member's confirmation of each measure for publishing: "Accept as
@@ -13,11 +13,12 @@ export async function confirmMeasures(
 ) {
   for (const item of items) {
     // Each confirmation moves the revision on, so read the current one first.
-    const current = await draftFetch(draftId, "/api/semantic-draft", { cache: "no-store" });
-    if (!current.ok) throw new Error(await errorOf(current, "Could not load the draft."));
-    const { revision } = (await current.json()) as { revision: number };
-    const response = await draftFetch(draftId, "/api/semantic-draft/measure-confirmations", {
-      method: "POST",
+    const { revision } = await draftJson<{ revision: number }>("/api/semantic-draft", {
+      draftId,
+      fallback: "Could not load the draft.",
+    });
+    await draftJson("/api/semantic-draft/measure-confirmations", {
+      draftId,
       json: {
         expectedWorkingRevision: revision,
         dataset: item.dataset,
@@ -25,7 +26,7 @@ export async function confirmMeasures(
         confirmed: true,
         asVerified,
       },
+      fallback: failure,
     });
-    if (!response.ok) throw new Error(await errorOf(response, failure));
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onDraftsChanged } from "@/lib/client/drafts-refresh";
 import type { WorkspaceDraftOption } from "./workspace-selection";
 
 /** Keeps the shell selection fresh without replacing it during a transient request failure. */
@@ -49,12 +50,12 @@ export function useWorkspaceDrafts(
   useEffect(() => {
     const onRefresh = () => void refresh();
     window.addEventListener("focus", onRefresh);
-    window.addEventListener("hypequery:drafts-refresh", onRefresh);
+    const stopListening = onDraftsChanged(onRefresh);
     window.addEventListener("hypequery:navigation-refresh", onRefresh);
     return () => {
       activeRequest.current?.abort();
       window.removeEventListener("focus", onRefresh);
-      window.removeEventListener("hypequery:drafts-refresh", onRefresh);
+      stopListening();
       window.removeEventListener("hypequery:navigation-refresh", onRefresh);
     };
   }, [refresh]);

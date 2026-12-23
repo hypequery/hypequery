@@ -7,7 +7,7 @@ import {
   RiTerminalBoxLine as Terminal,
 } from "@remixicon/react";
 
-import { DeploymentCredentialManager } from "@/components/credentials/deployment-credential-manager";
+import { DeployKeyCreator } from "@/components/credentials/deploy-key-creator";
 import { DeploymentInstructionStep } from "@/components/deployments/deployment-instruction-step";
 import { GitHubActionsSetup } from "@/components/deployments/github-actions-setup";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export function DeployReleaseDialog({
           </TabsContent>
 
           <TabsContent value="github-actions" className="animate-fade-slide-in">
-            <DeploymentCredentialManager className="mt-5" showList={false} />
+            <DeployKeyCreator className="mt-5" />
             <GitHubActionsSetup target={target} heading={false} className="mt-7" />
           </TabsContent>
         </Tabs>

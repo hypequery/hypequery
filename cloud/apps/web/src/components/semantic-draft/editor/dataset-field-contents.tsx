@@ -19,7 +19,7 @@ import { DimensionEditingTable } from "./dimension-editing-table";
 import { DatasetMoreMenu, type DatasetRemoval } from "./dataset-more-menu";
 import { FilterEditingTable } from "./filter-editing-table";
 import { MeasureEditingTable } from "./measure-editing-table";
-import type { MeasurePreview } from "../../../lib/semantic-draft/client/measure-editor";
+import type { MeasurePreview } from "@/lib/semantic-draft/client/measure-editor";
 import { rowEditingHandlers } from "./row-editing";
 import type { useDatasetEditSession } from "./use-dataset-edit-session";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";

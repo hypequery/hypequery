@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import { cn } from "@/lib/utils";
+import { CHANGE_STYLES } from "./change-badge";
 import type { DraftMergeChoice, DraftMergeConflict } from "@/lib/semantic-draft/review/merge";
 import {
   conflictChange,
@@ -15,9 +16,9 @@ import {
 } from "@/lib/semantic-draft/review/conflict-comparison";
 
 const tones = {
-  added: "bg-success/10 text-emerald-800 dark:text-emerald-300",
-  modified: "bg-amber-500/10 text-amber-800 dark:text-amber-300",
-  removed: "bg-destructive/10 text-destructive",
+  added: CHANGE_STYLES.added.tone,
+  modified: CHANGE_STYLES.modified.tone,
+  removed: CHANGE_STYLES.removed.tone,
   unchanged: "text-muted-foreground",
 };
 const names = { added: "Added", modified: "Edited", removed: "Removed", unchanged: "Unchanged" };

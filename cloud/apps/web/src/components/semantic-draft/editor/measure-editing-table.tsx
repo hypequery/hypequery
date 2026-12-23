@@ -1,27 +1,17 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTable } from "@tanstack/react-table";
-import { useDatasetHeading } from "@/components/datasets/dataset-heading";
-import { RiAddLine } from "@remixicon/react";
 import { dataTableFeatures } from "@/components/ui/data-table-features";
 import { useStableSort, type SortState } from "@/components/ui/use-stable-sort";
 import { DataTableView } from "@/components/ui/data-table";
-import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import type { RowChanges } from "@/lib/semantic-draft/review/row-changes";
 import { RemovedRows, rowChangeClass } from "./row-changes";
 import {
   measureEditingColumns as columns,
   type MeasureEditingRow,
 } from "./measure-editing-columns";
+import { DeleteRowDialog, EditingTableToolbar } from "./editing-table-parts";
 import { MeasureRowForm } from "./measure-row-form";
 import type { GateIssue } from "@/lib/semantic-draft/checks/gate-types";
 import type { FormulaNode } from "@/lib/semantic-draft/contract/formula-builder";
@@ -86,7 +76,6 @@ export function MeasureEditingTable({
     null,
   );
   const [filter, setFilter] = useState("");
-  const heading = useDatasetHeading();
   const [presence, setPresence] = useState<{
     source: readonly MeasureEdit[];
     datasetIndex: number;
@@ -171,41 +160,23 @@ export function MeasureEditingTable({
   });
   const value = editor?.value;
   const deleteIsCurrent =
-    pendingDelete &&
+    pendingDelete !== null &&
     edits[pendingDelete.index] === pendingDelete.edit &&
     !disabled &&
     !checking &&
     !editor;
   return (
     <div className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {heading}
-        <Input
-          aria-label="Filter measures"
-          placeholder="Filter measures…"
-          className="ml-auto h-8 max-w-64 px-2 text-base"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-        <div className="flex items-center gap-2">
-          {toolbarStart}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label="Add measure"
-            disabled={disabled || Boolean(editor)}
-            onClick={() => {
-              setFilter("");
-              onAdd();
-            }}
-          >
-            <RiAddLine className="size-3.5" />
-            Add
-          </Button>
-          {toolbarEnd}
-        </div>
-      </div>
+      <EditingTableToolbar
+        searchLabel="Filter measures"
+        filter={filter}
+        onFilter={setFilter}
+        addLabel="Add measure"
+        addDisabled={disabled || Boolean(editor)}
+        onAdd={onAdd}
+        start={toolbarStart}
+        end={toolbarEnd}
+      />
       {suggestions}
       <DataTableView
         table={table}
@@ -248,45 +219,14 @@ export function MeasureEditingTable({
         }
       />
       <RemovedRows changes={changes} kind="measure" />
-      <Dialog
-        open={Boolean(pendingDelete)}
-        onOpenChange={(open) => {
-          if (!open) setPendingDelete(null);
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="pr-6 text-lg">Delete {pendingDelete?.edit.name}?</DialogTitle>
-            <DialogDescription>
-              This removes the measure from your draft and saves the deletion automatically.
-              Production data is unaffected.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              autoFocus
-              onClick={() => setPendingDelete(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={!deleteIsCurrent}
-              onClick={() => {
-                if (deleteIsCurrent && pendingDelete) onRemove(pendingDelete.index);
-                setPendingDelete(null);
-              }}
-            >
-              Delete measure
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteRowDialog
+        kind="measure"
+        name={pendingDelete?.edit.name ?? null}
+        description="This removes the measure from your draft and saves the deletion automatically. Production data is unaffected."
+        canDelete={deleteIsCurrent}
+        onDelete={() => pendingDelete && onRemove(pendingDelete.index)}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

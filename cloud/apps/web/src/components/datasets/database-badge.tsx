@@ -6,17 +6,18 @@ import { cn } from "@/lib/utils";
 const badgeClass =
   "inline-flex shrink-0 whitespace-nowrap rounded-md bg-bg-alt px-1.5 py-0.5 font-mono text-xs text-muted-foreground";
 
-/**
- * The database a dataset reads, when its source names one (decision 0018). A
- * bare source reads the connection's default database and shows no badge, so
- * single-database projects look unchanged. `inline` is for a badge inside
- * another control, like the current-rows badge.
- */
+/** The database a source names, or undefined when it reads the connection's default. */
 export function sourceDatabase(source: string) {
   return parseSource(source)?.database;
 }
 
-/** A SQL source (RFC 0028) reads a query, not one table: its badge says so instead. */
+/**
+ * The database a dataset reads, when its source names one (decision 0018). A
+ * bare source reads the connection's default database and shows no badge, so
+ * single-database projects look unchanged. A SQL source (RFC 0028) reads a
+ * query, not one table: its badge says so instead. `inline` is for a badge
+ * inside another control, like the current-rows badge.
+ */
 export function DatabaseBadge({
   source,
   inline = false,

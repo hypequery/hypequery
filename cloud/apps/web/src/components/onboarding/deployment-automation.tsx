@@ -1,5 +1,5 @@
 import { RiArrowRightSLine as ChevronRight } from "@remixicon/react";
-import { DeploymentCredentialManager } from "@/components/credentials/deployment-credential-manager";
+import { DeployKeyCreator } from "@/components/credentials/deploy-key-creator";
 import { DeploymentInstructionStep } from "@/components/deployments/deployment-instruction-step";
 import { GitHubActionsSetup } from "@/components/deployments/github-actions-setup";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ export function DeploymentAutomation({
   commands,
   language = "typescript",
   target,
+  targetFailed = false,
   onOpenChange,
   onMethodChange,
 }: {
@@ -26,6 +27,8 @@ export function DeploymentAutomation({
   /** Python deploys with an API key only: the generated workflow runs a TypeScript entrypoint. */
   language?: PublicationLanguage;
   target: GitHubActionsDeploymentTarget | null;
+  /** The page says why, and can load it again. */
+  targetFailed?: boolean;
   onOpenChange: (open: boolean) => void;
   onMethodChange: (method: AutomationMethod) => void;
 }) {
@@ -71,7 +74,7 @@ export function DeploymentAutomation({
           ))}
         </div>
         <div key={shown} className="animate-fade-slide-in pt-2">
-          <DeploymentCredentialManager className="mt-4" showList={false} />
+          <DeployKeyCreator className="mt-4" />
           {shown === "api-key" ? (
             <div className="mt-5 space-y-6">
               <DeploymentInstructionStep
@@ -105,7 +108,7 @@ export function DeploymentAutomation({
             </div>
           ) : target ? (
             <GitHubActionsSetup target={target} heading={false} className="mt-7 pt-5" />
-          ) : (
+          ) : targetFailed ? null : (
             <div
               role="status"
               aria-label="Loading deployment target"

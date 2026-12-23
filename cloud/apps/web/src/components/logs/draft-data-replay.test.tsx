@@ -66,3 +66,36 @@ it("requires saved staging and explains incomplete comparisons", () => {
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.getByText(/Prepare a saved staging/)).toBeTruthy();
 });
+it("says it could not connect, then compares on a second try", async () => {
+  const sample = { rows: 1, status: 200 };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        Response.json({
+          replay: {
+            selected: 1,
+            stopped: false,
+            results: [
+              {
+                dataset: "orders",
+                outcome: "same",
+                published: sample,
+                draft: { rows: null, status: 403 },
+              },
+            ],
+          },
+        }),
+      ),
+  );
+  render(<DraftDataReplay {...props} />);
+  const compare = () =>
+    userEvent.click(screen.getByRole("button", { name: "Compare recent queries" }));
+  await compare();
+  expect(await screen.findByText(/Could not connect/)).toBeTruthy();
+  await compare();
+  expect(await screen.findByText(/Published 1 row \/ Draft HTTP 403/)).toBeTruthy();
+  expect(screen.queryByText(/Could not connect/)).toBeNull();
+});

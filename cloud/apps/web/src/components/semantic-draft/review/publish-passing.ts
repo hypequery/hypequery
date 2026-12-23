@@ -1,5 +1,5 @@
 import type { PublicationSelection } from "@/lib/semantic-draft/eligibility/partial-selection";
-import { draftFetch, errorOf } from "../../../lib/semantic-draft/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 
 /** What can go live now while some measures stay held in the draft. */
 export type PassingPreview = {
@@ -12,11 +12,11 @@ export type PassingPreview = {
 };
 
 /** The measures that are ready, and those held, for a chat draft. */
-export async function readPassing(draftId: string): Promise<PassingPreview> {
-  const response = await draftFetch(draftId, "/api/semantic-draft/passing", { cache: "no-store" });
-  if (!response.ok) throw new Error(await errorOf(response, "Could not check what's ready."));
-  return (await response.json()) as PassingPreview;
-}
+export const readPassing = (draftId: string) =>
+  draftJson<PassingPreview>("/api/semantic-draft/passing", {
+    draftId,
+    fallback: "Could not check what's ready.",
+  });
 
 /**
  * Publishes exactly the previewed ready measures: stages that subset as a
@@ -25,25 +25,23 @@ export async function readPassing(draftId: string): Promise<PassingPreview> {
 export async function publishPassing(draftId: string, preview: PassingPreview) {
   if (!preview.canPublish || !preview.selectionIdentity)
     throw new Error("Nothing in this draft is ready to publish yet.");
-  const staged = await draftFetch(draftId, "/api/semantic-draft/passing", {
-    method: "POST",
+  const staged = await draftJson<{
+    releaseIdentity: string;
+    expectedRevision: string | null;
+    expectedWorkingRevision: number;
+  }>("/api/semantic-draft/passing", {
+    draftId,
     json: {
       expectedDraftIdentity: preview.draftIdentity,
       expectedSelectionIdentity: preview.selectionIdentity,
       expectedWorkingRevision: preview.workingRevision,
       expectedRevision: preview.expectedRevision,
     },
+    fallback: "Could not prepare the ready measures.",
   });
-  if (!staged.ok) throw new Error(await errorOf(staged, "Could not prepare the ready measures."));
-  const result = (await staged.json()) as {
-    releaseIdentity: string;
-    expectedRevision: string | null;
-    expectedWorkingRevision: number;
-  };
-  const response = await draftFetch(draftId, `/api/drafts/${encodeURIComponent(draftId)}/promote`, {
-    method: "POST",
-    json: result,
+  await draftJson(`/api/drafts/${encodeURIComponent(draftId)}/promote`, {
+    draftId,
+    json: staged,
+    fallback: "Could not publish the ready measures.",
   });
-  if (!response.ok)
-    throw new Error(await errorOf(response, "Could not publish the ready measures."));
 }

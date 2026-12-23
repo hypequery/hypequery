@@ -7,7 +7,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { draftErrorMessage, draftFetch, errorOf } from "../../lib/semantic-draft/client/fetch";
+import { draftErrorMessage, draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import type { PublishState, Item, CopyPatch } from "./workspace-types";
 import type { GateResult } from "@/lib/semantic-draft/checks/gate-types";
@@ -173,8 +173,8 @@ export function useDraftWorkingCopy({
       if (!response.ok) return await errorOf(response, "Could not save that change.");
       accept(sequence, (await response.json()) as DraftState);
       return null;
-    } catch {
-      return "Could not save that change.";
+    } catch (failure) {
+      return draftErrorMessage(failure, "Could not save that change.");
     }
   };
 
@@ -224,7 +224,7 @@ export function useDraftWorkingCopy({
     const sequence = ++requests.current;
     void draftFetch(stateDraftId, "/api/semantic-draft", { method: "POST", json: { action } })
       .then((response) => applyState(sequence, response, fallback, created))
-      .catch(() => setReviewError(fallback))
+      .catch((failure: unknown) => setReviewError(draftErrorMessage(failure, fallback)))
       .finally(end);
   };
   const startFromLive = () => {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { draftErrorMessage } from "../../../lib/semantic-draft/client/fetch";
-import type { MeasurePreview } from "../../../lib/semantic-draft/client/measure-editor";
+import { draftErrorMessage } from "@/lib/semantic-draft/client/fetch";
+import type { MeasurePreview } from "@/lib/semantic-draft/client/measure-editor";
 
 /**
  * Validates the dataset's buffered changes on the server shortly after each

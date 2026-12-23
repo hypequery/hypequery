@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { requestJson } from "@/lib/client/fetch";
 import type { DashboardBreakage } from "@/lib/deployments/impact/dashboard-impact";
 
 /** The dashboard tiles a publish, activation or rollback breaks, by dashboard. */
@@ -61,7 +62,7 @@ export function DashboardBreakageReport({ breakage }: { breakage: DashboardBreak
 
 /**
  * Fetches and shows what making a release live would break on dashboards,
- *for "Make live" and "Roll back". Nothing while it loads, when
+ * for "Make live" and "Roll back". Nothing while it loads, when
  * nothing breaks, or when it can't be read: activation never waits on it.
  */
 export function ReleaseDashboardBreakage({
@@ -79,17 +80,14 @@ export function ReleaseDashboardBreakage({
     : `version=${encodeURIComponent(version ?? "")}`;
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/deployments/dashboard-impact?${query}`, {
-      cache: "no-store",
+    requestJson<{ breakage?: DashboardBreakage }>(`/api/deployments/dashboard-impact?${query}`, {
       signal: controller.signal,
-    })
-      .then(async (response) =>
-        response.ok ? ((await response.json()) as { breakage?: DashboardBreakage }) : null,
-      )
-      .then((body) => {
-        if (!controller.signal.aborted) setBreakage(body?.breakage ?? null);
-      })
-      .catch(() => undefined);
+    }).then(
+      (body) => {
+        if (!controller.signal.aborted) setBreakage(body.breakage ?? null);
+      },
+      () => undefined,
+    );
     return () => controller.abort();
   }, [query]);
   if (!breakage || breakage.tileCount === 0) return null;

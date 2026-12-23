@@ -1,7 +1,7 @@
 import { formatExpression } from "@/lib/datasets/format";
 import { mergeDefinition, mergeNote, mergeTypeLabel } from "@/lib/datasets/merge-measure";
 import type { MeasureRow } from "@/components/datasets/model-table";
-import type { MeasureEdit } from "../../../lib/semantic-draft/contract/measure-input";
+import type { MeasureEdit } from "@/lib/semantic-draft/contract/measure-input";
 import { type AnyMeasure, isBaseMeasure } from "@/lib/contracts";
 
 export type MeasureEditDisplay = Pick<MeasureRow, "type" | "definition" | "filters" | "note">;

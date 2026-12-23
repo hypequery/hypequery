@@ -7,7 +7,8 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import type { JoinCandidate } from "@hypequery/onboard-engine/join-candidates";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { draftFetch } from "../../../lib/semantic-draft/client/fetch";
+import { RequestError } from "@/lib/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { relationshipKeys } from "@/lib/semantic-draft/contract/relationship-keys";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 
@@ -67,15 +68,16 @@ export function JoinDecision({
       setRunning(action);
       const end = model.beginBusy();
       try {
-        const response = await draftFetch(
-          state.deploymentDraftId,
-          "/api/semantic-draft/join-candidates",
-          { method: "POST", json: { action, revision: state.revision, candidateId: candidate.id } },
-        );
-        const result = (await response.json().catch(() => ({}))) as { error?: string };
+        await draftJson("/api/semantic-draft/join-candidates", {
+          draftId: state.deploymentDraftId,
+          json: { action, revision: state.revision, candidateId: candidate.id },
+          fallback: "Could not update this join.",
+        });
+        await model.reload();
+      } catch (failure) {
         // A failed acceptance can still persist fresh failed evidence for review.
-        if (response.ok || response.status === 422) await model.reload();
-        if (!response.ok) throw new Error(result.error ?? "Could not update this join.");
+        if (failure instanceof RequestError && failure.status === 422) await model.reload();
+        throw failure;
       } finally {
         setRunning(null);
         end();

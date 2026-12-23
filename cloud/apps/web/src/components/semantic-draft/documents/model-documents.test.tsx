@@ -4,12 +4,18 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DataModelTable } from "@/components/datasets/data-model-table";
 import { orders } from "@/components/datasets/model-table.fixtures";
-import { ModelDocuments, DraftModelDocuments, PublishedModelDocuments } from "./model-documents";
+import {
+  ModelDocuments,
+  DraftModelDocuments,
+  PROFILE_POLL_MS,
+  PublishedModelDocuments,
+} from "./model-documents";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 import { TELL_ASSISTANT_EVENT } from "@/lib/semantic-draft/client/chat-events";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -74,7 +80,7 @@ describe("model documents", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ profile: {} })));
     vi.stubGlobal("fetch", fetch);
     render(<PublishedModelDocuments datasets={[]} />);
-    expect((await screen.findByRole("alert")).textContent).toContain("Could not load documents.");
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't reach hypequery.");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect((await screen.findAllByText("Not recorded yet.")).length).toBeGreaterThan(0);
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -82,24 +88,16 @@ describe("model documents", () => {
   });
 
   it("keeps loaded documents visible when a background refresh fails", async () => {
-    let refresh!: () => Promise<unknown>;
-    const schedule = window.setInterval.bind(window);
-    vi.spyOn(window, "setInterval").mockImplementation((callback) => {
-      refresh = callback as () => Promise<unknown>;
-      return schedule(() => {}, 5000) as unknown as ReturnType<typeof setInterval>;
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(new Response(JSON.stringify({ profile: { summary: "A shop" } })))
-        .mockRejectedValueOnce(new Error("Offline")),
-    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ profile: { summary: "A shop" } })))
+      .mockRejectedValue(new Error("Offline"));
+    vi.stubGlobal("fetch", fetch);
     render(<PublishedModelDocuments datasets={[orders]} />);
     expect(await screen.findByText("A shop")).toBeTruthy();
-    await act(async () => {
-      await refresh();
-    });
+    await act(() => vi.advanceTimersByTimeAsync(PROFILE_POLL_MS));
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(screen.getByText("A shop")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
@@ -184,6 +182,18 @@ describe("model documents", () => {
       summary: "After",
       kpis: [{ name: "MRR", definition: "Recurring revenue" }],
     });
+  });
+
+  it("keeps the text and can save again after a save that throws", async () => {
+    const user = userEvent.setup();
+    const save = vi.fn().mockRejectedValueOnce(new Error("Offline")).mockResolvedValue(null);
+    render(<ModelDocuments datasets={[]} profile={{ summary: "Before" }} onSaveProfile={save} />);
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), " and after");
+    await user.tab();
+    expect((await screen.findByRole("alert")).textContent).toContain("Offline");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+    expect(save).toHaveBeenLastCalledWith({ summary: "Before and after" });
   });
 
   it("doesn't save a field that didn't change", async () => {

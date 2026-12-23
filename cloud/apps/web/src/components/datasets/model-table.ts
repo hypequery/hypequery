@@ -16,8 +16,8 @@ import {
   type AnyMeasure,
 } from "@/lib/contracts";
 
-import { formatExpression, formatOperator, renameReferences } from "../../lib/datasets/format";
-import { mergeDefinition, mergeNote, mergeTypeLabel } from "../../lib/datasets/merge-measure";
+import { formatExpression, formatOperator, renameReferences } from "@/lib/datasets/format";
+import { mergeDefinition, mergeNote, mergeTypeLabel } from "@/lib/datasets/merge-measure";
 import {
   APPROXIMATE_NOTE,
   TIME_MEASURE_NOTE,
@@ -26,13 +26,13 @@ import {
   timeMeasureDefinition,
   timeMeasureLabel,
   type MeasureKind,
-} from "../../lib/datasets/contract-features";
+} from "@/lib/datasets/contract-features";
 
 /**
  * Display rows for the read-only Data Model table, one builder per tab
  * in tab order. Pure, so the table renders every contract 2 and contract 3
  * feature the same way for any Published version, reading each version's
- * fields through `@/lib/contracts`. Text formatting lives in `./format`.
+ * fields through `@/lib/contracts`. Text formatting lives in `@/lib/datasets/format`.
  */
 
 type Dataset = AnyDataset;

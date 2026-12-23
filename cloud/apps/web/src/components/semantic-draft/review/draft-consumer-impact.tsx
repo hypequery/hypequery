@@ -3,11 +3,14 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConsumerImpactReport } from "@/components/logs/consumer-impact-report";
+import { errorMessage } from "@/lib/client/error-message";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { DashboardBreakageReport } from "@/components/deployments/dashboard-breakage-report";
 import type { DraftReview } from "@/lib/deployments/draft-review";
 import type { DraftConsumerImpact as Impact } from "@/lib/deployments/impact/draft-impact";
 import type { DashboardBreakage } from "@/lib/deployments/impact/dashboard-impact";
 
+const HISTORY_FAILED = "Could not load usage history.";
 const FRAME = "border-b border-border px-4 py-4 sm:px-6";
 
 /** Separate from review loading: unavailable history never prevents publication. */
@@ -31,23 +34,19 @@ export function DraftConsumerImpact({
       publishedRevision: review.expectedRevision,
       releaseIdentity: review.releaseIdentity,
     });
-    void fetch(`/api/drafts/${encodeURIComponent(review.draftId)}/impact?${params}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Could not load usage history.");
+    draftJson<{ impact: Impact }>(
+      `/api/drafts/${encodeURIComponent(review.draftId)}/impact?${params}`,
+      { signal: controller.signal, fallback: HISTORY_FAILED },
+    ).then(
+      ({ impact }) => {
         if (controller.signal.aborted) return;
-        setResult({ impact: body.impact });
-        reportBreakage(body.impact?.dashboardBreakage ?? null);
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setResult({
-            error: error instanceof Error ? error.message : "Could not load usage history.",
-          });
-      });
+        setResult({ impact });
+        reportBreakage(impact?.dashboardBreakage ?? null);
+      },
+      (failure: unknown) => {
+        if (!controller.signal.aborted) setResult({ error: errorMessage(failure, HISTORY_FAILED) });
+      },
+    );
     return () => controller.abort();
   }, [review.draftId, review.expectedRevision, review.releaseIdentity, attempt]);
   // A first publication has nobody using it yet.

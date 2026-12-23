@@ -5,7 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { BusinessProfile } from "@/lib/semantic-draft/draft/business-profile";
 import type { DraftDocument } from "@/lib/semantic-draft/documents/document-writes";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { draftFetch } from "../../../lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
+import { requestJson } from "@/lib/client/fetch";
+import { useDocumentVisible } from "@/lib/client/use-document-visible";
+import { usePoll } from "@/lib/client/use-poll";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { BusinessContextDocument } from "./business-context-document";
 import { GlossaryDocument } from "./glossary-document";
 import { Button } from "@/components/ui/button";
@@ -62,6 +66,9 @@ export function ModelDocuments({
   );
 }
 
+const PROFILE_PATH = "/api/semantic-draft/business-profile";
+export const PROFILE_POLL_MS = 5000;
+
 /** Saves against the latest revision; edits arrive one at a time. */
 export function DraftModelDocuments({
   model,
@@ -87,28 +94,24 @@ export function DraftModelDocuments({
           ? undefined
           : async (profile) => {
               const current = latest.current;
-              try {
-                const response = await draftFetch(
-                  state.deploymentDraftId,
-                  "/api/semantic-draft/business-profile",
-                  {
-                    method: "PATCH",
-                    json: {
-                      revision: Math.max(current.state!.revision, savedRevision.current),
-                      profile,
-                    },
-                  },
-                );
-                const result = (await response.json()) as { error?: string; revision?: number };
-                if (response.ok && typeof result.revision === "number")
-                  savedRevision.current = result.revision;
-                // Reload either way: another edit may have landed first; unsaved edits are kept.
-                await current.reload();
-                if (!response.ok) return result.error ?? "Could not save business context.";
-                return null;
-              } catch {
-                return "Could not save business context. Your edits are kept; try again.";
-              }
+              const failure = await draftJson<{ revision?: number }>(PROFILE_PATH, {
+                draftId: state.deploymentDraftId,
+                method: "PATCH",
+                json: {
+                  revision: Math.max(current.state!.revision, savedRevision.current),
+                  profile,
+                },
+                fallback: "Could not save business context.",
+              }).then(
+                ({ revision }) => {
+                  if (typeof revision === "number") savedRevision.current = revision;
+                  return null;
+                },
+                (error: unknown) => errorMessage(error),
+              );
+              // Reload either way: another edit may have landed first; unsaved edits are kept.
+              await current.reload();
+              return failure;
             }
       }
     />
@@ -126,36 +129,26 @@ export function PublishedModelDocuments({
   onEdit?: () => void;
 }) {
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const abort = new AbortController();
-    const load = () =>
-      fetch("/api/semantic-draft/business-profile", { cache: "no-store", signal: abort.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error();
-          const result = await response.json();
-          if (abort.signal.aborted) return;
-          setProfile(result.profile);
-          setError(false);
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) setError(true);
-        });
-    void load();
-    const interval = window.setInterval(() => void load(), 5000);
-    return () => {
-      abort.abort();
-      window.clearInterval(interval);
-    };
-  }, [attempt]);
+  const [error, setError] = useState<string | null>(null);
+  const visible = useDocumentVisible();
+  // Follows a publish made elsewhere. A failed read keeps what is shown and tries again.
+  const { refresh } = usePoll(visible ? "visible" : null, async (signal) => {
+    try {
+      const next = await requestJson<{ profile: BusinessProfile }>(PROFILE_PATH, { signal });
+      setProfile(next.profile);
+      setError(null);
+    } catch (failure) {
+      if (!signal.aborted) setError(errorMessage(failure));
+    }
+    return PROFILE_POLL_MS;
+  });
   if (error && !profile)
     return (
       <ErrorNotice
-        message="Could not load documents."
+        message={error}
         onRetry={() => {
-          setError(false);
-          setAttempt((current) => current + 1);
+          setError(null);
+          refresh();
         }}
       />
     );

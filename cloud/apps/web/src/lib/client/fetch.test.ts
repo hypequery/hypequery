@@ -49,6 +49,7 @@ describe("requestJson", () => {
       name: "RequestError",
       message: "Slug taken.",
       status: 409,
+      body: { error: { code: "taken", message: "Slug taken." } },
     });
   });
 

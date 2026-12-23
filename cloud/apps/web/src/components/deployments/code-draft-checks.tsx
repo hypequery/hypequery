@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { ErrorNotice } from "@/components/ui/error-notice";
-import { draftErrorMessage, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import type { CodeDraftCheckItem, CodeDraftCheckReport } from "@/lib/deployments/code-draft-checks";
 
 const nameOf = (item: CodeDraftCheckItem) =>
   `${item.dataset}.${item.measure}${item.check === "uses" ? "" : ` (${item.check}${item.relationship ? ` ${item.relationship}` : ""})`}`;
+
+const CHECKS_FAILED = "Could not check this draft's numbers.";
 
 /**
  * The app's number checks on a code draft's saved release: runs them when
@@ -28,35 +31,24 @@ export function CodeDraftChecks({
   pending: boolean;
   onChecked: () => void;
 }) {
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const started = useRef<string | null>(null);
-
-  const run = async (rerun: boolean) => {
-    setRunning(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/drafts/${encodeURIComponent(draftId)}/checks`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ releaseIdentity, ...(rerun ? { rerun: true } : {}) }),
+  const checking = useAsyncAction({ fallback: CHECKS_FAILED });
+  const { running, error } = checking;
+  const run = (rerun: boolean) =>
+    checking.run(async () => {
+      await draftJson(`/api/drafts/${encodeURIComponent(draftId)}/checks`, {
+        json: { releaseIdentity, ...(rerun ? { rerun: true } : {}) },
+        fallback: CHECKS_FAILED,
       });
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not check this draft's numbers."));
       onChecked();
-    } catch (failure) {
-      setError(draftErrorMessage(failure, "Could not check this draft's numbers."));
-    } finally {
-      setRunning(false);
-    }
-  };
+    });
 
+  // Once per saved release.
+  const started = useRef<string | null>(null);
+  const firstRun = useEffectEvent(() => run(false));
   useEffect(() => {
     if (!pending || started.current === releaseIdentity) return;
     started.current = releaseIdentity;
-    void run(false);
-    // Runs once per saved release; `run` closes over the same draft and release.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void firstRun();
   }, [pending, releaseIdentity]);
 
   const again = (

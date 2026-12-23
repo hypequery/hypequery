@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,71 +12,56 @@ import {
   DraftConflictContent,
 } from "@/components/semantic-draft/review/draft-review-page";
 import { DraftReviewComparison } from "@/components/semantic-draft/review/draft-review-comparison";
-import { draftErrorMessage, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
+import { errorMessage } from "@/lib/client/error-message";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useServerSeeded } from "@/lib/client/use-server-seeded";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import type { DraftReview } from "@/lib/deployments/draft-review";
+
+const LOAD_FAILED = "Could not load this code draft.";
 
 export function CodeDraftUpdate({ draftId }: { draftId: string }) {
   const router = useRouter();
-  const [generation, setGeneration] = useState(0);
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    review?: DraftReview;
-    error?: string;
-  } | null>(null);
+  const draftPath = `/api/drafts/${encodeURIComponent(draftId)}`;
+  const { key, current, refresh } = useServerSeeded<DraftReview>(
+    draftId,
+    undefined,
+    async (signal) =>
+      (
+        await draftJson<{ review: DraftReview }>(`${draftPath}/review`, {
+          signal,
+          fallback: LOAD_FAILED,
+        })
+      ).review,
+    (failure) => errorMessage(failure, LOAD_FAILED),
+  );
+  // Names the load it was ticked for: a reload asks again.
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const key = `${draftId}:${generation}`;
-  const current = loaded?.key === key ? loaded : null;
-  const review = current?.review;
+  const updating = useAsyncAction({ fallback: "Could not refresh this code draft." });
+  const { running: busy, error } = updating;
+  const review = current?.value;
   const canRefresh =
     review?.source === "code" &&
     review.stale &&
     !review.archived &&
     Boolean(review.releaseIdentity);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch(`/api/drafts/${encodeURIComponent(draftId)}/review`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error(await errorOf(response, "Could not load this code draft."));
-        const body = (await response.json()) as { review: DraftReview };
-        if (!controller.signal.aborted) setLoaded({ key, review: body.review });
-      })
-      .catch((failure) => {
-        if (!controller.signal.aborted)
-          setLoaded({ key, error: draftErrorMessage(failure, "Could not load this code draft.") });
-      });
-    return () => controller.abort();
-  }, [draftId, key]);
-
-  async function refreshBase() {
-    if (!review || !canRefresh || busy || error || acknowledged !== key) return;
-    setBusy(true);
-    try {
-      const response = await fetch(`/api/drafts/${encodeURIComponent(draftId)}/refresh-base`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+  function refreshBase() {
+    if (!review || !canRefresh || error || acknowledged !== key) return;
+    return updating.run(async () => {
+      await draftJson(`${draftPath}/refresh-base`, {
+        json: {
           expectedBaseRevision: review.baseRevision,
           expectedPublishedRevision: review.expectedRevision,
           expectedReleaseIdentity: review.releaseIdentity,
-        }),
+        },
+        fallback: "Could not refresh this code draft.",
       });
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not refresh this code draft."));
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
+      announceDraftsChanged();
       router.push(`/datasets/review?draft=${encodeURIComponent(draftId)}`);
       router.refresh();
-    } catch (failure) {
-      setError(draftErrorMessage(failure, "Could not refresh this code draft."));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
@@ -96,9 +81,9 @@ export function CodeDraftUpdate({ draftId }: { draftId: string }) {
           size="sm"
           disabled={busy}
           onClick={() => {
-            setError(null);
+            updating.reset();
             setAcknowledged(null);
-            setGeneration((value) => value + 1);
+            refresh();
           }}
         >
           Reload latest upload and Production

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
 import {
   claimDraftSave,
   readDraftSave,
@@ -9,7 +10,7 @@ import {
   subscribeDraftSaves,
 } from "@/lib/semantic-draft/client/draft-save-task";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { saveMeasureChanges } from "../../../lib/semantic-draft/client/measure-editor";
+import { saveMeasureChanges } from "@/lib/semantic-draft/client/measure-editor";
 import { rebaseSession, type DatasetEditSession } from "./use-dataset-edit-session";
 import { useDraftAutosave } from "./use-draft-autosave";
 
@@ -65,7 +66,7 @@ export function useDatasetSave({
       // Keep whatever was typed while the save ran; only the baseline moves.
       setSession((current) => rebaseSession(current, saved!, result));
       onSaved();
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
+      announceDraftsChanged();
     } else if (task.error?.status === 409) void reload();
   }, [task, ours, saved, setState, setSession, onSaved, reload]);
 

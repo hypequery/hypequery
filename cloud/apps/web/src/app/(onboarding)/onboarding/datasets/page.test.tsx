@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/components/onboarding/funnel-tracker", () => ({ trackOnboarding: vi.fn() }));
 vi.mock("@/components/onboarding/deployment-automation", () => ({
@@ -85,4 +85,22 @@ it("uses the shared onboarding back control, back to the setup choice", async ()
   const back = await screen.findByRole("link", { name: "Back" });
   expect(back.hasAttribute("data-onboarding-back")).toBe(true);
   expect(back.getAttribute("href")).toBe("/onboarding/model");
+});
+
+it("says when the project could not be loaded, and loads it again", async () => {
+  let failed = false;
+  const ready = stub(() => Response.json(readiness({})));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/onboarding/deployment-status" || failed) return ready(url);
+      failed = true;
+      return Response.json({ error: "Could not load the project." }, { status: 500 });
+    }),
+  );
+  render(<DatasetsOnboardingPage />);
+  expect(await screen.findByText("Could not load the project.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(screen.queryByText("Could not load the project.")).toBeNull());
+  expect(screen.getAllByText(/acme:analytics/).length).toBeGreaterThan(0);
 });

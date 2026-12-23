@@ -14,11 +14,89 @@ import {
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
+
+type Report = NonNullable<NonNullable<DraftWorkingCopy["state"]>["schema"]["columnSemantics"]>;
+type Observation = Report["observations"][number];
+
+const CHECK_NAMES: Partial<Record<Observation["check"], string>> = {
+  M3: "Unit review",
+  M4: "Status mix",
+  T1: "Currency per tenant",
+};
+const STATUS_NAMES: Partial<Record<Observation["status"], string>> = {
+  finding: "Needs a definition",
+  skipped: "Not checked",
+};
+
+/** One sampled look at a column: what was seen, how much of it, and the query behind it. */
+function ObservationDetail({ observation }: { observation: Observation }) {
+  return (
+    <details className="rounded-md border border-border p-2">
+      <summary className="cursor-pointer">
+        {observation.dataset ? `${observation.dataset}.${observation.measure} · ` : ""}
+        {observation.table}.{observation.column || "units"} ·{" "}
+        {CHECK_NAMES[observation.check] ?? "Value dictionary"} ·{" "}
+        {STATUS_NAMES[observation.status] ?? "Observed sample"}
+      </summary>
+      <p className="my-2 text-base">{observation.reason}</p>
+      {observation.scope ? (
+        <p className="text-base text-muted-foreground">
+          Up to {observation.scope.maxRows} raw rows
+          {observation.scope.partitionId
+            ? ` in partition ${observation.scope.partitionId}`
+            : ""}; {observation.sampledRows} rows observed.{" "}
+          {observation.truncated
+            ? "Only the most frequent values are shown."
+            : "Counts apply to this sample only."}
+        </p>
+      ) : null}
+      <ul className="my-2 space-y-1 text-base">
+        {observation.groups.map((group) => (
+          <li key={JSON.stringify(group.value)}>
+            <code>{group.value ?? "NULL"}</code>: {group.rows} rows (
+            {group.rowSharePercent.toFixed(2)}%)
+            {observation.check !== "dictionary"
+              ? ` · ${group.populatedRows} populated values · measure within this group: ${group.aggregate}`
+              : ""}
+          </li>
+        ))}
+      </ul>
+      {observation.variants.length ? (
+        <p className="text-base">
+          Possible spelling variants:{" "}
+          {observation.variants.map((group) => group.join(" / ")).join("; ")}. Review before
+          choosing a normalization; the model is unchanged.
+        </p>
+      ) : null}
+      {observation.enumLabels ? (
+        <p className="text-base">
+          Declared Enum codes:{" "}
+          {Object.entries(observation.enumLabels)
+            .map(([code, label]) => `${code} = ${label}`)
+            .join(", ")}
+          .
+        </p>
+      ) : null}
+      {observation.proof ? (
+        <details>
+          <summary className="cursor-pointer text-base">Show query proof</summary>
+          <CopyableCodeBlock
+            label="Query"
+            code={observation.proof.sql}
+            language="sql"
+            className="mt-2"
+          />
+        </details>
+      ) : null}
+    </details>
+  );
+}
 
 export function ColumnSemanticsPanel({ model }: { model: DraftWorkingCopy }) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState<string | null>(null);
+  const checking = useAsyncAction({ fallback: "Could not review column semantics." });
+  const { running: busy, error } = checking;
   const [bindings, setBindings] = useState<UnitBinding[]>(
     () => model.state?.schema.columnSemantics?.unitBindings ?? [],
   );
@@ -28,36 +106,24 @@ export function ColumnSemanticsPanel({ model }: { model: DraftWorkingCopy }) {
   const tables = datasetTables(state.draft.datasets)
     .filter((name) => state.schema.tables.some((table) => table.name === name && table.supported))
     .slice(0, 20);
-  const check = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await draftFetch(
-        state.deploymentDraftId,
-        "/api/semantic-draft/column-semantics",
-        {
-          method: "POST",
-          json: {
-            revision: state.revision,
-            tables,
-            unitBindings: bindings.filter((binding) =>
-              state.draft.datasets.some(
-                (dataset) =>
-                  dataset.name === binding.dataset && tables.includes(tableSourceOf(dataset) ?? ""),
-              ),
+  const check = () =>
+    checking.run(async () => {
+      await draftJson("/api/semantic-draft/column-semantics", {
+        draftId: state.deploymentDraftId,
+        json: {
+          revision: state.revision,
+          tables,
+          unitBindings: bindings.filter((binding) =>
+            state.draft.datasets.some(
+              (dataset) =>
+                dataset.name === binding.dataset && tables.includes(tableSourceOf(dataset) ?? ""),
             ),
-          },
+          ),
         },
-      );
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not review column semantics."));
+        fallback: "Could not review column semantics.",
+      });
       await model.reload();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not review column semantics.");
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return (
     <section
       aria-label="Column meanings and value dictionaries"
@@ -190,76 +256,7 @@ export function ColumnSemanticsPanel({ model }: { model: DraftWorkingCopy }) {
             </ul>
           </details>
           {report.observations.map((observation) => (
-            <details key={observation.id} className="rounded-md border border-border p-2">
-              <summary className="cursor-pointer">
-                {observation.dataset ? `${observation.dataset}.${observation.measure} · ` : ""}
-                {observation.table}.{observation.column || "units"} ·{" "}
-                {observation.check === "M3"
-                  ? "Unit review"
-                  : observation.check === "M4"
-                    ? "Status mix"
-                    : observation.check === "T1"
-                      ? "Currency per tenant"
-                      : "Value dictionary"}{" "}
-                ·{" "}
-                {observation.status === "finding"
-                  ? "Needs a definition"
-                  : observation.status === "skipped"
-                    ? "Not checked"
-                    : "Observed sample"}
-              </summary>
-              <p className="my-2 text-base">{observation.reason}</p>
-              {observation.scope ? (
-                <p className="text-base text-muted-foreground">
-                  Up to {observation.scope.maxRows} raw rows
-                  {observation.scope.partitionId
-                    ? ` in partition ${observation.scope.partitionId}`
-                    : ""}
-                  ; {observation.sampledRows} rows observed.{" "}
-                  {observation.truncated
-                    ? "Only the most frequent values are shown."
-                    : "Counts apply to this sample only."}
-                </p>
-              ) : null}
-              <ul className="my-2 space-y-1 text-base">
-                {observation.groups.map((group) => (
-                  <li key={JSON.stringify(group.value)}>
-                    <code>{group.value ?? "NULL"}</code>: {group.rows} rows (
-                    {group.rowSharePercent.toFixed(2)}%)
-                    {observation.check !== "dictionary"
-                      ? ` · ${group.populatedRows} populated values · measure within this group: ${group.aggregate}`
-                      : ""}
-                  </li>
-                ))}
-              </ul>
-              {observation.variants.length ? (
-                <p className="text-base">
-                  Possible spelling variants:{" "}
-                  {observation.variants.map((group) => group.join(" / ")).join("; ")}. Review before
-                  choosing a normalization; the model is unchanged.
-                </p>
-              ) : null}
-              {observation.enumLabels ? (
-                <p className="text-base">
-                  Declared Enum codes:{" "}
-                  {Object.entries(observation.enumLabels)
-                    .map(([code, label]) => `${code} = ${label}`)
-                    .join(", ")}
-                  .
-                </p>
-              ) : null}
-              {observation.proof ? (
-                <details>
-                  <summary className="cursor-pointer text-base">Show query proof</summary>
-                  <CopyableCodeBlock
-                    label="Query"
-                    code={observation.proof.sql}
-                    language="sql"
-                    className="mt-2"
-                  />
-                </details>
-              ) : null}
-            </details>
+            <ObservationDetail key={observation.id} observation={observation} />
           ))}
         </>
       ) : null}
