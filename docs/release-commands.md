@@ -2,15 +2,32 @@
 
 ## npm canaries
 
-A successful main push publishes snapshot builds under the `canary` dist-tag for
-`@hypequery/agent`, `clickhouse`, `cloud-client`, `datasets`, `deployment`, `serve`,
-`cli`, `mcp`, `protocol`, `protocol-conformance` and `react`. The workflow requires the package
-build and installed Python/React/MCP client qualification first.
+PRs build installable snapshots without npm credentials. Download the
+`npm-snapshots` artifact (7 days) and use the tarballs together. For example,
+after extracting to `snapshots/`, run `npm install ./snapshots/*.tgz` in a
+scratch project. The Cloud compatibility job overrides the Core dependencies
+in its disposable workspace with those same files and runs typecheck, lint
+and tests. The regular Cloud workflow continues to test the pinned versions.
 
-The CI job creates a temporary changeset, versions a canary snapshot, publishes,
-and restores its workspace. These snapshots do not consume the committed stable
-changesets. Pin exact snapshot versions for qualification; a moving dist-tag is
-not release evidence.
+**CI Build and Release** compares the packages on `main` nightly at 00:37 UTC.
+To run now, select **Run workflow** on `main` or run
+`gh workflow run ci.yml --ref main`. Leave **force** off unless repairing tags
+or intentionally refreshing the full set. A push alone cannot publish canaries.
+
+The build hashes the files in ordinary pnpm packs before assigning temporary
+versions. File contents, executable bits, stable versions and dependency ranges
+count. Archive timestamps and dependency key order do not. New or changed
+packages and their transitive runtime dependents get new snapshots. Dependencies
+pin the corresponding snapshot versions, including previous verified versions
+for unchanged packages. Peer ranges remain intact. Stable changesets stay untouched.
+
+Only the qualified tarballs in `expected.json` go to npm under `canary`.
+After registry verification, `verified-canary/state.json` records each package's
+hash, version and source SHA. Pin those exact versions for qualification.
+A successful empty batch refreshes the artifact without publishing. Losing the
+90-day baseline, including the first run, causes a full bootstrap. A partial
+publish leaves the previous baseline in place. Start a fresh manual run on
+`main` to retry with new version identifiers.
 
 A package's first publish sets npm's `latest` dist-tag even when it is published
 with `--tag canary`, so a new package's `latest` points at a canary until its
@@ -33,8 +50,7 @@ pnpm release:version
 
 Run it only on a release branch when preparing the equivalent PR locally. It
 changes tracked files and does not publish. After review and merge, main's
-Changesets job publishes eligible packages with `pnpm release:publish`. Main's
-canary job also runs on the push. Merging to main can therefore publish npm;
+Changesets job publishes eligible packages with `pnpm release:publish`. Merging to main can therefore publish npm;
 opening a draft release PR does not.
 
 Before publishing, require green monorepo checks and both installed-client
@@ -143,10 +159,9 @@ done
 npm trust list @hypequery/datasets   # check one
 ```
 
-A new trusted publisher expires if it doesn't publish within 2 days. Set up all
-12 shortly before merging the PR that switches to OIDC. The first push to `main`
-after that publishes a canary of every package, which activates every
-configuration at once. If one expires, delete it and create it again.
+A new trusted publisher expires if it doesn't publish within 2 days.
+After configuration, dispatch a forced canary to exercise every publisher.
+If one expires, delete it and create it again.
 
 After the first successful OIDC canary:
 
@@ -160,8 +175,8 @@ After the first successful OIDC canary:
 You can only add a trusted publisher to a package that already exists on npm.
 For a **new package**, a maintainer publishes the first version by hand
 (`npm publish --access public` from a clean build, with 2FA) and then adds the
-trusted publisher. Only after that do you add the package to the canary
-changeset in `ci.yml`. Each package's `repository.url` must point at
+trusted publisher. Do this before the first nightly run. The job discovers all public
+packages under `packages/`. Each package's `repository.url` must point at
 `github.com/hypequery/hypequery`, or provenance is rejected.
 `pnpm check:package-metadata` enforces this.
 
@@ -188,11 +203,11 @@ When a publish job fails on `main`, the `release-failure-alert` job opens a
 GitHub issue labelled `release-failure`, or comments on the one already open.
 The report lists the versions that don't resolve on npm and links the run. Each
 publish job uploads the versions it recorded as an artifact, and the alert job
-reads it. The daily **Release health** workflow
-(`.github/workflows/release-health.yml`) reports on the same issue when the
-`@hypequery/datasets` `canary` dist-tag is more than 3 days older than the
-newest `main` commit that touched a published package. Run it by hand from the
-Actions tab at any time.
+reads it. Repeated failures with the same missing packages (exact versions
+for stable) are grouped while the issue is open. The daily **Release health**
+workflow checks the last successful comparison is at most 72 hours old and
+each verified version still matches its npm tag. An unchanged package may
+retain its version indefinitely. Run the workflow manually to check recovery.
 
 Reports never race each other:
 
@@ -212,8 +227,8 @@ Triage:
   `repository.url` doesn't match the repository.
 - **npm older than 11.5.1:** check the "Install an npm that supports trusted
   publishing" step.
-- **Verification timed out but the publish succeeded:** rerun the job. Versions
-  already on npm are skipped.
+- **Verification timed out but the publish succeeded:** dispatch a fresh canary
+  comparison. For stable releases rerun the job, which skips published versions.
 
 Rerunning a failed job runs it on the same commit. For a stable release, rerun
 the `release` job from the run that merged `chore: release`, because no

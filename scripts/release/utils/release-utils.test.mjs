@@ -7,7 +7,6 @@ import {
   findUndeclaredApiChanges,
   parseChangeset,
 } from './api-changesets.mjs';
-import { DAY_MS, evaluateCanaryStaleness } from './canary-staleness.mjs';
 import { includesPackageVersion, mergePackageLists, parsePackageList, publishablePackages } from './publishable-packages.mjs';
 import { integrityMatches, pollUntilVerified, retryDelayMs, settleWithinBudget } from './registry-verification.mjs';
 import { alreadyReported, eventMarker, planDuplicateCleanup, publishFailureMarkdown } from './release-issue.mjs';
@@ -145,16 +144,6 @@ test('planDuplicateCleanup keeps the oldest open issue', () => {
   assert.equal(lost.keep.number, 10);
   assert.equal(lost.repostOnKept, true, 'the newer run moves its report to the kept issue');
   assert.deepEqual(planDuplicateCleanup([], 7), { keep: { number: 7 }, close: [], repostOnKept: false });
-});
-
-test('canary staleness compares the canary publish time with the latest package commit', () => {
-  const commitTime = '2026-11-22T12:00:00Z';
-  const fresh = new Date(Date.parse(commitTime) - 2 * DAY_MS).toISOString();
-  const stale = new Date(Date.parse(commitTime) - 3.5 * DAY_MS).toISOString();
-  assert.equal(evaluateCanaryStaleness({ canaryTime: fresh, commitTime }).stale, false);
-  assert.equal(evaluateCanaryStaleness({ canaryTime: stale, commitTime }).stale, true);
-  assert.equal(evaluateCanaryStaleness({ canaryTime: '2026-11-23T00:00:00Z', commitTime }).lagDays, 0);
-  assert.equal(evaluateCanaryStaleness({ canaryTime: null, commitTime }).stale, true);
 });
 
 test('changedReportDirs finds committed API reports only', () => {

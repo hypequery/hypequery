@@ -5,15 +5,23 @@ on:
     branches: [ main ]
   # Every PR, including ones stacked on another PR's branch: a stacked PR's
   # base is not main, and filtering on main left those PRs without tests.
-  # Publishing jobs stay gated on a push to main.
+  # Stable on main pushes only. Canary on a nightly or manual main run.
+  schedule:
+    - cron: '37 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild and publish the full canary set even if unchanged
+        type: boolean
+        default: false
   pull_request:
     branches: [ "**" ]
 
 # A new push to a PR cancels that PR's superseded run, so stale runs stop
 # holding runners (the org shares 20 concurrent jobs). Pushes to main each get
-# their own group and are never cancelled: they publish canaries.
+# their own group. Serialize nightly and manual comparisons through verification.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.run_id || 'canary' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -59,6 +67,9 @@ jobs:
           BLOB_READ_WRITE_TOKEN: vercel_blob_rw_local_build_placeholder
 
   build:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
 
     services:
@@ -180,6 +191,53 @@ jobs:
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
       - name: Run smoke tests
         run: pnpm smoke:consumers
+      - name: Load verified canary inventory
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.force
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/load-canary.mjs "$RUNNER_TEMP/baseline"
+      - name: Pack installable snapshots
+        if: github.event_name != 'push'
+        run: node scripts/release/pack-canary.mjs "$RUNNER_TEMP/snapshots" "$RUNNER_TEMP/baseline/state.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'push'
+        with:
+          name: npm-snapshots
+          path: ${{ runner.temp }}/snapshots/
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  cloud-snapshots:
+    needs: build
+    if: github.event_name != 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-snapshots
+          path: snapshots
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: cloud/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+      - run: node scripts/release/use-cloud-snapshots.mjs snapshots
+      - name: Qualify Cloud against packed Core
+        working-directory: cloud
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+
   # The same live suites against the oldest ClickHouse we test (the 25.8 LTS,
   # matching the Python matrix), in both parameter-binding modes. Typed query
   # parameters in some positions are newer server features, so this catches a
@@ -349,110 +407,54 @@ jobs:
   # trusts hypequery/hypequery + ci.yml on npmjs.com; setup steps and failure
   # runbook are in docs/release-commands.md ("Release guardrails").
   canary-release:
-    needs: [build, postgres, python-clients]
+    needs: [build, postgres, python-clients, cloud-snapshots, release-tooling]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
-
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-      - name: Setup Node.js
-        uses: actions/setup-node@v7.2.0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-snapshots
+          path: snapshots
+      - name: Require a fresh dispatch for retries of old commits
+        if: github.run_attempt != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
-          cache: 'pnpm'
           registry-url: 'https://registry.npmjs.org'
-      # Trusted publishing needs npm >= 11.5.1; Node 22 bundles npm 10.
-      # `pnpm publish` (used by `changeset publish`) hands off to this npm.
-      - name: Install an npm that supports trusted publishing
-        run: |
-          npm install --global npm@^11.5.1
-          echo "npm $(npm --version)"
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build all hypequery packages
-        run: pnpm turbo run build --filter='@hypequery/*'
-      - name: Publish canary packages
-        run: |
-          cat <<'EOF' > .changeset/canary-release.md
-          ---
-          "@hypequery/agent": patch
-          "@hypequery/clickhouse": patch
-          "@hypequery/cloud-client": patch
-          "@hypequery/datasets": patch
-          "@hypequery/deployment": patch
-          "@hypequery/serve": patch
-          "@hypequery/cli": patch
-          "@hypequery/mcp": patch
-          "@hypequery/postgres": patch
-          "@hypequery/protocol": patch
-          "@hypequery/protocol-conformance": patch
-          "@hypequery/react": patch
-          ---
-
-          Temporary canary snapshot release.
-          EOF
-
-          cleanup() {
-            git checkout -- \
-              pnpm-lock.yaml \
-              packages/agent/package.json \
-              packages/clickhouse/package.json \
-              packages/clickhouse/CHANGELOG.md \
-              packages/cloud-client/package.json \
-              packages/cloud-client/CHANGELOG.md \
-              packages/datasets/package.json \
-              packages/deployment/package.json \
-              packages/deployment/CHANGELOG.md \
-              packages/serve/package.json \
-              packages/serve/CHANGELOG.md \
-              packages/cli/package.json \
-              packages/cli/CHANGELOG.md \
-              packages/mcp-server/package.json \
-              packages/mcp-server/CHANGELOG.md \
-              packages/mcp-server/src/version.ts \
-              packages/postgres/package.json \
-              packages/protocol/package.json \
-              packages/protocol/CHANGELOG.md \
-              packages/protocol-conformance/package.json \
-              packages/protocol-conformance/CHANGELOG.md \
-              packages/react/package.json \
-              packages/react/CHANGELOG.md 2>/dev/null || true
-            rm -f .changeset/canary-release.md
-          }
-
-          trap cleanup EXIT
-
-          pnpm changeset version --snapshot canary
-          # Record what this run publishes before the trap restores package.json:
-          # the verify and failure-report steps read it.
-          node scripts/release/list-publishable.mjs --prerelease canary --out "$RUNNER_TEMP/publish-expected.json"
-          # No rebuild here: a package that bakes its own version into dist
-          # regenerates it in `prepack`, which runs per package at publish time.
-          # The stable release job has no equivalent step, so the hook has to
-          # live in the package rather than in one workflow.
-          pnpm changeset publish --tag canary
-        env:
-          NPM_CONFIG_PROVENANCE: 'true'
-      - name: Verify canaries resolve on npm
-        run: node scripts/release/verify-npm-publish.mjs --packages-file "$RUNNER_TEMP/publish-expected.json"
-      # The release-failure-alert job reads this to name the missing versions.
-      - name: Keep the recorded versions for the failure report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - run: npm install --global npm@^11.5.1
+      - name: Publish only selected tarballs and verify registry
+        run: node scripts/release/publish-canary.mjs
+      - name: Record verified versions and refresh heartbeat even for an empty batch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-canary
+          path: snapshots/state.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+      - name: Keep inventory for failure reporting
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: publish-expected-canary-release
-          path: ${{ runner.temp }}/publish-expected.json
+          path: snapshots/expected.json
           if-no-files-found: ignore
           overwrite: true
           retention-days: 7
+
   release:
+    concurrency:
+      group: changesets-main
+      cancel-in-progress: false
     needs: [build, postgres, python-clients]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -492,9 +494,22 @@ jobs:
       # or what an earlier failed publish left behind. changesets/action does
       # not retry those while other changesets are queued, so they are
       # verified below either way.
+      # An older run resetting the release branch can undo newer workflow
+      # files, which GitHub correctly rejects with the default token.
+      - name: Skip superseded release branch updates
+        id: current
+        run: |
+          git fetch origin main
+          # Keep stable publish retries possible on a merged version commit.
+          if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ] ||
+             ! find .changeset -maxdepth 1 -name '*.md' ! -name README.md | grep -q .; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Record unpublished versions
+        if: steps.current.outputs.current == 'true'
         run: node scripts/release/list-publishable.mjs --unpublished --out "$RUNNER_TEMP/publish-expected.json"
       - name: Create release PR or publish packages
+        if: steps.current.outputs.current == 'true'
         id: changesets
         uses: changesets/action@v1
         with:
@@ -508,6 +523,7 @@ jobs:
           # and npm authenticates with OIDC.
           NPM_CONFIG_PROVENANCE: 'true'
       - name: Verify published packages resolve on npm
+        if: steps.current.outputs.current == 'true'
         id: verify
         env:
           PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
@@ -534,7 +550,7 @@ jobs:
   release-failure-alert:
     needs: [canary-release, release]
     if: >-
-      always() && github.ref == 'refs/heads/main' && github.event_name == 'push' &&
+      always() && github.ref == 'refs/heads/main' &&
       (needs.canary-release.result == 'failure' || needs.release.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
@@ -569,7 +585,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/release/report-release-failure.mjs --job canary-release --expected-file "$RUNNER_TEMP/expected/canary-release/publish-expected.json"
+        run: node scripts/release/report-release-failure.mjs --job canary-release --expected-file "$RUNNER_TEMP/expected/canary-release/expected.json"
       - name: Report release
         if: needs.release.result == 'failure'
         env:

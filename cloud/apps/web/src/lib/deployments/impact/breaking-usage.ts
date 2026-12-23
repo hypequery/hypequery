@@ -3,7 +3,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { ItemChange, ItemKind, SemanticDiff } from "@/lib/semantic-draft/review/diff";
 import { actorLabel } from "../../request-logs/model";
 import type { UsageRow } from "../../request-logs/store";
-import { datasetAllowedFilters, isDerivedMeasure, isTimeMeasure } from "@/lib/contracts";
+import { datasetAllowedFilters, isDerivedMeasure } from "@/lib/contracts";
 
 /**
  * "This draft breaks key X": which callers of Published sent requests
@@ -557,8 +557,8 @@ function rowReferences(
     if (isDerivedMeasure(measure)) {
       for (const use of measure.uses)
         references.push({ dataset: ref.dataset, name: use.measure, use: "measure" });
-    } else if (isTimeMeasure(measure)) {
-      references.push({ dataset: ref.dataset, name: measure.measure, use: "measure" });
+    } else if ("measure" in measure) {
+      references.push({ dataset: ref.dataset, name: String(measure.measure), use: "measure" });
     } else {
       references.push(...queryReferences(filterQuery(ref.dataset, measure.filters), targets));
       if (dimensions.get(ref.dataset)?.has(String(measure.field)))
