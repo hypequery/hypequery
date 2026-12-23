@@ -538,9 +538,11 @@
     "apps/web/src/components/semantic-draft/editor/use-dataset-validation.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-consumer-impact.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/review/draft-publish-header.test.tsx": "Passes the shell the project's address.",
     "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-review-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-review-documents.tsx": "Uses the shared change-badge.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
     "apps/web/src/components/semantic-draft/review/draft-update-review.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
@@ -3027,10 +3029,6 @@
       "mode": "100644",
       "blob": "fa231670d3777d390ccba941827902bd69de7a22"
     },
-    "apps/web/src/components/semantic-draft/review/draft-publish-header.test.tsx": {
-      "mode": "100644",
-      "blob": "b711e05556abe6d582e20c4ae6a461d67ffa4ff1"
-    },
     "apps/web/src/components/semantic-draft/review/draft-publish-impact.test.tsx": {
       "mode": "100644",
       "blob": "49e0c4344614d434b0ef3e31ca0a63c8e9a5be85"
@@ -3058,10 +3056,6 @@
     "apps/web/src/components/semantic-draft/review/draft-review-skeleton.tsx": {
       "mode": "100644",
       "blob": "fce9e166d326537d1fe96cac519d9356d8800a98"
-    },
-    "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": {
-      "mode": "100644",
-      "blob": "85510a7f06167cd2d5f915c9239b84770e717dc2"
     },
     "apps/web/src/components/semantic-draft/review/draft-update-review.test.tsx": {
       "mode": "100644",

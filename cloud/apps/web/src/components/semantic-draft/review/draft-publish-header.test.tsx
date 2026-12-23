@@ -61,6 +61,7 @@ it("keeps the breadcrumb in the view and actions in the navbar", async () => {
   );
   render(
     <AppShell
+      customerOrigin="https://acme-main.customers.example.com"
       deploymentTargets={[
         {
           project: { id: "project", name: "Analytics" },

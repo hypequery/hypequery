@@ -44,6 +44,7 @@ const update = {
 function page() {
   return render(
     <AppShell
+      customerOrigin="https://acme-main.customers.example.com"
       deploymentTargets={[
         {
           project: { id: "project", name: "Analytics" },
