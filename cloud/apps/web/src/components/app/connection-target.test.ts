@@ -12,45 +12,42 @@ const target = {
   project: { protocolName: "acme:analytics", endpointSlug: "acme-analytics" },
   target: { project: "acme:analytics", environment: "production" },
 } as ProvisionedDeploymentTarget;
+const ORIGIN = "https://cloud.hypequery.com";
+const CUSTOMER_ORIGIN = "https://acme-analytics.customers.example.com:8443";
 describe("workspace connection context", () => {
-  it("uses the project customer endpoint for Production", () => {
-    expect(connectionTarget(target, "https://cloud.hypequery.com").endpoint).toBe(
-      "https://acme-analytics.hypequery.app",
-    );
+  const at = { target, origin: ORIGIN, customerOrigin: CUSTOMER_ORIGIN };
+  it("serves Production from the customer origin the server passed", () => {
+    expect(connectionTarget(at).endpoint).toBe(CUSTOMER_ORIGIN);
   });
-  it("gives the team the app-origin MCP URL, and needs no origin for the endpoint alone", () => {
-    expect(connectionTarget(target, "https://cloud.hypequery.com").teamMcp).toBe(
-      "https://cloud.hypequery.com/api/gateway/acme%3Aanalytics/mcp",
-    );
-    // Server pages that only read the endpoint pass no origin (APIs, Keys).
-    expect(connectionTarget(target, "").endpoint).toBe("https://acme-analytics.hypequery.app");
+  it("gives the team the app-origin MCP URL", () => {
+    expect(connectionTarget(at).teamMcp).toBe(`${ORIGIN}/api/gateway/acme%3Aanalytics/mcp`);
   });
   it("uses the exact staging path for draft MCP and REST, with source-appropriate model links", () => {
-    const draft = connectionTarget(target, "https://cloud.hypequery.com", {
-      id: "draft-id",
-      source: "chat",
-    });
-    expect(draft.endpoint).toBe(
-      "https://cloud.hypequery.com/api/gateway/acme%3Aanalytics/draft/draft-id",
-    );
+    const draft = connectionTarget({ ...at, draft: { id: "draft-id", source: "chat" } });
+    expect(draft.endpoint).toBe(`${ORIGIN}/api/gateway/acme%3Aanalytics/draft/draft-id`);
     expect(draft.mcp).toBe(`${draft.endpoint}/mcp`);
     expect(draft.modelHref).toBe("/chat?draft=draft-id");
-    expect(
-      connectionTarget(target, "https://cloud.hypequery.com", { id: "code-id", source: "code" })
-        .modelHref,
-    ).toBe("/datasets?draft=code-id");
+    expect(connectionTarget({ ...at, draft: { id: "code-id", source: "code" } }).modelHref).toBe(
+      "/datasets?draft=code-id",
+    );
   });
 });
 
-const ORIGIN = "https://cloud.hypequery.com";
 function context(overrides: Partial<ConnectContext> = {}): ConnectContext {
-  return { target, origin: ORIGIN, accessMode: null, canApproveMcp: false, ...overrides };
+  return {
+    target,
+    origin: ORIGIN,
+    customerOrigin: CUSTOMER_ORIGIN,
+    accessMode: null,
+    canApproveMcp: false,
+    ...overrides,
+  };
 }
 
 describe("connectUrls", () => {
   it("gives Production the customer endpoint and the member connector, signed in by account", () => {
     const urls = connectUrls(context({ memberMcp: "https://mcp.hypequery.com/mcp" }));
-    expect(urls.api).toBe("https://acme-analytics.hypequery.app");
+    expect(urls.api).toBe(CUSTOMER_ORIGIN);
     expect(urls.apiAuth).toBe("An API key");
     expect(urls.mcp).toBe("https://mcp.hypequery.com/mcp");
     expect(urls.mcpAuth).toBe("Your hypequery account, no key needed");

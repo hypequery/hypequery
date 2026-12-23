@@ -119,6 +119,7 @@ const CONNECT_ICONS: Record<ConnectMethod, typeof Code> = {
 
 export function ConnectDialog({
   target,
+  customerOrigin,
   draft,
   disabled = false,
   accessMode = null,
@@ -128,6 +129,8 @@ export function ConnectDialog({
   memberMcp,
 }: {
   target?: ProvisionedDeploymentTarget;
+  /** The project's customer origin, from the server's configuration. */
+  customerOrigin: string;
   draft?: ConnectionDraft;
   disabled?: boolean;
   /** How the app identifies signed-in users, from Customer access. */
@@ -158,7 +161,15 @@ export function ConnectDialog({
       </Tooltip>
     );
 
-  const context: ConnectContext = { target, origin, draft, accessMode, canApproveMcp, memberMcp };
+  const context: ConnectContext = {
+    target,
+    origin,
+    customerOrigin,
+    draft,
+    accessMode,
+    canApproveMcp,
+    memberMcp,
+  };
   const urls = connectUrls(context);
   const { modelHref } = urls;
   const prompts = connectPrompts(context, urls);

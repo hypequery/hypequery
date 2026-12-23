@@ -6,6 +6,11 @@ const mocks = vi.hoisted(() => ({
   isSameOriginRequest: vi.fn(),
   listDeploymentTargets: vi.fn(),
   provisionDeploymentTarget: vi.fn(),
+  ProjectExistsError: class extends Error {
+    constructor(readonly slug: string) {
+      super("exists");
+    }
+  },
 }));
 
 vi.mock("@/lib/http/same-origin", () => ({
@@ -17,6 +22,7 @@ vi.mock("@/lib/organizations/request-context", () => ({
 vi.mock("@/lib/projects/provisioning", () => ({
   DEPLOYMENT_TARGET_COOKIE: "hypequery-project",
   listDeploymentTargets: mocks.listDeploymentTargets,
+  ProjectExistsError: mocks.ProjectExistsError,
   provisionDeploymentTarget: mocks.provisionDeploymentTarget,
 }));
 
@@ -69,9 +75,20 @@ describe("project creation", () => {
       { id: "organization-id", slug: "acme" },
       {
         project: { name: "Customer Data", slug: "customer-data" },
+        mustBeNew: true,
       },
     );
     expect(response.headers.get("set-cookie")).toContain(`hypequery-project=${projectId}`);
+  });
+
+  it("refuses a taken slug, and doesn't open the project that has it", async () => {
+    mocks.provisionDeploymentTarget.mockRejectedValueOnce(new mocks.ProjectExistsError("main"));
+    const response = await POST(request({ project: { name: "Main!", slug: "main" } }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: 'A project with the address "main" already exists. Choose a different name.',
+    });
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 
   it("refuses a project past the plan's limit with a 402 and the plan's code", async () => {

@@ -121,3 +121,36 @@ it("offers the form with no Back when nothing is saved", async () => {
   expect(await screen.findByRole("button", { name: "Save connection" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Back|Cancel/ })).toBeNull();
 });
+
+it("offers one's own ClickHouse again once the first uploaded file has loaded", async () => {
+  let loaded = false;
+  let connection: object | null = { ...saved, origin: "customer" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/clickhouse/connection")
+        return connection
+          ? Response.json({ connection })
+          : Response.json({ error: "No connection" }, { status: 404 });
+      if (url === "/api/clickhouse/connection/switch-to-uploads") {
+        connection = null;
+        return Response.json({ switched: true });
+      }
+      if (url === "/api/uploads") {
+        if (loaded) connection = { ...saved, origin: "upload" };
+        return Response.json({ uploads: [], connected: loaded });
+      }
+      return Response.json({});
+    }),
+  );
+  const user = userEvent.setup();
+  const uploads = { region: null, limits: {} } as never;
+  const view = render(<ClickHouseSettings uploads={uploads} />);
+  await user.click(await screen.findByRole("button", { name: "Upload files instead" }));
+  loaded = true;
+  await user.click(screen.getByRole("button", { name: "Switch" }));
+  expect(
+    await screen.findByRole("button", { name: "Connect your own ClickHouse instead" }),
+  ).toBeTruthy();
+  view.unmount();
+});
