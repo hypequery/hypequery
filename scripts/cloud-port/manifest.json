@@ -270,7 +270,7 @@
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
-    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function.",
+    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
@@ -313,7 +313,8 @@
     "apps/web/src/app/api/clickhouse/test/route.test.ts": "Covers a missing default database.",
     "apps/web/src/app/api/clickhouse/test/route.ts": "Fixed in Core after the port: a chosen default the server doesn't have still lists the databases to choose from (PR #1169 review).",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
-    "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, so an operator can see why the request failed.",
+    "apps/web/src/app/api/deployment-targets/route.test.ts": "Covers refusing a project whose slug is taken.",
+    "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, and a taken slug is refused instead of opening the project that has it.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": "A malformed staged proposal is refused instead of failing the request.",
     "apps/web/src/app/api/drafts/[draftId]/route.test.ts": "Covers a failed delete.",
@@ -344,15 +345,20 @@
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/app/account-panel.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern.",
-    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows.",
+    "apps/web/src/components/app/app-shell.test.tsx": "Passes the customer origin the server works out.",
+    "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin.",
+    "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out.",
+    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address.",
+    "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server.",
+    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment.",
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/deployment-target-selector.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/workspace-draft-dialogs.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/workspace-navigation.tsx": "Uses the shared path and link for a draft's review page.",
-    "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page.",
+    "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
+    "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes.",
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
@@ -374,7 +380,8 @@
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/settings/assistant-sample-settings.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/settings/clickhouse-settings.test.tsx": "Covers offering ClickHouse again after the first uploaded file.",
+    "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers, and reads back the connection the first uploaded file creates.",
     "apps/web/src/components/settings/dashboard-cache-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/settings/database-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/organization-access-sections.tsx": "Says whether an invitation link was copied, and shows it when it couldn't be.",
@@ -382,6 +389,7 @@
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
+    "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
@@ -391,6 +399,7 @@
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
+    "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
@@ -492,6 +501,7 @@
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
     "apps/web/src/lib/project-connection/wake.test.ts": "Covers a failed read of the saved connection.",
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
+    "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
@@ -1396,10 +1406,6 @@
       "mode": "100644",
       "blob": "45edf22a2a10907845ffdacbd85cf1ca3e3b9b5d"
     },
-    "apps/web/src/app/api/deployment-targets/route.test.ts": {
-      "mode": "100644",
-      "blob": "975be41c50b909d110864ffdf2e542c83cd3134d"
-    },
     "apps/web/src/app/api/deployment-targets/selection/route.test.ts": {
       "mode": "100644",
       "blob": "bfe94827acc340dbee2bfcd2546f8e292bd77834"
@@ -2036,10 +2042,6 @@
       "mode": "100644",
       "blob": "976192290fe1758a9c9c004bc4a744ef5d37fc7c"
     },
-    "apps/web/src/components/app/app-shell.test.tsx": {
-      "mode": "100644",
-      "blob": "0c446ccf61f0a1f4e82256a7b497abc236189dcf"
-    },
     "apps/web/src/components/app/brand-logo.tsx": {
       "mode": "100644",
       "blob": "6cd730f2b04b719d9a52020b6c3dae1a887fc755"
@@ -2051,18 +2053,6 @@
     "apps/web/src/components/app/clickhouse-status-banner.tsx": {
       "mode": "100644",
       "blob": "cdc540c5c84d3f38de3e66f9a969b7607b582325"
-    },
-    "apps/web/src/components/app/connect-dialog.test.tsx": {
-      "mode": "100644",
-      "blob": "0c2378828f59548d4b35f7f074a5df0c3cd95f5b"
-    },
-    "apps/web/src/components/app/connect-dialog.tsx": {
-      "mode": "100644",
-      "blob": "5be87419128adaceec770720d2cd095bc4c5e70c"
-    },
-    "apps/web/src/components/app/connection-target.test.ts": {
-      "mode": "100644",
-      "blob": "0e5d4304759da06481ebf2547ba261db292ad087"
     },
     "apps/web/src/components/app/deployment-target-list.tsx": {
       "mode": "100644",
@@ -2131,10 +2121,6 @@
     "apps/web/src/components/app/workspace-navigation.test.tsx": {
       "mode": "100644",
       "blob": "0a0a44c81689aeb8e4974ce353246a030376ffe7"
-    },
-    "apps/web/src/components/app/workspace-selection.test.ts": {
-      "mode": "100644",
-      "blob": "cbaaed3fe1a99189467e2ea1db37a0a10b23341b"
     },
     "apps/web/src/components/assistant/inbox/inbox-events.ts": {
       "mode": "100644",
@@ -2351,10 +2337,6 @@
     "apps/web/src/components/settings/clickhouse-settings-switch.test.tsx": {
       "mode": "100644",
       "blob": "e734e5bc49b3af39d4eb2fe7225e408acc727814"
-    },
-    "apps/web/src/components/settings/clickhouse-settings.test.tsx": {
-      "mode": "100644",
-      "blob": "fac865e24e3d7f4333700e89af5dcc331a7f6978"
     },
     "apps/web/src/components/settings/organization-access-manager.test.tsx": {
       "mode": "100644",
@@ -2636,10 +2618,6 @@
       "mode": "100644",
       "blob": "3b15cda074db5803d7c65ee44cf248f3f91dc252"
     },
-    "apps/web/src/components/uploads/uploaded-files-settings.tsx": {
-      "mode": "100644",
-      "blob": "fb809f5782bde264b0c3707d9887842674aed49f"
-    },
     "apps/web/src/components/uploads/uploads-panel.tsx": {
       "mode": "100644",
       "blob": "a850d9cb7e130c1737e3f066a0c6703cc1e68bc3"
@@ -2863,10 +2841,6 @@
     "apps/web/src/isolation/customer-context.isolation.test.ts": {
       "mode": "100644",
       "blob": "1b455044b56c41d8420ad3f669a04f79efaa3873"
-    },
-    "apps/web/src/isolation/customer-hostname.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "988592a1d70e15bfa56063814813a9eccf2a7f32"
     },
     "apps/web/src/isolation/customers-in-app.isolation.test.ts": {
       "mode": "100644",
@@ -6167,10 +6141,6 @@
     "apps/web/src/lib/projects/provisioning.test.ts": {
       "mode": "100644",
       "blob": "d76f7a538e30a88333b9a6d245ed7610df1c48a1"
-    },
-    "apps/web/src/lib/projects/provisioning.ts": {
-      "mode": "100644",
-      "blob": "37af884516b0f1991b5198e004fcfa54bdebb41f"
     },
     "apps/web/src/lib/projects/target-selection.test.ts": {
       "mode": "100644",

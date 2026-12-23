@@ -6,13 +6,17 @@ import { QueryTimeSettings } from "./query-time-settings";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DatabaseEditor } from "./database-editor";
-import { ClickHouseConnectionSummary } from "@/components/clickhouse/clickhouse-connection-summary";
+import {
+  ClickHouseConnectionSummary,
+  type SavedConnection,
+} from "@/components/clickhouse/clickhouse-connection-summary";
 import { ClickHouseConnectionForm } from "@/components/clickhouse/clickhouse-connection-form";
 import { OnboardingFormSkeleton } from "@/components/onboarding/onboarding-form-skeleton";
 import { useClickHouseConnection } from "@/components/clickhouse/use-clickhouse-connection";
 import { UploadedFilesSettings } from "@/components/uploads/uploaded-files-settings";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ErrorNotice } from "@/components/ui/error-notice";
 import { requestJson } from "@/lib/client/fetch";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import type { UploadAvailability } from "@/lib/uploads/availability";
@@ -32,6 +36,15 @@ export function ClickHouseSettings({
   const [confirming, setConfirming] = useState<"to-clickhouse" | "to-upload" | null>(null);
   const switching = useAsyncAction({ fallback: "Could not switch to uploaded files." });
   const [uploadMode, setUploadMode] = useState(false);
+  // The first uploaded file creates the connection on the server, so read it back.
+  const uploadConnection = useAsyncAction({ fallback: "Could not load the connection." });
+  const loadUploadConnection = () =>
+    void uploadConnection.run(async () => {
+      const { connection } = await requestJson<{ connection: SavedConnection }>(
+        "/api/clickhouse/connection",
+      );
+      clickhouse.setSavedConnection(connection);
+    });
   function confirmSwitch() {
     if (confirming === "to-clickhouse") {
       // The connect form opens; saving it replaces the upload connection.
@@ -101,7 +114,17 @@ export function ClickHouseSettings({
   )
     return (
       <>
-        <UploadedFilesSettings availability={uploads} />
+        <UploadedFilesSettings
+          availability={uploads}
+          onConnected={clickhouse.savedConnection ? undefined : loadUploadConnection}
+        />
+        {uploadConnection.error ? (
+          <ErrorNotice
+            message={uploadConnection.error}
+            onRetry={loadUploadConnection}
+            className="mt-5"
+          />
+        ) : null}
         {clickhouse.savedConnection ? (
           <div className="mt-5">{switchAction("to-clickhouse")}</div>
         ) : null}

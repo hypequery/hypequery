@@ -11,6 +11,7 @@ it("disables Connect before the first publish without offering integration detai
     <TooltipProvider>
       <ConnectDialog
         disabled
+        customerOrigin="https://acme-production.customers.example.com"
         target={{ project: { currentRevision: null } } as unknown as ProvisionedDeploymentTarget}
       />
     </TooltipProvider>,
@@ -34,7 +35,11 @@ async function openConnect(props: Partial<Parameters<typeof ConnectDialog>[0]> =
   const user = userEvent.setup();
   render(
     <TooltipProvider>
-      <ConnectDialog target={live} {...props} />
+      <ConnectDialog
+        target={live}
+        customerOrigin="https://acme-production.customers.example.com"
+        {...props}
+      />
     </TooltipProvider>,
   );
   await user.click(screen.getByRole("button", { name: "Connect" }));
@@ -135,7 +140,7 @@ describe("Connect's endpoints", () => {
     expect(screen.getByText("Production")).toBeTruthy();
     expect(screen.getByText(/^These always serve what's published\. /)).toBeTruthy();
     expect(screen.queryByText(/\bv\d+\b/)).toBeNull();
-    expect(url("REST API")).toBe("https://acme-production.hypequery.app");
+    expect(url("REST API")).toBe("https://acme-production.customers.example.com");
     expect(url("MCP server")).toBe("http://localhost:3000/mcp");
     const api = within(screen.getByRole("group", { name: "REST API" }));
     expect(api.getByText("Your app or server")).toBeTruthy();

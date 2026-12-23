@@ -1,5 +1,4 @@
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
-import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import {
   aiSdkPrompt,
   chatTokenSource,
@@ -21,22 +20,27 @@ export function modelHrefFor(draft?: ConnectionDraft) {
     : "/apis";
 }
 
-export function connectionTarget(
-  target: ProvisionedDeploymentTarget,
-  origin: string,
-  draft?: ConnectionDraft,
-) {
+/**
+ * Where a project or one of its drafts is served. Runs in the browser, which
+ * doesn't know the deployment's customer domain: the server works out
+ * `customerOrigin` (`customerEndpointOrigin`) and passes it down.
+ */
+export function connectionTarget({
+  target,
+  origin,
+  customerOrigin,
+  draft,
+}: Pick<ConnectContext, "target" | "origin" | "customerOrigin" | "draft">) {
   const endpoint = draft
     ? new URL(
         `/api/gateway/${encodeURIComponent(target.project.protocolName)}/draft/${encodeURIComponent(draft.id)}`,
         origin,
       ).toString()
-    : customerEndpointOrigin(target.project.endpointSlug);
+    : customerOrigin;
   const modelHref = modelHrefFor(draft);
   const mcp = `${endpoint}/mcp`;
   // Members connect MCP at the app origin with Admin-approved OAuth; the
   // customer origin's /mcp is for their customers' users.
-  // Joined, not parsed: server pages that only need the endpoint pass no origin.
   const teamMcp = draft
     ? mcp
     : `${origin}/api/gateway/${encodeURIComponent(target.project.protocolName)}/mcp`;
@@ -86,7 +90,10 @@ export function connectGuideLine(method: ConnectMethod, accessMode: ConnectAcces
 /** What the Connect dialog is opened for. */
 export type ConnectContext = {
   readonly target: ProvisionedDeploymentTarget;
+  /** The app's own origin. */
   readonly origin: string;
+  /** The project's customer origin, from the server's configuration. */
+  readonly customerOrigin: string;
   readonly draft?: ConnectionDraft;
   /** How the app identifies signed-in users, from Customer access. */
   readonly accessMode: ConnectAccessMode;
@@ -104,12 +111,18 @@ export type ConnectContext = {
 export function connectUrls({
   target,
   origin,
+  customerOrigin,
   draft,
   accessMode,
   canApproveMcp,
   memberMcp,
 }: ConnectContext) {
-  const { endpoint, teamMcp, modelHref } = connectionTarget(target, origin, draft);
+  const { endpoint, teamMcp, modelHref } = connectionTarget({
+    target,
+    origin,
+    customerOrigin,
+    draft,
+  });
   const perCustomer = accessMode === "backend";
   if (draft)
     return {

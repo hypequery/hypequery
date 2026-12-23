@@ -26,7 +26,17 @@ export type DeploymentTargetInput = {
    * from the organisation and project slugs, with a suffix on collision.
    */
   endpointSlug?: string;
+  /** Refuse a slug the organisation already uses, instead of returning that project. */
+  mustBeNew?: boolean;
 };
+
+/** A new project was asked for and the organisation already has one with its slug. */
+export class ProjectExistsError extends Error {
+  constructor(readonly slug: string) {
+    super(`A project "${slug}" already exists.`);
+    this.name = "ProjectExistsError";
+  }
+}
 
 /** The requested `endpointSlug` belongs to another project. */
 export class EndpointSlugTakenError extends Error {
@@ -137,7 +147,7 @@ export function getDefaultDeploymentTarget(organizationId: string, headers: Head
 
 /**
  * Creates the organization's project with this slug, or returns the existing
- * one. The database resolves both hostname collisions and concurrent creation.
+ * one (`mustBeNew` throws `ProjectExistsError` instead). The database resolves both hostname collisions and concurrent creation.
  * A new project must fit the plan's projects; past it this throws
  * `PlanLimitError`, which each caller answers in its own shape. Two creates
  * racing at the limit can both pass: the count isn't locked.
@@ -146,7 +156,12 @@ export async function provisionDeploymentTarget(
   organization: OrganizationIdentity,
   input: DeploymentTargetInput,
 ): Promise<ProvisionedDeploymentTarget> {
-  let project = await projectBySlug(organization.id, input.project.slug);
+  const existing = async () => {
+    const found = await projectBySlug(organization.id, input.project.slug);
+    if (found && input.mustBeNew) throw new ProjectExistsError(input.project.slug);
+    return found;
+  };
+  let project = await existing();
   if (!project) {
     const refusal = await checkProjectAllowance(organization.id);
     if (refusal) throw new PlanLimitError(refusal);
@@ -168,7 +183,7 @@ export async function provisionDeploymentTarget(
       .returning();
     // Another writer may have created the same project; return it. Otherwise the
     // hostname was claimed by a different project; retry with a short suffix.
-    project = inserted[0] ?? (await projectBySlug(organization.id, input.project.slug));
+    project = inserted[0] ?? (await existing());
   }
 
   if (!project) {

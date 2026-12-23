@@ -13,6 +13,7 @@ import { getOrganizationContext, getRequestSession } from "@/lib/organizations/r
 import { getDefaultDeploymentTarget, listDeploymentTargets } from "@/lib/projects/provisioning";
 import { can } from "@/lib/organizations/capabilities";
 import { setupRoute } from "@/lib/onboarding/stage";
+import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { memberMcpUrl } from "@/lib/endpoints/mcp-urls";
 import { appMcpOrigin } from "@/lib/endpoints/app-origin";
 import { oauthIssuer } from "@/lib/mcp-oauth/metadata";
@@ -78,6 +79,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       inboxCount={inboxCount}
       feedbackEnabled={serverEnvironment().betaFeedbackEnabled}
       hostedOffer={hostedOfferUrl() ?? undefined}
+      customerOrigin={customerEndpointOrigin(deploymentTarget.project.endpointSlug)}
       memberMcp={issuer ? memberMcpUrl(issuer, appMcpOrigin()) : undefined}
     >
       <AnalyticsIdentity

@@ -7,7 +7,7 @@ import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { can } from "@/lib/organizations/capabilities";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
-import { connectionTarget } from "@/components/app/connection-target";
+import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { customerScoped } from "@/lib/semantic-draft/evidence/customer-scope";
 import type { KeyExample } from "@/components/credentials/key-audience";
 import { keyPolicyOf, type KeyPolicy } from "@/lib/gateway-credentials/key-policy";
@@ -35,10 +35,9 @@ async function releaseForKeys(
   const datasets = all.filter((dataset) => dataset.endpoint?.path);
   const dataset = datasets.find(customerScoped) ?? datasets[0];
   if (!dataset?.endpoint?.path) return { example: null, policy };
-  const { endpoint } = connectionTarget(target, "");
   return {
     example: {
-      url: `${endpoint}${dataset.endpoint.path}`,
+      url: `${customerEndpointOrigin(target.project.endpointSlug)}${dataset.endpoint.path}`,
       dataset: String(dataset.name),
       measure: dataset.measures[0] ? String(dataset.measures[0].name) : null,
       scoped: customerScoped(dataset),

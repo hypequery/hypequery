@@ -34,6 +34,7 @@ export function AppShell({
   published,
   customerAccessDone = null,
   customerAccessMode = null,
+  customerOrigin,
   memberMcp,
   inboxCount = null,
   feedbackEnabled = true,
@@ -54,6 +55,8 @@ export function AppShell({
   customerAccessDone?: boolean | null;
   /** How the app identifies signed-in users, so Connect shows matching steps. */
   customerAccessMode?: ConnectAccessMode;
+  /** The open project's customer origin from configuration, for Connect. */
+  customerOrigin: string;
   /** The member connector's URL from configuration, for Connect's MCP prompt. */
   memberMcp?: string;
   /** The Inbox's open items as the layout counted them (Developers and Admins). */
@@ -167,6 +170,7 @@ export function AppShell({
                     canManageKeys={can(role, "credentials:manage")}
                     memberMcp={memberMcp}
                     target={target}
+                    customerOrigin={customerOrigin}
                     draft={
                       validDraftId
                         ? {

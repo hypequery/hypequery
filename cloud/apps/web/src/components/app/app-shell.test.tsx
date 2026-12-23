@@ -38,6 +38,7 @@ function render(
       drafts={[{ id: "draft-one", name: "Revenue update", source: "chat" }]}
       published={published}
       customerAccessDone={customerAccessDone}
+      customerOrigin="https://acme-main.customers.example.com"
       feedbackEnabled={feedbackEnabled}
     >
       <div data-page={location.pathname}>Current page</div>
