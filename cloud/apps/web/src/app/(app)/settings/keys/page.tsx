@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -10,6 +11,8 @@ import { connectionTarget } from "@/components/app/connection-target";
 import { customerScoped } from "@/lib/semantic-draft/evidence/customer-scope";
 import type { KeyExample } from "@/components/credentials/key-audience";
 import { keyPolicyOf, type KeyPolicy } from "@/lib/gateway-credentials/key-policy";
+
+export const metadata: Metadata = { title: "Keys" };
 
 export const dynamic = "force-dynamic";
 

@@ -207,3 +207,5 @@ export function permissionSetSummary(
     all: false,
   };
 }
+
+export type PermissionSetPayload = ReturnType<typeof permissionSetPayload>;

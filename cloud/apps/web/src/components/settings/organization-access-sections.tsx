@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "sonner";
 import { roleLabel } from "@/lib/organizations/capabilities";
 import { memberActions, type MemberActions } from "@/lib/organizations/member-management";
 
@@ -126,6 +127,18 @@ const memberColumns: ColumnDef<MemberRow>[] = [
   },
 ];
 
+/** Copies the link the invitation email carries: how an instance without mail invites (decision 0034). */
+async function copyInvitationLink(invitationId: string) {
+  const link = `${window.location.origin}/accept-invitation?invitationId=${encodeURIComponent(invitationId)}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    toast.success("Invitation link copied");
+  } catch {
+    // Clipboard access is refused over plain HTTP, which self-hosted instances may use.
+    toast.error("Couldn't copy the invitation link", { description: link });
+  }
+}
+
 const invitationColumns: ColumnDef<InvitationRow>[] = [
   {
     id: "email",
@@ -154,14 +167,9 @@ const invitationColumns: ColumnDef<InvitationRow>[] = [
         tooltip="Options"
         width="w-52"
       >
-        {/* The link the email carries: how an instance without mail invites (decision 0034). */}
         <ActionMenuItem
           aria-label={`Copy invitation link for ${original.invitation.email}`}
-          onSelect={() =>
-            void navigator.clipboard.writeText(
-              `${window.location.origin}/accept-invitation?invitationId=${encodeURIComponent(original.invitation.id)}`,
-            )
-          }
+          onSelect={() => void copyInvitationLink(original.invitation.id)}
         >
           <Copy aria-hidden />
           Copy invitation link

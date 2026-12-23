@@ -15,6 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import {
   isValidDomain,
   normalizeDomain,
@@ -23,13 +25,6 @@ import {
 import { useRouter } from "next/navigation";
 
 type OrganizationIdentity = { name: string; slug: string };
-
-async function responseError(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as {
-    error?: string | { message?: string };
-  } | null;
-  return typeof body?.error === "string" ? body.error : (body?.error?.message ?? fallback);
-}
 
 export function OrganizationSettings({
   initialIdentity,
@@ -42,87 +37,56 @@ export function OrganizationSettings({
   const [identity, setIdentity] = useState(initialIdentity);
   const [name, setName] = useState(initialIdentity.name);
   const [slug, setSlug] = useState(initialIdentity.slug);
-  const [savingIdentity, setSavingIdentity] = useState(false);
   const [confirmSlug, setConfirmSlug] = useState(false);
-  const [identityError, setIdentityError] = useState<string | null>(null);
+  const savingIdentity = useAsyncAction({ fallback: "Could not save the organisation." });
   const [identityNotice, setIdentityNotice] = useState<string | null>(null);
 
   const [policy, setPolicy] = useState(initialPolicy);
   const [domains, setDomains] = useState(initialPolicy.approvedDomains.join("\n"));
-  const [savingPolicy, setSavingPolicy] = useState(false);
-  const [policyError, setPolicyError] = useState<string | null>(null);
+  const savingPolicy = useAsyncAction({ fallback: "Could not save invitation access." });
   const [policyNotice, setPolicyNotice] = useState<string | null>(null);
 
-  async function saveIdentity(confirm: boolean) {
-    setSavingIdentity(true);
-    setIdentityError(null);
+  function saveIdentity() {
     setIdentityNotice(null);
-    try {
-      const response = await fetch("/v1/org", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), slug: slug.trim(), confirm }),
-      });
-      if (!response.ok)
-        throw new Error(await responseError(response, "Could not save the organisation."));
-      const body = (await response.json()) as { organization: OrganizationIdentity };
-      setIdentity(body.organization);
-      setName(body.organization.name);
-      setSlug(body.organization.slug);
+    return savingIdentity.run(async () => {
+      if (name.trim().length < 2) throw new Error("Use at least 2 characters for the name.");
+      const changesSlug = slug.trim() !== identity.slug;
+      if (changesSlug && !confirmSlug) return setConfirmSlug(true);
+      const { organization } = await requestJson<{ organization: OrganizationIdentity }>(
+        "/v1/org",
+        withJson("PATCH", { name: name.trim(), slug: slug.trim(), confirm: changesSlug }),
+      );
+      setIdentity(organization);
+      setName(organization.name);
+      setSlug(organization.slug);
       setConfirmSlug(false);
       setIdentityNotice("Organisation saved.");
       router.refresh();
-    } catch (error) {
-      setIdentityError(error instanceof Error ? error.message : "Could not save the organisation.");
-    } finally {
-      setSavingIdentity(false);
-    }
+    });
   }
 
-  function submitIdentity() {
-    setIdentityNotice(null);
-    if (name.trim().length < 2) {
-      setIdentityError("Use at least 2 characters for the name.");
-      return;
-    }
-    if (slug.trim() !== identity.slug) setConfirmSlug(true);
-    else void saveIdentity(false);
-  }
-
-  async function savePolicy() {
-    setPolicyError(null);
+  function savePolicy() {
     setPolicyNotice(null);
-    const approvedDomains = domains
-      .split(/[\s,]+/)
-      .map(normalizeDomain)
-      .filter(Boolean);
-    // The server drops anything that isn't a domain; say so instead of saving without it.
-    const invalid = approvedDomains.filter((domain) => !isValidDomain(domain));
-    if (policy.inviteMode === "approved-domains" && invalid.length) {
-      setPolicyError(
-        `Not ${invalid.length === 1 ? "a domain" : "domains"}: ${invalid.join(", ")}.`,
+    return savingPolicy.run(async () => {
+      const approvedDomains = domains
+        .split(/[\s,]+/)
+        .map(normalizeDomain)
+        .filter(Boolean);
+      // The server drops anything that isn't a domain; say so instead of saving without it.
+      const invalid = approvedDomains.filter((domain) => !isValidDomain(domain));
+      if (policy.inviteMode === "approved-domains" && invalid.length)
+        throw new Error(
+          `Not ${invalid.length === 1 ? "a domain" : "domains"}: ${invalid.join(", ")}.`,
+        );
+      const { policy: saved } = await requestJson<{ policy: OrganizationAccessPolicy }>(
+        "/v1/org/access-policy",
+        withJson("PUT", { inviteMode: policy.inviteMode, approvedDomains }),
       );
-      return;
-    }
-    setSavingPolicy(true);
-    try {
-      const response = await fetch("/v1/org/access-policy", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteMode: policy.inviteMode, approvedDomains }),
-      });
-      if (!response.ok)
-        throw new Error(await responseError(response, "Could not save invitation access."));
-      const body = (await response.json()) as { policy: OrganizationAccessPolicy };
-      setPolicy(body.policy);
-      setDomains(body.policy.approvedDomains.join("\n"));
+      setPolicy(saved);
+      setDomains(saved.approvedDomains.join("\n"));
       setPolicyNotice("Invitation access saved.");
       router.refresh();
-    } catch (error) {
-      setPolicyError(error instanceof Error ? error.message : "Could not save invitation access.");
-    } finally {
-      setSavingPolicy(false);
-    }
+    });
   }
 
   return (
@@ -132,7 +96,7 @@ export function OrganizationSettings({
           className="max-w-2xl space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            submitIdentity();
+            void saveIdentity();
           }}
         >
           <Field id="organisation-name" label="Name">
@@ -151,15 +115,15 @@ export function OrganizationSettings({
               onChange={(event) => setSlug(event.target.value)}
             />
           </Field>
-          {identityError ? (
-            <ErrorNotice message={identityError} />
+          {savingIdentity.error ? (
+            <ErrorNotice message={savingIdentity.error} />
           ) : identityNotice ? (
             <InlineNotice>{identityNotice}</InlineNotice>
           ) : null}
           <Button
             type="submit"
             size="sm"
-            loading={savingIdentity}
+            loading={savingIdentity.running}
             loadingText="Saving…"
             disabled={!name.trim() || !slug.trim()}
           >
@@ -197,15 +161,15 @@ export function OrganizationSettings({
               />
             </Field>
           ) : null}
-          {policyError ? (
-            <ErrorNotice message={policyError} />
+          {savingPolicy.error ? (
+            <ErrorNotice message={savingPolicy.error} />
           ) : policyNotice ? (
             <InlineNotice>{policyNotice}</InlineNotice>
           ) : null}
           <Button
             type="button"
             size="sm"
-            loading={savingPolicy}
+            loading={savingPolicy.running}
             loadingText="Saving…"
             onClick={() => void savePolicy()}
           >
@@ -220,12 +184,12 @@ export function OrganizationSettings({
         description={`The slug changes from “${identity.slug}” to “${slug.trim()}”. CLI and organisation links will use the new slug; existing projects keep their API addresses.`}
         confirmLabel="Change slug"
         pendingLabel="Saving…"
-        pending={savingIdentity}
-        error={identityError}
-        onConfirm={() => void saveIdentity(true)}
+        pending={savingIdentity.running}
+        error={savingIdentity.error}
+        onConfirm={() => void saveIdentity()}
         onCancel={() => {
           setConfirmSlug(false);
-          setIdentityError(null);
+          savingIdentity.reset();
         }}
       />
     </>

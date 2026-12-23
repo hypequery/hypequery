@@ -8,7 +8,10 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import { PageContent, PageHeader } from "@/components/ui/page-section";
 import { SearchInput } from "@/components/ui/search-input";
 import { Textarea } from "@/components/ui/textarea";
-import { customerAccessApi, type CustomerView } from "@/lib/customer-access/client";
+import { errorMessage } from "@/lib/client/error-message";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { FormStatus } from "@/components/ui/form-status";
+import { customerAccessApi } from "@/lib/customer-access/client";
 import { customerContextApi } from "@/lib/customer-context/client";
 import {
   MAX_CONTEXT_NOTE_CHARACTERS,
@@ -25,8 +28,14 @@ import {
   type LayerKey,
 } from "./context-model";
 
-const message = (failure: unknown, fallback: string) =>
-  failure instanceof Error && failure.message ? failure.message : fallback;
+/** The customers, the all-customers note, and which customers have a note of their own. */
+async function readNotes() {
+  const [customers, { note, tenantsWithNotes }] = await Promise.all([
+    customerAccessApi.customers(),
+    customerContextApi.overview(),
+  ]);
+  return { customers, note, tenantsWithNotes };
+}
 
 const INHERITS = "Inherits the all-customers note";
 
@@ -45,14 +54,20 @@ export function CustomerContextPage({
   /** `?customer=<id>`: open that customer's note. */
   initialCustomer: string | null;
 }) {
-  const [customers, setCustomers] = useState<CustomerView[] | null>(null);
-  const [savedAll, setSavedAll] = useState<string | null>(null);
-  const [withNotes, setWithNotes] = useState<ReadonlySet<string>>(new Set());
+  const {
+    data: overview,
+    setData: setOverview,
+    error: loadError,
+    reload,
+  } = useLoaded(readNotes, { fallback: "Could not load the notes." });
+  const customers = overview?.customers;
+  const savedAll = overview?.note ?? null;
   /** Saved notes of customers opened so far; undefined while loading. */
   const [savedNotes, setSavedNotes] = useState<Record<string, string | null>>({});
   /** Typed, unsaved text per layer, so switching layers never loses it. */
   const [drafts, setDrafts] = useState<Partial<Record<LayerKey, string>>>({});
-  const [loadError, setLoadError] = useState<string | null>(null);
+  /** Why a customer's note couldn't be read, until it's tried again. */
+  const [noteErrors, setNoteErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<LayerKey>(
     initialCustomer ? tenantLayer(initialCustomer) : ALL_CUSTOMERS,
   );
@@ -70,43 +85,34 @@ export function CustomerContextPage({
   // A reload or closing the tab (the browser's prompt) and in-app links such as the sidebar (a confirm).
   useUnsavedChangesGuard(anyUnsaved && canManage);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [list, overview] = await Promise.all([
-        customerAccessApi.customers(),
-        customerContextApi.overview(),
-      ]);
-      setCustomers(list);
-      setSavedAll(overview.note);
-      setWithNotes(new Set(overview.tenantsWithNotes));
-    } catch (failure) {
-      setLoadError(message(failure, "Could not load the notes."));
-    }
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
-
   const selectedTenant = tenantOf(selected);
 
   // Each customer's saved note is read once, when it's opened.
   useEffect(() => {
-    if (!selectedTenant || selectedTenant in savedNotes) return;
+    if (!selectedTenant || selectedTenant in savedNotes || selectedTenant in noteErrors) return;
     let active = true;
     customerContextApi.customerNote(selectedTenant).then(
       (note) => {
         if (active) setSavedNotes((current) => ({ ...current, [selectedTenant]: note }));
       },
       (failure: unknown) => {
-        if (active) setLoadError(message(failure, "Could not load the customer's note."));
+        if (active)
+          setNoteErrors((current) => ({
+            ...current,
+            [selectedTenant]: errorMessage(failure, "Could not load the customer's note."),
+          }));
       },
     );
     return () => {
       active = false;
     };
-  }, [selectedTenant, savedNotes]);
+  }, [selectedTenant, savedNotes, noteErrors]);
+  const noteError = selectedTenant ? noteErrors[selectedTenant] : undefined;
+  /** Forgets the failure, so the effect above reads the note again. */
+  const retryNote = (tenant: string) =>
+    setNoteErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => id !== tenant)),
+    );
 
   const savedOf = useCallback(
     (key: LayerKey): string | null | undefined => {
@@ -158,16 +164,13 @@ export function CustomerContextPage({
           tenant === null
             ? await customerContextApi.saveAllCustomers(text)
             : await customerContextApi.saveCustomer(tenant, text);
-        if (tenant === null) setSavedAll(note);
-        else {
-          setSavedNotes((notes) => ({ ...notes, [tenant]: note }));
-          setWithNotes((ids) => {
-            const next = new Set(ids);
-            if (note) next.add(tenant);
-            else next.delete(tenant);
-            return next;
-          });
-        }
+        if (tenant !== null) setSavedNotes((notes) => ({ ...notes, [tenant]: note }));
+        setOverview((current) => {
+          if (!current) return current;
+          if (tenant === null) return { ...current, note };
+          const others = current.tenantsWithNotes.filter((id) => id !== tenant);
+          return { ...current, tenantsWithNotes: note ? [...others, tenant] : others };
+        });
         // What was saved is what's shown, unless more was typed meanwhile.
         setDrafts((all) => {
           if (all[key] !== text) return all;
@@ -178,12 +181,12 @@ export function CustomerContextPage({
         // Only a redaction is worth a line: the save state already says "Saved".
         if (checked.redacted.length) setStatus({ ok: true, text: "Credential redacted." });
       } catch (failure) {
-        setStatus({ ok: false, text: message(failure, "Could not save the note.") });
+        setStatus({ ok: false, text: errorMessage(failure, "Could not save the note.") });
       } finally {
         setSaving(null);
       }
     },
-    [canManage, drafts, savedOf],
+    [canManage, drafts, savedOf, setOverview],
   );
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -208,12 +211,12 @@ export function CustomerContextPage({
     editor.current?.focus();
   }
 
-  if (customers === null) {
+  if (!customers) {
     return (
       <PageContent>
         <ContextHeader />
         {loadError ? (
-          <ErrorNotice message={loadError} onRetry={() => void load()} />
+          <ErrorNotice message={loadError} onRetry={() => void reload()} />
         ) : (
           <DocumentSkeleton label="Loading notes" rows={4} />
         )}
@@ -227,7 +230,6 @@ export function CustomerContextPage({
   return (
     <PageContent>
       <ContextHeader />
-      {loadError ? <ErrorNotice message={loadError} onRetry={() => void load()} /> : null}
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <nav aria-label="Layers" className="space-y-3">
           <LayerButton
@@ -260,7 +262,7 @@ export function CustomerContextPage({
                         ? { detail: customer.tenantKey }
                         : {})}
                       mono
-                      hasNote={withNotes.has(customer.id)}
+                      hasNote={overview.tenantsWithNotes.includes(customer.id)}
                       unsaved={
                         drafts[key] !== undefined && drafts[key] !== (savedNotes[customer.id] ?? "")
                       }
@@ -298,7 +300,9 @@ export function CustomerContextPage({
                 {INHERITS}
               </p>
             ) : null}
-            {saved === undefined ? (
+            {saved === undefined && selectedTenant && noteError ? (
+              <ErrorNotice message={noteError} onRetry={() => retryNote(selectedTenant)} />
+            ) : saved === undefined ? (
               <DocumentSkeleton label="Loading the note" rows={3} />
             ) : (
               <>
@@ -334,14 +338,10 @@ export function CustomerContextPage({
                   {length.toLocaleString("en-US")} /{" "}
                   {MAX_CONTEXT_NOTE_CHARACTERS.toLocaleString("en-US")}
                 </span>
-                {status ? (
-                  <p
-                    role={status.ok ? "status" : "alert"}
-                    className={cn("text-base", status.ok ? "text-success" : "text-destructive")}
-                  >
-                    {status.text}
-                  </p>
-                ) : null}
+                <FormStatus
+                  error={status?.ok === false ? status.text : null}
+                  success={status?.ok ? status.text : null}
+                />
                 {canManage && !saved ? (
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-muted-foreground">Start from</p>

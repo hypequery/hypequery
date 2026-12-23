@@ -72,4 +72,32 @@ describe("permission sets list", () => {
       expect(nav.replace).toHaveBeenCalledWith("/settings/customers/permission-sets"),
     );
   });
+
+  it("says why the sets can't be read instead of calling the list empty, and tries again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ error: "Try later." }, { status: 503 }))
+        .mockResolvedValueOnce(Response.json({ permissionSets: [stored] })),
+    );
+    const user = userEvent.setup();
+    render(<PermissionSetsManager catalog={[]} canManage />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Try later.");
+    expect(screen.queryByText(/No permission sets yet/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: /retry|try again/i }));
+    expect(await screen.findByText("All datasets")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the failure for a linked set too, not a placeholder that never ends", async () => {
+    nav.params = new URLSearchParams("set=ps-1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "Try later." }, { status: 503 })),
+    );
+    render(<PermissionSetsManager catalog={[]} canManage />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Try later.");
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
 });

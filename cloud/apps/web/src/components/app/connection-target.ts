@@ -45,14 +45,6 @@ export function connectionTarget(
 
 export const CONNECT_METHODS = ["react", "mcp", "rest", "python", "ai-sdk", "chat"] as const;
 export type ConnectMethod = (typeof CONNECT_METHODS)[number];
-export const CONNECT_METHOD_TITLES: Record<ConnectMethod, string> = {
-  react: "Connect in React",
-  mcp: "Connect via MCP",
-  rest: "Call the REST API",
-  python: "Query from Python",
-  "ai-sdk": "Build an agent with the AI SDK",
-  chat: "Put the assistant in your app",
-};
 /** Each way's short name, e.g. for tabs. */
 export const CONNECT_METHOD_NAMES: Record<ConnectMethod, string> = {
   react: "React",

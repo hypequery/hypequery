@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { trackOnboarding } from "@/components/onboarding/funnel-tracker";
+import { errorMessage } from "@/lib/client/error-message";
+import { requestJson, withJson } from "@/lib/client/fetch";
 import {
   shouldPoll,
   transfersReducer,
@@ -12,11 +14,6 @@ import {
 } from "./upload-state";
 
 const POLL_MS = 2000;
-
-async function errorMessage(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  return body?.error ?? fallback;
-}
 
 /** The browser's multipart POST to the bucket: the presigned fields, then the file last. */
 function sendToBucket(post: PresignedPost, file: File, onProgress: (sent: number) => void) {
@@ -51,9 +48,7 @@ export function useUploads() {
 
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/uploads", { cache: "no-store" });
-      if (!response.ok) throw new Error(await errorMessage(response, "Could not read uploads."));
-      const next = (await response.json()) as UploadList;
+      const next = await requestJson<UploadList>("/api/uploads");
       // A file seen in flight that has now settled is a funnel event.
       for (const upload of next.uploads) {
         const before = seen.current.get(upload.id);
@@ -68,7 +63,7 @@ export function useUploads() {
       setList(next);
       setLoadError(null);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Could not read uploads.");
+      setLoadError(errorMessage(error, "Could not read uploads."));
     }
   }, []);
 
@@ -105,28 +100,23 @@ export function useUploads() {
     });
     let created: { id: string; post: PresignedPost }[];
     try {
-      const response = await fetch("/api/uploads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          files: files.map((file, index) => {
-            const choice = choices[index];
-            return {
-              name: file.name,
-              size: file.size,
-              ...(choice && choice.mode !== "new"
-                ? { mode: choice.mode, target: choice.target }
-                : {}),
-            };
-          }),
+      const request = {
+        files: files.map((file, index) => {
+          const choice = choices[index];
+          return {
+            name: file.name,
+            size: file.size,
+            ...(choice && choice.mode !== "new"
+              ? { mode: choice.mode, target: choice.target }
+              : {}),
+          };
         }),
-      });
-      if (!response.ok)
-        throw new Error(await errorMessage(response, "Could not start the upload."));
-      created = ((await response.json()) as { uploads: { id: string; post: PresignedPost }[] })
-        .uploads;
+      };
+      created = (
+        await requestJson<{ uploads: typeof created }>("/api/uploads", withJson("POST", request))
+      ).uploads;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not start the upload.";
+      const message = errorMessage(error, "Could not start the upload.");
       for (const { key } of keyed) dispatch({ type: "failed", key, error: message });
       return message;
     }
@@ -144,17 +134,15 @@ export function useUploads() {
             dispatch({ type: "progress", key, sent }),
           );
           dispatch({ type: "finishing", key });
-          const response = await fetch(`/api/uploads/${target.id}/complete`, { method: "POST" });
-          if (!response.ok)
-            throw new Error(await errorMessage(response, "Could not finish the upload."));
+          await requestJson(
+            `/api/uploads/${target.id}/complete`,
+            { method: "POST" },
+            { fallback: "Could not finish the upload." },
+          );
           seen.current.set(target.id, "queued");
           dispatch({ type: "done", key });
         } catch (error) {
-          dispatch({
-            type: "failed",
-            key,
-            error: error instanceof Error ? error.message : "The upload failed.",
-          });
+          dispatch({ type: "failed", key, error: errorMessage(error, "The upload failed.") });
         }
       }),
     );
@@ -162,22 +150,42 @@ export function useUploads() {
     return null;
   }
 
-  async function retryAsText(id: string): Promise<string | null> {
-    const response = await fetch(`/api/uploads/${id}/retry`, { method: "POST" });
-    if (!response.ok) return errorMessage(response, "Could not load the file as text.");
-    seen.current.set(id, "queued");
-    void trackOnboarding({ step: "clickhouse", event: "upload_retried_as_text" });
+  /** Runs one change and reads the list again. Returns why it failed, or null. */
+  async function change(request: () => Promise<unknown>, onDone: () => void) {
+    try {
+      await request();
+    } catch (error) {
+      return errorMessage(error);
+    }
+    onDone();
     await refresh();
     return null;
   }
 
-  async function remove(id: string): Promise<string | null> {
-    const response = await fetch(`/api/uploads/${id}`, { method: "DELETE" });
-    if (!response.ok) return errorMessage(response, "Could not delete the file.");
-    void trackOnboarding({ step: "clickhouse", event: "upload_deleted" });
-    await refresh();
-    return null;
-  }
+  const retryAsText = (id: string) =>
+    change(
+      () =>
+        requestJson(
+          `/api/uploads/${id}/retry`,
+          { method: "POST" },
+          { fallback: "Could not load the file as text." },
+        ),
+      () => {
+        seen.current.set(id, "queued");
+        void trackOnboarding({ step: "clickhouse", event: "upload_retried_as_text" });
+      },
+    );
+
+  const remove = (id: string) =>
+    change(
+      () =>
+        requestJson(
+          `/api/uploads/${id}`,
+          { method: "DELETE" },
+          { fallback: "Could not delete the file." },
+        ),
+      () => void trackOnboarding({ step: "clickhouse", event: "upload_deleted" }),
+    );
 
   return {
     list,

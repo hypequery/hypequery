@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { FormStatus } from "@/components/ui/form-status";
 import { Input } from "@/components/ui/input";
 import { DocumentSkeleton } from "@/components/ui/document-skeleton";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { customerAccessApi, type TenantLimitsView } from "@/lib/customer-access/client";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
@@ -28,77 +31,55 @@ function parse(value: string): number | null | "invalid" {
  * Built to sit in Customer access at /settings/customers.
  */
 export function TenantLimits({ canManage }: { canManage: boolean }) {
-  const [view, setView] = useState<TenantLimitsView | null>(null);
-  const [rate, setRate] = useState("");
-  const [daily, setDaily] = useState("");
-  const [chatTokens, setChatTokens] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const { data, error, reload } = useLoaded(customerAccessApi.tenantLimits, {
+    fallback: "Could not load the customer limits.",
+  });
+  if (data) return <TenantLimitsForm initial={data} canManage={canManage} />;
+  return error ? (
+    <ErrorNotice message={error} onRetry={() => void reload()} />
+  ) : (
+    <DocumentSkeleton label="Loading limits" rows={2} />
+  );
+}
 
-  function apply(next: TenantLimitsView) {
-    setView(next);
-    setRate(text(next.limits.requestsPerMinute));
-    setDaily(text(next.limits.dailyExecutions));
-    setChatTokens(text(next.limits.chatTokensPerMonth));
-  }
+function TenantLimitsForm({
+  initial: { limits, defaults },
+  canManage,
+}: {
+  initial: TenantLimitsView;
+  canManage: boolean;
+}) {
+  const [rate, setRate] = useState(text(limits.requestsPerMinute));
+  const [daily, setDaily] = useState(text(limits.dailyExecutions));
+  const [chatTokens, setChatTokens] = useState(text(limits.chatTokensPerMonth));
+  const [justSaved, setJustSaved] = useState(false);
+  const saving = useAsyncAction({ fallback: "Could not save the customer limits." });
+  const disabled = !canManage || saving.running;
 
-  useEffect(() => {
-    let active = true;
-    customerAccessApi.tenantLimits().then(
-      (loaded) => {
-        if (active) apply(loaded);
-      },
-      (error: unknown) => {
-        if (active)
-          setMessage({ ok: false, text: error instanceof Error ? error.message : String(error) });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function save() {
-    const requestsPerMinute = parse(rate);
-    const dailyExecutions = parse(daily);
-    const chatTokensPerMonth = parse(chatTokens);
-    if (
-      requestsPerMinute === "invalid" ||
-      dailyExecutions === "invalid" ||
-      chatTokensPerMonth === "invalid"
-    ) {
-      setMessage({ ok: false, text: "Enter whole numbers of at least 1, or leave a field blank." });
-      return;
-    }
-    setSaving(true);
-    setMessage(null);
-    try {
-      apply(
-        await customerAccessApi.saveTenantLimits({
-          requestsPerMinute,
-          dailyExecutions,
-          chatTokensPerMonth,
-        }),
-      );
-      setMessage({ ok: true, text: "Saved. Takes effect within a minute." });
-    } catch (error) {
-      setMessage({
-        ok: false,
-        text: error instanceof Error ? error.message : "Could not save the customer limits.",
+  function save() {
+    setJustSaved(false);
+    return saving.run(async () => {
+      const requestsPerMinute = parse(rate);
+      const dailyExecutions = parse(daily);
+      const chatTokensPerMonth = parse(chatTokens);
+      if (
+        requestsPerMinute === "invalid" ||
+        dailyExecutions === "invalid" ||
+        chatTokensPerMonth === "invalid"
+      )
+        throw new Error("Enter whole numbers of at least 1, or leave a field blank.");
+      const saved = await customerAccessApi.saveTenantLimits({
+        requestsPerMinute,
+        dailyExecutions,
+        chatTokensPerMonth,
       });
-    } finally {
-      setSaving(false);
-    }
+      setRate(text(saved.limits.requestsPerMinute));
+      setDaily(text(saved.limits.dailyExecutions));
+      setChatTokens(text(saved.limits.chatTokensPerMonth));
+      setJustSaved(true);
+    });
   }
 
-  if (!view) {
-    return message ? (
-      <ErrorNotice message={message.text} />
-    ) : (
-      <DocumentSkeleton label="Loading limits" rows={2} />
-    );
-  }
-  const { defaults } = view;
   return (
     <div className="space-y-4 text-base">
       <p className="text-muted-foreground">
@@ -114,7 +95,7 @@ export function TenantLimits({ canManage }: { canManage: boolean }) {
             value={rate}
             onChange={(event) => setRate(event.target.value)}
             placeholder={`Default: ${defaults.requestsPerMinute.toLocaleString("en-US")}`}
-            disabled={!canManage || saving}
+            disabled={disabled}
           />
         </Field>
         <Field id="tenant-limits-daily" label="Queries a day (UTC), per customer">
@@ -124,7 +105,7 @@ export function TenantLimits({ canManage }: { canManage: boolean }) {
             value={daily}
             onChange={(event) => setDaily(event.target.value)}
             placeholder={`Default: ${defaults.dailyExecutions.toLocaleString("en-US")}`}
-            disabled={!canManage || saving}
+            disabled={disabled}
           />
         </Field>
         <Field
@@ -137,13 +118,13 @@ export function TenantLimits({ canManage }: { canManage: boolean }) {
             value={chatTokens}
             onChange={(event) => setChatTokens(event.target.value)}
             placeholder={`Default: ${defaults.chatTokensPerMonth.toLocaleString("en-US")}`}
-            disabled={!canManage || saving}
+            disabled={disabled}
           />
         </Field>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {canManage ? (
-          <Button type="button" size="sm" loading={saving} onClick={() => void save()}>
+          <Button type="button" size="sm" loading={saving.running} onClick={() => void save()}>
             Save limits
           </Button>
         ) : (
@@ -151,14 +132,10 @@ export function TenantLimits({ canManage }: { canManage: boolean }) {
             Ask an organisation owner or admin to change these.
           </span>
         )}
-        {message ? (
-          <span
-            role={message.ok ? "status" : "alert"}
-            className={message.ok ? "text-success" : "text-destructive"}
-          >
-            {message.text}
-          </span>
-        ) : null}
+        <FormStatus
+          error={saving.error}
+          success={justSaved ? "Saved. Takes effect within a minute." : null}
+        />
       </div>
     </div>
   );

@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RiCloseLine as Revoke, RiTerminalBoxLine as Terminal } from "@remixicon/react";
 import { IconButton } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { requestJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { timeAgo } from "@/lib/text/date";
 
 /**
  * The CLIs signed in as the member, compact enough for the account menu, each
@@ -20,15 +24,15 @@ type CliSignIn = {
   revokedAt: string | null;
 };
 
-const ago = (value: string | Date | null) => {
-  if (!value) return "never used";
-  const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60_000);
-  if (minutes < 2) return "active now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
-};
+const TOKENS = "/v1/org/management-tokens";
+
+/** The sign-ins that still work. */
+async function readSignIns() {
+  const { tokens } = await requestJson<{ tokens: CliSignIn[] }>(TOKENS);
+  return tokens.filter(
+    (token) => !token.revokedAt && new Date(token.expiresAt).getTime() > Date.now(),
+  );
+}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -63,46 +67,25 @@ function Row({
 }
 
 export function AccountPanel({ cli }: { readonly cli: boolean }) {
-  const [tokens, setTokens] = useState<CliSignIn[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  // A list that can't be read shows nothing, like an empty one: the menu has other work.
+  const { data: tokens, setData: setTokens } = useLoaded(readSignIns, { enabled: cli });
+  const revoking = useAsyncAction();
 
-  useEffect(() => {
-    if (!cli) return;
-    let active = true;
-    void fetch("/v1/org/management-tokens", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : { tokens: [] }))
-      .catch(() => ({ tokens: [] }))
-      .then((result: { tokens?: CliSignIn[] }) => {
-        if (!active) return;
-        const now = Date.now();
-        setTokens(
-          (result.tokens ?? []).filter(
-            (token) => !token.revokedAt && new Date(token.expiresAt).getTime() > now,
-          ),
+  const revokeCli = (token: CliSignIn) =>
+    revoking.run(
+      async () => {
+        await requestJson(
+          `${TOKENS}/${encodeURIComponent(token.id)}?confirm=true`,
+          { method: "DELETE" },
+          { fallback: "Could not sign that CLI out." },
         );
-      });
-    return () => {
-      active = false;
-    };
-  }, [cli]);
-
-  const revokeCli = async (token: CliSignIn) => {
-    setBusy(token.id);
-    setMessage(null);
-    const ok = await fetch(
-      `/v1/org/management-tokens/${encodeURIComponent(token.id)}?confirm=true`,
-      { method: "DELETE" },
-    )
-      .then((response) => response.ok)
-      .catch(() => false);
-    setBusy(null);
-    if (ok) setTokens((all) => all?.filter((item) => item.id !== token.id) ?? null);
-    else setMessage("Could not sign that CLI out.");
-  };
+        setTokens((all) => all?.filter((item) => item.id !== token.id));
+      },
+      { key: token.id },
+    );
 
   // Only when a CLI is signed in: an empty section would just be a hint.
-  if (!cli || (!tokens?.length && !message)) return null;
+  if (!cli || (!tokens?.length && !revoking.error)) return null;
   return (
     <div aria-label="Your CLI sign-ins" role="group" className="text-base">
       {tokens?.length ? (
@@ -113,14 +96,14 @@ export function AccountPanel({ cli }: { readonly cli: boolean }) {
                 key={token.id}
                 icon={<Terminal aria-hidden />}
                 title={token.label}
-                detail={`${token.tokenPrefix} · ${ago(token.lastUsedAt)}`}
+                detail={`${token.tokenPrefix} · ${token.lastUsedAt ? timeAgo(token.lastUsedAt) : "Never used"}`}
                 action={
                   <IconButton
                     type="button"
                     variant="ghost"
                     tooltip={`Sign out ${token.label}`}
                     className="size-6 text-muted-foreground [&_svg]:size-3.5"
-                    loading={busy === token.id}
+                    loading={revoking.isRunning(token.id)}
                     onClick={() => void revokeCli(token)}
                   >
                     <Revoke aria-hidden />
@@ -131,7 +114,7 @@ export function AccountPanel({ cli }: { readonly cli: boolean }) {
           </div>
         </Group>
       ) : null}
-      {message ? <ErrorNotice message={message} className="px-2 pb-1" /> : null}
+      {revoking.error ? <ErrorNotice message={revoking.error} className="px-2 pb-1" /> : null}
       <div role="separator" className="-mx-1 my-1 h-px bg-border" />
     </div>
   );

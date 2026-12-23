@@ -17,6 +17,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import type { FeedbackKind } from "@/lib/agent-feedback/input";
 
 const KINDS: readonly { value: FeedbackKind; label: string }[] = [
@@ -33,7 +35,7 @@ function viewport(): "small" | "medium" | "large" {
 }
 
 /**
- * Always-available beta feedback, mounted only inside the authenticated the app's shell.
+ * Always-available beta feedback, mounted only inside the signed-in app's shell.
  * The shell mounts it twice and shows one at a time: an icon in the header
  * below `xl`, and from `xl` a labelled pill fixed to the corner of the window.
  * The pill can't live in the header: the header's `backdrop-blur` makes it the
@@ -45,45 +47,32 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
   const [summary, setSummary] = useState("");
   const [details, setDetails] = useState("");
   const [blocked, setBlocked] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const sending = useAsyncAction({ fallback: "Could not send feedback." });
   const [receipt, setReceipt] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSending(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+    void sending.run(async () => {
+      const { id } = await requestJson<{ id: string }>(
+        "/api/feedback",
+        withJson("POST", {
           kind,
           summary,
           ...(details.trim() ? { details } : {}),
           blocked,
           context: { viewport: viewport() },
         }),
-      });
-      const result = (await response.json().catch(() => ({}))) as {
-        id?: string;
-        error?: string;
-      };
-      if (!response.ok || !result.id) throw new Error(result.error ?? "Could not send feedback.");
-      setReceipt(result.id);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Could not send feedback.");
-    } finally {
-      setSending(false);
-    }
+      );
+      setReceipt(id);
+    });
   }
 
   function onOpenChange(next: boolean) {
     // Closing mid-send would show this report's receipt or error on the next open.
-    if (!next && sending) return;
+    if (!next && sending.running) return;
     setOpen(next);
     if (next) return;
-    setError(null);
+    sending.reset();
     setReceipt(null);
     setSummary("");
     setDetails("");
@@ -139,7 +128,7 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
                 <RadioGroup
                   value={kind}
                   onValueChange={(value) => setKind(value as FeedbackKind)}
-                  disabled={sending}
+                  disabled={sending.running}
                   className="flex flex-wrap gap-2"
                 >
                   {KINDS.map((option) => (
@@ -169,7 +158,7 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
                   onChange={(event) => setSummary(event.target.value)}
                   maxLength={300}
                   required
-                  disabled={sending}
+                  disabled={sending.running}
                   placeholder="One sentence is enough"
                   rows={3}
                 />
@@ -184,7 +173,7 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
                   value={details}
                   onChange={(event) => setDetails(event.target.value)}
                   maxLength={4000}
-                  disabled={sending}
+                  disabled={sending.running}
                   placeholder="What did you try, and what did you expect?"
                   rows={5}
                 />
@@ -193,18 +182,18 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
                 <Checkbox
                   checked={blocked}
                   onChange={(event) => setBlocked(event.target.checked)}
-                  disabled={sending}
+                  disabled={sending.running}
                   className="mt-0.5"
                 />
                 This blocked what I was trying to do
               </label>
-              {error ? <ErrorNotice message={error} /> : null}
+              {sending.error ? <ErrorNotice message={sending.error} /> : null}
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={sending}
+                  disabled={sending.running}
                   onClick={() => onOpenChange(false)}
                 >
                   Cancel
@@ -212,7 +201,7 @@ export function FeedbackButton({ placement = "header" }: { placement?: "header" 
                 <Button
                   type="submit"
                   size="sm"
-                  loading={sending}
+                  loading={sending.running}
                   loadingText="Sending…"
                   disabled={!summary.trim()}
                 >

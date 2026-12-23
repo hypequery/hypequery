@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
-import { slugifyDeploymentTarget } from "@/components/app/deployment-target-utils";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import {
   Dialog,
@@ -16,6 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { slugify } from "@/lib/onboarding/workspace-slug";
+import { projectsApi } from "@/lib/projects/client";
 import { useRouter } from "next/navigation";
 
 export type ProjectRow = {
@@ -125,54 +127,57 @@ export function ProjectSettings({
   const router = useRouter();
   const [projectRows, setProjectRows] = useState([...projects]);
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Opening and creating leave the page, so the row or button that did it stays busy until then.
+  const change = useAsyncAction();
+  const [leavingFor, setLeavingFor] = useState<string | null>(null);
+  const rename = useAsyncAction();
+  const isChanging = (key: string) => change.isRunning(key) || leavingFor === key;
+  const busy = change.running || leavingFor !== null || rename.running;
   const [renaming, setRenaming] = useState<ProjectRow | null>(null);
   const [renameName, setRenameName] = useState("");
   const closeRename = () => {
     setRenaming(null);
-    setError(null);
+    rename.reset();
   };
 
-  async function request(key: string, url: string, method: string, body: unknown, failure: string) {
-    setBusy(key);
-    setError(null);
-    try {
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const result = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? failure);
-      window.location.assign("/datasets");
-    } catch (thrown) {
-      setError(thrown instanceof Error ? thrown.message : failure);
-      setBusy(null);
-    }
-  }
+  /** Changes the open project, then opens its data model. */
+  const openAfter = (key: string, task: () => Promise<unknown>) =>
+    void change.run(
+      async () => {
+        await task();
+        setLeavingFor(key);
+        window.location.assign("/datasets");
+      },
+      { key },
+    );
+
+  const saveName = () =>
+    rename.run(async () => {
+      if (!renaming || !renameName.trim()) return;
+      const saved = await projectsApi.rename(renaming.slug, renameName.trim());
+      setProjectRows((current) =>
+        current.map((project) =>
+          project.id === renaming.id ? { ...project, name: saved.name } : project,
+        ),
+      );
+      setRenaming(null);
+      router.refresh();
+    });
 
   const trimmed = name.trim();
-  const slug = slugifyDeploymentTarget(trimmed);
+  const slug = slugify(trimmed);
   return (
     <div className="space-y-4">
       <DataTable
         columns={projectColumns}
         data={projectRows.map((project) => ({
           project,
-          busy: busy !== null,
-          opening: busy === project.id,
+          busy,
+          opening: isChanging(project.id),
           canRename: canCreate,
-          open: () =>
-            void request(
-              project.id,
-              "/api/deployment-targets/selection",
-              "PUT",
-              { projectId: project.id },
-              "Could not open the project.",
-            ),
+          open: () => openAfter(project.id, () => projectsApi.open(project.id)),
           rename: () => {
-            setError(null);
+            change.reset();
             setRenaming(project);
             setRenameName(project.name);
           },
@@ -187,14 +192,7 @@ export function ProjectSettings({
           className="flex flex-wrap items-end gap-2 border-t border-border pt-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!slug) return;
-            void request(
-              "new",
-              "/api/deployment-targets",
-              "POST",
-              { project: { name: trimmed, slug } },
-              "Could not create the project.",
-            );
+            if (slug) openAfter("new", () => projectsApi.create(trimmed));
           }}
         >
           <Field id="new-project-name" label="New project" className="min-w-48 flex-1">
@@ -209,33 +207,29 @@ export function ProjectSettings({
           <Button
             type="submit"
             size="sm"
-            loading={busy === "new"}
+            loading={isChanging("new")}
             loadingText="Creating…"
-            disabled={!slug || busy !== null}
+            disabled={!slug || busy}
           >
             Create project
           </Button>
-          <p className="w-full text-xs text-muted-foreground">
-            {slug ? (
-              <>
-                Its address will use <span className="font-mono">{slug}</span>. It opens ready to
-                connect a database.
-              </>
-            ) : (
-              "Each project has its own connection, data model, keys and dashboards."
-            )}
-          </p>
+          {slug ? (
+            <p className="w-full text-xs text-muted-foreground">
+              Its address will use <span className="font-mono">{slug}</span>. It opens ready to
+              connect a database.
+            </p>
+          ) : null}
         </form>
       ) : (
         <p className="text-base text-muted-foreground">
           An organisation owner or admin can create projects.
         </p>
       )}
-      {error && !renaming ? <ErrorNotice message={error} /> : null}
+      {change.error ? <ErrorNotice message={change.error} /> : null}
       <Dialog
         open={renaming !== null}
         onOpenChange={(open) => {
-          if (!open && busy !== "rename") closeRename();
+          if (!open && !rename.running) closeRename();
         }}
       >
         <DialogContent className="max-w-sm">
@@ -247,39 +241,9 @@ export function ProjectSettings({
           </DialogHeader>
           <form
             className="space-y-4"
-            onSubmit={async (event) => {
+            onSubmit={(event) => {
               event.preventDefault();
-              if (!renaming || !renameName.trim()) return;
-              setBusy("rename");
-              setError(null);
-              try {
-                const response = await fetch(`/v1/projects/${encodeURIComponent(renaming.slug)}`, {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ name: renameName.trim() }),
-                });
-                const result = (await response.json().catch(() => ({}))) as {
-                  name?: string;
-                  error?: { message?: string };
-                };
-                if (!response.ok)
-                  throw new Error(result.error?.message ?? "Could not rename the project.");
-                setProjectRows((current) =>
-                  current.map((project) =>
-                    project.id === renaming.id
-                      ? { ...project, name: result.name ?? renameName.trim() }
-                      : project,
-                  ),
-                );
-                setRenaming(null);
-                router.refresh();
-              } catch (thrown) {
-                setError(
-                  thrown instanceof Error ? thrown.message : "Could not rename the project.",
-                );
-              } finally {
-                setBusy(null);
-              }
+              void saveName();
             }}
           >
             <Field id="rename-project-name" label="Project name">
@@ -290,13 +254,13 @@ export function ProjectSettings({
                 onChange={(event) => setRenameName(event.target.value)}
               />
             </Field>
-            {error ? <ErrorNotice message={error} /> : null}
+            {rename.error ? <ErrorNotice message={rename.error} /> : null}
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={busy === "rename"}
+                disabled={rename.running}
                 onClick={closeRename}
               >
                 Cancel
@@ -304,7 +268,7 @@ export function ProjectSettings({
               <Button
                 type="submit"
                 size="sm"
-                loading={busy === "rename"}
+                loading={rename.running}
                 loadingText="Renaming…"
                 disabled={!renameName.trim()}
               >

@@ -13,6 +13,8 @@ import { useClickHouseConnection } from "@/components/clickhouse/use-clickhouse-
 import { UploadedFilesSettings } from "@/components/uploads/uploaded-files-settings";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { requestJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import type { UploadAvailability } from "@/lib/uploads/availability";
 
 /** The organisation's ClickHouse connection, through the same test-then-save flow as onboarding. */
@@ -28,32 +30,21 @@ export function ClickHouseSettings({
   const [editingDatabases, setEditingDatabases] = useState(false);
   // Decision 0023: switching between uploaded files and one's own ClickHouse, confirmed first.
   const [confirming, setConfirming] = useState<"to-clickhouse" | "to-upload" | null>(null);
-  const [switchingToUpload, setSwitchingToUpload] = useState(false);
-  const [switchError, setSwitchError] = useState<string | null>(null);
+  const switching = useAsyncAction({ fallback: "Could not switch to uploaded files." });
   const [uploadMode, setUploadMode] = useState(false);
-  async function confirmSwitch() {
-    setSwitchError(null);
+  function confirmSwitch() {
     if (confirming === "to-clickhouse") {
       // The connect form opens; saving it replaces the upload connection.
       clickhouse.setReplacing(true);
       setConfirming(null);
       return;
     }
-    setSwitchingToUpload(true);
-    try {
-      const response = await fetch("/api/clickhouse/connection/switch-to-uploads", {
-        method: "POST",
-      });
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(body.error ?? "Could not switch to uploaded files.");
+    void switching.run(async () => {
+      await requestJson("/api/clickhouse/connection/switch-to-uploads", { method: "POST" });
       clickhouse.setSavedConnection(null);
       setUploadMode(true);
       setConfirming(null);
-    } catch (error) {
-      setSwitchError(error instanceof Error ? error.message : "Could not switch.");
-    } finally {
-      setSwitchingToUpload(false);
-    }
+    });
   }
   const switchDialog = (
     <ConfirmDialog
@@ -68,14 +59,14 @@ export function ClickHouseSettings({
           ? "This project stops reading your ClickHouse. Your first file sets up the hosted store; drafts rescan their tables."
           : "Uploaded tables stop being used once your ClickHouse is saved. They're kept until you delete the files; drafts rescan their tables."
       }
-      error={switchError}
+      error={switching.error}
       confirmLabel="Switch"
       pendingLabel="Switching…"
-      pending={switchingToUpload}
-      onConfirm={() => void confirmSwitch()}
+      pending={switching.running}
+      onConfirm={confirmSwitch}
       onCancel={() => {
         setConfirming(null);
-        setSwitchError(null);
+        switching.reset();
       }}
     />
   );

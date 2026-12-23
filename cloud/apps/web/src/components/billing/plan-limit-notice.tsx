@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import {
   TRIAL_EXTENSION_URL,
   trialLimitInMessage,
@@ -20,50 +22,32 @@ const TRIAL_LINES: Readonly<Record<TrialLimit, string>> = {
 type PaidPlan = "starter" | "pro";
 
 /**
- * Starts Stripe Checkout for a plan, monthly. Admins only; anyone else,
- * or a deployment without billing, gets the route's own one-line reason.
+ * Starts Stripe Checkout for a plan, monthly, and answers its address. Admins
+ * only; anyone else, or a deployment without billing, gets the route's reason.
  */
-async function checkoutUrl(plan: PaidPlan): Promise<{ url: string } | { error: string }> {
-  try {
-    const response = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ plan, interval: "month" }),
-    });
-    const body = (await response.json().catch(() => null)) as { url?: unknown; error?: unknown };
-    if (response.ok && typeof body?.url === "string") return { url: body.url };
-    return { error: typeof body?.error === "string" ? body.error : "Checkout couldn't start." };
-  } catch {
-    return { error: "Checkout couldn't start." };
-  }
-}
+const startCheckout = (plan: PaidPlan) =>
+  requestJson<{ url: string }>(
+    "/api/billing/checkout",
+    withJson("POST", { plan, interval: "month" }),
+  );
 
 /** Upgrade to Build or Scale, or book a call to have the trial extended. */
 export function TrialLimitActions() {
-  const [pending, setPending] = useState<PaidPlan | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const upgrade = async (plan: PaidPlan) => {
-    setPending(plan);
-    setError(null);
-    const result = await checkoutUrl(plan);
-    if ("url" in result) {
-      window.location.assign(result.url);
-      return;
-    }
-    setError(result.error);
-    setPending(null);
-  };
+  const checkout = useAsyncAction({ fallback: "Checkout couldn't start." });
+  const [leaving, setLeaving] = useState(false);
+  const pending = checkout.running || leaving;
+  const upgrade = (plan: PaidPlan) =>
+    checkout.run(async () => {
+      const { url } = await startCheckout(plan);
+      setLeaving(true);
+      window.location.assign(url);
+    });
   return (
     <div data-slot="trial-limit-actions" className="mt-2 flex flex-wrap items-center gap-2">
-      <Button size="sm" disabled={pending !== null} onClick={() => void upgrade("starter")}>
+      <Button size="sm" disabled={pending} onClick={() => void upgrade("starter")}>
         Upgrade to Build
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={pending !== null}
-        onClick={() => void upgrade("pro")}
-      >
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => void upgrade("pro")}>
         Upgrade to Scale
       </Button>
       <Button size="sm" variant="ghost" asChild>
@@ -71,9 +55,9 @@ export function TrialLimitActions() {
           Book a call to extend
         </a>
       </Button>
-      {error ? (
+      {checkout.error ? (
         <p role="status" className="w-full text-muted-foreground">
-          {error}
+          {checkout.error}
         </p>
       ) : null}
     </div>

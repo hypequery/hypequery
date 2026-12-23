@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { RiAddLine as Plus, RiDeleteBinLine as Trash } from "@remixicon/react";
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
@@ -9,14 +9,11 @@ import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import { PageContent, PageSection } from "@/components/ui/page-section";
 import { SearchInput } from "@/components/ui/search-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 import type { KeyPolicy } from "@/lib/gateway-credentials/key-policy";
+import { formatDay, timeAgo } from "@/lib/text/date";
 import { cn } from "@/lib/utils";
 import { CreateKeyDialog, type CreatableKeyType } from "./create-key-dialog";
 import type { KeyExample } from "./key-audience";
@@ -35,19 +32,6 @@ import {
 } from "./keys-model";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const formatDate = (value: string) => DATE.format(new Date(value));
-
-function relative(value: string, now = Date.now()) {
-  const minutes = Math.round((now - new Date(value).getTime()) / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  return days < 30 ? `${days} d ago` : formatDate(value);
-}
-
 const REVOKE_EFFECT: Readonly<Record<KeyType, string>> = {
   api: "Requests with this key are refused from the next one. Anything that still uses it stops working.",
   deploy: "Deploys with this key are refused from the next one. Update your CI first.",
@@ -64,7 +48,7 @@ function StatusCell({ row }: { row: KeyRow }) {
       {row.expiresAt ? (
         <span className={cn(soon !== null && "text-warning")}>
           {status === "expired" ? "Expired " : ""}
-          {formatDate(row.expiresAt)}
+          {formatDay(row.expiresAt)}
         </span>
       ) : (
         <span className="text-muted-foreground">Never</span>
@@ -75,34 +59,6 @@ function StatusCell({ row }: { row: KeyRow }) {
         </p>
       ) : null}
     </div>
-  );
-}
-
-function FilterSelect<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <Select value={value} onValueChange={(next) => onChange(next as T)}>
-      <SelectTrigger aria-label={label} className="h-9 w-auto min-w-36 gap-1.5 text-base">
-        <span className="text-muted-foreground">{label}</span>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
@@ -122,36 +78,26 @@ export function KeysWorkspace({
   /** Shown to members who can see customer access; `canManage` lets them create and revoke. */
   signing?: { canManage: boolean } | null;
 }) {
-  const [rows, setRows] = useState<KeyRow[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [filters, setFilters] = useState<KeyFilters>({ query: "", type: "all", status: "active" });
   const [creating, setCreating] = useState(false);
-  const [revoking, setRevoking] = useState<{
-    row: KeyRow;
-    pending: boolean;
-    error: string | null;
-  } | null>(null);
+  const [revoking, setRevoking] = useState<KeyRow | null>(null);
+  const revoke = useAsyncAction({ fallback: "Could not revoke the key." });
 
-  const load = useCallback(async () => {
-    try {
-      const [api, deploy, signingKeys] = await Promise.all([
-        keysApi.apiKeys(),
-        keysApi.deployKeys(),
-        signing ? keysApi.signingKeys() : Promise.resolve([]),
-      ]);
-      setRows([
-        ...api.map(apiKeyRow),
-        ...deploy.map(deployKeyRow),
-        ...signingKeys.map(signingKeyRow),
-      ]);
-    } catch (failure) {
-      setLoadError(failure instanceof Error ? failure.message : "Could not load keys.");
-    }
-  }, [signing]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  const showSigning = signing !== null;
+  const read = useCallback(async (): Promise<KeyRow[]> => {
+    const [api, deploy, signingKeys] = await Promise.all([
+      keysApi.apiKeys(),
+      keysApi.deployKeys(),
+      showSigning ? keysApi.signingKeys() : [],
+    ]);
+    return [...api.map(apiKeyRow), ...deploy.map(deployKeyRow), ...signingKeys.map(signingKeyRow)];
+  }, [showSigning]);
+  const {
+    data: rows,
+    setData: setRows,
+    error: loadError,
+    reload,
+  } = useLoaded(read, { fallback: "Could not load keys." });
 
   const visible = useMemo(() => (rows ? filterKeys(rows, filters) : []), [rows, filters]);
   const presentTypes = useMemo(() => new Set(rows?.map((row) => row.type)), [rows]);
@@ -161,26 +107,15 @@ export function KeysWorkspace({
 
   const canRevoke = (row: KeyRow) => row.type !== "signing" || Boolean(signing?.canManage);
 
-  async function confirmRevoke() {
-    if (!revoking) return;
-    const { row } = revoking;
-    setRevoking({ row, pending: true, error: null });
-    try {
+  const confirmRevoke = (row: KeyRow) =>
+    revoke.run(async () => {
       await keysApi.revoke(row.type, row.id);
       const revokedAt = new Date().toISOString();
-      setRows(
-        (current) =>
-          current?.map((item) => (item.id === row.id ? { ...item, revokedAt } : item)) ?? current,
+      setRows((current) =>
+        current?.map((item) => (item.id === row.id ? { ...item, revokedAt } : item)),
       );
       setRevoking(null);
-    } catch (failure) {
-      setRevoking({
-        row,
-        pending: false,
-        error: failure instanceof Error ? failure.message : "Could not revoke the key.",
-      });
-    }
-  }
+    });
 
   const columns: ColumnDef<KeyRow>[] = [
     {
@@ -232,7 +167,7 @@ export function KeysWorkspace({
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-muted-foreground">
           {row.original.lastUsedAt
-            ? relative(row.original.lastUsedAt)
+            ? timeAgo(row.original.lastUsedAt)
             : row.original.type === "signing" || row.original.type === "mcp"
               ? "—"
               : "Never"}
@@ -245,7 +180,7 @@ export function KeysWorkspace({
       meta: { className: "hidden lg:table-cell" },
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-muted-foreground">
-          {formatDate(row.original.createdAt)}
+          {formatDay(row.original.createdAt)}
         </span>
       ),
     },
@@ -261,7 +196,10 @@ export function KeysWorkspace({
           >
             <ActionMenuItem
               destructive
-              onSelect={() => setRevoking({ row: row.original, pending: false, error: null })}
+              onSelect={() => {
+                revoke.reset();
+                setRevoking(row.original);
+              }}
             >
               <Trash aria-hidden />
               Revoke
@@ -318,21 +256,15 @@ export function KeysWorkspace({
           />
         </div>
 
-        {rows === null && loadError ? (
-          <ErrorNotice
-            message={loadError}
-            onRetry={() => {
-              setLoadError(null);
-              void load();
-            }}
-          />
+        {!rows && loadError ? (
+          <ErrorNotice message={loadError} onRetry={() => void reload()} />
         ) : (
           <DataTable
             columns={columns}
             data={visible}
             pageSize={20}
-            loading={rows === null}
-            ariaLabel={rows === null ? "Loading keys" : "Keys"}
+            loading={!rows}
+            ariaLabel={!rows ? "Loading keys" : "Keys"}
             emptyMessage={
               rows?.length === 0 ? (
                 <span>
@@ -366,14 +298,14 @@ export function KeysWorkspace({
 
       <ConfirmDialog
         open={revoking !== null}
-        title={revoking ? `Revoke ${revoking.row.name}?` : ""}
-        description={revoking ? REVOKE_EFFECT[revoking.row.type] : ""}
-        error={revoking?.error}
+        title={revoking ? `Revoke ${revoking.name}?` : ""}
+        description={revoking ? REVOKE_EFFECT[revoking.type] : ""}
+        error={revoke.error}
         confirmLabel="Revoke"
         pendingLabel="Revoking…"
         destructive
-        pending={revoking?.pending ?? false}
-        onConfirm={() => void confirmRevoke()}
+        pending={revoke.running}
+        onConfirm={() => revoking && void confirmRevoke(revoking)}
         onCancel={() => setRevoking(null)}
       />
     </PageContent>

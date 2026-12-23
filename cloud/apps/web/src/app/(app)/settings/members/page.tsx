@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import { PageContent, PageSection } from "@/components/ui/page-section";
@@ -11,6 +12,8 @@ import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { can } from "@/lib/organizations/capabilities";
 import { OrganizationSettings } from "@/components/settings/organization-settings";
 import { mailProvider } from "@/lib/mail/transport";
+
+export const metadata: Metadata = { title: "Organisation & members" };
 
 export default async function MembersSettingsPage() {
   const context = await getOrganizationContext(await headers());

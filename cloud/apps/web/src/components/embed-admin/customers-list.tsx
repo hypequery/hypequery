@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RiAddLine as Plus } from "@remixicon/react";
 import { keysApi } from "@/components/credentials/keys-api";
-import type { ApiCredential } from "@/components/credentials/keys-model";
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -14,19 +13,10 @@ import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { PageContent, PageSection } from "@/components/ui/page-section";
 import { SearchInput } from "@/components/ui/search-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  customerAccessApi,
-  type CustomerView,
-  type EmbedSettingsView,
-  type TenantMcpGrant,
-} from "@/lib/customer-access/client";
+import { FilterSelect } from "@/components/ui/filter-select";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { customerAccessApi, type CustomerView } from "@/lib/customer-access/client";
 import { AddCustomerDialog } from "./add-customer-dialog";
 import { accessSummary, connectionsByCustomer } from "./customer-access-model";
 
@@ -39,8 +29,11 @@ export const customerHref = (customer: Pick<CustomerView, "id">) =>
 export const REMOVE_CUSTOMER_WARNING =
   "Its users lose access on their next request. Their chat threads and saved analyses are deleted and their MCP sign-ins end. This can't be undone. To pause access instead, disable the customer.";
 
-const message = (failure: unknown, fallback: string) =>
-  failure instanceof Error && failure.message ? failure.message : fallback;
+const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "enabled", label: "Enabled" },
+  { value: "disabled", label: "Disabled" },
+];
 
 /**
  * Settings › Customer access › Customers: every customer of this project in one table, with how
@@ -62,11 +55,21 @@ export function CustomersList({
   apiOrigin: string | null;
 }) {
   const router = useRouter();
-  const [customers, setCustomers] = useState<CustomerView[] | null>(null);
-  const [grants, setGrants] = useState<readonly TenantMcpGrant[] | null>(null);
-  const [credentials, setCredentials] = useState<readonly ApiCredential[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const customerList = useLoaded(customerAccessApi.customers, {
+    fallback: "Could not load customers.",
+  });
+  const { data: customers, setData: setCustomers, error: loadError } = customerList;
+  // Extra to the table: it shows without them, with "—" for what couldn't be read.
+  const readConnections = useCallback(async () => {
+    const [settings, grants, credentials] = await Promise.all([
+      customerAccessApi.settings().catch(() => null),
+      canManage ? customerAccessApi.tenantMcpGrants().catch(() => null) : null,
+      canReadKeys ? keysApi.apiKeys().catch(() => null) : null,
+    ]);
+    return { settings, grants, credentials };
+  }, [canManage, canReadKeys]);
+  const extras = useLoaded(readConnections);
+  const { settings = null, grants = null, credentials = null } = extras.data ?? {};
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [adding, setAdding] = useState(false);
@@ -76,35 +79,9 @@ export function CustomersList({
     setPurpose(next);
     setAdding(true);
   };
-  const [settings, setSettings] = useState<EmbedSettingsView | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<{
-    customer: CustomerView;
-    pending: boolean;
-    error: string | null;
-  } | null>(null);
-
-  const load = useCallback(async () => {
-    setLoadError(null);
-    // Connections are extra: the table shows without them, with "—" for what couldn't be read.
-    const [list, loadedSettings, loadedGrants, loadedCredentials] = await Promise.all([
-      customerAccessApi.customers().catch((failure: unknown) => {
-        setLoadError(message(failure, "Could not load customers."));
-        return null;
-      }),
-      customerAccessApi.settings().catch(() => null),
-      canManage ? customerAccessApi.tenantMcpGrants().catch(() => null) : null,
-      canReadKeys ? keysApi.apiKeys().catch(() => null) : null,
-    ]);
-    if (list) setCustomers(list);
-    setSettings(loadedSettings);
-    setGrants(loadedGrants);
-    setCredentials(loadedCredentials);
-  }, [canManage, canReadKeys]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  const [removing, setRemoving] = useState<CustomerView | null>(null);
+  const enabling = useAsyncAction({ fallback: "Could not change the customer." });
+  const removal = useAsyncAction({ fallback: "Could not remove the customer." });
 
   const connections = useMemo(
     () =>
@@ -127,40 +104,33 @@ export function CustomersList({
     );
   }, [customers, query, status]);
 
-  async function setEnabled(customer: CustomerView, enabled: boolean) {
-    setBusyId(customer.id);
-    setActionError(null);
-    try {
-      const updated = await customerAccessApi.setCustomerEnabled(customer.id, enabled);
-      setCustomers(
-        (current) => current?.map((item) => (item.id === customer.id ? updated : item)) ?? current,
-      );
-      // Disabling ended its MCP sign-ins.
-      if (!enabled)
-        setGrants((current) => current?.filter((g) => g.tenantKey !== customer.tenantKey) ?? null);
-    } catch (failure) {
-      setActionError(message(failure, "Could not change the customer."));
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const setEnabled = (customer: CustomerView, enabled: boolean) =>
+    enabling.run(
+      async () => {
+        const updated = await customerAccessApi.setCustomerEnabled(customer.id, enabled);
+        setCustomers((current) =>
+          current?.map((item) => (item.id === customer.id ? updated : item)),
+        );
+        // Disabling ended its MCP sign-ins.
+        if (!enabled)
+          extras.setData(
+            (current) =>
+              current && {
+                ...current,
+                grants:
+                  current.grants?.filter((grant) => grant.tenantKey !== customer.tenantKey) ?? null,
+              },
+          );
+      },
+      { key: customer.id },
+    );
 
-  async function confirmRemove() {
-    if (!removing) return;
-    const { customer } = removing;
-    setRemoving({ customer, pending: true, error: null });
-    try {
+  const confirmRemove = (customer: CustomerView) =>
+    removal.run(async () => {
       await customerAccessApi.removeCustomer(customer.id);
-      setCustomers((current) => current?.filter((item) => item.id !== customer.id) ?? current);
+      setCustomers((current) => current?.filter((item) => item.id !== customer.id));
       setRemoving(null);
-    } catch (failure) {
-      setRemoving({
-        customer,
-        pending: false,
-        error: message(failure, "Could not remove the customer."),
-      });
-    }
-  }
+    });
 
   const columns: ColumnDef<CustomerView>[] = [
     {
@@ -212,17 +182,18 @@ export function CustomersList({
             {canManage ? (
               <>
                 <ActionMenuItem
-                  disabled={busyId === row.original.id}
+                  disabled={enabling.isRunning(row.original.id)}
                   onSelect={() => void setEnabled(row.original, !row.original.enabled)}
                 >
                   {row.original.enabled ? "Disable" : "Enable"}
                 </ActionMenuItem>
                 <ActionMenuItem
                   destructive
-                  disabled={busyId === row.original.id}
-                  onSelect={() =>
-                    setRemoving({ customer: row.original, pending: false, error: null })
-                  }
+                  disabled={enabling.isRunning(row.original.id)}
+                  onSelect={() => {
+                    removal.reset();
+                    setRemoving(row.original);
+                  }}
                 >
                   Remove
                 </ActionMenuItem>
@@ -283,17 +254,12 @@ export function CustomersList({
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <Select value={status} onValueChange={(next) => setStatus(next as StatusFilter)}>
-            <SelectTrigger aria-label="Status" className="h-9 w-auto min-w-36 gap-1.5 text-base">
-              <span className="text-muted-foreground">Status</span>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="enabled">Enabled</SelectItem>
-              <SelectItem value="disabled">Disabled</SelectItem>
-            </SelectContent>
-          </Select>
+          <FilterSelect
+            label="Status"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={setStatus}
+          />
           {customers ? (
             <span className="ml-auto text-base text-text-dim">
               {enabledCount} of {customers.length} enabled
@@ -301,16 +267,19 @@ export function CustomersList({
           ) : null}
         </div>
 
-        {actionError ? <ErrorNotice message={actionError} className="mb-3" /> : null}
-        {customers === null && loadError ? (
-          <ErrorNotice message={loadError} onRetry={() => void load()} />
+        {enabling.error ? <ErrorNotice message={enabling.error} className="mb-3" /> : null}
+        {!customers && loadError ? (
+          <ErrorNotice
+            message={loadError}
+            onRetry={() => void Promise.all([customerList.reload(), extras.reload()])}
+          />
         ) : (
           <DataTable
             columns={columns}
             data={visible}
             pageSize={20}
-            loading={customers === null}
-            ariaLabel={customers === null ? "Loading customers" : "Customers"}
+            loading={!customers}
+            ariaLabel={!customers ? "Loading customers" : "Customers"}
             emptyMessage={
               customers?.length === 0
                 ? canManage
@@ -336,14 +305,14 @@ export function CustomersList({
 
       <ConfirmDialog
         open={removing !== null}
-        title={removing ? `Remove ${removing.customer.displayName}?` : ""}
+        title={removing ? `Remove ${removing.displayName}?` : ""}
         description={REMOVE_CUSTOMER_WARNING}
-        error={removing?.error}
+        error={removal.error}
         confirmLabel="Remove customer"
         pendingLabel="Removing…"
         destructive
-        pending={removing?.pending ?? false}
-        onConfirm={() => void confirmRemove()}
+        pending={removal.running}
+        onConfirm={() => removing && void confirmRemove(removing)}
         onCancel={() => setRemoving(null)}
       />
     </PageContent>

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { CustomerContextPage } from "@/components/customer-context/customer-context-page";
 import { PageContent } from "@/components/ui/page-section";
+import { UUID } from "@/lib/id-patterns";
 import { NO_ACCESS, customersPageContext } from "../context";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Context" };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Settings › Customer access › Context (decision 0024 §6): the notes for

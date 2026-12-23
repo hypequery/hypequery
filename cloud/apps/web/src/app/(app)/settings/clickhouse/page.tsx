@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { PageContent, PageSection } from "@/components/ui/page-section";
 import { ClickHouseSettings } from "@/components/settings/clickhouse-settings";
 import { canManageConnection } from "@/lib/organizations/capabilities";
@@ -6,6 +7,8 @@ import { getClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { ClickHouseConnectionSummary } from "@/components/clickhouse/clickhouse-connection-summary";
 import { requireWorkspaceSettings } from "../workspace-access";
+
+export const metadata: Metadata = { title: "Connection" };
 
 export default async function ClickHouseSettingsPage() {
   const { context, requestHeaders } = await requireWorkspaceSettings();

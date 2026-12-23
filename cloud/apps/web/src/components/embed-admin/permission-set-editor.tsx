@@ -23,7 +23,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { embedAdminRequest } from "@/lib/embed-admin/api";
+import { errorMessage } from "@/lib/client/error-message";
+import { RequestError } from "@/lib/client/fetch";
+import { permissionSetsApi } from "@/lib/embed-admin/api";
 import type { CatalogDataset } from "@/lib/embed-admin/field-catalog";
 import {
   permissionSetFormValues,
@@ -79,20 +81,18 @@ export function PermissionSetEditor({
       setError({ message: "Choose at least one dataset end users can see.", stale: false });
       return;
     }
-    const result = stored
-      ? await embedAdminRequest<{ permissionSet: StoredPermissionSet }>(
-          `/api/embed/permission-sets/${encodeURIComponent(stored.id)}`,
-          { method: "PUT", json: { ...body, expectedRevision: stored.revision } },
-        )
-      : await embedAdminRequest<{ permissionSet: StoredPermissionSet }>(
-          "/api/embed/permission-sets",
-          { method: "POST", json: { ...body, name: values.name } },
-        );
-    if (!result.ok) {
-      setError({ message: result.error, stale: Boolean(stored) && result.status === 409 });
-      return;
+    try {
+      onSaved(
+        stored
+          ? await permissionSetsApi.update(stored, body)
+          : await permissionSetsApi.create(values.name, body),
+      );
+    } catch (failure) {
+      setError({
+        message: errorMessage(failure, "Could not save the permission set."),
+        stale: stored !== null && failure instanceof RequestError && failure.status === 409,
+      });
     }
-    onSaved(result.data.permissionSet);
   }
 
   const datasetNames = [

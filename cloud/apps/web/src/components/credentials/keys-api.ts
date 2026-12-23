@@ -1,18 +1,9 @@
+import { requestJson, withJson } from "@/lib/client/fetch";
 import { customerAccessApi } from "@/lib/customer-access/client";
 import type { ApiCredential, DeployCredential, SigningKey } from "./keys-model";
 
-async function request<T>(path: string, init: RequestInit | undefined, fallback: string) {
-  const response = await fetch(path, { cache: "no-store", ...init });
-  const body = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new Error(body.error ?? fallback);
-  return body;
-}
-
-const post = (body: unknown): RequestInit => ({
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
+const API_KEYS = "/api/gateway-credentials";
+const DEPLOY_KEYS = "/api/deployment-credentials";
 
 export interface ApiKeyInput {
   readonly label: string;
@@ -28,37 +19,33 @@ export interface ApiKeyInput {
 export const keysApi = {
   apiKeys: async () =>
     (
-      await request<{ credentials: ApiCredential[] }>(
-        "/api/gateway-credentials",
-        undefined,
-        "Could not load API keys.",
-      )
+      await requestJson<{ credentials: ApiCredential[] }>(API_KEYS, undefined, {
+        fallback: "Could not load API keys.",
+      })
     ).credentials,
   deployKeys: async () =>
     (
-      await request<{ credentials: DeployCredential[] }>(
-        "/api/deployment-credentials",
-        undefined,
-        "Could not load deploy keys.",
-      )
+      await requestJson<{ credentials: DeployCredential[] }>(DEPLOY_KEYS, undefined, {
+        fallback: "Could not load deploy keys.",
+      })
     ).credentials,
   signingKeys: async (): Promise<SigningKey[]> =>
     (await customerAccessApi.signingKeys()).keys.map((key) => ({ ...key })),
 
   createApiKey: async (input: ApiKeyInput) =>
     (
-      await request<{ credential: ApiCredential & { token: string } }>(
-        "/api/gateway-credentials",
-        post(input),
-        "Could not create the API key.",
+      await requestJson<{ credential: ApiCredential & { token: string } }>(
+        API_KEYS,
+        withJson("POST", input),
+        { fallback: "Could not create the API key." },
       )
     ).credential,
   createDeployKey: async (label: string) =>
     (
-      await request<{ credential: DeployCredential & { token: string } }>(
-        "/api/deployment-credentials",
-        post({ label }),
-        "Could not create the deploy key.",
+      await requestJson<{ credential: DeployCredential & { token: string } }>(
+        DEPLOY_KEYS,
+        withJson("POST", { label }),
+        { fallback: "Could not create the deploy key." },
       )
     ).credential,
   createSigningKey: (input: { label: string; roles: string[]; scopes: string[] }) =>
@@ -69,11 +56,11 @@ export const keysApi = {
       await customerAccessApi.revokeSigningKey(id);
       return;
     }
-    const base = type === "deploy" ? "/api/deployment-credentials" : "/api/gateway-credentials";
-    await request<{ revoked: true }>(
+    const base = type === "deploy" ? DEPLOY_KEYS : API_KEYS;
+    await requestJson(
       `${base}/${encodeURIComponent(id)}`,
       { method: "DELETE" },
-      "Could not revoke the key.",
+      { fallback: "Could not revoke the key." },
     );
   },
 };

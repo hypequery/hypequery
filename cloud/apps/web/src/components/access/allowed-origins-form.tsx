@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FormStatus } from "@/components/ui/form-status";
 import { Label } from "@/components/ui/label";
 import { RadioCard } from "@/components/ui/radio-card";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { customerAccessApi, type EmbedSettingsView } from "@/lib/customer-access/client";
 
 /** Development's usual origin, offered until the project lists any. */
@@ -25,27 +27,20 @@ export function AllowedOriginsForm({
   const [text, setText] = useState(
     settings.allowedOrigins.length ? settings.allowedOrigins.join("\n") : DEVELOPMENT_ORIGIN,
   );
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const save = async () => {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const saved = await customerAccessApi.saveSettings({
-        allowedOrigins: text.split(/\s+/).filter(Boolean),
-        expectedRevision: settings.revision,
-        tenantRegistration: settings.tenantRegistration,
-      });
-      onSaved(saved);
-      setMessage({ ok: true, text: "Saved." });
-    } catch (failure) {
-      setMessage({
-        ok: false,
-        text: failure instanceof Error ? failure.message : "Could not save the origins.",
-      });
-    } finally {
-      setSaving(false);
-    }
+  const saving = useAsyncAction({ fallback: "Could not save the origins." });
+  const [justSaved, setJustSaved] = useState(false);
+  const save = () => {
+    setJustSaved(false);
+    return saving.run(async () => {
+      onSaved(
+        await customerAccessApi.saveSettings({
+          allowedOrigins: text.split(/\s+/).filter(Boolean),
+          expectedRevision: settings.revision,
+          tenantRegistration: settings.tenantRegistration,
+        }),
+      );
+      setJustSaved(true);
+    });
   };
   // Nothing listed yet: the prefilled development origin isn't saved.
   const unsaved = settings.allowedOrigins.length === 0;
@@ -57,7 +52,7 @@ export function AllowedOriginsForm({
           id="allowed-origins"
           rows={3}
           value={text}
-          disabled={!canManage || saving}
+          disabled={!canManage || saving.running}
           onChange={(event) => setText(event.target.value)}
           className="font-mono text-base"
         />
@@ -70,7 +65,7 @@ export function AllowedOriginsForm({
         <Button
           type="button"
           size="sm"
-          loading={saving}
+          loading={saving.running}
           disabled={!canManage}
           onClick={() => void save()}
         >
@@ -81,14 +76,7 @@ export function AllowedOriginsForm({
             No origin is allowed yet, so browsers are refused.
           </span>
         ) : null}
-        {message ? (
-          <span
-            role={message.ok ? "status" : "alert"}
-            className={message.ok ? "text-base text-success" : "text-base text-destructive"}
-          >
-            {message.text}
-          </span>
-        ) : null}
+        <FormStatus error={saving.error} success={justSaved ? "Saved." : null} />
       </div>
     </div>
   );
@@ -107,29 +95,21 @@ export function TenantRegistrationForm({
   const [registration, setRegistration] = useState<"automatic" | "listed">(
     settings.tenantRegistration,
   );
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  async function save() {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const saved = await customerAccessApi.saveSettings({
-        allowedOrigins: settings.allowedOrigins,
-        expectedRevision: settings.revision,
-        tenantRegistration: registration,
-      });
-      onSaved(saved);
-      setMessage({ ok: true, text: "Saved." });
-    } catch (failure) {
-      setMessage({
-        ok: false,
-        text: failure instanceof Error ? failure.message : "Could not save customer registration.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }
+  const saving = useAsyncAction({ fallback: "Could not save customer registration." });
+  const [justSaved, setJustSaved] = useState(false);
+  const save = () => {
+    setJustSaved(false);
+    return saving.run(async () => {
+      onSaved(
+        await customerAccessApi.saveSettings({
+          allowedOrigins: settings.allowedOrigins,
+          expectedRevision: settings.revision,
+          tenantRegistration: registration,
+        }),
+      );
+      setJustSaved(true);
+    });
+  };
 
   return (
     <div className="space-y-3">
@@ -138,7 +118,7 @@ export function TenantRegistrationForm({
         onValueChange={(next) => {
           if (next === "automatic" || next === "listed") setRegistration(next);
         }}
-        disabled={!canManage || saving}
+        disabled={!canManage || saving.running}
         aria-label="How customers are registered"
         className="grid gap-2 sm:grid-cols-2"
       >
@@ -159,20 +139,13 @@ export function TenantRegistrationForm({
         <Button
           type="button"
           size="sm"
-          loading={saving}
+          loading={saving.running}
           disabled={!canManage || registration === settings.tenantRegistration}
           onClick={() => void save()}
         >
           Save registration
         </Button>
-        {message ? (
-          <span
-            role={message.ok ? "status" : "alert"}
-            className={message.ok ? "text-base text-success" : "text-base text-destructive"}
-          >
-            {message.text}
-          </span>
-        ) : null}
+        <FormStatus error={saving.error} success={justSaved ? "Saved." : null} />
       </div>
     </div>
   );

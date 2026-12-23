@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -19,11 +19,9 @@ import { Input } from "@/components/ui/input";
 import { PageSection } from "@/components/ui/page-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CUSTOMER_ACCESS_DOCS } from "@/lib/customer-access/access-mode";
-import {
-  customerAccessApi,
-  type TenantSignInView as SignInSettings,
-} from "@/lib/customer-access/client";
+import { customerAccessApi } from "@/lib/customer-access/client";
 import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { cn } from "@/lib/utils";
 
 /** A value to paste elsewhere: read-only, with a copy button. */
@@ -77,10 +75,6 @@ function McpSection({ actions, children }: { actions?: ReactNode; children?: Rea
   );
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Something went wrong.";
-}
-
 /**
  * Customer sign-in for MCP: your customers' users connect an MCP
  * client and sign in through your own identity provider. Project-wide, so it
@@ -88,35 +82,20 @@ function errorMessage(error: unknown) {
  * in; each customer's connected users are on that customer's page.
  */
 export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
-  const [settings, setSettings] = useState<SignInSettings | null>(null);
+  const {
+    data: settings,
+    setData: setSettings,
+    error: loadError,
+    reload,
+  } = useLoaded(customerAccessApi.tenantSignIn);
   const [issuer, setIssuer] = useState("");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [confirmingOff, setConfirmingOff] = useState(false);
   const [configuring, setConfiguring] = useState(false);
   // Saving and turning off share one lock: neither starts while the other runs.
   const action = useAsyncAction();
   const busy = action.running;
-
-  const apply = useCallback((next: SignInSettings) => {
-    setSettings(next);
-    setIssuer(next.client?.issuer ?? "");
-    setClientId(next.client?.clientId ?? "");
-    setClientSecret("");
-  }, []);
-
-  const load = useCallback(() => {
-    setLoadError(null);
-    customerAccessApi
-      .tenantSignIn()
-      .then(apply)
-      .catch((failure: unknown) => setLoadError(errorMessage(failure)));
-  }, [apply]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
 
   function save() {
     return action.run(async () => {
@@ -127,7 +106,7 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
         ...(clientSecret ? { clientSecret } : {}),
         ...(settings?.client ? { expectedRevision: settings.client.revision } : {}),
       });
-      apply({ ...settings, ...saved });
+      setSettings({ ...settings, ...saved });
       setConfiguring(false);
     });
   }
@@ -135,7 +114,7 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
   function turnOff() {
     return action.run(async () => {
       await customerAccessApi.removeTenantSignIn();
-      apply({ ...settings, client: null });
+      setSettings({ ...settings, client: null });
       setConfirmingOff(false);
     });
   }
@@ -144,7 +123,7 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
     return (
       <McpSection>
         {loadError ? (
-          <ErrorNotice message={loadError} onRetry={load} />
+          <ErrorNotice message={loadError} onRetry={() => void reload()} />
         ) : (
           <div role="status" aria-label="Loading MCP sign-in" aria-busy="true">
             <span className="sr-only">Loading MCP sign-in…</span>
@@ -158,7 +137,9 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
   const on = settings.client !== null;
   const open = () => {
     // Each opening starts from what's saved, not from edits left in a closed dialog.
-    apply(settings);
+    setIssuer(settings.client?.issuer ?? "");
+    setClientId(settings.client?.clientId ?? "");
+    setClientSecret("");
     action.reset();
     setConfiguring(true);
   };

@@ -61,6 +61,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           })
         : Promise.resolve(null),
     ]);
+  const issuer = oauthIssuer();
   return (
     <AppShell
       key={deploymentTarget.project.id}
@@ -77,10 +78,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       inboxCount={inboxCount}
       feedbackEnabled={serverEnvironment().betaFeedbackEnabled}
       hostedOffer={hostedOfferUrl() ?? undefined}
-      memberMcp={(() => {
-        const cloud = oauthIssuer();
-        return cloud ? memberMcpUrl(cloud, appMcpOrigin()) : undefined;
-      })()}
+      memberMcp={issuer ? memberMcpUrl(issuer, appMcpOrigin()) : undefined}
     >
       <AnalyticsIdentity
         userId={session.user.id}

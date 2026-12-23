@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { RiArrowLeftLine as BackIcon } from "@remixicon/react";
 import { useRouter } from "next/navigation";
@@ -18,20 +18,14 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { PageContent, PageHeader, PageSection, SectionRow } from "@/components/ui/page-section";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  customerAccessApi,
-  type CustomerView,
-  type TenantLimitsView,
-} from "@/lib/customer-access/client";
+import { customerAccessApi, type CustomerView } from "@/lib/customer-access/client";
 import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { anyCustomerKeys, boundTo } from "./customer-access-model";
 import { CustomerMcpUsers } from "./customer-mcp-users";
 import { CustomerUsers } from "./customer-users";
 import { REMOVE_CUSTOMER_WARNING } from "./customers-list";
 import { LoadingRows } from "./loading-rows";
-
-const message = (failure: unknown, fallback: string) =>
-  failure instanceof Error && failure.message ? failure.message : fallback;
 
 const linkClass = "text-foreground underline underline-offset-2";
 
@@ -49,28 +43,20 @@ export function CustomerDetail({
   canManage: boolean;
   canReadKeys: boolean;
 }) {
-  const [customer, setCustomer] = useState<CustomerView | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoadError(null);
-    customerAccessApi
-      .customer(customerId)
-      .then(setCustomer, (failure: unknown) =>
-        setLoadError(message(failure, "Could not load the customer.")),
-      );
-  }, [customerId]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  const read = useCallback(() => customerAccessApi.customer(customerId), [customerId]);
+  const {
+    data: customer,
+    setData: setCustomer,
+    error: loadError,
+    reload,
+  } = useLoaded(read, { fallback: "Could not load the customer." });
 
   if (!customer) {
     return (
       <PageContent>
         {loadError ? (
           <div className="space-y-3">
-            <ErrorNotice message={loadError} onRetry={load} />
+            <ErrorNotice message={loadError} onRetry={() => void reload()} />
             <Link href="/settings/customers" className={`text-base ${linkClass}`}>
               All customers
             </Link>
@@ -132,21 +118,11 @@ export function CustomerDetail({
 }
 
 function CustomerKeys({ customer, canReadKeys }: { customer: CustomerView; canReadKeys: boolean }) {
-  const [credentials, setCredentials] = useState<ApiCredential[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    setLoadError(null);
-    keysApi
-      .apiKeys()
-      .then(setCredentials, (failure: unknown) =>
-        setLoadError(message(failure, "Could not load keys.")),
-      );
-  }, []);
-  useEffect(() => {
-    if (!canReadKeys) return;
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [canReadKeys, load]);
+  const {
+    data: credentials,
+    error: loadError,
+    reload,
+  } = useLoaded(keysApi.apiKeys, { enabled: canReadKeys, fallback: "Could not load keys." });
 
   const bound = credentials?.filter((credential) => boundTo(credential, customer.tenantKey)) ?? [];
   const anyCustomer = credentials ? anyCustomerKeys(credentials).length : 0;
@@ -208,16 +184,16 @@ function CustomerKeys({ customer, canReadKeys }: { customer: CustomerView; canRe
         <p className="text-base text-muted-foreground">
           Ask an organisation owner or admin to see this project&apos;s keys.
         </p>
-      ) : credentials === null && loadError ? (
-        <ErrorNotice message={loadError} onRetry={load} />
+      ) : !credentials && loadError ? (
+        <ErrorNotice message={loadError} onRetry={() => void reload()} />
       ) : (
         <div className="space-y-3">
           <DataTable
             columns={columns}
             data={bound}
-            loading={credentials === null}
+            loading={!credentials}
             loadingRows={1}
-            ariaLabel={credentials === null ? "Loading keys" : "API keys"}
+            ariaLabel={!credentials ? "Loading keys" : "API keys"}
             emptyMessage={`No keys are bound to ${customer.displayName}.`}
           />
           {anyCustomer ? (
@@ -240,20 +216,13 @@ const LIMIT_ROWS = [
 
 /** Limits are set per project and apply to each customer alike; there's no per-customer override. */
 function CustomerLimits() {
-  const [view, setView] = useState<TenantLimitsView | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    setLoadError(null);
-    customerAccessApi
-      .tenantLimits()
-      .then(setView, (failure: unknown) =>
-        setLoadError(message(failure, "Could not load the customer limits.")),
-      );
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  const {
+    data: view,
+    error: loadError,
+    reload,
+  } = useLoaded(customerAccessApi.tenantLimits, {
+    fallback: "Could not load the customer limits.",
+  });
 
   return (
     <PageSection
@@ -282,7 +251,7 @@ function CustomerLimits() {
           })}
         </dl>
       ) : loadError ? (
-        <ErrorNotice message={loadError} onRetry={load} />
+        <ErrorNotice message={loadError} onRetry={() => void reload()} />
       ) : (
         <LoadingRows label="Loading limits" rows={3} />
       )}
@@ -292,20 +261,12 @@ function CustomerLimits() {
 
 /** Read-only here: notes are written on the Context page, with the all-customers note. */
 function CustomerNote({ customer }: { customer: CustomerView }) {
-  const [note, setNote] = useState<string | null | undefined>(undefined);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    setLoadError(null);
-    customerAccessApi
-      .customerNote(customer.id)
-      .then(setNote, (failure: unknown) =>
-        setLoadError(message(failure, "Could not load the note.")),
-      );
-  }, [customer.id]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+  const read = useCallback(() => customerAccessApi.customerNote(customer.id), [customer.id]);
+  const {
+    data: note,
+    error: loadError,
+    reload,
+  } = useLoaded(read, { fallback: "Could not load the note." });
 
   return (
     <PageSection
@@ -322,7 +283,7 @@ function CustomerNote({ customer }: { customer: CustomerView }) {
     >
       {note === undefined ? (
         loadError ? (
-          <ErrorNotice message={loadError} onRetry={load} />
+          <ErrorNotice message={loadError} onRetry={() => void reload()} />
         ) : (
           <LoadingRows label="Loading the note" rows={1} />
         )

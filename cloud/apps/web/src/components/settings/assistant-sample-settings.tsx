@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioCard } from "@/components/ui/radio-card";
@@ -11,6 +11,9 @@ import {
   type SamplePolicy,
 } from "@hypequery/onboard-engine/sample-policy";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 
 type Column = {
   table: string;
@@ -19,6 +22,16 @@ type Column = {
   patterns: string[];
   samples: string[];
   sampled: boolean;
+};
+
+const PATH = "/api/clickhouse/sample-policy";
+
+const readSettings = async () => {
+  const { policy, canManage } = await requestJson<{
+    policy: SamplePolicy | null;
+    canManage?: boolean;
+  }>(PATH);
+  return { policy: policy ?? DEFAULT_SAMPLE_POLICY, canManage: canManage !== false };
 };
 
 const MODES: readonly { value: SamplePolicy["mode"]; title: string; description: string }[] = [
@@ -45,70 +58,41 @@ const MODES: readonly { value: SamplePolicy["mode"]; title: string; description:
  * when it drafts and checks the data model. Choices save as they are made.
  */
 export function AssistantSampleSettings({ connected }: { connected: boolean }) {
-  const [policy, setPolicy] = useState<SamplePolicy | null>(null);
+  const {
+    data: settings,
+    setData: setSettings,
+    error: loadError,
+  } = useLoaded(readSettings, { fallback: "Could not load these settings." });
   const [columns, setColumns] = useState<Column[] | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [canManage, setCanManage] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/clickhouse/sample-policy", { cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? "Could not load these settings.");
-        if (active) {
-          setPolicy(result.policy ?? DEFAULT_SAMPLE_POLICY);
-          setCanManage(result.canManage !== false);
-        }
-      })
-      .catch((failure: unknown) => {
-        if (active)
-          setError(failure instanceof Error ? failure.message : "Could not load these settings.");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Saving a choice and checking the columns share one lock.
+  const action = useAsyncAction({ fallback: "Could not save." });
+  const error = action.error ?? loadError;
+  const policy = settings?.policy ?? null;
+  const canManage = settings?.canManage ?? false;
 
   /** Saves at once; the choice shows straight away and rolls back if the save fails. */
-  async function save(next: SamplePolicy) {
-    const previous = policy;
-    setPolicy(next);
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/clickhouse/sample-policy", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not save.");
-      setPolicy(result.policy);
-    } catch (failure) {
-      setPolicy(previous);
-      setError(failure instanceof Error ? failure.message : "Could not save.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const save = (next: SamplePolicy) =>
+    action.run(async () => {
+      setSettings({ canManage, policy: next });
+      try {
+        const saved = await requestJson<{ policy: SamplePolicy }>(PATH, withJson("PATCH", next));
+        setSettings({ canManage, policy: saved.policy });
+      } catch (failure) {
+        setSettings(settings);
+        throw failure;
+      }
+    });
 
-  async function check() {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/clickhouse/sample-policy", { method: "POST" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not check the columns.");
-      setColumns(result.columns);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not check the columns.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const check = () =>
+    action.run(async () => {
+      const found = await requestJson<{ columns: Column[] }>(
+        PATH,
+        { method: "POST" },
+        { fallback: "Could not check the columns." },
+      );
+      setColumns(found.columns);
+    });
 
   const sends = (column: Column) =>
     policy ? sendColumnSamples(policy, column.table, column.column, column.detected) : false;
@@ -123,7 +107,7 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
         { table: column.table, column: column.column, send },
       ],
     });
-  const editable = canManage && policy !== null && !busy;
+  const editable = canManage && policy !== null && !action.running;
   const detected = columns?.filter((column) => column.detected) ?? [];
   const others = columns?.filter((column) => !column.detected) ?? [];
 
@@ -194,7 +178,7 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
             type="button"
             variant="outline"
             onClick={() => void check()}
-            disabled={!connected || busy}
+            disabled={!connected || action.running}
           >
             See which columns are held back
           </Button>

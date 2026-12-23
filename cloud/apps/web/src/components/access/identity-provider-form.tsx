@@ -32,6 +32,7 @@ import {
 import { browserQuerySnippet } from "@/lib/customer-access/token-snippets";
 import { jwtAccessPrompt } from "@/lib/onboarding/agent-prompts";
 import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { PermissionSetPicker } from "./permission-set-picker";
 import {
   KeyAccessFields,
@@ -54,65 +55,50 @@ const FIELD_LABELS = {
  * customer claim; saving writes the issuer without an API key, so the app keeps
  * its own credential for it, and records the mode.
  */
-export function IdentityProviderForm({
-  view,
-  sets,
-  onSetsChange,
-  canManage,
-  onSaved,
-}: {
+export function IdentityProviderForm(props: ProviderFormProps) {
+  const { data, setData, error, reload } = useLoaded(customerAccessApi.readIssuer, {
+    fallback: "Could not load the provider.",
+  });
+  if (data) return <ProviderForm {...props} loaded={data} onLoaded={setData} />;
+  // Never a blank form here: saving one would replace a provider that's already set up.
+  return error ? (
+    <ErrorNotice message={error} onRetry={() => void reload()} />
+  ) : (
+    <DocumentSkeleton label="Loading your provider" rows={2} />
+  );
+}
+
+type ProviderFormProps = {
   view: CustomerAccessView;
   sets: readonly PermissionSetSummary[];
   onSetsChange: (sets: readonly PermissionSetSummary[]) => void;
   canManage: boolean;
   onSaved: (access: CustomerAccessView["access"]) => void;
-}) {
-  const [loaded, setLoaded] = useState<IssuerView | null>(null);
+};
+
+function ProviderForm({
+  view,
+  sets,
+  onSetsChange,
+  canManage,
+  onSaved,
+  loaded,
+  onLoaded,
+}: ProviderFormProps & { loaded: IssuerView; onLoaded: (loaded: IssuerView) => void }) {
+  const saved = loaded.issuer;
   const [showingCode, setShowingCode] = useState(false);
-  const [presetId, setPresetId] = useState<AuthPresetId>("auth0");
+  const [presetId, setPresetId] = useState<AuthPresetId>(
+    saved ? presetForIssuer(saved.issuer) : "auth0",
+  );
   const [presetValues, setPresetValues] = useState<Record<string, string>>({});
-  const [fields, setFields] = useState<AuthPresetValues>(AUTH_PRESETS.auth0.build({}));
-  const [claims, setClaims] = useState<KeyClaims>(NO_CLAIMS);
-  const [permissionSetId, setPermissionSetId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [fields, setFields] = useState<AuthPresetValues>(saved ?? AUTH_PRESETS.auth0.build({}));
+  const [claims, setClaims] = useState<KeyClaims>({
+    ...NO_CLAIMS,
+    ...(saved && loaded.access ? { roles: loaded.access.roles, scopes: loaded.access.scopes } : {}),
+  });
+  const [permissionSetId, setPermissionSetId] = useState(saved?.defaultPermissionSetId ?? null);
   const save = useAsyncAction({ fallback: "Could not save the provider." });
   const saving = save.running;
-  const error = save.error ?? loadError;
-
-  useEffect(() => {
-    let cancelled = false;
-    customerAccessApi
-      .readIssuer()
-      .then((current) => {
-        if (cancelled) return;
-        setLoaded(current);
-        if (current.issuer) {
-          setPresetId(presetForIssuer(current.issuer.issuer));
-          setFields({
-            issuer: current.issuer.issuer,
-            audience: current.issuer.audience,
-            jwksUri: current.issuer.jwksUri,
-            tenantClaim: current.issuer.tenantClaim,
-            algorithms: current.issuer.algorithms,
-            maxTokenLifetimeSeconds: current.issuer.maxTokenLifetimeSeconds,
-          });
-          setPermissionSetId(current.issuer.defaultPermissionSetId);
-          setClaims({
-            roles: current.access?.roles ?? [],
-            scopes: current.access?.scopes ?? [],
-          });
-        }
-      })
-      .catch((failure: unknown) => {
-        if (!cancelled) {
-          setLoaded({ issuer: null, health: null, access: null });
-          setLoadError(failure instanceof Error ? failure.message : "Could not load the provider.");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (permissionSetId !== null || sets.length === 0) return;
@@ -135,7 +121,6 @@ export function IdentityProviderForm({
 
   const saveProvider = () =>
     save.run(async () => {
-      setLoadError(null);
       await customerAccessApi.saveIssuer({
         issuer: fields.issuer.trim(),
         audience: fields.audience.trim(),
@@ -146,24 +131,22 @@ export function IdentityProviderForm({
         maxTokenLifetimeSeconds: fields.maxTokenLifetimeSeconds,
         roles: [...claims.roles],
         scopes: [...claims.scopes],
-        ...(loaded?.issuer ? { expectedRevision: loaded.issuer.revision } : {}),
+        ...(saved ? { expectedRevision: saved.revision } : {}),
       });
       const [current, recorded] = await Promise.all([
         customerAccessApi.readIssuer(),
         customerAccessApi.chooseMode("jwt"),
       ]);
-      setLoaded(current);
+      onLoaded(current);
       onSaved(recorded.access);
     });
 
-  if (!loaded) return <DocumentSkeleton label="Loading your provider" rows={2} />;
   const disabled = !canManage || saving;
   const incomplete =
     permissionSetId === null ||
     [fields.issuer, fields.audience, fields.jwksUri, fields.tenantClaim].some(
       (value) => !value.trim() || hasPlaceholder(value),
     );
-  const saved = loaded.issuer;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Identity provider">
@@ -222,8 +205,6 @@ export function IdentityProviderForm({
         <section aria-label="Sign-in access" className="space-y-2">
           <p className="text-base font-medium text-foreground">What signed-in users can call</p>
           <KeyAccessFields
-            // Remount once the saved provider loads, so its roles and scopes show.
-            key={loaded?.issuer ? "saved" : "new"}
             idPrefix="issuer"
             policy={view.keyPolicy}
             value={claims}
@@ -258,7 +239,7 @@ export function IdentityProviderForm({
           </span>
         ) : null}
       </div>
-      {error ? <ErrorNotice message={error} /> : null}
+      {save.error ? <ErrorNotice message={save.error} /> : null}
       {saved && loaded.health ? (
         loaded.health.credential === "active" && loaded.health.permissionSet === "ok" ? (
           <Callout variant="success">

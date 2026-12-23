@@ -136,4 +136,26 @@ describe("Settings › Customer access › Context", () => {
     fireEvent.blur(editor);
     expect(fetch.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
   });
+
+  it("tries a customer's note again after it couldn't be read", async () => {
+    let failing = true;
+    const note = `GET /api/embed/tenants/${acme.id}/context`;
+    vi.stubGlobal(
+      "fetch",
+      api({
+        ...reads,
+        [note]: () => (failing ? [503, { error: "Try later." }] : [200, { note: "In EUR." }]),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<CustomerContextPage canManage initialCustomer={acme.id} />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Try later.");
+    // The other notes still open.
+    expect(screen.getByRole("navigation", { name: "Layers" })).toBeTruthy();
+    failing = false;
+    await user.click(screen.getByRole("button", { name: /retry|try again/i }));
+    expect(await screen.findByDisplayValue("In EUR.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

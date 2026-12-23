@@ -8,14 +8,16 @@ import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
+import { ErrorNotice } from "@/components/ui/error-notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { embedAdminRequest } from "@/lib/embed-admin/api";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { permissionSetsApi } from "@/lib/embed-admin/api";
 import type { CatalogDataset } from "@/lib/embed-admin/field-catalog";
 import {
   permissionSetSummary,
   type StoredPermissionSet,
 } from "@/lib/embed-admin/permission-set-form";
-import { AdminError } from "./admin-error";
 import { PermissionSetEditor } from "./permission-set-editor";
 
 const number = new Intl.NumberFormat("en-GB");
@@ -27,8 +29,12 @@ export function PermissionSetsManager({
   catalog: readonly CatalogDataset[];
   canManage: boolean;
 }) {
-  const [sets, setSets] = useState<StoredPermissionSet[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data: sets,
+    setData: setSets,
+    error,
+    reload,
+  } = useLoaded(permissionSetsApi.list, { fallback: "Could not load the permission sets." });
   // The open editor is in the URL (`?set=<id>` or `?set=new`), so Back returns to the list.
   const router = useRouter();
   const pathname = usePathname();
@@ -45,49 +51,30 @@ export function PermissionSetsManager({
     } else router.replace(pathname);
   };
   const [deleting, setDeleting] = useState<StoredPermissionSet | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [reload, setReload] = useState(0);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deletion = useAsyncAction({ fallback: "Could not delete the permission set." });
 
-  useEffect(() => {
-    let active = true;
-    void embedAdminRequest<{ permissionSets: StoredPermissionSet[] }>(
-      "/api/embed/permission-sets",
-    ).then((result) => {
-      if (!active) return;
-      if (result.ok) setSets(result.data.permissionSets);
-      else {
-        setError(result.error);
-        setSets([]);
-      }
+  const remove = (set: StoredPermissionSet) =>
+    deletion.run(async () => {
+      await permissionSetsApi.remove(set.id);
+      setDeleting(null);
+      setSets((current) => current?.filter((item) => item.id !== set.id));
     });
-    return () => {
-      active = false;
-    };
-  }, [reload]);
 
-  async function remove(set: StoredPermissionSet) {
-    setBusy(true);
-    setDeleteError(null);
-    const result = await embedAdminRequest(
-      `/api/embed/permission-sets/${encodeURIComponent(set.id)}`,
-      { method: "DELETE" },
-    );
-    setBusy(false);
-    if (!result.ok) return setDeleteError(result.error);
-    setDeleting(null);
-    setSets((current) => (current ?? []).filter((item) => item.id !== set.id));
-  }
+  /** Leaves the editor, reading the sets again: a stale edit comes back to fresh data. */
+  const closeEditor = () => {
+    setEditing(null);
+    void reload();
+  };
 
   const editing: StoredPermissionSet | "new" | null =
     openSet === "new" ? "new" : (sets?.find((set) => set.id === openSet) ?? null);
   // A link to a set that no longer exists opens the list.
-  const missing = openSet !== null && openSet !== "new" && sets !== null && editing === null;
+  const missing = openSet !== null && openSet !== "new" && sets !== undefined && editing === null;
   useEffect(() => {
     if (missing) router.replace(pathname);
   }, [missing, router, pathname]);
 
-  if (openSet !== null && openSet !== "new" && sets === null) {
+  if (openSet !== null && openSet !== "new" && !sets && !error) {
     return (
       <div role="status" aria-label="Loading permission set" aria-busy="true" className="space-y-3">
         <Skeleton aria-hidden="true" className="h-6 w-48" />
@@ -104,10 +91,7 @@ export function PermissionSetsManager({
           variant="ghost"
           size="sm"
           className="-ml-2 h-7 gap-1 px-2 font-normal text-muted-foreground"
-          onClick={() => {
-            setEditing(null);
-            setReload((count) => count + 1);
-          }}
+          onClick={closeEditor}
         >
           <Back aria-hidden />
           Permission sets
@@ -117,11 +101,7 @@ export function PermissionSetsManager({
           stored={editing === "new" ? null : editing}
           catalog={catalog}
           canManage={canManage}
-          onCancel={() => {
-            setEditing(null);
-            // A stale edit comes back to fresh data.
-            setReload((count) => count + 1);
-          }}
+          onCancel={closeEditor}
           onSaved={(saved) => {
             setSets((current) =>
               [...(current ?? []).filter((item) => item.id !== saved.id), saved].sort((a, b) =>
@@ -198,7 +178,7 @@ export function PermissionSetsManager({
               <ActionMenuItem
                 destructive
                 onSelect={() => {
-                  setDeleteError(null);
+                  deletion.reset();
                   setDeleting(row.original);
                 }}
               >
@@ -220,13 +200,15 @@ export function PermissionSetsManager({
           </Button>
         </div>
       ) : null}
-      <AdminError message={error} />
-      {sets === null ? (
-        <div role="status" aria-label="Loading permission sets" className="space-y-2">
-          {[0, 1, 2].map((row) => (
-            <Skeleton key={row} className="h-10 w-full" />
-          ))}
-        </div>
+      {error ? <ErrorNotice message={error} onRetry={() => void reload()} /> : null}
+      {!sets ? (
+        error ? null : (
+          <div role="status" aria-label="Loading permission sets" className="space-y-2">
+            {[0, 1, 2].map((row) => (
+              <Skeleton key={row} className="h-10 w-full" />
+            ))}
+          </div>
+        )
       ) : (
         <DataTable
           columns={columns}
@@ -243,11 +225,11 @@ export function PermissionSetsManager({
             their next request. This can&apos;t be undone.
           </>
         }
-        error={deleteError}
+        error={deletion.error}
         confirmLabel="Delete permission set"
         pendingLabel="Deleting…"
         destructive
-        pending={busy}
+        pending={deletion.running}
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />

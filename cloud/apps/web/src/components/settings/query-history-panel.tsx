@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { HistoryConsent, QueryHistoryReport } from "@hypequery/onboard-engine/query-history";
 import { useAsyncAction } from "@/lib/client/use-async-action";
+import { requestJson, withJson } from "@/lib/client/fetch";
 import { draftFetch } from "@/lib/semantic-draft/client/fetch";
 import { ErrorNotice } from "@/components/ui/error-notice";
+
+const CONSENT = "/api/clickhouse/query-history";
 
 /** Explicit consent; reading never happens on mount or when the checkbox changes. */
 export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
   const [consent, setConsent] = useState<HistoryConsent | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [accounts, setAccounts] = useState("");
   const [canManage, setCanManage] = useState(false);
   const [report, setReport] = useState<QueryHistoryReport | null>(null);
   const [revision, setRevision] = useState<number | null>(null);
@@ -28,13 +30,10 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
     let active = true;
     async function load() {
       try {
-        const response = await fetch("/api/clickhouse/query-history", { cache: "no-store" });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
+        const data = await requestJson<{ consent: HistoryConsent; canManage: boolean }>(CONSENT);
         if (!active) return;
         setConsent(data.consent);
         setEnabled(data.consent.enabled);
-        setAccounts(data.consent.serviceAccounts.join(", "));
         setCanManage(data.canManage);
         if (draftId) {
           const result = await draftFetch(draftId, "/api/semantic-draft/query-history", {
@@ -56,26 +55,20 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
       active = false;
     };
   }, [draftId]);
-  function save(on: boolean = enabled) {
+  function save(on: boolean) {
     if (!consent) return;
     setSaved(false);
     inspecting.reset();
     return saving.run(async () => {
       try {
-        const response = await fetch("/api/clickhouse/query-history", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const result = await requestJson<{ consent: HistoryConsent }>(
+          CONSENT,
+          withJson("PATCH", {
             enabled: on,
             expectedRevision: consent.revision,
-            serviceAccounts: accounts
-              .split(",")
-              .map((name) => name.trim())
-              .filter(Boolean),
+            serviceAccounts: consent.serviceAccounts,
           }),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
+        );
         setConsent(result.consent);
         setReport(null);
         setSaved(true);

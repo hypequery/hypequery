@@ -10,12 +10,15 @@ export type WorkspaceDraftOption = {
   updatedAt?: string;
   wasActive?: boolean;
 };
+/** A draft's Review & publish pages, which sit under the Data Model. */
+export const isDraftReviewPath = (pathname: string) =>
+  pathname === "/datasets/review" || pathname === "/datasets/update";
 export function draftWorkspaceHref(
   draft: Pick<WorkspaceDraftOption, "id" | "source">,
   pathname?: string,
 ) {
   const path =
-    pathname === "/datasets/review" || pathname === "/datasets/update"
+    pathname && isDraftReviewPath(pathname)
       ? pathname
       : pathname === "/datasets" || draft.source === "code"
         ? "/datasets"
@@ -29,10 +32,7 @@ export function draftReviewHref(draftId: string) {
 /** Project changes clear all release, API, file and draft selections, and leave setup. */
 export function targetSwitchHref(pathname: string) {
   // A setup step belongs to the project being set up; the other project opens normally.
-  return pathname === "/chat" ||
-    pathname.startsWith("/onboarding") ||
-    pathname === "/datasets/review" ||
-    pathname === "/datasets/update"
+  return pathname === "/chat" || pathname.startsWith("/onboarding") || isDraftReviewPath(pathname)
     ? "/datasets"
     : pathname;
 }

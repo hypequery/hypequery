@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
-import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import {
   Dialog,
   DialogContent,
@@ -11,9 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select";
+import { MultiSelect } from "@/components/ui/multi-select";
 import {
   Select,
   SelectContent,
@@ -24,12 +22,15 @@ import {
 import { MCP_REQUIRED_SCOPE } from "@/lib/endpoints/mcp-scope";
 import type { KeyPolicy } from "@/lib/gateway-credentials/key-policy";
 import { TENANT_ID } from "@/lib/id-patterns";
-import { customerAccessApi, type SigningKeyTokenShape } from "@/lib/customer-access/client";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { customerAccessApi } from "@/lib/customer-access/client";
+import { formatDay } from "@/lib/text/date";
+import { CreatedKey, type Created } from "./created-key";
 import { KeyAccessFields, NO_CLAIMS, type KeyClaims } from "./key-access-fields";
 import { firstRequest, type KeyExample } from "./key-audience";
 import { keysApi } from "./keys-api";
 import {
-  KEY_SECRET_NAMES,
   KEY_TYPE_DESCRIPTIONS,
   KEY_TYPE_LABELS,
   apiKeyRow,
@@ -44,39 +45,13 @@ export type CreatableKeyType = "api" | "deploy" | "signing";
 const EXPIRY_DAYS = [7, 30, 90] as const;
 type ExpiryDays = (typeof EXPIRY_DAYS)[number];
 
-type Created =
-  | { type: "api"; secret: string; request: string | null; scopedNote: string | null }
-  | { type: "deploy"; secret: string }
-  | { type: "signing"; secret: string; kid: string; shape: SigningKeyTokenShape };
+const expiryLabel = (days: number) => `${days} days (${formatDay(Date.now() + days * 86_400_000)})`;
 
-function expiryLabel(days: number, now = Date.now()) {
-  const date = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(now + days * 86_400_000));
-  return `${days} days (${date})`;
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  children,
-}: {
-  id?: string;
-  label: string;
-  hint?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {hint ? <p className="text-base text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
+const readCustomerOptions = async () =>
+  (await customerAccessApi.customers()).map((customer) => ({
+    value: customer.tenantKey,
+    label: customer.displayName,
+  }));
 
 /**
  * One dialog for every key: pick what it's for, fill in what
@@ -104,11 +79,14 @@ export function CreateKeyDialog({
   const [expiry, setExpiry] = useState<ExpiryDays>(90);
   const [customerMode, setCustomerMode] = useState<"any" | "specific">("any");
   const [customers, setCustomers] = useState<readonly string[]>([]);
-  // The project's customers to pick from; any other ID (one not seen yet) can be typed in.
-  const [knownCustomers, setKnownCustomers] = useState<readonly MultiSelectOption[]>([]);
+  // The project's customers to pick from. Without access to Customers, or for one
+  // not seen yet, IDs can still be typed in.
+  const { data: knownCustomers = [] } = useLoaded(readCustomerOptions, {
+    enabled: open && customerMode === "specific",
+  });
   const [claims, setClaims] = useState<KeyClaims>(NO_CLAIMS);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const creating = useAsyncAction({ fallback: "Could not create the key." });
+  const pending = creating.running;
   const [created, setCreated] = useState<Created | null>(null);
   // Remounts the access fields, so their typed claims reset with the form.
   const [formKey, setFormKey] = useState(0);
@@ -120,7 +98,7 @@ export function CreateKeyDialog({
     setCustomerMode("any");
     setCustomers([]);
     setClaims(NO_CLAIMS);
-    setError(null);
+    creating.reset();
     setCreated(null);
     setFormKey((current) => current + 1);
   };
@@ -130,93 +108,65 @@ export function CreateKeyDialog({
     if (!next) reset();
   };
 
-  useEffect(() => {
-    if (!open || customerMode !== "specific") return;
-    let active = true;
-    customerAccessApi.customers().then(
-      (list) => {
-        if (active)
-          setKnownCustomers(
-            list.map((customer) => ({ value: customer.tenantKey, label: customer.displayName })),
-          );
-      },
-      // Without access to Customers, IDs can still be typed in.
-      () => undefined,
-    );
-    return () => {
-      active = false;
-    };
-  }, [open, customerMode]);
-
-  const customerList = customers;
   const customersInvalid =
     customerMode === "specific" &&
-    (customerList.length === 0 ||
-      customerList.length > 32 ||
-      !customerList.every((customer) => TENANT_ID.test(customer)));
+    (customers.length === 0 ||
+      customers.length > 32 ||
+      !customers.every((customer) => TENANT_ID.test(customer)));
 
-  async function submit() {
-    const label = name.trim();
-    if (!label) return setError("Name the key.");
-    if (type === "api" && customersInvalid) {
-      return setError("Choose up to 32 customers.");
-    }
-    setPending(true);
-    setError(null);
-    try {
-      if (type === "api") {
-        const tenantAuthority =
-          customerMode === "specific"
-            ? ({ kind: "bound", tenants: customerList } as const)
-            : ({ kind: "trusted-server" } as const);
-        const credential = await keysApi.createApiKey({
-          label,
-          roles: claims.roles,
-          scopes: claims.scopes,
-          tenantAuthority,
-          expiresInDays: expiry,
-        });
-        onCreated(apiKeyRow({ ...credential, lastUsedAt: null, revokedAt: null }));
-        const audience = customerMode === "specific" ? "customer" : "backend";
-        setCreated({
-          type: "api",
-          secret: credential.token,
-          request: example
-            ? firstRequest(example, audience, customerList.join(", ") || null)
-            : null,
-          scopedNote:
-            example?.scoped && audience === "backend"
-              ? `${example.dataset} is customer-scoped: put the signed-in customer's ID in x-hypequery-tenant-id, after your server has checked who they are.`
-              : null,
-        });
-      } else if (type === "deploy") {
-        const credential = await keysApi.createDeployKey(label);
-        onCreated(deployKeyRow({ ...credential, lastUsedAt: null, revokedAt: null }));
-        setCreated({ type: "deploy", secret: credential.token });
-      } else {
-        const result = await keysApi.createSigningKey({
-          label,
-          roles: [...claims.roles],
-          scopes: [...claims.scopes],
-        });
-        onCreated(signingKeyRow(result.key));
-        setCreated({
-          type: "signing",
-          secret: result.privateKey,
-          kid: result.key.kid,
-          shape: {
-            audience: result.audience,
-            claims: result.claims,
-            maxLifetimeSeconds: result.maxLifetimeSeconds,
-          },
-        });
-      }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not create the key.");
-    } finally {
-      setPending(false);
-    }
+  async function createApiKey(label: string): Promise<Created> {
+    const specific = customerMode === "specific";
+    const credential = await keysApi.createApiKey({
+      label,
+      roles: claims.roles,
+      scopes: claims.scopes,
+      tenantAuthority: specific
+        ? { kind: "bound", tenants: customers }
+        : { kind: "trusted-server" },
+      expiresInDays: expiry,
+    });
+    onCreated(apiKeyRow({ ...credential, lastUsedAt: null, revokedAt: null }));
+    return {
+      type: "api",
+      secret: credential.token,
+      request: example
+        ? firstRequest(
+            example,
+            specific ? "customer" : "backend",
+            specific ? customers.join(", ") : null,
+          )
+        : null,
+      scopedNote:
+        example?.scoped && !specific
+          ? `${example.dataset} is customer-scoped: put the signed-in customer's ID in x-hypequery-tenant-id, after your server has checked who they are.`
+          : null,
+    };
   }
+
+  async function createDeployKey(label: string): Promise<Created> {
+    const credential = await keysApi.createDeployKey(label);
+    onCreated(deployKeyRow({ ...credential, lastUsedAt: null, revokedAt: null }));
+    return { type: "deploy", secret: credential.token };
+  }
+
+  async function createSigningKey(label: string): Promise<Created> {
+    const { key, privateKey, ...shape } = await keysApi.createSigningKey({
+      label,
+      roles: [...claims.roles],
+      scopes: [...claims.scopes],
+    });
+    onCreated(signingKeyRow(key));
+    return { type: "signing", secret: privateKey, kid: key.kid, shape };
+  }
+
+  const submit = () =>
+    creating.run(async () => {
+      const label = name.trim();
+      if (!label) throw new Error("Name the key.");
+      if (type === "api" && customersInvalid) throw new Error("Choose up to 32 customers.");
+      const create = { api: createApiKey, deploy: createDeployKey, signing: createSigningKey };
+      setCreated(await create[type](label));
+    });
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -374,7 +324,7 @@ export function CreateKeyDialog({
               </section>
             ) : null}
 
-            {error ? <ErrorNotice message={error} /> : null}
+            {creating.error ? <ErrorNotice message={creating.error} /> : null}
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
@@ -399,65 +349,5 @@ export function CreateKeyDialog({
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function CreatedKey({
-  created,
-  name,
-  onDone,
-}: {
-  created: Created;
-  name: string;
-  onDone: () => void;
-}) {
-  const secretName = KEY_SECRET_NAMES[created.type];
-  return (
-    <div className="space-y-4">
-      <DialogHeader>
-        <DialogTitle>Copy your {KEY_TYPE_LABELS[created.type].toLowerCase()}</DialogTitle>
-        <DialogDescription>
-          {name} is ready. hypequery can&apos;t show this secret again.
-        </DialogDescription>
-      </DialogHeader>
-      <CopyableCodeBlock
-        label={
-          created.type === "signing" ? `${secretName} (private key ${created.kid})` : secretName
-        }
-        code={created.secret}
-        language="plain"
-        wrap
-      />
-      <Callout variant="warning">
-        Store it as <code className="font-mono">{secretName}</code> in your server&apos;s secrets.
-        Never put it in browser code or a public environment variable.
-      </Callout>
-      {created.type === "api" && created.request ? (
-        <div className="space-y-1.5">
-          <CopyableCodeBlock label="Try it" code={created.request} />
-          {created.scopedNote ? (
-            <p className="text-base text-muted-foreground">{created.scopedNote}</p>
-          ) : null}
-        </div>
-      ) : null}
-      {created.type === "signing" ? (
-        <p className="text-base text-muted-foreground">
-          Sign tokens with <code className="font-mono">mintAgentToken</code>, or yourself: header{" "}
-          <code className="font-mono">kid</code> {created.kid} and{" "}
-          <code className="font-mono">EdDSA</code>, audience{" "}
-          <code className="font-mono">{created.shape.audience}</code>, claims{" "}
-          <code className="font-mono">{created.shape.claims.subject}</code>,{" "}
-          <code className="font-mono">{created.shape.claims.tenant}</code>,{" "}
-          <code className="font-mono">{created.shape.claims.permissionSet}</code> and optionally{" "}
-          <code className="font-mono">{created.shape.claims.constraints}</code>, for at most{" "}
-          {created.shape.maxLifetimeSeconds / 60} minutes.
-        </p>
-      ) : null}
-      <div className="flex justify-end">
-        <Button type="button" size="sm" onClick={onDone}>
-          Done
-        </Button>
-      </div>
-    </div>
   );
 }

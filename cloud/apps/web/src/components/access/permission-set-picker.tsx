@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { customerAccessApi, type PermissionSetSummary } from "@/lib/customer-access/client";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
 /**
@@ -21,21 +21,13 @@ export function PermissionSetPicker({
   onCreated: (set: PermissionSetSummary) => void;
   disabled: boolean;
 }) {
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const create = async () => {
-    setCreating(true);
-    setError(null);
-    try {
+  const creating = useAsyncAction({ fallback: "Could not create the set." });
+  const create = () =>
+    creating.run(async () => {
       const created = await customerAccessApi.createAllDatasetsSet();
       onCreated(created);
       onChange(created.id);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not create the set.");
-    } finally {
-      setCreating(false);
-    }
-  };
+    });
   return (
     <div className="space-y-2">
       <p className="text-base font-medium">What signed-in users may see</p>
@@ -67,14 +59,14 @@ export function PermissionSetPicker({
           type="button"
           size="sm"
           variant="outline"
-          loading={creating}
+          loading={creating.running}
           disabled={disabled}
           onClick={() => void create()}
         >
           Create an All datasets set
         </Button>
       )}
-      {error ? <ErrorNotice message={error} /> : null}
+      {creating.error ? <ErrorNotice message={creating.error} /> : null}
     </div>
   );
 }

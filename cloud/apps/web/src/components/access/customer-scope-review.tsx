@@ -3,12 +3,18 @@ import { useCallback, useEffect, useState } from "react";
 import { RiArrowDownSLine as Chevron } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { errorMessage } from "@/lib/client/error-message";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
 import { AgentPrompt } from "@/components/ui/agent-prompt";
 import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import { scopeInCodePrompt, scopeViaLinkPrompt } from "@/lib/onboarding/agent-prompts";
 import type { DatasetCustomerScope } from "@/lib/customer-access/contract-customer-scope";
 import { ErrorNotice } from "@/components/ui/error-notice";
+
+const PATH = "/api/onboarding/customer-scope";
 
 type ScopeState = { live: boolean; datasets: DatasetCustomerScope[]; unsettled: number };
 
@@ -87,8 +93,8 @@ function DatasetList({
   onShared,
 }: {
   state: ScopeState;
-  busy: string | null;
-  onShared: (dataset: string) => Promise<void>;
+  busy: (dataset: string) => boolean;
+  onShared: (dataset: string) => Promise<unknown>;
 }) {
   return (
     <ul className="divide-y divide-border rounded-lg border border-border">
@@ -96,7 +102,7 @@ function DatasetList({
         <CustomerScopeRow
           key={scope.dataset}
           scope={scope}
-          busy={busy === scope.dataset}
+          busy={busy(scope.dataset)}
           onShared={() => void onShared(scope.dataset)}
         />
       ))}
@@ -109,10 +115,13 @@ function settledSummary(datasets: readonly DatasetCustomerScope[]) {
   if (!datasets.length) return "Every dataset is scoped to each customer or confirmed as shared.";
   const scoped = datasets.filter((scope) => scope.scoped).length;
   const shared = datasets.length - scoped;
-  const count = (n: number) => `${n} dataset${n === 1 ? "" : "s"}`;
   const parts = [
-    scoped ? `${count(scoped)} show${scoped === 1 ? "s" : ""} each customer only their rows` : null,
-    shared ? `${count(shared)} ${shared === 1 ? "is" : "are"} the same for everyone` : null,
+    scoped
+      ? `${plural(scoped, "dataset")} show${scoped === 1 ? "s" : ""} each customer only their rows`
+      : null,
+    shared
+      ? `${plural(shared, "dataset")} ${shared === 1 ? "is" : "are"} the same for everyone`
+      : null,
   ].filter(Boolean);
   return `${parts.join("; ")}.`;
 }
@@ -138,16 +147,15 @@ export function CustomerScopeReview({
 }) {
   const live = release !== null;
   const [state, setState] = useState<ScopeState | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const confirming = useAsyncAction({ fallback: "Could not save that choice." });
+  const error = loadError ?? confirming.error;
   // Settled when it first loads, the list folds to a count: it's reference, not a task.
   // Settled here, it stays open, so the row just confirmed doesn't vanish.
   const [arrivedSettled, setArrivedSettled] = useState<boolean | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const apply = useCallback(
-    async (response: Response) => {
-      const result = (await response.json()) as ScopeState & { error?: string };
-      if (!response.ok) throw new Error(result.error ?? "Could not load customer access.");
+    (result: ScopeState) => {
       setState(result);
       setArrivedSettled((arrived) => arrived ?? result.unsettled === 0);
       onSettledChange(result.live && result.unsettled === 0);
@@ -155,11 +163,11 @@ export function CustomerScopeReview({
     [onSettledChange],
   );
   const load = useCallback(async () => {
-    setError(null);
+    setLoadError(null);
     try {
-      await apply(await fetch("/api/onboarding/customer-scope", { cache: "no-store" }));
+      apply(await requestJson<ScopeState>(PATH));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load customer access.");
+      setLoadError(errorMessage(failure, "Could not load customer access."));
       // Unknown counts as unsettled, so whoever waits on the answer isn't left waiting.
       onSettledChange(false);
     }
@@ -170,22 +178,14 @@ export function CustomerScopeReview({
     return () => window.clearTimeout(timer);
   }, [release, load]);
   if (!live || (!state && !error)) return null;
-  const confirm = async (dataset: string) => {
-    setBusy(dataset);
-    setError(null);
-    try {
-      await apply(
-        await fetch("/api/onboarding/customer-scope", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ dataset }),
-        }),
-      );
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not save that choice.");
-    } finally {
-      setBusy(null);
-    }
+  const confirm = (dataset: string) =>
+    confirming.run(
+      async () => apply(await requestJson<ScopeState>(PATH, withJson("POST", { dataset }))),
+      { key: dataset },
+    );
+  const retry = () => {
+    confirming.reset();
+    void load();
   };
   return (
     <section aria-label="Which data is per customer" className={className}>
@@ -214,19 +214,19 @@ export function CustomerScopeReview({
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="ml-1 border-l-2 border-border pl-5">
-            <DatasetList state={state} busy={busy} onShared={confirm} />
+            <DatasetList state={state} busy={confirming.isRunning} onShared={confirm} />
           </CollapsibleContent>
         </Collapsible>
       ) : state?.datasets.length ? (
-        <DatasetList state={state} busy={busy} onShared={confirm} />
+        <DatasetList state={state} busy={confirming.isRunning} onShared={confirm} />
       ) : null}
       {/* Re-reads the release once a flagged dataset is scoped in code and deployed. */}
       {state?.unsettled ? (
-        <Button type="button" size="sm" variant="ghost" onClick={() => void load()}>
+        <Button type="button" size="sm" variant="ghost" onClick={retry}>
           Check again
         </Button>
       ) : null}
-      {error ? <ErrorNotice message={error} onRetry={() => void load()} /> : null}
+      {error ? <ErrorNotice message={error} onRetry={retry} /> : null}
     </section>
   );
 }

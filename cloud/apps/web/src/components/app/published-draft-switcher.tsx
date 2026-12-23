@@ -10,6 +10,7 @@ import {
 } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import {
+  draftReviewHref,
   draftWorkspaceHref,
   workspaceNavigationHref,
   type WorkspaceDraftOption,
@@ -70,14 +71,13 @@ export function PublishedDraftSwitcher({
     });
   }
   // Every draft listed belongs to the selected project.
-  const available = drafts;
-  const selected = available.find((draft) => draft.id === selectedDraftId);
-  const shown = available.find((draft) => draft.id === shownDraftId);
+  const selected = drafts.find((draft) => draft.id === selectedDraftId);
+  const shown = drafts.find((draft) => draft.id === shownDraftId);
   // Until the first publish there is one working copy (0014 §3): no
   // drafts list, New draft or "more drafts" link, only the copy in use.
   // Code drafts are named by each deploy, so a code project keeps its list.
-  const firstPublish = !live && !available.some((draft) => draft.source === "code");
-  const listed = recentDrafts(available, selectedDraftId);
+  const firstPublish = !live && !drafts.some((draft) => draft.source === "code");
+  const listed = recentDrafts(drafts, selectedDraftId);
   const { recent, hidden } = firstPublish
     ? { recent: selected ? [selected] : listed.recent.slice(0, 1), hidden: 0 }
     : listed;
@@ -168,9 +168,7 @@ export function PublishedDraftSwitcher({
                     </Button>
                   ) : selected.latestReleaseIdentity ? (
                     <Button asChild size="sm" onClick={() => setSelectorOpen(false)}>
-                      <Link href={`/datasets/review?draft=${encodeURIComponent(selected.id)}`}>
-                        Review & publish
-                      </Link>
+                      <Link href={draftReviewHref(selected.id)}>Review & publish</Link>
                     </Button>
                   ) : (
                     <Button size="sm" disabled>
@@ -236,7 +234,7 @@ export function PublishedDraftSwitcher({
                   </span>
                 </Button>
               ))}
-              {!available.length ? (
+              {!drafts.length ? (
                 <p className="px-3 py-2 text-xs text-text-dim">No drafts yet.</p>
               ) : null}
               {hidden ? (

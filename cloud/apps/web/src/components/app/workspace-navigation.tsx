@@ -18,7 +18,7 @@ import { DASHBOARDS_HREF } from "@/lib/dashboards/routes";
 import { cn } from "@/lib/utils";
 import { isActivePath, LinkPendingHint } from "./sidebar-navigation-links";
 import { useInboxCount } from "./use-inbox-count";
-import { workspaceNavigationHref } from "./workspace-selection";
+import { isDraftReviewPath, workspaceNavigationHref } from "./workspace-selection";
 
 export type WorkspaceNavigationItem = {
   href: string;
@@ -64,7 +64,7 @@ export function workspaceNavigation(
             disabled: !published,
           },
           ...(inbox ? [{ href: INBOX_HREF, label: "Inbox", icon: Inbox, bottom: true }] : []),
-          // Settings opens on its first page: linking there directly skips /settings' redirect.
+          // Straight to a page everyone who can view may open, skipping /settings' redirect.
           {
             href: "/settings/projects",
             section: "/settings",
@@ -99,9 +99,7 @@ export function WorkspaceNavigation({
         const startsBottomGroup = bottom && !items[index - 1]?.bottom;
         const active =
           href === "/datasets"
-            ? pathname === href ||
-              pathname === "/datasets/review" ||
-              pathname === "/datasets/update"
+            ? pathname === href || isDraftReviewPath(pathname)
             : // Dashboards live inside Chat, so Chat stays lit on them.
               isActivePath(pathname, section ?? href) ||
               (href === "/chat" && isActivePath(pathname, DASHBOARDS_HREF));

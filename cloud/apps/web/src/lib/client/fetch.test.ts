@@ -40,4 +40,29 @@ describe("requestJson", () => {
     stub(() => new Response(null, { status: 204 }));
     await expect(requestJson("/x")).rejects.toThrow("Request failed (204).");
   });
+
+  it("reads a /v1 error's message, and keeps the status", async () => {
+    stub(() =>
+      Response.json({ error: { code: "taken", message: "Slug taken." } }, { status: 409 }),
+    );
+    await expect(requestJson("/v1/org")).rejects.toMatchObject({
+      name: "RequestError",
+      message: "Slug taken.",
+      status: 409,
+    });
+  });
+
+  it("says so in words when there is no connection", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(requestJson("/x")).rejects.toMatchObject({
+      message: expect.stringContaining("Couldn't reach hypequery"),
+      status: 0,
+    });
+  });
+
+  it("passes a cancelled request's own reason on", async () => {
+    const cancelled = new DOMException("Aborted", "AbortError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(cancelled));
+    await expect(requestJson("/x", { signal: AbortSignal.abort() })).rejects.toBe(cancelled);
+  });
 });

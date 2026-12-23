@@ -21,9 +21,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { errorMessage } from "@/lib/client/error-message";
+import { TENANT_ID } from "@/lib/id-patterns";
 import { customerAccessApi, type CustomerView } from "@/lib/customer-access/client";
-
-const TENANT_KEY = /^[A-Za-z0-9._:-]{1,128}$/;
 
 /** The customer-domain snippet for syncing customers from your backend. */
 export function tenantSyncSnippet(apiOrigin: string) {
@@ -91,9 +91,7 @@ export function AddCustomerDialog({
                   onAdded(customer);
                   close(false);
                 } catch (failure) {
-                  setError(
-                    failure instanceof Error ? failure.message : "Could not add the customer.",
-                  );
+                  setError(errorMessage(failure, "Could not add the customer."));
                 }
               })}
             >
@@ -103,7 +101,7 @@ export function AddCustomerDialog({
                 rules={{
                   required: "Enter the customer ID your data uses.",
                   validate: (value) =>
-                    TENANT_KEY.test(value.trim()) ||
+                    TENANT_ID.test(value.trim()) ||
                     "Use up to 128 letters, digits, dots, dashes, colons or underscores.",
                 }}
                 render={({ field }) => (

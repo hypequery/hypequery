@@ -30,6 +30,7 @@ import {
   type EmbedSettingsView,
   type PermissionSetSummary,
 } from "@/lib/customer-access/client";
+import { errorMessage } from "@/lib/client/error-message";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { cn } from "@/lib/utils";
 import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-form";
@@ -160,7 +161,7 @@ export function CustomerAccess({
       // Opened on one step: unfold setup, even if it was already complete.
       if (linkedStepId()) setReviewing(true);
     } catch (failure) {
-      setLoadError(failure instanceof Error ? failure.message : "Could not load customer access.");
+      setLoadError(errorMessage(failure, "Could not load customer access."));
     }
   }, []);
   useEffect(() => {

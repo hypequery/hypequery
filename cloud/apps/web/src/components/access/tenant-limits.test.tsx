@@ -92,4 +92,21 @@ describe("TenantLimits", () => {
     ).toHaveProperty("value", "2000000");
     expect(screen.queryByRole("button", { name: "Save limits" })).toBeNull();
   });
+
+  it("offers another try when the limits can't be read", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ error: "Try later." }, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          limits: { requestsPerMinute: 60, dailyExecutions: null, chatTokensPerMonth: null },
+          defaults,
+        }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    render(<TenantLimits canManage />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Try later.");
+    await userEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
+    expect(await screen.findByDisplayValue("60")).toBeTruthy();
+  });
 });

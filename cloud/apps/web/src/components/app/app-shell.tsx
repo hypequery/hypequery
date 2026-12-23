@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ConnectDialog } from "@/components/app/connect-dialog";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
+import { LOWERCASE_UUID } from "@/lib/id-patterns";
 import { can } from "@/lib/organizations/capabilities";
 import { WorkspaceNavigation, workspaceNavigation } from "./workspace-navigation";
 import { WorkspaceAccountMenu } from "./workspace-account-menu";
@@ -17,7 +18,7 @@ import { isActivePath } from "./sidebar-navigation-links";
 import { DASHBOARDS_HREF } from "@/lib/dashboards/routes";
 import { DeploymentTargetSelector } from "./deployment-target-selector";
 import { PublishedDraftSwitcher } from "./published-draft-switcher";
-import type { WorkspaceDraftOption } from "./workspace-selection";
+import { isDraftReviewPath, type WorkspaceDraftOption } from "./workspace-selection";
 import { FeedbackButton } from "./feedback-button";
 import { ClickHouseStatusBanner } from "./clickhouse-status-banner";
 
@@ -63,7 +64,7 @@ export function AppShell({
   hostedOffer?: string;
 }) {
   const pathname = usePathname();
-  const isReview = pathname === "/datasets/review" || pathname === "/datasets/update";
+  const isReview = isDraftReviewPath(pathname);
   const [headerLoading, setHeaderLoading] = useState<HTMLDivElement | null>(null);
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
   const [headerContext, setHeaderContext] = useState<HTMLDivElement | null>(null);
@@ -75,11 +76,7 @@ export function AppShell({
   const target =
     deploymentTargets.find((item) => item.project.id === selectedProjectId) ?? deploymentTargets[0];
   const draftId = query.get("draft");
-  const validDraftId =
-    draftId !== null &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(draftId)
-      ? draftId
-      : null;
+  const validDraftId = draftId !== null && LOWERCASE_UUID.test(draftId) ? draftId : null;
   // Every draft passed in belongs to the selected project.
   const selected = drafts.find((draft) => draft.id === draftId);
   const canView = can(role, "workspace:view");

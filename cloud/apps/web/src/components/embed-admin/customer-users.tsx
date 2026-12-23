@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { PageSection } from "@/components/ui/page-section";
 import { SearchInput } from "@/components/ui/search-input";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { customerAccessApi, type EndUserSummary } from "@/lib/customer-access/client";
 
 const number = new Intl.NumberFormat("en-GB");
@@ -31,25 +32,13 @@ export function CustomerUsers({
   /** Listing end users' identifiers needs `embed:manage`, like the route. */
   canManage: boolean;
 }) {
-  const [users, setUsers] = useState<EndUserSummary[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const read = useCallback(() => customerAccessApi.tenantUsers(customerId), [customerId]);
+  const {
+    data: users,
+    error: loadError,
+    reload,
+  } = useLoaded(read, { enabled: canManage, fallback: "Could not load users." });
   const [query, setQuery] = useState("");
-
-  const load = useCallback(() => {
-    setLoadError(null);
-    customerAccessApi
-      .tenantUsers(customerId)
-      .then(setUsers, (failure: unknown) =>
-        setLoadError(
-          failure instanceof Error && failure.message ? failure.message : "Could not load users.",
-        ),
-      );
-  }, [customerId]);
-  useEffect(() => {
-    if (!canManage) return;
-    const timer = window.setTimeout(load, 0);
-    return () => window.clearTimeout(timer);
-  }, [canManage, load]);
 
   const columns = useMemo<ColumnDef<EndUserSummary>[]>(
     () => [
@@ -136,7 +125,7 @@ export function CustomerUsers({
         </p>
       ) : (
         <div className="space-y-3">
-          {loadError ? <ErrorNotice message={loadError} onRetry={load} /> : null}
+          {loadError ? <ErrorNotice message={loadError} onRetry={() => void reload()} /> : null}
           {users && users.length > SEARCH_FROM ? (
             <div className="max-w-xs">
               <SearchInput
@@ -148,13 +137,13 @@ export function CustomerUsers({
               />
             </div>
           ) : null}
-          {users === null && loadError ? null : (
+          {!users && loadError ? null : (
             <DataTable
               columns={columns}
               data={shown}
-              loading={users === null}
+              loading={!users}
               loadingRows={3}
-              ariaLabel={users === null ? "Loading users" : "Users"}
+              ariaLabel={!users ? "Loading users" : "Users"}
               getRowId={(user) => user.subject}
               emptyMessage={
                 term
