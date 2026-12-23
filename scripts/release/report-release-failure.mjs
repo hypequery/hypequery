@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util';
 import { upsertReleaseFailureIssue } from './utils/github-issue.mjs';
 import { versionResolves } from './utils/npm-registry.mjs';
 import { mergePackageLists, parsePackageList } from './utils/publishable-packages.mjs';
-import { eventMarker, publishFailureMarkdown } from './utils/release-issue.mjs';
+import { failureMarker, publishFailureMarkdown } from './utils/release-issue.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -44,9 +44,9 @@ const checks = await Promise.all(expected.map(async (pkg) => {
 }));
 for (const { pkg, ok } of checks) (ok ? resolved : missing).push(pkg);
 
-const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA } = process.env;
+const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA } = process.env;
 const runUrl = `${GITHUB_SERVER_URL ?? 'https://github.com'}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
-const marker = eventMarker(`publish-failure:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT ?? 1}:${job}`);
+const marker = failureMarker(job, missing, recorded);
 const markdown = publishFailureMarkdown({
   job,
   runUrl,

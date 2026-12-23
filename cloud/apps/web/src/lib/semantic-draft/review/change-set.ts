@@ -108,7 +108,8 @@ function describe(item: Named, kind: ItemKind, change: ItemChange): [string, str
       const measure = item as Dataset["measures"][number];
       if (isDerivedMeasure(measure))
         return ["derived", measure.name, measureEditOf(measure).formula];
-      if (isTimeMeasure(measure)) return [measure.kind, measure.name, `of ${measure.measure}`];
+      if (isTimeMeasure(measure) || "measure" in measure)
+        return [measure.kind ?? "measure", measure.name, `of ${measure.measure}`];
       const argument =
         measure.argField !== undefined
           ? `${measure.field}, ${measure.argField}`

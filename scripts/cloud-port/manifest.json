@@ -314,6 +314,7 @@
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
+    "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
     "apps/web/src/lib/embed-chat/feedback.test.ts": "Uses a password as its redacted example, not a value shaped like a provider's key.",
     "apps/web/src/lib/embed-chat/handler.test.ts": "Covers a turn that finished before this one was claimed.",
@@ -384,7 +385,9 @@
     "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/semantic-draft/checks/gates.test.ts": "Check mismatched SQL dependencies are rejected by the pinned schema gate or earlier by the newer protocol.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
     "apps/web/src/lib/sign-in/oidc-provider.test.ts": "New in Core: OpenID Connect sign-in starts through the social endpoint the button calls.",
@@ -4234,10 +4237,6 @@
       "mode": "100644",
       "blob": "1f58dcb0f9ff3b040cc9ba1df89d5a3b0c06010c"
     },
-    "apps/web/src/lib/deployments/impact/breaking-usage.ts": {
-      "mode": "100644",
-      "blob": "11ddd49287bf9260bae05fb88a7c2aaa22a464d6"
-    },
     "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
       "mode": "100644",
       "blob": "54e946f259088b95d2bbcf635282272ff24ecb3c"
@@ -5942,10 +5941,6 @@
       "mode": "100644",
       "blob": "a76f94baac39168e90fed7cf3dbc00f3982b034b"
     },
-    "apps/web/src/lib/semantic-draft/checks/gates.test.ts": {
-      "mode": "100644",
-      "blob": "bb2b4fd07da52a9d27a03f99ede72b31de215365"
-    },
     "apps/web/src/lib/semantic-draft/checks/gates.ts": {
       "mode": "100644",
       "blob": "f7fc48ed27c4c77cd0889e56ee06194f5e591360"
@@ -6489,10 +6484,6 @@
     "apps/web/src/lib/semantic-draft/review/change-set.test.ts": {
       "mode": "100644",
       "blob": "13af1e3caf521ca3ec55e69e0547d8aa1d228d91"
-    },
-    "apps/web/src/lib/semantic-draft/review/change-set.ts": {
-      "mode": "100644",
-      "blob": "8f4398614389a6d33bd8d61c3ec84cfdde725269"
     },
     "apps/web/src/lib/semantic-draft/review/conflict-comparison.test.ts": {
       "mode": "100644",
