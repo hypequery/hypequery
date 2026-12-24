@@ -175,6 +175,34 @@
     {
       "path": "apps/web/src/components/app/deployment-target-utils.ts",
       "reason": "Replaced by the shared slug helper, which keeps within a project slug's length."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/clickhouse-onboarding.test.ts",
+      "reason": "Tested a heading function that is now a table."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/review-change-styles.ts",
+      "reason": "Ported as change-badge.tsx."
+    },
+    {
+      "path": "apps/web/src/components/credentials/credential-list.tsx",
+      "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
+    },
+    {
+      "path": "apps/web/src/components/credentials/deployment-credential-form.tsx",
+      "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
+    },
+    {
+      "path": "apps/web/src/components/credentials/deployment-credential-manager.tsx",
+      "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
+    },
+    {
+      "path": "apps/web/src/components/credentials/use-credential-manager.ts",
+      "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
+    },
+    {
+      "path": "apps/web/src/components/credentials/use-credential-manager.test.ts",
+      "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
     }
   ],
   "local": [
@@ -257,6 +285,110 @@
     {
       "path": "apps/web/src/lib/text/date.test.ts",
       "reason": "Tests date.ts."
+    },
+    {
+      "path": "apps/web/src/app/(app)/datasets/draft-page.tsx",
+      "reason": "The access and draft loading the review and update pages share."
+    },
+    {
+      "path": "apps/web/src/components/assistant/question-answers.ts",
+      "reason": "The question stepper's answers."
+    },
+    {
+      "path": "apps/web/src/components/assistant/question-step.tsx",
+      "reason": "One question of the stepper."
+    },
+    {
+      "path": "apps/web/src/components/credentials/deploy-key-creator.tsx",
+      "reason": "Creates a deploy key where one is needed. Replaces the old key manager."
+    },
+    {
+      "path": "apps/web/src/components/credentials/deploy-key-creator.test.tsx",
+      "reason": "Tests deploy-key-creator.tsx."
+    },
+    {
+      "path": "apps/web/src/components/datasets/use-resizable-panel.test.tsx",
+      "reason": "Tests the panel's bounds."
+    },
+    {
+      "path": "apps/web/src/components/deployments/activation-confirm.test.tsx",
+      "reason": "Tests activation-confirm.tsx."
+    },
+    {
+      "path": "apps/web/src/components/onboarding/cli-publication-steps.tsx",
+      "reason": "How to publish a data model kept in a repository, for each language."
+    },
+    {
+      "path": "apps/web/src/components/onboarding/use-existing-workspace.ts",
+      "reason": "Loads the workspace a member already has."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/editor/editing-table-parts.tsx",
+      "reason": "What the draft editor's tables share."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/editor/use-dataset-lifecycle.ts",
+      "reason": "Adds and removes a dataset."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/change-badge.tsx",
+      "reason": "The badge and link for one change. Replaces review-change-styles.ts."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/publish-dialogs.tsx",
+      "reason": "The review page's confirmations."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/use-draft-publication.ts",
+      "reason": "Loads and publishes a draft under review."
+    },
+    {
+      "path": "apps/web/src/lib/client/answer-request.ts",
+      "reason": "Reads the response to a query, or what refused it."
+    },
+    {
+      "path": "apps/web/src/lib/client/answer-request.test.ts",
+      "reason": "Tests answer-request.ts."
+    },
+    {
+      "path": "apps/web/src/lib/client/drafts-refresh.ts",
+      "reason": "Tells the shell that drafts changed."
+    },
+    {
+      "path": "apps/web/src/lib/client/drafts-refresh.test.ts",
+      "reason": "Tests drafts-refresh.ts."
+    },
+    {
+      "path": "apps/web/src/lib/client/use-document-visible.ts",
+      "reason": "Whether the tab is being looked at."
+    },
+    {
+      "path": "apps/web/src/lib/onboarding/client.ts",
+      "reason": "The onboarding steps' requests."
+    },
+    {
+      "path": "apps/web/src/lib/onboarding/client.test.ts",
+      "reason": "Tests client.ts."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.test.tsx",
+      "reason": "Tests who is offered the connection form."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/read-only-connection.tsx",
+      "reason": "The data step for a member who can't change the connection."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/read-only-connection.test.tsx",
+      "reason": "Tests read-only-connection.tsx."
+    },
+    {
+      "path": "apps/web/src/app/(onboarding)/onboarding/clickhouse/return-path.ts",
+      "reason": "Where the data step returns to; shared by its two screens."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/review-publish-button.test.ts",
+      "reason": "Tests when a draft has something to review."
     }
   ],
   "adapted": {
@@ -270,6 +402,8 @@
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
+    "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
+    "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
@@ -285,6 +419,12 @@
     "apps/web/src/app/(auth)/connect/[token]/connect-client.tsx": "Fixed in Core: no Back button when there is no saved connection to go back to.",
     "apps/web/src/app/(auth)/login/page.tsx": "Fixed in Core: says why any sign-in came back refused, not only a closed sign-up.",
     "apps/web/src/app/(auth)/reset-password/page.tsx": "Fixed in Core: says when the emailed link has expired.",
+    "apps/web/src/app/(onboarding)/onboarding/clickhouse/clickhouse-onboarding.tsx": "Headings come from a table instead of a function with its own test.",
+    "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.tsx": "A member who can't change the connection sees it read-only, or who to ask.",
+    "apps/web/src/app/(onboarding)/onboarding/datasets/page.test.tsx": "Covers retrying a project that failed to load.",
+    "apps/web/src/app/(onboarding)/onboarding/datasets/page.tsx": "A project that failed to load shows an error and a retry; polls through usePoll. The CLI steps moved to cli-publication-steps.tsx.",
+    "apps/web/src/app/(onboarding)/onboarding/organisation/page.test.tsx": "Covers the failed loads and their retries.",
+    "apps/web/src/app/(onboarding)/onboarding/organisation/page.tsx": "A failed load of the organisation or project shows an error and a retry, not a form that would replace it. Loading moved to use-existing-workspace.ts.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.ts": "Names the authorization server by its own issuer, as the live endpoint does.",
     "apps/web/src/app/api/assistant/answers/[answerId]/record/route.test.ts": "Checks the whole response for scores.",
@@ -334,9 +474,11 @@
     "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow.",
     "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
     "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed.",
+    "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
+    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
     "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers.",
@@ -355,10 +497,14 @@
     "apps/web/src/components/app/deployment-target-selector.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page.",
+    "apps/web/src/components/app/use-workspace-drafts.ts": "Listens for draft changes through lib/client/drafts-refresh.ts.",
     "apps/web/src/components/app/workspace-draft-dialogs.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/workspace-navigation.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
     "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes.",
+    "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
+    "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx. Arrow keys stay on a single question.",
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
@@ -371,6 +517,17 @@
     "apps/web/src/components/credentials/keys-workspace.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/customer-context/customer-context-page.test.tsx": "Retries a customer's note that couldn't be read, not only the list.",
     "apps/web/src/components/customer-context/customer-context-page.tsx": "Retries a customer's note that couldn't be read, not only the list.",
+    "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
+    "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
+    "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias.",
+    "apps/web/src/components/datasets/use-resizable-panel.ts": "The handle names its largest height, and never reports a height above it. An unused return value is gone.",
+    "apps/web/src/components/deployments/activation-confirm.tsx": "Uses useAsyncAction for the request and its error.",
+    "apps/web/src/components/deployments/code-draft-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/deployments/code-draft-update.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson.",
+    "apps/web/src/components/deployments/deploy-release-dialog.tsx": "Creates its key with DeployKeyCreator.",
+    "apps/web/src/components/deployments/use-deployment-status-refresh.ts": "Reads the tab's visibility through use-document-visible.ts.",
     "apps/web/src/components/embed-admin/add-customer-dialog.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-detail.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-mcp-users.tsx": "Uses the shared request, action and loading helpers.",
@@ -379,6 +536,44 @@
     "apps/web/src/components/embed-admin/permission-set-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
+    "apps/web/src/components/logs/draft-data-replay.test.tsx": "Covers comparing without a connection.",
+    "apps/web/src/components/logs/draft-data-replay.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/onboarding/deployment-automation.tsx": "Creates its key with DeployKeyCreator, and says when the project could not be loaded.",
+    "apps/web/src/components/onboarding/onboarding-actions.tsx": "Holds the Back and Continue controls the steps share.",
+    "apps/web/src/components/onboarding/organisation-onboarding-form.tsx": "Checks a URL through lib/onboarding/client.ts.",
+    "apps/web/src/components/semantic-draft/checks/column-semantics-panel.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained. An observation's details are their own component.",
+    "apps/web/src/components/semantic-draft/checks/confirm-measures.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/checks/join-candidates.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/checks/measure-review-queue.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/checks/number-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/documents/editable-text.tsx": "Escape no longer saves the text it discards.",
+    "apps/web/src/components/semantic-draft/documents/model-documents.test.tsx": "Covers a save that throws, and follows usePoll. Covers Escape not saving.",
+    "apps/web/src/components/semantic-draft/documents/model-documents.tsx": "Polls through usePoll while the tab is visible; a failed read says why.",
+    "apps/web/src/components/semantic-draft/documents/use-profile-autosave.ts": "A save that throws no longer stops later saves.",
+    "apps/web/src/components/semantic-draft/editor/dataset-field-contents.tsx": "Imports through the @/ alias.",
+    "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
+    "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
+    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents.",
+    "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
+    "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
+    "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.test.tsx": "Covers editing the label of a window and a shift.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.tsx": "A window or shift isn't asked for a column.",
+    "apps/web/src/components/semantic-draft/editor/use-dataset-save.ts": "Announces draft changes through lib/client/drafts-refresh.ts.",
+    "apps/web/src/components/semantic-draft/editor/use-dataset-validation.ts": "Imports through the @/ alias.",
+    "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-consumer-impact.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/review/draft-publish-header.test.tsx": "Passes the shell the project's address.",
+    "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-review-comparison.tsx": "Uses the shared change-badge.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-review-documents.tsx": "Uses the shared change-badge.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
+    "apps/web/src/components/semantic-draft/review/draft-update-review.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts.",
+    "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
+    "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
+    "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
     "apps/web/src/components/settings/assistant-sample-settings.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/clickhouse-settings.test.tsx": "Covers offering ClickHouse again after the first uploaded file.",
     "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers, and reads back the connection the first uploaded file creates.",
@@ -439,6 +634,9 @@
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
+    "apps/web/src/lib/deployments/client/draft-archive.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/deployments/client/draft-update.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
+    "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -512,6 +710,12 @@
     "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
+    "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
+    "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
+    "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged.",
+    "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged).",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
@@ -1014,6 +1218,22 @@
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
     },
+    "apps/web/src/app/(app)/datasets/review/loading.tsx": {
+      "mode": "100644",
+      "blob": "5b19e3ee2c9ae383230f395717bbad078f04a78a"
+    },
+    "apps/web/src/app/(app)/datasets/review/page.test.tsx": {
+      "mode": "100644",
+      "blob": "2ca30a62541c6cd7ae236f2ebe80d0aab61d41f9"
+    },
+    "apps/web/src/app/(app)/datasets/update/loading.tsx": {
+      "mode": "100644",
+      "blob": "4d58653c9c1981a54096330a82d2ad41b92dc2e8"
+    },
+    "apps/web/src/app/(app)/datasets/update/page.test.tsx": {
+      "mode": "100644",
+      "blob": "f490ff5c5ebbe44b6ce5dc59a4505a66ef3f885c"
+    },
     "apps/web/src/app/(app)/error.tsx": {
       "mode": "100644",
       "blob": "3b271b5715732eaf17164a3d304d4c1a5e0b8c34"
@@ -1169,6 +1389,42 @@
     "apps/web/src/app/(auth)/signup/page.tsx": {
       "mode": "100644",
       "blob": "57f13e1840140d13eff8ca48a38266c3068a996c"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/access/page.tsx": {
+      "mode": "100644",
+      "blob": "9429eed2713489e52b005d05369c00295e0f839f"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/clickhouse/back-control.test.tsx": {
+      "mode": "100644",
+      "blob": "56889ea36b27a99812406998ecc5056a7f342f5c"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/layout.tsx": {
+      "mode": "100644",
+      "blob": "fa7a7563f057d2c4371350bf21b7cf082f5974a0"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/model/page.test.tsx": {
+      "mode": "100644",
+      "blob": "2edcd2ac3d50b1b122d5c31f36b3795bf4748026"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/model/page.tsx": {
+      "mode": "100644",
+      "blob": "1d82a56637f945841250eca51b2bb68aa36d7f47"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.test.tsx": {
+      "mode": "100644",
+      "blob": "01dedad12cc478142380a76d6b6bfffb7195917b"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.tsx": {
+      "mode": "100644",
+      "blob": "1a38ae4e9c5dd5d51bd7fd6659761a6e3f3de046"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/page.tsx": {
+      "mode": "100644",
+      "blob": "f3b24736bac143ad90b701adede83a6668c6f842"
+    },
+    "apps/web/src/app/(onboarding)/onboarding/project/page.tsx": {
+      "mode": "100644",
+      "blob": "c25198731401b8af6c1adf4027c22a9836580ba3"
     },
     "apps/web/src/app/.well-known/oauth-authorization-server/api/auth/route.ts": {
       "mode": "100644",
@@ -1894,10 +2150,6 @@
       "mode": "100644",
       "blob": "7abee7264e6d44a0dfa17115cf30dc199b4e2d38"
     },
-    "apps/web/src/app/api/semantic-draft/route.test.ts": {
-      "mode": "100644",
-      "blob": "b1ebc4278b86bf3d2e59dbcdada0fa83ec1bbc8d"
-    },
     "apps/web/src/app/api/semantic-draft/route.ts": {
       "mode": "100644",
       "blob": "37371fde6afcb531d03c0d9d2a569f9030a5bf5e"
@@ -2018,6 +2270,10 @@
       "mode": "100644",
       "blob": "3a787a54d1ab02b87510e17b75cc38435be61021"
     },
+    "apps/web/src/components/access/customer-access-step.test.tsx": {
+      "mode": "100644",
+      "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
+    },
     "apps/web/src/components/access/customer-access.test.tsx": {
       "mode": "100644",
       "blob": "1142a86fc19cc33a5f95a55c069690b5ad9745f5"
@@ -2066,6 +2322,14 @@
       "mode": "100644",
       "blob": "54d014caab176eb0c1d12f47163267c628c30d34"
     },
+    "apps/web/src/components/app/live-data-notice.test.tsx": {
+      "mode": "100644",
+      "blob": "87f5c6933479721357c66dd395387e1654475934"
+    },
+    "apps/web/src/components/app/live-data-notice.tsx": {
+      "mode": "100644",
+      "blob": "e4aa098961b7c3dd456b76c3cb9ebe95a4537c75"
+    },
     "apps/web/src/components/app/page-heading.tsx": {
       "mode": "100644",
       "blob": "8f2f0be992003eefa104cecace84cf3da61240bd"
@@ -2106,9 +2370,9 @@
       "mode": "100644",
       "blob": "174662fbec911ac138cab05613b129955fe3ff21"
     },
-    "apps/web/src/components/app/use-workspace-drafts.ts": {
+    "apps/web/src/components/app/workspace-access-notice.tsx": {
       "mode": "100644",
-      "blob": "42e61e1e036ea644c931f8bfd8eb647c9f96618e"
+      "blob": "48b154322b5c40003d795b2374da3c1b941bb10a"
     },
     "apps/web/src/components/app/workspace-account-menu.tsx": {
       "mode": "100644",
@@ -2122,9 +2386,21 @@
       "mode": "100644",
       "blob": "0a0a44c81689aeb8e4974ce353246a030376ffe7"
     },
+    "apps/web/src/components/assistant/answer-source.test.ts": {
+      "mode": "100644",
+      "blob": "9c6412ed33b58b541ac011f2642436ea0b61c3f8"
+    },
     "apps/web/src/components/assistant/inbox/inbox-events.ts": {
       "mode": "100644",
       "blob": "4ff914b77cb73ea2c542b1f893144255d56f0a62"
+    },
+    "apps/web/src/components/assistant/tell-assistant.test.tsx": {
+      "mode": "100644",
+      "blob": "a7b4198a319804c1f9b2120ab5c8c6415f1db74d"
+    },
+    "apps/web/src/components/assistant/tell-assistant.tsx": {
+      "mode": "100644",
+      "blob": "043f569b4a768e9671c2e884f4e2a1e25ce3d1b6"
     },
     "apps/web/src/components/auth/accept-invitation.tsx": {
       "mode": "100644",
@@ -2198,6 +2474,10 @@
       "mode": "100644",
       "blob": "7fe97aa6a16ab245c2620c6706021cda491d5e80"
     },
+    "apps/web/src/components/credentials/issued-credential.tsx": {
+      "mode": "100644",
+      "blob": "4cbba189ba67718e6545792292099533b3809925"
+    },
     "apps/web/src/components/credentials/key-access-fields.test.tsx": {
       "mode": "100644",
       "blob": "aaa14efa63708843474c1fe639d011872e9e615c"
@@ -2230,6 +2510,14 @@
       "mode": "100644",
       "blob": "7b4384acbadcd5f2ef27de6b302cb1f2be6049b6"
     },
+    "apps/web/src/components/dashboards/page/cloud-source.test.ts": {
+      "mode": "100644",
+      "blob": "1bc9f182c1f2c235f9ee0bfdf3f38faef375e09d"
+    },
+    "apps/web/src/components/dashboards/page/dashboard-tile.test.tsx": {
+      "mode": "100644",
+      "blob": "5e94d83db97337a57844fca67127a6d1e3af3ba3"
+    },
     "apps/web/src/components/dashboards/page/filter-bar.test.tsx": {
       "mode": "100644",
       "blob": "a59d49539ffa369614202e6d2de2bfb5d3bbe4f5"
@@ -2246,13 +2534,189 @@
       "mode": "100644",
       "blob": "ab7c7efb9bce86d7c437f20d36d66549913825b8"
     },
+    "apps/web/src/components/dashboards/page/tile-editor/reference-lines.test.tsx": {
+      "mode": "100644",
+      "blob": "78bb19fa87e9a8f80b653478918545dc3792809f"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor/result-controls.test.tsx": {
+      "mode": "100644",
+      "blob": "be6e8513e68d3b0fb22f0a16c23a44e9c593effd"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor/tile-date-filters.test.tsx": {
+      "mode": "100644",
+      "blob": "6b954ecf56c9d14c23613da242ba0ecd86173b29"
+    },
     "apps/web/src/components/dashboards/page/tile-editor/tile-draft.test.ts": {
       "mode": "100644",
       "blob": "2469bf44ced80a7d7e5f166452e3e2eac971f243"
     },
+    "apps/web/src/components/dashboards/page/tile-editor/tile-editor.joined-measures.test.tsx": {
+      "mode": "100644",
+      "blob": "a9648e4a12719db353c771d21ccfd0a34a614475"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor/tile-editor.test.tsx": {
+      "mode": "100644",
+      "blob": "b5149113032b604b75f66b4e4518bae9b3bfaab7"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor/tile-sql.test.tsx": {
+      "mode": "100644",
+      "blob": "b805c9cec74e74e39cc46a2e9adb060b54f86ce5"
+    },
+    "apps/web/src/components/dashboards/page/use-dashboard.test.ts": {
+      "mode": "100644",
+      "blob": "82065572e4f90a0fdce95184de11e2df20c5704d"
+    },
+    "apps/web/src/components/datasets/current-rows-badge.test.tsx": {
+      "mode": "100644",
+      "blob": "e6f21be00fc0061de8173cc448474db5d7608160"
+    },
+    "apps/web/src/components/datasets/current-rows-badge.tsx": {
+      "mode": "100644",
+      "blob": "54b2ece9a89be16525ce6dc9cfa9e3fbebbfe18f"
+    },
+    "apps/web/src/components/datasets/data-model-canvas.test.tsx": {
+      "mode": "100644",
+      "blob": "82587645cf3aafe482c0144642129e778573e156"
+    },
+    "apps/web/src/components/datasets/data-model-canvas.tsx": {
+      "mode": "100644",
+      "blob": "6cba18d64f94faae7ef5ef0692e41de4540a39dc"
+    },
+    "apps/web/src/components/datasets/data-model-layout.ts": {
+      "mode": "100644",
+      "blob": "82d614d7aeb6592b319c0ba8e35a8529c032f686"
+    },
+    "apps/web/src/components/datasets/data-model-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "68f9c9a19e92d4d219b016da862e094899af147d"
+    },
+    "apps/web/src/components/datasets/data-model-table.test.tsx": {
+      "mode": "100644",
+      "blob": "590222b553f6768761996bf8a8a3cfce2c3ced11"
+    },
+    "apps/web/src/components/datasets/data-model-table.tsx": {
+      "mode": "100644",
+      "blob": "c16adb3fd5f84ffee392aac32ce6d9f7e43174ef"
+    },
+    "apps/web/src/components/datasets/dataset-detail.tsx": {
+      "mode": "100644",
+      "blob": "757e2dea03552c6c9c8a51aba64030c72419dd9e"
+    },
+    "apps/web/src/components/datasets/dataset-heading.tsx": {
+      "mode": "100644",
+      "blob": "a10e57b6347dd4d11a366a44682cc3dd5977d9df"
+    },
+    "apps/web/src/components/datasets/dataset-release-view.test.tsx": {
+      "mode": "100644",
+      "blob": "bbab25acda5bb33241074437a8bc289bf4eca893"
+    },
+    "apps/web/src/components/datasets/dataset-release-view.tsx": {
+      "mode": "100644",
+      "blob": "27a4242ad6e21b4823feffbf62e33b069b7e1cf7"
+    },
+    "apps/web/src/components/datasets/dataset-source-workspace.test.tsx": {
+      "mode": "100644",
+      "blob": "4d57ff3b45ac850edef14d33c77aa3d813e4f284"
+    },
+    "apps/web/src/components/datasets/dataset-source-workspace.tsx": {
+      "mode": "100644",
+      "blob": "be7cf5b7bb10880546931ae73f015c2aafec8fe0"
+    },
+    "apps/web/src/components/datasets/dataset-workspace.test.tsx": {
+      "mode": "100644",
+      "blob": "e7dbcdad949a0805949faf5a50dbe0847e37f112"
+    },
+    "apps/web/src/components/datasets/dataset-workspace.tsx": {
+      "mode": "100644",
+      "blob": "a00f92b8244e3f9654dbd1f425edb6422a1dca32"
+    },
+    "apps/web/src/components/datasets/field-table.tsx": {
+      "mode": "100644",
+      "blob": "82458061a868aec00a4ec2786191e45e88859191"
+    },
+    "apps/web/src/components/datasets/measure-definition.tsx": {
+      "mode": "100644",
+      "blob": "b4fe26d903526c27a5902ab7d45e7eba30b9bd51"
+    },
+    "apps/web/src/components/datasets/model-canvas-controls.tsx": {
+      "mode": "100644",
+      "blob": "907ae464e82ef80742a0c6f447389f4562772aa0"
+    },
+    "apps/web/src/components/datasets/model-canvas-diagram.tsx": {
+      "mode": "100644",
+      "blob": "a61e9c5b5aae251d5f94a7a110be0e72c0182976"
+    },
+    "apps/web/src/components/datasets/model-diagram.tsx": {
+      "mode": "100644",
+      "blob": "867cd1e26e6a0071c2278a0ed3518c8675292ece"
+    },
+    "apps/web/src/components/datasets/model-menu.test.tsx": {
+      "mode": "100644",
+      "blob": "8aa6d564a12aa57ba5fcf91ca36d0121964d5eee"
+    },
+    "apps/web/src/components/datasets/model-menu.tsx": {
+      "mode": "100644",
+      "blob": "2ce890d018fb91d541f4bb1e455e0b74d39e1ffc"
+    },
+    "apps/web/src/components/datasets/model-navigation.test.tsx": {
+      "mode": "100644",
+      "blob": "ae82efea456c39504770fea64e9480aafce84276"
+    },
+    "apps/web/src/components/datasets/model-navigation.ts": {
+      "mode": "100644",
+      "blob": "05f67b1928517f13563448062c2a4af31dac79d2"
+    },
+    "apps/web/src/components/datasets/model-sidebar.tsx": {
+      "mode": "100644",
+      "blob": "6c1898e126f255a9d7cd6b354d8ddd7853061cbf"
+    },
+    "apps/web/src/components/datasets/model-table.contract3.test.tsx": {
+      "mode": "100644",
+      "blob": "10d80f2d69533d748d7b2599cb1c1b3fd38df0d2"
+    },
     "apps/web/src/components/datasets/model-table.fixtures.ts": {
       "mode": "100644",
       "blob": "ccb17364a6c8965028ec3d7831d4746e34c146bf"
+    },
+    "apps/web/src/components/datasets/model-table.test.ts": {
+      "mode": "100644",
+      "blob": "878dbb18adae34ffc376d141e8b7b4e0cdb6fbaa"
+    },
+    "apps/web/src/components/datasets/use-model-canvas-camera.ts": {
+      "mode": "100644",
+      "blob": "ede5e55075ab383b6d65a132a33c0648c1215205"
+    },
+    "apps/web/src/components/datasets/use-model-navigation.ts": {
+      "mode": "100644",
+      "blob": "b5186a893228416fe5e5b5f9647f2a786c14d0b1"
+    },
+    "apps/web/src/components/deployments/code-draft-update.test.tsx": {
+      "mode": "100644",
+      "blob": "d041cef8475c4cb7a43c5da058d95f83766ce2db"
+    },
+    "apps/web/src/components/deployments/deployment-instruction-step.tsx": {
+      "mode": "100644",
+      "blob": "e36f652e8a8131b00ec6829981f1c111fcab9d71"
+    },
+    "apps/web/src/components/deployments/empty-release-state.tsx": {
+      "mode": "100644",
+      "blob": "7b2c15aead02973305ede072d5beb7e87fd40f0f"
+    },
+    "apps/web/src/components/deployments/github-actions-setup.test.tsx": {
+      "mode": "100644",
+      "blob": "762fa0427c0759d8301fb8c973e7028a37d65661"
+    },
+    "apps/web/src/components/deployments/github-actions-setup.tsx": {
+      "mode": "100644",
+      "blob": "1d7fd174722db02ab7c01569224000dc21b0f89f"
+    },
+    "apps/web/src/components/deployments/repeat-deployment-toast.tsx": {
+      "mode": "100644",
+      "blob": "245f0636b1282960e5ca7e381251e0e5b967b2dd"
+    },
+    "apps/web/src/components/deployments/use-deployment-status-refresh.test.tsx": {
+      "mode": "100644",
+      "blob": "ca0bb7c8a25e26fc24b4c990b88d456a623fe378"
     },
     "apps/web/src/components/embed-admin/admin-error.tsx": {
       "mode": "100644",
@@ -2286,6 +2750,26 @@
       "mode": "100644",
       "blob": "0d4f1c2f027c45781d3c5ff884a2b9b694fdb7ad"
     },
+    "apps/web/src/components/logs/consumer-impact-report.test.tsx": {
+      "mode": "100644",
+      "blob": "42f8e5ef1bf02475d477abd9c344a67bfc7fae09"
+    },
+    "apps/web/src/components/logs/consumer-impact-report.tsx": {
+      "mode": "100644",
+      "blob": "c513be9ab7c6c68710ebf54d76b4af7b8a3b21c1"
+    },
+    "apps/web/src/components/onboarding/customer-domain.tsx": {
+      "mode": "100644",
+      "blob": "d4ce648644583eca14f46b970ca0c0eed994e4dc"
+    },
+    "apps/web/src/components/onboarding/deployment-status-panel.test.tsx": {
+      "mode": "100644",
+      "blob": "d12f42f22899883e61bf37fe80959b0b67990e1f"
+    },
+    "apps/web/src/components/onboarding/deployment-status-panel.tsx": {
+      "mode": "100644",
+      "blob": "7eb820fcb14526db9752e78de501848367e14753"
+    },
     "apps/web/src/components/onboarding/funnel-tracker.test.tsx": {
       "mode": "100644",
       "blob": "a58c27ae9d1e4b8f1a1a2b357eee907587a091ec"
@@ -2293,10 +2777,6 @@
     "apps/web/src/components/onboarding/funnel-tracker.tsx": {
       "mode": "100644",
       "blob": "b4795f115d25cc45bc05982cd7f587533af4455c"
-    },
-    "apps/web/src/components/onboarding/onboarding-actions.tsx": {
-      "mode": "100644",
-      "blob": "e9d8acbbde7f7676241d3f6a041d3572bddcc6a1"
     },
     "apps/web/src/components/onboarding/onboarding-form-skeleton.tsx": {
       "mode": "100644",
@@ -2318,6 +2798,290 @@
       "mode": "100644",
       "blob": "145090a42cd75fe7d1d4aeff51c106040674b578"
     },
+    "apps/web/src/components/semantic-draft/checks/column-semantics-panel.test.tsx": {
+      "mode": "100644",
+      "blob": "365487cff4641ad98ae7e0f781ec213dd5ace48e"
+    },
+    "apps/web/src/components/semantic-draft/checks/confidence-badge.tsx": {
+      "mode": "100644",
+      "blob": "b6a105a47aa3fa6107b4166c4e7efdde10322304"
+    },
+    "apps/web/src/components/semantic-draft/checks/failing-checks.tsx": {
+      "mode": "100644",
+      "blob": "f0713e26f95d62331bc16465c1bb1e866fec1ffe"
+    },
+    "apps/web/src/components/semantic-draft/checks/finding-text.tsx": {
+      "mode": "100644",
+      "blob": "94590b8039edb391177ec89e53ec70bd41171c40"
+    },
+    "apps/web/src/components/semantic-draft/checks/gate-issues.tsx": {
+      "mode": "100644",
+      "blob": "999810c23d4989aa34547955da5bb811521f3d5a"
+    },
+    "apps/web/src/components/semantic-draft/checks/held-measure-groups.tsx": {
+      "mode": "100644",
+      "blob": "c4275866174f14aff9ef7934f3b8f0a693cf5295"
+    },
+    "apps/web/src/components/semantic-draft/checks/held-reason.tsx": {
+      "mode": "100644",
+      "blob": "c3bd4f1551642a0eddb897ca1e4197ec0bd9484d"
+    },
+    "apps/web/src/components/semantic-draft/checks/join-candidates.test.tsx": {
+      "mode": "100644",
+      "blob": "73b5a2b773bbb806ab9c4b694a97afc2b7b5487a"
+    },
+    "apps/web/src/components/semantic-draft/checks/measure-check-results.test.tsx": {
+      "mode": "100644",
+      "blob": "5936c21a194871f3ec8ec76d0e97f0b076675de8"
+    },
+    "apps/web/src/components/semantic-draft/checks/measure-check-results.tsx": {
+      "mode": "100644",
+      "blob": "4a4506b743f020fad3557b4286c735c931fc3f49"
+    },
+    "apps/web/src/components/semantic-draft/checks/measure-review-question.test.tsx": {
+      "mode": "100644",
+      "blob": "1462e2fad5dc6d508550a5d01e0b2f62b58423a4"
+    },
+    "apps/web/src/components/semantic-draft/checks/measure-summary.tsx": {
+      "mode": "100644",
+      "blob": "fce17d04cc27344c7e7f9d3147d79b94bd823ae1"
+    },
+    "apps/web/src/components/semantic-draft/checks/number-checks.test.tsx": {
+      "mode": "100644",
+      "blob": "cbba3455a8743fc7a6f0fec14f579462b8bb6df0"
+    },
+    "apps/web/src/components/semantic-draft/checks/onboarding-issues.test.tsx": {
+      "mode": "100644",
+      "blob": "90cfa02b51d6b857abd98f3fe02bf05b50755445"
+    },
+    "apps/web/src/components/semantic-draft/checks/onboarding-issues.tsx": {
+      "mode": "100644",
+      "blob": "8a5c69c5df44936bf2f327ce3655174b19220e8d"
+    },
+    "apps/web/src/components/semantic-draft/checks/staging-status.tsx": {
+      "mode": "100644",
+      "blob": "041b34dd3ba6b2986d0391912f6721d34f423e7f"
+    },
+    "apps/web/src/components/semantic-draft/checks/use-auto-staging.test.ts": {
+      "mode": "100644",
+      "blob": "c09c4605ebddffa13511f4b15da9ee851142c9d4"
+    },
+    "apps/web/src/components/semantic-draft/checks/use-auto-staging.ts": {
+      "mode": "100644",
+      "blob": "0caa9e4dca08e6e62bbe4d99fa3c6496b8fea624"
+    },
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.test.tsx": {
+      "mode": "100644",
+      "blob": "9930c54262488e4036563c80cd86845a898553c2"
+    },
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.tsx": {
+      "mode": "100644",
+      "blob": "f3fd6332ee949d75e7fa73515e4fec72af6348d3"
+    },
+    "apps/web/src/components/semantic-draft/documents/business-context-document.tsx": {
+      "mode": "100644",
+      "blob": "1742d287bedb1cf85c6e854ab6ded8bb1cd6737f"
+    },
+    "apps/web/src/components/semantic-draft/documents/editable-list.tsx": {
+      "mode": "100644",
+      "blob": "4c113bfaa5d09ec2f1b1988b2369802a5f98c399"
+    },
+    "apps/web/src/components/semantic-draft/documents/editable-pairs.test.tsx": {
+      "mode": "100644",
+      "blob": "ecc7802e8e70899d700591a6e511143c6036e6b7"
+    },
+    "apps/web/src/components/semantic-draft/documents/editable-pairs.tsx": {
+      "mode": "100644",
+      "blob": "99d696e69787d8d8f665f811ffa6aa532df60471"
+    },
+    "apps/web/src/components/semantic-draft/documents/glossary-document.tsx": {
+      "mode": "100644",
+      "blob": "38efe2078951334ee5631f727d73e99a28995815"
+    },
+    "apps/web/src/components/semantic-draft/documents/save-state.tsx": {
+      "mode": "100644",
+      "blob": "db237c9592c49b1a3ea2070fd010ee06a16c2555"
+    },
+    "apps/web/src/components/semantic-draft/editor/add-dataset-dialog.tsx": {
+      "mode": "100644",
+      "blob": "31f7ee9bbd9df9887174d601e0b4cca015ba408d"
+    },
+    "apps/web/src/components/semantic-draft/editor/dataset-contents.test.tsx": {
+      "mode": "100644",
+      "blob": "1be000617c8922ede43e885c4a3b3d47e743d9a0"
+    },
+    "apps/web/src/components/semantic-draft/editor/dataset-contents.tsx": {
+      "mode": "100644",
+      "blob": "f854521465ff002ba55e467fd2b350926e01d3c7"
+    },
+    "apps/web/src/components/semantic-draft/editor/dataset-more-menu.test.tsx": {
+      "mode": "100644",
+      "blob": "1f1b41f0d8075a01ec9cf0d30774732c0cf00b58"
+    },
+    "apps/web/src/components/semantic-draft/editor/dataset-more-menu.tsx": {
+      "mode": "100644",
+      "blob": "c974ccf7586b42ddb80336296d6e6ccc0975cdec"
+    },
+    "apps/web/src/components/semantic-draft/editor/dimension-editing-table.tsx": {
+      "mode": "100644",
+      "blob": "7e8ed43ecedd6f869328e0eaf676c508930a22fe"
+    },
+    "apps/web/src/components/semantic-draft/editor/dimension-editor-integration.test.tsx": {
+      "mode": "100644",
+      "blob": "47f9e93b32dd78584e82edce3d97e482a2c74747"
+    },
+    "apps/web/src/components/semantic-draft/editor/dimension-row-form.test.tsx": {
+      "mode": "100644",
+      "blob": "54b031585f21059eb1069f7790ba898edc1c8cb6"
+    },
+    "apps/web/src/components/semantic-draft/editor/dimension-row-form.tsx": {
+      "mode": "100644",
+      "blob": "f216cae559820546315f867d6a4387abfebee8d8"
+    },
+    "apps/web/src/components/semantic-draft/editor/dimension-table-interactions.test.tsx": {
+      "mode": "100644",
+      "blob": "59ee7567c89beb4f9080fdb0effc5ab67560b506"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-editor-alerts.tsx": {
+      "mode": "100644",
+      "blob": "a87d5e997ef624900953438af8b5476104b6fa96"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-editor-header.tsx": {
+      "mode": "100644",
+      "blob": "a7a0d4eafa650588a3770eb26a84ecc7a68f283f"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-editor-navigation.test.tsx": {
+      "mode": "100644",
+      "blob": "cf2814b4d0801441759db5e27139769cd9488ee3"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-field-suggestions.tsx": {
+      "mode": "100644",
+      "blob": "6683787899e8a9ad8ba00647c50a5181184a9aab"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-form-fields.tsx": {
+      "mode": "100644",
+      "blob": "6f5d4706bf788a21cca78c04c43d47efdfe3cb12"
+    },
+    "apps/web/src/components/semantic-draft/editor/draft-row-form.tsx": {
+      "mode": "100644",
+      "blob": "576101945e9d1e9b6d19df150eab99115e3fba2c"
+    },
+    "apps/web/src/components/semantic-draft/editor/filter-editing-table.tsx": {
+      "mode": "100644",
+      "blob": "a30e8e5cc8a627f8d72c1d7f6bd050a078cdbc8d"
+    },
+    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": {
+      "mode": "100644",
+      "blob": "8522e897e1539726ef24b674ec6655a1218f57ab"
+    },
+    "apps/web/src/components/semantic-draft/editor/filter-row-form.test.tsx": {
+      "mode": "100644",
+      "blob": "8d387dfc1b61a79c158af668d0ab4684c3b6f778"
+    },
+    "apps/web/src/components/semantic-draft/editor/filter-row-form.tsx": {
+      "mode": "100644",
+      "blob": "19200414583799862c0c2218c8c7cf9e036b4129"
+    },
+    "apps/web/src/components/semantic-draft/editor/measure-editing-table.test.tsx": {
+      "mode": "100644",
+      "blob": "33f4c32a3028ddb17a36abe4c70bff9f15dec7b6"
+    },
+    "apps/web/src/components/semantic-draft/editor/measure-table-interactions.test.tsx": {
+      "mode": "100644",
+      "blob": "221bdd2b9cb53fddeac93e92e66a0d68bc7f2d7e"
+    },
+    "apps/web/src/components/semantic-draft/editor/remove-dataset-dialog.tsx": {
+      "mode": "100644",
+      "blob": "9decc391300a75de67d46cb2581e2df57493d268"
+    },
+    "apps/web/src/components/semantic-draft/editor/row-changes.tsx": {
+      "mode": "100644",
+      "blob": "7c9cca849cc3fa53fe8f64be0d8969339220d60d"
+    },
+    "apps/web/src/components/semantic-draft/editor/row-editing.ts": {
+      "mode": "100644",
+      "blob": "7f520fabc83d62a05c0b0d67053d7d49690a2145"
+    },
+    "apps/web/src/components/semantic-draft/editor/use-dataset-edit-session.test.ts": {
+      "mode": "100644",
+      "blob": "03664d1baedd16620ae057da4f7952101a084e06"
+    },
+    "apps/web/src/components/semantic-draft/editor/use-dataset-edit-session.ts": {
+      "mode": "100644",
+      "blob": "f118d648d65c9e3e4e45f352169a401c1062b4ec"
+    },
+    "apps/web/src/components/semantic-draft/editor/use-draft-autosave.ts": {
+      "mode": "100644",
+      "blob": "346390c5feabb1bb05b438d3cdf1ac0de8c79b4f"
+    },
+    "apps/web/src/components/semantic-draft/editor/use-draft-form-errors.ts": {
+      "mode": "100644",
+      "blob": "dddefcdee326d4d025d9efae0a0d225a2f0cd4b0"
+    },
+    "apps/web/src/components/semantic-draft/editor/use-retained-draft-edits.ts": {
+      "mode": "100644",
+      "blob": "2c75daac595398a2ed377ce6980c6e83c3c0ff9f"
+    },
+    "apps/web/src/components/semantic-draft/first-deployment-progress.test.tsx": {
+      "mode": "100644",
+      "blob": "52ad6ff06504f78c403fc9bc030290c6982a40da"
+    },
+    "apps/web/src/components/semantic-draft/first-deployment-progress.tsx": {
+      "mode": "100644",
+      "blob": "8cce64ea9f2b3d568e6a177831f051bfa009a89f"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.test.tsx": {
+      "mode": "100644",
+      "blob": "04578e512c70af8d2d37f500c77cd50c4c8174a1"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-consumer-impact.test.tsx": {
+      "mode": "100644",
+      "blob": "fa231670d3777d390ccba941827902bd69de7a22"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-publish-impact.test.tsx": {
+      "mode": "100644",
+      "blob": "49e0c4344614d434b0ef3e31ca0a63c8e9a5be85"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-documents.test.tsx": {
+      "mode": "100644",
+      "blob": "ac7e1eda3cb09b8058c9559716aade05ca7eb936"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-filters.test.tsx": {
+      "mode": "100644",
+      "blob": "16975f1c3919f533f612380d96a8a865c0cdd416"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-loading.tsx": {
+      "mode": "100644",
+      "blob": "30a0e92e7ab16fff4b542399557d11a47f810e8b"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-page.test.tsx": {
+      "mode": "100644",
+      "blob": "c2abf95d10f8bf0e3a86292f0940ff6d81670a84"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-page.tsx": {
+      "mode": "100644",
+      "blob": "39b66df19cbb1e8bd6ecef4961190a7d5c8adc40"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-review-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "fce9e166d326537d1fe96cac519d9356d8800a98"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-update-review.test.tsx": {
+      "mode": "100644",
+      "blob": "1a6c410c5636e4b2153a3655debb80df5f1aff6c"
+    },
+    "apps/web/src/components/semantic-draft/review/draft-update-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "308bf23eeb7b8744dc2a29769ed26016527b4d42"
+    },
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": {
+      "mode": "100644",
+      "blob": "3c36554de96273fc3bdf9216dcc190304ec1df61"
+    },
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": {
+      "mode": "100644",
+      "blob": "6b986bef7b3b336d147cdf9312821c0cfa93e614"
+    },
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
       "mode": "100644",
       "blob": "1491df5969b7ab753c9e4b54a9d82aeea21dde73"
@@ -2329,6 +3093,10 @@
     "apps/web/src/components/semantic-draft/use-unsaved-changes-guard.ts": {
       "mode": "100644",
       "blob": "2de1b897f93d3736bfe64dbed0cd95139aa907e7"
+    },
+    "apps/web/src/components/semantic-draft/workspace-types.ts": {
+      "mode": "100644",
+      "blob": "1fbc98bd2c9f9436ef1d9defce205878248931ee"
     },
     "apps/web/src/components/settings/assistant-sample-settings.test.tsx": {
       "mode": "100644",
@@ -3866,6 +4634,14 @@
       "mode": "100644",
       "blob": "2e3b9946f13536f6b2e135c776363235acabf96d"
     },
+    "apps/web/src/lib/client/download-file.test.ts": {
+      "mode": "100644",
+      "blob": "a82f0987dc18e2e5b310ffff06d5d9b57b4bc13b"
+    },
+    "apps/web/src/lib/client/download-file.ts": {
+      "mode": "100644",
+      "blob": "47d1e8040a4f96cdbc33de0c366d45c9d6f89547"
+    },
     "apps/web/src/lib/client/sidebar-state-hook.test.ts": {
       "mode": "100644",
       "blob": "638c724c82885c90191e71e99727c81c725b6494"
@@ -3881,6 +4657,22 @@
     "apps/web/src/lib/client/use-async-action.test.ts": {
       "mode": "100644",
       "blob": "ecfd2b4455bc0fb3474610323fc10a1c92401f2d"
+    },
+    "apps/web/src/lib/client/use-poll.test.tsx": {
+      "mode": "100644",
+      "blob": "f3011a47eea8a8071f83e8b3b2a289ecafd1feea"
+    },
+    "apps/web/src/lib/client/use-poll.ts": {
+      "mode": "100644",
+      "blob": "68aab1ee0a420094564f83fc14eeaf54cff9ff56"
+    },
+    "apps/web/src/lib/client/use-server-seeded.test.ts": {
+      "mode": "100644",
+      "blob": "a2545f111d284329e64087cc41f3be5d7df71e34"
+    },
+    "apps/web/src/lib/client/use-server-seeded.ts": {
+      "mode": "100644",
+      "blob": "c1e786ca946021117498777940c4be8bc932b6a9"
     },
     "apps/web/src/lib/client/workspace-sidebars.ts": {
       "mode": "100644",
@@ -4514,6 +5306,14 @@
       "mode": "100644",
       "blob": "e471efed9901a2e1c2cf72aae2e6463f5638143b"
     },
+    "apps/web/src/lib/datasets/canvas-camera.test.ts": {
+      "mode": "100644",
+      "blob": "d7e47ad4d452b24b7a3f395fd85537cf16e2c192"
+    },
+    "apps/web/src/lib/datasets/canvas-camera.ts": {
+      "mode": "100644",
+      "blob": "dfbb235b0984d8377aa889a9d773ccd232895a20"
+    },
     "apps/web/src/lib/datasets/contract-features.test.ts": {
       "mode": "100644",
       "blob": "e12040ff32330c8c7d298898e1ad2979b634ca9c"
@@ -4550,6 +5350,10 @@
       "mode": "100644",
       "blob": "ef2c2a469599c7d42894bd6e9a38fca11d5e9b52"
     },
+    "apps/web/src/lib/datasets/labels.ts": {
+      "mode": "100644",
+      "blob": "72eed3a29789ede3a4ed41fb0a983568f6c1a165"
+    },
     "apps/web/src/lib/datasets/merge-measure.test.ts": {
       "mode": "100644",
       "blob": "bae27514923335c45a3ba1d19cfc16d1cae1a084"
@@ -4557,6 +5361,22 @@
     "apps/web/src/lib/datasets/merge-measure.ts": {
       "mode": "100644",
       "blob": "de6140fbf815c8ac1f11c57105b5cf279b00e1a3"
+    },
+    "apps/web/src/lib/datasets/model-canvas-offsets.test.ts": {
+      "mode": "100644",
+      "blob": "e590de0638bf021a7e3df52311d3dcb5b2fd941b"
+    },
+    "apps/web/src/lib/datasets/model-canvas-offsets.ts": {
+      "mode": "100644",
+      "blob": "dbb3773027c0fe889c2afb939fb0c676edc8dcc0"
+    },
+    "apps/web/src/lib/datasets/model-canvas.test.ts": {
+      "mode": "100644",
+      "blob": "abe0a37d14d85ce07a111dbb6ff587b352e573f0"
+    },
+    "apps/web/src/lib/datasets/model-canvas.ts": {
+      "mode": "100644",
+      "blob": "c498d0db8f71ff5b36717560c7eb46bac51786ad"
     },
     "apps/web/src/lib/datasets/overview.test.ts": {
       "mode": "100644",
@@ -4613,18 +5433,6 @@
     "apps/web/src/lib/deployments/client/draft-archive.test.ts": {
       "mode": "100644",
       "blob": "d77485e6ddbb41b3157e671cb842a4139d834a45"
-    },
-    "apps/web/src/lib/deployments/client/draft-archive.ts": {
-      "mode": "100644",
-      "blob": "739379f085fd8f393bdf989d285a9e7eddadea1c"
-    },
-    "apps/web/src/lib/deployments/client/draft-update.test.ts": {
-      "mode": "100644",
-      "blob": "2e941d494ba5c2885ad8445da5f2e3c3887d852a"
-    },
-    "apps/web/src/lib/deployments/client/draft-update.ts": {
-      "mode": "100644",
-      "blob": "9fc9d00759abf1d4f8d76807ff18da3539daa03f"
     },
     "apps/web/src/lib/deployments/client/version-history.ts": {
       "mode": "100644",
@@ -6534,22 +7342,6 @@
       "mode": "100644",
       "blob": "3a7a843b2deb77f99c841e69ea116da962366456"
     },
-    "apps/web/src/lib/semantic-draft/client/fetch.test.ts": {
-      "mode": "100644",
-      "blob": "d3edbf584b4577aa81ab3600b8621a7c320c23d2"
-    },
-    "apps/web/src/lib/semantic-draft/client/fetch.ts": {
-      "mode": "100644",
-      "blob": "6dfe1e772f97defdf60e6b703dddc59cb5f5f8e1"
-    },
-    "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": {
-      "mode": "100644",
-      "blob": "b18d5c7e9c5745a96d61ad843a3a295ac9d29b3e"
-    },
-    "apps/web/src/lib/semantic-draft/client/measure-editor.ts": {
-      "mode": "100644",
-      "blob": "9722b1021e4ea30119cfb03cb700c5ffdef45a87"
-    },
     "apps/web/src/lib/semantic-draft/client/measure-review.test.ts": {
       "mode": "100644",
       "blob": "7dd3fe9f31afcb6dd0cad06707bc1008f6578752"
@@ -6685,14 +7477,6 @@
     "apps/web/src/lib/semantic-draft/documents/proposal.ts": {
       "mode": "100644",
       "blob": "026e41ee8b44010365301801813030611d9bb869"
-    },
-    "apps/web/src/lib/semantic-draft/draft-state.ts": {
-      "mode": "100644",
-      "blob": "41b8c4a2bb069aacbb3a92003a3ef6fea26f063b"
-    },
-    "apps/web/src/lib/semantic-draft/draft-view.ts": {
-      "mode": "100644",
-      "blob": "848fe9e3fc537e1249e4cd1c34220ee0a2d75506"
     },
     "apps/web/src/lib/semantic-draft/draft/business-context.test.ts": {
       "mode": "100644",
