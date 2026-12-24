@@ -1,5 +1,32 @@
+/** Why a request failed, in words to show. `status` is 0 when no response came back. */
+export class RequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "RequestError";
+    this.status = status;
+  }
+}
+
+const UNREACHABLE = "Couldn't reach hypequery. Check your connection and try again.";
+
+/** `error` as our routes send it: a string from `/api`, `{ message }` from `/v1`. */
+function errorIn(body: unknown): string | null {
+  const error = (body as { error?: unknown } | null)?.error;
+  const message =
+    typeof error === "string" ? error : (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message ? message : null;
+}
+
+/** A request's method and JSON body, for `requestJson`. */
+export const withJson = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
+
 /**
- * The response's JSON, or an Error carrying its `error` message. A response
+ * The response's JSON, or a RequestError carrying its `error` message. A response
  * without a JSON body fails too, with `fallback` or the status as its message.
  * A body is sent as JSON.
  */
@@ -10,14 +37,19 @@ export async function requestJson<T>(
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("content-type")) headers.set("content-type", "application/json");
-  const response = await fetch(url, { cache: "no-store", ...init, headers });
-  const body = (await response.json().catch(() => null)) as (T & { error?: unknown }) | null;
+  const response = await fetch(url, { cache: "no-store", ...init, headers }).catch(
+    (failure: unknown) => {
+      // A caller that cancelled its request gets its own reason back.
+      if (init?.signal?.aborted) throw failure;
+      throw new RequestError(UNREACHABLE, 0);
+    },
+  );
+  const body: unknown = await response.json().catch(() => null);
   if (!response.ok || body === null) {
-    throw new Error(
-      typeof body?.error === "string"
-        ? body.error
-        : (fallback ?? `Request failed (${response.status}).`),
+    throw new RequestError(
+      errorIn(body) ?? fallback ?? `Request failed (${response.status}).`,
+      response.status,
     );
   }
-  return body;
+  return body as T;
 }

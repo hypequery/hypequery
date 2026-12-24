@@ -2,8 +2,8 @@ import { RiArrowLeftLine as ArrowLeft } from "@remixicon/react";
 import { IconButton, Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
-import { slugifyDeploymentTarget } from "./deployment-target-utils";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { slugify } from "@/lib/onboarding/workspace-slug";
 
 export function DeploymentTargetCreateForm({
   value,
@@ -58,7 +58,7 @@ export function DeploymentTargetCreateForm({
           size="sm"
           loading={creating}
           loadingText="Creating…"
-          disabled={!slugifyDeploymentTarget(value)}
+          disabled={!slugify(value)}
         >
           Create project
         </Button>

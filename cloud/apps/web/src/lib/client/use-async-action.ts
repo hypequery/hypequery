@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { errorMessage } from "./error-message";
 
 export type AsyncActionStatus = "idle" | "running" | "error";
 
@@ -38,8 +39,7 @@ export function useAsyncAction({ fallback = "Something went wrong." } = {}) {
       try {
         return await task();
       } catch (failure) {
-        if (mounted.current)
-          setError(failure instanceof Error && failure.message ? failure.message : fallback);
+        if (mounted.current) setError(errorMessage(failure, fallback));
         return undefined;
       } finally {
         inFlight.current.delete(key);

@@ -7,9 +7,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
 import { DeploymentTargetCreateForm } from "./deployment-target-create-form";
 import { DeploymentTargetList, projectState } from "./deployment-target-list";
-import { slugifyDeploymentTarget } from "./deployment-target-utils";
 import { targetSwitchHref } from "./workspace-selection";
 import { useAsyncAction } from "@/lib/client/use-async-action";
+import { projectsApi } from "@/lib/projects/client";
 
 export function DeploymentTargetSelector({
   targets,
@@ -27,8 +27,8 @@ export function DeploymentTargetSelector({
   const [adding, setAdding] = useState(false);
   // Switching and creating each run once at a time and keep their own error; once
   // either succeeds the page is leaving, so both stay locked until it has gone.
-  const switchTarget = useAsyncAction({ fallback: "Could not change project." });
-  const create = useAsyncAction({ fallback: "Could not create the project." });
+  const switchTarget = useAsyncAction();
+  const create = useAsyncAction();
   const [leaving, setLeaving] = useState(false);
   const switching = switchTarget.running || leaving;
   const creating = create.running || leaving;
@@ -41,13 +41,7 @@ export function DeploymentTargetSelector({
   function selectTarget(projectId: string) {
     if (projectId === selectedProjectId || leaving) return;
     return switchTarget.run(async () => {
-      const response = await fetch("/api/deployment-targets/selection", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId }),
-      });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? "Could not change project.");
+      await projectsApi.open(projectId);
       setLeaving(true);
       setOpen(false);
       window.location.assign(targetSwitchHref(window.location.pathname));
@@ -57,17 +51,8 @@ export function DeploymentTargetSelector({
   function createTarget(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (leaving) return;
-    const projectName = name.trim();
     return create.run(async () => {
-      const response = await fetch("/api/deployment-targets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          project: { name: projectName, slug: slugifyDeploymentTarget(projectName) },
-        }),
-      });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? "Could not create the project.");
+      await projectsApi.create(name.trim());
       setLeaving(true);
       window.location.assign("/datasets");
     });

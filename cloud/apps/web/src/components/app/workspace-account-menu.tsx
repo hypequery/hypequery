@@ -1,0 +1,97 @@
+"use client";
+import { useState } from "react";
+import { RiExternalLinkLine as ExternalLink, RiLogoutBoxRLine as LogOut } from "@remixicon/react";
+import { IconButton, Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { resetAnalytics } from "@/lib/analytics/browser";
+import { AccountPanel } from "./account-panel";
+import { ThemeMenu } from "./theme-menu";
+import { authClient } from "@/lib/client/auth-client";
+import { ErrorNotice } from "@/components/ui/error-notice";
+/**
+ * The account menu: the CLIs signed in as the member, the colour theme, and
+ * sign out.
+ */
+export function WorkspaceAccountMenu({
+  userEmail,
+  cli = false,
+  hostedOffer,
+}: {
+  userEmail: string;
+  /** Lists CLI sign-ins, for roles that may sign the CLI in. */
+  cli?: boolean;
+  /** On a self-hosted instance: where to ask us to host it. */
+  hostedOffer?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const signOut = async () => {
+    setSigningOut(true);
+    setError(null);
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error(result.error.message ?? "Sign out failed.");
+      resetAnalytics();
+      window.location.assign("/login");
+    } catch {
+      setError("Could not sign out. Try again.");
+      setSigningOut(false);
+    }
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <IconButton
+          type="button"
+          variant="ghost"
+          tooltip="Open account menu"
+          aria-label="Open account menu"
+          className="size-8 rounded-full border border-border bg-bg-alt text-base font-semibold"
+        >
+          {userEmail.trim()[0]?.toUpperCase() || "U"}
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="end" className="w-72 p-1">
+        <div role="menu" aria-label="Account">
+          <p className="truncate px-2 pt-1.5 pb-2 text-base font-medium text-foreground">
+            {userEmail}
+          </p>
+          <div role="separator" className="-mx-1 mb-1 h-px bg-border" />
+          {/* Mounted while open, so it reads CLI sign-ins only when looked at. It draws its own divider. */}
+          {open ? <AccountPanel cli={cli} /> : null}
+          <ThemeMenu />
+          <div role="separator" className="-mx-1 my-1 h-px bg-border" />
+          {error ? <ErrorNotice message={error} className="px-2 py-1" /> : null}
+          {hostedOffer ? (
+            <Button
+              asChild
+              size="sm"
+              variant="ghost"
+              role="menuitem"
+              className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-base font-normal [&_svg]:size-3.5"
+            >
+              <a href={hostedOffer} target="_blank" rel="noreferrer">
+                <ExternalLink />
+                Hosted hypequery
+              </a>
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            type="button"
+            variant="ghost"
+            role="menuitem"
+            className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-base font-normal [&_svg]:size-3.5"
+            onClick={() => void signOut()}
+            loading={signingOut}
+            loadingText="Signing out…"
+          >
+            <LogOut />
+            Sign out
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

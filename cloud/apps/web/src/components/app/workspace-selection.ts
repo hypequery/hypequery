@@ -10,12 +10,15 @@ export type WorkspaceDraftOption = {
   updatedAt?: string;
   wasActive?: boolean;
 };
+/** A draft's Review & publish pages, which sit under the Data Model. */
+export const isDraftReviewPath = (pathname: string) =>
+  pathname === "/datasets/review" || pathname === "/datasets/update";
 export function draftWorkspaceHref(
   draft: Pick<WorkspaceDraftOption, "id" | "source">,
   pathname?: string,
 ) {
   const path =
-    pathname === "/datasets/review" || pathname === "/datasets/update"
+    pathname && isDraftReviewPath(pathname)
       ? pathname
       : pathname === "/datasets" || draft.source === "code"
         ? "/datasets"
@@ -26,15 +29,23 @@ export function draftWorkspaceHref(
 export function draftReviewHref(draftId: string) {
   return `/datasets/review?draft=${encodeURIComponent(draftId)}`;
 }
-/** Project changes clear all release, API, file and draft selections, and leave setup. */
+/** Pages about one of a project's own records, and the list each belongs to. */
+const RECORD_PAGES: readonly (readonly [record: RegExp, list: string])[] = [
+  [/^\/dashboards\/./, "/dashboards"],
+  [/^\/deployments\/versions\/./, "/deployments"],
+  // Named pages (setup, limits…) sit beside a customer's own, whose segment is its UUID.
+  [/^\/settings\/customers\/[0-9a-f]{8}-[0-9a-f-]{27}(\/|$)/i, "/settings/customers"],
+];
+
+/**
+ * Where to land after changing project: the same page, unless it is about the
+ * project being left. Query strings (release, API, file and draft) are dropped.
+ */
 export function targetSwitchHref(pathname: string) {
   // A setup step belongs to the project being set up; the other project opens normally.
-  return pathname === "/chat" ||
-    pathname.startsWith("/onboarding") ||
-    pathname === "/datasets/review" ||
-    pathname === "/datasets/update"
-    ? "/datasets"
-    : pathname;
+  if (/^\/(chat|onboarding)(\/|$)/.test(pathname) || isDraftReviewPath(pathname))
+    return "/datasets";
+  return RECORD_PAGES.find(([record]) => record.test(pathname))?.[1] ?? pathname;
 }
 /**
  * Carry workspace selection through navigation without losing page filters.
