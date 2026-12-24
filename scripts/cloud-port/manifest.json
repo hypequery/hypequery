@@ -2604,10 +2604,6 @@
       "mode": "100644",
       "blob": "b1f997e49d095ed537c4535ab6744e57a00d10dd"
     },
-    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": {
-      "mode": "100644",
-      "blob": "a36b7e47e8fec630fe8bf95e1d2b7a2b3f78afdb"
-    },
     "apps/web/src/components/assistant/trace/use-trace-pane.ts": {
       "mode": "100644",
       "blob": "0878ad1c8a8130994f15ce89f9efcfc3bac7571c"
@@ -3380,14 +3376,6 @@
       "mode": "100644",
       "blob": "27c12e3a9e44f1ce7fe4b32890502915016aa73a"
     },
-    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": {
-      "mode": "100644",
-      "blob": "db1d0b1cddc883f54ab0019d55acf845a0bd8f5b"
-    },
-    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": {
-      "mode": "100644",
-      "blob": "a48549d1b823a0e02d0b8cccc33ef69f1ab1368e"
-    },
     "apps/web/src/components/semantic-draft/setup/setup-table-picker.test.tsx": {
       "mode": "100644",
       "blob": "f434532c3e7d2bc527ac9b33992a1ee36fcb4fa9"
@@ -3395,10 +3383,6 @@
     "apps/web/src/components/semantic-draft/setup/setup-table-picker.tsx": {
       "mode": "100644",
       "blob": "a981d299848bbbb3a78f62889b3d426435834b7e"
-    },
-    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": {
-      "mode": "100644",
-      "blob": "cc5571f4e5f79b34b7c24bd77923c056b6088b3b"
     },
     "apps/web/src/components/semantic-draft/use-unsaved-changes-guard.test.tsx": {
       "mode": "100644",
