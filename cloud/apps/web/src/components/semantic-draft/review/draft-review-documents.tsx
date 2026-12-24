@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import type { DocumentChange } from "@/lib/semantic-draft/review/document-diff";
 import type { ChangeKind } from "@/lib/semantic-draft/review/diff";
-import { ChangeBadge, CHANGE_STYLES } from "./change-badge";
+import { ChangeBadge } from "./change-badge";
 
 /** The document entries in the review's sidebar; `?doc=` names one. */
 export const REVIEW_DOCUMENTS = [
