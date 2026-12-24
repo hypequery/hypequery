@@ -1218,6 +1218,18 @@
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
     },
+    "apps/web/src/app/(app)/datasets/(model)/loading.tsx": {
+      "mode": "100644",
+      "blob": "6933142b53367623b7f9162f855ea392d8e6ecb7"
+    },
+    "apps/web/src/app/(app)/datasets/(model)/page.test.tsx": {
+      "mode": "100644",
+      "blob": "35a500feac9ab406f09bdbf4e9513f380e5a1d94"
+    },
+    "apps/web/src/app/(app)/datasets/(model)/page.tsx": {
+      "mode": "100644",
+      "blob": "f69215a0408f4c53743d97847fed67e3da783394"
+    },
     "apps/web/src/app/(app)/datasets/review/loading.tsx": {
       "mode": "100644",
       "blob": "5b19e3ee2c9ae383230f395717bbad078f04a78a"
@@ -2390,9 +2402,41 @@
       "mode": "100644",
       "blob": "9c6412ed33b58b541ac011f2642436ea0b61c3f8"
     },
+    "apps/web/src/components/assistant/approval-mode.tsx": {
+      "mode": "100644",
+      "blob": "ae6fcba68c5126249d558a16055339b0dc004350"
+    },
+    "apps/web/src/components/assistant/assistant-chat.test.tsx": {
+      "mode": "100644",
+      "blob": "2430d38fa9473480d6c9c5cb7696f6dc8a6f71d8"
+    },
+    "apps/web/src/components/assistant/assistant-chat.tsx": {
+      "mode": "100644",
+      "blob": "d9cf48f0369465277d54aa3efdc5c5040bc14573"
+    },
+    "apps/web/src/components/assistant/assistant-questions.test.tsx": {
+      "mode": "100644",
+      "blob": "159a94e06c3b729544c3c7aa032d5be9c2602356"
+    },
+    "apps/web/src/components/assistant/assistant-questions.tsx": {
+      "mode": "100644",
+      "blob": "32e0b389c4907460b9a9e95ad212857459adad70"
+    },
+    "apps/web/src/components/assistant/chat-tools.tsx": {
+      "mode": "100644",
+      "blob": "052f2255a4f10910b3ab63394e1e92d803b11013"
+    },
     "apps/web/src/components/assistant/inbox/inbox-events.ts": {
       "mode": "100644",
       "blob": "4ff914b77cb73ea2c542b1f893144255d56f0a62"
+    },
+    "apps/web/src/components/assistant/inbox/shared-notice.ts": {
+      "mode": "100644",
+      "blob": "a8cb320d91221b778ee97f9709d727e1b4e6c98c"
+    },
+    "apps/web/src/components/assistant/steps-disclosure.tsx": {
+      "mode": "100644",
+      "blob": "d9b1632991956656f9a55ec952b64d4e06d045b0"
     },
     "apps/web/src/components/assistant/tell-assistant.test.tsx": {
       "mode": "100644",
@@ -2401,6 +2445,58 @@
     "apps/web/src/components/assistant/tell-assistant.tsx": {
       "mode": "100644",
       "blob": "043f569b4a768e9671c2e884f4e2a1e25ce3d1b6"
+    },
+    "apps/web/src/components/assistant/trace/correct.tsx": {
+      "mode": "100644",
+      "blob": "9d2811fef17227a50ac6203340d301afbabe5fb1"
+    },
+    "apps/web/src/components/assistant/trace/correction-draft.test.tsx": {
+      "mode": "100644",
+      "blob": "4cbbc7e77b87772939e948de196f80c31e5f0ef0"
+    },
+    "apps/web/src/components/assistant/trace/correction-draft.tsx": {
+      "mode": "100644",
+      "blob": "ec605d7a56bb3d9b60879813943815814b6be804"
+    },
+    "apps/web/src/components/assistant/trace/explain-badges.tsx": {
+      "mode": "100644",
+      "blob": "b1f997e49d095ed537c4535ab6744e57a00d10dd"
+    },
+    "apps/web/src/components/assistant/trace/fix-tray.tsx": {
+      "mode": "100644",
+      "blob": "6f466bf531c8f251ab1af569c2b709eaced9b308"
+    },
+    "apps/web/src/components/assistant/trace/trace-data.ts": {
+      "mode": "100644",
+      "blob": "8e015337476b3bbfa303895654b7a234a8792f67"
+    },
+    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": {
+      "mode": "100644",
+      "blob": "a36b7e47e8fec630fe8bf95e1d2b7a2b3f78afdb"
+    },
+    "apps/web/src/components/assistant/trace/trace-view.test.tsx": {
+      "mode": "100644",
+      "blob": "544df36d8ba23c1bc4deead6cc275b3c437c25d8"
+    },
+    "apps/web/src/components/assistant/trace/trace-view.tsx": {
+      "mode": "100644",
+      "blob": "72a714f0774b3991c0f312294951ceaa37761c10"
+    },
+    "apps/web/src/components/assistant/trace/use-trace-pane.ts": {
+      "mode": "100644",
+      "blob": "0878ad1c8a8130994f15ce89f9efcfc3bac7571c"
+    },
+    "apps/web/src/components/assistant/trace/verified-reading.test.tsx": {
+      "mode": "100644",
+      "blob": "67183586f2608bd17fe29fa696487209b55c51bf"
+    },
+    "apps/web/src/components/assistant/trace/verified-reading.tsx": {
+      "mode": "100644",
+      "blob": "8f978d49e2d71992353baf94a520816502b5a126"
+    },
+    "apps/web/src/components/assistant/use-assistant-chat.ts": {
+      "mode": "100644",
+      "blob": "6243c84e545205ad556fb722053de7a1d6fa9d84"
     },
     "apps/web/src/components/auth/accept-invitation.tsx": {
       "mode": "100644",
@@ -2798,6 +2894,82 @@
       "mode": "100644",
       "blob": "145090a42cd75fe7d1d4aeff51c106040674b578"
     },
+    "apps/web/src/components/semantic-draft/chat/applied-change-set.tsx": {
+      "mode": "100644",
+      "blob": "5e789ec5f11653b61c54f8825460b7d4bed047b3"
+    },
+    "apps/web/src/components/semantic-draft/chat/change-set-card.test.tsx": {
+      "mode": "100644",
+      "blob": "4ded742ea8a37d134842c703a43cba7201e4f631"
+    },
+    "apps/web/src/components/semantic-draft/chat/change-set-card.tsx": {
+      "mode": "100644",
+      "blob": "6cbef299d3ecdec35d4ac3bc2783049e1684ce39"
+    },
+    "apps/web/src/components/semantic-draft/chat/change-set-measure-editor.tsx": {
+      "mode": "100644",
+      "blob": "9e6f5f0bf1bc50b0f42e1b02f7d52053fe07927b"
+    },
+    "apps/web/src/components/semantic-draft/chat/change-set-parts.tsx": {
+      "mode": "100644",
+      "blob": "f2a46fe4fad07778f616dda434a8c8dc29cb9821"
+    },
+    "apps/web/src/components/semantic-draft/chat/chat-handoff.ts": {
+      "mode": "100644",
+      "blob": "ee53b2b0e4ed183feef1ec00782d80b5fcbab934"
+    },
+    "apps/web/src/components/semantic-draft/chat/document-writes-note.test.tsx": {
+      "mode": "100644",
+      "blob": "8d4cce2be52269d01748a77f9cb69ef4b7937477"
+    },
+    "apps/web/src/components/semantic-draft/chat/document-writes-note.tsx": {
+      "mode": "100644",
+      "blob": "e57f206f4924460920c8f81cfc692d64301f79ff"
+    },
+    "apps/web/src/components/semantic-draft/chat/draft-chat-header.test.tsx": {
+      "mode": "100644",
+      "blob": "90c24ed20e6caf917024586ac5dc022a568b06f6"
+    },
+    "apps/web/src/components/semantic-draft/chat/draft-chat.tsx": {
+      "mode": "100644",
+      "blob": "85c6cd4e8df1e664e9c02dff14fc097850682237"
+    },
+    "apps/web/src/components/semantic-draft/chat/editing-draft-chip.test.tsx": {
+      "mode": "100644",
+      "blob": "7ba4c31ded0c08ae5f06d6a6428997428508d5dc"
+    },
+    "apps/web/src/components/semantic-draft/chat/editing-draft-chip.tsx": {
+      "mode": "100644",
+      "blob": "b8f992a54afa24770e6203478b18c0fa7463c5ea"
+    },
+    "apps/web/src/components/semantic-draft/chat/pending-change-set.tsx": {
+      "mode": "100644",
+      "blob": "6b27c9a4c50c2215109e6ffc164b535a8d0d41d4"
+    },
+    "apps/web/src/components/semantic-draft/chat/proposal-card.tsx": {
+      "mode": "100644",
+      "blob": "ceed40f12e7f9ebb16130453357884ffa28ade2d"
+    },
+    "apps/web/src/components/semantic-draft/chat/start-draft.ts": {
+      "mode": "100644",
+      "blob": "3a86626d310dc3e63c051e17e3747be8a86d2200"
+    },
+    "apps/web/src/components/semantic-draft/chat/use-chat-events.test.tsx": {
+      "mode": "100644",
+      "blob": "b9cc607f24a725aaccb775f38db551f9dca45c39"
+    },
+    "apps/web/src/components/semantic-draft/chat/use-chat-events.ts": {
+      "mode": "100644",
+      "blob": "89f146a88c1221f6bc7140f2d6d0567beb97375c"
+    },
+    "apps/web/src/components/semantic-draft/chat/use-draft-chat.test.ts": {
+      "mode": "100644",
+      "blob": "4cfa961c0de3c57a85bf7e347f673b0533afa85b"
+    },
+    "apps/web/src/components/semantic-draft/chat/use-draft-chat.ts": {
+      "mode": "100644",
+      "blob": "ee711861885ffa5fdd2fe721c92750217a1438b5"
+    },
     "apps/web/src/components/semantic-draft/checks/column-semantics-panel.test.tsx": {
       "mode": "100644",
       "blob": "365487cff4641ad98ae7e0f781ec213dd5ace48e"
@@ -2841,6 +3013,10 @@
     "apps/web/src/components/semantic-draft/checks/measure-review-question.test.tsx": {
       "mode": "100644",
       "blob": "1462e2fad5dc6d508550a5d01e0b2f62b58423a4"
+    },
+    "apps/web/src/components/semantic-draft/checks/measure-review-queue.test.tsx": {
+      "mode": "100644",
+      "blob": "226101c1493b7565295b2a1751b9a336e454e774"
     },
     "apps/web/src/components/semantic-draft/checks/measure-summary.tsx": {
       "mode": "100644",
@@ -2901,6 +3077,26 @@
     "apps/web/src/components/semantic-draft/documents/save-state.tsx": {
       "mode": "100644",
       "blob": "db237c9592c49b1a3ea2070fd010ee06a16c2555"
+    },
+    "apps/web/src/components/semantic-draft/draft-content-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "3a209880cb487c1ed2bcdf15796b7cd8641bfc56"
+    },
+    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.test.tsx": {
+      "mode": "100644",
+      "blob": "8a321ee527670c4e104ef5fc2384b9534ccbb416"
+    },
+    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.tsx": {
+      "mode": "100644",
+      "blob": "3a1bf2269cc022edf9c8e13f649cdc0775a986d8"
+    },
+    "apps/web/src/components/semantic-draft/draft-workspace-panes.test.tsx": {
+      "mode": "100644",
+      "blob": "7cbab39c53aea196041462aa0ccccd3cc72a30d1"
+    },
+    "apps/web/src/components/semantic-draft/draft-workspace-panes.tsx": {
+      "mode": "100644",
+      "blob": "2712eca9ea78e9c2a320686489c94590b22e1ada"
     },
     "apps/web/src/components/semantic-draft/editor/add-dataset-dialog.tsx": {
       "mode": "100644",
@@ -3085,6 +3281,122 @@
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
       "mode": "100644",
       "blob": "1491df5969b7ab753c9e4b54a9d82aeea21dde73"
+    },
+    "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": {
+      "mode": "100644",
+      "blob": "b6685f151551046b19b7d37a7df6c5a81090c3ea"
+    },
+    "apps/web/src/components/semantic-draft/setup/background-run-panel.test.tsx": {
+      "mode": "100644",
+      "blob": "8effd39e195c9697f2fa77465d48234a6705bf7a"
+    },
+    "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": {
+      "mode": "100644",
+      "blob": "446236e85aac0048723f678a9da1108261ae4a79"
+    },
+    "apps/web/src/components/semantic-draft/setup/code-export-setup.tsx": {
+      "mode": "100644",
+      "blob": "a3795bd59c5668e56a5d4ec0d04af8942b733665"
+    },
+    "apps/web/src/components/semantic-draft/setup/code-setup-ready.tsx": {
+      "mode": "100644",
+      "blob": "75c1d7df1af90f6ee2fce90932932d668ce3c57d"
+    },
+    "apps/web/src/components/semantic-draft/setup/not-included.test.tsx": {
+      "mode": "100644",
+      "blob": "b64cba6549b9039673b96ac7059c7e83066c03b1"
+    },
+    "apps/web/src/components/semantic-draft/setup/not-included.tsx": {
+      "mode": "100644",
+      "blob": "68d32e5337f626e74ea6fb15f528af531b0ffacd"
+    },
+    "apps/web/src/components/semantic-draft/setup/pre-draft-questions.test.tsx": {
+      "mode": "100644",
+      "blob": "8f62fbaeccf580b4d4d376f76c7c9be363d3d880"
+    },
+    "apps/web/src/components/semantic-draft/setup/pre-draft-questions.tsx": {
+      "mode": "100644",
+      "blob": "a5c3b9f316bea945fd085e070075756fcf9cae88"
+    },
+    "apps/web/src/components/semantic-draft/setup/queries-banner.tsx": {
+      "mode": "100644",
+      "blob": "6447a09a39b286372601152ac9e0f70c9bb2a002"
+    },
+    "apps/web/src/components/semantic-draft/setup/ready-banner.tsx": {
+      "mode": "100644",
+      "blob": "35fef088a1f1593bc5c1c13b1ebcc396466ab95c"
+    },
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.test.tsx": {
+      "mode": "100644",
+      "blob": "a645bc5b41cbf36a73703f060d902002778b7128"
+    },
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": {
+      "mode": "100644",
+      "blob": "82dd4f063e8a164bd551ecfe0321df0814a69308"
+    },
+    "apps/web/src/components/semantic-draft/setup/run-checks-anyway.test.tsx": {
+      "mode": "100644",
+      "blob": "ae26d37522b4e97a08dbc8c230d6300cd2621f34"
+    },
+    "apps/web/src/components/semantic-draft/setup/run-checks-anyway.tsx": {
+      "mode": "100644",
+      "blob": "01d6e11c61d4a7fc84667c204ba9fe72f5ecd1a8"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-analysis-progress.tsx": {
+      "mode": "100644",
+      "blob": "79d5bc57bab02087c266a4b21deaf04e3870b216"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": {
+      "mode": "100644",
+      "blob": "10e334f91d025bda777b69552ea6a27359a4ca0a"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-conversation.tsx": {
+      "mode": "100644",
+      "blob": "aecfdb78b7ef165b30cd681c933309395c721c1e"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-phase.test.ts": {
+      "mode": "100644",
+      "blob": "735cd8ea0f52f143cd5ec5140c0b530f1e218fd2"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-phase.ts": {
+      "mode": "100644",
+      "blob": "e5dabe82deb9e6a1b5d0383a0713228d2702fdf8"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-ready.test.tsx": {
+      "mode": "100644",
+      "blob": "27c12e3a9e44f1ce7fe4b32890502915016aa73a"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-ready.tsx": {
+      "mode": "100644",
+      "blob": "c160ccacc58e834155d5fc7d6734ae9c8578256f"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": {
+      "mode": "100644",
+      "blob": "db1d0b1cddc883f54ab0019d55acf845a0bd8f5b"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": {
+      "mode": "100644",
+      "blob": "a48549d1b823a0e02d0b8cccc33ef69f1ab1368e"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-table-picker.test.tsx": {
+      "mode": "100644",
+      "blob": "f434532c3e7d2bc527ac9b33992a1ee36fcb4fa9"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-table-picker.tsx": {
+      "mode": "100644",
+      "blob": "a981d299848bbbb3a78f62889b3d426435834b7e"
+    },
+    "apps/web/src/components/semantic-draft/setup/use-setup-analysis.ts": {
+      "mode": "100644",
+      "blob": "15047e38d7eb643e1ce2ea3951ed74ec36873316"
+    },
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": {
+      "mode": "100644",
+      "blob": "cc5571f4e5f79b34b7c24bd77923c056b6088b3b"
+    },
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.ts": {
+      "mode": "100644",
+      "blob": "89791f50875c22ef48fb91053f9246d398b68372"
     },
     "apps/web/src/components/semantic-draft/use-unsaved-changes-guard.test.tsx": {
       "mode": "100644",
