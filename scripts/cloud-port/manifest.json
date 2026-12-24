@@ -515,7 +515,7 @@
       "reason": "From setup-conversation.tsx: reads the schema again after a connection change."
     },
     {
-      "path": "cloud/apps/web/src/components/assistant/trace/marked-question.test.tsx",
+      "path": "apps/web/src/components/assistant/trace/marked-question.test.tsx",
       "reason": "Tests overlapping phrases in the marked question"
     }
   ],
@@ -641,6 +641,7 @@
     "apps/web/src/components/assistant/trace/correction-draft.tsx": "Says when the drafts can't be loaded, creates a new draft once, and leaves undo and the toast to their own files.",
     "apps/web/src/components/assistant/trace/fix-tray.tsx": "Shares the preview, diff, save and undo with the correction form.",
     "apps/web/src/components/assistant/trace/trace-data.ts": "Uses the shared request helper and its error.",
+    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": "Its comment says the chat reloads as well as the working copy",
     "apps/web/src/components/assistant/trace/trace-view.test.tsx": "Stubs requests, not the helper; covers undo offline and changing answer.",
     "apps/web/src/components/assistant/trace/trace-view.tsx": "Split into part-path.tsx and marked-question.tsx; a correction isn't kept for another answer.",
     "apps/web/src/components/assistant/trace/verified-reading.test.tsx": "Stubs requests, not the helper.",
@@ -739,7 +740,10 @@
     "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": "Covers an opening answer saved offline and an analysis that can't start.",
     "apps/web/src/components/semantic-draft/setup/setup-conversation.tsx": "Keeps the opening answer when the business context can't be saved; the welcome, alert and schema check have their own files.",
     "apps/web/src/components/semantic-draft/setup/setup-ready.tsx": "Its two cards and the acceptance have their own files.",
+    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": "Covers skipped findings",
+    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": "Setup moves on from findings the member skipped",
     "apps/web/src/components/semantic-draft/setup/use-setup-analysis.ts": "Says why the analysis couldn't start or be followed; shared request helper.",
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": "A save resolves the revision it made",
     "apps/web/src/components/semantic-draft/setup/use-setup-answers.ts": "Uses the shared request helper.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
@@ -903,11 +907,6 @@
     "apps/web/src/lib/uploads/connect-origin.ts": "Accepts the same localhost origins as the CSP builder.",
     "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
     "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
-    "cloud/apps/web/src/components/app/workspace-selection.ts": "Review's link says which page it was opened from, for a draft's chat in the Data Model too",
-    "cloud/apps/web/src/components/assistant/trace/trace-draft-context.tsx": "Its comment says the chat reloads as well as the working copy",
-    "cloud/apps/web/src/components/semantic-draft/setup/setup-step.test.ts": "Covers skipped findings",
-    "cloud/apps/web/src/components/semantic-draft/setup/setup-step.tsx": "Setup moves on from findings the member skipped",
-    "cloud/apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": "A save resolves the revision it made",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land. Holds the app's version, and the scripts and dependency that change it.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
