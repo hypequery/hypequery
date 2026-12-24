@@ -629,6 +629,10 @@
     {
       "path": "apps/web/src/lib/text/relative-date.ts",
       "reason": "From inbox-list.tsx."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/marked-question.test.tsx",
+      "reason": "Tests overlapping phrases in the marked question"
     }
   ],
   "adapted": {
@@ -775,6 +779,7 @@
     "apps/web/src/components/assistant/trace/fix-tray.tsx": "Shares the preview, diff, save and undo with the correction form.",
     "apps/web/src/components/assistant/trace/flag-bar.tsx": "Names the flagged step, which the conversation did.",
     "apps/web/src/components/assistant/trace/trace-data.ts": "Uses the shared request helper and its error. Uses the shared UUID shape.",
+    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": "Its comment says the chat reloads as well as the working copy",
     "apps/web/src/components/assistant/trace/trace-view.test.tsx": "Stubs requests, not the helper; covers undo offline and changing answer.",
     "apps/web/src/components/assistant/trace/trace-view.tsx": "Split into part-path.tsx and marked-question.tsx; a correction isn't kept for another answer.",
     "apps/web/src/components/assistant/trace/verified-reading.test.tsx": "Stubs requests, not the helper.",
@@ -893,7 +898,10 @@
     "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": "Covers an opening answer saved offline and an analysis that can't start.",
     "apps/web/src/components/semantic-draft/setup/setup-conversation.tsx": "Keeps the opening answer when the business context can't be saved; the welcome, alert and schema check have their own files.",
     "apps/web/src/components/semantic-draft/setup/setup-ready.tsx": "Its two cards and the acceptance have their own files.",
+    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": "Covers skipped findings",
+    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": "Setup moves on from findings the member skipped",
     "apps/web/src/components/semantic-draft/setup/use-setup-analysis.ts": "Says why the analysis couldn't start or be followed; shared request helper.",
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": "A save resolves the revision it made",
     "apps/web/src/components/semantic-draft/setup/use-setup-answers.ts": "Uses the shared request helper.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
@@ -2910,10 +2918,6 @@
       "mode": "100644",
       "blob": "851297999869911e84b5b60ef0a21feec05ee294"
     },
-    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": {
-      "mode": "100644",
-      "blob": "a36b7e47e8fec630fe8bf95e1d2b7a2b3f78afdb"
-    },
     "apps/web/src/components/assistant/trace/trace-page.tsx": {
       "mode": "100644",
       "blob": "67f6ee4e97c08e4653f82b3900c31c5177b60ef3"
@@ -3834,14 +3838,6 @@
       "mode": "100644",
       "blob": "27c12e3a9e44f1ce7fe4b32890502915016aa73a"
     },
-    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": {
-      "mode": "100644",
-      "blob": "db1d0b1cddc883f54ab0019d55acf845a0bd8f5b"
-    },
-    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": {
-      "mode": "100644",
-      "blob": "a48549d1b823a0e02d0b8cccc33ef69f1ab1368e"
-    },
     "apps/web/src/components/semantic-draft/setup/setup-table-picker.test.tsx": {
       "mode": "100644",
       "blob": "f434532c3e7d2bc527ac9b33992a1ee36fcb4fa9"
@@ -3849,10 +3845,6 @@
     "apps/web/src/components/semantic-draft/setup/setup-table-picker.tsx": {
       "mode": "100644",
       "blob": "a981d299848bbbb3a78f62889b3d426435834b7e"
-    },
-    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": {
-      "mode": "100644",
-      "blob": "cc5571f4e5f79b34b7c24bd77923c056b6088b3b"
     },
     "apps/web/src/components/semantic-draft/use-unsaved-changes-guard.test.tsx": {
       "mode": "100644",

@@ -158,12 +158,17 @@ export function useAssistantChat({
   /** The entry whose change set is being applied or rejected. */
   const [deciding, setDeciding] = useState<number | null>(null);
   const [compacting, setCompacting] = useState(false);
+  /** The stored chat is being read again after something else changed it. */
+  const [refreshing, setRefreshing] = useState(false);
   const [orphans, setOrphans] = useState<readonly TurnRecord[]>([]);
   // The last turn couldn't reach the query service; the next turn tries again.
   const [queriesDown, setQueriesDown] = useState(false);
   // What the message being sent asks of its turn. The turn takes it when it starts, so a
   // send refused while another turn runs changes nothing about that one.
   const next = useRef<TurnRequest>({});
+  // Whether a turn runs now, and whether the stored chat changed elsewhere while it did.
+  const turnRunning = useRef(false);
+  const refreshAfterTurn = useRef(false);
   // What the turn in progress was asked and did, for afterTurn and a failed turn's card.
   const turn = useRef({
     record: { steps: [], before: null, after: null } as TurnRecord,
@@ -223,13 +228,14 @@ export function useAssistantChat({
     loadKey: draftId ?? openThreadId,
     threadId: openThreadId,
     readOnly,
-    held: compacting || deciding !== null,
+    held: compacting || refreshing || deciding !== null,
     busy,
     setBusy,
     onLoaded: (view) => setContext(view?.context ?? EMPTY_CONTEXT),
     // Only Published chats are listed; a draft's chat belongs to the draft.
     ...(draftId || !onThread ? {} : { onThread }),
     onTurnStart: () => {
+      turnRunning.current = true;
       setQueriesDown(false);
       turn.current = {
         record: { steps: [], before: draft, after: null },
@@ -307,8 +313,10 @@ export function useAssistantChat({
         // have changed, as after a turn that said it did.
         await afterTurn?.({ changed: changed || reload, finished, aborted, recheck, staged });
       } finally {
+        turnRunning.current = false;
         // The Chats sidebar re-sorts by the turn just stored.
         if (stored && !draftId && threadId) onThread?.(threadId, title ?? "");
+        if (refreshAfterTurn.current) await refresh();
       }
     },
   });
@@ -316,6 +324,24 @@ export function useAssistantChat({
   const show = (view: ThreadView | null) => {
     thread.replaceThread(view);
     setContext(view?.context ?? EMPTY_CONTEXT);
+  };
+
+  /**
+   * Shows the chat as the server holds it, after something other than a turn added to it (a
+   * correction saved from a trace). A change set is decided by its place in the stored chat,
+   * so the entries here must line up with it. Waits for a running turn to end.
+   */
+  const refresh = async () => {
+    refreshAfterTurn.current = turnRunning.current;
+    if (turnRunning.current) return;
+    setRefreshing(true);
+    try {
+      show(await transport.load!(new AbortController().signal));
+    } catch (error) {
+      thread.setChatError(errorMessage(error, "Could not refresh this chat."));
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const send = (
@@ -406,6 +432,7 @@ export function useAssistantChat({
     decide,
     compacting,
     compact,
+    refresh,
     send,
     queriesDown,
   };

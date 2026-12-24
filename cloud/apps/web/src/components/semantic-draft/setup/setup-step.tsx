@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
 import type { StagingStatus } from "@/components/semantic-draft/checks/use-auto-staging";
 import { pendingJoins } from "@/components/semantic-draft/checks/join-candidates";
@@ -14,12 +15,14 @@ export type SetupStepKind = "none" | "joins" | "worth-knowing" | "end";
 export function setupStepOf(
   model: Pick<DraftWorkingCopy, "state">,
   waiting: boolean,
+  /** Findings the member skipped, which aren't asked about again. */
+  skipped?: ReadonlySet<string>,
 ): SetupStepKind {
   const state = model.state!;
   if (waiting || !state.draft.datasets.length) return "none";
   // Joins change which rows a measure counts, so they come before anything about the numbers.
   if (pendingJoins(state).length) return "joins";
-  if (worthKnowing(state.numberFindings ?? []).length) return "worth-knowing";
+  if (worthKnowing(state.numberFindings ?? [], skipped).length) return "worth-knowing";
   return "end";
 }
 
@@ -44,10 +47,18 @@ export function SetupStep({
   waiting: boolean;
   onFix: (request: string) => Promise<boolean>;
 }) {
-  const step = setupStepOf(model, waiting);
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const step = setupStepOf(model, waiting, skipped);
   if (step === "joins") return <DraftOnboardingIssues model={model} />;
   if (step === "worth-knowing")
-    return <WorthKnowing state={model.state!} disabled={model.busy || model.readOnly} />;
+    return (
+      <WorthKnowing
+        state={model.state!}
+        disabled={model.busy || model.readOnly}
+        skipped={skipped}
+        onSkip={(ids) => setSkipped((current) => new Set([...current, ...ids]))}
+      />
+    );
   if (step === "end" && code && staging.kind === "ready") return <CodeSetupReady model={model} />;
   if (step === "end")
     return (

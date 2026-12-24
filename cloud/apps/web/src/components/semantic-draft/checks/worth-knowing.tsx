@@ -1,6 +1,7 @@
 "use client";
 import { QuestionStepper, type StepperQuestion } from "@/components/assistant/question-stepper";
 import { TellAssistant } from "@/components/assistant/tell-assistant";
+import { chosenOf } from "@/lib/chat/questions";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import type { NumberFinding } from "@/lib/semantic-draft/evidence/number-findings";
 import {
@@ -13,11 +14,16 @@ import { FindingText } from "./finding-text";
 
 /**
  * What still changes a number and has a choice to make or a fix to apply, the
- * ones with a one-click fix first.
+ * ones with a one-click fix first. Leaves out the ones the member `skipped`.
  */
-export function worthKnowing(findings: readonly NumberFinding[]) {
+export function worthKnowing(
+  findings: readonly NumberFinding[],
+  skipped: ReadonlySet<string> = new Set(),
+) {
   return findings
-    .filter((finding) => !finding.addressed && (finding.ask || finding.fix))
+    .filter(
+      (finding) => !finding.addressed && !skipped.has(finding.id) && (finding.ask || finding.fix),
+    )
     .map((finding, index) => ({ finding, index }))
     .sort(
       (a, b) =>
@@ -56,11 +62,22 @@ const questionOf = (finding: NumberFinding): StepperQuestion => {
 /**
  * Where setup ends, beside the coverage note: each finding that changes a
  * number as a question, with its fix recommended and "Leave as is" or Skip to
- * ignore it. The choices go to the assistant as one request. Decision 0014's
+ * ignore it. The choices go to the assistant as one request, and the findings
+ * left without one to `onSkip`, so setup moves on. Decision 0014's
  * measure review queue (C2) later starts here.
  */
-export function WorthKnowing({ state, disabled }: { state: DraftState; disabled?: boolean }) {
-  const findings = worthKnowing(state.numberFindings ?? []);
+export function WorthKnowing({
+  state,
+  disabled,
+  skipped,
+  onSkip,
+}: {
+  state: DraftState;
+  disabled?: boolean;
+  skipped?: ReadonlySet<string>;
+  onSkip: (findingIds: readonly string[]) => void;
+}) {
+  const findings = worthKnowing(state.numberFindings ?? [], skipped);
   if (!findings.length) return null;
   return (
     <section aria-label="Worth knowing" className="space-y-2">
@@ -81,6 +98,7 @@ export function WorthKnowing({ state, disabled }: { state: DraftState; disabled?
         onSubmit={(answers) => {
           const request = worthKnowingMessage(findings, answers);
           if (request) sendToChat(request);
+          onSkip(answers.filter((answer) => !chosenOf(answer).length).map(({ id }) => id));
         }}
       />
     </section>

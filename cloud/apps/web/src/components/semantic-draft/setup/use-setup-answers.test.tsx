@@ -105,7 +105,7 @@ describe("setup answer restoration and saving", () => {
     vi.stubGlobal("fetch", fetch);
     const { result } = renderHook(() => useHarness(initial()));
     act(() => result.current.setAnswers(saved));
-    await act(async () => expect(await result.current.save()).toBe(true));
+    await act(async () => expect(await result.current.save()).toBe(5));
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -179,7 +179,7 @@ describe("setup answer restoration and saving", () => {
     const { result } = renderHook(() => useHarness(initial()));
     act(() => result.current.setAnswers(saved));
     await act(() => vi.advanceTimersByTimeAsync(500));
-    let covered: boolean | undefined;
+    let covered: number | null | undefined;
     await act(async () => {
       void result.current.save(newer).then((value) => (covered = value));
     });
@@ -188,7 +188,7 @@ describe("setup answer restoration and saving", () => {
       finish({ ok: true, json: async () => ({ revision: 5, answers: saved }) }),
     );
     // The save that finished stored other answers, so this one isn't covered yet…
-    expect(covered).toBe(false);
+    expect(covered).toBeNull();
     // …and autosave saves the override next.
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ revision: 5, answers: newer });

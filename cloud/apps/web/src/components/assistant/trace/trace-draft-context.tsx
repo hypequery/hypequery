@@ -9,7 +9,7 @@ import { createContext, useContext } from "react";
  */
 export type TraceDraft = {
   readonly draftId: string;
-  /** A correction was saved or taken back out of the draft: reload its working copy. */
+  /** A correction was saved or taken back out of the draft: reload its working copy and chat. */
   readonly onChanged: () => void;
   /** Show the draft's editor (closes the trace). */
   readonly onOpen: () => void;

@@ -236,6 +236,48 @@ describe("stored draft chat", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("decides a new proposal by its stored place after a correction was added elsewhere", async () => {
+    const turn = (user: string) => ({ kind: "turn", user, replies: [], steps: [], at: "x" });
+    let entries: unknown[] = [];
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/assistant/threads")) return thread(entries);
+      return reply([{ type: "done", entry: turn("Next") }]);
+    });
+    const { result } = await mounted(model());
+    entries = [turn("Fix from a flagged answer")];
+    await act(() => result.current.refresh());
+    await act(() => result.current.send("Next"));
+    expect(result.current.entries).toHaveLength(2);
+    await act(() => result.current.decide(1, { action: "apply" }));
+    const changes = fetch.mock.calls.find(([url]) => String(url).endsWith("/changes"))!;
+    expect(JSON.parse(changes[1]!.body as string)).toEqual({ entry: 1, action: "apply" });
+  });
+
+  it("refreshes after the running turn, which it leaves alone", async () => {
+    let finish = () => {};
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    const loads = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/assistant/threads")) {
+        loads();
+        return thread();
+      }
+      await held;
+      return reply([stored("Fix it")]);
+    });
+    const { result } = await mounted(model());
+    let turn: Promise<boolean>;
+    act(() => {
+      turn = result.current.send("Fix it");
+    });
+    await act(() => result.current.refresh());
+    expect(loads).toHaveBeenCalledTimes(1);
+    expect(result.current.entries).toHaveLength(1);
+    finish();
+    await act(async () => expect(await turn).toBe(true));
+    expect(loads).toHaveBeenCalledTimes(2);
+  });
+
   it("does not send requests from read-only drafts", async () => {
     const fetch = serve();
     const { result } = await mounted(model({ readOnly: true }));

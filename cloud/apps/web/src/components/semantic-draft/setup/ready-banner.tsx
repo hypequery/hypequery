@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { RiCheckLine as Check } from "@remixicon/react";
-import { draftReviewFromChatHref } from "@/components/app/workspace-selection";
 import { Button } from "@/components/ui/button";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { modelSize } from "./model-size";
@@ -23,7 +22,7 @@ function wasDismissed(draftId: string) {
  * reply. Dismissable: the header's Review & publish does the same, and the
  * choice is remembered for this draft.
  */
-export function ReadyBanner({ state }: { state: DraftState }) {
+export function ReadyBanner({ state, reviewHref }: { state: DraftState; reviewHref: string }) {
   const draftId = state.deploymentDraftId;
   const [dismissed, setDismissed] = useState(() => wasDismissed(draftId));
   if (dismissed) return null;
@@ -42,7 +41,7 @@ export function ReadyBanner({ state }: { state: DraftState }) {
       title="Your model is ready to review and publish"
       action={
         <Button asChild size="sm">
-          <Link href={draftReviewFromChatHref(draftId)}>Review &amp; publish</Link>
+          <Link href={reviewHref}>Review &amp; publish</Link>
         </Button>
       }
       onDismiss={dismiss}
