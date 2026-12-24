@@ -253,6 +253,39 @@ describe("stored draft chat", () => {
     expect(JSON.parse(changes[1]!.body as string)).toEqual({ entry: 1, action: "apply" });
   });
 
+  it("shows only the newest refresh, and queues what is sent meanwhile", async () => {
+    const turn = (user: string) => ({ kind: "turn", user, replies: [], steps: [], at: "x" });
+    const answers: ((response: Response) => void)[] = [];
+    let slow = false;
+    const sent = vi.fn();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (!String(url).startsWith("/api/assistant/threads")) {
+        sent();
+        return reply([stored("Later")]);
+      }
+      return slow ? new Promise<Response>((resolve) => answers.push(resolve)) : thread();
+    });
+    const { result } = await mounted(model());
+    slow = true;
+    act(() => {
+      void result.current.refresh();
+    });
+    act(() => {
+      void result.current.refresh();
+    });
+    expect(result.current).toMatchObject({ refreshing: true, canSend: false });
+    act(() => void result.current.enqueue("Later"));
+    // The older answer comes back first and changes nothing.
+    await act(async () => answers[0]!(thread([turn("Applied")])));
+    expect(result.current.entries).toEqual([]);
+    expect(result.current.refreshing).toBe(true);
+    expect(sent).not.toHaveBeenCalled();
+    await act(async () => answers[1]!(thread([turn("Undone")])));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.running).toBe(false));
+    expect(result.current.entries).toMatchObject([{ user: "Undone" }, { user: "Later" }]);
+  });
+
   it("refreshes after the running turn, which it leaves alone", async () => {
     let finish = () => {};
     const held = new Promise<void>((resolve) => (finish = resolve));

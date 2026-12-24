@@ -51,7 +51,7 @@ export function AssistantChat({
           ) : (
             <ErrorNotice message={message} />
           ),
-        held: Boolean(config.held) || chat.compacting || chat.deciding !== null,
+        held: Boolean(config.held) || chat.compacting || chat.refreshing || chat.deciding !== null,
         // A turn the server kept after it was stopped or couldn't finish says so under it.
         extras: (entry, index, live) => (
           <>
