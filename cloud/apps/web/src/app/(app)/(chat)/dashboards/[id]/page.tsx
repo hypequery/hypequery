@@ -5,6 +5,7 @@ import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice"
 import { DashboardWithChat } from "@/components/dashboards/chat/dashboard-with-chat";
 import { loadPublishedChatProps } from "@/lib/assistant/published-chat-props";
 import { loadDashboardView } from "@/lib/dashboards/view";
+import { UUID } from "@/lib/id-patterns";
 import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
@@ -16,8 +17,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Dashboard",
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * One dashboard, live on Published: each tile runs as the viewing

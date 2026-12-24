@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
@@ -12,12 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { DataModelSkeleton } from "@/components/datasets/data-model-skeleton";
 import { DataModelTable } from "@/components/datasets/data-model-table";
-import {
-  loadArchivedDraft,
-  reopenDraft,
-  type ArchivedDraftSnapshot,
-} from "../../lib/deployments/client/draft-archive";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { loadArchivedDraft, reopenDraft } from "@/lib/deployments/client/draft-archive";
 import type { DraftSummary } from "@/lib/deployments/drafts";
+
 export function ArchivedDraftDialog({
   draft,
   canManage,
@@ -42,6 +41,7 @@ export function ArchivedDraftDialog({
     </Dialog>
   );
 }
+
 function ArchiveContent({
   draft,
   canManage,
@@ -52,38 +52,19 @@ function ArchiveContent({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [snapshot, setSnapshot] = useState<ArchivedDraftSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let active = true;
-    void loadArchivedDraft(draft.id)
-      .then((result) => {
-        if (active) setSnapshot(result);
-      })
-      .catch((failure) => {
-        if (active)
-          setError(failure instanceof Error ? failure.message : "Could not read the archive.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [draft.id]);
-  const reopen = async () => {
-    if (!snapshot || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
+  const archive = useLoaded(
+    useCallback(() => loadArchivedDraft(draft.id), [draft.id]),
+    { fallback: "Could not read the archive." },
+  );
+  const snapshot = archive.data;
+  const reopening = useAsyncAction({ fallback: "Could not reopen the draft." });
+  const reopen = () =>
+    reopening.run(async () => {
       const href = await reopenDraft(draft.id, snapshot);
       onClose();
       router.push(href);
       router.refresh();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not reopen the draft.");
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return (
     <>
       <DialogHeader className="shrink-0 border-b border-border px-5 py-4 pr-14">
@@ -93,7 +74,14 @@ function ArchiveContent({
           before publishing again.
         </DialogDescription>
       </DialogHeader>
-      {error ? <ErrorNotice message={error} className="px-5" /> : null}
+      {archive.error ? (
+        <ErrorNotice
+          message={archive.error}
+          onRetry={() => void archive.reload()}
+          className="px-5"
+        />
+      ) : null}
+      {reopening.error ? <ErrorNotice message={reopening.error} className="px-5" /> : null}
       {snapshot ? (
         <DataModelTable
           datasets={snapshot.contract.datasets}
@@ -101,7 +89,7 @@ function ArchiveContent({
           versionLabel={`Archived ${draft.name}`}
           codeManaged={draft.source === "code"}
         />
-      ) : !error ? (
+      ) : !archive.error ? (
         <DataModelSkeleton />
       ) : (
         <div className="flex-1" />
@@ -115,7 +103,7 @@ function ArchiveContent({
             type="button"
             size="sm"
             disabled={!snapshot}
-            loading={busy}
+            loading={reopening.running}
             loadingText="Reopening…"
             onClick={() => void reopen()}
           >

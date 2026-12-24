@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AnswerCard, AnswerSourceProvider, type TurnAnswer } from "@hypequery/embed/internal/ui";
 import { productionAnswers } from "@/components/assistant/answer-source";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,12 @@ import {
 } from "@/components/ui/dialog";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { errorOf } from "@/lib/semantic-draft/client/fetch";
+import { requestJson } from "@/lib/client/fetch";
+import { useLoaded } from "@/lib/client/use-loaded";
 
-type Loaded =
-  { readonly question: string | null; readonly answer: TurnAnswer } | { readonly error: string };
+type SharedAnswer = { readonly question: string | null; readonly answer: TurnAnswer };
+
+const LOAD_FAILED = "Could not load the answer.";
 
 /**
  * "View answer": the one answer an Inbox item is about, read-only, as its
@@ -25,24 +27,16 @@ type Loaded =
  */
 export function InboxAnswer({ id, label }: { id: string; label: string }) {
   const [open, setOpen] = useState(false);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  useEffect(() => {
-    if (!open || loaded) return;
-    const controller = new AbortController();
-    fetch(`/api/assistant/inbox/answer?id=${encodeURIComponent(id)}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (response) =>
-        response.ok
-          ? ((await response.json()) as Loaded)
-          : { error: await errorOf(response, "Could not load the answer.") },
-      )
-      .then(setLoaded, () => {
-        if (!controller.signal.aborted) setLoaded({ error: "Could not load the answer." });
-      });
-    return () => controller.abort();
-  }, [open, loaded, id]);
+  const read = useCallback(
+    () =>
+      requestJson<SharedAnswer>(
+        `/api/assistant/inbox/answer?id=${encodeURIComponent(id)}`,
+        {},
+        { fallback: LOAD_FAILED },
+      ),
+    [id],
+  );
+  const shared = useLoaded(read, { enabled: open, fallback: LOAD_FAILED });
   return (
     <>
       <Button
@@ -64,17 +58,19 @@ export function InboxAnswer({ id, label }: { id: string; label: string }) {
               answer is shared; the rest of their chat stays private.
             </DialogDescription>
           </DialogHeader>
-          {loaded === null ? <Skeleton className="h-40 w-full" /> : null}
-          {loaded && "error" in loaded ? <ErrorNotice message={loaded.error} /> : null}
-          {loaded && "answer" in loaded ? (
+          {!shared.data && !shared.error ? <Skeleton className="h-40 w-full" /> : null}
+          {shared.error ? (
+            <ErrorNotice message={shared.error} onRetry={() => void shared.reload()} />
+          ) : null}
+          {shared.data ? (
             <div className="space-y-3 text-base">
-              {loaded.question ? (
+              {shared.data.question ? (
                 <p>
-                  <span className="text-muted-foreground">They asked </span>“{loaded.question}”
+                  <span className="text-muted-foreground">They asked </span>“{shared.data.question}”
                 </p>
               ) : null}
               <AnswerSourceProvider source={productionAnswers}>
-                <AnswerCard answer={loaded.answer} />
+                <AnswerCard answer={shared.data.answer} />
               </AnswerSourceProvider>
             </div>
           ) : null}

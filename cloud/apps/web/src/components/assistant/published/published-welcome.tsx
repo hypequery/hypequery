@@ -1,4 +1,5 @@
 import { RiCheckLine as Check } from "@remixicon/react";
+import { plural } from "@/lib/text/format";
 
 export type PublishedDatasetSummary = {
   readonly name: string;
@@ -9,8 +10,6 @@ export type PublishedDatasetSummary = {
   /** Where the gateway serves it, from the registry; null when it has no endpoint. */
   readonly path: string | null;
 };
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** "Published": what went live, shown once after the first publish from onboarding. */
 export function PublishedCard({

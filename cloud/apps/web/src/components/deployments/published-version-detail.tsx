@@ -1,12 +1,9 @@
 "use client";
 
-import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { datasetAllowedFilters, type AnyContract } from "@/lib/contracts";
-import { datasetFeatureLabels, datasetTimeSummary } from "@/lib/datasets/contract-features";
-import { diffContracts, type FieldChange } from "@/lib/semantic-draft/review/diff";
 import { Button } from "@/components/ui/button";
+import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import {
   Select,
@@ -15,92 +12,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
-import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
-import { getVersionJson, type PublishedVersion } from "@/lib/deployments/client/version-history";
-import { releaseDateFormatter } from "@/lib/deployments/release-summary";
+import { errorMessage } from "@/lib/client/error-message";
+import { useServerSeeded } from "@/lib/client/use-server-seeded";
+import {
+  readPublishedSnapshot,
+  VERSION_LOAD_FAILED,
+  type PublishedVersion,
+} from "@/lib/deployments/client/version-history";
+import { publishedOn, shortId } from "@/lib/deployments/client/version-name";
+import { VersionChanges } from "./version-changes";
+import { VersionDatasets } from "./version-datasets";
 
-type Version = PublishedVersion;
-type Snapshot = { version: Version; contract: AnyContract };
+/** The Select's value for the release on its own. */
+const NO_COMPARISON = "none";
 
-/** A release is named by its short hash; its `label` only addresses it in URLs. */
-const shortId = (version: Version) => version.releaseIdentity.slice(0, 8);
-const publishedOn = (version: Version) =>
-  releaseDateFormatter.format(new Date(version.publishedAt));
-
-const VALUE = "max-w-64 whitespace-pre-wrap break-words";
-
-/** One changed item's properties, the older version against the newer. */
-function fieldChangeColumns(before: string, after: string): ColumnDef<FieldChange>[] {
-  return [
-    {
-      id: "property",
-      header: "Property",
-      cell: ({ row }) => row.original.field,
-      meta: { rowHeader: true, className: "break-words" },
-    },
-    {
-      id: "before",
-      header: before,
-      cell: ({ row }) => JSON.stringify(row.original.before) ?? "—",
-      meta: { className: `${VALUE} text-destructive` },
-    },
-    {
-      id: "after",
-      header: after,
-      cell: ({ row }) => JSON.stringify(row.original.after) ?? "—",
-      meta: { className: `${VALUE} text-emerald-700 dark:text-emerald-300` },
-    },
-  ];
-}
-
+/**
+ * One published release, read-only: what it is, what changed since another
+ * release (Live, unless this one is), and its contract.
+ */
 export function PublishedVersionDetail({
   version,
   versions,
   currentVersion,
 }: {
-  version: Version;
-  versions: Version[];
+  version: PublishedVersion;
+  versions: readonly PublishedVersion[];
   currentVersion: string | null;
 }) {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [comparison, setComparison] = useState<Snapshot | null>(null);
   const [compareTo, setCompareTo] = useState(
-    currentVersion !== version.label ? (currentVersion ?? "none") : "none",
+    currentVersion !== version.label ? (currentVersion ?? NO_COMPARISON) : NO_COMPARISON,
   );
-  const [error, setError] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
-  const [shown, setShown] = useState({ compareTo, retry });
-  if (shown.compareTo !== compareTo || shown.retry !== retry) {
-    setShown({ compareTo, retry });
-    setSnapshot(null);
-    setComparison(null);
-    setError(null);
-  }
-  useEffect(() => {
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const [selected, compared] = await Promise.all([
-          getVersionJson<Snapshot>(`/api/deployments/versions/${version.label}`, controller.signal),
-          compareTo === "none"
-            ? Promise.resolve(null)
-            : getVersionJson<Snapshot>(`/api/deployments/versions/${compareTo}`, controller.signal),
-        ]);
-        if (!controller.signal.aborted) {
-          setSnapshot(selected);
-          setComparison(compared);
-        }
-      } catch (cause) {
-        if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : "Could not load this version.");
-      }
-    };
-    void load();
-    return () => controller.abort();
-  }, [version.label, compareTo, retry]);
-  const diff =
-    snapshot && comparison ? diffContracts(comparison.contract, snapshot.contract) : null;
+  const loaded = useServerSeeded(
+    `${version.label}:${compareTo}`,
+    undefined,
+    async (signal) => {
+      const [snapshot, comparison] = await Promise.all([
+        readPublishedSnapshot(version.label, signal),
+        compareTo === NO_COMPARISON ? null : readPublishedSnapshot(compareTo, signal),
+      ]);
+      return { snapshot, comparison };
+    },
+    (failure) => errorMessage(failure, VERSION_LOAD_FAILED),
+  );
+  const error = loaded.current?.error;
+  const { snapshot, comparison } = loaded.current?.value ?? {};
   return (
     <div className="min-w-0 space-y-5">
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-base text-text-dim">
@@ -154,7 +109,7 @@ export function PublishedVersionDetail({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="none">View snapshot only</SelectItem>
+          <SelectItem value={NO_COMPARISON}>View snapshot only</SelectItem>
           {versions
             .filter((item) => item.label !== version.label)
             .map((item) => (
@@ -171,81 +126,17 @@ export function PublishedVersionDetail({
         </SelectContent>
       </Select>
       {error ? (
-        <ErrorNotice message={error} onRetry={() => setRetry((value) => value + 1)} />
+        <ErrorNotice message={error} onRetry={loaded.refresh} />
       ) : !snapshot ? (
         <p role="status" className="text-base text-text-dim">
           Loading version…
         </p>
       ) : (
         <>
-          {diff ? (
-            <section aria-label="Version changes" className="min-w-0 space-y-3 text-base">
-              <p className="font-medium">
-                {shortId(comparison!.version)} → {shortId(version)}: {diff.summary.added} added,{" "}
-                {diff.summary.modified} modified, {diff.summary.removed} removed
-              </p>
-              {diff.breaking ? (
-                <p role="note" className="text-destructive">
-                  {diff.summary.breaking} breaking changes may affect existing callers.
-                </p>
-              ) : null}
-              {!diff.changes.length ? (
-                <p>No semantic changes.</p>
-              ) : (
-                diff.changes.map((change) => (
-                  <article key={change.path} className="space-y-2 border-b border-border pb-3">
-                    <h3 className="break-words font-medium">
-                      {change.dataset} · {change.item} {change.name} · {change.change}
-                      {change.breaking ? " · Breaking" : ""}
-                    </h3>
-                    {change.reasons.map((reason) => (
-                      <p key={reason} className="text-destructive">
-                        {reason}
-                      </p>
-                    ))}
-                    {change.accessNotes.map((note) => (
-                      <p key={note} className="text-amber-700 dark:text-amber-300">
-                        {note}
-                      </p>
-                    ))}
-                    {change.fields.length ? (
-                      <DataTable
-                        columns={fieldChangeColumns(shortId(comparison!.version), shortId(version))}
-                        data={change.fields}
-                        pageSize="all"
-                        getRowId={(field) => field.field}
-                        ariaLabel={`Changed properties of ${change.name}`}
-                        emptyMessage="No property changes."
-                      />
-                    ) : null}
-                  </article>
-                ))
-              )}
-            </section>
+          {comparison ? (
+            <VersionChanges from={comparison} to={snapshot} />
           ) : (
-            <section aria-label="Version datasets" className="space-y-2 text-base">
-              {snapshot.contract.datasets.length ? (
-                snapshot.contract.datasets.map((dataset) => (
-                  <div key={dataset.name} className="break-words border-b border-border py-2">
-                    <p className="font-medium">{dataset.name}</p>
-                    <p className="text-text-dim">
-                      {[
-                        `${dataset.dimensions.length} dimensions`,
-                        `${dataset.measures.length} measures`,
-                        `${datasetAllowedFilters(dataset).length} filters`,
-                        `${dataset.relationships?.length ?? 0} relationships`,
-                        ...datasetFeatureLabels(dataset),
-                      ].join(" · ")}
-                    </p>
-                    {datasetTimeSummary(dataset) ? (
-                      <p className="text-text-dim">{datasetTimeSummary(dataset)}</p>
-                    ) : null}
-                  </div>
-                ))
-              ) : (
-                <p>No datasets.</p>
-              )}
-            </section>
+            <VersionDatasets contract={snapshot.contract} />
           )}
           <details className="min-w-0 text-base">
             <summary className="cursor-pointer">Contract JSON · {shortId(version)}</summary>

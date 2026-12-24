@@ -219,6 +219,33 @@ describe("inbox list", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("forgets a failed load once the other list or a retry loads", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch([flag]);
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "Not now." }, { status: 503 }));
+    renderInbox();
+    expect((await screen.findByRole("alert")).textContent).toContain("Not now.");
+    await user.click(screen.getByRole("tab", { name: "Closed" }));
+    await screen.findByText("Nothing closed yet.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Open" }));
+    await screen.findByRole("list", { name: "Open items" });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("loads the answer again after a failure", async () => {
+    const user = userEvent.setup();
+    mockFetch([flag]);
+    renderInbox();
+    const view = await screen.findByRole("button", { name: "View the answer for Flag #12" });
+    const failing = vi.fn(async () => Response.json({ error: "Gone." }, { status: 404 }));
+    vi.stubGlobal("fetch", failing);
+    await user.click(view);
+    expect((await screen.findByRole("alert")).textContent).toContain("Gone.");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(failing).toHaveBeenCalledTimes(2));
+  });
+
   it("keeps the item and says why when closing fails", async () => {
     const user = userEvent.setup();
     mockFetch([thumb], [], 500);

@@ -243,3 +243,26 @@ it("hands the chat's new revision to the open view instead of remounting it", as
   expect(screen.getByTestId("dashboard").getAttribute("data-host-revision")).toBe("7");
   expect(mounts.count).toBe(before);
 });
+
+it("says when the chat's change didn't load, and tries again", async () => {
+  window.history.replaceState(null, "", `/chat?thread=${THREAD}&dashboard=${ID}`);
+  client.readDashboardView.mockResolvedValueOnce({ ok: false, status: 503, message: "Busy." });
+  render(
+    <DashboardWithChat
+      {...props}
+      initial={{ id: ID, mine: true, revision: 4 } as never}
+      canEdit
+      chatData={chatData}
+    />,
+  );
+  await act(async () => host.onChange!(5));
+  expect(screen.getByRole("alert").textContent).toContain("latest version didn't load");
+  expect(screen.getByTestId("dashboard").getAttribute("data-revision")).toBe("4");
+  client.readDashboardView.mockResolvedValueOnce({
+    ok: true,
+    value: { dashboard: { id: ID, mine: true, revision: 5 } },
+  });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByTestId("dashboard").getAttribute("data-revision")).toBe("5");
+});

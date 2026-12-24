@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { requestJson, RequestError, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { ReleaseDashboardBreakage } from "./dashboard-breakage-report";
+
+const ROLLBACK_FAILED = "Could not roll back Production.";
 
 /** One-click undo to the release that was live before the current one. */
 export function RollbackToPrevious({
@@ -25,36 +29,27 @@ export function RollbackToPrevious({
     release: string;
     expectedRevision: string;
   } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const rolling = useAsyncAction({ fallback: ROLLBACK_FAILED });
 
-  async function rollBack() {
-    if (!confirming) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/deployments/versions/${confirming.version}/rollback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // A publication since the confirmation opened refuses the rollback (409).
-        body: JSON.stringify({ expectedRevision: confirming.expectedRevision }),
-      });
-      const result = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        if (response.status === 409) {
+  const rollBack = (reviewed: NonNullable<typeof confirming>) =>
+    rolling.run(async () => {
+      try {
+        await requestJson(
+          `/api/deployments/versions/${reviewed.version}/rollback`,
+          withJson("POST", { expectedRevision: reviewed.expectedRevision }),
+          { fallback: ROLLBACK_FAILED },
+        );
+      } catch (failure) {
+        // A publication since the confirmation opened refuses the rollback: review it again.
+        if (failure instanceof RequestError && failure.status === 409) {
           setConfirming(null);
           router.refresh();
         }
-        throw new Error(result.error ?? "Could not roll back Production.");
+        throw failure;
       }
       setConfirming(null);
       router.refresh();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not roll back Production.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
 
   return (
     <div className="space-y-3">
@@ -73,12 +68,17 @@ export function RollbackToPrevious({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={busy}
+              disabled={rolling.running}
               onClick={() => setConfirming(null)}
             >
               Cancel
             </Button>
-            <Button size="sm" loading={busy} loadingText="Rolling back…" onClick={rollBack}>
+            <Button
+              size="sm"
+              loading={rolling.running}
+              loadingText="Rolling back…"
+              onClick={() => void rollBack(confirming)}
+            >
               Roll back
             </Button>
           </div>
@@ -88,7 +88,7 @@ export function RollbackToPrevious({
           size="sm"
           variant="outline"
           onClick={() => {
-            setError(null);
+            rolling.reset();
             setConfirming({ version, release, expectedRevision });
           }}
         >
@@ -101,7 +101,7 @@ export function RollbackToPrevious({
           <ReleaseDashboardBreakage version={confirming.version} />
         </div>
       ) : null}
-      {error ? <ErrorNotice message={error} /> : null}
+      {rolling.error ? <ErrorNotice message={rolling.error} /> : null}
     </div>
   );
 }

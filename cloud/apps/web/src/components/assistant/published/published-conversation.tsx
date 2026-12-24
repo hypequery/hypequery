@@ -12,45 +12,26 @@ import { chatHref } from "@/lib/dashboards/routes";
 import type { DashboardChange } from "@/lib/dashboards/assistant";
 import { AnswerSourceProvider, TurnReply } from "@hypequery/embed/internal/ui";
 import { productionAnswers } from "@/components/assistant/answer-source";
-import { cloudReadings, loadReplies } from "@/components/assistant/answer-readings";
+import { cloudReadings } from "@/components/assistant/answer-readings";
 import { ChatSidePane, type SidePaneTab } from "@/components/assistant/chat-side-pane";
 import { TraceView } from "@/components/assistant/trace/trace-view";
+import { useFlaggedStep } from "@/components/assistant/trace/use-flagged-step";
 import { useTracePane } from "@/components/assistant/trace/use-trace-pane";
-import { FlagBar } from "@/components/assistant/trace/flag-bar";
+import { FlagBar, flagLabel } from "@/components/assistant/trace/flag-bar";
 import { ResizablePanes } from "@/components/ui/resizable-panes";
 import { useAssistantChat } from "@/components/assistant/use-assistant-chat";
-import { storeChatHandoff } from "../../semantic-draft/chat/chat-handoff";
-import { errorOf } from "../../../lib/semantic-draft/client/fetch";
-import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { PublishedLanding, type PublishedConnection } from "./published-landing";
-import { ProposalCard, type ChatDraft } from "../../semantic-draft/chat/proposal-card";
+import { ProposalCard, type ChatDraft } from "@/components/semantic-draft/chat/proposal-card";
 import { PublishedCard, type PublishedDatasetSummary } from "./published-welcome";
-import { YoureLiveDialog } from "../../semantic-draft/review/youre-live-dialog";
+import { YoureLiveDialog } from "@/components/semantic-draft/review/youre-live-dialog";
+import { DASHBOARD_STARTERS, QUESTION_STARTERS, STARTERS } from "./chat-starters";
 import { DataSummaryCard } from "./data-summary-card";
+import { useDraftHandoff } from "./use-draft-handoff";
+import { useTeamReplies } from "./use-team-replies";
 import type { PublishedDataSummary } from "@/lib/assistant/published-starters";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { MyRequests } from "@/components/assistant/inbox/my-requests";
 import type { MyMetricRequest } from "@/lib/assistant/metric-requests";
-
-const STARTERS = [
-  { label: "What can our data model answer?" },
-  { label: "Show me a trend", fill: "Show me how " },
-  { label: "How is each measure defined?" },
-  { label: "Add a measure", fill: "Add a measure for " },
-];
-
-/** For members who don't see the model: questions only, no model changes. */
-const QUESTION_STARTERS = [
-  { label: "What can I ask about?" },
-  { label: "Show me a trend", fill: "Show me how " },
-];
-
-/** Beside a dashboard: what the chat offers to change there. */
-const DASHBOARD_STARTERS = [
-  { label: "Add a KPI", fill: "Add a KPI for " },
-  { label: "Show the top 10", fill: "Show the top 10 " },
-  { label: "Filter to one region", fill: "Filter the dashboard to " },
-];
 
 export type PublishedChatProps = {
   /** Something is published; until then the chat offers to set up the first model. */
@@ -131,34 +112,15 @@ export function PublishedConversation({
   const [sideTab, setSideTab] = useState<SidePaneTab>(initialTrace ? "trace" : "dashboard");
   // Bumped when a flagged answer is diagnosed, so its trace re-reads and shows the fix.
   const [traceVersion, setTraceVersion] = useState(0);
-  const [flagReason, setFlagReason] = useState<string | null>(null);
-  const flag = tracePane.target?.flagging ? tracePane.target : null;
+  const flagged = useFlaggedStep(tracePane);
   const openTrace = tracePane.open;
   const closeTrace = tracePane.close;
   const traceId = tracePane.target?.answerId ?? null;
   useEffect(() => {
     onTraceOpen?.(traceId);
   }, [traceId, onTraceOpen]);
-  // The team's replies on answers this member sent them, read again when the chat changes or
-  // its explanation closes (where a report is sent from).
-  // Kept with the chat they belong to, so another chat never shows them.
-  const [loadedReplies, setLoadedReplies] = useState<{
-    readonly thread: string;
-    readonly replies: Record<string, string>;
-  } | null>(null);
-  const openThread = threadId ?? null;
-  const replies = useMemo(
-    () => (loadedReplies && loadedReplies.thread === openThread ? loadedReplies.replies : {}),
-    [loadedReplies, openThread],
-  );
-  useEffect(() => {
-    if (!openThread) return;
-    const controller = new AbortController();
-    loadReplies(openThread, controller.signal)
-      .then((loaded) => setLoadedReplies({ thread: openThread, replies: loaded }))
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [openThread, traceId, traceVersion]);
+  // Read again when an explanation opens or closes: a report is sent from there.
+  const replies = useTeamReplies(threadId ?? null, `${traceId}:${traceVersion}`);
   // productionAnswers' runQuery is kept, so cards keep their cached rows. Cards explain how
   // they were read from the turn record and open their trace here.
   const answers = useMemo(
@@ -184,8 +146,6 @@ export function PublishedConversation({
     [datasetNotes, openTrace, closeTrace, sideTab, traceId, replies],
   );
   const [busy, setBusy] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const chat = useAssistantChat({
     draftId: null,
     threadId,
@@ -240,40 +200,7 @@ export function PublishedConversation({
     -1,
   );
 
-  /** Carries the proposed change into the draft, whose chat sends it on arrival. */
-  const continueIn = async (draftId: string, started: boolean, request: string) => {
-    storeChatHandoff({ draftId, message: request, started });
-    if (chat.threadId)
-      await fetch(`/api/assistant/threads/${encodeURIComponent(chat.threadId)}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ handoffDraftId: draftId }),
-      }).catch(() => undefined);
-    onHandoff();
-    window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-    router.push(`/chat?draft=${encodeURIComponent(draftId)}`);
-  };
-  const startDraft = async (request?: string) => {
-    setStarting(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/semantic-draft", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "start-from-live" }),
-      });
-      if (!response.ok) throw new Error(await errorOf(response, "Could not start a draft."));
-      const draftId = ((await response.json()) as DraftState).deploymentDraftId;
-      if (request) await continueIn(draftId, true, request);
-      else {
-        window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-        router.push(`/chat?draft=${encodeURIComponent(draftId)}`);
-      }
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not start a draft.");
-      setStarting(false);
-    }
-  };
+  const handoff = useDraftHandoff({ threadId: chat.threadId ?? null, onHandoff });
 
   const chatColumn = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -293,7 +220,7 @@ export function PublishedConversation({
         <AssistantChat
           chat={chat}
           config={{
-            busy: busy || starting,
+            busy: busy || handoff.starting,
             emptyTitle: dashboard
               ? "Change this dashboard"
               : published
@@ -310,7 +237,7 @@ export function PublishedConversation({
                 {summary ? (
                   <DataSummaryCard
                     summary={summary}
-                    disabled={busy || starting}
+                    disabled={busy || handoff.starting}
                     onAsk={(question) => void chat.send(question)}
                   />
                 ) : null}
@@ -363,9 +290,9 @@ export function PublishedConversation({
                 {entry.proposal && index === lastProposal ? (
                   <ProposalCard
                     drafts={drafts}
-                    starting={starting}
-                    onStart={() => void startDraft(entry.proposal)}
-                    onExisting={(draftId) => void continueIn(draftId, false, entry.proposal!)}
+                    starting={handoff.starting}
+                    onStart={() => void handoff.start(entry.proposal!)}
+                    onExisting={(draftId) => void handoff.continueIn(draftId, entry.proposal!)}
                   />
                 ) : null}
                 {entry.dashboards?.length ? (
@@ -390,34 +317,21 @@ export function PublishedConversation({
             ),
             aboveComposer: (
               <>
-                {flag ? (
+                {flagged.step ? (
                   <FlagBar
-                    label={flagLabel(flag.partId)}
-                    partId={flag.partId}
-                    reason={flagReason}
-                    onReason={setFlagReason}
-                    onClear={() => tracePane.open(flag.answerId, { partId: flag.partId })}
+                    label={flagLabel(flagged.step.partId)}
+                    partId={flagged.step.partId}
+                    reason={flagged.reason}
+                    onReason={flagged.setReason}
+                    onClear={flagged.clear}
                   />
                 ) : null}
-                {error ? <ErrorNotice message={error} /> : null}
+                {handoff.error ? <ErrorNotice message={handoff.error} /> : null}
               </>
             ),
             // A flagged step goes with the next message, and that turn diagnoses it.
-            ...(flag
-              ? {
-                  onSend: (text: string) => {
-                    const reason = flagReason;
-                    tracePane.open(flag.answerId, { partId: flag.partId });
-                    setFlagReason(null);
-                    void chat.send(reason ? `${reason}. ${text}` : text, {
-                      flag: {
-                        answerId: flag.answerId,
-                        ...(flag.partId ? { partId: flag.partId } : {}),
-                        ...(reason ? { reason } : {}),
-                      },
-                    });
-                  },
-                }
+            ...(flagged.step
+              ? { onSend: (text: string) => void chat.send(...flagged.message(text)) }
               : {}),
           }}
         />
@@ -477,11 +391,4 @@ export function PublishedConversation({
       />
     </div>
   );
-}
-
-/** The composer chip's words for a flagged step: "Reading: gross_revenue", or the whole answer. */
-function flagLabel(partId: string | undefined) {
-  if (!partId) return "Answer";
-  const [kind, name] = partId.split(":");
-  return kind === "filter" ? "Filter" : `Reading: ${name ?? kind}`;
 }

@@ -8,6 +8,9 @@ import {
   resolveDraft,
   useDraftChoice,
 } from "@/components/assistant/trace/correction-draft";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { modelPageSearch } from "@/components/datasets/model-navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,40 +65,31 @@ function SaveAsMeasureForm({
   const draft = useDraftChoice();
   const [name, setName] = useState(request.name);
   const [label, setLabel] = useState(request.label);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const saving = useAsyncAction({ fallback: "Could not save the measure." });
   const nameError =
     name && !IDENTIFIER.test(name)
       ? "A name is letters, digits and underscores, starting with a letter."
       : null;
 
-  async function save() {
-    setError(null);
-    setBusy(true);
-    try {
-      const target = await resolveDraft(draft);
-      if (typeof target === "string") return setError(target);
-      const response = await fetch("/api/semantic-draft/measures", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-hypequery-draft-id": target.draftId },
-        body: JSON.stringify({ ...request, name: name.trim(), label: label.trim() }),
+  const save = () =>
+    saving.run(async () => {
+      const { draftId, draftName } = await resolveDraft(draft);
+      await draftJson("/api/semantic-draft/measures", {
+        draftId,
+        json: { ...request, name: name.trim(), label: label.trim() },
+        fallback: "Could not save the measure.",
       });
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) return setError(body.error ?? "Could not save the measure.");
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-      const href = `/datasets?${modelPageSearch(new URLSearchParams({ draft: target.draftId }), {
+      announceDraftsChanged();
+      const href = `/datasets?${modelPageSearch(new URLSearchParams({ draft: draftId }), {
         view: "dataset",
         dataset: request.dataset,
         tab: "measures",
       })}`;
-      toast.success(`Saved to ${target.draftName}`, {
+      toast.success(`Saved to ${draftName}`, {
         action: { label: "Open draft", onClick: () => window.open(href, "_blank", "noopener") },
       });
       onClose();
-    } finally {
-      setBusy(false);
-    }
-  }
+    });
 
   return (
     <form
@@ -128,7 +122,7 @@ function SaveAsMeasureForm({
         />
       </Field>
       <DraftPicker id={id} state={draft} />
-      {error ? <ErrorNotice message={error} /> : null}
+      {saving.error ? <ErrorNotice message={saving.error} /> : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
           Cancel
@@ -136,8 +130,8 @@ function SaveAsMeasureForm({
         <Button
           type="submit"
           size="sm"
-          loading={busy}
-          disabled={busy || Boolean(nameError) || !name.trim() || !label.trim()}
+          loading={saving.running}
+          disabled={saving.running || Boolean(nameError) || !name.trim() || !label.trim()}
           {...(nameError ? { title: nameError } : {})}
         >
           Save to draft

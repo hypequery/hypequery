@@ -1,7 +1,5 @@
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import { RiTimeLine as Clock3 } from "@remixicon/react";
-import Link from "next/link";
-
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import {
   isAssistantLogError,
@@ -9,8 +7,10 @@ import {
   type AssistantLogOutcome,
   type AssistantLogSurface,
 } from "@/lib/request-logs/assistant-model";
+import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
-import { dateFormatter, formatDuration } from "./request-log-format";
+import { DraftBadge, TenantName } from "./log-cells";
+import { dateFormatter, formatDuration, formatTokens } from "./request-log-format";
 
 export const ASSISTANT_SURFACE_LABELS: Record<AssistantLogSurface, string> = {
   "cloud-chat": "App chat",
@@ -26,10 +26,6 @@ export const ASSISTANT_OUTCOME_LABELS: Record<AssistantLogOutcome, string> = {
   cancelled: "Cancelled",
   failed: "Failed",
 };
-
-export function formatTokens(value: number) {
-  return value < 1_000 ? String(value) : `${(value / 1_000).toFixed(1)}k`;
-}
 
 /** Assistant turns: who asked, what ran, how it ended. Never what was said. */
 export function assistantLogColumns({
@@ -64,14 +60,7 @@ export function assistantLogColumns({
               <span className="rounded bg-muted px-1.5 py-0.5 text-base font-medium text-muted-foreground">
                 {ASSISTANT_SURFACE_LABELS[entry.surface]}
               </span>
-              {entry.draftId ? (
-                <span
-                  className="max-w-32 truncate rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-base font-medium text-amber-700 dark:text-amber-400"
-                  title={draftName ? `Draft ${draftName}` : "Draft"}
-                >
-                  {draftName ?? "Draft"}
-                </span>
-              ) : null}
+              {entry.draftId ? <DraftBadge name={draftName} /> : null}
               <span className="min-w-0 truncate text-base text-foreground">
                 {entry.model ?? "No model call"}
               </span>
@@ -79,7 +68,7 @@ export function assistantLogColumns({
             <span className="mt-1 block w-full max-w-[28rem] truncate text-base leading-4 text-muted-foreground">
               {tools === 0
                 ? "No tool calls"
-                : `${tools} tool call${tools === 1 ? "" : "s"}: ${[
+                : `${plural(tools, "tool call")}: ${[
                     ...new Set(entry.toolCalls.map((call) => call.name)),
                   ].join(", ")}`}
             </span>
@@ -102,13 +91,7 @@ export function assistantLogColumns({
             </span>
             {entry.tenantId ? (
               <span className="mt-1 truncate text-muted-foreground">
-                {tenantHref ? (
-                  <Link href={tenantHref(entry.tenantId)} className="font-mono hover:underline">
-                    {entry.tenantId}
-                  </Link>
-                ) : (
-                  <span className="font-mono">{entry.tenantId}</span>
-                )}
+                <TenantName tenantId={entry.tenantId} tenantHref={tenantHref} />
               </span>
             ) : null}
           </span>

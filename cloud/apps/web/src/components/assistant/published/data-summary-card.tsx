@@ -3,6 +3,7 @@
 import { RiCompass3Line as Compass } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import type { PublishedDataSummary } from "@/lib/assistant/published-starters";
+import { plural } from "@/lib/text/format";
 
 export const WHAT_CAN_I_ASK = "What can I ask about?";
 
@@ -39,8 +40,7 @@ export function DataSummaryCard({
       <div className="min-w-0 flex-1">
         <p className="text-base font-medium">What&apos;s in your data</p>
         <p className="text-base text-muted-foreground text-pretty">
-          {summary.measures === 1 ? "1 measure" : `${summary.measures} measures`} to ask about:{" "}
-          {examples}.
+          {plural(summary.measures, "measure")} to ask about: {examples}.
         </p>
       </div>
       <Button

@@ -1,23 +1,17 @@
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
-import { failureExplanation } from "@/lib/request-logs/failure-explanations";
 import {
   RiCheckLine as Check,
-  RiTimeLine as Clock3,
   RiCloseCircleLine as XCircle,
+  RiTimeLine as Clock3,
 } from "@remixicon/react";
-
 import { toast } from "sonner";
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { humanizeDatasetName } from "@/lib/datasets/labels";
-import Link from "next/link";
-import {
-  endUserDisplayName,
-  type RequestLogEntry,
-  ALL_CUSTOMERS_TENANT,
-  tenantLabel,
-} from "@/lib/request-logs/model";
 import { refusalReasonFor } from "@/lib/request-logs/access-refusals";
+import { failureExplanation } from "@/lib/request-logs/failure-explanations";
+import { endUserDisplayName, type RequestLogEntry } from "@/lib/request-logs/model";
 import { cn } from "@/lib/utils";
+import { DraftBadge, TenantName } from "./log-cells";
 import {
   cacheLabel,
   dateFormatter,
@@ -140,14 +134,7 @@ function RequestIdentity({ entry, draftName }: { entry: RequestLogEntry; draftNa
         <span className="rounded bg-muted px-1.5 py-0.5 text-base font-medium text-muted-foreground">
           {entry.transport.toUpperCase()}
         </span>
-        {entry.draftId ? (
-          <span
-            className="max-w-32 truncate rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-base font-medium text-amber-700 dark:text-amber-400"
-            title={draftName ? `Draft ${draftName}` : "Draft"}
-          >
-            {draftName ?? "Draft"}
-          </span>
-        ) : null}
+        {entry.draftId ? <DraftBadge name={draftName} /> : null}
         <span className="min-w-0 truncate text-base text-foreground">{dataset}</span>
         {entry.origin?.kind === "dashboard-tile" ? (
           <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-base text-muted-foreground">
@@ -200,17 +187,7 @@ function Caller({
       <span className="mt-1 truncate text-muted-foreground">
         {entry.endUser ? `via ${entry.actorLabel}` : null}
         {entry.endUser && entry.tenantId ? " · " : null}
-        {entry.tenantId === ALL_CUSTOMERS_TENANT ? (
-          <span>{tenantLabel(entry.tenantId)}</span>
-        ) : entry.tenantId ? (
-          tenantHref ? (
-            <Link href={tenantHref(entry.tenantId)} className="font-mono hover:underline">
-              {entry.tenantId}
-            </Link>
-          ) : (
-            <span className="font-mono">{entry.tenantId}</span>
-          )
-        ) : null}
+        {entry.tenantId ? <TenantName tenantId={entry.tenantId} tenantHref={tenantHref} /> : null}
       </span>
     </span>
   );

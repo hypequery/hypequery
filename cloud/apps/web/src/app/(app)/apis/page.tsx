@@ -15,7 +15,7 @@ import { readActiveDeploymentContract } from "@/lib/control-plane/active-contrac
 import { isExecutionPoolConfigured } from "@/lib/execution/executor-destination";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { can } from "@/lib/organizations/capabilities";
-import { connectionTarget } from "@/components/app/connection-target";
+import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +60,7 @@ export default async function ApiExplorerPage({
       canConfigure={can(context.membership.role, "connection:manage")}
       canDeploy={can(context.membership.role, "deployment:publish")}
       canManageKeys={can(context.membership.role, "credentials:manage")}
-      customerOrigin={connectionTarget(target, "").endpoint}
+      customerOrigin={customerEndpointOrigin(target.project.endpointSlug)}
     />
   );
 }

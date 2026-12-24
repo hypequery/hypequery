@@ -1,23 +1,21 @@
 "use client";
-import { ResizableSidebar } from "@/components/ui/resizable-sidebar";
-import { APIS_SIDEBAR_KEY } from "@/lib/client/workspace-sidebars";
-import { EndpointNavigation } from "./endpoint-navigation";
-import { TestKeyButton } from "@/components/credentials/test-key-button";
-
 import { useState } from "react";
 import Link from "next/link";
 import { RiCodeSSlashLine as Code2 } from "@remixicon/react";
-
 import { LiveDataNotice } from "@/components/app/live-data-notice";
+import { TestKeyButton } from "@/components/credentials/test-key-button";
 import { DeployReleaseDialog } from "@/components/deployments/deploy-release-dialog";
 import { EmptyReleaseState } from "@/components/deployments/empty-release-state";
 import { Button } from "@/components/ui/button";
-import { createEndpointInputExample } from "@/lib/api-explorer/model";
+import { ResizableSidebar } from "@/components/ui/resizable-sidebar";
+import { exampleInput, selectedOptions, toggleOption } from "@/lib/api-explorer/playground-input";
 import { createResponseType } from "@/lib/api-explorer/response-type";
+import { APIS_SIDEBAR_KEY } from "@/lib/client/workspace-sidebars";
+import type { GitHubActionsDeploymentTarget } from "@/lib/deployments/github-actions";
 import type { CloudGatewayRegistry } from "@/lib/endpoints/gateway-contract";
 import { EndpointDetails } from "./endpoint-details";
+import { EndpointNavigation } from "./endpoint-navigation";
 import { RequestRunner } from "./request-runner";
-import type { GitHubActionsDeploymentTarget } from "@/lib/deployments/github-actions";
 
 function EmptyExplorer({
   hasActiveRelease,
@@ -80,11 +78,9 @@ export function ApiExplorer({
   const initialKey = registry.endpoints.some((item) => item.key === selectedEndpointKey)
     ? (selectedEndpointKey ?? "")
     : (registry.endpoints[0]?.key ?? "");
-  const initialEndpoint = registry.endpoints.find((item) => item.key === initialKey);
-  const initialInput = initialEndpoint ? createEndpointInputExample(initialEndpoint) : undefined;
   const [selectedKey, setSelectedKey] = useState(initialKey);
-  const [playgroundInput, setPlaygroundInput] = useState(
-    initialInput === undefined ? "" : JSON.stringify(initialInput, null, 2),
+  const [playgroundInput, setPlaygroundInput] = useState(() =>
+    exampleInput(registry.endpoints.find((item) => item.key === initialKey)),
   );
   const [requested, setRequested] = useState({
     endpoints: registry.endpoints,
@@ -106,52 +102,9 @@ export function ApiExplorer({
   const [exampleKey, setExampleKey] = useState(selected?.key);
   if (selected && selected.key !== exampleKey) {
     setExampleKey(selected.key);
-    const example = createEndpointInputExample(selected);
-    setPlaygroundInput(example === undefined ? "" : JSON.stringify(example, null, 2));
+    setPlaygroundInput(exampleInput(selected));
   }
-  let parsedInput: unknown;
-  try {
-    parsedInput = JSON.parse(playgroundInput);
-  } catch {
-    parsedInput = null;
-  }
-  const currentInput =
-    typeof parsedInput === "object" && parsedInput !== null && !Array.isArray(parsedInput)
-      ? (parsedInput as Record<string, unknown>)
-      : {};
-  const selectedDimensions = Array.isArray(currentInput.dimensions)
-    ? currentInput.dimensions.filter((item): item is string => typeof item === "string")
-    : [];
-  const selectedMeasures = Array.isArray(currentInput.measures)
-    ? currentInput.measures.filter((item): item is string => typeof item === "string")
-    : [];
-
-  function toggleQueryOption(kind: "dimensions" | "measures", name: string) {
-    setPlaygroundInput((current) => {
-      let value: unknown;
-      try {
-        value = JSON.parse(current);
-      } catch {
-        value = selected ? createEndpointInputExample(selected) : {};
-      }
-      if (typeof value !== "object" || value === null || Array.isArray(value)) value = {};
-      const input = value as Record<string, unknown>;
-      const options = Array.isArray(input[kind])
-        ? (input[kind] as unknown[]).filter(
-            (option): option is string => typeof option === "string",
-          )
-        : [];
-      if (options.includes(name)) {
-        return JSON.stringify(
-          { ...input, [kind]: options.filter((option) => option !== name) },
-          null,
-          2,
-        );
-      }
-      options.push(name);
-      return JSON.stringify({ ...input, [kind]: options }, null, 2);
-    });
-  }
+  const options = selectedOptions(playgroundInput);
 
   return (
     <div className="flex h-full min-h-0 flex-col md:flex-row">
@@ -190,10 +143,14 @@ export function ApiExplorer({
               endpoint={selected}
               basePath={registry.basePath}
               customerOrigin={customerOrigin}
-              responseType={createResponseType(selected, selectedDimensions, selectedMeasures)}
-              selectedDimensions={selectedDimensions}
-              selectedMeasures={selectedMeasures}
-              onToggleOption={toggleQueryOption}
+              responseType={createResponseType(selected, options.dimensions, options.measures)}
+              selectedDimensions={options.dimensions}
+              selectedMeasures={options.measures}
+              onToggleOption={(kind, name) =>
+                setPlaygroundInput((current) =>
+                  toggleOption(current, exampleInput(selected), kind, name),
+                )
+              }
             />
             <div className="min-w-0 xl:min-h-0 xl:overflow-y-auto">
               <RequestRunner

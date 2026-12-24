@@ -11,10 +11,21 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { executionPath } from "@/lib/api-explorer/model";
+import { RequestError, UNREACHABLE } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import type { CloudGatewayRegistryEndpoint } from "@/lib/endpoints/gateway-contract";
 import { MethodBadge } from "./api-explorer-shared";
 import { ApiResponse, type ExecutionResponse } from "./api-response";
 import { ErrorNotice } from "@/components/ui/error-notice";
+
+/** The typed input without its whitespace. Throws what to show when it isn't JSON. */
+function compactJson(input: string) {
+  try {
+    return JSON.stringify(JSON.parse(input));
+  } catch {
+    throw new Error("Input must be valid JSON.");
+  }
+}
 
 function prettifyResponse(value: string, contentType: string | null) {
   if (!value) return "No response body";
@@ -59,39 +70,32 @@ export function RequestRunner({
   canTestAsCustomer?: boolean;
 }) {
   const [customer, setCustomer] = useState("");
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<ExecutionResponse | null>(null);
+  const sending = useAsyncAction({ fallback: "The request could not be completed." });
   const disabledReason = executionDisabledReason(endpoint, canTestAsCustomer);
   // The Customer ID field says why it's needed, so an empty one only disables Send.
   const needsCustomer = endpoint.hasTenant && !customer.trim();
 
-  async function sendRequest() {
-    setError(null);
-    setResponse(null);
-    let parsedInput: unknown;
-    try {
-      parsedInput = endpoint.hasInput ? JSON.parse(input) : undefined;
-    } catch {
-      setError("Input must be valid JSON.");
-      return;
-    }
+  const sendRequest = () =>
+    sending.run(async () => {
+      setResponse(null);
+      const headers: Record<string, string> = {};
+      const init: RequestInit = { method: endpoint.method, headers };
+      if (endpoint.hasInput) {
+        headers["Content-Type"] = "application/json";
+        init.body = compactJson(input);
+      }
+      // A customer-scoped API answers for one customer: the one named here.
+      if (endpoint.hasTenant && customer.trim()) headers["x-hypequery-tenant-id"] = customer.trim();
 
-    const url = new URL(executionPath(basePath, endpoint.path), window.location.origin);
-    const init: RequestInit = { method: endpoint.method };
-    const headers: Record<string, string> = {};
-    if (endpoint.hasInput) {
-      headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(parsedInput);
-    }
-    // A customer-scoped API answers for one customer: the one named here.
-    if (endpoint.hasTenant && customer.trim()) headers["x-hypequery-tenant-id"] = customer.trim();
-    init.headers = headers;
-
-    setRunning(true);
-    const started = performance.now();
-    try {
-      const result = await fetch(url, init);
+      const started = performance.now();
+      // Any answer is shown as it came, an error one too; only no answer at all is a failure here.
+      const result = await fetch(
+        new URL(executionPath(basePath, endpoint.path), window.location.origin),
+        init,
+      ).catch(() => {
+        throw new RequestError(UNREACHABLE, 0);
+      });
       const contentType = result.headers.get("content-type");
       const body = await result.text();
       setResponse({
@@ -101,16 +105,7 @@ export function RequestRunner({
         body: prettifyResponse(body, contentType),
         contentType,
       });
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "The request could not be completed.",
-      );
-    } finally {
-      setRunning(false);
-    }
-  }
+    });
 
   return (
     <aside className="bg-bg-card/35 px-3 py-3 sm:px-4 sm:py-4 xl:min-h-0 xl:overflow-y-auto">
@@ -188,14 +183,14 @@ export function RequestRunner({
           </div>
         ) : null}
 
-        {error ? <ErrorNotice message={error} className="mt-4" /> : null}
+        {sending.error ? <ErrorNotice message={sending.error} className="mt-4" /> : null}
 
         <Button
           size="sm"
           type="button"
-          onClick={sendRequest}
+          onClick={() => void sendRequest()}
           disabled={Boolean(disabledReason) || needsCustomer}
-          loading={running}
+          loading={sending.running}
           loadingText="Sending…"
           className="mt-4 w-full"
         >

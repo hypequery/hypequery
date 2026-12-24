@@ -7,7 +7,6 @@ import type { DashboardJson } from "@/lib/dashboards/client";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
 import { tileQuery, type DashboardDatasetFilters } from "@/lib/dashboards/tile-query";
 import { DashboardView } from "./dashboard-view";
-import { forgetTileResults } from "@hypequery/embed/internal/dashboard";
 
 const ID = "7d0f5a52-8a43-4a43-9a3e-2b1f0a3c9d11";
 
@@ -22,7 +21,6 @@ beforeEach(() => window.history.replaceState(null, "", `/dashboards/${ID}`));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  forgetTileResults();
 });
 
 const document: AnalysisDocument = {

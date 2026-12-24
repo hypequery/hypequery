@@ -5,6 +5,7 @@ import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice"
 import { TileEditorPage } from "@/components/dashboards/page/tile-editor-page";
 import { loadDashboardView } from "@/lib/dashboards/view";
 import { dashboardHref, NEW_TILE, safeBack } from "@/lib/dashboards/routes";
+import { UUID } from "@/lib/id-patterns";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -22,7 +23,6 @@ export async function generateMetadata({
   return { title: tileId === NEW_TILE ? "Add tile" : "Edit tile" };
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TABS = new Set(["data", "filters", "display"]);
 
 /**

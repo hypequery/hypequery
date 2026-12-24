@@ -12,21 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { DraftSummary } from "@/lib/deployments/drafts";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
+import { requestJson, withJson } from "@/lib/client/fetch";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 
 const FAILED = "Something went wrong. Try again.";
-
-/** Throws the server's reason (or a network failure) so the action shows it. */
-async function send(url: string, method: "PATCH" | "DELETE", body?: unknown) {
-  const response = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (response.ok) return;
-  const result = (await response.json().catch(() => ({}))) as { error?: string };
-  throw new Error(result.error ?? FAILED);
-}
 
 export function RenameDialog({
   draft,
@@ -64,7 +54,10 @@ function RenameForm({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     void renaming.run(async () => {
-      await send(`/api/drafts/${draft.id}`, "PATCH", { name });
+      await requestJson(`/api/drafts/${draft.id}`, withJson("PATCH", { name }), {
+        fallback: FAILED,
+      });
+      announceDraftsChanged();
       onDone();
     });
   }
@@ -110,7 +103,8 @@ export function DeleteDialog({
   function remove() {
     if (!draft) return;
     return deleting.run(async () => {
-      await send(`/api/drafts/${draft.id}`, "DELETE");
+      await requestJson(`/api/drafts/${draft.id}`, { method: "DELETE" }, { fallback: FAILED });
+      announceDraftsChanged();
       onDone();
     });
   }

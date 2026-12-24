@@ -38,7 +38,11 @@ export function DashboardPane({
   onClose: () => void;
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Kept with the dashboard it is about, so opening another one doesn't show it.
+  const [failure, setFailure] = useState<{
+    readonly id: string;
+    readonly message: string;
+  } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const id = target.id;
   const revision = target.id === null ? null : target.revision;
@@ -49,10 +53,10 @@ export function DashboardPane({
     void readDashboardView(id).then((result) => {
       if (!current) return;
       if (!result.ok) {
-        setError(result.message);
+        setFailure({ id, message: result.message });
         return;
       }
-      setError(null);
+      setFailure(null);
       setLoaded((previous) => {
         const seen = new Set(
           previous?.view.dashboard.id === id
@@ -84,16 +88,14 @@ export function DashboardPane({
     </IconButton>
   );
   const shown = loaded && loaded.view.dashboard.id === id ? loaded.view : null;
+  const error = failure !== null && failure.id === id ? failure.message : null;
+  const retry = () => setAttempt((count) => count + 1);
 
-  if (id !== null && error && !shown)
+  if (error && !shown)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <PaneHeader className="justify-end">{close}</PaneHeader>
-        <ErrorNotice
-          message={error}
-          onRetry={() => setAttempt((count) => count + 1)}
-          className="px-4 py-6"
-        />
+        <ErrorNotice message={error} onRetry={retry} className="px-4 py-6" />
       </div>
     );
 
@@ -114,6 +116,14 @@ export function DashboardPane({
 
   return (
     <DashboardThemeScope theme={shown.theme} className="flex min-h-0 flex-1 flex-col">
+      {/* The last revision stays on screen, so say that it is behind the chat. */}
+      {error ? (
+        <ErrorNotice
+          message={`This dashboard changed, but the latest version didn't load. ${error}`}
+          onRetry={retry}
+          className="border-b border-border px-4 py-2"
+        />
+      ) : null}
       {/* The header's actions show only to the owner; the assistant only builds yours. */}
       {shown.dashboard.mine ? null : <div className="flex justify-end px-2 pt-2">{close}</div>}
       <DashboardView

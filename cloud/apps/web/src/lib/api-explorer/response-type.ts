@@ -1,17 +1,8 @@
 import type { CloudGatewayRegistryEndpoint } from "@/lib/endpoints/gateway-contract";
 import { schemaToTypeScript } from "./schema-types";
+import { typeName } from "./type-name";
 
 const SCALAR_VALUE = "string | number | boolean | null";
-
-function typeName(value: string) {
-  const result = value
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-    .map((word) => `${word[0]?.toUpperCase() ?? ""}${word.slice(1)}`)
-    .join("");
-  return /^[A-Za-z_$]/.test(result) ? result : `Endpoint${result}`;
-}
 
 function fieldType(type: string) {
   switch (type) {

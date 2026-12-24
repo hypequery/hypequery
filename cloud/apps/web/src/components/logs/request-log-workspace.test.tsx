@@ -270,4 +270,13 @@ describe("RequestLogWorkspace", () => {
     });
     expect(mocks.replace).toHaveBeenCalledWith("/logs?status=error&cache=hit");
   });
+
+  it("says a filtered list is empty because of its filters, and an unfiltered one for its range", () => {
+    mount();
+    expect(screen.getByText("No requests match these filters.")).toBeTruthy();
+    cleanup();
+    mocks.search = "range=1h";
+    mount();
+    expect(screen.getByText(/^No requests in the last 1h\./)).toBeTruthy();
+  });
 });

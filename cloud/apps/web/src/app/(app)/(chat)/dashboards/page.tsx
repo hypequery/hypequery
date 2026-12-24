@@ -38,11 +38,9 @@ export default async function DashboardsPage() {
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">Dashboards</h1>
         <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
           Dashboards open once the model is published, since every tile runs on Published.{" "}
-          {can(role, "chat:ask") ? (
-            <Link href="/chat" className="text-foreground underline">
-              Continue in Chat
-            </Link>
-          ) : null}
+          <Link href="/chat" className="text-foreground underline">
+            Continue in Chat
+          </Link>
         </p>
       </div>
     );
@@ -64,7 +62,7 @@ export default async function DashboardsPage() {
   return (
     <DashboardsLanding
       dashboards={summaries}
-      canEdit={can(role, "chat:ask")}
+      canEdit
       canEditTheme={can(role, "deployment:publish")}
       canDeleteAll={can(role, "organization:manage")}
       theme={theme}

@@ -26,6 +26,10 @@ export function formatBytes(value: number | null) {
   return `${(value / 1_024).toFixed(1)} KB`;
 }
 
+export function formatTokens(value: number) {
+  return value < 1_000 ? String(value) : `${(value / 1_000).toFixed(1)}k`;
+}
+
 const NO_REQUEST_BODY = "No validated semantic query recorded.";
 
 export function formatRequestBody(value: unknown) {

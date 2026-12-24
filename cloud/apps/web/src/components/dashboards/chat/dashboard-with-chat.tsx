@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type MouseEvent } from "react";
 import { RiChat1Line as MessageSquare, RiCloseLine as Close } from "@remixicon/react";
 import { Button, IconButton } from "@/components/ui/button";
+import { ErrorNotice } from "@/components/ui/error-notice";
 import { PaneHeader } from "@/components/ui/pane-header";
 import { DashboardView } from "@/components/dashboards/page/dashboard-view";
 import { DashboardThemeScope } from "@/components/dashboards/theme/dashboard-theme-scope";
@@ -17,10 +18,9 @@ import {
   dashboardChatHref,
   dashboardHref,
 } from "@/lib/dashboards/routes";
+import { UUID } from "@/lib/id-patterns";
 import type { DashboardThemeInput } from "@/lib/dashboards/theme";
 import { cn } from "@/lib/utils";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A plain click, which the page handles itself; others (new tab, new window) follow the link. */
 const plainClick = (event: MouseEvent) =>
@@ -69,6 +69,13 @@ export function DashboardWithChat({
     null,
   );
 
+  // The chat changed the dashboard and the new version didn't load.
+  const [failed, setFailed] = useState<{
+    readonly message: string;
+    readonly revision: number | null;
+  } | null>(null);
+  const latestRead = useRef(0);
+
   const openChat = (event: MouseEvent) => {
     if (!chatData || !plainClick(event)) return;
     event.preventDefault();
@@ -82,14 +89,18 @@ export function DashboardWithChat({
     } else window.history.pushState(null, "", dashboardHref(id));
   };
   const reload = (revision: number | null) => {
+    const read = ++latestRead.current;
     void readDashboardView(id).then((result) => {
+      // Only the latest read says whether the page is behind the chat.
+      if (read === latestRead.current)
+        setFailed(result.ok ? null : { message: result.message, revision });
       if (!result.ok) return;
-      const read = result.value.dashboard;
+      const dashboard = result.value.dashboard;
       // Reads can land out of order: one older than what is shown is dropped.
       setLive((current) =>
-        read.revision < (current?.dashboard ?? view.initial).revision
+        dashboard.revision < (current?.dashboard ?? view.initial).revision
           ? current
-          : { dashboard: read, revision: revision ?? read.revision },
+          : { dashboard, revision: revision ?? dashboard.revision },
       );
     });
   };
@@ -141,6 +152,13 @@ export function DashboardWithChat({
               : "flex-1",
           )}
         >
+          {failed ? (
+            <ErrorNotice
+              message={`This dashboard changed, but the latest version didn't load. ${failed.message}`}
+              onRetry={() => reload(failed.revision)}
+              className="border-b border-border px-4 py-2"
+            />
+          ) : null}
           <DashboardView
             {...view}
             // The chat saves new revisions; the view reads each in place, so an

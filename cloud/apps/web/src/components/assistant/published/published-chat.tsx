@@ -3,12 +3,10 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useChatSidebarActions } from "@/components/app/chat-route-shell";
 import { CHAT_THREADS_CHANGED, chatHref as chatUrl } from "@/lib/dashboards/routes";
+import { UUID } from "@/lib/id-patterns";
 import { PublishedConversation, type PublishedChatProps } from "./published-conversation";
 
 export type { PublishedDatasetSummary } from "./published-welcome";
-export { PublishedCard } from "./published-welcome";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Tells the chat route's sidebar a chat started or changed, so it lists it. */
 const threadsChanged = () => window.dispatchEvent(new Event(CHAT_THREADS_CHANGED));

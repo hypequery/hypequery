@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
-import type { ThreadListItem } from "@/components/assistant/chat-sidebar";
+import type { ThreadListItem } from "@/components/assistant/chat-thread-row";
 import { ChatRouteShell } from "@/components/app/chat-route-shell";
 import { listPublishedThreads } from "@/lib/assistant/threads";
 import { can } from "@/lib/organizations/capabilities";

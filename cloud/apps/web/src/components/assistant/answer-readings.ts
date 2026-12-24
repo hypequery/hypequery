@@ -1,27 +1,26 @@
 import type { AnswerReadings, ReadingPart } from "@hypequery/embed/internal/ui";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { requestJson } from "@/lib/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 
 const path = (answerId: string, rest = "") =>
   `/api/assistant/answers/${encodeURIComponent(answerId)}/record${rest}`;
 
 /** Appends an outcome event to the answer's record; resolves with what to tell the member. */
 export async function recordAnswerEvent(answerId: string, event: Record<string, unknown>) {
-  const response = await draftFetch(null, path(answerId, "/events"), {
-    method: "POST",
+  const { message } = await draftJson<{ message?: string }>(path(answerId, "/events"), {
     json: event,
+    fallback: "Could not record that.",
   });
-  if (!response.ok) throw new Error(await errorOf(response, "Could not record that."));
-  return ((await response.json()) as { message?: string }).message;
+  return message;
 }
 
 /** The team's replies on the answers this member sent them, in one chat. */
 export async function loadReplies(threadId: string, signal?: AbortSignal) {
-  const response = await fetch(
+  const { replies } = await requestJson<{ replies?: Record<string, string> }>(
     `/api/assistant/threads/${encodeURIComponent(threadId)}/replies`,
     signal ? { signal } : {},
   );
-  if (!response.ok) return {};
-  return ((await response.json()) as { replies?: Record<string, string> }).replies ?? {};
+  return replies ?? {};
 }
 
 /**

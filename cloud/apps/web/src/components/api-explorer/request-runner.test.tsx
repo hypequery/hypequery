@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { UNREACHABLE } from "@/lib/client/fetch";
 import { RequestRunner } from "./request-runner";
 
 afterEach(() => {
@@ -66,5 +67,24 @@ describe("trying an API in the app", () => {
     );
     expect(screen.queryByRole("textbox", { name: "Customer ID" })).toBeNull();
     expect(screen.getByText(/An Admin can try it here as a customer/)).toBeTruthy();
+  });
+
+  it("says when hypequery can't be reached, in place of the browser's words", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    render(
+      <RequestRunner
+        endpoint={endpoint(false)}
+        basePath="/api/gateway/p/e/execute"
+        input="{}"
+        onInputChange={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Send request/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain(UNREACHABLE);
   });
 });

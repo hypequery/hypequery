@@ -23,6 +23,13 @@ const REASONS: Record<string, readonly string[]> = {
 export const reasonsFor = (partId: string | undefined) =>
   REASONS[partId?.split(":")[0] ?? "answer"] ?? REASONS.answer!;
 
+/** The composer chip's words for a flagged step: "Reading: gross_revenue", or the whole answer. */
+export function flagLabel(partId: string | undefined) {
+  if (!partId) return "Answer";
+  const [kind, name] = partId.split(":");
+  return kind === "filter" ? "Filter" : `Reading: ${name ?? kind}`;
+}
+
 /**
  * The step chip above the composer: "@Reading: revenue" and quick
  * reasons. The member's next message goes to the same thread with the flag,

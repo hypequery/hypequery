@@ -76,6 +76,22 @@ describe("the dashboard side pane", () => {
     expect(mocks.views.at(-1)?.entering).toEqual(["c"]);
   });
 
+  it("keeps the last revision on screen and says so when the next one fails", async () => {
+    mocks.readDashboardView.mockResolvedValueOnce(view(1, ["a"]));
+    const { rerender } = render(
+      <DashboardPane target={{ id: "d1", revision: 1 }} onClose={() => {}} />,
+    );
+    await screen.findByTestId("dashboard");
+    mocks.readDashboardView.mockResolvedValueOnce({ ok: false, status: 503, message: "Busy." });
+    rerender(<DashboardPane target={{ id: "d1", revision: 2 }} onClose={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("latest version didn't load");
+    expect(screen.getByTestId("dashboard").textContent).toContain("1");
+    mocks.readDashboardView.mockResolvedValueOnce(view(2, ["a"]));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.views.at(-1)?.revision).toBe(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("says why it couldn't load, retries, and closes", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();

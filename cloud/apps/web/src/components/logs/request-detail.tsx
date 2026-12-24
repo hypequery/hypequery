@@ -1,27 +1,21 @@
 "use client";
 
-import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { RiCloseLine as X } from "@remixicon/react";
-import { IconButton } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { endUserDisplayName, type RequestLogEntry, tenantLabel } from "@/lib/request-logs/model";
+import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import {
   CALLER_RESPONSES,
   refusalDocsUrl,
   refusalReasonFor,
 } from "@/lib/request-logs/access-refusals";
 import { failureExplanation } from "@/lib/request-logs/failure-explanations";
-import { cn } from "@/lib/utils";
+import { endUserDisplayName, tenantLabel, type RequestLogEntry } from "@/lib/request-logs/model";
+import {
+  LogDetailFields,
+  LogDetailNote,
+  LogDetailReason,
+  LogDetailSheet,
+  type LogDetailField,
+} from "./log-detail";
 import {
   cacheLabel,
   detailDateFormatter,
@@ -36,17 +30,19 @@ import {
  * query, how long it took and how many rows came back. The semantic query is
  * shown only to viewers who may see request bodies.
  */
-export function RequestDetailFields({
+export function RequestDetail({
   entry,
   canViewRequestBodies,
+  onClose,
 }: {
   entry: RequestLogEntry;
   canViewRequestBodies: boolean;
+  onClose: () => void;
 }) {
   const refusal = refusalReasonFor(entry.failureCode);
   // Every other failure says what went wrong, not just its slug.
   const failure = refusal ? null : failureExplanation(entry.failureCode, entry.outcomeCategory);
-  const fields = [
+  const fields: LogDetailField[] = [
     ["Started", detailDateFormatter.format(new Date(entry.startedAt))],
     ["Trace ID", entry.traceId ?? "Unavailable"],
     [
@@ -58,7 +54,7 @@ export function RequestDetailFields({
     ["Operation", entry.operation],
     ["Dataset", entry.datasetName ?? "Unknown"],
     ["Method", entry.method],
-    ["Path", entry.path],
+    ["Path", entry.path, "mono"],
     ["Status", String(entry.status)],
     ["Outcome", entry.outcomeCategory ?? "Unknown"],
     ["Failure code", entry.failureCode ?? "None"],
@@ -102,23 +98,17 @@ export function RequestDetailFields({
         "Unknown"
       ),
     ],
-  ] as const satisfies readonly (readonly [string, ReactNode])[];
+  ];
 
   return (
-    <>
+    <LogDetailSheet
+      title="Request details"
+      closeLabel="Close request details"
+      requestId={entry.requestId}
+      onClose={onClose}
+    >
       {refusal ? (
-        <section
-          className="mt-5 rounded-md border border-border bg-background px-3.5 py-3 text-base leading-5"
-          aria-labelledby="refusal-heading"
-        >
-          <h3 id="refusal-heading" className="font-medium text-foreground">
-            {refusal.title}
-          </h3>
-          <p className="mt-1 text-muted-foreground">{refusal.explanation}</p>
-          <p className="mt-2 text-foreground">
-            <span className="font-medium">Fix: </span>
-            {refusal.fix}
-          </p>
+        <LogDetailReason id="refusal-heading" reason={refusal}>
           <p className="mt-2 text-muted-foreground">
             The caller saw {CALLER_RESPONSES[refusal.callerResponse]}. Only your organisation sees
             this reason.
@@ -131,44 +121,16 @@ export function RequestDetailFields({
           >
             {refusal.code}
           </a>
-        </section>
+        </LogDetailReason>
       ) : null}
-
       {failure ? (
-        <section
-          className="mt-5 rounded-md border border-border bg-background px-3.5 py-3 text-base leading-5"
-          aria-labelledby="failure-heading"
-        >
-          <h3 id="failure-heading" className="font-medium text-foreground">
-            {failure.title}
-          </h3>
-          <p className="mt-1 text-muted-foreground">{failure.explanation}</p>
-          <p className="mt-2 text-foreground">
-            <span className="font-medium">Fix: </span>
-            {failure.fix}
-          </p>
+        <LogDetailReason id="failure-heading" reason={failure}>
           {entry.failureCode ? (
             <p className="mt-2 font-mono text-muted-foreground">{entry.failureCode}</p>
           ) : null}
-        </section>
+        </LogDetailReason>
       ) : null}
-
-      <dl className="mt-5 divide-y divide-border border-y border-border">
-        {fields.map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 py-3 text-base">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd
-              className={cn(
-                "min-w-0 break-words text-foreground",
-                label === "Path" && "font-mono text-base",
-              )}
-            >
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
+      <LogDetailFields fields={fields} />
       {canViewRequestBodies ? (
         <section className="mt-5" aria-labelledby="request-body-heading">
           <h3 id="request-body-heading" className="text-lg font-semibold text-foreground">
@@ -182,65 +144,10 @@ export function RequestDetailFields({
         </section>
       ) : null}
 
-      <div className="mt-5 rounded-md bg-muted px-3.5 py-3 text-base leading-5 text-muted-foreground">
+      <LogDetailNote>
         Validated semantic queries are kept for seven days. Response bodies, credentials, and URL
         query parameters are not retained.
-      </div>
-    </>
-  );
-}
-
-export function RequestDetail({
-  entry,
-  canViewRequestBodies,
-  onClose,
-}: {
-  entry: RequestLogEntry;
-  canViewRequestBodies: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <SheetContent hideClose aria-describedby={`request-description-${entry.requestId}`}>
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
-          <SheetHeader className="min-w-0 space-y-0">
-            <SheetTitle>Request details</SheetTitle>
-            <SheetDescription
-              id={`request-description-${entry.requestId}`}
-              className="mt-0.5 truncate font-mono text-base text-muted-foreground"
-            >
-              {entry.requestId}
-            </SheetDescription>
-          </SheetHeader>
-          <SheetClose asChild>
-            <IconButton
-              type="button"
-              variant="ghost"
-              tooltip="Close request details"
-              aria-label="Close request details"
-              className="size-8 text-muted-foreground"
-            >
-              <X className="size-3.5" />
-            </IconButton>
-          </SheetClose>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div className="flex items-center justify-between rounded-md border border-border bg-background px-3 py-2.5">
-            <code className="min-w-0 truncate font-mono text-base text-muted-foreground">
-              {entry.requestId}
-            </code>
-            <CopyButton value={entry.requestId} label="Copy request ID" iconOnly />
-          </div>
-
-          <RequestDetailFields entry={entry} canViewRequestBodies={canViewRequestBodies} />
-        </div>
-      </SheetContent>
-    </Sheet>
+      </LogDetailNote>
+    </LogDetailSheet>
   );
 }

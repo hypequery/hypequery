@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ChatSidebar, type ThreadListItem } from "@/components/assistant/chat-sidebar";
+import { ChatSidebar } from "@/components/assistant/chat-sidebar";
+import type { ThreadListItem } from "@/components/assistant/chat-thread-row";
 import { CHAT_THREADS_CHANGED, chatHref } from "@/lib/dashboards/routes";
 import { cn } from "@/lib/utils";
 

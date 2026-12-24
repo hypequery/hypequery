@@ -1,11 +1,22 @@
+import type { AnyContract } from "@/lib/contracts";
+import { requestJson } from "@/lib/client/fetch";
 import type { listPublishedVersions } from "../versions";
 
-export type PublishedHistoryData = Awaited<ReturnType<typeof listPublishedVersions>>;
-export type PublishedVersion = PublishedHistoryData["versions"][number];
+export type PublishedVersion = Awaited<
+  ReturnType<typeof listPublishedVersions>
+>["versions"][number];
 
-export async function getVersionJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { cache: "no-store", signal });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "Could not load published history.");
-  return result as T;
-}
+/** One release as it was published: its details and its contract. */
+export type PublishedSnapshot = {
+  readonly version: PublishedVersion;
+  readonly contract: AnyContract;
+};
+
+export const VERSION_LOAD_FAILED = "Could not load this version.";
+
+export const readPublishedSnapshot = (label: string, signal: AbortSignal) =>
+  requestJson<PublishedSnapshot>(
+    `/api/deployments/versions/${encodeURIComponent(label)}`,
+    { signal },
+    { fallback: VERSION_LOAD_FAILED },
+  );

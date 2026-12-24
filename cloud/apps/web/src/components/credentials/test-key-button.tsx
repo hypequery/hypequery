@@ -3,11 +3,13 @@ import { useState, type ReactNode } from "react";
 import { RiKey2Line as KeyRound } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
-import { errorOf } from "@/lib/semantic-draft/client/fetch";
+import { requestJson, withJson } from "@/lib/client/fetch";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { IssuedCredential } from "./issued-credential";
 import { firstRequest, type KeyExample } from "./key-audience";
 import { ErrorNotice } from "@/components/ui/error-notice";
+
+const CREATE_FAILED = "Could not create a test key.";
 
 /** How long a test key lives; real keys are made on the Keys page. */
 export const TEST_KEY_DAYS = 7;
@@ -38,7 +40,7 @@ export function TestKeyButton({
   after?: (token: string) => ReactNode;
 }) {
   const [token, setToken] = useState<string | null>(null);
-  const creating = useAsyncAction({ fallback: "Could not create a test key." });
+  const creating = useAsyncAction({ fallback: CREATE_FAILED });
   if (token)
     return (
       <div className="space-y-3">
@@ -69,20 +71,17 @@ export function TestKeyButton({
         loadingText="Creating…"
         onClick={() =>
           void creating.run(async () => {
-            const response = await fetch("/api/gateway-credentials", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
+            const { credential } = await requestJson<{ credential: { token: string } }>(
+              "/api/gateway-credentials",
+              withJson("POST", {
                 label: keyLabel,
                 roles: [],
                 scopes,
                 tenantAuthority: { kind: "trusted-server" },
                 expiresInDays,
               }),
-            });
-            if (!response.ok)
-              throw new Error(await errorOf(response, "Could not create a test key."));
-            const { credential } = (await response.json()) as { credential: { token: string } };
+              { fallback: CREATE_FAILED },
+            );
             setToken(credential.token);
           })
         }

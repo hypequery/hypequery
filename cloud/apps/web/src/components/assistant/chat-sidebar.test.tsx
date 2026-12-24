@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { UNREACHABLE } from "@/lib/client/fetch";
 import { ChatSidebar } from "./chat-sidebar";
+import type { ThreadListItem } from "./chat-thread-row";
 
 vi.mock("next/link", () => ({
   default: ({ children, ...props }: { children: React.ReactNode; href: string }) => (
@@ -36,7 +38,7 @@ function mockFetch(
 const patches = (fetchMock: ReturnType<typeof mockFetch>) =>
   fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH");
 
-function renderSidebar(initialThreads?: (typeof thread)[]) {
+function renderSidebar(initialThreads?: ThreadListItem[]) {
   render(
     <TooltipProvider>
       <ChatSidebar
@@ -91,7 +93,15 @@ describe("a chat's row in the sidebar", () => {
     });
     renderSidebar();
     await startRename("Margins{Enter}");
-    expect((await screen.findByRole("alert")).textContent).toBe("Could not rename the chat.");
+    expect((await screen.findByRole("alert")).textContent).toBe(UNREACHABLE);
+  });
+
+  it("says so when an unpin is refused without a reason", async () => {
+    mockFetch(async () => new Response("", { status: 502 }));
+    renderSidebar([{ ...thread, pinnedAt: thread.lastActivityAt }]);
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Revenue" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Unpin" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not unpin this chat.");
   });
 });
 
