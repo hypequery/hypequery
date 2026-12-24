@@ -515,6 +515,122 @@
       "reason": "From setup-conversation.tsx: reads the schema again after a connection change."
     },
     {
+      "path": "apps/web/src/app/(app)/(chat)/chat/analyst-chat.tsx",
+      "reason": "From chat/page.tsx: chat for members who ask but do not see the model."
+    },
+    {
+      "path": "apps/web/src/app/(app)/(chat)/chat/chat-page-input.ts",
+      "reason": "What the three chats of chat/page.tsx take."
+    },
+    {
+      "path": "apps/web/src/app/(app)/(chat)/chat/draft-chat.tsx",
+      "reason": "From chat/page.tsx: chat in a draft."
+    },
+    {
+      "path": "apps/web/src/app/(app)/(chat)/chat/production-chat.tsx",
+      "reason": "From chat/page.tsx: chat on Production for editors."
+    },
+    {
+      "path": "apps/web/src/components/assistant/chat-thread-row.tsx",
+      "reason": "From chat-sidebar.tsx: one chat and its menu."
+    },
+    {
+      "path": "apps/web/src/components/assistant/inbox/inbox-item.ts",
+      "reason": "From inbox-list.tsx: an item's name, status, replies and text."
+    },
+    {
+      "path": "apps/web/src/components/assistant/inbox/inbox-row.tsx",
+      "reason": "From inbox-list.tsx: one item."
+    },
+    {
+      "path": "apps/web/src/components/assistant/inbox/use-inbox.ts",
+      "reason": "From inbox-list.tsx: loading and closing items."
+    },
+    {
+      "path": "apps/web/src/components/assistant/published/chat-starters.ts",
+      "reason": "From published-conversation.tsx: the generic starters."
+    },
+    {
+      "path": "apps/web/src/components/assistant/published/use-draft-handoff.ts",
+      "reason": "From published-conversation.tsx: carries a change into a draft."
+    },
+    {
+      "path": "apps/web/src/components/assistant/published/use-team-replies.ts",
+      "reason": "From published-conversation.tsx: the team's replies."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/use-flagged-step.ts",
+      "reason": "From published-conversation.tsx: the flagged step and its reason."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/use-flagged-step.test.ts",
+      "reason": "Tests use-flagged-step.ts."
+    },
+    {
+      "path": "apps/web/src/components/deployments/draft-actions.tsx",
+      "reason": "From drafts-table.tsx: a row's actions."
+    },
+    {
+      "path": "apps/web/src/components/deployments/draft-columns.tsx",
+      "reason": "From drafts-table.tsx: the columns."
+    },
+    {
+      "path": "apps/web/src/components/deployments/version-changes.tsx",
+      "reason": "From published-version-detail.tsx: what changed."
+    },
+    {
+      "path": "apps/web/src/components/deployments/version-datasets.tsx",
+      "reason": "From published-version-detail.tsx: what a release holds."
+    },
+    {
+      "path": "apps/web/src/components/logs/log-cells.tsx",
+      "reason": "The draft badge and customer cells both logs show."
+    },
+    {
+      "path": "apps/web/src/components/logs/log-detail.tsx",
+      "reason": "The side panel both logs open."
+    },
+    {
+      "path": "apps/web/src/components/logs/request-log-empty.tsx",
+      "reason": "From request-log-workspace.tsx."
+    },
+    {
+      "path": "apps/web/src/components/logs/request-log-filters.ts",
+      "reason": "From request-log-workspace.tsx: the filters and their options."
+    },
+    {
+      "path": "apps/web/src/components/logs/request-log-summary.tsx",
+      "reason": "From request-log-workspace.tsx."
+    },
+    {
+      "path": "apps/web/src/components/logs/request-log-toolbar.tsx",
+      "reason": "From request-log-workspace.tsx."
+    },
+    {
+      "path": "apps/web/src/lib/api-explorer/playground-input.ts",
+      "reason": "From api-explorer.tsx: reads and changes the typed input."
+    },
+    {
+      "path": "apps/web/src/lib/api-explorer/playground-input.test.ts",
+      "reason": "Tests playground-input.ts."
+    },
+    {
+      "path": "apps/web/src/lib/api-explorer/schema-text.ts",
+      "reason": "From endpoint-schema.tsx: a schema in words."
+    },
+    {
+      "path": "apps/web/src/lib/api-explorer/type-name.ts",
+      "reason": "Was in two files."
+    },
+    {
+      "path": "apps/web/src/lib/deployments/client/version-name.ts",
+      "reason": "From published-version-detail.tsx."
+    },
+    {
+      "path": "apps/web/src/lib/text/relative-date.ts",
+      "reason": "From inbox-list.tsx."
+    },
+    {
       "path": "apps/web/src/components/assistant/trace/marked-question.test.tsx",
       "reason": "Tests overlapping phrases in the marked question"
     }
@@ -530,6 +646,12 @@
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
+    "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
+    "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape.",
+    "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape.",
+    "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made.",
+    "apps/web/src/app/(app)/(chat)/layout.tsx": "The sidebar row has its own file.",
+    "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration.",
     "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
     "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
@@ -615,9 +737,14 @@
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
+    "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
+    "apps/web/src/components/api-explorer/endpoint-schema.tsx": "One list for dimensions and measures; the schema text has its own file.",
+    "apps/web/src/components/api-explorer/request-runner.test.tsx": "Covers an unreachable server.",
+    "apps/web/src/components/api-explorer/request-runner.tsx": "Says plainly when hypequery can't be reached; shared action helper.",
     "apps/web/src/components/app/account-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/app-shell.test.tsx": "Passes the customer origin the server works out.",
     "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin.",
+    "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
     "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out.",
     "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address.",
     "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server.",
@@ -631,16 +758,27 @@
     "apps/web/src/components/app/workspace-navigation.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
     "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes. Adds the review page's link from the chat.",
+    "apps/web/src/components/assistant/answer-readings.ts": "Uses the shared request helpers.",
     "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/client/answer-request.ts.",
     "apps/web/src/components/assistant/approval-mode.tsx": "Corrects a comment about what happens without storage.",
     "apps/web/src/components/assistant/assistant-chat.tsx": "Drops an alias of isPlanLimitMessage.",
     "apps/web/src/components/assistant/assistant-questions.tsx": "openQuestionsIndex takes chat entries instead of loose objects.",
+    "apps/web/src/components/assistant/chat-sidebar.test.tsx": "Covers an unreachable server and a refused unpin.",
+    "apps/web/src/components/assistant/chat-sidebar.tsx": "The row has its own file; shared request helpers.",
+    "apps/web/src/components/assistant/inbox/inbox-answer.tsx": "A failed load can be tried again.",
+    "apps/web/src/components/assistant/inbox/inbox-list.test.tsx": "Covers a failed load of a list and of an answer.",
+    "apps/web/src/components/assistant/inbox/inbox-list.tsx": "The rows, item text and requests have their own files; a failed load is forgotten once a list loads.",
+    "apps/web/src/components/assistant/published/data-summary-card.tsx": "Uses the shared plural.",
+    "apps/web/src/components/assistant/published/published-chat.tsx": "Uses the shared UUID shape; drops an unused re-export.",
+    "apps/web/src/components/assistant/published/published-conversation.tsx": "The replies, draft hand-off, flag and starters have their own files; a flag's reason isn't kept for another answer.",
+    "apps/web/src/components/assistant/published/published-welcome.tsx": "Uses the shared plural.",
     "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
     "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx. Arrow keys stay on a single question.",
     "apps/web/src/components/assistant/trace/correction-draft.test.tsx": "Covers a failed load and creating the draft once.",
     "apps/web/src/components/assistant/trace/correction-draft.tsx": "Says when the drafts can't be loaded, creates a new draft once, and leaves undo and the toast to their own files.",
     "apps/web/src/components/assistant/trace/fix-tray.tsx": "Shares the preview, diff, save and undo with the correction form.",
-    "apps/web/src/components/assistant/trace/trace-data.ts": "Uses the shared request helper and its error.",
+    "apps/web/src/components/assistant/trace/flag-bar.tsx": "Names the flagged step, which the conversation did.",
+    "apps/web/src/components/assistant/trace/trace-data.ts": "Uses the shared request helper and its error. Uses the shared UUID shape.",
     "apps/web/src/components/assistant/trace/trace-draft-context.tsx": "Its comment says the chat reloads as well as the working copy",
     "apps/web/src/components/assistant/trace/trace-view.test.tsx": "Stubs requests, not the helper; covers undo offline and changing answer.",
     "apps/web/src/components/assistant/trace/trace-view.tsx": "Split into part-path.tsx and marked-question.tsx; a correction isn't kept for another answer.",
@@ -657,18 +795,31 @@
     "apps/web/src/components/credentials/create-key-dialog.tsx": "Shows a new key in its own component, and uses the shared field and helpers.",
     "apps/web/src/components/credentials/keys-api.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/credentials/keys-workspace.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/credentials/test-key-button.tsx": "Uses the shared request helper.",
     "apps/web/src/components/customer-context/customer-context-page.test.tsx": "Retries a customer's note that couldn't be read, not only the list.",
     "apps/web/src/components/customer-context/customer-context-page.tsx": "Retries a customer's note that couldn't be read, not only the list.",
+    "apps/web/src/components/dashboards/chat/dashboard-pane.test.tsx": "Covers a new revision that didn't load.",
+    "apps/web/src/components/dashboards/chat/dashboard-pane.tsx": "Says when a new revision didn't load, and offers to try again.",
+    "apps/web/src/components/dashboards/chat/dashboard-with-chat.test.tsx": "Covers a change that didn't load.",
+    "apps/web/src/components/dashboards/chat/dashboard-with-chat.tsx": "Says when the chat's change didn't load, and offers to try again.",
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
+    "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
     "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias.",
     "apps/web/src/components/datasets/use-resizable-panel.ts": "The handle names its largest height, and never reports a height above it. An unused return value is gone.",
     "apps/web/src/components/deployments/activation-confirm.tsx": "Uses useAsyncAction for the request and its error.",
+    "apps/web/src/components/deployments/archived-draft-dialog.tsx": "A failed load can be tried again; shared helpers.",
     "apps/web/src/components/deployments/code-draft-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/deployments/code-draft-update.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson.",
     "apps/web/src/components/deployments/deploy-release-dialog.tsx": "Creates its key with DeployKeyCreator.",
+    "apps/web/src/components/deployments/draft-management-dialogs.test.tsx": "Covers the announcement and an unreachable server.",
+    "apps/web/src/components/deployments/draft-management-dialogs.tsx": "Tells the header's draft list about a rename or delete; shared request helper.",
+    "apps/web/src/components/deployments/drafts-table.tsx": "The columns and row actions have their own files.",
+    "apps/web/src/components/deployments/published-version-detail.tsx": "The changes and datasets have their own files; shared loading helper.",
+    "apps/web/src/components/deployments/rollback-to-previous.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/deployments/use-deployment-status-refresh.ts": "Reads the tab's visibility through use-document-visible.ts.",
     "apps/web/src/components/embed-admin/add-customer-dialog.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-detail.tsx": "Uses the shared request, action and loading helpers.",
@@ -678,8 +829,15 @@
     "apps/web/src/components/embed-admin/permission-set-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
+    "apps/web/src/components/logs/assistant-log-columns.tsx": "Shares the draft badge and customer cells.",
+    "apps/web/src/components/logs/assistant-request-detail.tsx": "Shares the detail panel; a tool's request opens itself, not a search for it.",
     "apps/web/src/components/logs/draft-data-replay.test.tsx": "Covers comparing without a connection.",
     "apps/web/src/components/logs/draft-data-replay.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/logs/request-detail.tsx": "Shares the detail panel with assistant turns.",
+    "apps/web/src/components/logs/request-log-columns.tsx": "Shares the draft badge and customer cells.",
+    "apps/web/src/components/logs/request-log-format.ts": "Holds formatTokens too.",
+    "apps/web/src/components/logs/request-log-workspace.test.tsx": "Covers the empty messages.",
+    "apps/web/src/components/logs/request-log-workspace.tsx": "The filters, toolbar, summary and empty message have their own files; an empty list says whether filters caused it.",
     "apps/web/src/components/onboarding/deployment-automation.tsx": "Creates its key with DeployKeyCreator, and says when the project could not be loaded.",
     "apps/web/src/components/onboarding/onboarding-actions.tsx": "Holds the Back and Continue controls the steps share.",
     "apps/web/src/components/onboarding/organisation-onboarding-form.tsx": "Checks a URL through lib/onboarding/client.ts.",
@@ -689,7 +847,7 @@
     "apps/web/src/components/semantic-draft/chat/draft-chat-header.test.tsx": "The header has its own file.",
     "apps/web/src/components/semantic-draft/chat/draft-chat.tsx": "The header and the checks card have their own files.",
     "apps/web/src/components/semantic-draft/chat/pending-change-set.tsx": "One function includes or leaves out a row.",
-    "apps/web/src/components/semantic-draft/chat/start-draft.ts": "Uses the shared request helper and draft announcement.",
+    "apps/web/src/components/semantic-draft/chat/start-draft.ts": "Uses the shared request helper and draft announcement. A message can go to a draft that already existed.",
     "apps/web/src/components/semantic-draft/chat/use-chat-events.test.tsx": "Covers a held message and a failed turn.",
     "apps/web/src/components/semantic-draft/chat/use-chat-events.ts": "A message that can't be sent waits after what is typed, and a failed turn's message isn't put back twice.",
     "apps/web/src/components/semantic-draft/chat/use-draft-chat.test.ts": "Covers a send refused while a turn runs.",
@@ -771,6 +929,9 @@
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
+    "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName.",
+    "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
+    "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
@@ -811,6 +972,7 @@
     "apps/web/src/lib/deployments/client/draft-archive.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/deployments/client/draft-update.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -1392,6 +1554,34 @@
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
     },
+    "apps/web/src/app/(app)/(chat)/chat/inbox/page.tsx": {
+      "mode": "100644",
+      "blob": "e60676999ca286902341a713464acea4bc24005a"
+    },
+    "apps/web/src/app/(app)/(chat)/chat/loading.tsx": {
+      "mode": "100644",
+      "blob": "690000d2c17021fcf55e46c8d32faa2101b941d9"
+    },
+    "apps/web/src/app/(app)/(chat)/chat/page.test.tsx": {
+      "mode": "100644",
+      "blob": "7bb02d3d045e35a389cda5e84d637217a9fe6b58"
+    },
+    "apps/web/src/app/(app)/(chat)/chat/trace/[answerId]/page.tsx": {
+      "mode": "100644",
+      "blob": "557a84a4f1873dcd1db923db40c4f4adad5d4d75"
+    },
+    "apps/web/src/app/(app)/(chat)/dashboards/[id]/loading.tsx": {
+      "mode": "100644",
+      "blob": "a4c8046ed4d78c7156986be9dc11cfb6c8ebf1aa"
+    },
+    "apps/web/src/app/(app)/(chat)/dashboards/loading.tsx": {
+      "mode": "100644",
+      "blob": "f2cea3e133cf35ebfaa38f2b2dafc80de0accd4b"
+    },
+    "apps/web/src/app/(app)/apis/loading.tsx": {
+      "mode": "100644",
+      "blob": "6505a5f8feda1c671287f9109a31fe27d520d66a"
+    },
     "apps/web/src/app/(app)/datasets/(model)/loading.tsx": {
       "mode": "100644",
       "blob": "6933142b53367623b7f9162f855ea392d8e6ecb7"
@@ -1416,13 +1606,57 @@
       "mode": "100644",
       "blob": "f490ff5c5ebbe44b6ce5dc59a4505a66ef3f885c"
     },
+    "apps/web/src/app/(app)/deployments/drafts/page.tsx": {
+      "mode": "100644",
+      "blob": "589a4de50cc1c5814ceaa871b2e62fe75af88b89"
+    },
+    "apps/web/src/app/(app)/deployments/layout.tsx": {
+      "mode": "100644",
+      "blob": "f30857e8ac8318248d3ed21282d6e542dcda695a"
+    },
+    "apps/web/src/app/(app)/deployments/loading.tsx": {
+      "mode": "100644",
+      "blob": "13e3743f3335a121f2c4d15d69c39afdcb131dc5"
+    },
+    "apps/web/src/app/(app)/deployments/page.tsx": {
+      "mode": "100644",
+      "blob": "58e85b276dd08ad8f0236c62c7a507fa4427c622"
+    },
+    "apps/web/src/app/(app)/deployments/versions/[version]/page.test.tsx": {
+      "mode": "100644",
+      "blob": "059acd88a4d170b3fe89031c846a8f05c0b3e1c0"
+    },
+    "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": {
+      "mode": "100644",
+      "blob": "7cc53597449058ff4d310c5b212f5b53b2dcbc57"
+    },
+    "apps/web/src/app/(app)/deployments/versions/page.tsx": {
+      "mode": "100644",
+      "blob": "7d4714d3b528712046d02e7432f1801fe88ea79a"
+    },
     "apps/web/src/app/(app)/error.tsx": {
       "mode": "100644",
       "blob": "3b271b5715732eaf17164a3d304d4c1a5e0b8c34"
     },
+    "apps/web/src/app/(app)/inbox/page.tsx": {
+      "mode": "100644",
+      "blob": "75529f1d447edb38cc7dca787d10b6d60921799e"
+    },
     "apps/web/src/app/(app)/loading.tsx": {
       "mode": "100644",
       "blob": "b5b7219d7ecccf6ec23e25061b5209c791bd7cb4"
+    },
+    "apps/web/src/app/(app)/logs/(list)/loading.tsx": {
+      "mode": "100644",
+      "blob": "4f820da724805dfe40a5c5da7289b22f3da6ef15"
+    },
+    "apps/web/src/app/(app)/logs/(list)/page.test.tsx": {
+      "mode": "100644",
+      "blob": "996c4fa4b98316b99a2ca22f8ac7952ae60c70f6"
+    },
+    "apps/web/src/app/(app)/logs/(list)/page.tsx": {
+      "mode": "100644",
+      "blob": "2d1a6ae576116a3472058bbb9e3f4c06acf5b749"
     },
     "apps/web/src/app/(app)/settings/access/page.tsx": {
       "mode": "100644",
@@ -2392,6 +2626,14 @@
       "mode": "100644",
       "blob": "dcdcbe2c4953251031f71909831ebc62df376ac7"
     },
+    "apps/web/src/app/embed/[slug]/hosted-embed.tsx": {
+      "mode": "100644",
+      "blob": "e110f2ccc2b02dceacaeb8a87a36d4cd662e71e6"
+    },
+    "apps/web/src/app/embed/[slug]/page.tsx": {
+      "mode": "100644",
+      "blob": "c54e85fc79f57de28224195047909139bc45fa8e"
+    },
     "apps/web/src/app/error.tsx": {
       "mode": "100644",
       "blob": "a6c329046d99e3db1cd3cbe19149587251027030"
@@ -2476,6 +2718,26 @@
       "mode": "100644",
       "blob": "c378dc96e9d081844c31b492e875ee40fc44be3e"
     },
+    "apps/web/src/components/api-explorer/api-explorer-shared.tsx": {
+      "mode": "100644",
+      "blob": "1e860c445cae79c0ad3f4c4266a98d94939156ee"
+    },
+    "apps/web/src/components/api-explorer/api-response.tsx": {
+      "mode": "100644",
+      "blob": "a0f1816b449b2e69771148147ea6626d3f54b664"
+    },
+    "apps/web/src/components/api-explorer/endpoint-details.tsx": {
+      "mode": "100644",
+      "blob": "5f7d9465eca7fb3c3bd3843f7e076794aab6a8c5"
+    },
+    "apps/web/src/components/api-explorer/endpoint-navigation.test.tsx": {
+      "mode": "100644",
+      "blob": "828fc3e81acf3995b536b4b3a853438530f284d4"
+    },
+    "apps/web/src/components/api-explorer/endpoint-navigation.tsx": {
+      "mode": "100644",
+      "blob": "57681cb2fde0d9f68f6cc15de6db68e7427b4d26"
+    },
     "apps/web/src/components/app/analytics-identity.tsx": {
       "mode": "100644",
       "blob": "976192290fe1758a9c9c004bc4a744ef5d37fc7c"
@@ -2483,6 +2745,10 @@
     "apps/web/src/components/app/brand-logo.tsx": {
       "mode": "100644",
       "blob": "6cd730f2b04b719d9a52020b6c3dae1a887fc755"
+    },
+    "apps/web/src/components/app/chat-route-shell.test.tsx": {
+      "mode": "100644",
+      "blob": "debf57e92b0e3c5e6f12f6b553a615ecbe6cdfb8"
     },
     "apps/web/src/components/app/clickhouse-status-banner.test.tsx": {
       "mode": "100644",
@@ -2576,17 +2842,61 @@
       "mode": "100644",
       "blob": "159a94e06c3b729544c3c7aa032d5be9c2602356"
     },
+    "apps/web/src/components/assistant/chat-side-pane.test.tsx": {
+      "mode": "100644",
+      "blob": "e2601f12f5dded272a075cf6d8a3b9cc4dadf79c"
+    },
+    "apps/web/src/components/assistant/chat-side-pane.tsx": {
+      "mode": "100644",
+      "blob": "3e7859de1989ea73a1095731663895bf4ce54809"
+    },
     "apps/web/src/components/assistant/chat-tools.tsx": {
       "mode": "100644",
       "blob": "052f2255a4f10910b3ab63394e1e92d803b11013"
+    },
+    "apps/web/src/components/assistant/chat-unavailable.tsx": {
+      "mode": "100644",
+      "blob": "07663f6d100b90453a3e49220d694fd74200d21d"
     },
     "apps/web/src/components/assistant/inbox/inbox-events.ts": {
       "mode": "100644",
       "blob": "4ff914b77cb73ea2c542b1f893144255d56f0a62"
     },
+    "apps/web/src/components/assistant/inbox/my-requests.test.tsx": {
+      "mode": "100644",
+      "blob": "96c769beb574cb6ba5c10ca9a752ddbbe624bac6"
+    },
+    "apps/web/src/components/assistant/inbox/my-requests.tsx": {
+      "mode": "100644",
+      "blob": "91fa796317acd0396f3a1a52d381d0bc4a7f206d"
+    },
     "apps/web/src/components/assistant/inbox/shared-notice.ts": {
       "mode": "100644",
       "blob": "a8cb320d91221b778ee97f9709d727e1b4e6c98c"
+    },
+    "apps/web/src/components/assistant/published/data-summary-card.test.tsx": {
+      "mode": "100644",
+      "blob": "6105de556ef156c9907398d9e11aa0e3d942651a"
+    },
+    "apps/web/src/components/assistant/published/published-chat-skeleton.test.tsx": {
+      "mode": "100644",
+      "blob": "b611ef3acc59e76e825ce7e746297ed6dd08e247"
+    },
+    "apps/web/src/components/assistant/published/published-chat-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "52b88d1a0cefc6e8b082a05e2d7b2640e2aa0297"
+    },
+    "apps/web/src/components/assistant/published/published-conversation.test.tsx": {
+      "mode": "100644",
+      "blob": "c7412c62e371363dc4da956c861f15622a499ce4"
+    },
+    "apps/web/src/components/assistant/published/published-landing.test.tsx": {
+      "mode": "100644",
+      "blob": "92f2290983e1046b77061e58beb410ba09e25bba"
+    },
+    "apps/web/src/components/assistant/published/published-landing.tsx": {
+      "mode": "100644",
+      "blob": "d7aebbca141e0825fc07e12983938af788f45ec9"
     },
     "apps/web/src/components/assistant/steps-disclosure.tsx": {
       "mode": "100644",
@@ -2603,6 +2913,14 @@
     "apps/web/src/components/assistant/trace/explain-badges.tsx": {
       "mode": "100644",
       "blob": "b1f997e49d095ed537c4535ab6744e57a00d10dd"
+    },
+    "apps/web/src/components/assistant/trace/flag-bar.test.tsx": {
+      "mode": "100644",
+      "blob": "851297999869911e84b5b60ef0a21feec05ee294"
+    },
+    "apps/web/src/components/assistant/trace/trace-page.tsx": {
+      "mode": "100644",
+      "blob": "67f6ee4e97c08e4653f82b3900c31c5177b60ef3"
     },
     "apps/web/src/components/assistant/trace/use-trace-pane.ts": {
       "mode": "100644",
@@ -2708,6 +3026,10 @@
       "mode": "100644",
       "blob": "08b50e5770b61d647432c13bf7095c9250c1d834"
     },
+    "apps/web/src/components/credentials/test-key-button.test.tsx": {
+      "mode": "100644",
+      "blob": "949ffe8f7fabe9db0ff40c5c94ffaf57219b27b4"
+    },
     "apps/web/src/components/customer-context/context-model.test.ts": {
       "mode": "100644",
       "blob": "2a51d3931cb324e5325a0dce56574d1128f61197"
@@ -2715,6 +3037,46 @@
     "apps/web/src/components/customer-context/context-model.ts": {
       "mode": "100644",
       "blob": "7b4384acbadcd5f2ef27de6b302cb1f2be6049b6"
+    },
+    "apps/web/src/components/dashboards/chat/dashboard-change-card.test.tsx": {
+      "mode": "100644",
+      "blob": "5eec73b3acee5aa4c2198e8edb85aba1d8b86779"
+    },
+    "apps/web/src/components/dashboards/chat/dashboard-change-card.tsx": {
+      "mode": "100644",
+      "blob": "83e479984a22cfd368121817128f599a1760daf0"
+    },
+    "apps/web/src/components/dashboards/chat/use-dashboard-pane.test.ts": {
+      "mode": "100644",
+      "blob": "bbe11339dec3a4a36e68d716e20c9b3c20041065"
+    },
+    "apps/web/src/components/dashboards/chat/use-dashboard-pane.ts": {
+      "mode": "100644",
+      "blob": "5e2a6da768bb92a077f7a7d8be9054225e6df89b"
+    },
+    "apps/web/src/components/dashboards/landing/card-actions.test.tsx": {
+      "mode": "100644",
+      "blob": "cb18bb955c07a466f08a5b74e0c17798f4b1f03e"
+    },
+    "apps/web/src/components/dashboards/landing/dashboard-card-menu.tsx": {
+      "mode": "100644",
+      "blob": "618797f0599e1979c3f1f07725e95018ee1f65eb"
+    },
+    "apps/web/src/components/dashboards/landing/dashboard-card.tsx": {
+      "mode": "100644",
+      "blob": "973779afdfc8787ad58584d553996b73441b8e8b"
+    },
+    "apps/web/src/components/dashboards/landing/dashboards-landing.test.tsx": {
+      "mode": "100644",
+      "blob": "f44b8e631e3f9edc13eea6480d1ec37a7ea82019"
+    },
+    "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": {
+      "mode": "100644",
+      "blob": "9a59e5924e05dc7361c84f2d63dfd757da84fe66"
+    },
+    "apps/web/src/components/dashboards/landing/use-card-actions.ts": {
+      "mode": "100644",
+      "blob": "01283e46c5778505819692a87fd675ba2ed26726"
     },
     "apps/web/src/components/dashboards/page/cloud-source.test.ts": {
       "mode": "100644",
@@ -2724,6 +3086,10 @@
       "mode": "100644",
       "blob": "5e94d83db97337a57844fca67127a6d1e3af3ba3"
     },
+    "apps/web/src/components/dashboards/page/dashboard-view.tsx": {
+      "mode": "100644",
+      "blob": "6fd6c4411f82e82d3f4671c25c40a2b52cc5610d"
+    },
     "apps/web/src/components/dashboards/page/filter-bar.test.tsx": {
       "mode": "100644",
       "blob": "a59d49539ffa369614202e6d2de2bfb5d3bbe4f5"
@@ -2731,6 +3097,14 @@
     "apps/web/src/components/dashboards/page/filters/value-list.test.tsx": {
       "mode": "100644",
       "blob": "0484c5118f960f11cf961fa101915636c689f29a"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor-page.test.tsx": {
+      "mode": "100644",
+      "blob": "efef521e9084b0db701ba86e4ba4c7934ddebae7"
+    },
+    "apps/web/src/components/dashboards/page/tile-editor-page.tsx": {
+      "mode": "100644",
+      "blob": "ff78e93f73ab6abc1e16428bb9bcca115a3f911d"
     },
     "apps/web/src/components/dashboards/page/tile-editor/event-tile-draft.test.ts": {
       "mode": "100644",
@@ -2771,6 +3145,42 @@
     "apps/web/src/components/dashboards/page/use-dashboard.test.ts": {
       "mode": "100644",
       "blob": "82065572e4f90a0fdce95184de11e2df20c5704d"
+    },
+    "apps/web/src/components/dashboards/page/use-url-location.ts": {
+      "mode": "100644",
+      "blob": "4393adb548a79b6e0c85c4c46c8ad531a5c7c5e8"
+    },
+    "apps/web/src/components/dashboards/pin/add-to-dashboard.test.tsx": {
+      "mode": "100644",
+      "blob": "8db1330b04063238553fb5ae5e4a289902f34b66"
+    },
+    "apps/web/src/components/dashboards/pin/add-to-dashboard.tsx": {
+      "mode": "100644",
+      "blob": "32df1cd35424882f97126404e79eb298f515bc34"
+    },
+    "apps/web/src/components/dashboards/pin/edit-answer.test.tsx": {
+      "mode": "100644",
+      "blob": "cc3fc92c7f93acc9c092ba886637db87c301cb3f"
+    },
+    "apps/web/src/components/dashboards/pin/edit-answer.tsx": {
+      "mode": "100644",
+      "blob": "93f184153f2d1be5da5f923e7e9496af1b7f8d2b"
+    },
+    "apps/web/src/components/dashboards/pin/pin-answer.ts": {
+      "mode": "100644",
+      "blob": "63d9d54502197136009b717cbb5a94537e70401b"
+    },
+    "apps/web/src/components/dashboards/theme/dashboard-theme-scope.tsx": {
+      "mode": "100644",
+      "blob": "2e2fd45ac8932f11c6cd50c084249c21a531d770"
+    },
+    "apps/web/src/components/dashboards/theme/theme-picker.tsx": {
+      "mode": "100644",
+      "blob": "5666cdae148d017e9b194a463910edab236b84bb"
+    },
+    "apps/web/src/components/dashboards/theme/theme-preview.tsx": {
+      "mode": "100644",
+      "blob": "bf8d2e8593fcf0449431a98447fe839b51e2e6a5"
     },
     "apps/web/src/components/datasets/current-rows-badge.test.tsx": {
       "mode": "100644",
@@ -2900,9 +3310,29 @@
       "mode": "100644",
       "blob": "d041cef8475c4cb7a43c5da058d95f83766ce2db"
     },
+    "apps/web/src/components/deployments/deployment-columns.tsx": {
+      "mode": "100644",
+      "blob": "e2e2b66653ec010af928a25a439aa90d5439b3c9"
+    },
     "apps/web/src/components/deployments/deployment-instruction-step.tsx": {
       "mode": "100644",
       "blob": "e36f652e8a8131b00ec6829981f1c111fcab9d71"
+    },
+    "apps/web/src/components/deployments/deployment-overview.test.tsx": {
+      "mode": "100644",
+      "blob": "628edb0ea9eac1aacc66c13153bed25c531985ac"
+    },
+    "apps/web/src/components/deployments/deployment-overview.tsx": {
+      "mode": "100644",
+      "blob": "e676da82169f64c745c7eb443f7fc3bbcc7d1851"
+    },
+    "apps/web/src/components/deployments/deployments-navigation.tsx": {
+      "mode": "100644",
+      "blob": "f6d4cbbd7aa1279337092f70d0ca9675ee603d36"
+    },
+    "apps/web/src/components/deployments/drafts-table.test.tsx": {
+      "mode": "100644",
+      "blob": "fce1ba10ebf8b3f66ec66bf85982d8762a607141"
     },
     "apps/web/src/components/deployments/empty-release-state.tsx": {
       "mode": "100644",
@@ -2916,9 +3346,17 @@
       "mode": "100644",
       "blob": "1d7fd174722db02ab7c01569224000dc21b0f89f"
     },
+    "apps/web/src/components/deployments/published-version-detail.test.tsx": {
+      "mode": "100644",
+      "blob": "08d63b712e623bc71df59a7ec66271ffe28c01df"
+    },
     "apps/web/src/components/deployments/repeat-deployment-toast.tsx": {
       "mode": "100644",
       "blob": "245f0636b1282960e5ca7e381251e0e5b967b2dd"
+    },
+    "apps/web/src/components/deployments/rollback-to-previous.test.tsx": {
+      "mode": "100644",
+      "blob": "aefd1df585a721b8483c6ba8040a653d1977c824"
     },
     "apps/web/src/components/deployments/use-deployment-status-refresh.test.tsx": {
       "mode": "100644",
@@ -2956,6 +3394,10 @@
       "mode": "100644",
       "blob": "0d4f1c2f027c45781d3c5ff884a2b9b694fdb7ad"
     },
+    "apps/web/src/components/logs/assistant-log-workspace.test.tsx": {
+      "mode": "100644",
+      "blob": "10b7db7dcd89e0d20423eda2ab68d02357e9977b"
+    },
     "apps/web/src/components/logs/consumer-impact-report.test.tsx": {
       "mode": "100644",
       "blob": "42f8e5ef1bf02475d477abd9c344a67bfc7fae09"
@@ -2963,6 +3405,26 @@
     "apps/web/src/components/logs/consumer-impact-report.tsx": {
       "mode": "100644",
       "blob": "c513be9ab7c6c68710ebf54d76b4af7b8a3b21c1"
+    },
+    "apps/web/src/components/logs/draft-breaking-warning.test.tsx": {
+      "mode": "100644",
+      "blob": "03d23ca950ee6eb472968e61ddb005de358afb95"
+    },
+    "apps/web/src/components/logs/draft-breaking-warning.tsx": {
+      "mode": "100644",
+      "blob": "20155fddb183e5b08a400e17d557b4cc1dd811fe"
+    },
+    "apps/web/src/components/logs/request-detail.test.tsx": {
+      "mode": "100644",
+      "blob": "a108db76fd7632e736957327c5745f9f9c2842c1"
+    },
+    "apps/web/src/components/logs/tenant-activity-tables.tsx": {
+      "mode": "100644",
+      "blob": "230a53fa4784ff1a13c1047ae23b9851b86df49b"
+    },
+    "apps/web/src/components/logs/tenant-activity.tsx": {
+      "mode": "100644",
+      "blob": "055f7d5c68c6fd3f5c9016a92b4e4cc3a8e3ed44"
     },
     "apps/web/src/components/onboarding/customer-domain.tsx": {
       "mode": "100644",
@@ -4340,6 +4802,30 @@
       "mode": "100644",
       "blob": "adcc6ce163e3ef715ab0736e1c8573e6aaf2199a"
     },
+    "apps/web/src/lib/api-explorer/dataset-capabilities.ts": {
+      "mode": "100644",
+      "blob": "67220232fed3208ff8a57d491e2ed8ea24168202"
+    },
+    "apps/web/src/lib/api-explorer/model.test.ts": {
+      "mode": "100644",
+      "blob": "6193f20700b2a02f96f970ef9ff8bae1eb3d4506"
+    },
+    "apps/web/src/lib/api-explorer/model.ts": {
+      "mode": "100644",
+      "blob": "a4bfdd60e4c27db9361a81cf09239d9dd5eed135"
+    },
+    "apps/web/src/lib/api-explorer/request-input.ts": {
+      "mode": "100644",
+      "blob": "b0f9ccb9211e3b5eac605fd8a4d58a384f0da0b1"
+    },
+    "apps/web/src/lib/api-explorer/schema-example.ts": {
+      "mode": "100644",
+      "blob": "b5250d4a9b498775128c55fd7d8e715496a5273e"
+    },
+    "apps/web/src/lib/api-explorer/schema-types.ts": {
+      "mode": "100644",
+      "blob": "87215f9da34332924e40d3bf1aa23b646f0aa3d5"
+    },
     "apps/web/src/lib/assistant/analyst-chat.test.ts": {
       "mode": "100644",
       "blob": "243d92314e19c41b315e3c9dc3a2fd9791df7c34"
@@ -4451,10 +4937,6 @@
     "apps/web/src/lib/assistant/prompts.ts": {
       "mode": "100644",
       "blob": "bba8d1591f3a4c9dc10e7e54e8f41b6f8207aa17"
-    },
-    "apps/web/src/lib/assistant/published-chat-props.ts": {
-      "mode": "100644",
-      "blob": "b34c507b0d529967c224a071fe2396504c6b5902"
     },
     "apps/web/src/lib/assistant/published-starters.test.ts": {
       "mode": "100644",
@@ -4924,6 +5406,10 @@
       "mode": "100644",
       "blob": "3467e8e5b400986f6741f5587841314ab9ec4e61"
     },
+    "apps/web/src/lib/client/browser-url.ts": {
+      "mode": "100644",
+      "blob": "f127196a3a5085db5fcfd6f537e69a8df9c7223b"
+    },
     "apps/web/src/lib/client/cursor-pages.test.ts": {
       "mode": "100644",
       "blob": "753fa7904213dca99210a35d32485e923c88c259"
@@ -4979,6 +5465,10 @@
     "apps/web/src/lib/code/js-literal.ts": {
       "mode": "100644",
       "blob": "7e495ee080f96f4ca3b5b55232884c4b4bd3a189"
+    },
+    "apps/web/src/lib/code/snippet-format.test.ts": {
+      "mode": "100644",
+      "blob": "d0ca50a20f504f4f9ae62526dd28d5d975924ea4"
     },
     "apps/web/src/lib/config/embed-signing-keys.test.ts": {
       "mode": "100644",
@@ -5727,10 +6217,6 @@
     "apps/web/src/lib/deployments/client/draft-archive.test.ts": {
       "mode": "100644",
       "blob": "d77485e6ddbb41b3157e671cb842a4139d834a45"
-    },
-    "apps/web/src/lib/deployments/client/version-history.ts": {
-      "mode": "100644",
-      "blob": "77cbf1763619508124e2d0ec60a3f130ad123b84"
     },
     "apps/web/src/lib/deployments/cloud-publication-source.ts": {
       "mode": "100644",
