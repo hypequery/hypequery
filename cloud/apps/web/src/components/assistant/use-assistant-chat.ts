@@ -169,6 +169,8 @@ export function useAssistantChat({
   // Whether a turn runs now, and whether the stored chat changed elsewhere while it did.
   const turnRunning = useRef(false);
   const refreshAfterTurn = useRef(false);
+  /** The refresh in progress: a newer one replaces it, and a decision waits for it. */
+  const latestRefresh = useRef<{ controller: AbortController; done: Promise<void> } | null>(null);
   // What the turn in progress was asked and did, for afterTurn and a failed turn's card.
   const turn = useRef({
     record: { steps: [], before: null, after: null } as TurnRecord,
@@ -329,19 +331,32 @@ export function useAssistantChat({
   /**
    * Shows the chat as the server holds it, after something other than a turn added to it (a
    * correction saved from a trace). A change set is decided by its place in the stored chat,
-   * so the entries here must line up with it. Waits for a running turn to end.
+   * so the entries here must line up with it. Waits for a running turn to end. Messages sent
+   * meanwhile are queued, and only the newest refresh shows, so an older answer never undoes it.
    */
   const refresh = async () => {
     refreshAfterTurn.current = turnRunning.current;
     if (turnRunning.current) return;
-    setRefreshing(true);
-    try {
-      show(await transport.load!(new AbortController().signal));
-    } catch (error) {
-      thread.setChatError(errorMessage(error, "Could not refresh this chat."));
-    } finally {
-      setRefreshing(false);
-    }
+    latestRefresh.current?.controller.abort();
+    const controller = new AbortController();
+    const read = async () => {
+      setRefreshing(true);
+      try {
+        const view = await transport.load!(controller.signal);
+        if (!controller.signal.aborted) show(view);
+      } catch (error) {
+        if (!controller.signal.aborted)
+          thread.setChatError(errorMessage(error, "Could not refresh this chat."));
+      } finally {
+        if (!controller.signal.aborted) {
+          latestRefresh.current = null;
+          setRefreshing(false);
+        }
+      }
+    };
+    const done = read();
+    latestRefresh.current = { controller, done };
+    await done;
   };
 
   const send = (
@@ -412,6 +427,8 @@ export function useAssistantChat({
     if (!thread.threadId || busy || deciding !== null) return false;
     setDeciding(index);
     try {
+      // Its answer must not land after the decision's and show the change set as undecided.
+      await latestRefresh.current?.done;
       return await threadAction(
         thread.threadId,
         "changes",
@@ -432,6 +449,7 @@ export function useAssistantChat({
     decide,
     compacting,
     compact,
+    refreshing,
     refresh,
     send,
     queriesDown,
