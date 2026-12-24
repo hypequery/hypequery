@@ -102,7 +102,7 @@ export function RequestLogToolbar({
   return (
     <div className="mt-3 flex flex-col gap-2 px-3 lg:flex-row lg:items-center">
       <form
-        className="min-w-0 flex-1 lg:max-w-sm"
+        className="min-w-0 flex-1 lg:min-w-64 lg:max-w-sm"
         onSubmit={(event) => {
           event.preventDefault();
           // A pasted request ID opens that request, however old within retention.
