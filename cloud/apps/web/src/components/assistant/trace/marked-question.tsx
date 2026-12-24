@@ -11,11 +11,12 @@ export function MarkedQuestion({ text, parts }: { text: string; parts: readonly 
       const at = text.toLocaleLowerCase().indexOf(part.phrase!.toLocaleLowerCase());
       return at === -1 ? [] : [{ at, end: at + part.phrase!.length, part }];
     })
-    .sort((a, b) => a.at - b.at)
-    .filter((mark, index, all) => index === 0 || mark.at >= all[index - 1]!.end);
+    .sort((a, b) => a.at - b.at);
   const pieces: ReactNode[] = [];
   let cursor = 0;
   for (const mark of marks) {
+    // Inside or across a phrase already marked: that one's highlight stands.
+    if (mark.at < cursor) continue;
     if (mark.at > cursor) pieces.push(text.slice(cursor, mark.at));
     pieces.push(
       <mark

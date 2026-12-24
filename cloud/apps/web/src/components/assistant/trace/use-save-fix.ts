@@ -85,7 +85,8 @@ export function useSaveFix({
     const { draftName, revision, request } = saved;
     const beside = inDraft?.draftId === saved.draftId;
     announceDraftsChanged();
-    if (beside) inDraft.onChanged();
+    // A request changes nothing yet: the draft's assistant builds it in a turn of its own.
+    if (beside && !request) inDraft.onChanged();
     if (request && beside) {
       sendToChat({ message: request });
       toast.success(`Asked this draft's assistant in ${draftName}`);

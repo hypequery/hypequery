@@ -113,8 +113,10 @@ export function useSetupConversation(
   const analyse = async () => {
     dispatch({ type: "save-tables" });
     try {
-      if (!(await setup.save(picked))) throw new Error("Could not save your tables.");
-      await analysis.start(latest.current!.revision);
+      const saved = await setup.save(picked);
+      if (saved === null) throw new Error("Could not save your tables.");
+      // The saved revision may not have rendered yet; another change may have moved past it.
+      await analysis.start(Math.max(saved, latest.current!.revision));
       dispatch({ type: "analysis-started" });
     } catch (failure) {
       dispatch({
@@ -130,7 +132,7 @@ export function useSetupConversation(
     drafting.current = true;
     dispatch({ type: "draft" });
     try {
-      if (!(await setup.save(picked))) throw new Error("Could not save your answers.");
+      if ((await setup.save(picked)) === null) throw new Error("Could not save your answers.");
       dispatch({ type: "draft-sent" });
       // With no joins listed and nothing asked, the request is the setup answers alone.
       const sent = await chat.send([setupRequest(picked), asked].filter(Boolean).join("\n\n"), {

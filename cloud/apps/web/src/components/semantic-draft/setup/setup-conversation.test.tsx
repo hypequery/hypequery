@@ -172,6 +172,27 @@ describe("setup conversation", () => {
     await waitFor(() => expect(saved).toHaveBeenCalledWith("We sell invoicing software."));
   });
 
+  it("starts the analysis from the revision its own save made", async () => {
+    const user = userEvent.setup();
+    const started = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = init?.body ? JSON.parse(String(init.body)) : null;
+        // Each save moves the draft on from the revision it names.
+        if (url === "/api/semantic-draft/setup")
+          return Response.json({ revision: body.revision + 1, answers: body.answers });
+        if (init?.method === "POST") started(body);
+        return Response.json({ run: null, revision: 1 });
+      }),
+    );
+    render(<Harness send={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "send" }));
+    // Clicked before autosave, so Analyse saves the answers itself.
+    await user.click(await screen.findByRole("button", { name: "Analyse 1 table" }));
+    await waitFor(() => expect(started).toHaveBeenCalledWith({ action: "start", revision: 2 }));
+  });
+
   it("says why the analysis couldn't start, once", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

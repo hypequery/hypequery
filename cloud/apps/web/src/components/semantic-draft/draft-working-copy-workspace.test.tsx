@@ -19,6 +19,11 @@ const fixtures = vi.hoisted(() => ({
     busy: false,
   },
 }));
+const page = vi.hoisted(() => ({ pathname: "/chat" }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => page.pathname,
+}));
 vi.mock("@/components/onboarding/funnel-tracker", () => ({ useOnboardingStep: () => {} }));
 // The setup conversation has its own tests; here it only needs to be placed.
 vi.mock("@/components/semantic-draft/setup/setup-conversation", async (original) => ({
@@ -105,6 +110,7 @@ afterEach(() => {
 });
 describe("shared first deployment workspace", () => {
   beforeEach(() => {
+    page.pathname = "/chat";
     fixtures.loaded = true;
     fixtures.staging = { kind: "idle" };
     fixtures.model.state.draft.datasets = [];
@@ -291,5 +297,32 @@ describe("shared first deployment workspace", () => {
     );
     const below = screen.getByRole("region", { name: "Below the conversation" });
     expect(below.textContent).not.toContain("What the model leaves out");
+  });
+
+  it("reaches the chat from the Data Model on a phone, and goes back", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    page.pathname = "/datasets";
+    const user = userEvent.setup();
+    render(
+      <DraftWorkingCopyWorkspace
+        draftId="draft-one"
+        onDraftLoaded={() => {}}
+        onDraftCreated={() => {}}
+        showModelEditor
+        initialView="model"
+      />,
+    );
+    const edit = screen.getByRole("button", { name: "Edit with chat" });
+    expect(edit.className).not.toContain("hidden");
+    expect(screen.queryByLabelText("Chat in draft-one")).toBeNull();
+    await user.click(edit);
+    expect(screen.getByLabelText("Chat in draft-one")).toBeTruthy();
+    expect(screen.queryByText("Model in draft-one")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close chat" }));
+    expect(screen.getByText("Model in draft-one")).toBeTruthy();
   });
 });

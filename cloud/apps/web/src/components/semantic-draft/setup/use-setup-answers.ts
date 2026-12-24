@@ -42,7 +42,7 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inFlight = useRef<Promise<boolean> | null>(null);
+  const inFlight = useRef<Promise<number | null> | null>(null);
   /** What the last successful save stored, so a save that waited on it knows if it is covered. */
   const stored = useRef<SetupAnswers | null>(null);
   const answers: SetupAnswers = edits ??
@@ -73,7 +73,7 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
     deploymentDraftId: string,
     revision: number,
     retried = false,
-  ): Promise<boolean> => {
+  ): Promise<number> => {
     let body: { revision: number; answers: SetupAnswers };
     try {
       body = await draftJson("/api/semantic-draft/setup", {
@@ -101,25 +101,29 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
     );
     setError(null);
     setConflict(false);
-    return true;
+    return body.revision;
   };
 
-  const save = async (override?: SetupAnswers): Promise<boolean> => {
+  /**
+   * Resolves the draft revision that holds the answers, for a request that follows at once
+   * (before the new state renders), or null when they aren't saved.
+   */
+  const save = async (override?: SetupAnswers): Promise<number | null> => {
     if (timer.current) clearTimeout(timer.current);
     const snapshot = override ?? answers;
     // Kept even when it can't be saved now: autosave saves it next.
     if (override) setEdits(override);
     if (inFlight.current) {
       const saved = await inFlight.current;
-      return saved && sameAnswers(snapshot, stored.current);
+      return sameAnswers(snapshot, stored.current) ? saved : null;
     }
-    if (!model.state || model.busy) return false;
-    if (sameAnswers(snapshot, model.state.setupAnswers)) return true;
+    if (!model.state || model.busy) return null;
+    if (sameAnswers(snapshot, model.state.setupAnswers)) return model.state.revision;
     const { revision, deploymentDraftId } = model.state;
     setSaving(true);
     const attempt = persist(snapshot, deploymentDraftId, revision).catch((failure: unknown) => {
       setError(errorMessage(failure));
-      return false;
+      return null;
     });
     inFlight.current = attempt;
     try {

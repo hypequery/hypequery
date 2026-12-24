@@ -27,6 +27,11 @@ describe("setup shows one card at a time", () => {
     expect(setupStepOf(model([finding]), true)).toBe("none");
     expect(setupStepOf(model([], 0), false)).toBe("none");
   });
+  it("moves on from findings the member skipped", () => {
+    expect(setupStepOf(model([finding]), false, new Set(["f"]))).toBe("end");
+    const other = { ...finding, id: "g" };
+    expect(setupStepOf(model([finding, other]), false, new Set(["f"]))).toBe("worth-knowing");
+  });
   it("asks about joins, then what changes a number, then ends", () => {
     joins.pending = [{}];
     expect(setupStepOf(model([finding]), false)).toBe("joins");

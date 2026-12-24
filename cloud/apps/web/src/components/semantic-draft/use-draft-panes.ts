@@ -31,14 +31,23 @@ export function useDraftPanes(initialView: DraftView) {
     if (isWide()) setSplit(true);
     else setView(wanted);
   };
+  const otherOpen = split || view !== initialView;
+  /** Opens the pane the page didn't start on, or goes back to the one it did. */
+  const toggleOther = () => {
+    const splitting = !otherOpen && isWide();
+    const next = otherOpen || splitting ? initialView : initialView === "chat" ? "model" : "chat";
+    // Hiding the editor closes it: ask first if an edit isn't saved yet.
+    const hidesEditor = (split || view === "model") && !splitting && next === "chat";
+    if (hidesEditor && !confirmLeavingUnsaved()) return;
+    setSplit(splitting);
+    setView(next);
+  };
   return {
     view,
     split,
     reveal,
-    toggleSplit: () => {
-      // Closing the split on the chat closes the editor: ask first if an edit isn't saved yet.
-      if (split && view === "chat" && !confirmLeavingUnsaved()) return;
-      setSplit(!split);
-    },
+    /** Whether the pane the page didn't start on shows: beside the first, or instead of it. */
+    otherOpen,
+    toggleOther,
   };
 }

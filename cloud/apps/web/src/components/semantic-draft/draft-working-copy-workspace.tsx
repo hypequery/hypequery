@@ -8,7 +8,7 @@ import {
   RiRefreshLine as RefreshCw,
 } from "@remixicon/react";
 import { ChatSuggestion, ChatSuggestions, ConversationNotice } from "@hypequery/embed/internal/ui";
-import { draftReviewFromChatHref, draftReviewHref } from "@/components/app/workspace-selection";
+import { draftReviewHrefFrom } from "@/components/app/workspace-selection";
 import { useApprovalMode } from "@/components/assistant/approval-mode";
 import { openQuestionsIndex } from "@/components/assistant/assistant-questions";
 import { TraceView } from "@/components/assistant/trace/trace-view";
@@ -26,6 +26,7 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 import type { DocumentRequest } from "@/lib/semantic-draft/client/chat-events";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { gateFixRequest } from "@/lib/semantic-draft/fix-request";
+import { cn } from "@/lib/utils";
 import { DraftChat } from "./chat/draft-chat";
 import { DraftChatHeader } from "./chat/draft-chat-header";
 import { EditingDraftChip } from "./chat/editing-draft-chip";
@@ -64,7 +65,9 @@ export function DraftWorkingCopyWorkspace(props: {
   useOnboardingStep(firstDeployment ? "model" : undefined);
   // The Data Model page opens on the model alone, with "Edit with chat" for the rest.
   const modelPage = pathname === "/datasets";
-  const { view, split, reveal, toggleSplit } = useDraftPanes(props.initialView ?? "chat");
+  const { view, split, reveal, otherOpen, toggleOther } = useDraftPanes(
+    props.initialView ?? "chat",
+  );
   // A link to a document shows it beside the chat, or instead of it on a phone.
   const [documentRequest, setDocumentRequest] = useState<DocumentRequest | null>(null);
   const [hasLocalChanges, setHasLocalChanges] = useState(false);
@@ -142,31 +145,30 @@ export function DraftWorkingCopyWorkspace(props: {
       type="button"
       size="sm"
       variant="outline"
-      className="hidden md:inline-flex"
-      aria-pressed={split}
-      onClick={toggleSplit}
+      aria-pressed={otherOpen}
+      onClick={toggleOther}
     >
       <Chat aria-hidden="true" />
-      {split ? "Close chat" : "Edit with chat"}
+      {otherOpen ? "Close chat" : "Edit with chat"}
     </Button>
   ) : (
     <IconButton
       variant="ghost"
-      tooltip={split ? "Close split view" : "Split view"}
-      aria-pressed={split}
-      className="hidden size-8 text-text-dim md:inline-flex"
-      onClick={toggleSplit}
+      tooltip={split ? "Close split view" : otherOpen ? "Back to chat" : "Split view"}
+      aria-pressed={otherOpen}
+      // On a phone it only leads back, from a document the chat linked to.
+      className={cn("size-8 text-text-dim", !otherOpen && "hidden md:inline-flex")}
+      onClick={toggleOther}
     >
       <SplitLayout aria-hidden className="size-4" />
     </IconButton>
   );
   const { deploymentDraftId } = model.state;
+  // Review's breadcrumb leads back to where it was opened: the chat, or the Data Model.
+  const reviewHref = draftReviewHrefFrom(pathname, deploymentDraftId);
   const review = props.showModelEditor ? (
     <DraftMeasureEditor
-      // Review's breadcrumb leads back to where it was opened: the chat, or the Data Model.
-      reviewHref={(pathname === "/chat" ? draftReviewFromChatHref : draftReviewHref)(
-        deploymentDraftId,
-      )}
+      reviewHref={reviewHref}
       model={model}
       active={showEditor}
       compact={split}
@@ -192,7 +194,10 @@ export function DraftWorkingCopyWorkspace(props: {
       onClose={tracePane.close}
       draft={{
         draftId: deploymentDraftId,
-        onChanged: () => void model.reload(),
+        onChanged: () => {
+          void model.reload();
+          void chat.refresh();
+        },
         onOpen: tracePane.close,
       }}
     />
@@ -310,7 +315,7 @@ export function DraftWorkingCopyWorkspace(props: {
           actions={splitControl}
           tables={model.state.schema.tables.length}
           hasDatasets={hasDatasets}
-          reviewHref={readyToPublish ? draftReviewFromChatHref(deploymentDraftId) : undefined}
+          reviewHref={readyToPublish ? reviewHref : undefined}
         />
       ) : null}
       {/* Until the first dataset, the CLI is one step away for a model kept in a repository. */}
@@ -319,7 +324,7 @@ export function DraftWorkingCopyWorkspace(props: {
       ) : null}
       <QueriesBanner down={chat.queriesDown} />
       {/* Pinned, not appended after each reply; the header's Review & publish does the same. */}
-      {readyToPublish ? <ReadyBanner state={model.state} /> : null}
+      {readyToPublish ? <ReadyBanner state={model.state} reviewHref={reviewHref} /> : null}
       <DraftWorkspacePanes
         split={split || traceOpen}
         chat={conversation}

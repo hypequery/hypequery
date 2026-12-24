@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { draftReviewFromChatHref } from "@/components/app/workspace-selection";
+import { usePathname } from "next/navigation";
+import { draftReviewHrefFrom } from "@/components/app/workspace-selection";
 import { WorkspaceHeaderContent } from "@/components/app/workspace-header";
 import { failingGates } from "../checks/failing-checks";
 import { StagingStatusLabel } from "../checks/staging-status";
@@ -24,6 +25,7 @@ export function DraftChatHeader({
   viewActions?: ReactNode;
 }) {
   const state = model.state;
+  const pathname = usePathname();
   const changed = useMemo(() => (state ? hasChangesToReview(state) : true), [state]);
   return (
     <WorkspaceHeaderContent
@@ -41,7 +43,7 @@ export function DraftChatHeader({
             <ReviewPublishButton
               href={
                 state.draft.datasets.length && changed
-                  ? draftReviewFromChatHref(state.deploymentDraftId)
+                  ? draftReviewHrefFrom(pathname, state.deploymentDraftId)
                   : undefined
               }
               reason={
