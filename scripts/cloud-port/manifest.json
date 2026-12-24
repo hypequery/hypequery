@@ -693,6 +693,8 @@
     "apps/web/src/components/semantic-draft/checks/join-candidates.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/measure-review-queue.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/number-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.test.tsx": "Tests the singular count.",
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.tsx": "A single finding is counted in the singular: \"1 thing that changes\".",
     "apps/web/src/components/semantic-draft/documents/editable-text.tsx": "Escape no longer saves the text it discards.",
     "apps/web/src/components/semantic-draft/documents/model-documents.test.tsx": "Covers a save that throws, and follows usePoll. Covers Escape not saving.",
     "apps/web/src/components/semantic-draft/documents/model-documents.tsx": "Polls through usePoll while the tab is visible; a failed read says why.",
@@ -3109,14 +3111,6 @@
     "apps/web/src/components/semantic-draft/checks/use-auto-staging.ts": {
       "mode": "100644",
       "blob": "0caa9e4dca08e6e62bbe4d99fa3c6496b8fea624"
-    },
-    "apps/web/src/components/semantic-draft/checks/worth-knowing.test.tsx": {
-      "mode": "100644",
-      "blob": "9930c54262488e4036563c80cd86845a898553c2"
-    },
-    "apps/web/src/components/semantic-draft/checks/worth-knowing.tsx": {
-      "mode": "100644",
-      "blob": "f3fd6332ee949d75e7fa73515e4fec72af6348d3"
     },
     "apps/web/src/components/semantic-draft/documents/business-context-document.tsx": {
       "mode": "100644",

@@ -99,6 +99,11 @@ describe("WorthKnowing", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("counts a single finding in the singular", () => {
+    render(<WorthKnowing state={state([currency])} />);
+    expect(screen.getByText(/1 thing that changes your numbers/)).toBeTruthy();
+  });
+
   it("asks one finding at a time and sends the choices to the assistant", async () => {
     const user = userEvent.setup();
     const chat = listen(TELL_ASSISTANT_EVENT);

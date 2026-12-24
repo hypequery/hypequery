@@ -8,6 +8,7 @@ import {
   worthKnowingMessage,
 } from "@/lib/semantic-draft/client/worth-knowing-answers";
 import { sendToChat } from "@/lib/semantic-draft/client/chat-events";
+import { plural } from "@/lib/text/format";
 import { FindingText } from "./finding-text";
 
 /**
@@ -64,8 +65,8 @@ export function WorthKnowing({ state, disabled }: { state: DraftState; disabled?
   return (
     <section aria-label="Worth knowing" className="space-y-2">
       <p className="text-base font-medium">
-        Worth knowing: {findings.length} thing{findings.length === 1 ? "" : "s"} that change your
-        numbers
+        Worth knowing: {plural(findings.length, "thing")} that{" "}
+        {findings.length === 1 ? "changes" : "change"} your numbers
       </p>
       <QuestionStepper
         // A changed set of findings starts again from the first.
