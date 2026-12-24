@@ -61,7 +61,7 @@
     "remark-gfm": "^4.0.1",
     "tailwindcss": "^4",
     "tsx": "~4.23.16",
-    "typescript": "^5",
+    "typescript": "^7",
     "vercel": "^69.5.1",
     "wrangler": "^4.176.0"
   },
