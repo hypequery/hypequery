@@ -1,5 +1,16 @@
 # @hypequery/cli
 
+## 1.36.0
+
+### Minor Changes
+
+- 2e08768: Match the operations of the app in `cloud/`. New: `customerContext.get` and `customerContext.set`, every MCP URL in `projects.connectInfo`, a finer `state` on listed drafts, and the `PLAN_PROJECT_LIMIT`, `PLAN_SEAT_LIMIT` and `PLAN_FEATURE_REQUIRED` errors. `drafts.open` and `drafts.save` now say why ClickHouse failed instead of returning `INTERNAL`.
+
+### Patch Changes
+
+- Updated dependencies [2e08768]
+  - @hypequery/cloud-client@0.3.0
+
 ## 1.35.0
 
 ### Minor Changes
