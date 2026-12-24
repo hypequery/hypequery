@@ -168,6 +168,26 @@ describe("stored draft chat", () => {
     expect(input.runChecks).toHaveBeenCalledOnce();
   });
 
+  it("still runs the checks a turn asked for when another message was refused meanwhile", async () => {
+    let finish = () => {};
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).startsWith("/api/assistant/threads")) return thread();
+      await held;
+      return reply([stored("Fix it")]);
+    });
+    const input = model();
+    const { result } = await mounted(input);
+    let turn: Promise<boolean>;
+    act(() => {
+      turn = result.current.send("Fix it", { recheck: true });
+    });
+    await act(async () => expect(await result.current.send("And this")).toBe(false));
+    finish();
+    await act(async () => expect(await turn).toBe(true));
+    expect(input.runChecks).toHaveBeenCalledTimes(1);
+  });
+
   it("drops an unfinished turn and gives the message back", async () => {
     serve([{ type: "error", message: "Unavailable" }]);
     const input = model();

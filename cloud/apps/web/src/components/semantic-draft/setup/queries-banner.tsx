@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { RiCloseLine as Close, RiErrorWarningLine as Warning } from "@remixicon/react";
-import { IconButton } from "@/components/ui/button";
+import { RiErrorWarningLine as Warning } from "@remixicon/react";
+import { SetupBanner } from "./setup-banner";
 
 /**
  * Pinned above the chat when the assistant couldn't reach the query service,
@@ -18,29 +18,15 @@ export function QueriesBanner({ down }: { down: boolean }) {
   }
   if (!down || dismissed) return null;
   return (
-    <section
-      aria-label="Queries unavailable"
+    <SetupBanner
+      label="Queries unavailable"
       role="status"
-      className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2 text-base"
+      icon={<Warning aria-hidden className="size-4 shrink-0 text-draft" />}
+      title="Queries can't run right now"
+      onDismiss={() => setDismissed(true)}
     >
-      <Warning aria-hidden className="size-4 shrink-0 text-draft" />
-      <span className="min-w-0">
-        <span className="font-medium">Queries can&apos;t run right now</span>
-        <span className="text-muted-foreground">
-          {" "}
-          · hypequery&apos;s query service isn&apos;t reachable. Ask again in a moment; everything
-          else in the chat still works.
-        </span>
-      </span>
-      <IconButton
-        type="button"
-        variant="ghost"
-        tooltip="Dismiss"
-        className="ml-auto size-7 shrink-0"
-        onClick={() => setDismissed(true)}
-      >
-        <Close aria-hidden className="size-4" />
-      </IconButton>
-    </section>
+      hypequery&apos;s query service isn&apos;t reachable. Ask again in a moment; everything else in
+      the chat still works.
+    </SetupBanner>
   );
 }

@@ -47,10 +47,12 @@ vi.mock("@/components/semantic-draft/setup/not-included", () => ({
   NotIncluded: () => <p>What the model leaves out</p>,
 }));
 vi.mock("@/components/semantic-draft/setup/setup-step", () => ({ SetupStep: () => null }));
-vi.mock("./chat/draft-chat", () => ({
+vi.mock("./chat/draft-chat-header", () => ({
   DraftChatHeader: ({ viewActions }: { viewActions?: import("react").ReactNode }) => (
     <header>{viewActions}</header>
   ),
+}));
+vi.mock("./chat/draft-chat", () => ({
   DraftChat: ({
     model,
     config,
@@ -121,8 +123,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
       />
     );
@@ -145,8 +145,6 @@ describe("shared first deployment workspace", () => {
         draftId={null}
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,
@@ -169,8 +167,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
       />,
     );
@@ -188,8 +184,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,
@@ -212,8 +206,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,
@@ -254,8 +246,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,
@@ -268,8 +258,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,
@@ -297,8 +285,6 @@ describe("shared first deployment workspace", () => {
         draftId="draft-one"
         onDraftLoaded={() => {}}
         onDraftCreated={() => {}}
-        doneHref="/datasets"
-        doneLabel="Done"
         showModelEditor
         firstDeployment
       />,

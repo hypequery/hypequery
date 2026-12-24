@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import type { runProgress } from "@/lib/semantic-draft/runs/state";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
-import { errorOf } from "@/lib/semantic-draft/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { isActiveRun } from "@/lib/semantic-draft/runs/status";
-import { usePoll } from "../../../lib/client/use-poll";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { usePoll } from "@/lib/client/use-poll";
 
 type Progress = ReturnType<typeof runProgress>;
 type Snapshot = { run: Progress | null; revision: number; canManage: boolean };
@@ -33,8 +34,7 @@ export function BackgroundRunPanel({
     draft: state.deploymentDraftId,
   })}`;
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { run: act, running: busy, error } = useAsyncAction();
   const operation = useRef(false);
   // A failed poll is retried with backoff; only repeated failures show, and Refresh starts again.
   const { error: statusError, refresh } = usePoll(
@@ -42,10 +42,10 @@ export function BackgroundRunPanel({
     async (signal) => {
       // An action in flight refreshes when it ends.
       if (operation.current) return null;
-      const response = await fetch(endpoint, { cache: "no-store", signal });
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not load onboarding progress."));
-      const result = (await response.json()) as Snapshot;
+      const result = await draftJson<Snapshot>(endpoint, {
+        signal,
+        fallback: "Could not load onboarding progress.",
+      });
       if (operation.current) return null;
       setSnapshot(result);
       return result.run && isActiveRun(result.run.status) ? 3_000 : null;
@@ -53,33 +53,24 @@ export function BackgroundRunPanel({
     { errorMessage: "Could not load onboarding progress." },
   );
 
-  const act = async (action: "start" | "resume" | "cancel") => {
-    if (operation.current) return;
-    operation.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          action,
-          revision: action === "cancel" ? snapshot?.revision : state.revision,
-          ...(snapshot?.run ? { runId: snapshot.run.id } : {}),
-        }),
-      });
-      if (!response.ok)
-        throw new Error(await errorOf(response, "Could not update the onboarding run."));
-      const result = (await response.json()) as Omit<Snapshot, "canManage">;
-      setSnapshot((current) => ({ ...result, canManage: current?.canManage ?? false }));
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not update the onboarding run.");
-    } finally {
-      operation.current = false;
-      setBusy(false);
-      refresh();
-    }
-  };
+  const change = (action: "start" | "resume" | "cancel") =>
+    void act(async () => {
+      operation.current = true;
+      try {
+        const result = await draftJson<Omit<Snapshot, "canManage">>(endpoint, {
+          json: {
+            action,
+            revision: action === "cancel" ? snapshot?.revision : state.revision,
+            ...(snapshot?.run ? { runId: snapshot.run.id } : {}),
+          },
+          fallback: "Could not update the onboarding run.",
+        });
+        setSnapshot((current) => ({ ...result, canManage: current?.canManage ?? false }));
+      } finally {
+        operation.current = false;
+        refresh();
+      }
+    });
   const run = snapshot?.run;
   const active = run && isActiveRun(run.status);
   // Cancelled and paused runs keep their finished checks, so both resume.
@@ -104,7 +95,7 @@ export function BackgroundRunPanel({
               size="sm"
               disabled={disabled || Boolean(stale)}
               loading={busy}
-              onClick={() => void act(resumable ? "resume" : "start")}
+              onClick={() => change(resumable ? "resume" : "start")}
             >
               {resumable ? "Resume checks" : run ? "Run checks again" : "Start checks"}
             </Button>
@@ -115,7 +106,7 @@ export function BackgroundRunPanel({
               variant="ghost"
               size="sm"
               disabled={disabled || Boolean(stale)}
-              onClick={() => void act("start")}
+              onClick={() => change("start")}
             >
               Recheck all
             </Button>
@@ -126,7 +117,7 @@ export function BackgroundRunPanel({
               variant="outline"
               size="sm"
               disabled={busy || model.readOnly}
-              onClick={() => void act("cancel")}
+              onClick={() => change("cancel")}
             >
               Cancel checks
             </Button>

@@ -9,16 +9,18 @@ import {
 import { Button, IconButton } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { changeSetOf, revertChange, type ChangeRow } from "@/lib/semantic-draft/review/change-set";
+import { errorMessage } from "@/lib/client/error-message";
+import { RequestError } from "@/lib/client/fetch";
 import { cn } from "@/lib/utils";
-import { saveMeasureChanges } from "../../../lib/semantic-draft/client/measure-editor";
+import { saveMeasureChanges } from "@/lib/semantic-draft/client/measure-editor";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 import {
-  Contract,
-  mergeSaved,
   ChangeSetFrame,
-  RowLine,
-  EditButton,
   compileErrorMessages,
+  EditButton,
+  mergeSaved,
+  RowLine,
+  type Contract,
 } from "./change-set-parts";
 import { MeasureRowEditor } from "./change-set-measure-editor";
 
@@ -81,8 +83,8 @@ export function AppliedChangeSet({
     try {
       await save(next, row.key);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not undo that change.");
-      if ((failure as { status?: number }).status === 409) void model.reload();
+      setError(errorMessage(failure, "Could not undo that change."));
+      if (failure instanceof RequestError && failure.status === 409) void model.reload();
     }
   };
 

@@ -1,6 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { DraftWorkingCopyWorkspace } from "./draft-working-copy-workspace";
 
@@ -10,16 +11,12 @@ import { DraftWorkingCopyWorkspace } from "./draft-working-copy-workspace";
  * (Start from live) and tells the shell, which lists it.
  */
 export function SemanticDraftWorkspace({
-  doneHref,
-  doneLabel,
   initialDraftId,
   initialState = null,
   shellSelection = false,
   initialView = "chat",
   firstDeployment = false,
 }: {
-  doneHref: string;
-  doneLabel: string;
   initialDraftId: string;
   /** The draft as the page loaded it, so the workspace opens without loading it again. */
   initialState?: DraftState | null;
@@ -35,7 +32,7 @@ export function SemanticDraftWorkspace({
       setSelected(id);
       if (shellSelection)
         router.push(`${pathname}?draft=${encodeURIComponent(id)}`, { scroll: false });
-      window.dispatchEvent(new Event("hypequery:drafts-refresh"));
+      announceDraftsChanged();
     },
     [router, pathname, shellSelection],
   );
@@ -45,8 +42,6 @@ export function SemanticDraftWorkspace({
       draftId={selected}
       initialState={initialState}
       onDraftCreated={selectDraft}
-      doneHref={doneHref}
-      doneLabel={doneLabel}
       showModelEditor={shellSelection}
       initialView={initialView}
       firstDeployment={firstDeployment}

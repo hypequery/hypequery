@@ -151,6 +151,46 @@ describe("setup conversation", () => {
     expect(screen.getByText("We sell invoicing software.")).toBeTruthy();
   });
 
+  it("keeps the opening answer when the business context can't be saved", async () => {
+    const user = userEvent.setup();
+    const saved = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/semantic-draft/business-profile") throw new TypeError("Failed to fetch");
+        if (url !== "/api/semantic-draft/setup") return Response.json({ run: null, revision: 1 });
+        const { answers } = JSON.parse(String(init!.body)) as { answers: { description: string } };
+        saved(answers.description);
+        return Response.json({ revision: 2, answers });
+      }),
+    );
+    render(<Harness send={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "send" }));
+    // Setup goes on to the tables, and the answer is saved with the setup answers.
+    expect(await screen.findByText("Which tables do you want to report on?")).toBeTruthy();
+    expect(screen.getByText("We sell invoicing software.")).toBeTruthy();
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("We sell invoicing software."));
+  });
+
+  it("says why the analysis couldn't start, once", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/semantic-draft/setup")
+          return Response.json({ revision: 2, answers: JSON.parse(String(init!.body)).answers });
+        if (init?.method === "POST")
+          return Response.json({ error: "Another analysis is running." }, { status: 409 });
+        return Response.json({ run: null, revision: 1 });
+      }),
+    );
+    render(<Harness send={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "send" }));
+    await user.click(await screen.findByRole("button", { name: "Analyse 1 table" }));
+    expect(await screen.findByText("Another analysis is running.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+  });
+
   it("asks the business first, picks tables, runs the analysis, then drafts without status questions", async () => {
     const user = userEvent.setup();
     let run: unknown = null;
@@ -447,7 +487,7 @@ describe("setup conversation", () => {
       expect(
         await screen.findByText("Could not save your answers.", {}, { timeout: 3000 }),
       ).toBeTruthy();
-      expect(screen.getByText("Setup context is unavailable.")).toBeTruthy();
+      expect(screen.getByText(/^Setup context is unavailable\./)).toBeTruthy();
       const saves = () =>
         fetch.mock.calls.filter(([url]) => url === "/api/semantic-draft/setup").length;
       const before = saves();
@@ -456,7 +496,7 @@ describe("setup conversation", () => {
       expect(send).not.toHaveBeenCalled();
       failing = false;
       await user.click(screen.getByRole("button", { name: "Retry" }));
-      await waitFor(() => expect(screen.queryByText("Setup context is unavailable.")).toBeNull());
+      await waitFor(() => expect(screen.queryByText(/^Setup context is unavailable\./)).toBeNull());
       await user.click(screen.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
     });

@@ -27,6 +27,18 @@ import { ErrorNotice } from "@/components/ui/error-notice";
 export const dynamic = "force-dynamic";
 
 type SearchParams = Record<string, string | string[] | undefined>;
+type Context = NonNullable<Awaited<ReturnType<typeof getOrganizationContext>>>;
+type Target = NonNullable<Awaited<ReturnType<typeof getDefaultDeploymentTarget>>>;
+
+/** A parameter's value, the first when a link repeats it. */
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+/**
+ * An inventory as plain JSON: protocol validation returns immutable objects with
+ * null prototypes, which can't cross into Client Components.
+ */
+const plain = (workspace: DatasetWorkspaceData) =>
+  JSON.parse(JSON.stringify(workspace)) as DatasetWorkspaceData;
 
 export default async function DatasetsPage({
   searchParams,
@@ -42,75 +54,14 @@ export default async function DatasetsPage({
   if (!target) redirect(setupRoute({ organization: context, target }));
 
   const params = await searchParams;
-  const requestedFile = params.file;
-  const selectedFile = typeof requestedFile === "string" ? requestedFile : requestedFile?.[0];
-  const requestedDraft = typeof params.draft === "string" ? params.draft : params.draft?.[0];
-  if (requestedDraft !== undefined) {
-    const named = await getWorkspaceDraft(target.project.id, target.target, requestedDraft);
-    if (!named)
-      return (
-        <ErrorNotice
-          message="Draft not found in this project. Select Production or another draft."
-          className={cn("py-4", DATASET_PAGE_PADDING_X)}
-        />
-      );
-    if (named.source === "chat")
-      return (
-        <div className="flex min-h-0 w-full flex-1 flex-col">
-          <SemanticDraftWorkspace
-            key={named.id}
-            // Loaded here, so the route's loading.tsx is the model's only loading state.
-            initialState={await loadDraftState(
-              target,
-              {
-                userId: context.session.user.id,
-                organizationSlug: context.organization.slug,
-                role: context.membership.role,
-              },
-              named.id,
-              readOnboardingPreference,
-            )}
-            firstDeployment={!target.project.currentRevision}
-            initialDraftId={named.id}
-            shellSelection
-            initialView="model"
-            doneHref="/datasets"
-            doneLabel="Back to Production"
-          />
-        </div>
-      );
-    const [preview, connectionConfigured] = await Promise.all([
-      getDraftDatasetInventory(target.project.id, target.target, named.id),
-      hasClickHouseConnection(target.project.id),
-    ]);
-    if (!preview)
-      return (
-        <ErrorNotice
-          message="This draft's saved model is unavailable. Select Production or another draft."
-          className={cn("py-4", DATASET_PAGE_PADDING_X)}
-        />
-      );
-    return (
-      <DatasetWorkspace
-        workspace={JSON.parse(JSON.stringify(preview.workspace)) as DatasetWorkspaceData}
-        canManage={false}
-        canConfigure={can(context.membership.role, "connection:manage")}
-        codeManaged={preview.source === "code"}
-        connectionConfigured={connectionConfigured}
-        selectedFile={selectedFile}
-        draftName={preview.source === "code" ? preview.name : undefined}
-      />
-    );
-  }
-  const requestedDeployment = params.deployment;
+  const selectedFile = first(params.file);
+  const draftId = first(params.draft);
+  if (draftId !== undefined) return draftModel({ context, target, draftId, selectedFile });
+  const requestedDeployment = first(params.deployment);
   const [connectionConfigured, managedBy, workspace] = await Promise.all([
     hasClickHouseConnection(target.project.id),
     readManagedBy(target.project.id),
-    getDatasetInventory(
-      target.project.id,
-      target.target,
-      typeof requestedDeployment === "string" ? requestedDeployment : requestedDeployment?.[0],
-    ),
+    getDatasetInventory(target.project.id, target.target, requestedDeployment),
   ]);
   if (!workspace.activeReleaseIdentity && !requestedDeployment) {
     const drafts = await listProjectDrafts(target.project.id);
@@ -122,18 +73,79 @@ export default async function DatasetsPage({
     if (managedBy !== "code" && can(context.membership.role, "deployment:publish"))
       redirect(connectionConfigured ? "/chat" : "/onboarding/clickhouse");
   }
-  // Protocol validation returns immutable objects with null prototypes. Convert
-  // the inventory to plain JSON data before crossing into Client Components.
-  const clientWorkspace = JSON.parse(JSON.stringify(workspace)) as DatasetWorkspaceData;
-
   return (
     <DatasetWorkspace
-      workspace={clientWorkspace}
+      workspace={plain(workspace)}
       canManage={can(context.membership.role, "deployment:publish")}
       canConfigure={can(context.membership.role, "connection:manage")}
       codeManaged={managedBy === "code"}
       connectionConfigured={connectionConfigured}
       selectedFile={selectedFile}
+    />
+  );
+}
+
+const DraftUnavailable = ({ message }: { message: string }) => (
+  <ErrorNotice message={message} className={cn("py-4", DATASET_PAGE_PADDING_X)} />
+);
+
+/** One draft's model: a chat draft in its editor, a code draft as a read-only preview. */
+async function draftModel({
+  context,
+  target,
+  draftId,
+  selectedFile,
+}: {
+  context: Context;
+  target: Target;
+  draftId: string;
+  selectedFile: string | undefined;
+}) {
+  const named = await getWorkspaceDraft(target.project.id, target.target, draftId);
+  if (!named)
+    return (
+      <DraftUnavailable message="Draft not found in this project. Select Production or another draft." />
+    );
+  if (named.source === "chat")
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col">
+        <SemanticDraftWorkspace
+          key={named.id}
+          // Loaded here, so the route's loading.tsx is the model's only loading state.
+          initialState={await loadDraftState(
+            target,
+            {
+              userId: context.session.user.id,
+              organizationSlug: context.organization.slug,
+              role: context.membership.role,
+            },
+            named.id,
+            readOnboardingPreference,
+          )}
+          firstDeployment={!target.project.currentRevision}
+          initialDraftId={named.id}
+          shellSelection
+          initialView="model"
+        />
+      </div>
+    );
+  const [preview, connectionConfigured] = await Promise.all([
+    getDraftDatasetInventory(target.project.id, target.target, named.id),
+    hasClickHouseConnection(target.project.id),
+  ]);
+  if (!preview)
+    return (
+      <DraftUnavailable message="This draft's saved model is unavailable. Select Production or another draft." />
+    );
+  return (
+    <DatasetWorkspace
+      workspace={plain(preview.workspace)}
+      canManage={false}
+      canConfigure={can(context.membership.role, "connection:manage")}
+      codeManaged={preview.source === "code"}
+      connectionConfigured={connectionConfigured}
+      selectedFile={selectedFile}
+      draftName={preview.source === "code" ? preview.name : undefined}
     />
   );
 }

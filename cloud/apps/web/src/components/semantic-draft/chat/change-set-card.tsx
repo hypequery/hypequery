@@ -2,11 +2,11 @@
 import type { TurnChanges } from "@/lib/assistant/threads";
 import { changeSetOf } from "@/lib/semantic-draft/review/change-set";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { Contract, ChangeSetFrame } from "./change-set-parts";
-
-export { compileErrorMessages, compileErrors } from "./change-set-parts";
-import { PendingChangeSet } from "./pending-change-set";
 import { AppliedChangeSet } from "./applied-change-set";
+import { ChangeSetFrame, type Contract } from "./change-set-parts";
+import { PendingChangeSet } from "./pending-change-set";
+
+export { compileErrorMessages } from "./change-set-parts";
 
 /**
  * One turn's change set (design "Change set · orders"): a proposal waiting

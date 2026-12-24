@@ -7,23 +7,10 @@ const mocks = vi.hoisted(() => ({ data: null as TraceData | null, loading: false
 vi.mock("./trace-data", () => ({
   useTrace: () => ({ data: mocks.data, error: null, loading: mocks.loading }),
 }));
-const fetches = vi.hoisted(() => ({ calls: [] as { path: string; body: unknown }[] }));
-vi.mock("@/lib/semantic-draft/client/fetch", () => ({
-  draftFetch: async (_draft: unknown, path: string, init: { json?: unknown } = {}) => {
-    fetches.calls.push({ path, body: init.json });
-    const body = path.endsWith("/fixes")
-      ? {
-          draftId: (init.json as { draftId: string }).draftId,
-          draftName: "fix-revenue",
-          applied: true,
-          revision: 5,
-        }
-      : path.endsWith("/preview")
-        ? { preview: { before: 1240000, after: 1110000 } }
-        : { ok: true };
-    return new Response(JSON.stringify(body), { status: 200 });
-  },
-  errorOf: async () => "That didn't work.",
+/** The assistant's requests, and whether Undo's fails to reach the server. */
+const fetches = vi.hoisted(() => ({
+  calls: [] as { path: string; body: unknown }[],
+  undoOffline: false,
 }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -40,12 +27,26 @@ const drafts = vi.hoisted(() => ({
   created: [] as unknown[],
 }));
 vi.stubGlobal("fetch", async (url: string, init: { method?: string; body?: string } = {}) => {
-  if (init.method === "POST") {
-    const { name } = JSON.parse(init.body ?? "{}") as { name: string };
-    drafts.created.push(name);
-    return new Response(JSON.stringify({ draft: { id: "draft-new", name } }), { status: 200 });
+  const body = JSON.parse(init.body ?? "{}") as { name: string; draftId: string };
+  if (url.startsWith("/api/assistant/")) {
+    if (url.endsWith("/undo") && fetches.undoOffline) throw new TypeError("Failed to fetch");
+    fetches.calls.push({ path: url, body });
+    if (url.endsWith("/fixes"))
+      return Response.json({
+        draftId: body.draftId,
+        draftName: "fix-revenue",
+        applied: true,
+        revision: 5,
+      });
+    if (url.endsWith("/preview"))
+      return Response.json({ preview: { before: 1240000, after: 1110000 } });
+    return Response.json({ ok: true });
   }
-  return new Response(JSON.stringify({ drafts: drafts.list }), { status: 200 });
+  if (init.method === "POST") {
+    drafts.created.push(body.name);
+    return Response.json({ draft: { id: "draft-new", name: body.name } });
+  }
+  return Response.json({ drafts: drafts.list });
 });
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
@@ -55,7 +56,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { correctionsFor } from "./correct";
+import { correctionsFor } from "./correction-options";
 import { TraceView } from "./trace-view";
 
 const event = (seq: number, kind: string, body: Record<string, unknown>, answerId?: string) => ({
@@ -182,6 +183,7 @@ afterEach(() => {
   mocks.data = null;
   mocks.loading = false;
   fetches.calls = [];
+  fetches.undoOffline = false;
   drafts.list = [];
   drafts.created = [];
   toasts.success.mockReset();
@@ -411,5 +413,32 @@ describe("the Explain panel", () => {
     expect(screen.getByRole("link", { name: "Back to the chat" }).getAttribute("href")).toBe(
       "/chat?thread=thread-1&trace=toolu_1",
     );
+  });
+
+  it("says so when Undo can't reach the server, and offers it again", async () => {
+    drafts.list = [{ id: "draft-1", name: "fix-revenue", source: "chat" }];
+    fetches.undoOffline = true;
+    mocks.data = trace(true);
+    render(<TraceView answerId="toolu_1" onReanswer={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Correct/ })[0]!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add “revenue” to the glossary" }));
+    fireEvent.change(screen.getByLabelText("What it means"), { target: { value: "Paid orders" } });
+    await screen.findAllByText("fix-revenue");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(await screen.findByRole("button", { name: "More for this correction" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Undo" }));
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "More for this correction" }));
+    expect(await screen.findByRole("menuitem", { name: "Undo" })).toBeTruthy();
+  });
+
+  it("drops a correction being written when another answer is shown", async () => {
+    mocks.data = trace(true);
+    const { rerender } = render(<TraceView answerId="toolu_1" />);
+    fireEvent.click(screen.getAllByRole("button", { name: /Correct/ })[0]!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add “revenue” to the glossary" }));
+    expect(screen.getByRole("form", { name: "Glossary entry" })).toBeTruthy();
+    rerender(<TraceView answerId="toolu_2" />);
+    expect(screen.queryByRole("form", { name: "Glossary entry" })).toBeNull();
   });
 });

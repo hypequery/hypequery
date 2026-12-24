@@ -3,31 +3,23 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
-import { draftFetch } from "@/lib/semantic-draft/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import { CodeExportSetup, type ExportedPublication } from "./code-export-setup";
 
+/** Where setup ends for a project kept in code: the reviewed model, exported to deploy from there. */
 export function CodeSetupReady({ model }: { model: DraftWorkingCopy }) {
   const state = model.state!;
-  const [exporting, setExporting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [publication, setPublication] = useState<ExportedPublication | null>(null);
-  async function exportModel() {
-    setExporting(true);
-    setError(null);
-    try {
-      const response = await draftFetch(state.deploymentDraftId, "/api/onboarding/export", {
-        method: "POST",
+  const { run, running, error } = useAsyncAction();
+  const exportModel = async () =>
+    setPublication(
+      await draftJson<ExportedPublication>("/api/onboarding/export", {
+        draftId: state.deploymentDraftId,
         json: { expectedRevision: state.revision, expectedIdentity: state.draftIdentity },
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not export the model.");
-      setPublication(result as ExportedPublication);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not export the model.");
-    } finally {
-      setExporting(false);
-    }
-  }
+        fallback: "Could not export the model.",
+      }),
+    );
   return (
     <section
       aria-label="Export your code model"
@@ -39,9 +31,9 @@ export function CodeSetupReady({ model }: { model: DraftWorkingCopy }) {
       </p>
       <Button
         size="default"
-        loading={exporting}
+        loading={running}
         disabled={model.busy || model.checking || model.readOnly || !state.draftIdentity}
-        onClick={() => void exportModel()}
+        onClick={() => void run(exportModel)}
       >
         Validate and export cloud.ts
       </Button>

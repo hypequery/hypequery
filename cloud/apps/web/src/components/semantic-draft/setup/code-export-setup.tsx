@@ -8,6 +8,7 @@ import { deploymentCliInstructions } from "@/lib/deployments/cli-instructions";
 import { HYPEQUERY_CLI_VERSION } from "@/lib/code/cli";
 import type { GitHubActionsDeploymentTarget } from "@/lib/deployments/github-actions";
 import { useAppOrigin } from "@/lib/client/browser-state";
+import { saveFile } from "@/lib/client/download-file";
 import { useRouter } from "next/navigation";
 
 export type ExportedPublication = {
@@ -41,16 +42,12 @@ export function CodeExportSetup({ publication }: { publication: ExportedPublicat
         <Button
           size="default"
           variant="outline"
-          onClick={() => {
-            const url = URL.createObjectURL(
+          onClick={() =>
+            saveFile(
               new Blob([publication.source], { type: "text/plain;charset=utf-8" }),
-            );
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "cloud.ts";
-            link.click();
-            window.setTimeout(() => URL.revokeObjectURL(url), 0);
-          }}
+              "cloud.ts",
+            )
+          }
         >
           Download cloud.ts
         </Button>

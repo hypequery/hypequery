@@ -1,8 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { RiCloseLine as Close, RiGitRepositoryLine as Repository } from "@remixicon/react";
-import { IconButton } from "@/components/ui/button";
+import { RiGitRepositoryLine as Repository } from "@remixicon/react";
+import { requestJson } from "@/lib/client/fetch";
+import { useLoaded } from "@/lib/client/use-loaded";
+import { SetupBanner } from "./setup-banner";
+
+/** Where the project's data comes from: its own ClickHouse, or uploaded files. */
+const readOrigin = async () => {
+  const { connection } = await requestJson<{ connection?: { origin?: string } | null }>(
+    "/api/clickhouse/connection",
+  );
+  return connection?.origin ?? null;
+};
 
 /**
  * The first screen's other way in (decision 0020 §7): nobody is asked "code or
@@ -10,54 +20,27 @@ import { IconButton } from "@/components/ui/button";
  * and can leave the assistant. Deploying from code makes the project
  * code-owned; the CLI setup page shows the exact commands and the live status.
  * A project built from uploaded files has no repository to start from, so it
- * shows nothing; nor does anything until the connection's origin is known.
+ * shows nothing.
  */
 export function RepositoryStartHint() {
   const [dismissed, setDismissed] = useState(false);
-  const [origin, setOrigin] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/clickhouse/connection", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { connection?: { origin?: string } } | null) => {
-        if (active) setOrigin(body?.connection?.origin ?? null);
-      })
-      .catch(() => {
-        if (active) setOrigin(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  if (dismissed || origin === undefined || origin === "upload") return null;
+  const { data: origin, error } = useLoaded(readOrigin);
+  // A failed read still shows it: the CLI needs nothing from the connection.
+  if (dismissed || (origin === undefined && !error) || origin === "upload") return null;
   return (
-    <section
-      aria-label="Start in your repository"
-      className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2 text-base"
+    <SetupBanner
+      label="Start in your repository"
+      icon={<Repository aria-hidden className="size-4 shrink-0 text-text-dim" />}
+      title="Already have a model in your repository?"
+      onDismiss={() => setDismissed(true)}
     >
-      <Repository aria-hidden className="size-4 shrink-0 text-text-dim" />
-      <span className="min-w-0">
-        <span className="font-medium">Already have a model in your repository?</span>
-        <span className="text-muted-foreground">
-          {" "}
-          · Deploy it with <code className="font-mono text-base">npx hypequery deploy</code>.{" "}
-        </span>
-        <Link
-          href="/onboarding/datasets"
-          className="whitespace-nowrap underline decoration-border-strong underline-offset-4 hover:text-foreground"
-        >
-          Set up with the CLI
-        </Link>
-      </span>
-      <IconButton
-        type="button"
-        variant="ghost"
-        tooltip="Dismiss"
-        className="ml-auto size-7 shrink-0"
-        onClick={() => setDismissed(true)}
+      Deploy it with <code className="font-mono text-base">npx hypequery deploy</code>.{" "}
+      <Link
+        href="/onboarding/datasets"
+        className="whitespace-nowrap underline decoration-border-strong underline-offset-4 hover:text-foreground"
       >
-        <Close aria-hidden className="size-4" />
-      </IconButton>
-    </section>
+        Set up with the CLI
+      </Link>
+    </SetupBanner>
   );
 }

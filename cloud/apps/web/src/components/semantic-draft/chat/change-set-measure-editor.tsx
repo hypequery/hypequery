@@ -3,13 +3,15 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { Input } from "@/components/ui/input";
-import { type ChangeRow } from "@/lib/semantic-draft/review/change-set";
+import type { ChangeRow } from "@/lib/semantic-draft/review/change-set";
 import { definitionOf, withDefinition } from "@/lib/semantic-draft/contract/measure-definition";
 import { measureEditOf } from "@/lib/semantic-draft/contract/measure-input";
 import { cn } from "@/lib/utils";
-import { type MeasurePreview } from "../../../lib/semantic-draft/client/measure-editor";
+import { errorMessage } from "@/lib/client/error-message";
+import { RequestError } from "@/lib/client/fetch";
+import type { MeasurePreview } from "@/lib/semantic-draft/client/measure-editor";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { Contract, Badge } from "./change-set-parts";
+import { Badge, type Contract } from "./change-set-parts";
 
 /**
  * Edits one measure of `base` with the same validation as the Data Model
@@ -100,8 +102,8 @@ export function MeasureRowEditor({
       await onCommit(current.contract);
       onDone(name.trim());
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not update the measure.");
-      if ((failure as { status?: number }).status === 409) void model.reload();
+      setError(errorMessage(failure, "Could not update the measure."));
+      if (failure instanceof RequestError && failure.status === 409) void model.reload();
     } finally {
       setSaving(false);
     }

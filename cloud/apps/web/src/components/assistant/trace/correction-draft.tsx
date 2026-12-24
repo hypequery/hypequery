@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { RiCheckboxCircleLine as Saved } from "@remixicon/react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import type { WorkspaceDraftOption } from "@/components/app/workspace-selection";
-import { draftReviewHref } from "@/components/app/workspace-selection";
+import { modelPageSearch, type ModelPage } from "@/components/datasets/model-navigation";
+import { ErrorNotice } from "@/components/ui/error-notice";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,9 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { modelPageSearch, type ModelPage } from "@/components/datasets/model-navigation";
-import { fixDiff, type Fix } from "@/lib/chat-record/fix";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import type { Fix } from "@/lib/chat-record/fix";
+import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useLoaded } from "@/lib/client/use-loaded";
 import { useTraceDraft } from "./trace-draft-context";
 
 /**
@@ -32,43 +31,60 @@ export const NEW_DRAFT = "new";
 const REMEMBERED = "hypequery:correction-draft";
 
 export type DraftChoice = {
+  /** Null until they load, or while `error` says they couldn't be. */
   readonly drafts: readonly WorkspaceDraftOption[] | null;
+  readonly error: string | null;
+  readonly reload: () => void;
   readonly choice: string;
   readonly setChoice: (choice: string) => void;
   readonly name: string;
   readonly setName: (name: string) => void;
+  /** The new draft exists now: later saves go to it instead of creating it again. */
+  readonly onCreated: (draft: { id: string; name: string }) => void;
 };
 
-/** The member's the app's drafts, with the last one a correction went to chosen. */
+/** The member's chat drafts, newest first, and the one a correction last went to. */
+async function readDrafts() {
+  const { drafts } = await requestJson<{ drafts?: WorkspaceDraftOption[] }>(
+    "/api/drafts",
+    undefined,
+    { fallback: "Could not load your drafts." },
+  );
+  const updated = (draft: WorkspaceDraftOption) => Date.parse(draft.updatedAt ?? "") || 0;
+  return {
+    drafts: (drafts ?? [])
+      .filter((draft) => draft.source === "chat")
+      .sort((a, b) => updated(b) - updated(a)),
+    remembered: readRemembered(),
+  };
+}
+
+/** The member's drafts, with the last one a correction went to chosen. */
 export function useDraftChoice(): DraftChoice {
   // Beside a draft, its corrections go to that draft.
-  const inDraft = useTraceDraft()?.draftId ?? null;
-  const [drafts, setDrafts] = useState<WorkspaceDraftOption[] | null>(null);
-  const [choice, setChoice] = useState("");
+  const inDraft = useTraceDraft()?.draftId;
+  const { data, setData, error, reload } = useLoaded(readDrafts);
+  const [picked, setChoice] = useState<string | null>(null);
   const [name, setName] = useState("");
-  useEffect(() => {
-    let live = true;
-    fetch("/api/drafts", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : { drafts: [] }))
-      .then((body: { drafts?: WorkspaceDraftOption[] }) => {
-        if (!live) return;
-        const chat = (body.drafts ?? [])
-          .filter((draft) => draft.source === "chat")
-          .sort((a, b) => Date.parse(b.updatedAt ?? "") - Date.parse(a.updatedAt ?? "") || 0);
-        const remembered = inDraft ?? readRemembered();
-        setDrafts(chat);
-        setChoice((chat.find((draft) => draft.id === remembered) ?? chat[0])?.id ?? NEW_DRAFT);
-      })
-      .catch(() => {
-        if (!live) return;
-        setDrafts([]);
-        setChoice(NEW_DRAFT);
-      });
-    return () => {
-      live = false;
-    };
-  }, [inDraft]);
-  return { drafts, choice, setChoice, name, setName };
+  const drafts = data?.drafts ?? null;
+  const preferred = inDraft ?? data?.remembered;
+  const suggested = drafts?.find((draft) => draft.id === preferred) ?? drafts?.[0];
+  return {
+    drafts,
+    error,
+    reload,
+    choice: drafts ? (picked ?? suggested?.id ?? NEW_DRAFT) : "",
+    setChoice,
+    name,
+    setName,
+    onCreated: (draft) => {
+      setData((current) => ({
+        remembered: draft.id,
+        drafts: [{ ...draft, source: "chat" as const }, ...(current?.drafts ?? [])],
+      }));
+      setChoice(draft.id);
+    },
+  };
 }
 
 function readRemembered() {
@@ -92,6 +108,8 @@ export function DraftPicker({ id, state }: { id: string; state: DraftChoice }) {
   const { drafts, choice, setChoice, name, setName } = state;
   const inDraft = useTraceDraft();
   const current = inDraft ? drafts?.find((draft) => draft.id === inDraft.draftId) : undefined;
+  if (state.error && !drafts)
+    return <ErrorNotice message={state.error} onRetry={() => void state.reload()} />;
   // Beside a draft there is nothing to choose: it goes into this one.
   if (current)
     return (
@@ -133,31 +151,27 @@ export function DraftPicker({ id, state }: { id: string; state: DraftChoice }) {
   );
 }
 
-/** The chosen draft, creating the new one first; a string says what's missing or wrong. */
+/** The chosen draft, creating the new one first. Throws with what's missing or wrong. */
 export async function resolveDraft(
   state: DraftChoice,
-): Promise<{ draftId: string; draftName: string } | string> {
+): Promise<{ draftId: string; draftName: string }> {
   if (state.choice !== NEW_DRAFT) {
     const draft = state.drafts?.find((each) => each.id === state.choice);
-    if (!draft) return "Choose a draft.";
+    if (!draft) throw new Error("Choose a draft.");
     remember(draft.id);
     return { draftId: draft.id, draftName: draft.name };
   }
   const name = state.name.trim();
-  if (!name) return "Name the new draft.";
-  const response = await fetch("/api/drafts", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-  const body = (await response.json().catch(() => ({}))) as {
-    draft?: { id: string; name: string };
-    error?: string;
-  };
-  if (!response.ok || !body.draft) return body.error ?? "Could not create the draft.";
-  remember(body.draft.id);
-  window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-  return { draftId: body.draft.id, draftName: body.draft.name };
+  if (!name) throw new Error("Name the new draft.");
+  const { draft } = await requestJson<{ draft: { id: string; name: string } }>(
+    "/api/drafts",
+    withJson("POST", { name }),
+    { fallback: "Could not create the draft." },
+  );
+  remember(draft.id);
+  announceDraftsChanged();
+  state.onCreated(draft);
+  return { draftId: draft.id, draftName: draft.name };
 }
 
 /** Where a saved fix lives in the draft, to see or edit it there. */
@@ -176,80 +190,4 @@ export function draftHrefFor(draftId: string, fix: Fix, kind?: string): string {
           : null;
   if (!page) return `/chat?draft=${encodeURIComponent(draftId)}`;
   return `/datasets?${modelPageSearch(new URLSearchParams({ draft: draftId }), page)}`;
-}
-
-export { draftReviewHref };
-
-/** Takes a saved fix back out of its draft, while nothing has changed there since. */
-export async function undoFix(input: {
-  answerId: string;
-  draftId: string;
-  revision: number;
-}): Promise<string | null> {
-  const response = await draftFetch(null, "/api/assistant/fixes/undo", {
-    method: "POST",
-    json: input,
-  });
-  if (response.ok) {
-    window.dispatchEvent(new Event("hypequery:drafts-refresh"));
-    return null;
-  }
-  return errorOf(response, "Couldn't undo it.");
-}
-
-/** "Saved to draft …" with Open draft and, while it still applies, Undo. */
-export function toastSaved(input: {
-  draftName: string;
-  fix: Fix;
-  open: () => void;
-  undo?: () => Promise<void>;
-}) {
-  const change = fixDiff(input.fix).lines[0]?.replace(/^\+ /, "");
-  // Our own layout: Sonner's inline action and cancel squeezed beside the title and ran off
-  // the edge.
-  toast.custom((id) => (
-    <div
-      role="status"
-      data-slot="saved-toast"
-      className="flex w-[356px] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-lg border border-border bg-card p-3 text-base"
-    >
-      <div className="flex items-start gap-2">
-        <Saved aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-        <div className="min-w-0">
-          <p className="font-medium text-foreground">Saved to draft {input.draftName}</p>
-          {change ? (
-            <p className="break-words font-mono text-sm text-muted-foreground">{change}</p>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex items-center justify-end gap-1">
-        {input.undo ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2.5 text-muted-foreground"
-            onClick={() => {
-              toast.dismiss(id);
-              void input.undo!();
-            }}
-          >
-            Undo
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 px-2.5"
-          onClick={() => {
-            toast.dismiss(id);
-            input.open();
-          }}
-        >
-          Open draft
-        </Button>
-      </div>
-    </div>
-  ));
 }

@@ -8,7 +8,6 @@ import {
   type ChatTransport,
   type ChatView,
   type PendingTurn as SharedPendingTurn,
-  type QueuedMessage,
 } from "@hypequery/embed/internal/ui";
 import type { Answer } from "@/lib/analyses/run-query";
 import type { AskedQuestion } from "@/lib/chat/questions";
@@ -19,7 +18,8 @@ import type { ThreadView } from "@/lib/assistant/mode";
 import type { BusinessProfile } from "@/lib/semantic-draft/draft/business-profile";
 import type { ApprovalMode } from "@/lib/assistant/changes";
 import { ndjsonLines } from "@/lib/chat/transport";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
+import { draftFetch, draftJson, errorOf } from "@/lib/semantic-draft/client/fetch";
 import type { Draft } from "@/lib/semantic-draft/draft-state";
 
 export type { TurnStep };
@@ -46,6 +46,14 @@ export type FlagRequest = {
   readonly answerId: string;
   readonly partId?: string;
   readonly reason?: string;
+};
+
+/** What a message asks of its turn besides an answer. */
+type TurnRequest = {
+  /** Run the draft's checks once it is done. */
+  readonly recheck?: boolean;
+  /** Published chats: the step of an earlier answer this message flags. */
+  readonly flag?: FlagRequest | undefined;
 };
 
 /** What the chat route streams: the shared events, an answer nested, and the app's own. */
@@ -153,13 +161,15 @@ export function useAssistantChat({
   const [orphans, setOrphans] = useState<readonly TurnRecord[]>([]);
   // The last turn couldn't reach the query service; the next turn tries again.
   const [queriesDown, setQueriesDown] = useState(false);
-  // What the turn in progress did, for afterTurn and a failed turn's card.
-  const flag = useRef<FlagRequest | null>(null);
+  // What the message being sent asks of its turn. The turn takes it when it starts, so a
+  // send refused while another turn runs changes nothing about that one.
+  const next = useRef<TurnRequest>({});
+  // What the turn in progress was asked and did, for afterTurn and a failed turn's card.
   const turn = useRef({
     record: { steps: [], before: null, after: null } as TurnRecord,
     changed: false,
     staged: false,
-    recheck: false,
+    request: {} as TurnRequest,
   });
 
   const transport: ChatTransport<ThreadTurn, ThreadView, CloudEvent> = {
@@ -174,20 +184,18 @@ export function useAssistantChat({
       return ((await response.json()) as { thread: ThreadView | null }).thread;
     },
     async *send(request, signal) {
+      const dashboardId = draftId ? null : openDashboard?.();
+      const { flag } = turn.current.request;
       const response = await draftFetch(draftId, "/api/semantic-draft/chat", {
         method: "POST",
         json: {
           message: request.text,
           ...(request.displayText ? { displayText: request.displayText } : {}),
           ...(!draftId && request.threadId ? { threadId: request.threadId } : {}),
-          ...(() => {
-            const dashboardId = draftId ? null : (openDashboard?.() ?? null);
-            return dashboardId ? { dashboardId } : {};
-          })(),
+          ...(dashboardId ? { dashboardId } : {}),
           ...(draftId ? { approval } : {}),
           ...(request.mentions.length ? { mentions: request.mentions } : {}),
-          // A step of an earlier answer flagged with this message, read at send time.
-          ...(flag.current ? { flag: flag.current } : {}),
+          ...(flag ? { flag } : {}),
         },
         signal,
       });
@@ -227,55 +235,70 @@ export function useAssistantChat({
         record: { steps: [], before: draft, after: null },
         changed: false,
         staged: false,
-        recheck: turn.current.recheck,
+        request: next.current,
       };
     },
     onEvent: (event, { updatePending, setEntries }) => {
-      if (event.type === "usage") {
-        setContext((current) => ({ ...current, tokens: event.contextTokens, canCompact: true }));
-      } else if (event.type === "compacted") {
-        // The summary goes before this turn, which moves down one place.
-        const marker: ThreadEntry = {
-          kind: "compaction",
-          auto: true,
-          at: new Date().toISOString(),
-        };
-        setEntries((current) => [...current.slice(0, -1), marker, current.at(-1)!]);
-        setContext((current) => ({
-          ...current,
-          tokens: event.contextTokens,
-          compactions: current.compactions + 1,
-        }));
-      } else if (event.type === "proposal") {
-        const proposal = event.request;
-        updatePending((pending) => ({ ...pending, proposal }));
-      } else if (event.type === "questions") {
-        const questions = event.questions;
-        updatePending((pending) => ({ ...pending, questions }));
-      } else if (event.type === "dashboard") {
-        const change = event.change;
-        // Opening one (open_analysis) changed nothing, so it has no change card.
-        if (change.action !== "opened")
-          updatePending((pending) => ({
-            ...pending,
-            dashboards: [...(pending.dashboards ?? []), change],
+      switch (event.type) {
+        case "usage":
+          setContext((current) => ({ ...current, tokens: event.contextTokens, canCompact: true }));
+          break;
+        case "compacted": {
+          // The summary goes before this turn, which moves down one place.
+          const marker: ThreadEntry = {
+            kind: "compaction",
+            auto: true,
+            at: new Date().toISOString(),
+          };
+          setEntries((current) => [...current.slice(0, -1), marker, current.at(-1)!]);
+          setContext((current) => ({
+            ...current,
+            tokens: event.contextTokens,
+            compactions: current.compactions + 1,
           }));
-        onDashboard?.(change);
-      } else if (event.type === "profile") onProfile?.(event.profile, event.revision);
-      else if (event.type === "staged") turn.current.staged = true;
-      else if (event.type === "queries-unavailable") setQueriesDown(true);
-      else if (event.type === "diagnosis") onDiagnosis?.(event.answerId);
-      // Confirmations change what's held and reviewed: reload the draft after the turn.
-      else if (event.type === "confirmed") turn.current.changed = true;
-      else if (event.type === "draft") {
-        turn.current.changed = true;
-        turn.current.record = { ...turn.current.record, after: event.contract };
-        onDraft?.(event.contract, event.revision);
+          break;
+        }
+        case "proposal":
+          updatePending((pending) => ({ ...pending, proposal: event.request }));
+          break;
+        case "questions":
+          updatePending((pending) => ({ ...pending, questions: event.questions }));
+          break;
+        case "dashboard":
+          // Opening one (open_analysis) changed nothing, so it has no change card.
+          if (event.change.action !== "opened")
+            updatePending((pending) => ({
+              ...pending,
+              dashboards: [...(pending.dashboards ?? []), event.change],
+            }));
+          onDashboard?.(event.change);
+          break;
+        case "profile":
+          onProfile?.(event.profile, event.revision);
+          break;
+        case "staged":
+          turn.current.staged = true;
+          break;
+        case "queries-unavailable":
+          setQueriesDown(true);
+          break;
+        case "diagnosis":
+          onDiagnosis?.(event.answerId);
+          break;
+        case "confirmed":
+          // Confirmations change what's held and reviewed: reload the draft after the turn.
+          turn.current.changed = true;
+          break;
+        case "draft":
+          turn.current.changed = true;
+          turn.current.record = { ...turn.current.record, after: event.contract };
+          onDraft?.(event.contract, event.revision);
+          break;
       }
     },
     afterTurn: async ({ finished, stored, aborted, reload, threadId, title }) => {
-      const { record, changed, staged, recheck } = turn.current;
-      turn.current.recheck = false;
+      const { record, changed, staged, request } = turn.current;
+      const recheck = request.recheck ?? false;
       // A turn that wasn't stored keeps the changes it saved, so its card stays too;
       // a stored one shows them on its own card.
       if (!stored && changed) setOrphans((current) => [...current, { ...record, failed: true }]);
@@ -295,26 +318,19 @@ export function useAssistantChat({
     setContext(view?.context ?? EMPTY_CONTEXT);
   };
 
-  const send = async (
+  const send = (
     message?: string,
-    options: {
-      recheck?: boolean;
-      displayText?: string;
-      mentions?: readonly string[];
-      /** Published chats: the step of an earlier answer this message flags. */
-      flag?: FlagRequest;
-    } = {},
+    {
+      recheck,
+      flag,
+      ...options
+    }: TurnRequest & { displayText?: string; mentions?: readonly string[] } = {},
   ) => {
-    const { recheck = false, flag: flagged, ...rest } = options;
-    turn.current.recheck = recheck;
-    flag.current = flagged ?? null;
-    try {
-      return await thread.send(message, rest);
-    } finally {
-      // A send refused before it started leaves no flag for the next turn.
-      turn.current.recheck = false;
-      flag.current = null;
-    }
+    next.current = { recheck, flag };
+    // The turn starts, and takes `next`, before this returns; a refused send never does.
+    const sent = thread.send(message, options);
+    next.current = {};
+    return sent;
   };
 
   /**
@@ -330,22 +346,15 @@ export function useAssistantChat({
   ) => {
     thread.setChatError(null);
     try {
-      const response = await fetch(
+      const updated = await draftJson<{ thread: ThreadView }>(
         `/api/assistant/threads/${encodeURIComponent(threadId)}/${action}`,
-        body
-          ? {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify(body),
-            }
-          : { method: "POST" },
+        { method: "POST", json: body, fallback },
       );
-      if (!response.ok) throw new Error(await errorOf(response, fallback));
-      show(((await response.json()) as { thread: ThreadView }).thread);
+      show(updated.thread);
       await then?.();
       return true;
     } catch (error) {
-      thread.setChatError(error instanceof Error ? error.message : fallback);
+      thread.setChatError(errorMessage(error, fallback));
       return false;
     }
   };
@@ -404,5 +413,3 @@ export function useAssistantChat({
   return chat satisfies ChatView<ThreadTurn>;
 }
 export type AssistantChat = ReturnType<typeof useAssistantChat>;
-
-export type { QueuedMessage };

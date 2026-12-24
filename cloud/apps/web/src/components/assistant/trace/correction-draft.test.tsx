@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { DraftPicker, useDraftChoice } from "./correction-draft";
+import { DraftPicker, resolveDraft, useDraftChoice } from "./correction-draft";
 import { TraceDraftContext, type TraceDraft } from "./trace-draft-context";
 
 const drafts = [
@@ -49,5 +49,37 @@ describe("where a correction from a trace goes", () => {
       "Saving to this draft",
     );
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("says when the drafts couldn't be loaded, instead of offering only a new one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "Drafts are unavailable." }, { status: 500 })),
+    );
+    function Picker() {
+      return <DraftPicker id="x" state={useDraftChoice()} />;
+    }
+    render(<Picker />, { wrapper: wrap(null) });
+    expect(await screen.findByText("Drafts are unavailable.")).toBeTruthy();
+    expect(screen.queryByLabelText("New draft name")).toBeNull();
+  });
+
+  it("creates a new draft once, so trying again saves into the same one", async () => {
+    const created = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== "POST") return Response.json({ drafts: [] });
+        created();
+        return Response.json({ draft: { id: "d-made", name: "plan-synonyms" } });
+      }),
+    );
+    const { result } = renderHook(() => useDraftChoice(), { wrapper: wrap(null) });
+    await waitFor(() => expect(result.current.choice).toBe("new"));
+    act(() => result.current.setName("plan-synonyms"));
+    const made = { draftId: "d-made", draftName: "plan-synonyms" };
+    await act(async () => expect(await resolveDraft(result.current)).toEqual(made));
+    await act(async () => expect(await resolveDraft(result.current)).toEqual(made));
+    expect(created).toHaveBeenCalledTimes(1);
   });
 });

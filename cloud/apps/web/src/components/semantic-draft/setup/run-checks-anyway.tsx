@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { requestJson, withJson } from "@/lib/client/fetch";
+import { useAsyncAction } from "@/lib/client/use-async-action";
+import { useLoaded } from "@/lib/client/use-loaded";
 
 const ENDPOINT = "/api/clickhouse/connection/unbounded-checks";
 export const UNBOUNDED_WARNING =
@@ -9,11 +11,14 @@ export const UNBOUNDED_WARNING =
 
 type ConsentState = { allowed: boolean; asked: boolean } | null;
 
+const readConsent = async () =>
+  (await requestJson<{ state?: ConsentState }>(ENDPOINT)).state ?? null;
+
 /** The held reason checks give a readonly = 1 user whose profile sets no limits. */
 export const NO_LIMITS_REASON = "No limits on your ClickHouse profile";
 
 /**
- * Item 22: on a member's own ClickHouse user with no limits, an Owner or Admin
+ * On a member's own ClickHouse user with no limits, an Owner or Admin
  * may run the checks anyway, once for the connection. The first time, the
  * assistant asks in the chat; once answered it never asks again, and the card
  * keeps the choice as one action. Upload projects never get here: hypequery
@@ -27,47 +32,24 @@ export function RunChecksAnyway({
   onAllowed: () => void | Promise<unknown>;
   disabled?: boolean;
 }) {
-  const [state, setState] = useState<ConsentState | undefined>(undefined);
-  const [busy, setBusy] = useState<"allow" | "decline" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    void fetch(ENDPOINT, { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : { state: null }))
-      .then((body: { state?: ConsentState }) => {
-        if (active) setState(body.state ?? null);
-      })
-      .catch(() => {
-        if (active) setState(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: state, setData, error: loadError, reload } = useLoaded(readConsent);
+  const { run, running, isRunning, error } = useAsyncAction({
+    fallback: "Could not save your choice.",
+  });
+  const answer = (choice: "allow" | "decline") =>
+    void run(
+      async () => {
+        const body = await requestJson<{ state?: ConsentState }>(
+          ENDPOINT,
+          withJson("POST", { answer: choice }),
+        );
+        setData(body.state ?? null);
+        if (choice === "allow") await onAllowed();
+      },
+      { key: choice },
+    );
 
-  async function answer(choice: "allow" | "decline") {
-    setBusy(choice);
-    setError(null);
-    try {
-      const response = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answer: choice }),
-      });
-      const body = (await response.json().catch(() => ({}))) as {
-        state?: ConsentState;
-        error?: string;
-      };
-      if (!response.ok) throw new Error(body.error ?? "Could not save your choice.");
-      setState(body.state ?? null);
-      if (choice === "allow") await onAllowed();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not save your choice.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
+  if (loadError && !state) return <ErrorNotice message={loadError} onRetry={() => void reload()} />;
   // Unknown yet, an upload project, or already allowed (the checks rerun).
   if (!state || state.allowed) return null;
   const allow = (
@@ -75,9 +57,9 @@ export function RunChecksAnyway({
       type="button"
       size="sm"
       variant="outline"
-      loading={busy === "allow"}
-      disabled={disabled || busy !== null}
-      onClick={() => void answer("allow")}
+      loading={isRunning("allow")}
+      disabled={disabled || running}
+      onClick={() => answer("allow")}
     >
       Run checks anyway
     </Button>
@@ -95,9 +77,9 @@ export function RunChecksAnyway({
             type="button"
             size="sm"
             variant="ghost"
-            loading={busy === "decline"}
-            disabled={disabled || busy !== null}
-            onClick={() => void answer("decline")}
+            loading={isRunning("decline")}
+            disabled={disabled || running}
+            onClick={() => answer("decline")}
           >
             Not now
           </Button>

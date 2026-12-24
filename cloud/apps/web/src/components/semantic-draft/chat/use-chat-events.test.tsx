@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
+import type { SetStateAction } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { openDocument, sendToChat, tellAssistant } from "@/lib/semantic-draft/client/chat-events";
 import { useChatEvents } from "./use-chat-events";
 
 afterEach(cleanup);
-const setup = (sent: boolean, readOnly = false) => {
+const setup = ({ canSend = true, sent = true, typed = "" } = {}) => {
   const send = vi.fn(async () => sent);
-  const setInput = vi.fn();
+  let input = typed;
+  const setInput = vi.fn((next: SetStateAction<string>) => {
+    input = typeof next === "function" ? next(input) : next;
+  });
   const onOpenDocument = vi.fn();
-  renderHook(() => useChatEvents({ send, setInput, readOnly, onOpenDocument }));
-  return { send, setInput, onOpenDocument };
+  renderHook(() => useChatEvents({ chat: { send, setInput, canSend }, onOpenDocument }));
+  return { send, setInput, onOpenDocument, composer: () => input };
 };
 
 describe("chat events", () => {
   it("sends what a card or document tells the assistant, with its short display text", async () => {
-    const { send, setInput } = setup(true);
+    const { send, setInput } = setup();
     sendToChat({
       message: "Exclude rows where users.is_internal is true.",
       displayText: "Exclude",
@@ -29,19 +33,26 @@ describe("chat events", () => {
     expect(setInput).not.toHaveBeenCalled();
   });
 
-  it("leaves a message that can't be sent now in the composer", async () => {
-    const busy = setup(false);
+  it("holds a message that can't be sent now in the composer, after what is typed", () => {
+    const empty = setup({ canSend: false });
     tellAssistant("x", "later");
-    await waitFor(() => expect(busy.setInput).toHaveBeenCalledWith("About x: later"));
+    expect(empty.send).not.toHaveBeenCalled();
+    expect(empty.composer()).toBe("About x: later");
     cleanup();
-    const readOnly = setup(true, true);
-    tellAssistant("x", "read only");
-    expect(readOnly.send).not.toHaveBeenCalled();
-    expect(readOnly.setInput).toHaveBeenCalledWith("About x: read only");
+    const typing = setup({ canSend: false, typed: "And split revenue by plan" });
+    tellAssistant("x", "later");
+    expect(typing.composer()).toBe("And split revenue by plan\n\nAbout x: later");
+  });
+
+  it("leaves the composer to the chat when a message was sent and its turn failed", async () => {
+    const { send, setInput } = setup({ sent: false });
+    tellAssistant("x", "now");
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(setInput).not.toHaveBeenCalled();
   });
 
   it("opens the document a link asks for", () => {
-    const { onOpenDocument } = setup(true);
+    const { onOpenDocument } = setup();
     openDocument("glossary");
     expect(onOpenDocument).toHaveBeenCalledWith("glossary");
   });
@@ -55,9 +66,7 @@ describe("chat events", () => {
     const onReveal = vi.fn(() => order.push("reveal"));
     renderHook(() =>
       useChatEvents({
-        send,
-        setInput: vi.fn(),
-        readOnly: false,
+        chat: { send, setInput: vi.fn(), canSend: true },
         onOpenDocument: vi.fn(),
         onReveal,
       }),

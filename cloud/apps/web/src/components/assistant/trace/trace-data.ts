@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { AnswerReading } from "@hypequery/embed/internal/ui";
 import type { StoredTurnRecord } from "@/lib/chat-record/model";
-import { draftFetch, errorOf } from "@/lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
+import { requestJson, RequestError } from "@/lib/client/fetch";
 
 /** What the trace reads for one answer: its turn's record and the reading. */
 export type TraceData = {
@@ -12,29 +13,17 @@ export type TraceData = {
   readonly reading: AnswerReading | null;
 };
 
-/** A failed read, with the route's code when it gave one (`trace-not-saved`, …). */
-export class TraceReadError extends Error {
-  constructor(
-    message: string,
-    readonly code: string | null,
-  ) {
-    super(message);
-    this.name = "TraceReadError";
-  }
-}
-
 /** Codes that reading again won't change: another member's trace, or none at all. */
 const FINAL = new Set(["trace-other-member", "trace-missing"]);
 
+const FAILED = "The trace could not be read.";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function codeOf(response: Response) {
-  try {
-    const body = (await response.clone().json()) as { code?: unknown };
-    return typeof body.code === "string" ? body.code : null;
-  } catch {
-    return null;
-  }
+/** The route's code for a failed read (`trace-not-saved`, …), when it gave one. */
+function codeOf(failure: unknown) {
+  const body = failure instanceof RequestError ? (failure.body as { code?: unknown } | null) : null;
+  return typeof body?.code === "string" ? body.code : null;
 }
 
 /** An answer id (`run_query`'s tool_use id) or, for a turn with no answer, its record id. */
@@ -42,12 +31,11 @@ export async function readTrace(id: string, signal?: AbortSignal): Promise<Trace
   const url = UUID.test(id)
     ? `/api/assistant/records/${encodeURIComponent(id)}`
     : `/api/assistant/answers/${encodeURIComponent(id)}/record`;
-  const response = await draftFetch(null, url, signal ? { signal } : {});
-  if (!response.ok) {
-    const code = await codeOf(response);
-    throw new TraceReadError(await errorOf(response, "The trace could not be read."), code);
-  }
-  const body = (await response.json()) as Partial<TraceData> & { record: StoredTurnRecord };
+  const body = await requestJson<Partial<TraceData> & Pick<TraceData, "record">>(
+    url,
+    signal ? { signal } : {},
+    { fallback: FAILED },
+  );
   return {
     record: body.record,
     editor: Boolean(body.editor),
@@ -73,8 +61,8 @@ export function useTrace(id: string, version = 0) {
         setState({
           of: id,
           version,
-          error: cause instanceof Error ? cause.message : "The trace could not be read.",
-          retryable: !(cause instanceof TraceReadError && cause.code && FINAL.has(cause.code)),
+          error: errorMessage(cause, FAILED),
+          retryable: !FINAL.has(codeOf(cause) ?? ""),
         });
       },
     );

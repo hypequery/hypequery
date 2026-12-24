@@ -3,6 +3,7 @@ import { answersMessage, answersSummary, type AskedQuestion } from "@/lib/chat/q
 import { tellMessage } from "@/lib/semantic-draft/client/chat-events";
 import { TellAssistant } from "@/components/assistant/tell-assistant";
 import { QuestionStepper } from "./question-stepper";
+import type { ChatEntry } from "./use-assistant-chat";
 
 /**
  * The assistant's `ask_user` questions; the answers go back as the member's
@@ -43,10 +44,8 @@ export function AssistantQuestions({
 }
 
 /** Only the newest turn's questions are open; later messages answer or pass them over. */
-export function openQuestionsIndex(
-  entries: readonly ({ kind: string; questions?: readonly AskedQuestion[] } | object)[],
-) {
-  const last = entries.length - 1;
-  const entry = entries[last] as { kind?: string; questions?: unknown; pending?: unknown };
-  return entry && entry.kind === "turn" && !("pending" in entry) && entry.questions ? last : -1;
+export function openQuestionsIndex(entries: readonly ChatEntry[]) {
+  const entry = entries.at(-1);
+  const open = entry?.kind === "turn" && !("pending" in entry) && entry.questions;
+  return open ? entries.length - 1 : -1;
 }

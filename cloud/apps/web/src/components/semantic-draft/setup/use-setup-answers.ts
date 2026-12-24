@@ -6,7 +6,10 @@ import {
 } from "@/components/semantic-draft/use-draft-working-copy";
 import type { SetupAnswers } from "@/lib/semantic-draft/setup/setup-answers";
 import { preselectedTables, setupTables } from "@/lib/semantic-draft/setup/setup";
-import { draftFetch } from "@/lib/semantic-draft/client/fetch";
+import { errorMessage } from "@/lib/client/error-message";
+import { RequestError } from "@/lib/client/fetch";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
+import type { DraftState } from "@/lib/semantic-draft/draft-state";
 
 /** Key order independent: answers read back from jsonb come back with their keys reordered. */
 export function sameAnswers(a: unknown, b: unknown): boolean {
@@ -56,10 +59,10 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
 
   /** The server's working copy; local answers are kept, so they apply on top of it. */
   const readServer = async (draftId: string) => {
-    const response = await draftFetch(draftId, "/api/semantic-draft", { cache: "no-store" });
-    if (!response.ok)
-      throw new Error("Could not reload saved context. Your local answers are kept.");
-    const fresh = (await response.json()) as NonNullable<DraftWorkingCopy["state"]>;
+    const fresh = await draftJson<DraftState>("/api/semantic-draft", {
+      draftId,
+      fallback: "Could not reload saved context. Your local answers are kept.",
+    });
     // Never replaces a newer revision another response already applied.
     model.setState((current) => (newerDraft(current, fresh, true) ? fresh : current));
     return fresh;
@@ -71,24 +74,24 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
     revision: number,
     retried = false,
   ): Promise<boolean> => {
-    const response = await draftFetch(deploymentDraftId, "/api/semantic-draft/setup", {
-      method: "PATCH",
-      json: { revision, answers: snapshot },
-    });
-    const body = (await response.json().catch(() => ({}))) as {
-      revision: number;
-      answers: SetupAnswers;
-      error?: string;
-    };
-    if (response.status === 409 && !retried) {
-      // Saved elsewhere since this read: take the newer revision and save these answers on top.
-      const fresh = await readServer(deploymentDraftId).catch(() => null);
-      if (fresh?.deploymentDraftId === deploymentDraftId)
-        return persist(snapshot, deploymentDraftId, fresh.revision, true);
-    }
-    if (!response.ok) {
-      setConflict(response.status === 409);
-      throw new Error(body.error ?? "Could not save setup context.");
+    let body: { revision: number; answers: SetupAnswers };
+    try {
+      body = await draftJson("/api/semantic-draft/setup", {
+        draftId: deploymentDraftId,
+        method: "PATCH",
+        json: { revision, answers: snapshot },
+        fallback: "Could not save setup context.",
+      });
+    } catch (failure) {
+      const stale = failure instanceof RequestError && failure.status === 409;
+      if (stale && !retried) {
+        // Saved elsewhere since this read: take the newer revision, then save these answers on top.
+        const fresh = await readServer(deploymentDraftId).catch(() => null);
+        if (fresh?.deploymentDraftId === deploymentDraftId)
+          return persist(snapshot, deploymentDraftId, fresh.revision, true);
+      }
+      setConflict(stale);
+      throw failure;
     }
     stored.current = body.answers;
     model.setState((current) =>
@@ -115,7 +118,7 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
     const { revision, deploymentDraftId } = model.state;
     setSaving(true);
     const attempt = persist(snapshot, deploymentDraftId, revision).catch((failure: unknown) => {
-      setError(failure instanceof Error ? failure.message : "Could not save setup context.");
+      setError(errorMessage(failure));
       return false;
     });
     inFlight.current = attempt;
@@ -146,7 +149,7 @@ export function useSetupAnswers(model: DraftWorkingCopy) {
       setError(null);
       setConflict(false);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not reload saved context.");
+      setError(errorMessage(failure));
     }
   };
   return {

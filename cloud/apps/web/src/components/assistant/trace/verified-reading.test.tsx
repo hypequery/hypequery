@@ -3,17 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReadingPart } from "@hypequery/embed/internal/ui";
 
-const fetches = vi.hoisted(() => ({
-  calls: [] as { path: string; init: { method?: string; json?: unknown } }[],
-  status: 200,
-}));
-vi.mock("@/lib/semantic-draft/client/fetch", () => ({
-  draftFetch: async (_draft: unknown, path: string, init: { method?: string; json?: unknown }) => {
-    fetches.calls.push({ path, init });
-    return new Response("{}", { status: fetches.status });
-  },
-  errorOf: async () => "Could not remove it.",
-}));
+const fetches = { calls: [] as { path: string; method?: string; body: unknown }[], status: 200 };
+vi.stubGlobal("fetch", async (path: string, init: { method?: string; body?: string } = {}) => {
+  fetches.calls.push({ path, method: init.method, body: JSON.parse(init.body ?? "null") });
+  return new Response("{}", { status: fetches.status });
+});
 
 import { VerifiedReading } from "./verified-reading";
 
@@ -54,7 +48,8 @@ describe("a verified reading in the Explain panel", () => {
     expect(fetches.calls).toEqual([
       {
         path: "/api/assistant/verified-answers",
-        init: { method: "DELETE", json: { id: part.verifiedId } },
+        method: "DELETE",
+        body: { id: part.verifiedId },
       },
     ]);
   });
@@ -76,7 +71,7 @@ describe("a verified reading in the Explain panel", () => {
       </ul>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(await screen.findByText("Could not remove it.")).toBeTruthy();
+    expect(await screen.findByText(/^Could not remove it\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
   });
 

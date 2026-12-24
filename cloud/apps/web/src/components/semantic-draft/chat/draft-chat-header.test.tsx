@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { DraftChatHeader } from "./draft-chat";
+import { DraftChatHeader } from "./draft-chat-header";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 describe("draft chat publishing navigation", () => {
   it("does not link to review with an empty model", () => {

@@ -46,7 +46,7 @@ export function AssistantChat({
       config={{
         ...shared,
         renderError: (message) =>
-          isPlanLimitError(message) ? (
+          isPlanLimitMessage(message) ? (
             <PlanLimitNotice message={message} />
           ) : (
             <ErrorNotice message={message} />
@@ -95,11 +95,6 @@ export function AssistantChat({
       }}
     />
   );
-}
-
-/** Billing refusals need more visual weight than a transient chat failure. */
-export function isPlanLimitError(message: string) {
-  return isPlanLimitMessage(message);
 }
 
 function TurnEndNote({ children }: { children: ReactNode }) {

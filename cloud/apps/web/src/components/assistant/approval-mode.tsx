@@ -47,7 +47,7 @@ export function useApprovalMode(draftId: string | null) {
         if (next === "auto") window.localStorage.setItem(KEY(draftId), "auto");
         else window.localStorage.removeItem(KEY(draftId));
       } catch {
-        /* Without storage the choice lasts until the page reloads. */
+        /* Without storage it stays "ask", the careful choice. */
       }
       window.dispatchEvent(new Event(CHANGE));
     },

@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
 import { isActiveRun, type CellStatus, type RunStatus } from "@/lib/semantic-draft/runs/status";
-import { usePoll } from "../../../lib/client/use-poll";
+import { RequestError } from "@/lib/client/fetch";
+import { usePoll } from "@/lib/client/use-poll";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 
 const POLL_MS = 1_500;
 /** A run works in bounded batches; setup resumes it this many times before asking. */
@@ -56,25 +58,30 @@ export function useAnalysis(model: DraftWorkingCopy) {
     reload.current = model.reload;
   });
 
+  /** False when the server refused it; throws when it couldn't be asked. */
   const resumeRun = async (current: Run, signal?: AbortSignal) => {
     if (!endpoint) return false;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "resume", revision: revision.current, runId: current.id }),
-      signal,
-    });
-    if (!response.ok) return false;
-    setRun(((await response.json()) as { run: Run }).run);
-    return true;
+    try {
+      const { run: resumed } = await draftJson<{ run: Run }>(endpoint, {
+        json: { action: "resume", revision: revision.current, runId: current.id },
+        signal,
+        fallback: "Could not resume the analysis.",
+      });
+      setRun(resumed);
+      return true;
+    } catch (failure) {
+      if (failure instanceof RequestError && failure.status !== 0) return false;
+      throw failure;
+    }
   };
 
   const { error: pollError, refresh } = usePoll(
     endpoint,
     async (signal) => {
-      const response = await fetch(endpoint!, { cache: "no-store", signal });
-      if (!response.ok) throw new Error("Could not follow the analysis.");
-      const body = (await response.json()) as { run: Run | null; revision: number };
+      const body = await draftJson<{ run: Run | null; revision: number }>(endpoint!, {
+        signal,
+        fallback: "Could not follow the analysis.",
+      });
       revision.current = body.revision;
       setRun(body.run);
       setLoaded(true);
@@ -121,23 +128,16 @@ export function useAnalysis(model: DraftWorkingCopy) {
     setActionError(null);
   };
 
+  /** Starts it from the draft's `revision`; throws with why it couldn't be. */
   const start = async (revision: number) => {
-    if (!endpoint) return false;
+    if (!endpoint) return;
     followAgain();
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "start", revision }),
-    }).catch(() => null);
-    const body = (await response?.json().catch(() => ({}))) as
-      { run?: Run; error?: string } | undefined;
-    if (!response?.ok || !body?.run) {
-      setActionError(body?.error ?? "Could not start the analysis.");
-      return false;
-    }
-    setRun(body.run);
+    const { run: begun } = await draftJson<{ run: Run }>(endpoint, {
+      json: { action: "start", revision },
+      fallback: "Could not start the analysis.",
+    });
+    setRun(begun);
     refresh();
-    return true;
   };
 
   /** Resumes a cancelled run, or one that stopped resuming on its own; finished checks are kept. */

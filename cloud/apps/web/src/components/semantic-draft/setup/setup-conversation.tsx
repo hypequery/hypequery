@@ -1,32 +1,31 @@
 "use client";
-import { isUploadDatabase } from "@/lib/uploads/upload-database";
-import { NotIncluded } from "./not-included";
+
 import { useEffect, useReducer, useRef, useState } from "react";
 import { TurnReply, TurnUser } from "@hypequery/embed/internal/ui";
-import { Button } from "@/components/ui/button";
-import { ErrorNotice } from "@/components/ui/error-notice";
+import { DocumentWritesNote } from "@/components/semantic-draft/chat/document-writes-note";
 import type { DraftChat as DraftChatState } from "@/components/semantic-draft/chat/use-draft-chat";
 import type { DraftWorkingCopy } from "@/components/semantic-draft/use-draft-working-copy";
-import type { SetupAnswers } from "@/lib/semantic-draft/setup/setup-answers";
-import { setupRequest, setupTables, tablesForDescription } from "@/lib/semantic-draft/setup/setup";
-import { SetupAnalysisProgress } from "./setup-analysis-progress";
-import { SetupTablePicker } from "./setup-table-picker";
-import { useAnalysis } from "./use-setup-analysis";
-import { useSetupAnswers } from "./use-setup-answers";
-import { DocumentWritesNote } from "@/components/semantic-draft/chat/document-writes-note";
-import { draftFetch } from "@/lib/semantic-draft/client/fetch";
 import type { QuestionAnswer } from "@/lib/chat/questions";
+import { errorMessage } from "@/lib/client/error-message";
+import { draftJson } from "@/lib/semantic-draft/client/fetch";
 import {
   heldJoins,
   preDraftIssueAnswers,
   preDraftQuestions,
   preDraftRequest,
 } from "@/lib/semantic-draft/setup/pre-draft";
+import { setupRequest, setupTables, tablesForDescription } from "@/lib/semantic-draft/setup/setup";
+import type { SetupAnswers } from "@/lib/semantic-draft/setup/setup-answers";
+import { NotIncluded } from "./not-included";
 import { PreDraftQuestions } from "./pre-draft-questions";
+import { SetupAlert } from "./setup-alert";
+import { SetupAnalysisProgress } from "./setup-analysis-progress";
 import { initialSetup, setupPhase, setupReducer } from "./setup-phase";
-import { schemaDatabases } from "@hypequery/onboard-engine/table-ref";
-
-const OPENING_QUESTION = "What does your business do, and which numbers matter most?";
+import { SetupTablePicker } from "./setup-table-picker";
+import { SetupWelcome } from "./setup-welcome";
+import { useSchemaRecheck } from "./use-schema-recheck";
+import { useAnalysis } from "./use-setup-analysis";
+import { useSetupAnswers } from "./use-setup-answers";
 
 /**
  * First-time setup as a conversation: what the business does (also the start
@@ -90,44 +89,37 @@ export function useSetupConversation(
   /** The opening answer starts the business context document and pre-ticks matching tables. */
   const describe = async (text: string) => {
     setPending(text);
-    try {
-      const current = latest.current!;
-      if (!current.businessProfile.summary?.trim()) {
-        const response = await draftFetch(
-          current.deploymentDraftId,
-          "/api/semantic-draft/business-profile",
-          {
-            method: "PATCH",
-            json: {
-              revision: current.revision,
-              profile: { ...current.businessProfile, summary: text },
-            },
+    const current = latest.current!;
+    if (!current.businessProfile.summary?.trim()) {
+      try {
+        await draftJson("/api/semantic-draft/business-profile", {
+          draftId: current.deploymentDraftId,
+          method: "PATCH",
+          json: {
+            revision: current.revision,
+            profile: { ...current.businessProfile, summary: text },
           },
-        );
-        // The answer is also kept with the setup answers, so drafting goes on without it.
-        if (response.ok) await model.reload();
+          fallback: "Could not save your business context.",
+        });
+        await model.reload();
+      } catch {
+        /* The answer is kept with the setup answers too, so setup goes on without this. */
       }
-      setup.setAnswers({
-        ...answers,
-        description: text,
-        tables: tablesForDescription(tables, text),
-      });
-    } finally {
-      setPending(null);
     }
+    setup.setAnswers({ ...answers, description: text, tables: tablesForDescription(tables, text) });
+    setPending(null);
   };
 
   const analyse = async () => {
     dispatch({ type: "save-tables" });
     try {
       if (!(await setup.save(picked))) throw new Error("Could not save your tables.");
-      if (!(await analysis.start(latest.current!.revision)))
-        throw new Error("Could not start the analysis.");
+      await analysis.start(latest.current!.revision);
       dispatch({ type: "analysis-started" });
     } catch (failure) {
       dispatch({
         type: "fail",
-        error: failure instanceof Error ? failure.message : "Could not start the analysis.",
+        error: errorMessage(failure, "Could not start the analysis."),
         retry: "analyse",
       });
     }
@@ -148,7 +140,7 @@ export function useSetupConversation(
     } catch (failure) {
       dispatch({
         type: "fail",
-        error: failure instanceof Error ? failure.message : "Could not start the draft.",
+        error: errorMessage(failure, "Could not start the draft."),
         retry: "draft",
       });
     } finally {
@@ -159,56 +151,36 @@ export function useSetupConversation(
   const answerPreDraft = async (chosen: QuestionAnswer[]) => {
     const asked = questions;
     dispatch({ type: "answer" });
-    let revision = latest.current!.revision;
-    for (const candidateId of heldJoins(asked, chosen)) {
-      const response = await draftFetch(
-        latest.current!.deploymentDraftId,
-        "/api/semantic-draft/join-candidates",
-        { method: "POST", json: { action: "reject", revision, candidateId } },
-      ).catch(() => null);
-      // A held join that isn't recorded is still left out by the draft request.
-      if (response?.ok) revision = ((await response.json()) as { revision: number }).revision;
-    }
+    const { deploymentDraftId: draftId } = latest.current!;
+    let { revision } = latest.current!;
+    const record = <T extends { revision: number }>(path: string, body: object) =>
+      draftJson<T>(path, {
+        draftId,
+        json: { revision, ...body },
+        fallback: "Could not save your answers.",
+      }).then(
+        (saved) => {
+          revision = saved.revision;
+          return saved;
+        },
+        // Whatever isn't recorded still reaches the draft, as text in its request.
+        () => null,
+      );
+    for (const candidateId of heldJoins(asked, chosen))
+      await record("/api/semantic-draft/join-candidates", { action: "reject", candidateId });
     // Finding answers are saved as decisions, exactly as answers after the draft are.
-    let savedIssues: string | null = null;
     const issueAnswers = preDraftIssueAnswers(asked, chosen);
-    if (issueAnswers.length) {
-      const response = await draftFetch(
-        latest.current!.deploymentDraftId,
-        "/api/semantic-draft/issues",
-        { method: "POST", json: { revision, answers: issueAnswers } },
-      ).catch(() => null);
-      // Unsaved answers still reach the draft request as text.
-      if (response?.ok) {
-        const saved = (await response.json()) as { revision: number; request: string };
-        revision = saved.revision;
-        savedIssues = saved.request;
-      }
-    }
+    const savedIssues = issueAnswers.length
+      ? await record<{ revision: number; request: string }>("/api/semantic-draft/issues", {
+          answers: issueAnswers,
+        })
+      : null;
     if (revision !== latest.current!.revision) await model.reload();
     // Kept joins are added after check_join; the rest were recorded as rejected above.
-    askedRequest.current = preDraftRequest(asked, chosen, savedIssues);
+    askedRequest.current = preDraftRequest(asked, chosen, savedIssues?.request ?? null);
     await draft(askedRequest.current);
   };
-  // A draft keeps the schema it was created with. If the connection now reads
-  // other databases (changed after the draft was made), re-read it once.
-  const schemaChecked = useRef(false);
-  const schemaDatabase = state ? schemaDatabases(state.schema).join(",") : undefined;
-  useEffect(() => {
-    if (!enabled || !schemaDatabase || started || run || schemaChecked.current) return;
-    schemaChecked.current = true;
-    void fetch("/api/clickhouse/connection", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { connection?: { database?: string; databases?: string[] } } | null) => {
-        const connection = body?.connection;
-        if (!connection?.database) return;
-        const databases = (
-          connection.databases?.length ? connection.databases : [connection.database]
-        ).join(",");
-        if (databases !== schemaDatabase) model.rescan();
-      })
-      .catch(() => undefined);
-  }, [enabled, schemaDatabase, started, run, model]);
+  useSchemaRecheck(model, enabled && !started && !run);
   // Tables chosen in an earlier schema can't be saved; choose again from this one.
   const staleTables = answers.tables.some((name) => !tables.some((table) => table.name === name));
   useEffect(() => {
@@ -238,28 +210,9 @@ export function useSetupConversation(
     description,
   );
 
-  const databases = schemaDatabases(state.schema);
-  const welcome = (
-    <TurnReply>
-      <p>
-        Welcome. I can see {tables.length} table{tables.length === 1 ? "" : "s"} in{" "}
-        {databases.every(isUploadDatabase)
-          ? "your data"
-          : databases.map((database, index, all) => (
-              <span key={database}>
-                {index ? (index === all.length - 1 ? " and " : ", ") : null}
-                <code>{database}</code>
-              </span>
-            ))}
-        .
-      </p>
-      {!described ? <p className="font-semibold">{OPENING_QUESTION}</p> : null}
-    </TurnReply>
-  );
-
   const intro = (
     <>
-      {welcome}
+      <SetupWelcome schema={state.schema} tableCount={tables.length} described={described} />
       {described ? <TurnUser>{shownDescription}</TurnUser> : null}
       {/* Setup saves the opening answer as the business summary; say so. */}
       {described && !pending && state.businessProfile.summary?.trim() ? (
@@ -387,34 +340,4 @@ export function useSetupConversation(
     /** The draft is here but the chat or the analysis status is not: keep one loading state. */
     loading: !analysis.loaded || chat.loading,
   };
-}
-
-function SetupAlert({
-  message,
-  actions,
-}: {
-  message: string;
-  actions: { label: string; disabled?: boolean; onClick: () => void }[];
-}) {
-  return (
-    <TurnReply>
-      <div className="space-y-2 text-base">
-        <ErrorNotice message={message} />
-        <div className="flex flex-wrap gap-2 pl-6">
-          {actions.map((action) => (
-            <Button
-              key={action.label}
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={action.disabled}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-    </TurnReply>
-  );
 }

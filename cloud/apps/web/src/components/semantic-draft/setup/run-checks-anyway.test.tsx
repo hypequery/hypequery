@@ -59,4 +59,13 @@ describe("Run checks anyway", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(upload.container.innerHTML).toBe("");
   });
+
+  it("says when it couldn't be read, instead of showing nothing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "The connection is gone." }, { status: 500 })),
+    );
+    render(<RunChecksAnyway onAllowed={vi.fn()} />);
+    expect(await screen.findByText("The connection is gone.")).toBeTruthy();
+  });
 });

@@ -7,7 +7,7 @@ import type { TurnChanges } from "@/lib/assistant/threads";
 import { PROFILE_ROW, profileChangeLines } from "@/lib/assistant/changes";
 import { changeSetOf } from "@/lib/semantic-draft/review/change-set";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
-import { Contract, ChangeSetFrame, RowLine, EditButton } from "./change-set-parts";
+import { ChangeSetFrame, EditButton, RowLine, type Contract } from "./change-set-parts";
 import { MeasureRowEditor } from "./change-set-measure-editor";
 
 /**
@@ -33,6 +33,13 @@ export function PendingChangeSet({
   const [after, setAfter] = useState(changes.after);
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<string | null>(null);
+  const include = (key: string, included: boolean) =>
+    setSkipped((current) => {
+      const next = new Set(current);
+      if (included) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const rows = changeSetOf(changes.before, after).rows;
   // A glossary change from a fix is one more row, applied with the rest.
   const profileLines = profileChangeLines(changes);
@@ -98,14 +105,7 @@ export function PendingChangeSet({
               aria-label="Include the glossary change"
               checked={profileRow}
               disabled={disabled}
-              onChange={(event) =>
-                setSkipped((current) => {
-                  const next = new Set(current);
-                  if (event.target.checked) next.delete(PROFILE_ROW);
-                  else next.add(PROFILE_ROW);
-                  return next;
-                })
-              }
+              onChange={(event) => include(PROFILE_ROW, event.target.checked)}
             />
             <span className={profileRow ? "" : "opacity-50"}>
               {profileLines.map((line) => (
@@ -140,14 +140,7 @@ export function PendingChangeSet({
                     aria-label={`Include ${row.kind} ${row.title}`}
                     checked={!skipped.has(row.key)}
                     disabled={disabled}
-                    onChange={(event) =>
-                      setSkipped((current) => {
-                        const next = new Set(current);
-                        if (event.target.checked) next.delete(row.key);
-                        else next.add(row.key);
-                        return next;
-                      })
-                    }
+                    onChange={(event) => include(row.key, event.target.checked)}
                   />
                 }
                 actions={
