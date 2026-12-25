@@ -86,11 +86,11 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@hypequery/mcp": "workspace:*",
-    "@openai/agents": "^0.24.0",
+    "@openai/agents": "^0.25.0",
     "@types/node": "^26.6.12",
-    "ai": "^7.1.15",
+    "ai": "^7.1.18",
     "jose": "^6.3.1",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
