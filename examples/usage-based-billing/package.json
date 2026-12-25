@@ -16,7 +16,7 @@
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*",
     "@hypequery/serve": "workspace:*",
-    "hono": "^5.0.3",
+    "hono": "^5.0.5",
     "zod": "^4.6.6"
   },
   "devDependencies": {
