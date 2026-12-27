@@ -56,8 +56,11 @@ npx --yes --package=@hypequery/cli hypequery login --cloud-url http://localhost:
 npx --yes --package=@hypequery/cli hypequery deploy analytics/cloud.ts
 ```
 
-Use your app's address instead of `http://localhost:3000` on a public instance,
-and add `--device` to `login` on a machine without a browser. In a repository
+Use your app's address instead of `http://localhost:3000` on a public instance.
+On a machine without a browser, add `--device` to `login` and open the address
+it prints on any machine that can reach the app. An instance at
+`http://localhost:3000` answers only on its own machine, so forward the port
+first: `ssh -L 3000:localhost:3000 <the machine>`. In a repository
 with `@hypequery/cli` installed, `npx hypequery` is enough; elsewhere npm
 resolves that name to a different package.
 

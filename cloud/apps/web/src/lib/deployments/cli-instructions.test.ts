@@ -11,12 +11,12 @@ describe("deployment CLI instructions", () => {
     });
 
     expect(commands.login).toBe(
-      "npx --yes --package=@hypequery/cli@1.35.0 hypequery login --cloud-url https://cloud.hypequery.com",
+      "npx --yes --package=@hypequery/cli@1 hypequery login --cloud-url https://cloud.hypequery.com",
     );
     // The app's CLI authorize page refuses `login --environment`.
     expect(commands.login).not.toContain("--environment");
     expect(commands.deploy).toBe(
-      "npx --yes --package=@hypequery/cli@1.35.0 hypequery deploy analytics/cloud.ts --project acme:analytics --environment production",
+      "npx --yes --package=@hypequery/cli@1 hypequery deploy analytics/cloud.ts --project acme:analytics --environment production",
     );
     expect(commands.environment).toContain(
       "HYPEQUERY_DEPLOYMENT_ENDPOINT=https://cloud.hypequery.com/v1/deployments/submissions",
@@ -32,10 +32,10 @@ describe("deployment CLI instructions", () => {
 
     expect(python.build).toBe("python -m analytics.cloud");
     expect(python.release).toBe(
-      "npx --yes --package=@hypequery/cli@1.35.0 hypequery deployment:release analytics/hypequery-deployment --project acme:analytics --environment production",
+      "npx --yes --package=@hypequery/cli@1 hypequery deployment:release analytics/hypequery-deployment --project acme:analytics --environment production",
     );
     expect(python.submit).toBe(
-      "npx --yes --package=@hypequery/cli@1.35.0 hypequery deployment:submit analytics/hypequery-deployment --release analytics/hypequery-deployment.release.json",
+      "npx --yes --package=@hypequery/cli@1 hypequery deployment:submit analytics/hypequery-deployment --release analytics/hypequery-deployment.release.json",
     );
   });
 
