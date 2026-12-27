@@ -166,3 +166,68 @@ subset.values({ id: 1, user_name: 'ada', email: 'a@b.c' });
 
 // @ts-expect-error - subset makes unselected required columns unacceptable, not optional
 subset.values({ id: 1 });
+
+// --- Column defaults: the second type argument, as `hypequery generate` writes it.
+
+interface DefaultsSchema {
+  signups: {
+    id: 'UInt64';
+    created_at: 'DateTime';
+    plan: 'Nullable(String)';
+    day: 'Date';
+    label: 'String';
+    raw_email: 'String';
+  };
+  plain: { id: 'UInt32' };
+}
+interface SignupDefaults {
+  signups: {
+    created_at: 'DEFAULT';
+    plan: 'DEFAULT';
+    day: 'MATERIALIZED';
+    label: 'ALIAS';
+    raw_email: 'EPHEMERAL';
+  };
+}
+
+type SignupInsert = InsertRow<DefaultsSchema['signups'], SignupDefaults['signups']>;
+type AssertSignupInsert = Expect<Equal<SignupInsert, {
+  id: string | number | bigint;
+  created_at?: string | Date | number;
+  plan?: string | null;
+}>>;
+
+const adapter = { name: 'type-test', query: async () => [] };
+const defaultsDb = createQueryBuilder<DefaultsSchema, SignupDefaults>({ adapter });
+
+defaultsDb.insert('signups').values({ id: 1 });
+defaultsDb.insert('signups').values([{ id: 1, created_at: new Date() }, { id: 2, plan: null }]);
+// An ephemeral column is only read when the insert names it.
+defaultsDb.insert('signups').columns(['id', 'created_at', 'raw_email']).values({ id: 1, raw_email: 'A@B.C' });
+defaultsDb.insert('plain').values({ id: 1 });
+
+// @ts-expect-error - id has no default
+defaultsDb.insert('signups').values({ created_at: new Date() });
+// @ts-expect-error - a DEFAULT column that isn't Nullable doesn't accept null
+defaultsDb.insert('signups').values({ id: 1, created_at: null });
+// @ts-expect-error - MATERIALIZED columns are computed
+defaultsDb.insert('signups').values({ id: 1, day: '2026-01-01' });
+// @ts-expect-error - EPHEMERAL values are ignored without a column list
+defaultsDb.insert('signups').values({ id: 1, raw_email: 'A@B.C' });
+// @ts-expect-error - ALIAS columns can't be named in an insert
+defaultsDb.insert('signups').columns(['id', 'label']);
+// @ts-expect-error - tables without defaults still require every column
+defaultsDb.insert('plain').values({});
+
+// Reads still see every column.
+defaultsDb.table('signups').select(['id', 'day', 'label']);
+
+// Without the second argument nothing changes, and an empty map is accepted.
+const noDefaultsDb = createQueryBuilder<DefaultsSchema>({ adapter });
+// @ts-expect-error - every non-nullable column is required
+noDefaultsDb.insert('signups').values({ id: 1 });
+interface EmptyDefaults {}
+createQueryBuilder<DefaultsSchema, EmptyDefaults>({ adapter }).insert('plain').values({ id: 1 });
+
+// @ts-expect-error - not a kind ClickHouse reports
+createQueryBuilder<DefaultsSchema, { signups: { created_at: 'nope' } }>({ adapter });

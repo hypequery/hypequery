@@ -2,6 +2,11 @@ export interface ClientTemplateOptions {
   database?: 'clickhouse' | 'chdb' | 'postgres';
   /** On-disk chDB session directory; omit for an in-memory session. */
   chdbPath?: string;
+  /**
+   * Pass the generated column defaults to the builder, so inserts can omit
+   * `DEFAULT` columns. Off for a project on an older `@hypequery/clickhouse`.
+   */
+  columnDefaults?: boolean;
 }
 
 /**
@@ -19,6 +24,13 @@ export const db = createPostgresQueryBuilder({ pool });
 `;
   }
 
+  const typeArguments = options.columnDefaults ?? true
+    ? 'IntrospectedSchema, IntrospectedColumnDefaults'
+    : 'IntrospectedSchema';
+  const schemaTypes = options.columnDefaults ?? true
+    ? 'IntrospectedColumnDefaults, IntrospectedSchema'
+    : 'IntrospectedSchema';
+
   if (options.database === 'chdb') {
     // JSON.stringify produces a valid JS string literal for any path
     // (quotes, backslashes) — raw interpolation would break the scaffold.
@@ -30,21 +42,21 @@ export const db = createPostgresQueryBuilder({ pool });
     return `import { createQueryBuilder } from '@hypequery/clickhouse';
 import { Session } from 'chdb';
 import { chdbAdapter } from 'chdb/hypequery';
-import type { IntrospectedSchema } from './schema.js';
+import type { ${schemaTypes} } from './schema.js';
 
 ${storageComment}
 export const session = new Session(${sessionArg});
 
-export const db = createQueryBuilder<IntrospectedSchema>({
+export const db = createQueryBuilder<${typeArguments}>({
   adapter: chdbAdapter({ session }),
 });
 `;
   }
 
   return `import { createQueryBuilder } from '@hypequery/clickhouse';
-import type { IntrospectedSchema } from './schema.js';
+import type { ${schemaTypes} } from './schema.js';
 
-export const db = createQueryBuilder<IntrospectedSchema>({
+export const db = createQueryBuilder<${typeArguments}>({
   url: process.env.CLICKHOUSE_URL ?? process.env.CLICKHOUSE_HOST!,
   database: process.env.CLICKHOUSE_DATABASE!,
   username: process.env.CLICKHOUSE_USERNAME!,

@@ -25,6 +25,27 @@ interface InsertTestSchema {
   };
 }
 
+interface InsertDefaultsSchema {
+  insert_defaults_test: {
+    id: 'UInt32';
+    created_at: "DateTime('UTC')";
+    day: 'Date';
+    label: 'String';
+    raw: 'String';
+    upper_raw: 'String';
+  };
+}
+
+interface InsertDefaults {
+  insert_defaults_test: {
+    created_at: 'DEFAULT';
+    day: 'MATERIALIZED';
+    label: 'ALIAS';
+    raw: 'EPHEMERAL';
+    upper_raw: 'DEFAULT';
+  };
+}
+
 const CREATE_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS insert_test (
     id Int32,
@@ -184,6 +205,51 @@ describe('Integration Tests - Inserts', () => {
       expect(row.source_ip).toBe('192.168.1.10');
       expect(row.pair).toEqual(['primary', '9007199254740993']);
       expect(row.pairs).toEqual([['one', 1], ['two', 2]]);
+    });
+
+    // Pins the server behavior the insert row types rely on.
+    test('fills defaulted columns, and reads an ephemeral one only when named', async () => {
+      const client = ClickHouseConnection.getClient();
+      await client.command({ query: 'DROP TABLE IF EXISTS insert_defaults_test' });
+      await client.command({
+        query: `CREATE TABLE insert_defaults_test (
+          id UInt32,
+          created_at DateTime('UTC') DEFAULT '2026-01-02 03:04:05',
+          day Date MATERIALIZED toDate(created_at),
+          label String ALIAS concat('#', toString(id)),
+          raw String EPHEMERAL 'none',
+          upper_raw String DEFAULT upper(raw)
+        ) ENGINE = MergeTree ORDER BY id`,
+      });
+
+      try {
+        const defaultsDb = createQueryBuilder<InsertDefaultsSchema, InsertDefaults>({ adapter: db.adapter });
+        await defaultsDb.insert('insert_defaults_test').values({ id: 1 }).execute();
+        await defaultsDb.insert('insert_defaults_test')
+          .columns(['id', 'raw', 'created_at'])
+          .values({ id: 2, raw: 'abc' })
+          .execute();
+        // The values the row type rejects: ignored in a full-width insert.
+        await db.adapter.insert!('insert_defaults_test', [{ id: 3, day: '1999-01-01', raw: 'abc' }], {});
+
+        const rows = await defaultsDb.table('insert_defaults_test')
+          .select(['id', 'created_at', 'day', 'label', 'upper_raw'])
+          .orderBy('id')
+          .execute();
+        const filled = { created_at: '2026-01-02 03:04:05', day: '2026-01-02' };
+        expect(rows).toEqual([
+          { id: 1, ...filled, label: '#1', upper_raw: 'NONE' },
+          { id: 2, ...filled, label: '#2', upper_raw: 'ABC' },
+          { id: 3, ...filled, label: '#3', upper_raw: 'NONE' },
+        ]);
+
+        // Named explicitly, a computed column is an error.
+        await expect(db.adapter.insert!('insert_defaults_test', [{ id: 4, day: '1999-01-01' }], {
+          columns: ['id', 'day'],
+        })).rejects.toThrow(/MATERIALIZED/);
+      } finally {
+        await client.command({ query: 'DROP TABLE IF EXISTS insert_defaults_test' });
+      }
     });
 
     test('an explicit empty batch is a no-op', async () => {

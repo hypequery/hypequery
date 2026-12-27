@@ -78,6 +78,8 @@ export type {
   InferColumnType,
 } from './types/schema.js';
 export type {
+  ColumnDefaultKind,
+  ColumnDefaults,
   InsertRow,
   InsertRowForColumns,
   InsertValue,

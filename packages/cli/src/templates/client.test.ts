@@ -10,6 +10,15 @@ describe('generateClientTemplate', () => {
     expect(result).not.toContain('chdbAdapter');
   });
 
+  it.each(['clickhouse', 'chdb'] as const)('passes column defaults to the %s builder unless the library is older', (database) => {
+    expect(generateClientTemplate({ database }))
+      .toContain('createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>(');
+
+    const older = generateClientTemplate({ database, columnDefaults: false });
+    expect(older).toContain('createQueryBuilder<IntrospectedSchema>(');
+    expect(older).not.toContain('IntrospectedColumnDefaults');
+  });
+
   it('scaffolds the embedded chDB adapter with an on-disk session path', () => {
     const result = generateClientTemplate({ database: 'chdb', chdbPath: './analytics.chdb' });
 

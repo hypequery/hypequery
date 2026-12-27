@@ -8,7 +8,7 @@ import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 import { Pre } from 'fumadocs-ui/components/codeblock';
 
 
-The `insert()` method starts a type-safe insert. Row shapes are derived from your schema: `Nullable(...)` columns are optional, every other column is required, and value types are checked at compile time.
+The `insert()` method starts a type-safe insert. Row shapes are derived from your schema: `Nullable(...)` columns and [columns with defaults](#columns-with-defaults) are optional, every other column is required, and value types are checked at compile time.
 
 ## Basic Usage
 
@@ -87,10 +87,33 @@ await db.insert('events')
 
 </CodeBlock>
 
-<Callout type="info" title="Columns with DEFAULT expressions">
-  The generated schema doesn't carry `DEFAULT` metadata, so defaulted columns are still
-  required in the full-width row shape. Use <code>columns()</code> to omit them.
-</Callout>
+## Columns with Defaults
+
+`hypequery generate` also records which columns have a default expression, in `IntrospectedColumnDefaults`. Pass it as the second type argument, and inserts follow the table's defaults (needs `@hypequery/clickhouse` 2.17 or later; projects created with `hypequery init` already do this):
+
+<CodeBlock>
+
+```typescript
+import { createQueryBuilder } from '@hypequery/clickhouse';
+import type { IntrospectedColumnDefaults, IntrospectedSchema } from './schema.js';
+
+const db = createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>({
+  url: process.env.CLICKHOUSE_URL!,
+});
+
+// created_at DateTime DEFAULT now()
+await db.insert('events').values({ id: 1, name: 'signup' }).execute();
+```
+
+</CodeBlock>
+
+| Column | In `values()` |
+|--------|---------------|
+| `DEFAULT` | Optional. ClickHouse fills it when omitted |
+| `MATERIALIZED`, `ALIAS` | Not accepted. ClickHouse computes them, and otherwise ignores the value or rejects the insert |
+| `EPHEMERAL` | Accepted only after naming it in `columns()`, because ClickHouse ignores it otherwise |
+
+Without the second type argument, every column that isn't `Nullable(...)` is required. Use `columns()` to omit the ones with defaults.
 
 ## Insert Settings
 

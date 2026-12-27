@@ -411,6 +411,14 @@ The generator:
 - Generates TypeScript interfaces for all tables
 - Updates your schema file with type-safe definitions
 
+**What it writes:**
+
+| Export | Use |
+|--------|-----|
+| `IntrospectedSchema` | Column types by table. The first type argument of `createQueryBuilder` |
+| `IntrospectedColumnDefaults` | Columns with a `DEFAULT`, `MATERIALIZED`, `ALIAS` or `EPHEMERAL` expression. The optional second type argument (needs `@hypequery/clickhouse` 2.17 or later), so [inserts follow the table's defaults](/docs/query-building/inserts#columns-with-defaults) |
+| `<Table>Record` | The row type of each table |
+
 For remote ClickHouse, ensure the `CLICKHOUSE_*` variables are set (or run `hypequery init` first). For chDB, use an on-disk session path when the schema was created by another process; an in-memory session starts empty in each CLI invocation.
 
 Unlike `init`, `generate` does not scaffold `client.ts` or `queries.ts`. It only updates the generated schema types.

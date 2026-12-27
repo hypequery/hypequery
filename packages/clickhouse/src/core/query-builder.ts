@@ -53,6 +53,7 @@ import type { QueryRuntimeContext } from './cache/runtime-context.js';
 import { executeWithCache } from './cache/cache-manager.js';
 import { mergeCacheOptionsPartial, initializeCacheRuntime } from './cache/utils.js';
 import { InsertBuilder, type InsertQB } from './insert-builder.js';
+import type { ColumnDefaults } from '../types/insert.js';
 import { SUBQUERY_SOURCE_TABLE, type InitialInsertState } from './types/builder-state.js';
 import type {
   AvgResult,
@@ -1606,7 +1607,10 @@ export type CreateQueryBuilderConfig =
     dialect?: SqlDialect;
   };
 
-export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
+export function createQueryBuilder<
+  Schema extends SchemaDefinition<Schema>,
+  Defaults extends ColumnDefaults<Schema> = {}
+>(
   config: CreateQueryBuilderConfig
 ) {
   const { cache: cacheConfig, adapter, dialect } = config as {
@@ -1751,7 +1755,10 @@ export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
      * Starts a type-safe insert into the given table.
      *
      * Row shapes are derived from the schema: `Nullable(...)` columns are
-     * optional, every other column is required.
+     * optional, every other column is required. Pass the generated
+     * `IntrospectedColumnDefaults` as the second type argument of
+     * `createQueryBuilder` to also make `DEFAULT` columns optional and reject
+     * `MATERIALIZED` and `ALIAS` columns.
      *
      * @example
      * ```ts
@@ -1762,14 +1769,14 @@ export function createQueryBuilder<Schema extends SchemaDefinition<Schema>>(
      */
     insert<TableName extends Extract<keyof Schema, string>>(
       tableName: TableName
-    ): InsertQB<Schema, TableName> {
+    ): InsertQB<Schema, TableName, Defaults> {
       const state = {
         schema: {} as Schema,
         table: tableName,
-        row: {} as InitialInsertState<Schema, TableName>['row'],
-      } as InitialInsertState<Schema, TableName>;
+        row: {} as InitialInsertState<Schema, TableName, Defaults>['row'],
+      } as InitialInsertState<Schema, TableName, Defaults>;
 
-      return new InsertBuilder<Schema, InitialInsertState<Schema, TableName>>(
+      return new InsertBuilder<Schema, InitialInsertState<Schema, TableName, Defaults>>(
         tableName,
         state,
         resolvedAdapter,

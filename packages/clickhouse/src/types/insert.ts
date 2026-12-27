@@ -96,21 +96,62 @@ type IsNullableColumn<T extends string> =
   : T extends `LowCardinality(Nullable(${string}))` ? true
   : false;
 
+/** How ClickHouse fills a column, as `DESCRIBE TABLE` reports it in `default_type`. */
+export type ColumnDefaultKind = 'DEFAULT' | 'MATERIALIZED' | 'ALIAS' | 'EPHEMERAL';
+
+/** The columns of one table that have a default expression. */
+export type TableColumnDefaults = Record<string, ColumnDefaultKind>;
+
+/**
+ * Per table, the columns that have a default expression. `hypequery generate`
+ * writes this as `IntrospectedColumnDefaults`; pass it as the second type
+ * argument of `createQueryBuilder`.
+ */
+export type ColumnDefaults<Schema> = {
+  [Table in keyof Schema]?: { [Column in keyof Schema[Table]]?: ColumnDefaultKind };
+};
+
+/** One table's entry in a {@link ColumnDefaults} map; `{}` when it has none. */
+export type DefaultsForTable<Defaults, Table extends PropertyKey> =
+  Table extends keyof Defaults ? NonNullable<Defaults[Table]> : {};
+
+type ColumnsOfKind<Defaults, Kind extends ColumnDefaultKind> = {
+  [K in keyof Defaults]-?: Defaults[K] extends Kind ? K : never;
+}[keyof Defaults];
+
+/** Columns an insert may name. ClickHouse computes `MATERIALIZED` and `ALIAS` columns itself. */
+export type InsertableColumn<Columns, Defaults = {}> =
+  Exclude<keyof Columns, ColumnsOfKind<Defaults, 'MATERIALIZED' | 'ALIAS'>>;
+
+type IsOptionalColumn<Type extends string, Column, Defaults> =
+  Column extends ColumnsOfKind<Defaults, 'DEFAULT' | 'EPHEMERAL'> ? true : IsNullableColumn<Type>;
+
+type NullIfNullable<Type extends string> = IsNullableColumn<Type> extends true ? null : never;
+
 /**
  * Row shape required when inserting into a chosen subset of a table's columns.
- * `Nullable(...)` columns are optional; every other selected column is required.
+ * `Nullable(...)` columns, and columns `Defaults` lists as `DEFAULT` or
+ * `EPHEMERAL`, are optional; every other selected column is required.
  */
 export type InsertRowForColumns<
   Columns extends Record<string, ColumnType>,
-  Keys extends keyof Columns
+  Keys extends keyof Columns,
+  Defaults = {}
 > = Simplify<
-  { [K in Keys as IsNullableColumn<Columns[K] & string> extends true ? never : K]: InsertValue<Columns[K] & string> } &
-  { [K in Keys as IsNullableColumn<Columns[K] & string> extends true ? K : never]?: InsertValue<Columns[K] & string> | null }
+  { [K in Keys as IsOptionalColumn<Columns[K] & string, K, Defaults> extends true ? never : K]: InsertValue<Columns[K] & string> } &
+  { [K in Keys as IsOptionalColumn<Columns[K] & string, K, Defaults> extends true ? K : never]?: InsertValue<Columns[K] & string> | NullIfNullable<Columns[K] & string> }
 >;
 
 /**
  * The full-width row shape required by `InsertBuilder.values()` for a table.
- * `Nullable(...)` columns are optional; every other column is required.
+ * `Nullable(...)` and `DEFAULT` columns are optional; every other column is
+ * required. `MATERIALIZED` and `ALIAS` columns are left out, and so are
+ * `EPHEMERAL` ones: ClickHouse ignores their values unless the insert names the
+ * column, which `InsertBuilder.columns()` does.
  */
-export type InsertRow<Columns extends Record<string, ColumnType>> =
-  InsertRowForColumns<Columns, keyof Columns>;
+export type InsertRow<Columns extends Record<string, ColumnType>, Defaults = {}> =
+  InsertRowForColumns<
+    Columns,
+    Exclude<InsertableColumn<Columns, Defaults>, ColumnsOfKind<Defaults, 'EPHEMERAL'>>,
+    Defaults
+  >;
