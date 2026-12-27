@@ -434,7 +434,9 @@ npx hypequery generate --check
 ```
 </CodeBlock>
 
-It exits with code 1 when a table, column, type or default no longer matches the committed file. The file is compared exactly, so:
+It exits with code 1 when a table, a column, its type or its default kind (such as `DEFAULT` or `MATERIALIZED`) no longer matches the committed file. Changes that don't affect the generated types pass, such as a new default value, sorting key or engine.
+
+The file is compared exactly, so:
 
 - Pass the same `--tables` and `--output` you generate with.
 - Connect as a user that sees the same tables. ClickHouse hides tables a user has no grants on.
