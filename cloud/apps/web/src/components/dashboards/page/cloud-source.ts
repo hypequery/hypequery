@@ -8,8 +8,8 @@ import type {
 } from "@hypequery/embed/internal/dashboard";
 import type { AnswerSource } from "@hypequery/embed/internal/ui";
 import { productionAnswers } from "@/components/assistant/answer-source";
-import { readAnswer } from "@/lib/client/answer-request";
-import { downloadFile } from "@/lib/client/download-file";
+import { readAnswer } from "@/lib/dashboards/answer-request";
+import { downloadFile } from "@/lib/dashboards/download-result";
 import { requestLogHref } from "@/lib/request-logs/request-id";
 import {
   duplicateDashboard,

@@ -417,9 +417,10 @@ export function useChatThread<
   /** Nothing else holds the chat: a message can go now. */
   const canSend = status === "idle" && !options.busy && !readOnly && !loading && !held;
 
-  /** Runs `then` unless something else was typed meanwhile, which stays in the composer. */
-  const ifComposerEmpty = useEffectEvent((then: () => void) => {
-    if (!input.trim()) then();
+  /** The composer's text now, for a turn that ends after it was typed in. */
+  const latestInput = useRef(input);
+  useInsertionEffect(() => {
+    latestInput.current = input;
   });
 
   /**
@@ -495,7 +496,7 @@ export function useChatThread<
     // its short label, goes back: sending it again must repeat the same request (a label such
     // as "Fix with AI" carries none of it). A page that added to what was typed says what was.
     setEntries((current) => current.filter((entry) => !("pending" in entry)));
-    if (sendOptions.onReturned) ifComposerEmpty(sendOptions.onReturned);
+    if (!latestInput.current.trim()) sendOptions.onReturned?.();
     setInput((current) => (current.trim() ? current : (sendOptions.typed ?? text)));
     const stopped = aborted || played.ended === "stopped";
     if (!stopped)

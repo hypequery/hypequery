@@ -211,6 +211,30 @@
     {
       "path": "apps/web/src/components/assistant/assistant-chat.test.tsx",
       "reason": "Tested an alias of isPlanLimitMessage, which plan-limits.test.ts covers."
+    },
+    {
+      "path": "apps/web/src/lib/deployments/page-access.ts",
+      "reason": "Ported as app/(app)/deployments/page-access.ts: a page guard, and lib/deployments and lib/onboarding imported each other."
+    },
+    {
+      "path": "scripts/oss-snapshot.json",
+      "reason": "Made a public snapshot of the private repository; this port replaces it"
+    },
+    {
+      "path": "scripts/oss-snapshot.mjs",
+      "reason": "Made a public snapshot of the private repository; this port replaces it"
+    },
+    {
+      "path": "scripts/oss-snapshot.test.mjs",
+      "reason": "Made a public snapshot of the private repository; this port replaces it"
+    },
+    {
+      "path": "scripts/move-module.mjs",
+      "reason": "A one-off tool for moving files between folders"
+    },
+    {
+      "path": "scripts/core-canary-check.mjs",
+      "reason": "Checked the private repository against this one's canary packages"
     }
   ],
   "local": [
@@ -351,11 +375,11 @@
       "reason": "Loads and publishes a draft under review."
     },
     {
-      "path": "apps/web/src/lib/client/answer-request.ts",
+      "path": "apps/web/src/lib/dashboards/answer-request.ts",
       "reason": "Reads the response to a query, or what refused it."
     },
     {
-      "path": "apps/web/src/lib/client/answer-request.test.ts",
+      "path": "apps/web/src/lib/dashboards/answer-request.test.ts",
       "reason": "Tests answer-request.ts."
     },
     {
@@ -645,18 +669,37 @@
     {
       "path": "packages/embed/src/ui/assistant-chat.test.tsx",
       "reason": "Tests Enter where the page sends messages itself."
+    },
+    {
+      "path": "apps/web/src/app/(app)/deployments/page-access.ts",
+      "reason": "From lib/deployments."
+    },
+    {
+      "path": "apps/web/src/lib/config/public-origin.ts",
+      "reason": "The app's configured origin, below the folders that need it."
+    },
+    {
+      "path": "apps/web/src/lib/config/public-origin.test.ts",
+      "reason": "Tests public-origin.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/download-result.ts",
+      "reason": "downloadFile, from lib/client/download-file.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/download-result.test.ts",
+      "reason": "From lib/client/download-file.test.ts."
     }
   ],
   "adapted": {
     ".dockerignore": "Keeps an instance's own keys (deploy/compose/*.env) out of the image build.",
     "README.md": "Describes what is here: no plans, no scripts that aren't ported, this repository's releases.",
-    "apps/executor/Dockerfile": "Without the lines that copy patches/, which isn't ported yet.",
     "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review).",
-    "apps/web/Dockerfile": "Without the lines that copy patches/ and evaluation/, which aren't ported yet.",
+    "apps/web/Dockerfile": "Without the line that copies evaluation/, which isn't ported yet.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
@@ -669,6 +712,9 @@
     "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
     "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
+    "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
+    "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
+    "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
@@ -732,7 +778,7 @@
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does.",
     "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
-    "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500.",
+    "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500. Learns that from ProjectExistsError, not a database error.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
     "apps/web/src/app/api/onboarding/events/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
     "apps/web/src/app/api/onboarding/workspace/route.test.ts": "Covers the undone organisation rename.",
@@ -773,7 +819,7 @@
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
     "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes. Adds the review page's link from the chat.",
     "apps/web/src/components/assistant/answer-readings.ts": "Uses the shared request helpers.",
-    "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/dashboards/answer-request.ts.",
     "apps/web/src/components/assistant/approval-mode.tsx": "Corrects a comment about what happens without storage.",
     "apps/web/src/components/assistant/assistant-chat.tsx": "Drops an alias of isPlanLimitMessage.",
     "apps/web/src/components/assistant/assistant-questions.tsx": "openQuestionsIndex takes chat entries instead of loose objects.",
@@ -819,7 +865,7 @@
     "apps/web/src/components/dashboards/chat/dashboard-pane.tsx": "Says when a new revision didn't load, and offers to try again.",
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.test.tsx": "Covers a change that didn't load.",
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.tsx": "Says when the chat's change didn't load, and offers to try again.",
-    "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts.",
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
@@ -960,7 +1006,8 @@
     "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
     "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
     "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": "Updated to the join sampling rules the engine follows; it had gone stale because it only runs with a ClickHouse binary.",
-    "apps/web/src/lib/client/download-file.ts": "saveFile, for a file the browser already has.",
+    "apps/web/src/lib/client/download-file.test.ts": "downloadFile is tested in lib/dashboards/download-result.test.ts.",
+    "apps/web/src/lib/client/download-file.ts": "saveFile, for a file the browser already has. downloadFile is in lib/dashboards/download-result.ts.",
     "apps/web/src/lib/client/fetch.test.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/fetch.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/use-async-action.ts": "Uses the shared request, action and loading helpers.",
@@ -992,6 +1039,7 @@
     "apps/web/src/lib/deployments/client/draft-update.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
+    "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -1002,7 +1050,6 @@
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
-    "apps/web/src/lib/endpoints/app-origin.ts": "New in Core: publicAppOrigin, the origin URLs in results are built on.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
     "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
@@ -1022,6 +1069,7 @@
     "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
     "apps/web/src/lib/id-patterns.ts": "Adds the answer id shape.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
+    "apps/web/src/lib/mcp-oauth/metadata.ts": "oauthIssuer is lib/config/public-origin.ts's publicOrigin.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
@@ -1046,6 +1094,7 @@
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
@@ -1055,7 +1104,8 @@
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
     "apps/web/src/lib/project-connection/wake.test.ts": "Covers a failed read of the saved connection.",
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
-    "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project.",
+    "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
+    "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
@@ -1097,7 +1147,8 @@
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature.",
-    "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land. Holds the app's version, and the scripts and dependency that change it.",
+    "eslint.config.mjs": "Names React's version, which the root doesn't install, and drops a link to a plan that isn't ported.",
+    "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -1153,6 +1204,7 @@
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land.",
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
+    "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
   },
   "files": {
@@ -1183,6 +1235,10 @@
     "apps/executor/.env.ingest.example": {
       "mode": "100644",
       "blob": "dfb613ae4f70e64a87ccadc7bb891c61080b3b42"
+    },
+    "apps/executor/Dockerfile": {
+      "mode": "100644",
+      "blob": "3e08af97e28e487dd27f410e4541df79421b3c48"
     },
     "apps/executor/package.json": {
       "mode": "100644",
@@ -1568,6 +1624,10 @@
       "mode": "100644",
       "blob": "4dbb5966fd759075b1a332c0c2993f40a403bea8"
     },
+    "apps/web/scripts/dependency-security.test.ts": {
+      "mode": "100644",
+      "blob": "f812e30c81660761bc7c737dec56175d7438cf9c"
+    },
     "apps/web/scripts/migrate.mjs": {
       "mode": "100644",
       "blob": "ef0cfce6778a6c6912b31e30ca9b46143e77e000"
@@ -1632,10 +1692,6 @@
       "mode": "100644",
       "blob": "f490ff5c5ebbe44b6ce5dc59a4505a66ef3f885c"
     },
-    "apps/web/src/app/(app)/deployments/drafts/page.tsx": {
-      "mode": "100644",
-      "blob": "589a4de50cc1c5814ceaa871b2e62fe75af88b89"
-    },
     "apps/web/src/app/(app)/deployments/layout.tsx": {
       "mode": "100644",
       "blob": "f30857e8ac8318248d3ed21282d6e542dcda695a"
@@ -1644,17 +1700,9 @@
       "mode": "100644",
       "blob": "13e3743f3335a121f2c4d15d69c39afdcb131dc5"
     },
-    "apps/web/src/app/(app)/deployments/page.tsx": {
-      "mode": "100644",
-      "blob": "58e85b276dd08ad8f0236c62c7a507fa4427c622"
-    },
     "apps/web/src/app/(app)/deployments/versions/[version]/page.test.tsx": {
       "mode": "100644",
       "blob": "059acd88a4d170b3fe89031c846a8f05c0b3e1c0"
-    },
-    "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": {
-      "mode": "100644",
-      "blob": "7cc53597449058ff4d310c5b212f5b53b2dcbc57"
     },
     "apps/web/src/app/(app)/deployments/versions/page.tsx": {
       "mode": "100644",
@@ -5424,10 +5472,6 @@
       "mode": "100644",
       "blob": "2e3b9946f13536f6b2e135c776363235acabf96d"
     },
-    "apps/web/src/lib/client/download-file.test.ts": {
-      "mode": "100644",
-      "blob": "a82f0987dc18e2e5b310ffff06d5d9b57b4bc13b"
-    },
     "apps/web/src/lib/client/sidebar-state-hook.test.ts": {
       "mode": "100644",
       "blob": "638c724c82885c90191e71e99727c81c725b6494"
@@ -6256,10 +6300,6 @@
       "mode": "100644",
       "blob": "3c86e3b92959ead84ce017bb347e00fadaf342fe"
     },
-    "apps/web/src/lib/deployments/draft-admin-service.ts": {
-      "mode": "100644",
-      "blob": "c2df9ea2ccec7d1e64b999f2461fa1b0252bf7c0"
-    },
     "apps/web/src/lib/deployments/draft-archive.ts": {
       "mode": "100644",
       "blob": "da822b9f529c4a0c4172a733db026946a6c8e09e"
@@ -6391,10 +6431,6 @@
     "apps/web/src/lib/deployments/overview.ts": {
       "mode": "100644",
       "blob": "b022fd979580654e4425ad6ab0520f5ca9b93261"
-    },
-    "apps/web/src/lib/deployments/page-access.ts": {
-      "mode": "100644",
-      "blob": "f75362987155f478bb18552a2b1ad292aa0d45ec"
     },
     "apps/web/src/lib/deployments/promote-service.test.ts": {
       "mode": "100644",
@@ -6791,6 +6827,10 @@
     "apps/web/src/lib/endpoints/app-origin.test.ts": {
       "mode": "100644",
       "blob": "02f6ff94e9b09dbec23b2f9a6ddbde7e2d4e1e2d"
+    },
+    "apps/web/src/lib/endpoints/app-origin.ts": {
+      "mode": "100644",
+      "blob": "a7b151fe10952b38b7792b34ce87cb05f9217d89"
     },
     "apps/web/src/lib/endpoints/customer-host.test.ts": {
       "mode": "100644",
@@ -7256,10 +7296,6 @@
       "mode": "100644",
       "blob": "6d96e382d6fd3f3a6910908dbefecf7a614b07be"
     },
-    "apps/web/src/lib/mcp-oauth/metadata.ts": {
-      "mode": "100644",
-      "blob": "27da0a6ea38a20716c33d827e36a1d421d2bced7"
-    },
     "apps/web/src/lib/mcp-oauth/offline-access.ts": {
       "mode": "100644",
       "blob": "f17e9c09998a64f8104c4b47a24de8806af5ce2d"
@@ -7516,10 +7552,6 @@
       "mode": "100644",
       "blob": "5c11562bb209d0dc2723db97e1ca9f8983b78fc6"
     },
-    "apps/web/src/lib/operations/parity.json": {
-      "mode": "100644",
-      "blob": "bba44255b6f7028ef3f3bcdeea8d41dfcf2ad4c0"
-    },
     "apps/web/src/lib/operations/path-match.test.ts": {
       "mode": "100644",
       "blob": "e5cb5d3983698f1ef1d2b249743386c6b34ee315"
@@ -7731,10 +7763,6 @@
     "apps/web/src/lib/projects/provisioning.test.ts": {
       "mode": "100644",
       "blob": "d76f7a538e30a88333b9a6d245ed7610df1c48a1"
-    },
-    "apps/web/src/lib/projects/target-selection.test.ts": {
-      "mode": "100644",
-      "blob": "6ef8f6db3fc15d89cbd64d69a21c7cbbc6748e22"
     },
     "apps/web/src/lib/request-logs/access-refusal-recorder.test.ts": {
       "mode": "100644",
@@ -8928,6 +8956,10 @@
       "mode": "100644",
       "blob": "d443d67b5a4641191a43ff79e9154e8daa8df6b6"
     },
+    "apps/web/src/lib/uploads/reader-profile.test.ts": {
+      "mode": "100644",
+      "blob": "dd8d3f3ca2025173ed3154fcf0b32e853199eedd"
+    },
     "apps/web/src/lib/uploads/route-context.ts": {
       "mode": "100644",
       "blob": "dab874e630e67890f2b32a511caaf6df043d872a"
@@ -9047,6 +9079,18 @@
     "ee/README.md": {
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    },
+    "infra/upload-store/sql/01-reader-profile.sql": {
+      "mode": "100644",
+      "blob": "346984e6615fd94818597032907fe47bad5ffd56"
+    },
+    "infra/upload-store/sql/02-ingest-admin.sql": {
+      "mode": "100644",
+      "blob": "1459ac7fd74e10f3e05b445c0c70c964497e8311"
+    },
+    "infra/upload-store/sql/03-ingest-postgres-role.sql": {
+      "mode": "100644",
+      "blob": "9e35b52b42f2256df067865a1d6440614314efcb"
     },
     "packages/embed/LICENSE": {
       "mode": "100644",
@@ -10556,13 +10600,45 @@
       "mode": "100644",
       "blob": "8fb6f2dcff4e2fd53bcae820251424c4156d6187"
     },
+    "patches/braces@3.0.3.patch": {
+      "mode": "100644",
+      "blob": "b8203fbcfb055e1e6757c9d01108123ff88439bd"
+    },
+    "scripts/check-dependency-licenses.mjs": {
+      "mode": "100644",
+      "blob": "4237d9c3620714dce3356e4553bdcdbe940e8310"
+    },
+    "scripts/check-dependency-licenses.test.mjs": {
+      "mode": "100644",
+      "blob": "862895e67f75c07c3545ccdcbea29ec4d97d5e8f"
+    },
     "scripts/check-ee-boundary.mjs": {
       "mode": "100644",
       "blob": "018faf51ade7bc8dcff6d760bcab94534bf1dcb8"
     },
+    "scripts/check-lib-graph.mjs": {
+      "mode": "100644",
+      "blob": "d444327b36f87f1b9a8e77bd1937d5dede444c83"
+    },
+    "scripts/eslint-shared-ui.mjs": {
+      "mode": "100644",
+      "blob": "00c14c0ffc95f1bac1741ccd9fca00208d680d76"
+    },
+    "scripts/lib-graph-baseline.json": {
+      "mode": "100644",
+      "blob": "a4f60515e7cc457b33830e7f49fbe7643f9b2249"
+    },
     "scripts/test-ee-boundary.mjs": {
       "mode": "100644",
       "blob": "61cc704ad7eaaa128658a56768213c45adb65e87"
+    },
+    "scripts/test-lib-graph.mjs": {
+      "mode": "100644",
+      "blob": "d18715b1b65b98677981ac3f33e6e0be23de24fa"
+    },
+    "scripts/test-shared-ui-rule.mjs": {
+      "mode": "100644",
+      "blob": "720680c5d80f5c8a6121bb7d7db3dbd51b50d1ee"
     }
   }
 }

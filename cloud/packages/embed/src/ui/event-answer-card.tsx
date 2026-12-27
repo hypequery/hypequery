@@ -2,11 +2,10 @@
 import { useState, type ReactNode } from "react";
 import type { Answer, Row } from "../protocol";
 import { AnswerMenu } from "./answer-menu";
-import { useAnswerSource, type AnswerRows, type AnswerSource } from "./answer-source";
+import { useAnswerSource, type AnswerRows } from "./answer-source";
 import { AnswerTable } from "./charts/tables";
 import { ChartSkeleton } from "./charts/skeleton";
 import { describeEventOperation, EventAnalysisView } from "./charts/event-analysis";
-import type { EventOperation } from "./dashboard/lib/event-tile";
 import { QueryError, RequestId } from "./query-error";
 import { useQueuedQuery } from "./use-queued-query";
 import { useQueryStore } from "./query-store";

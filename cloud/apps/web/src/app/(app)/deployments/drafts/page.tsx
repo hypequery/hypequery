@@ -2,7 +2,7 @@ import { PageContent, PageSection } from "@/components/ui/page-section";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { DraftsTable } from "@/components/deployments/drafts-table";
 import { listProjectDrafts } from "@/lib/deployments/drafts";
-import { loadDeploymentsPage } from "@/lib/deployments/page-access";
+import { loadDeploymentsPage } from "../page-access";
 
 export const dynamic = "force-dynamic";
 

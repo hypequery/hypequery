@@ -3,10 +3,10 @@ import { z } from "zod";
 
 import {
   getDefaultDeploymentTarget,
+  ProjectExistsError,
   provisionDeploymentTarget,
   updateDeploymentTarget,
 } from "@/lib/projects/provisioning";
-import { isUniqueViolation } from "@/db/errors";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -170,7 +170,7 @@ export async function PATCH(request: Request) {
     }
     return response(target);
   } catch (error) {
-    if (isUniqueViolation(error))
+    if (error instanceof ProjectExistsError)
       return NextResponse.json(
         { error: "Could not update the project. The slug is already in use." },
         { status: 409 },
