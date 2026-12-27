@@ -20,6 +20,7 @@ export const TEST_KEY_DAYS = 7;
  */
 export function TestKeyButton({
   example,
+  roles = [],
   scopes = [],
   tryIt,
   keyLabel = "Test key",
@@ -28,7 +29,9 @@ export function TestKeyButton({
   after,
 }: {
   example: KeyExample;
-  /** Extra scopes, such as `mcp:invoke` for a key an MCP client will use. */
+  /** Roles the published API asks for. */
+  roles?: readonly string[];
+  /** Scopes the API asks for, or others such as `mcp:invoke` for a key an MCP client will use. */
   scopes?: readonly string[];
   /** What to show with the new key; a request to `example` when omitted. */
   tryIt?: (token: string) => { label: string; code: string };
@@ -75,7 +78,7 @@ export function TestKeyButton({
               "/api/gateway-credentials",
               withJson("POST", {
                 label: keyLabel,
-                roles: [],
+                roles,
                 scopes,
                 tenantAuthority: { kind: "trusted-server" },
                 expiresInDays,

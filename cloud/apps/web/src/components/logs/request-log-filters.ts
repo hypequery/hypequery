@@ -109,11 +109,21 @@ export function readFilters(
   };
 }
 
-const NARROWING = ["q", "status", "cache", "reason", "draft", "target", "tenant", "user", "cursor"];
+/** Filters only data requests have: an assistant turn has no cache outcome or refusal reason. */
+export const REQUEST_ONLY_FILTERS = ["cache", "reason"] as const;
+
+/** Whether a source is a chat, which lists assistant turns instead of data requests. */
+export const isAssistantSource = (source: string) =>
+  ASSISTANT_LOG_SURFACES.some((surface) => surface === source);
+
+const NARROWING = ["q", "status", "draft", "target", "tenant", "user", "cursor"];
 
 /**
- * Whether the address narrows the list further than its time range. `source`
- * doesn't count for assistant turns, which it is what shows.
+ * Whether the address narrows the list further than its time range. For
+ * assistant turns `source` is what shows them, and the request-only filters
+ * don't apply.
  */
 export const isNarrowed = (search: Pick<URLSearchParams, "has">, assistant: boolean) =>
-  NARROWING.some((name) => search.has(name)) || (!assistant && search.has("source"));
+  [...NARROWING, ...(assistant ? [] : ["source", ...REQUEST_ONLY_FILTERS])].some((name) =>
+    search.has(name),
+  );

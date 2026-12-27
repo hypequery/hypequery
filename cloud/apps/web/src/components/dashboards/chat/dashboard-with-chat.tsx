@@ -57,7 +57,6 @@ export function DashboardWithChat({
   const editing = Boolean(editable && chatData) && pathname === "/chat";
   const urlThread = search.get("thread");
   const threadId = urlThread && UUID.test(urlThread) ? urlThread : null;
-  const href = dashboardChatHref(view.initial);
   // Whether this page pushed the chat's address, so closing can go Back instead.
   const pushed = useRef(false);
   useEffect(() => {
@@ -68,6 +67,9 @@ export function DashboardWithChat({
   const [live, setLive] = useState<{ dashboard: typeof view.initial; revision: number } | null>(
     null,
   );
+  const initial = live?.dashboard ?? view.initial;
+  // The chat that last changed the dashboard, which may be one started here.
+  const href = dashboardChatHref(initial);
 
   // The chat changed the dashboard and the new version didn't load.
   const [failed, setFailed] = useState<{
@@ -104,7 +106,6 @@ export function DashboardWithChat({
       );
     });
   };
-  const initial = live?.dashboard ?? view.initial;
 
   return (
     <DashboardThemeScope theme={theme} page>

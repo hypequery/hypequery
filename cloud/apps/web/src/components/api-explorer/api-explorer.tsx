@@ -176,8 +176,11 @@ export function ApiExplorer({
                       measure:
                         selected.responseFields.find((field) => field.type === "scalar")?.name ??
                         null,
+                      dimension: selected.responseFields[0]?.name ?? null,
                       scoped: selected.hasTenant,
                     }}
+                    roles={selected.requiredRoles ?? []}
+                    scopes={selected.requiredScopes ?? []}
                   />
                 </section>
               ) : null}

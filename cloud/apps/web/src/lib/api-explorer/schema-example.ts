@@ -69,10 +69,13 @@ export function createEndpointInputExample(endpoint: CloudGatewayRegistryEndpoin
     : null;
   if (!capabilities || typeof example !== "object" || example === null || Array.isArray(example))
     return example;
+  // A query must select something: the first measure, or a dimension where there are none.
+  const measures = capabilities.measures.slice(0, 1);
+  const dimensions = measures.length ? [] : capabilities.dimensions.slice(0, 1);
   return {
     ...example,
-    ...(capabilities.dimensions.length ? { dimensions: [] } : {}),
-    ...(capabilities.measures.length ? { measures: [] } : {}),
+    ...(capabilities.dimensions.length ? { dimensions } : {}),
+    ...(capabilities.measures.length ? { measures } : {}),
     ...(capabilities.filters.length ? { filters: [] } : {}),
   };
 }

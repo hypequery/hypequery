@@ -551,6 +551,10 @@
       "reason": "From published-conversation.tsx: the generic starters."
     },
     {
+      "path": "apps/web/src/components/assistant/published/published-chat.test.tsx",
+      "reason": "Tests that Back reopens a chat's panes."
+    },
+    {
       "path": "apps/web/src/components/assistant/published/use-draft-handoff.ts",
       "reason": "From published-conversation.tsx: carries a change into a draft."
     },
@@ -633,6 +637,10 @@
     {
       "path": "apps/web/src/components/assistant/trace/marked-question.test.tsx",
       "reason": "Tests overlapping phrases in the marked question"
+    },
+    {
+      "path": "packages/embed/src/ui/assistant-chat.test.tsx",
+      "reason": "Tests Enter where the page sends messages itself."
     }
   ],
   "adapted": {
@@ -770,6 +778,7 @@
     "apps/web/src/components/assistant/inbox/inbox-list.tsx": "The rows, item text and requests have their own files; a failed load is forgotten once a list loads.",
     "apps/web/src/components/assistant/published/data-summary-card.tsx": "Uses the shared plural.",
     "apps/web/src/components/assistant/published/published-chat.tsx": "Uses the shared UUID shape; drops an unused re-export.",
+    "apps/web/src/components/assistant/published/published-conversation.test.tsx": "Tests that a flagged step's message clears the composer.",
     "apps/web/src/components/assistant/published/published-conversation.tsx": "The replies, draft hand-off, flag and starters have their own files; a flag's reason isn't kept for another answer.",
     "apps/web/src/components/assistant/published/published-welcome.tsx": "Uses the shared plural.",
     "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
@@ -793,8 +802,10 @@
     "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": "Covers a missing default database.",
     "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": "Fixed in Core after the port: a missing default database is dropped from the selection (PR #1169 review).",
     "apps/web/src/components/credentials/create-key-dialog.tsx": "Shows a new key in its own component, and uses the shared field and helpers.",
+    "apps/web/src/components/credentials/key-audience.ts": "A first request selects a dimension where the dataset has no measures.",
     "apps/web/src/components/credentials/keys-api.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/credentials/keys-workspace.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/credentials/test-key-button.test.tsx": "Tests the roles and scopes a key asks for, and a request without measures.",
     "apps/web/src/components/credentials/test-key-button.tsx": "Uses the shared request helper.",
     "apps/web/src/components/customer-context/customer-context-page.test.tsx": "Retries a customer's note that couldn't be read, not only the list.",
     "apps/web/src/components/customer-context/customer-context-page.tsx": "Retries a customer's note that couldn't be read, not only the list.",
@@ -930,7 +941,9 @@
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName.",
+    "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
+    "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
@@ -1001,6 +1014,7 @@
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
     "apps/web/src/lib/http/csp-policy.test.ts": "Reads both customer-host header rules: the CSP is its own rule in Core, so sign-in pages can send theirs.",
     "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
+    "apps/web/src/lib/id-patterns.ts": "Adds the answer id shape.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
@@ -1084,6 +1098,7 @@
     "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
+    "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
@@ -2886,10 +2901,6 @@
       "mode": "100644",
       "blob": "52b88d1a0cefc6e8b082a05e2d7b2640e2aa0297"
     },
-    "apps/web/src/components/assistant/published/published-conversation.test.tsx": {
-      "mode": "100644",
-      "blob": "c7412c62e371363dc4da956c861f15622a499ce4"
-    },
     "apps/web/src/components/assistant/published/published-landing.test.tsx": {
       "mode": "100644",
       "blob": "92f2290983e1046b77061e58beb410ba09e25bba"
@@ -3010,10 +3021,6 @@
       "mode": "100644",
       "blob": "9e95987fa1f1a4a5937240c9dc0ee6cde429cfb7"
     },
-    "apps/web/src/components/credentials/key-audience.ts": {
-      "mode": "100644",
-      "blob": "ba3f9a52233ac063b5c152c26ff3e2f35e637f94"
-    },
     "apps/web/src/components/credentials/keys-model.test.ts": {
       "mode": "100644",
       "blob": "085678e9084b55358d62fc93dd15db01928137f7"
@@ -3025,10 +3032,6 @@
     "apps/web/src/components/credentials/keys-workspace.test.tsx": {
       "mode": "100644",
       "blob": "08b50e5770b61d647432c13bf7095c9250c1d834"
-    },
-    "apps/web/src/components/credentials/test-key-button.test.tsx": {
-      "mode": "100644",
-      "blob": "949ffe8f7fabe9db0ff40c5c94ffaf57219b27b4"
     },
     "apps/web/src/components/customer-context/context-model.test.ts": {
       "mode": "100644",
@@ -4806,10 +4809,6 @@
       "mode": "100644",
       "blob": "67220232fed3208ff8a57d491e2ed8ea24168202"
     },
-    "apps/web/src/lib/api-explorer/model.test.ts": {
-      "mode": "100644",
-      "blob": "6193f20700b2a02f96f970ef9ff8bae1eb3d4506"
-    },
     "apps/web/src/lib/api-explorer/model.ts": {
       "mode": "100644",
       "blob": "a4bfdd60e4c27db9361a81cf09239d9dd5eed135"
@@ -4817,10 +4816,6 @@
     "apps/web/src/lib/api-explorer/request-input.ts": {
       "mode": "100644",
       "blob": "b0f9ccb9211e3b5eac605fd8a4d58a384f0da0b1"
-    },
-    "apps/web/src/lib/api-explorer/schema-example.ts": {
-      "mode": "100644",
-      "blob": "b5250d4a9b498775128c55fd7d8e715496a5273e"
     },
     "apps/web/src/lib/api-explorer/schema-types.ts": {
       "mode": "100644",
@@ -7118,10 +7113,6 @@
       "mode": "100644",
       "blob": "73653bb2df29200be0ca3bdd5ae2b38f802a231a"
     },
-    "apps/web/src/lib/id-patterns.ts": {
-      "mode": "100644",
-      "blob": "a3199e2e49b940a769e3d8acf9de5179b7814874"
-    },
     "apps/web/src/lib/limits/credential-permit.ts": {
       "mode": "100644",
       "blob": "40025a7fc474b428a41d4e6f68e768b606855d1b"
@@ -9249,10 +9240,6 @@
     "packages/embed/src/ui/answer-reading.tsx": {
       "mode": "100644",
       "blob": "a55533d4b3d44b0c17d1f73b7124287864de84c8"
-    },
-    "packages/embed/src/ui/assistant-chat.tsx": {
-      "mode": "100644",
-      "blob": "2d3c1d01fe6ce05751da3aacf8b7c338dabd35de"
     },
     "packages/embed/src/ui/assistant-mark.test.tsx": {
       "mode": "100644",

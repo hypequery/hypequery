@@ -115,21 +115,24 @@ afterEach(() => {
 
 type LinkedRequest = { entry: RequestLogEntry | null; notFoundMessage: string } | null;
 
-function mount(linkedRequest: LinkedRequest = null) {
+const EMPTY_OVERVIEW = {
+  entries: [],
+  summary: {
+    requestCount: 0,
+    errorRate: 0,
+    p50DurationMs: null,
+    p95DurationMs: null,
+    cacheHitRate: null,
+  },
+  retentionDays: 7,
+  nextCursor: null,
+};
+
+function mount(linkedRequest: LinkedRequest = null, assistant = false) {
   return render(
     <RequestLogWorkspace
-      overview={{
-        entries: [],
-        summary: {
-          requestCount: 0,
-          errorRate: 0,
-          p50DurationMs: null,
-          p95DurationMs: null,
-          cacheHitRate: null,
-        },
-        retentionDays: 7,
-        nextCursor: null,
-      }}
+      overview={EMPTY_OVERVIEW}
+      assistantOverview={assistant ? EMPTY_OVERVIEW : null}
       initialFilters={{
         query: "",
         timeRange: "24h",
@@ -278,5 +281,29 @@ describe("RequestLogWorkspace", () => {
     mocks.search = "range=1h";
     mount();
     expect(screen.getByText(/^No requests in the last 1h\./)).toBeTruthy();
+  });
+
+  it("leaves out the filters assistant turns don't have, and doesn't count them", () => {
+    mocks.search = "source=cloud-chat&cache=hit&reason=refused";
+    mount(null, true);
+    expect(screen.queryByLabelText("Filter by cache outcome")).toBeNull();
+    expect(screen.queryByLabelText("Filter by refusal reason")).toBeNull();
+    expect(screen.getByLabelText("Filter by status")).toBeTruthy();
+    expect(screen.getByText(/^No assistant turns in the last 24h\./)).toBeTruthy();
+  });
+
+  it("drops the request-only filters when a chat is picked, and keeps them for other sources", () => {
+    mocks.search = "status=error&cache=hit&reason=refused";
+    mount();
+    const pick = (value: string) =>
+      act(() => {
+        fireEvent.change(screen.getByLabelText("Filter by source"), { target: { value } });
+      });
+    pick("embedded-chat");
+    expect(mocks.replace).toHaveBeenLastCalledWith("/logs?status=error&source=embedded-chat");
+    pick("mcp");
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/logs?status=error&cache=hit&reason=refused&source=mcp",
+    );
   });
 });

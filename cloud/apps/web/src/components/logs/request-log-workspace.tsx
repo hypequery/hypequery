@@ -21,8 +21,10 @@ import { RequestDetail } from "./request-detail";
 import { requestLogColumns } from "./request-log-columns";
 import { RequestLogEmpty } from "./request-log-empty";
 import {
+  isAssistantSource,
   isNarrowed,
   readFilters,
+  REQUEST_ONLY_FILTERS,
   type RequestLogFilters,
   type RequestLogTargetFilter,
 } from "./request-log-filters";
@@ -127,6 +129,8 @@ export function RequestLogWorkspace({
     const next = withoutCursor();
     if (!value || value === "all") next.delete(name);
     else next.set(name, value);
+    if (name === "source" && isAssistantSource(value))
+      for (const filter of REQUEST_ONLY_FILTERS) next.delete(filter);
     startFiltering(() => router.replace(`${pathname}?${next.toString()}`));
   }
 
@@ -181,6 +185,7 @@ export function RequestLogWorkspace({
 
       <RequestLogToolbar
         filters={filters}
+        assistant={assistantOverview !== null}
         target={targetFilter}
         onFilter={updateFilter}
         onTarget={updateTarget}

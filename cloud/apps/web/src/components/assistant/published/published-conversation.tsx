@@ -331,7 +331,13 @@ export function PublishedConversation({
             ),
             // A flagged step goes with the next message, and that turn diagnoses it.
             ...(flagged.step
-              ? { onSend: (text: string) => void chat.send(...flagged.message(text)) }
+              ? {
+                  onSend: (text: string) => {
+                    // Sent under the flag's own wording, so the hook doesn't clear it.
+                    chat.setInput("");
+                    void chat.send(...flagged.message(text));
+                  },
+                }
               : {}),
           }}
         />

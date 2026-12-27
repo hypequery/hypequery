@@ -266,3 +266,23 @@ it("says when the chat's change didn't load, and tries again", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByTestId("dashboard").getAttribute("data-revision")).toBe("5");
 });
+
+it("reopens the chat that last changed the dashboard, not the one it loaded with", async () => {
+  const started = "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+  window.history.replaceState(null, "", `/chat?dashboard=${ID}`);
+  client.readDashboardView.mockResolvedValue({
+    ok: true,
+    value: { dashboard: { id: ID, mine: true, revision: 5, homeThreadId: started } },
+  });
+  render(
+    <DashboardWithChat
+      {...props}
+      initial={{ id: ID, mine: true, revision: 4 } as never}
+      canEdit
+      chatData={chatData}
+    />,
+  );
+  await act(async () => host.onChange!(5));
+  fireEvent.click(screen.getByRole("button", { name: "Close chat" }));
+  expect(editLink()?.getAttribute("href")).toBe(`/chat?thread=${started}&dashboard=${ID}`);
+});

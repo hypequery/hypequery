@@ -11,12 +11,30 @@ const chat = vi.hoisted(() => ({
   onDashboard: null as ((change: DashboardChange) => void) | null,
   entries: [] as unknown[],
   onUndone: null as ((dashboardId: string) => void) | null,
+  onSend: undefined as ((text: string) => void) | undefined,
+  setInput: vi.fn(),
+  send: vi.fn(async () => true),
+}));
+/** A step flagged in the trace pane, if any. */
+const flagged = vi.hoisted(() => ({ step: null as { answerId: string } | null }));
+vi.mock("@/components/assistant/trace/use-flagged-step", () => ({
+  useFlaggedStep: () => ({
+    ...flagged,
+    reason: null,
+    message: (text: string) => [text, { flag: flagged.step }] as const,
+  }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: chat.push }) }));
 vi.mock("@/components/assistant/use-assistant-chat", () => ({
   useAssistantChat: (input: { onDashboard: (change: DashboardChange) => void }) => {
     chat.onDashboard = input.onDashboard;
-    return { threadId: null, activity: null, entries: chat.entries };
+    return {
+      threadId: null,
+      activity: null,
+      entries: chat.entries,
+      setInput: chat.setInput,
+      send: chat.send,
+    };
   },
 }));
 // The chat draws the card's actions; here, for one answer, and each entry's extras.
@@ -25,15 +43,19 @@ vi.mock("@/components/assistant/assistant-chat", () => ({
     config: {
       answerActions?: (answer: Answer, replace: () => void) => ReactNode;
       extras?: (entry: unknown, index: number) => ReactNode;
+      onSend?: (text: string) => void;
     };
-  }) => (
-    <div>
-      {props.config.answerActions?.(answer, () => undefined)}
-      {chat.entries.map((entry, index) => (
-        <div key={index}>{props.config.extras?.(entry, index)}</div>
-      ))}
-    </div>
-  ),
+  }) => {
+    chat.onSend = props.config.onSend;
+    return (
+      <div>
+        {props.config.answerActions?.(answer, () => undefined)}
+        {chat.entries.map((entry, index) => (
+          <div key={index}>{props.config.extras?.(entry, index)}</div>
+        ))}
+      </div>
+    );
+  },
 }));
 vi.mock("@/components/dashboards/chat/dashboard-change-card", () => ({
   DashboardChangeCard: (props: { onUndone?: (dashboardId: string) => void }) => {
@@ -66,6 +88,7 @@ const props = {
 afterEach(() => {
   cleanup();
   chat.entries = [];
+  flagged.step = null;
   vi.clearAllMocks();
 });
 
@@ -109,4 +132,14 @@ it("reloads the dashboard whose changes were undone, not another", () => {
   expect(chat.push).not.toHaveBeenCalled();
   act(() => chat.onUndone!("d1"));
   expect(onChange).toHaveBeenCalledWith(null);
+});
+
+it("clears the composer when a flagged step's message goes", () => {
+  flagged.step = { answerId: "toolu_1" };
+  render(<PublishedConversation {...props} />);
+  act(() => chat.onSend!("This total is wrong"));
+  expect(chat.setInput).toHaveBeenCalledWith("");
+  expect(chat.send).toHaveBeenCalledWith("This total is wrong", {
+    flag: { answerId: "toolu_1" },
+  });
 });

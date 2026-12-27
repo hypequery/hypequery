@@ -228,7 +228,7 @@ describe("API explorer model", () => {
         tags: ["datasets"],
         inputSchema: schema,
       }),
-    ).toEqual({ dimensions: [], measures: [], filters: [] });
+    ).toEqual({ dimensions: [], measures: ["revenue"], filters: [] });
   });
 
   it.each([
@@ -256,7 +256,7 @@ describe("API explorer model", () => {
       // The playground's starting input is the same on both versions.
       expect(createEndpointInputExample(orders!)).toEqual({
         dimensions: [],
-        measures: [],
+        measures: [capabilities!.measures[0]],
         filters: [],
       });
     },

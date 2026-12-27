@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { DASHBOARDS_HREF } from "@/lib/dashboards/routes";
-import { UUID } from "@/lib/id-patterns";
+import { ANSWER_ID, UUID } from "@/lib/id-patterns";
 import { setupRoute } from "@/lib/onboarding/stage";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
@@ -44,7 +44,7 @@ export default async function DatasetsModelPage({
     // "Edit with chat": the dashboard opens beside the chat.
     dashboardId: matching("dashboard", UUID),
     // An answer's trace beside the chat: run_query's tool_use id.
-    traceId: matching("trace", /^[A-Za-z0-9_-]{1,128}$/),
+    traceId: matching("trace", ANSWER_ID),
   };
   const page = { target, role, userId: context.session.user.id };
   // Analysts ask Production and keep dashboards; drafts and the model are the editors' (0014 §4).

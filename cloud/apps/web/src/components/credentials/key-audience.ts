@@ -7,6 +7,8 @@ export type KeyExample = {
   readonly url: string;
   readonly dataset: string;
   readonly measure: string | null;
+  /** What the request selects where the dataset has no measures. */
+  readonly dimension?: string | null;
   /** The dataset is customer-scoped: requests must name a customer. */
   readonly scoped: boolean;
 };
@@ -20,7 +22,11 @@ export function firstRequest(example: KeyExample, audience: KeyAudience, custome
       : example.scoped && audience === "customer" && customer && customer.includes(",")
         ? `  -H 'x-hypequery-tenant-id: ${customer.split(",")[0]!.trim()}' \\\n`
         : "";
-  const body = example.measure ? `{"measures":["${example.measure}"]}` : "{}";
+  const body = example.measure
+    ? `{"measures":["${example.measure}"]}`
+    : example.dimension
+      ? `{"dimensions":["${example.dimension}"]}`
+      : "{}";
   return `curl -X POST '${example.url}' \\
   -H "Authorization: Bearer $HYPEQUERY_API_KEY" \\
 ${header}  -H 'Content-Type: application/json' \\

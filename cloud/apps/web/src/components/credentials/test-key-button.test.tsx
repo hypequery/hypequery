@@ -72,4 +72,35 @@ describe("a test key", () => {
     expect((await screen.findByText("Bearer hqgw_v1_test for MCP")).textContent).toBeTruthy();
     expect(screen.queryByText(/curl -X POST/)).toBeNull();
   });
+
+  it("asks for the roles and scopes the API needs, and selects a dimension without measures", async () => {
+    const user = userEvent.setup();
+    const fetch = vi.fn(async () =>
+      Response.json({ credential: { token: "hqgw_v1_test" } }, { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <TestKeyButton
+        example={{
+          url: "https://acme.hypequery.app/api/analytics/datasets/regions/query",
+          dataset: "regions",
+          measure: null,
+          dimension: "region",
+          scoped: false,
+        }}
+        roles={["analyst"]}
+        scopes={["regions:read"]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Create a test key" }));
+    const body = JSON.parse(
+      String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body),
+    );
+    expect(body).toMatchObject({ roles: ["analyst"], scopes: ["regions:read"] });
+    const request = await screen.findByText(
+      (_, element) =>
+        element?.tagName === "CODE" && /^curl -X POST/.test(element.textContent ?? ""),
+    );
+    expect(request.textContent).toContain(`{"dimensions":["region"]}`);
+  });
 });

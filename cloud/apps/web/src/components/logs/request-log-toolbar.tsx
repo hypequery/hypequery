@@ -78,12 +78,15 @@ function targetOptions(target: RequestLogTargetFilter): FilterOption[] {
 /** Logs' search box, filters and time range. */
 export function RequestLogToolbar({
   filters,
+  assistant,
   target,
   onFilter,
   onTarget,
   onRequest,
 }: {
   filters: Required<RequestLogFilters>;
+  /** Assistant turns are listed: the filters only data requests have are left out. */
+  assistant: boolean;
   target: RequestLogTargetFilter;
   /** `name` is the address's parameter; "all" or an empty value drops it. */
   onFilter: (name: string, value: string) => void;
@@ -129,13 +132,15 @@ export function RequestLogToolbar({
           options={STATUS_OPTIONS}
           onChange={(value) => onFilter("status", value)}
         />
-        <FilterSelect
-          label="Filter by cache outcome"
-          className="w-36"
-          value={filters.cache}
-          options={CACHE_OPTIONS}
-          onChange={(value) => onFilter("cache", value)}
-        />
+        {assistant ? null : (
+          <FilterSelect
+            label="Filter by cache outcome"
+            className="w-36"
+            value={filters.cache}
+            options={CACHE_OPTIONS}
+            onChange={(value) => onFilter("cache", value)}
+          />
+        )}
         <FilterSelect
           label="Filter by Published or draft"
           className="w-40"
@@ -150,13 +155,15 @@ export function RequestLogToolbar({
           options={SOURCE_OPTIONS}
           onChange={(value) => onFilter("source", value)}
         />
-        <FilterSelect
-          label="Filter by refusal reason"
-          className="w-40"
-          value={filters.reason}
-          options={REASON_OPTIONS}
-          onChange={(value) => onFilter("reason", value)}
-        />
+        {assistant ? null : (
+          <FilterSelect
+            label="Filter by refusal reason"
+            className="w-40"
+            value={filters.reason}
+            options={REASON_OPTIONS}
+            onChange={(value) => onFilter("reason", value)}
+          />
+        )}
         <Tabs
           value={filters.timeRange}
           onValueChange={(value) => {
