@@ -1567,6 +1567,10 @@
       "mode": "100644",
       "blob": "4dbb5966fd759075b1a332c0c2993f40a403bea8"
     },
+    "apps/web/scripts/dependency-security.test.ts": {
+      "mode": "100644",
+      "blob": "f812e30c81660761bc7c737dec56175d7438cf9c"
+    },
     "apps/web/scripts/migrate.mjs": {
       "mode": "100644",
       "blob": "ef0cfce6778a6c6912b31e30ca9b46143e77e000"
@@ -8927,6 +8931,10 @@
       "mode": "100644",
       "blob": "d443d67b5a4641191a43ff79e9154e8daa8df6b6"
     },
+    "apps/web/src/lib/uploads/reader-profile.test.ts": {
+      "mode": "100644",
+      "blob": "dd8d3f3ca2025173ed3154fcf0b32e853199eedd"
+    },
     "apps/web/src/lib/uploads/route-context.ts": {
       "mode": "100644",
       "blob": "dab874e630e67890f2b32a511caaf6df043d872a"
@@ -9050,6 +9058,22 @@
     "ee/README.md": {
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    },
+    "eslint.config.mjs": {
+      "mode": "100644",
+      "blob": "ca206ab52f5660f0900885d55e2ca48a9d75b3bd"
+    },
+    "infra/upload-store/sql/01-reader-profile.sql": {
+      "mode": "100644",
+      "blob": "346984e6615fd94818597032907fe47bad5ffd56"
+    },
+    "infra/upload-store/sql/02-ingest-admin.sql": {
+      "mode": "100644",
+      "blob": "1459ac7fd74e10f3e05b445c0c70c964497e8311"
+    },
+    "infra/upload-store/sql/03-ingest-postgres-role.sql": {
+      "mode": "100644",
+      "blob": "9e35b52b42f2256df067865a1d6440614314efcb"
     },
     "packages/embed/LICENSE": {
       "mode": "100644",
@@ -10559,13 +10583,49 @@
       "mode": "100644",
       "blob": "8fb6f2dcff4e2fd53bcae820251424c4156d6187"
     },
+    "patches/braces@3.0.3.patch": {
+      "mode": "100644",
+      "blob": "b8203fbcfb055e1e6757c9d01108123ff88439bd"
+    },
+    "scripts/check-dependency-licenses.mjs": {
+      "mode": "100644",
+      "blob": "4237d9c3620714dce3356e4553bdcdbe940e8310"
+    },
+    "scripts/check-dependency-licenses.test.mjs": {
+      "mode": "100644",
+      "blob": "862895e67f75c07c3545ccdcbea29ec4d97d5e8f"
+    },
     "scripts/check-ee-boundary.mjs": {
       "mode": "100644",
       "blob": "018faf51ade7bc8dcff6d760bcab94534bf1dcb8"
     },
+    "scripts/check-lib-graph.mjs": {
+      "mode": "100644",
+      "blob": "d444327b36f87f1b9a8e77bd1937d5dede444c83"
+    },
+    "scripts/check-operation-parity.mjs": {
+      "mode": "100644",
+      "blob": "cce985cd712232e76acce0e9db2f08d73d2d1926"
+    },
+    "scripts/eslint-shared-ui.mjs": {
+      "mode": "100644",
+      "blob": "00c14c0ffc95f1bac1741ccd9fca00208d680d76"
+    },
+    "scripts/lib-graph-baseline.json": {
+      "mode": "100644",
+      "blob": "a4f60515e7cc457b33830e7f49fbe7643f9b2249"
+    },
     "scripts/test-ee-boundary.mjs": {
       "mode": "100644",
       "blob": "61cc704ad7eaaa128658a56768213c45adb65e87"
+    },
+    "scripts/test-lib-graph.mjs": {
+      "mode": "100644",
+      "blob": "d18715b1b65b98677981ac3f33e6e0be23de24fa"
+    },
+    "scripts/test-shared-ui-rule.mjs": {
+      "mode": "100644",
+      "blob": "720680c5d80f5c8a6121bb7d7db3dbd51b50d1ee"
     }
   }
 }
