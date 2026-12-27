@@ -1099,8 +1099,6 @@
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
-    "packages/embed/src/ui/use-chat-thread.ts": "A failed turn can put back what the member typed, and the flag sent with it.",
-    "packages/embed/src/ui/use-chat-thread.test.tsx": "Tests what a failed turn puts back.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
@@ -1117,6 +1115,8 @@
     "packages/embed/src/ui/query-store-scope.test.tsx": "New in Core: nested sources with a different runner keep rows apart; kept results drop with their store.",
     "packages/embed/src/ui/query-store.tsx": "New in Core: the query store (answer, tile and event lanes) and its provider.",
     "packages/embed/src/ui/result-frame.tsx": "Changed in Core after the port: a kept result is dropped with the query store it came from (PR #1147 review).",
+    "packages/embed/src/ui/use-chat-thread.test.tsx": "Tests what a failed turn puts back.",
+    "packages/embed/src/ui/use-chat-thread.ts": "A failed turn can put back what the member typed, and the flag sent with it.",
     "packages/embed/src/ui/use-queued-query.ts": "Changed in Core after the port: identical queries in flight share one run (createInFlight).",
     "packages/embed/src/workspace.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
@@ -9002,6 +9002,62 @@
     "apps/web/vitest.isolation.config.ts": {
       "mode": "100644",
       "blob": "96fc994855fdcc7c28aec4c8f13627fe2f98cc9c"
+    },
+    "deploy/compose/Caddyfile": {
+      "mode": "100644",
+      "blob": "69b38e03824408c4be88b137a95f893fac3eb137"
+    },
+    "deploy/compose/README.md": {
+      "mode": "100644",
+      "blob": "0347271ed8f9b070d3d66ca45906d3b0cd1567ac"
+    },
+    "deploy/compose/demo/seed.sql": {
+      "mode": "100644",
+      "blob": "10880342f189fd87cdd0188560dd85c6c71f8b86"
+    },
+    "deploy/compose/docker-compose.build.yml": {
+      "mode": "100644",
+      "blob": "8718c361dca027e7f76a7b6baab2750e906a25fb"
+    },
+    "deploy/compose/docker-compose.yml": {
+      "mode": "100644",
+      "blob": "f0e9f4e6aa2b79434f0ef7a82f389e8d92dff7eb"
+    },
+    "deploy/compose/generate-env.mjs": {
+      "mode": "100644",
+      "blob": "7f6eeaea6e6e1767e71aad14e19227bb6261b539"
+    },
+    "deploy/compose/postgres/10-executor-role.sh": {
+      "mode": "100755",
+      "blob": "59033e0f91a56c8a60af8f86448659de1b6d6590"
+    },
+    "deploy/compose/setup.sh": {
+      "mode": "100755",
+      "blob": "a76f435b3cd7b7bc988861def9fb5e43037c0dc8"
+    },
+    "docs/self-hosting/README.md": {
+      "mode": "100644",
+      "blob": "ad9754aaac3f90e3d71a69b336a0339ceac2698e"
+    },
+    "docs/self-hosting/clickhouse.md": {
+      "mode": "100644",
+      "blob": "679ef73f762cd64768c912e40c6998f34dd3e954"
+    },
+    "docs/self-hosting/configuration.md": {
+      "mode": "100644",
+      "blob": "5772712e57a59c63b09cea13e3754f34173b4f6a"
+    },
+    "docs/self-hosting/proxy-and-dns.md": {
+      "mode": "100644",
+      "blob": "3576853fcf67c71343bc84f1a41a9df30cf6e096"
+    },
+    "docs/self-hosting/sign-in-and-email.md": {
+      "mode": "100644",
+      "blob": "3854c2deb15117d69bcbce9f079867c330980f16"
+    },
+    "docs/self-hosting/upgrades-and-backups.md": {
+      "mode": "100644",
+      "blob": "c5f8ffc3bdb806456967278df086edeb7cd227d3"
     },
     "ee/LICENSE": {
       "mode": "100644",
