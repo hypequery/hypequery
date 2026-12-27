@@ -10,7 +10,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CLASSES, QUESTIONS } from "./questions.mjs";
-import { compareRows, dateContext, summarize, toMarkdown } from "./compare.mjs";
+import { compareRows, dateContext, hasFailures, summarize, toMarkdown } from "./compare.mjs";
 import { STAND_INS, forStandIns } from "./stand-ins.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -192,6 +192,7 @@ async function main() {
     toMarkdown(summary, results, { asOf: ctx.asOf, mode }),
   );
   process.stdout.write(toMarkdown(summary, results, { asOf: ctx.asOf, mode }));
+  if (hasFailures(results)) process.exitCode = 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

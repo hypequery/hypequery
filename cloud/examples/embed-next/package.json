@@ -4,7 +4,7 @@
   "private": true,
   "description": "Runnable example: the hosted embed in a Next.js app via mountEmbed, with a minted end-user token.",
   "scripts": {
-    "dev": "next dev --port 3100",
+    "dev": "next dev --hostname localhost --port 3100",
     "build": "next build",
     "typecheck": "tsc --noEmit"
   },

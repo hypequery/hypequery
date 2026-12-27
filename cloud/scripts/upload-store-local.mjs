@@ -147,7 +147,7 @@ async function up() {
   }
   const host = new URL(databaseUrl).hostname;
   if (
-    !["localhost", "127.0.0.1", "::1"].includes(host) &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(host) &&
     process.env.UPLOAD_STORE_SEED_ALLOW_REMOTE !== "1"
   ) {
     throw new Error(

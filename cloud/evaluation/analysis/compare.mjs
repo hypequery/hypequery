@@ -22,7 +22,7 @@ export function dateContext(asOf = new Date()) {
     today: ymd(today),
     daysAgo: (n) => ymd(utc(y, m, today.getUTCDate() - n)),
     weekStart: ymd(weekStart),
-    weeksAgo: (n) => ymd(utc(y, m, weekStart.getUTCDate() - 7 * n)),
+    weeksAgo: (n) => ymd(utc(y, m, asOf.getUTCDate() - today.getUTCDay() - 7 * n)),
     monthStart: ymd(utc(y, m, 1)),
     monthsAgo: (n) => ymd(utc(y, m - n, 1)),
     quarterStart: (k) => ymd(utc(y, quarter + 3 * k, 1)),
@@ -119,6 +119,10 @@ export function compareRows(
  * (the harness or oracle broke), `skipped` (assistant-only, or no oracle yet).
  */
 const SCORED = new Set(["pass", "fail", "unsupported", "error"]);
+
+/** Whether a run should exit with an error: a wrong answer, or a broken harness or oracle. */
+export const hasFailures = (results) =>
+  results.some((result) => result.outcome === "fail" || result.outcome === "error");
 
 export function summarize(results, classes) {
   const byClass = Object.keys(classes).map((id) => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLASSES, QUESTIONS } from "./questions.mjs";
-import { compareRows, dateContext, summarize } from "./compare.mjs";
+import { compareRows, dateContext, hasFailures, summarize } from "./compare.mjs";
 import { runLive } from "./run.mjs";
 
 const ctx = dateContext(new Date("2026-11-22T15:00:00Z"));
@@ -17,6 +17,20 @@ test("date context anchors on as-of in UTC, weeks starting Sunday", () => {
   assert.equal(ctx.quarterStart(-2), "2026-04-01");
   assert.equal(ctx.yearStart, "2026-01-01");
   assert.equal(ctx.daysAgo(30), "2026-10-23");
+});
+
+test("weeks count back from a week that started in the previous month", () => {
+  const tuesday = dateContext(new Date("2026-12-01T00:00:00Z"));
+  assert.equal(tuesday.weekStart, "2026-11-29");
+  assert.equal(tuesday.weeksAgo(1), "2026-11-22");
+  const newYear = dateContext(new Date("2027-01-01T00:00:00Z"));
+  assert.equal(newYear.weeksAgo(1), "2026-12-20");
+});
+
+test("a run fails on a wrong answer or a broken query, not on an expected refusal", () => {
+  assert.equal(hasFailures([{ outcome: "pass" }, { outcome: "error" }]), true);
+  assert.equal(hasFailures([{ outcome: "fail" }]), true);
+  assert.equal(hasFailures([{ outcome: "unsupported" }, { outcome: "skipped" }]), false);
 });
 
 test("every class has at least three questions, and ids are unique", () => {

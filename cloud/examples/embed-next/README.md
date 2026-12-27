@@ -31,7 +31,8 @@ How it fits together:
 
 - `app/api/hypequery-token/route.ts` calls `POST /embed/tokens` with the
   server key and returns `{ token, expiresAt }`. In your app, take the end
-  user and tenant from your own session. It is the only place a token is
+  user and tenant from your own session: the example has no sign-in, so the
+  route refuses requests outside development. It is the only place a token is
   made: to use your identity provider's JWT, or a token your backend signs
   with a managed signing key (`mintAgentToken` from `@hypequery/agent`),
   return that from this route instead and nothing else changes.

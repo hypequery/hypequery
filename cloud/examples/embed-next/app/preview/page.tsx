@@ -7,8 +7,8 @@ import {
   EmbedWorkspace,
   type HostEvent,
 } from "@hypequery/embed/internal/react";
-import { useMemo, useState } from "react";
-import { mockClient } from "./mock-client";
+import { useEffect, useMemo, useState } from "react";
+import { mockClient, previewData } from "./mock-client";
 
 /**
  * The embed with canned replies and generated rows (no hypequery project
@@ -18,12 +18,24 @@ import { mockClient } from "./mock-client";
  */
 export default function Preview() {
   const [allowExport, setAllowExport] = useState(true);
-  const client = useMemo(() => mockClient({ allowExport }), [allowExport]);
+  // Kept across permission changes, so chats and dashboards made here stay.
+  const [data] = useState(previewData);
+  const client = useMemo(() => mockClient({ allowExport, data }), [allowExport, data]);
   const [scheme, setScheme] = useState<"light" | "dark">("light");
   const [width, setWidth] = useState<"wide" | "narrow">("wide");
   const [surface, setSurface] = useState<"chat" | "dashboards">("chat");
   const [dashboardId, setDashboardId] = useState<string | null>(null);
   const [events, setEvents] = useState<HostEvent[]>([]);
+
+  // A copied dashboard link opens that dashboard. The data lives in this page, so
+  // only the sample dashboards' links outlast a reload.
+  useEffect(() => {
+    const linked = new URLSearchParams(window.location.search).get("dashboard");
+    if (!linked) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the link exists only in the browser
+    setSurface("dashboards");
+    setDashboardId(linked);
+  }, []);
 
   const button = (active: boolean) => ({
     padding: "4px 10px",

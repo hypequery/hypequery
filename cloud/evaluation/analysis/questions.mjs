@@ -304,8 +304,8 @@ export const QUESTIONS = [
       orderBy: [asc("period")],
     }),
     sql: (t, ctx) =>
-      `WITH m AS (SELECT toStartOfMonth(event_time) AS period, ${E.active_users} AS active_users FROM ${t.events} WHERE event_time >= ${q(ctx.monthsAgo(13))} AND event_time < ${q(ctx.monthStart)} GROUP BY period) SELECT cur.period AS period, cur.active_users AS active_users, prev.active_users AS active_users_previous FROM m AS cur LEFT JOIN m AS prev ON prev.period = addMonths(cur.period, -1) WHERE cur.period >= ${q(ctx.monthsAgo(12))} ORDER BY period`,
-    compare: ["active_users", "active_users_previous"],
+      `WITH m AS (SELECT toStartOfMonth(event_time) AS period, ${E.active_users} AS active_users FROM ${t.events} WHERE event_time >= ${q(ctx.monthsAgo(13))} AND event_time < ${q(ctx.monthStart)} GROUP BY period) SELECT cur.period AS period, cur.active_users AS active_users, prev.active_users AS active_users_previous, (cur.active_users - prev.active_users) / nullIf(prev.active_users, 0) AS active_users_change_pct FROM m AS cur LEFT JOIN m AS prev ON prev.period = addMonths(cur.period, -1) WHERE cur.period >= ${q(ctx.monthsAgo(12))} ORDER BY period`,
+    compare: ["active_users", "active_users_previous", "active_users_change_pct"],
     nullEqualsZero: ["active_users_previous"],
     keys: ["period"],
     tolerance: 1e-9,
@@ -643,6 +643,7 @@ export const QUESTIONS = [
     clockRelative: true,
     question: "Active accounts year to date by month",
     dataset: "events",
+    // "To date" includes today, unlike "last N days".
     request: () => ({
       measures: ["active_accounts"],
       by: "month",
@@ -650,7 +651,7 @@ export const QUESTIONS = [
       orderBy: [asc("period")],
     }),
     sql: (t, ctx) =>
-      `SELECT toStartOfMonth(event_time) AS period, ${E.active_accounts} AS active_accounts FROM ${t.events} WHERE event_time >= ${q(ctx.yearStart)} AND event_time < ${q(ctx.today)} GROUP BY period ORDER BY period`,
+      `SELECT toStartOfMonth(event_time) AS period, ${E.active_accounts} AS active_accounts FROM ${t.events} WHERE event_time >= ${q(ctx.yearStart)} AND event_time < ${q(ctx.daysAgo(-1))} GROUP BY period ORDER BY period`,
     keys: ["period"],
   },
 

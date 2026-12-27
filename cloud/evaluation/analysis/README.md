@@ -50,7 +50,8 @@ Live sends every engine question. Outcomes:
   or no oracle yet (`funnel-3` needs a dataset that joins several tables'
   activity).
 
-Reports go to `results/` (ignored by git) as `live.json` and `live.md`.
+Reports go to `results/` (ignored by git) as `live.json` and `live.md`. Either
+mode exits with status 1 when a question ends in `fail` or `error`.
 
 ## Requirements and limits
 

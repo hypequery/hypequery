@@ -2,8 +2,17 @@
  * Mints a short-lived hypequery token for the signed-in end user. In a real
  * app, read the user and their tenant from your own session here; the server
  * key never leaves this route.
+ *
+ * This example has no sign-in: whoever calls it gets the demo user's token. So
+ * it answers only in development, where the server listens on this machine alone.
  */
 export async function POST() {
+  if (process.env.NODE_ENV !== "development") {
+    return Response.json(
+      { error: "Read the user from your own session here before you deploy this route." },
+      { status: 403 },
+    );
+  }
   const origin = process.env.HYPEQUERY_API_ORIGIN;
   const key = process.env.HYPEQUERY_SERVER_KEY;
   const permissionSet = process.env.DEMO_PERMISSION_SET;

@@ -1,6 +1,11 @@
 "use client";
 
-import { mountEmbed, type HostEvent, type MountedEmbed } from "@hypequery/embed/iframe";
+import {
+  mountEmbed,
+  type HostEvent,
+  type MountedEmbed,
+  type MountEmbedOptions,
+} from "@hypequery/embed/iframe";
 import { useEffect, useRef, useState } from "react";
 
 const region = {
@@ -24,6 +29,8 @@ export default function IframeHost() {
   const [question, setQuestion] = useState("Which carriers are slowest?");
   const [filtered, setFiltered] = useState(false);
   const [dark, setDark] = useState(false);
+  /** What a new iframe starts with, so switching views keeps the filter and theme. */
+  const settings = useRef<Pick<MountEmbedOptions, "pageFilters" | "theme">>({});
   const note = (line: string) => setLog((current) => [line, ...current].slice(0, 12));
 
   useEffect(() => {
@@ -32,6 +39,7 @@ export default function IframeHost() {
       container: container.current,
       url: "/preview/frame",
       view,
+      ...settings.current,
       ...(view === "dashboard" ? { dashboardId: "sample-dashboard" } : {}),
       autoResize: view === "dashboard",
       getToken: async () => {
@@ -95,7 +103,9 @@ export default function IframeHost() {
           <button
             style={button}
             onClick={() => {
-              embed.current?.setContext(filtered ? [] : [region]);
+              const pageFilters = filtered ? [] : [region];
+              settings.current = { ...settings.current, pageFilters };
+              embed.current?.setContext(pageFilters);
               setFiltered(!filtered);
             }}
           >
@@ -104,7 +114,9 @@ export default function IframeHost() {
           <button
             style={button}
             onClick={() => {
-              embed.current?.setTheme({ colorScheme: dark ? "light" : "dark" });
+              const theme = { colorScheme: dark ? "light" : "dark" } as const;
+              settings.current = { ...settings.current, theme };
+              embed.current?.setTheme(theme);
               setDark(!dark);
             }}
           >

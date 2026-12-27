@@ -24,7 +24,13 @@ import { tileQuery } from "@hypequery/embed/internal/dashboard";
 
 const CARRIERS = ["DHL", "UPS", "FedEx", "USPS"];
 const REGIONS = ["EMEA", "North America", "APAC"];
-const MONTHS = ["2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01"];
+/** The last six months, this one included, so relative date ranges always find rows. */
+const MONTHS = Array.from({ length: 6 }, (_, index) => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1))
+    .toISOString()
+    .slice(0, 10);
+});
 
 /** The filters a dashboard on shipments can share, and the one its date range bounds. */
 const SHIPMENT_FILTERS = {
@@ -170,6 +176,37 @@ const listValues = (filter: QueryFilter) => {
   return literal !== null && typeof literal === "object" ? literal.$hypequery.values : [literal];
 };
 
+/** A filter as a tile's query carries it: a comparison, or a group of them. */
+type Condition =
+  | QueryFilter
+  | { readonly kind: "logical"; readonly operator: "and" | "or"; readonly operands: Condition[] }
+  | { readonly kind: "logical"; readonly operator: "not"; readonly operand: Condition };
+
+/** Whether a row meets a filter; null when the row isn't split by the filter's field. */
+function matches(filter: Condition, row: Record<string, string>): boolean | null {
+  if (filter.kind === "logical") {
+    if (filter.operator === "not") {
+      const result = matches(filter.operand, row);
+      return result === null ? null : !result;
+    }
+    const results = filter.operands.map((operand) => matches(operand, row));
+    const decided = filter.operator === "or";
+    if (results.includes(decided)) return decided;
+    return results.includes(null) ? null : !decided;
+  }
+  const field = filter.left.name;
+  if (field === "shipped") {
+    const month = row.period ?? row.shipped_at;
+    if (!month) return null;
+    const bound = String(listValues(filter)[0]);
+    return filter.operator === "lt" ? month < bound : month >= bound.slice(0, 7);
+  }
+  const value = row[field];
+  if (value === undefined) return null;
+  const listed = listValues(filter).map(String).includes(value);
+  return filter.operator === "neq" || filter.operator === "notIn" ? !listed : listed;
+}
+
 /** Rows for any query on the sample dataset: every dimension crossed, filtered, sorted, cut. */
 function rowsFor(query: DatasetQuery): Row[] {
   const axes: [string, string[]][] = [];
@@ -182,21 +219,8 @@ function rowsFor(query: DatasetQuery): Row[] {
   let combos: Record<string, string>[] = [{}];
   for (const [name, values] of axes)
     combos = combos.flatMap((combo) => values.map((option) => ({ ...combo, [name]: option })));
-  for (const filter of (query.filters ?? []) as QueryFilter[]) {
-    const field = filter.left.name;
-    if (field === "shipped") {
-      const bound = String(listValues(filter)[0]);
-      combos = combos.filter(
-        (combo) =>
-          !combo.period ||
-          (filter.operator === "lt" ? combo.period < bound : combo.period >= bound.slice(0, 7)),
-      );
-      continue;
-    }
-    const values = listValues(filter).map(String);
-    const keep = !(filter.operator === "neq" || filter.operator === "notIn");
-    combos = combos.filter((combo) => !(field in combo) || values.includes(combo[field]!) === keep);
-  }
+  for (const filter of (query.filters ?? []) as Condition[])
+    combos = combos.filter((combo) => matches(filter, combo) !== false);
   // A filter on a field the rows don't split by still changes the totals.
   const scope = JSON.stringify(query.filters ?? []);
   let rows: Row[] = combos.map((combo) => ({
@@ -220,6 +244,7 @@ function rowsFor(query: DatasetQuery): Row[] {
 
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener("abort", () => {
       clearTimeout(timer);
@@ -315,14 +340,10 @@ const SAMPLE_ANALYSIS: DashboardDocument = {
   dateRange: { preset: "last-90-days" },
 };
 
-export function mockClient({
-  allowExport = true,
-  getToken,
-}: {
-  allowExport?: boolean;
-  /** Asked before every request, as the real client would (e.g. over the iframe bridge). */
-  getToken?: () => Promise<unknown>;
-} = {}): EmbedClient {
+/** The chats and dashboards a preview holds, apart from the client that serves them. */
+export type PreviewData = ReturnType<typeof previewData>;
+
+export function previewData() {
   const day = 86_400_000;
   type MockThread = { -readonly [K in keyof ThreadSummary]: ThreadSummary[K] } & {
     items: ThreadItem[];
@@ -354,21 +375,6 @@ export function mockClient({
       },
     ],
   ]);
-  // Today's messages against a small limit, so the limit notices can be seen.
-  const DAILY_LIMIT = 8;
-  let used = 0;
-  const usage = () => {
-    const now = new Date();
-    return {
-      used,
-      limit: DAILY_LIMIT,
-      remaining: Math.max(0, DAILY_LIMIT - used),
-      resetsAt: new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-      ).toISOString(),
-      tenantExhausted: false,
-    };
-  };
   const dashboards = new Map<string, StoredDashboard>();
   const versions = new Map<
     string,
@@ -426,6 +432,35 @@ export function mockClient({
     2,
     { access: "viewer", sharedAt: new Date().toISOString() },
   );
+  return { threads, dashboards, versions, store, messages: { used: 0 } };
+}
+
+export function mockClient({
+  allowExport = true,
+  getToken,
+  data = previewData(),
+}: {
+  allowExport?: boolean;
+  /** Asked before every request, as the real client would (e.g. over the iframe bridge). */
+  getToken?: () => Promise<unknown>;
+  /** Shared by clients that should show the same chats and dashboards. */
+  data?: PreviewData;
+} = {}): EmbedClient {
+  const { threads, dashboards, versions, store, messages } = data;
+  // Today's messages against a small limit, so the limit notices can be seen.
+  const DAILY_LIMIT = 8;
+  const usage = () => {
+    const now = new Date();
+    return {
+      used: messages.used,
+      limit: DAILY_LIMIT,
+      remaining: Math.max(0, DAILY_LIMIT - messages.used),
+      resetsAt: new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+      ).toISOString(),
+      tenantExhausted: false,
+    };
+  };
 
   /**
    * Runs a tile as the server would: the saved tile (or the draft
@@ -458,10 +493,6 @@ export function mockClient({
     };
   };
 
-  /** Threads whose running reply was asked to stop. */
-  const stopping = new Set<string>();
-  const running = new Set<string>();
-
   const client: ClientSurface = {
     // The preview's visitor never changes.
     identityVersion: 0,
@@ -469,11 +500,8 @@ export function mockClient({
     request: async (path) => {
       throw new Error(`The preview has no server to send ${path} to.`);
     },
-    stopTurn: async (threadId) => {
-      if (!running.has(threadId)) return false;
-      stopping.add(threadId);
-      return true;
-    },
+    // Aborting the message's signal has already ended the reply here.
+    stopTurn: async () => false,
     // A reply lives in the page that asked for it, so there is never one to rejoin.
     resumeTurn: async () => null,
     reportAnswer: async () => {},
@@ -508,7 +536,7 @@ export function mockClient({
       context: { dashboardId?: string | null } = {},
     ) {
       const dashboardId = context.dashboardId;
-      if (used >= DAILY_LIMIT)
+      if (messages.used >= DAILY_LIMIT)
         throw new EmbedRequestError(
           429,
           "HQ_CLOUD_EMBED_USAGE_LIMIT",
@@ -521,20 +549,17 @@ export function mockClient({
             ),
           },
         );
-      used += 1;
+      messages.used += 1;
       const thread = threads.get(threadId);
       if (thread) {
         if (thread.title === "New chat") thread.title = text.slice(0, 60);
         thread.lastActivityAt = new Date().toISOString();
         thread.items.push({ kind: "user", text });
       }
-      running.add(threadId);
       let said = "";
       try {
         await sleep(700, signal);
         for (const event of reply(text)) {
-          // A stopped reply keeps what it said so far and ends as usual.
-          if (stopping.has(threadId) && event.type !== "done") continue;
           if (event.type === "text") said += event.delta;
           if (event.type === "answer" && thread) thread.items.push(stored(event));
           yield event;
@@ -544,24 +569,24 @@ export function mockClient({
           if (event.type === "answer" && /add|save|pin|dashboard|analysis/i.test(text)) {
             const tile: DashboardTile = { id: `tile-${Date.now()}`, ...tileFromAnswer(event) };
             const open = dashboardId ? dashboards.get(dashboardId) : undefined;
-            const saved =
-              open && open.access === "owner"
-                ? store(
-                    open.id,
-                    { ...open.document, tiles: [...open.document.tiles, tile] },
-                    open.revision + 1,
-                    {},
-                    "assistant",
-                  )
-                : store(
-                    crypto.randomUUID(),
-                    { version: 1, title: event.title, tiles: [tile], filters: [] },
-                    1,
-                    {},
-                    "assistant",
-                  );
+            const editable = open?.access === "owner" ? open : undefined;
+            const saved = editable
+              ? store(
+                  editable.id,
+                  { ...editable.document, tiles: [...editable.document.tiles, tile] },
+                  editable.revision + 1,
+                  {},
+                  "assistant",
+                )
+              : store(
+                  crypto.randomUUID(),
+                  { version: 1, title: event.title, tiles: [tile], filters: [] },
+                  1,
+                  {},
+                  "assistant",
+                );
             const change = {
-              action: open ? ("updated" as const) : ("created" as const),
+              action: editable ? ("updated" as const) : ("created" as const),
               dashboardId: saved.id,
               title: saved.title,
             };
@@ -570,10 +595,9 @@ export function mockClient({
           }
         }
       } finally {
-        running.delete(threadId);
-        stopping.delete(threadId);
+        // A stopped reply keeps what it said so far.
+        if (said) thread?.items.push({ kind: "assistant", text: said });
       }
-      if (said) thread?.items.push({ kind: "assistant", text: said });
     },
     runQuery: async (_dataset: string, query: DatasetQuery, signal?: AbortSignal) => {
       await getToken?.();

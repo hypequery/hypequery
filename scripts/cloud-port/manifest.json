@@ -1230,18 +1230,21 @@
     "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
     "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
     "evaluation/analysis/README.md": "Describes the two modes that are left: no coverage report or private tracker",
-    "evaluation/analysis/compare.mjs": "Coverage report and private tracker reading removed",
+    "evaluation/analysis/compare.mjs": "Coverage report and private tracker reading removed; weeks that start in the previous month fixed",
     "evaluation/analysis/harness.test.mjs": "Follows the harness without the coverage report",
-    "evaluation/analysis/questions.mjs": "Says why a question has no dataset query instead of pointing at a private tracker",
-    "evaluation/analysis/run.mjs": "Coverage report and private tracker reading removed",
+    "evaluation/analysis/questions.mjs": "Says why a question has no dataset query instead of pointing at a private tracker; year to date includes today, and the percentage change is checked",
+    "evaluation/analysis/run.mjs": "Coverage report and private tracker reading removed; exits with an error when a question fails",
     "examples/embed-next/.env.example": "Explains the address for a self-hosted app",
     "examples/embed-next/README.md": "Commands run from this repository's cloud/ folder",
     "examples/embed-next/app/preview/frame/page.tsx": "Wording: the app, not Cloud",
     "examples/embed-next/app/preview/layout.tsx": "Wording: the app, not Cloud",
     "examples/embed-next/app/preview/mock-client.ts": "Mocks every public member of the embed client, checked by the compiler; the source crashed on the current client",
-    "examples/embed-next/app/preview/page.tsx": "Links to pages that do not exist removed",
+    "examples/embed-next/app/preview/page.tsx": "Links to pages that do not exist removed; opens a linked dashboard, and keeps its data when the export permission changes",
     "infra/upload-store/local/docker-compose.yml": "Pins the object store image",
-    "scripts/upload-store-local.mjs": "Unused export removed; wording"
+    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local",
+    "examples/embed-next/app/api/hypequery-token/route.ts": "Answers only in development: the example has no sign-in, so anyone who reached it got a token",
+    "examples/embed-next/app/preview/iframe/page.tsx": "Keeps the filter and theme when the view switches",
+    "examples/embed-next/package.json": "The dev server listens on this machine only"
   },
   "files": {
     ".gitignore": {
@@ -9120,10 +9123,6 @@
       "mode": "100644",
       "blob": "af3b7c84114bafeee578bf1adff2ef74af2cc6a2"
     },
-    "examples/embed-next/app/api/hypequery-token/route.ts": {
-      "mode": "100644",
-      "blob": "c66b5cd0eba92455cac17d81a139d90578db3110"
-    },
     "examples/embed-next/app/layout.tsx": {
       "mode": "100644",
       "blob": "4d924d40d5053007a9c3e3bbbc56cd8d7cb85c8d"
@@ -9132,10 +9131,6 @@
       "mode": "100644",
       "blob": "7d1d7d850ea955347841eb11ebc851fc22bd7b73"
     },
-    "examples/embed-next/app/preview/iframe/page.tsx": {
-      "mode": "100644",
-      "blob": "31f6d226dd5cd029999efaac593728c1dfb2de97"
-    },
     "examples/embed-next/next-env.d.ts": {
       "mode": "100644",
       "blob": "ce4e94a6b10f160ee021fe18939af160d2927dcf"
@@ -9143,10 +9138,6 @@
     "examples/embed-next/next.config.mjs": {
       "mode": "100644",
       "blob": "e2315c0cdcc36ce1942591c6fc1231b539f3006a"
-    },
-    "examples/embed-next/package.json": {
-      "mode": "100644",
-      "blob": "ac4a89848734fd38c1f76da7328b5e4f335f36af"
     },
     "examples/embed-next/tsconfig.json": {
       "mode": "100644",
