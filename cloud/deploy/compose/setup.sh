@@ -59,8 +59,9 @@ for host in "$app_host" "$customer_domain"; do
   esac
 done
 case "$port" in
-  *[!0-9]*) refuse "--port must be a number, not \"$port\"." ;;
+  *[!0-9]*|0*|??????*) refuse "--port must be a number from 1 to 65535, not \"$port\"." ;;
 esac
+[ "$port" -le 65535 ] || refuse "--port must be a number from 1 to 65535, not \"$port\"."
 
 for file in .env postgres.env web.env executor.env shared.env clickhouse.env; do
   if [ -e "$file" ]; then
@@ -77,8 +78,11 @@ if [ -n "$app_host" ]; then
   app_url="https://$app_host"
   if [ "$own_proxy" = true ]; then proxy=own; else proxy=caddy; fi
 else
-  app_url="http://localhost:$port"
-  customer_domain="projects.localhost:$port"
+  # Browsers leave port 80 out of the Host header.
+  suffix=":$port"
+  if [ "$port" = 80 ]; then suffix=""; fi
+  app_url="http://localhost$suffix"
+  customer_domain="projects.localhost$suffix"
   proxy=none
 fi
 

@@ -28,8 +28,10 @@ your projects on a different domain (or a different branch of the same one).
 
 ```bash
 ./setup.sh --app-host analytics.example.com --customer-domain customers.example.net
-docker compose up -d
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
+
+This builds the images too, until a version is released.
 
 Open https://analytics.example.com and create the first account. It becomes
 the owner.

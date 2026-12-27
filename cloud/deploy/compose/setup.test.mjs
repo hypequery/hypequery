@@ -103,6 +103,14 @@ test("connects the demo's project to the demo's ClickHouse", (t) => {
   assert.ok(result.stdout.includes(web.HYPEQUERY_INIT_USER_PASSWORD));
 });
 
+test("leaves port 80 out of the addresses, as browsers do", (t) => {
+  const { run, read } = instance(t);
+  assert.equal(run("--port", "80").status, 0);
+  assert.equal(read("web.env").BETTER_AUTH_URL, "http://localhost");
+  assert.equal(read("web.env").HYPEQUERY_CUSTOMER_DOMAIN, "projects.localhost");
+  assert.equal(read(".env").HYPEQUERY_PORT, "80");
+});
+
 test("never overwrites an instance's files", (t) => {
   const { run, raw } = instance(t);
   run();
@@ -120,6 +128,9 @@ for (const [name, args, message] of [
   ["an option without its value", ["--app-host"], /needs a value/],
   ["an unknown option", ["--demos"], /Unknown option/],
   ["a port that isn't a number", ["--port", "3000/tcp"], /must be a number/],
+  ["port 0", ["--port", "0"], /from 1 to 65535/],
+  ["a port past the last one", ["--port", "65536"], /from 1 to 65535/],
+  ["a padded port", ["--port", "03000"], /from 1 to 65535/],
   [
     "a URL where a host belongs",
     ["--app-host", "https://app.example.com", "--customer-domain", "example.net"],

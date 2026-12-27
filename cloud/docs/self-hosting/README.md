@@ -65,8 +65,11 @@ one (`app.example.com` and `*.customers.example.com`) works.
 
    ```bash
    ./setup.sh --app-host analytics.example.com --customer-domain customers.example.net
-   docker compose up -d
+   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
    ```
+
+   That builds the images from the checkout. Once a version is released,
+   `docker compose up -d` pulls them.
 
 3. Open `https://analytics.example.com`. The first account created becomes
    the owner. Then set [who else may sign up](./sign-in-and-email.md).

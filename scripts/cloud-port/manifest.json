@@ -1143,6 +1143,7 @@
     "deploy/compose/demo/seed.sql": "A comment's row count.",
     "deploy/compose/setup.sh": "Fixed in Core: refuses --app-host without --customer-domain, and other options that can't work, before writing anything.",
     "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published.",
+    "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature.",
@@ -9062,10 +9063,6 @@
     "deploy/compose/postgres/10-executor-role.sh": {
       "mode": "100755",
       "blob": "59033e0f91a56c8a60af8f86448659de1b6d6590"
-    },
-    "docs/self-hosting/clickhouse.md": {
-      "mode": "100644",
-      "blob": "679ef73f762cd64768c912e40c6998f34dd3e954"
     },
     "docs/self-hosting/proxy-and-dns.md": {
       "mode": "100644",
