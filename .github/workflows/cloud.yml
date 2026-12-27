@@ -109,6 +109,35 @@ jobs:
       - name: Test
         run: pnpm test
 
+  # The files someone runs the app with: setup.sh's own tests, then the Compose
+  # files with the settings it writes, demo and proxy included.
+  compose:
+    name: Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: cloud/deploy/compose
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Empty except for a release: the commit that started the run.
+          ref: ${{ inputs.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - name: Setup script tests
+        run: node --test setup.test.mjs
+
+      - name: Compose and proxy configuration
+        run: |
+          ./setup.sh --demo --app-host app.example.com --customer-domain customers.example.net > /dev/null
+          docker compose -f docker-compose.yml -f docker-compose.build.yml config --quiet
+          docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+
   # The production build of apps/web, then a check that no query execution code
   # reached its output.
   build:
