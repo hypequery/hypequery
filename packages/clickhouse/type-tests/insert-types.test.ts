@@ -195,6 +195,9 @@ type AssertSignupInsert = Expect<Equal<SignupInsert, {
   id: string | number | bigint;
   created_at?: string | Date | number;
   plan?: string | null;
+  day?: never;
+  label?: never;
+  raw_email?: never;
 }>>;
 
 const adapter = { name: 'type-test', query: async () => [] };
@@ -214,6 +217,23 @@ defaultsDb.insert('signups').values({ id: 1, created_at: null });
 defaultsDb.insert('signups').values({ id: 1, day: '2026-01-01' });
 // @ts-expect-error - EPHEMERAL values are ignored without a column list
 defaultsDb.insert('signups').values({ id: 1, raw_email: 'A@B.C' });
+// A row held in a variable gets no excess-property check, so these need their own.
+const rowWithMaterialized = { id: 1, day: '2026-01-01' };
+// @ts-expect-error - MATERIALIZED, from a variable
+defaultsDb.insert('signups').values(rowWithMaterialized);
+const rowWithAlias = { id: 1, label: 'x' };
+// @ts-expect-error - ALIAS, from a variable
+defaultsDb.insert('signups').values([rowWithAlias]);
+const rowWithEphemeral = { id: 1, raw_email: 'A@B.C' };
+// @ts-expect-error - EPHEMERAL, from a variable
+defaultsDb.insert('signups').values([rowWithEphemeral]);
+defaultsDb.insert('signups').columns(['id', 'raw_email']).values([rowWithEphemeral]);
+
+type ComputedOnly = InsertRow<{ day: 'Date' }, { day: 'MATERIALIZED' }>;
+const emptyRow: ComputedOnly = {};
+// @ts-expect-error - a table with nothing to insert still takes a row
+const notARow: ComputedOnly = 42;
+void [emptyRow, notARow];
 // @ts-expect-error - ALIAS columns can't be named in an insert
 defaultsDb.insert('signups').columns(['id', 'label']);
 // @ts-expect-error - tables without defaults still require every column

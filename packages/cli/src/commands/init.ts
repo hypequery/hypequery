@@ -645,7 +645,7 @@ export interface IntrospectedColumnDefaults {
   await writeFile(clientPath, generateClientTemplate({
     database,
     chdbPath,
-    columnDefaults: database !== 'postgres' && await supportsColumnDefaults(),
+    columnDefaults: database !== 'postgres' && await supportsColumnDefaults(resolvedOutputDir),
   }));
   written.push(clientPath);
   const clientLabel = database === 'chdb' ? 'embedded chDB' : database === 'postgres' ? 'Postgres' : 'ClickHouse';

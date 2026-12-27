@@ -142,16 +142,19 @@ export type InsertRowForColumns<
   { [K in Keys as IsOptionalColumn<Columns[K] & string, K, Defaults> extends true ? K : never]?: InsertValue<Columns[K] & string> | NullIfNullable<Columns[K] & string> }
 >;
 
+/** Columns a plain insert must not set: ClickHouse computes them or ignores the value. */
+type NonInsertedColumn<Columns, Defaults> =
+  Extract<keyof Columns, ColumnsOfKind<Defaults, 'MATERIALIZED' | 'ALIAS' | 'EPHEMERAL'>>;
+
 /**
  * The full-width row shape required by `InsertBuilder.values()` for a table.
  * `Nullable(...)` and `DEFAULT` columns are optional; every other column is
- * required. `MATERIALIZED` and `ALIAS` columns are left out, and so are
+ * required. `MATERIALIZED` and `ALIAS` columns can't be set, and neither can
  * `EPHEMERAL` ones: ClickHouse ignores their values unless the insert names the
- * column, which `InsertBuilder.columns()` does.
+ * column, which `InsertBuilder.columns()` does. They are `?: never` rather than
+ * omitted, so a row held in a variable is checked too.
  */
-export type InsertRow<Columns extends Record<string, ColumnType>, Defaults = {}> =
-  InsertRowForColumns<
-    Columns,
-    Exclude<InsertableColumn<Columns, Defaults>, ColumnsOfKind<Defaults, 'EPHEMERAL'>>,
-    Defaults
-  >;
+export type InsertRow<Columns extends Record<string, ColumnType>, Defaults = {}> = Simplify<
+  InsertRowForColumns<Columns, Exclude<keyof Columns, NonInsertedColumn<Columns, Defaults>>, Defaults> &
+  { [K in NonInsertedColumn<Columns, Defaults>]?: never }
+>;
