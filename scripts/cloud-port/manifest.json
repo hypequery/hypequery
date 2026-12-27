@@ -235,6 +235,22 @@
     {
       "path": "scripts/core-canary-check.mjs",
       "reason": "Checked the private repository against this one's canary packages"
+    },
+    {
+      "path": "evaluation/onboarding",
+      "reason": "Needs a dataset and an answer key that were never in the repository, so nobody can run it"
+    },
+    {
+      "path": "apps/web/evaluation",
+      "reason": "Runs evaluation/onboarding, which is left out"
+    },
+    {
+      "path": "apps/web/scripts/probe-better-auth-cloud-grant.mjs",
+      "reason": "A one-off check of a library before it was adopted"
+    },
+    {
+      "path": "apps/web/scripts/probe-better-auth-mcp.mjs",
+      "reason": "A one-off check of a library before it was adopted"
     }
   ],
   "local": [
@@ -699,7 +715,6 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review).",
-    "apps/web/Dockerfile": "Without the line that copies evaluation/, which isn't ported yet.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
@@ -1515,6 +1530,10 @@
     "apps/executor/vitest.isolation.config.ts": {
       "mode": "100644",
       "blob": "43881b17ba02afb230f5923466391e5511ab6939"
+    },
+    "apps/web/Dockerfile": {
+      "mode": "100644",
+      "blob": "6923f61d59557d1c0612c91aa494364283ee0fcf"
     },
     "apps/web/components.json": {
       "mode": "100644",
@@ -4747,6 +4766,10 @@
     "apps/web/src/lib/analyses/drift.ts": {
       "mode": "100644",
       "blob": "473913703ccedeef9a9be3e1e4b7ace348d39b06"
+    },
+    "apps/web/src/lib/analyses/eval-requests.test.ts": {
+      "mode": "100644",
+      "blob": "6d2eb9943a7074f67cb40be2e18ef1cae53fb801"
     },
     "apps/web/src/lib/analyses/event-tiles.test.ts": {
       "mode": "100644",
@@ -9064,6 +9087,10 @@
       "mode": "100755",
       "blob": "59033e0f91a56c8a60af8f86448659de1b6d6590"
     },
+    "docs/csv-uploads-local-dev.md": {
+      "mode": "100644",
+      "blob": "36b0e431909d1dfeebdbc6a5f98b4abf7891b346"
+    },
     "docs/self-hosting/proxy-and-dns.md": {
       "mode": "100644",
       "blob": "3576853fcf67c71343bc84f1a41a9df30cf6e096"
@@ -9079,6 +9106,102 @@
     "ee/README.md": {
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    },
+    "evaluation/analysis/README.md": {
+      "mode": "100644",
+      "blob": "f72a74d6432143886ee20b68debb5644519b35d7"
+    },
+    "evaluation/analysis/baseline/coverage.json": {
+      "mode": "100644",
+      "blob": "a9e6d9d19a5a68b2fa19cd8852811e814d1e9264"
+    },
+    "evaluation/analysis/baseline/coverage.md": {
+      "mode": "100644",
+      "blob": "7de069fb987ea6642b25cf4b78e1300a306829a4"
+    },
+    "evaluation/analysis/compare.mjs": {
+      "mode": "100644",
+      "blob": "997a54eb328984c28088d7762a4b662611d6c09b"
+    },
+    "evaluation/analysis/harness.test.mjs": {
+      "mode": "100644",
+      "blob": "ba9b52252b48b22d34c7b165b572cef6ba7765d6"
+    },
+    "evaluation/analysis/questions.mjs": {
+      "mode": "100644",
+      "blob": "e0bc318c34d6394a8b375d736ebcfa931609c170"
+    },
+    "evaluation/analysis/run.mjs": {
+      "mode": "100644",
+      "blob": "d308d5b9b2b70d95c7eb6188400aaa8c34bf3a65"
+    },
+    "evaluation/analysis/stand-ins.mjs": {
+      "mode": "100644",
+      "blob": "10f7d89e897c8463f74f500ddd19c51a0bc58ba9"
+    },
+    "examples/embed-next/.env.example": {
+      "mode": "100644",
+      "blob": "12bd1282c092cd37edcc28cc3222a2351d799116"
+    },
+    "examples/embed-next/AGENTS.md": {
+      "mode": "100644",
+      "blob": "af3b7c84114bafeee578bf1adff2ef74af2cc6a2"
+    },
+    "examples/embed-next/README.md": {
+      "mode": "100644",
+      "blob": "5685f476c8fa52029ca8fef072ad5b1025b75dfb"
+    },
+    "examples/embed-next/app/api/hypequery-token/route.ts": {
+      "mode": "100644",
+      "blob": "c66b5cd0eba92455cac17d81a139d90578db3110"
+    },
+    "examples/embed-next/app/layout.tsx": {
+      "mode": "100644",
+      "blob": "4d924d40d5053007a9c3e3bbbc56cd8d7cb85c8d"
+    },
+    "examples/embed-next/app/page.tsx": {
+      "mode": "100644",
+      "blob": "7d1d7d850ea955347841eb11ebc851fc22bd7b73"
+    },
+    "examples/embed-next/app/preview/frame/page.tsx": {
+      "mode": "100644",
+      "blob": "b63d8befd8ac0b77599695c905151604fe7e075f"
+    },
+    "examples/embed-next/app/preview/iframe/page.tsx": {
+      "mode": "100644",
+      "blob": "31f6d226dd5cd029999efaac593728c1dfb2de97"
+    },
+    "examples/embed-next/app/preview/layout.tsx": {
+      "mode": "100644",
+      "blob": "4678c9ba2620c8dba5715d4bc0fda28d4a806203"
+    },
+    "examples/embed-next/app/preview/mock-client.ts": {
+      "mode": "100644",
+      "blob": "783e4c7baf7c7bf9a099ed26c1e9fe8b25785a97"
+    },
+    "examples/embed-next/app/preview/page.tsx": {
+      "mode": "100644",
+      "blob": "225c1cfd2ecb8af1035b50a3607c5e41a3c1b44f"
+    },
+    "examples/embed-next/next-env.d.ts": {
+      "mode": "100644",
+      "blob": "ce4e94a6b10f160ee021fe18939af160d2927dcf"
+    },
+    "examples/embed-next/next.config.mjs": {
+      "mode": "100644",
+      "blob": "e2315c0cdcc36ce1942591c6fc1231b539f3006a"
+    },
+    "examples/embed-next/package.json": {
+      "mode": "100644",
+      "blob": "ac4a89848734fd38c1f76da7328b5e4f335f36af"
+    },
+    "examples/embed-next/tsconfig.json": {
+      "mode": "100644",
+      "blob": "2f2f6ab237453b10643b5f3cd5668777939f4098"
+    },
+    "infra/upload-store/local/docker-compose.yml": {
+      "mode": "100644",
+      "blob": "3a9a48131c8f4d7d595d63d806ac1b2295e761df"
     },
     "infra/upload-store/sql/01-reader-profile.sql": {
       "mode": "100644",
@@ -10639,6 +10762,10 @@
     "scripts/test-shared-ui-rule.mjs": {
       "mode": "100644",
       "blob": "720680c5d80f5c8a6121bb7d7db3dbd51b50d1ee"
+    },
+    "scripts/upload-store-local.mjs": {
+      "mode": "100644",
+      "blob": "00f164834660188cdeeeeec7711d04afe28b7e34"
     }
   }
 }

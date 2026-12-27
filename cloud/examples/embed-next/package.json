@@ -1,0 +1,22 @@
+{
+  "name": "@hypequery/example-embed-next",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Runnable example: the hosted embed in a Next.js app via mountEmbed, with a minted end-user token.",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hypequery/embed": "workspace:*",
+    "next": "^16.4.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.5.4"
+  }
+}

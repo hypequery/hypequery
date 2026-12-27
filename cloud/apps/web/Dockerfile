@@ -25,6 +25,7 @@ COPY packages packages
 COPY apps/web apps/web
 # next build type-checks the app's tests too, and some import these.
 COPY apps/executor/src apps/executor/src
+COPY evaluation evaluation
 
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_POSTHOG_HOST
