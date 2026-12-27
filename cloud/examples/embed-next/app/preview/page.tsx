@@ -50,8 +50,6 @@ export default function Preview() {
         }}
       >
         <strong style={{ marginRight: 8 }}>Embed preview</strong>
-        <a href="/preview/headless-chat">Headless chat</a>
-        <a href="/preview/headless-dashboard">Headless dashboard</a>
         <button style={button(surface === "chat")} onClick={() => setSurface("chat")}>
           Chat
         </button>

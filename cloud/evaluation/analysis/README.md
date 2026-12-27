@@ -3,9 +3,7 @@
 Measures whether the app can answer complex analytical questions correctly: Top N
 (overall, per group, with Other), share of total, period-over-period, rolling
 and to-date, several measures or filtered variants on one chart, thresholds,
-relative dates, OR filters, funnels and retention. The plan behind it is
-[plans/complex-analysis-plan.md](../../plans/complex-analysis-plan.md); each
-class moves when its AN row merges.
+relative dates, OR filters, funnels and retention.
 
 There are two layers. This directory has the first; the second is specified
 per question and waits on a headless chat driver.
@@ -21,16 +19,6 @@ per question and waits on a headless chat driver.
    run a chat turn without a browser session.
 
 ## Modes
-
-```sh
-pnpm eval:analysis --coverage [--as-of 2026-11-22]
-```
-
-Coverage needs no network. A question is `ready` when every tracker row in
-its `needs` is `Merged` in `plans/chat-redesign.md`, otherwise `unsupported`.
-That tracker is our planning document and is not published: without it every
-question counts as `ready`.
-`baseline/` holds the coverage run from 2026-11-22.
 
 ```sh
 HQ_EVAL_CLICKHOUSE_URL=http://localhost:8123 pnpm eval:analysis --check-sql
@@ -52,13 +40,15 @@ Live sends every engine question. Outcomes:
 
 - `pass`: rows match the oracle (by key; numbers within the question's tolerance).
 - `fail`: the gateway answered but the rows differ, or it refused a question
-  that needs no open row.
-- `unsupported`: refused (400) while a row in `needs` is still open. This
-  is expected until that row merges, then the question must pass.
+  it should answer.
+- `unsupported`: refused (400), as the question's `unsupported` reason says it
+  would be. Funnels and retention are, because the app runs them as operations
+  of their own, not as dataset queries.
 - `error`: the harness or the oracle broke (for example, an oracle SQL error),
   or the oracle returned no rows (an empty answer proves nothing).
-- `skipped`: assistant-only, or ran with no oracle yet (`funnel-3` waits on
-  the SQL-sourced activity dataset, AN-C8).
+- `skipped`: assistant-only, a relative date in a run that isn't as of today,
+  or no oracle yet (`funnel-3` needs a dataset that joins several tables'
+  activity).
 
 Reports go to `results/` (ignored by git) as `live.json` and `live.md`.
 
@@ -93,7 +83,7 @@ Reports go to `results/` (ignored by git) as `live.json` and `live.md`.
   `limitBy` and `other` (which names its ranking `measure`), RFC 0029 for
   `inDateRange` and logical filters (`not` takes one `operand`). The app's
   tests run every one through the tile query schema and Core's validator
-  (`apps/web/src/lib/analyses/eval-requests.test.ts`). The `funnel` and
-  `retention` shapes are still the plan's, until the app exposes them (AN-V3).
+  (`apps/web/src/lib/analyses/eval-requests.test.ts`), except the `funnel` and
+  `retention` shapes.
 - CI does not run live mode: it needs a gateway key and ClickHouse
   credentials. The unit tests (`harness.test.mjs`) run in `pnpm test`.

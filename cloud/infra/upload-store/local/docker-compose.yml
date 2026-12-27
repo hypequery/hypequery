@@ -30,7 +30,7 @@ services:
   # scripts/upload-store-local.mjs. ClickHouse reaches it as http://s3:9000;
   # the worker and the browser use http://localhost:19000.
   s3:
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.1.0
     container_name: hq-upload-s3
     environment:
       RUSTFS_ACCESS_KEY: hqlocaladmin

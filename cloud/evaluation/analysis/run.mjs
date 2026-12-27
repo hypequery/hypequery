@@ -2,7 +2,6 @@
 /**
  * Analysis evals. See README.md.
  *
- *   node evaluation/analysis/run.mjs --coverage [--as-of YYYY-MM-DD] [--output DIR]
  *   node evaluation/analysis/run.mjs --check-sql [--as-of YYYY-MM-DD]
  *   node evaluation/analysis/run.mjs --live     [--as-of YYYY-MM-DD] [--output DIR] [--only id,id]
  */
@@ -15,50 +14,6 @@ import { compareRows, dateContext, summarize, toMarkdown } from "./compare.mjs";
 import { STAND_INS, forStandIns } from "./stand-ins.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const TRACKER = join(here, "../../plans/chat-redesign.md");
-
-/**
- * Rows of our planning tracker whose status is `Merged`. The tracker is not
- * published, so this is null in the public repository: nothing is waiting there.
- */
-export async function mergedRows(trackerPath = TRACKER) {
-  let text;
-  try {
-    text = await readFile(trackerPath, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  }
-  const merged = new Set();
-  for (const line of text.split("\n")) {
-    const cells = line.split("|").map((cell) => cell.trim());
-    if (cells.length > 3 && /^[A-Z$]+-[A-Z0-9-]+$/.test(cells[1]) && /^Merged\b/.test(cells.at(-2)))
-      merged.add(cells[1]);
-  }
-  return merged;
-}
-
-/** Coverage: which questions the rows merged so far should make answerable; all of them without a tracker. No network. */
-export function coverage(questions, merged) {
-  return questions.map((question) => {
-    if (question.assistantOnly)
-      return {
-        id: question.id,
-        class: question.class,
-        outcome: "skipped",
-        detail: "assistant layer",
-      };
-    const missing = merged ? (question.needs ?? []).filter((row) => !merged.has(row)) : [];
-    return missing.length > 0
-      ? {
-          id: question.id,
-          class: question.class,
-          outcome: "unsupported",
-          detail: `needs ${missing.join(", ")}`,
-        }
-      : { id: question.id, class: question.class, outcome: "ready" };
-  });
-}
 
 function required(name) {
   const value = process.env[name];
@@ -150,11 +105,11 @@ export async function runLive(questions, ctx, live) {
       const { status, payload } = await gateway(question, question.request(ctx), live);
       if (status !== 200) {
         const code = payload?.error?.details?.code ?? payload?.error?.type ?? status;
-        // A refusal is expected while a row it needs is open; otherwise it is a failure.
+        const expected = question.unsupported && status === 400;
         results.push({
           ...base,
-          outcome: question.needs?.length && status === 400 ? "unsupported" : "fail",
-          detail: `${status} ${code}${question.needs?.length ? `; needs ${question.needs.join(", ")}` : ""}`,
+          outcome: expected ? "unsupported" : "fail",
+          detail: `${status} ${code}${expected ? `; ${question.unsupported}` : ""}`,
         });
         continue;
       }
@@ -196,7 +151,6 @@ export async function runLive(questions, ctx, live) {
 async function main() {
   const { values } = parseArgs({
     options: {
-      coverage: { type: "boolean", default: false },
       live: { type: "boolean", default: false },
       "check-sql": { type: "boolean", default: false },
       "as-of": { type: "string" },
@@ -204,29 +158,27 @@ async function main() {
       only: { type: "string" },
     },
   });
-  const modes = ["coverage", "check-sql", "live"].filter((name) => values[name]);
-  if (modes.length !== 1) throw new Error("Pass exactly one of --coverage, --check-sql or --live.");
+  const modes = ["check-sql", "live"].filter((name) => values[name]);
+  if (modes.length !== 1) throw new Error("Pass either --check-sql or --live.");
   const ctx = dateContext(values["as-of"] ? new Date(`${values["as-of"]}T00:00:00Z`) : new Date());
   const only = values.only ? new Set(values.only.split(",")) : null;
   const questions = QUESTIONS.filter((question) => !only || only.has(question.id));
   const mode = modes[0];
-  const clickhouse = () => ({
+  const clickhouse = {
     url: required("HQ_EVAL_CLICKHOUSE_URL"),
     user: process.env.HQ_EVAL_CLICKHOUSE_USER ?? "default",
     password: process.env.HQ_EVAL_CLICKHOUSE_PASSWORD ?? "",
-  });
+  };
 
   const results =
-    mode === "coverage"
-      ? coverage(questions, await mergedRows())
-      : mode === "check-sql"
-        ? await checkSql(questions, ctx, clickhouse())
-        : await runLive(questions, ctx, {
-            executeUrl: required("HQ_EVAL_EXECUTE_URL"),
-            apiKey: required("HQ_EVAL_API_KEY"),
-            tables: await tablesFrom(required("HQ_EVAL_TABLES")),
-            clickhouse: clickhouse(),
-          });
+    mode === "check-sql"
+      ? await checkSql(questions, ctx, clickhouse)
+      : await runLive(questions, ctx, {
+          executeUrl: required("HQ_EVAL_EXECUTE_URL"),
+          apiKey: required("HQ_EVAL_API_KEY"),
+          tables: await tablesFrom(required("HQ_EVAL_TABLES")),
+          clickhouse,
+        });
 
   const summary = summarize(results, CLASSES);
   const output = values.output ?? join(here, "results");

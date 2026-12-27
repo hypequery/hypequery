@@ -4,8 +4,11 @@ A runnable example of hypequery's hosted chat and dashboards in your page: a
 Next.js app mints an end-user token on its server and mounts the hosted embed
 in an iframe with `mountEmbed` from `@hypequery/embed`.
 
+From `cloud/`:
+
 ```bash
-cp .env.example .env.local   # fill in your project's embed URL, origin, server key, tenant and permission set
+# Fill in your project's embed URL, origin, server key, tenant and permission set.
+cp examples/embed-next/.env.example examples/embed-next/.env.local
 pnpm --filter @hypequery/embed build
 pnpm --filter @hypequery/example-embed-next dev
 ```

@@ -1,12 +1,8 @@
-import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 import { CLASSES, QUESTIONS } from "./questions.mjs";
 import { compareRows, dateContext, summarize } from "./compare.mjs";
-import { coverage, mergedRows, runLive } from "./run.mjs";
+import { runLive } from "./run.mjs";
 
 const ctx = dateContext(new Date("2026-11-22T15:00:00Z"));
 
@@ -38,7 +34,7 @@ test("every engine question has a request, keys and an oracle (or says why not)"
     assert.ok(Array.isArray(q.keys), q.id);
     const body = q.request(ctx);
     assert.equal(typeof body, "object", q.id);
-    if (q.sql === null) assert.ok(q.needs?.length, `${q.id}: no oracle and nothing it waits on`);
+    if (q.sql === null) assert.ok(q.unsupported, `${q.id}: no oracle and no reason`);
     else {
       const sql = q.sql(
         { events: "e", subscriptions: "s", invoices: "i", tenants: "t", users: "u" },
@@ -49,20 +45,6 @@ test("every engine question has a request, keys and an oracle (or says why not)"
     }
   }
 });
-
-// The tracker is our planning document and is not published.
-const TRACKER_URL = new URL("../../plans/chat-redesign.md", import.meta.url);
-
-test(
-  "every row a question needs exists in the tracker",
-  { skip: !existsSync(TRACKER_URL) },
-  async () => {
-    const { readFile } = await import("node:fs/promises");
-    const tracker = await readFile(TRACKER_URL, "utf8");
-    for (const row of new Set(QUESTIONS.flatMap((q) => q.needs ?? [])))
-      assert.ok(tracker.includes(`| ${row} `), `${row} is not a tracker row`);
-  },
-);
 
 test("rows compare by key, with numeric tolerance, ignoring extra columns", () => {
   const expected = [
@@ -215,37 +197,7 @@ test("the oracle query carries no SETTINGS clause a read-only user would be refu
   }
 });
 
-test("coverage marks a question ready only when every row it needs is merged", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "an04-"));
-  const tracker = join(dir, "tracker.md");
-  await writeFile(
-    tracker,
-    "| ID | PR | Depends on | Done when | Status |\n| --- | --- | --- | --- | --- |\n| AN-01 | x | — | y | Merged (#1) |\n| AN-C3 | x | — | y | Todo |\n",
-  );
-  const merged = await mergedRows(tracker);
-  assert.deepEqual([...merged], ["AN-01"]);
-  const results = coverage(
-    [
-      { id: "a", class: "having", needs: ["AN-01"] },
-      { id: "b", class: "top-n-per-group", needs: ["AN-C3"] },
-      { id: "c", class: "top-n" },
-      { id: "d", class: "refusal", assistantOnly: true },
-    ],
-    merged,
-  );
-  assert.deepEqual(
-    results.map((r) => r.outcome),
-    ["ready", "unsupported", "ready", "skipped"],
-  );
-  // Without a tracker (the public repository) nothing is waiting on a row.
-  assert.equal(await mergedRows(join(dir, "absent.md")), null);
-  assert.deepEqual(
-    coverage([{ id: "b", class: "top-n-per-group", needs: ["AN-C3"] }], null).map((r) => r.outcome),
-    ["ready"],
-  );
-});
-
-test("live: a refusal while a needed row is open is unsupported; without one it fails", async () => {
+test("live: an expected refusal is unsupported; any other fails", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (url) => {
     if (String(url).startsWith("http://gw"))
@@ -260,9 +212,9 @@ test("live: a refusal while a needed row is open is unsupported; without one it 
       [
         {
           id: "a",
-          class: "share",
+          class: "funnel",
           dataset: "events",
-          needs: ["AN-C3"],
+          unsupported: "not a dataset query",
           request: () => ({}),
           sql: () => "SELECT 1",
           keys: [],
@@ -329,12 +281,12 @@ test("live: rows that match the oracle pass", async () => {
   }
 });
 
-test("the summary scores per class and leaves ready and skipped out", () => {
+test("the summary scores per class and leaves skipped out", () => {
   const summary = summarize(
     [
       { id: "1", class: "top-n", outcome: "pass" },
       { id: "2", class: "top-n", outcome: "fail" },
-      { id: "3", class: "share", outcome: "ready" },
+      { id: "3", class: "share", outcome: "skipped" },
       { id: "4", class: "refusal", outcome: "skipped" },
     ],
     CLASSES,

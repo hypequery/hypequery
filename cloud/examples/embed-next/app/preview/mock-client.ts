@@ -7,7 +7,6 @@ import {
   type EmbedClient,
   type QueryFilter,
   type Row,
-  type SharedFilter,
   type TileResult,
   type StoredDashboard,
   type ThreadItem,
@@ -146,6 +145,9 @@ const catalog = (allowExport: boolean): EmbedCatalog => ({
     showQuery: true,
   },
 });
+
+/** Every public member of the client, so a new one fails the typecheck until it is mocked. */
+type ClientSurface = Pick<EmbedClient, keyof EmbedClient>;
 
 /** A stable pseudo-random number in [0, 1) for a key, so rows don't jump between queries. */
 function noise(key: string) {
@@ -425,7 +427,56 @@ export function mockClient({
     { access: "viewer", sharedAt: new Date().toISOString() },
   );
 
-  const client = {
+  /**
+   * Runs a tile as the server would: the saved tile (or the draft
+   * sent) through the viewer's view and the page's filters, one page of a table.
+   */
+  const runTile = async (
+    tile: DashboardTile | undefined,
+    body: Parameters<EmbedClient["runDashboardTile"]>[2],
+    signal?: AbortSignal,
+  ): Promise<TileResult> => {
+    await getToken?.();
+    await sleep(350, signal);
+    if (!tile) throw new EmbedRequestError(404, "HQ_CLOUD_DASHBOARD_NOT_FOUND", "Not found.");
+    const { query } = tileQuery(
+      tile,
+      { filters: body.view?.filters ?? [], dateRange: body.view?.dateRange ?? null },
+      SHIPMENT_FILTERS,
+      new Date(),
+    );
+    const rows = rowsFor({
+      ...query,
+      filters: [...(query.filters ?? []), ...(body.pageFilters ?? [])],
+    } as DatasetQuery);
+    if (!body.page) return { rows, notes: [] };
+    const { offset, limit } = body.page;
+    return {
+      rows: rows.slice(offset, offset + limit),
+      page: { offset, limit, hasMore: rows.length > offset + limit },
+      notes: [],
+    };
+  };
+
+  /** Threads whose running reply was asked to stop. */
+  const stopping = new Set<string>();
+  const running = new Set<string>();
+
+  const client: ClientSurface = {
+    // The preview's visitor never changes.
+    identityVersion: 0,
+    onIdentityChange: () => () => {},
+    request: async (path) => {
+      throw new Error(`The preview has no server to send ${path} to.`);
+    },
+    stopTurn: async (threadId) => {
+      if (!running.has(threadId)) return false;
+      stopping.add(threadId);
+      return true;
+    },
+    // A reply lives in the page that asked for it, so there is never one to rejoin.
+    resumeTurn: async () => null,
+    reportAnswer: async () => {},
     getUsage: async () => usage(),
     getCatalog: async () => {
       await getToken?.();
@@ -477,93 +528,65 @@ export function mockClient({
         thread.lastActivityAt = new Date().toISOString();
         thread.items.push({ kind: "user", text });
       }
-      await sleep(700, signal);
+      running.add(threadId);
       let said = "";
-      for (const event of reply(text)) {
-        if (event.type === "text") said += event.delta;
-        if (event.type === "answer" && thread) thread.items.push(stored(event));
-        yield event;
-        await sleep(event.type === "text" ? 45 : 500, signal);
-        // "Add it", "save", "dashboard": the assistant adds the answer to the
-        // open dashboard, or builds a new one.
-        if (event.type === "answer" && /add|save|pin|dashboard|analysis/i.test(text)) {
-          const tile: DashboardTile = { id: `tile-${Date.now()}`, ...tileFromAnswer(event) };
-          const open = dashboardId ? dashboards.get(dashboardId) : undefined;
-          const saved =
-            open && open.access === "owner"
-              ? store(
-                  open.id,
-                  { ...open.document, tiles: [...open.document.tiles, tile] },
-                  open.revision + 1,
-                  {},
-                  "assistant",
-                )
-              : store(
-                  crypto.randomUUID(),
-                  { version: 1, title: event.title, tiles: [tile], filters: [] },
-                  1,
-                  {},
-                  "assistant",
-                );
-          const change = {
-            action: open ? ("updated" as const) : ("created" as const),
-            dashboardId: saved.id,
-            title: saved.title,
-          };
-          thread?.items.push({ kind: "dashboard", ...change });
-          yield { type: "dashboard", revision: saved.revision, ...change } satisfies TurnEvent;
+      try {
+        await sleep(700, signal);
+        for (const event of reply(text)) {
+          // A stopped reply keeps what it said so far and ends as usual.
+          if (stopping.has(threadId) && event.type !== "done") continue;
+          if (event.type === "text") said += event.delta;
+          if (event.type === "answer" && thread) thread.items.push(stored(event));
+          yield event;
+          await sleep(event.type === "text" ? 45 : 500, signal);
+          // "Add it", "save", "dashboard": the assistant adds the answer to the
+          // open dashboard, or builds a new one.
+          if (event.type === "answer" && /add|save|pin|dashboard|analysis/i.test(text)) {
+            const tile: DashboardTile = { id: `tile-${Date.now()}`, ...tileFromAnswer(event) };
+            const open = dashboardId ? dashboards.get(dashboardId) : undefined;
+            const saved =
+              open && open.access === "owner"
+                ? store(
+                    open.id,
+                    { ...open.document, tiles: [...open.document.tiles, tile] },
+                    open.revision + 1,
+                    {},
+                    "assistant",
+                  )
+                : store(
+                    crypto.randomUUID(),
+                    { version: 1, title: event.title, tiles: [tile], filters: [] },
+                    1,
+                    {},
+                    "assistant",
+                  );
+            const change = {
+              action: open ? ("updated" as const) : ("created" as const),
+              dashboardId: saved.id,
+              title: saved.title,
+            };
+            thread?.items.push({ kind: "dashboard", ...change });
+            yield { type: "dashboard", revision: saved.revision, ...change } satisfies TurnEvent;
+          }
         }
+      } finally {
+        running.delete(threadId);
+        stopping.delete(threadId);
       }
-      thread?.items.push({ kind: "assistant", text: said });
+      if (said) thread?.items.push({ kind: "assistant", text: said });
     },
     runQuery: async (_dataset: string, query: DatasetQuery, signal?: AbortSignal) => {
       await getToken?.();
       await sleep(350, signal);
       return rowsFor(query);
     },
-    /**
-     * Runs a tile as the server would: the saved tile (or the draft
-     * sent) through the viewer's view and the page's filters, one page of a table.
-     */
-    runMockTile: async (
-      target: { dashboardId: string; tileId: string } | { tile: DashboardTile },
-      body: {
-        view?: {
-          filters: readonly SharedFilter[];
-          dateRange?: DashboardDocument["dateRange"] | null;
-        };
-        page?: { offset: number; limit: number };
-        pageFilters?: readonly QueryFilter[];
-      },
-      signal?: AbortSignal,
-    ): Promise<TileResult> => {
-      await getToken?.();
-      await sleep(350, signal);
-      const tile =
-        "tile" in target
-          ? target.tile
-          : dashboards
-              .get(target.dashboardId)
-              ?.document.tiles.find((item) => item.id === target.tileId);
-      if (!tile) throw new EmbedRequestError(404, "HQ_CLOUD_DASHBOARD_NOT_FOUND", "Not found.");
-      const { query } = tileQuery(
-        tile,
-        { filters: body.view?.filters ?? [], dateRange: body.view?.dateRange ?? null },
-        SHIPMENT_FILTERS,
-        new Date(),
-      );
-      const rows = rowsFor({
-        ...query,
-        filters: [...(query.filters ?? []), ...(body.pageFilters ?? [])],
-      } as DatasetQuery);
-      if (!body.page) return { rows, notes: [] };
-      const { offset, limit } = body.page;
-      return {
-        rows: rows.slice(offset, offset + limit),
-        page: { offset, limit, hasMore: rows.length > offset + limit },
-        notes: [],
-      };
-    },
+    runDashboardTile: (dashboardId, tileId, body, signal) =>
+      runTile(
+        dashboards.get(dashboardId)?.document.tiles.find((tile) => tile.id === tileId),
+        body,
+        signal,
+      ),
+    runDraftTile: (tile, body, signal) => runTile(tile, body, signal),
     listDashboards: async (scope: "mine" | "shared" = "mine") =>
       [...dashboards.values()]
         .filter((analysis) =>
@@ -622,18 +645,5 @@ export function mockClient({
       return found;
     },
   };
-  Object.assign(client, {
-    runDashboardTile: (
-      dashboardId: string,
-      tileId: string,
-      body: Parameters<EmbedClient["runDashboardTile"]>[2],
-      signal?: AbortSignal,
-    ) => client.runMockTile({ dashboardId, tileId }, body, signal),
-    runDraftTile: (
-      tile: DashboardTile,
-      body: Parameters<EmbedClient["runDraftTile"]>[1],
-      signal?: AbortSignal,
-    ) => client.runMockTile({ tile }, body, signal),
-  });
-  return client as unknown as EmbedClient;
+  return client as EmbedClient;
 }

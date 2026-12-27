@@ -115,9 +115,8 @@ export function compareRows(
 
 /**
  * Outcomes per question: `pass`, `fail` (ran, wrong rows), `unsupported`
- * (refused, or a feature row in `needs` not yet done), `error` (the harness
- * or oracle broke), `skipped` (assistant-only, or no oracle yet), `ready`
- * (coverage mode: every row it needs is merged, not yet run live).
+ * (refused, as the question's own `unsupported` says it would be), `error`
+ * (the harness or oracle broke), `skipped` (assistant-only, or no oracle yet).
  */
 const SCORED = new Set(["pass", "fail", "unsupported", "error"]);
 
@@ -135,7 +134,6 @@ export function summarize(results, classes) {
       unsupported: count("unsupported"),
       error: count("error"),
       skipped: count("skipped"),
-      ready: count("ready"),
       score: scored === 0 ? null : count("pass") / scored,
     };
   });
@@ -154,11 +152,11 @@ export function toMarkdown(summary, results, { asOf, mode }) {
     "",
     `As of ${asOf}, mode \`${mode}\`. ${summary.pass} of ${summary.scored} scored questions pass.`,
     "",
-    "| Class | Questions | Pass | Fail | Unsupported | Error | Ready | Skipped | Score |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Class | Questions | Pass | Fail | Unsupported | Error | Skipped | Score |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...summary.byClass.map(
       (row) =>
-        `| ${row.label} | ${row.questions} | ${row.pass} | ${row.fail} | ${row.unsupported} | ${row.error} | ${row.ready} | ${row.skipped} | ${pct(row.score)} |`,
+        `| ${row.label} | ${row.questions} | ${row.pass} | ${row.fail} | ${row.unsupported} | ${row.error} | ${row.skipped} | ${pct(row.score)} |`,
     ),
     "",
     "| Question | Outcome | Detail |",

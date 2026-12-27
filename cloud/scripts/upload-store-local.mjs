@@ -21,7 +21,7 @@ const compose = join(root, "infra/upload-store/local/docker-compose.yml");
 // The executor already depends on both clients.
 const require = createRequire(join(root, "apps/executor/package.json"));
 
-export const LOCAL = Object.freeze({
+const LOCAL = Object.freeze({
   storeId: "local",
   clickhouseUrl: "http://localhost:18123",
   clickhouseUser: "hq_ingest",
@@ -137,7 +137,7 @@ async function up() {
   }
   console.log(`S3: bucket ${LOCAL.bucket} ready at ${LOCAL.s3Endpoint} (CORS ${LOCAL.appOrigin}).`);
 
-  // UPLOAD_STORE_DATABASE_URL wins, for when apps/web/.env points at a hosted dev branch.
+  // UPLOAD_STORE_DATABASE_URL wins, for when apps/web/.env points at a remote database.
   const databaseUrl = process.env.UPLOAD_STORE_DATABASE_URL ?? process.env.DATABASE_URL;
   if (!databaseUrl) {
     console.warn(
@@ -151,7 +151,7 @@ async function up() {
     process.env.UPLOAD_STORE_SEED_ALLOW_REMOTE !== "1"
   ) {
     throw new Error(
-      "Refusing to seed upload_store: the database is not a local Postgres. Set UPLOAD_STORE_DATABASE_URL to a local one, or UPLOAD_STORE_SEED_ALLOW_REMOTE=1 for a development branch you own.",
+      "Refusing to seed upload_store: the database is not a local Postgres. Set UPLOAD_STORE_DATABASE_URL to a local one, or UPLOAD_STORE_SEED_ALLOW_REMOTE=1 for a remote development database you own.",
     );
   }
   const { Client } = require("pg");

@@ -1,6 +1,6 @@
 # CSV uploads: local development
 
-How to run hosted CSV uploads (decision 0023) on one
+How to run CSV uploads (decision 0023) on one
 machine: the browser uploads to a local S3, the ingest worker loads the file
 into a local ClickHouse, and the executor reads it back for chat.
 
@@ -35,8 +35,8 @@ URL from `UPLOAD_S3_CLICKHOUSE_ENDPOINT` and its own S3 calls from
 
    The seed writes to `DATABASE_URL` from `apps/web/.env`, or to
    `UPLOAD_STORE_DATABASE_URL` when set. It refuses anything but a local
-   Postgres unless `UPLOAD_STORE_SEED_ALLOW_REMOTE=1` (for a Neon
-   development branch you own). The URL is never printed. Run step 2 first on
+   Postgres unless `UPLOAD_STORE_SEED_ALLOW_REMOTE=1` (for a
+   remote development database you own). The URL is never printed. Run step 2 first on
    a fresh database. `pnpm upload-store:down` stops the stack and keeps its
    volumes.
 
@@ -88,7 +88,7 @@ URL from `UPLOAD_S3_CLICKHOUSE_ENDPOINT` and its own S3 calls from
 
    ```sh
    pnpm dev                                    # web on :3000
-   pnpm --filter @hypequery-app/executor dev # executor on :8080
+   pnpm --filter @hypequery-app/executor dev   # executor on :8080
    pnpm ingest:dev                             # ingest worker
    ```
 

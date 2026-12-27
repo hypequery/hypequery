@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { mockClient } from "../mock-client";
 
 /**
- * What the hosted embed page (`/embed/{slug}` in Cloud) renders, on the
+ * What the hosted embed page (`/embed/{slug}` in the app) renders, on the
  * preview's stand-in client: open `/preview/iframe` to see it framed. Here
  * the only allowed origin is this app's own.
  */

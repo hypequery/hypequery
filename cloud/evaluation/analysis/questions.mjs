@@ -1,14 +1,13 @@
 /**
- * The analytical question set (AN-04), on the seeded `analytics` project:
+ * The analytical question set, on the seeded `analytics` project:
  * events, subscriptions, invoices, tenants and users.
  *
  * Each question carries:
  * - `request(ctx)`: the ideal dataset request the assistant should send, in
  *   Core's shapes: RFC 0026 calculations, `limitBy` and `other`; RFC 0029
- *   logical filters (`not` takes one `operand`) and `inDateRange`. `needs`
- *   names the rows that make it executable: the Core row, K-01 where the
- *   gateway must forward extension 2 fields, and the app row (AN-Q1, AN-Q2)
- *   that exposes it in chat and dashboards.
+ *   logical filters (`not` takes one `operand`) and `inDateRange`.
+ * - `unsupported`: why the dataset API can't run it yet, so a refusal is
+ *   expected.
  * - `sql(t, ctx)`: hand-written ClickHouse SQL over the physical tables
  *   (`t.events` …), mirroring each measure's published definition. This is
  *   the oracle; it never goes through hypequery.
@@ -54,6 +53,8 @@ const E = {
 };
 const PAID_REVENUE = "sumIf(total, status = 'paid')";
 const MRR = "sumIf(mrr, status IN ('active', 'past_due'))";
+
+const NOT_A_DATASET_QUERY = "funnels and retention are not dataset queries";
 
 /** The question classes; each needs at least three questions. */
 export const CLASSES = {
@@ -146,7 +147,6 @@ export const QUESTIONS = [
     class: "top-n-per-group",
     question: "For each country, the top 3 device types by events",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["country", "device_type"],
       measures: ["event_count"],
@@ -162,7 +162,6 @@ export const QUESTIONS = [
     class: "top-n-per-group",
     question: "The top 2 pages per device type by active users",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["device_type", "page_path"],
       measures: ["active_users"],
@@ -178,7 +177,6 @@ export const QUESTIONS = [
     class: "top-n-per-group",
     question: "The plan with the highest MRR in each currency",
     dataset: "subscriptions",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["currency", "plan"],
       measures: ["mrr"],
@@ -196,7 +194,6 @@ export const QUESTIONS = [
     class: "top-n-other",
     question: "Events by country: the top 5 and everything else as Other",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["country"],
       measures: ["event_count"],
@@ -212,7 +209,6 @@ export const QUESTIONS = [
     class: "top-n-other",
     question: "Active users by browser, top 3 and Other (distinct users, not a sum)",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["device_browser"],
       measures: ["active_users"],
@@ -229,7 +225,6 @@ export const QUESTIONS = [
     class: "top-n-other",
     question: "Paid USD revenue by account: top 10 and Other",
     dataset: "invoices",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["tenant_id"],
       measures: ["revenue"],
@@ -248,7 +243,6 @@ export const QUESTIONS = [
     class: "share",
     question: "What share of events comes from each device type?",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["device_type"],
       measures: ["event_count"],
@@ -265,7 +259,6 @@ export const QUESTIONS = [
     class: "share",
     question: "Each country's share of all active users",
     dataset: "events",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["country"],
       measures: ["active_users"],
@@ -283,7 +276,6 @@ export const QUESTIONS = [
     class: "share",
     question: "Each plan's share of MRR within its currency",
     dataset: "subscriptions",
-    needs: ["K-01", "AN-C3", "AN-Q2"],
     request: () => ({
       dimensions: ["currency", "plan"],
       measures: ["mrr"],
@@ -302,7 +294,6 @@ export const QUESTIONS = [
     class: "period-over-period",
     question: "Monthly active users over the last 12 months with month-over-month % change",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       measures: ["active_users"],
       by: "month",
@@ -325,7 +316,6 @@ export const QUESTIONS = [
     class: "period-over-period",
     question: "Monthly paid USD revenue this year compared with the same month last year",
     dataset: "invoices",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       measures: ["revenue"],
       by: "month",
@@ -349,7 +339,6 @@ export const QUESTIONS = [
     class: "period-over-period",
     question: "Active accounts by country, last full quarter versus the quarter before",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       dimensions: ["country"],
       measures: ["active_accounts"],
@@ -376,7 +365,6 @@ export const QUESTIONS = [
     class: "rolling",
     question: "Daily 7-day trailing active users over the last 60 days",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       by: "day",
       filters: [since("event_time", ctx.daysAgo(60)), before("event_time", ctx.today)],
@@ -391,7 +379,7 @@ export const QUESTIONS = [
     // Distinct users over each 7-day window, recounted from rows, not summed
     // daily counts: each event counts towards its own day and the six after it.
     // The window reads the six days before the range, as a trailing window must
-    // (confirm against AN-C2's semantics).
+    // (confirm against Core's semantics).
     sql: (t, ctx) =>
       `SELECT toDate(event_time) + k AS period, ${E.active_users} AS users_7d FROM ${t.events} ARRAY JOIN range(7) AS k WHERE event_time >= ${q(ctx.daysAgo(66))} AND event_time < ${q(ctx.today)} GROUP BY period HAVING period >= toDate(${q(ctx.daysAgo(60))}) AND period < toDate(${q(ctx.today)}) ORDER BY period`,
     keys: ["period"],
@@ -403,7 +391,6 @@ export const QUESTIONS = [
     class: "rolling",
     question: "Cumulative paid USD revenue by month this year",
     dataset: "invoices",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       by: "month",
       filters: [
@@ -424,7 +411,6 @@ export const QUESTIONS = [
     class: "rolling",
     question: "Month-to-date events by day for last month",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       by: "day",
       filters: [since("event_time", ctx.monthsAgo(1)), before("event_time", ctx.monthStart)],
@@ -521,7 +507,6 @@ export const QUESTIONS = [
     class: "filtered-variants",
     question: "Weekly active users: all users, mobile users and US users as three lines",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       measures: ["active_users"],
       by: "week",
@@ -548,7 +533,6 @@ export const QUESTIONS = [
     class: "filtered-variants",
     question: "Monthly events: dashboard views versus CSV exports",
     dataset: "events",
-    needs: ["K-01", "AN-C2", "AN-Q1"],
     request: (ctx) => ({
       by: "month",
       filters: [since("event_time", ctx.monthsAgo(12)), before("event_time", ctx.monthStart)],
@@ -576,7 +560,6 @@ export const QUESTIONS = [
     class: "having",
     question: "Countries with more than 100 active users",
     dataset: "events",
-    needs: ["AN-01"],
     request: () => ({
       dimensions: ["country"],
       measures: ["active_users"],
@@ -592,7 +575,6 @@ export const QUESTIONS = [
     class: "having",
     question: "Accounts with over 10,000 of paid USD revenue",
     dataset: "invoices",
-    needs: ["AN-01"],
     request: () => ({
       dimensions: ["tenant_id"],
       measures: ["revenue"],
@@ -609,7 +591,6 @@ export const QUESTIONS = [
     class: "having",
     question: "Pages with an average duration over 500 ms and more than 100 events",
     dataset: "events",
-    needs: ["AN-01"],
     request: () => ({
       dimensions: ["page_path"],
       measures: ["avg_duration_ms", "event_count"],
@@ -631,7 +612,6 @@ export const QUESTIONS = [
     clockRelative: true,
     question: "Events per day over the last 30 days",
     dataset: "events",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       measures: ["event_count"],
       by: "day",
@@ -648,7 +628,6 @@ export const QUESTIONS = [
     clockRelative: true,
     question: "Paid revenue by currency last quarter",
     dataset: "invoices",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       dimensions: ["currency"],
       measures: ["revenue"],
@@ -664,7 +643,6 @@ export const QUESTIONS = [
     clockRelative: true,
     question: "Active accounts year to date by month",
     dataset: "events",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       measures: ["active_accounts"],
       by: "month",
@@ -682,7 +660,6 @@ export const QUESTIONS = [
     class: "or-filters",
     question: "Events from the US or on mobile, by browser",
     dataset: "events",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       dimensions: ["device_browser"],
       measures: ["event_count"],
@@ -703,7 +680,6 @@ export const QUESTIONS = [
     class: "or-filters",
     question: "Invoices that are open, or paid in EUR, by status",
     dataset: "invoices",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       dimensions: ["status"],
       measures: ["invoice_count"],
@@ -731,7 +707,6 @@ export const QUESTIONS = [
     class: "or-filters",
     question: "Active users excluding internal pages (not /admin and not /internal)",
     dataset: "events",
-    needs: ["AN-C4", "AN-Q2"],
     request: () => ({
       measures: ["active_users"],
       filters: [
@@ -757,7 +732,7 @@ export const QUESTIONS = [
     class: "funnel",
     question: "Of users who viewed a dashboard, how many exported a CSV within 7 days?",
     dataset: "events",
-    needs: ["AN-C6", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: (ctx) => ({
       kind: "funnel",
       entity: "user_id",
@@ -782,7 +757,7 @@ export const QUESTIONS = [
     question:
       "Account funnel: any event, then a dashboard view, then an export, within 14 days, by device type",
     dataset: "events",
-    needs: ["AN-C6", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: (ctx) => ({
       kind: "funnel",
       entity: "tenant_id",
@@ -808,7 +783,7 @@ export const QUESTIONS = [
     question:
       "Signup to first paid invoice: accounts that signed up, used the product, subscribed, then paid",
     dataset: "activity",
-    needs: ["AN-C8", "AN-C6", "AN-Q3", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: () => ({
       kind: "funnel",
       entity: "tenant_id",
@@ -833,7 +808,7 @@ export const QUESTIONS = [
     class: "retention",
     question: "Weekly user retention for cohorts from the last 8 weeks",
     dataset: "events",
-    needs: ["AN-C7", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: (ctx) => ({
       kind: "retention",
       entity: "user_id",
@@ -854,7 +829,7 @@ export const QUESTIONS = [
     class: "retention",
     question: "Monthly account retention by signup cohort over the last 6 months",
     dataset: "events",
-    needs: ["AN-C7", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: (ctx) => ({
       kind: "retention",
       entity: "tenant_id",
@@ -875,7 +850,7 @@ export const QUESTIONS = [
     class: "retention",
     question: "Of users who exported a CSV, how many exported again in each following week?",
     dataset: "events",
-    needs: ["AN-C7", "AN-V3"],
+    unsupported: NOT_A_DATASET_QUERY,
     request: (ctx) => ({
       kind: "retention",
       entity: "user_id",

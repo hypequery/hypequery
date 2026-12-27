@@ -14,7 +14,7 @@ type Question = {
 const ctx: unknown = dateContext(new Date("2026-11-22T00:00:00Z"));
 const datasetRequests = (QUESTIONS as unknown as readonly Question[]).flatMap((question) => {
   const request = question.request?.(ctx);
-  // Funnels and retention are operations of their own, not dataset queries (AN-V3).
+  // Funnels and retention are operations of their own, not dataset queries.
   return request && request.kind === undefined ? [{ question, request }] : [];
 });
 
