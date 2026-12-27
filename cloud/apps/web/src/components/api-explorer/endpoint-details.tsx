@@ -18,6 +18,7 @@ import {
 import type { CloudGatewayRegistryEndpoint } from "@/lib/endpoints/gateway-contract";
 import { ApiSectionHeading, endpointDescription, MethodBadge } from "./api-explorer-shared";
 import { DatasetQueryOptions, SchemaPanel } from "./endpoint-schema";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 type CodeTab = "typescript" | "react" | "curl";
 
@@ -90,8 +91,8 @@ function CodeSamples({
       {tab === "react" ? (
         <p className="mt-2 text-base leading-relaxed text-text-dim">
           Install <code>@hypequery/react</code> and <code>@tanstack/react-query</code>, then run{" "}
-          <code>npx hypequery generate:client --cloud</code>. The browser calls hypequery directly
-          with each signed-in user&apos;s token; API keys stay on your server.
+          <code>{HYPEQUERY_CLI_COMMAND} generate:client --cloud</code>. The browser calls hypequery
+          directly with each signed-in user&apos;s token; API keys stay on your server.
         </p>
       ) : null}
     </section>

@@ -17,6 +17,7 @@ import {
   executionPath,
   schemaToTypeScript,
 } from "./model";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 const inputSchema = validateProtocolSchema({
   kind: "object",
@@ -129,7 +130,7 @@ describe("API explorer model", () => {
     const react = createReactSample(endpoint);
 
     expect(react).toContain('from "@hypequery/react"');
-    expect(react).toContain("npx hypequery generate:client --cloud");
+    expect(react).toContain(`${HYPEQUERY_CLI_COMMAND} generate:client --cloud`);
     expect(react).toContain("createHypequeryClient<ClientApi>");
     expect(react).toContain("<HypequeryProvider key={userId} client={client}>");
     expect(react).toContain('return useQuery("dataset:recentOrders", input)');

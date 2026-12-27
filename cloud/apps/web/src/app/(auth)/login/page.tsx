@@ -64,7 +64,7 @@ function LoginContent() {
             <div className="space-y-3 bg-accent-soft p-4 text-base leading-relaxed text-muted-foreground">
               <p>Ask them to invite your work email from their organisation settings.</p>
               <p>
-                Then open the invitation link in that email. It will sign you in and confirm which
+                Then open the invitation link they send you. It will sign you in and confirm which
                 organisation you are joining.
               </p>
             </div>
@@ -89,7 +89,7 @@ function LoginContent() {
             newUserCallbackURL="/onboarding/organisation"
             callbackURL={callbackURL}
           />
-          {isCliAuthorization ? (
+          {isCliAuthorization && methods.magicLink ? (
             <p className="mt-4 bg-accent-soft px-3.5 py-3 text-base leading-relaxed text-muted-foreground">
               Open the sign-in email on this computer. The CLI callback points to this machine and
               will not complete from a phone or another device.

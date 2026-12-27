@@ -3,7 +3,7 @@ import { recordOnboardingEvent } from "@/lib/onboarding/store";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
-import { assistantNotConfiguredMessage } from "@/lib/assistant/not-configured";
+import { assistantNotConfiguredMessage } from "@/lib/entitlements/assistant-key";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { redactedText } from "@/lib/privacy/redact-secrets";
 import {

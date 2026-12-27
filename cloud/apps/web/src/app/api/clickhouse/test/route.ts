@@ -19,6 +19,7 @@ import {
 } from "@hypequery/onboard-engine/databases";
 import {
   ClickHouseConnectionError,
+  hostNotAllowed,
   queryClickHouse,
   testClickHouseConnection,
 } from "@/lib/clickhouse/test-connection";
@@ -146,8 +147,13 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (error instanceof ClickHouseConnectionError) {
+      // A host this instance may not dial never reached ClickHouse: the message
+      // says what to change, and advice about its grants would mislead.
       return NextResponse.json(
-        { error: error.message, fixes: connectionFixes(parsed.data.host) },
+        {
+          error: error.message,
+          ...(hostNotAllowed(error) ? {} : { fixes: connectionFixes(parsed.data.host) }),
+        },
         { status: 502 },
       );
     }

@@ -14,7 +14,7 @@ export function scopeInCodePrompt(input: { dataset: string; column: string }): s
 
 1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
 2. Add tenantKey: '${column}' to it. ${column} must be the column that says which customer a row belongs to; if it isn't, stop and ask me which column is.
-3. Run \`npx hypequery deployment:build analytics/cloud.ts\` and fix any errors, then \`npx hypequery deploy analytics/cloud.ts\`.
+3. Run \`${HYPEQUERY_CLI_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts\`.
 4. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
 
 Don't change any other dataset's access settings.`;
@@ -39,7 +39,7 @@ export function scopeViaLinkPrompt(input: {
 1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
 2. Give it ${column}: point it at a table or view that carries ${column} for each row (joined from the "${via}" table on ${key}). If you can't tell how, stop and ask me.
 3. Add tenantKey: '${column}' to it.
-4. Run \`npx hypequery deployment:build analytics/cloud.ts\` and fix any errors, then \`npx hypequery deploy analytics/cloud.ts\`.
+4. Run \`${HYPEQUERY_CLI_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts\`.
 5. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
 
 Don't change any other dataset's access settings.`;
@@ -51,11 +51,13 @@ const startWith = (dataset: string | null) =>
 
 /** Connect a React app to the live release, for the chosen access mode. */
 export function connectReactPrompt(input: {
+  /** This instance's app origin, which the CLI signs in to. */
+  appOrigin: string;
   customerOrigin: string;
   dataset: string | null;
   mode: CustomerAccessMode | null;
 }): string {
-  const { customerOrigin, dataset, mode } = input;
+  const { appOrigin, customerOrigin, dataset, mode } = input;
   if (mode === "backend" || mode === "internal")
     return connectServerPrompt({ customerOrigin, dataset, perCustomer: mode === "backend" });
   const token =
@@ -67,7 +69,7 @@ export function connectReactPrompt(input: {
   return `Connect this React app to our hypequery datasets.
 
 1. Install @hypequery/react and @tanstack/react-query.
-2. Run \`${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output src/hypequery-client.ts\` (run \`${HYPEQUERY_CLI_COMMAND} login\` first if it asks). Use this exact command: plain \`npx hypequery\` installs an unrelated package. Don't edit the generated file.
+2. Run \`${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output src/hypequery-client.ts\` (run \`${HYPEQUERY_CLI_COMMAND} login --cloud-url ${appOrigin}\` first if it asks). Use this exact command: plain \`npx hypequery\` installs an unrelated package. Don't edit the generated file.
 3. Create src/analytics.tsx: export useDataset from createAnalyticsHooks<ClientApi>() with no config, and an AnalyticsProvider that builds createHypequeryClient<ClientApi>({ baseUrl: clientBaseUrl, manifest: clientManifest, token: () => getUserToken() }) per signed-in user and renders <HypequeryProvider key={userId} client={client}>.
 4. ${token}
 5. Render AnalyticsProvider inside the sign-in boundary and replace one chart with useDataset on ${startWith(dataset)} to prove it works.

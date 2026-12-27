@@ -43,6 +43,7 @@ function useNow() {
 export function DashboardsLanding({
   dashboards: initial,
   canEdit,
+  chat = true,
   canEditTheme = canEdit,
   canDeleteAll = false,
   theme: initialTheme = DEFAULT_DASHBOARD_THEME,
@@ -50,6 +51,8 @@ export function DashboardsLanding({
   dashboards: readonly DashboardSummaryJson[];
   /** Make, duplicate and change one's own dashboards (`chat:ask`). */
   canEdit: boolean;
+  /** The project has a chat; one managed in code doesn't. */
+  chat?: boolean;
   /** Set the project's dashboard theme, which every dashboard shares (editors only). */
   canEditTheme?: boolean;
   /** Admins also delete dashboards others shared (moderation); others only their own. */
@@ -87,7 +90,7 @@ export function DashboardsLanding({
       <PageHeading
         title="Dashboards"
         description={
-          canEdit
+          canEdit && chat
             ? "Built on Published. Ask chat to make one, or start blank."
             : "Built on Published."
         }
@@ -126,11 +129,13 @@ export function DashboardsLanding({
         creating={creating}
         onCreate={create}
         emptyAction={
-          <Link href="/chat" className="text-foreground underline">
-            Open chat
-          </Link>
+          chat ? (
+            <Link href="/chat" className="text-foreground underline">
+              Open chat
+            </Link>
+          ) : null
         }
-        newHint="or ask chat: “dashboard of weekly revenue”"
+        newHint={chat ? "or ask chat: “dashboard of weekly revenue”" : null}
         wrapGrid={(grid) => <DashboardThemeScope theme={theme}>{grid}</DashboardThemeScope>}
         renderCard={(dashboard) => (
           <DashboardCard

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { assistantNotConfiguredMessage } from "@/lib/assistant/not-configured";
+import { assistantNotConfiguredMessage } from "@/lib/entitlements/assistant-key";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { publishedMode, threadView } from "@/lib/assistant/mode";
 import { claimTurn, readThread, releaseTurn, saveCompaction } from "@/lib/assistant/threads";

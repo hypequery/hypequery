@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CustomerScopeReview } from "./customer-scope-review";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 afterEach(() => {
   cleanup();
@@ -83,7 +84,7 @@ describe("customer scope review", () => {
     // Snippets are split into coloured spans, so match each block's whole text.
     const code = screen.getAllByRole("code").map((block) => block.textContent);
     expect(code).toContain("tenantKey: 'tenant_id',");
-    expect(code).toContain("npx hypequery deploy analytics/cloud.ts");
+    expect(code).toContain(`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts`);
     const prompt = screen.getByText(/Scope the hypequery dataset "orders"/);
     expect(prompt.textContent).toContain("Add tenantKey: 'tenant_id' to it.");
     expect(prompt.textContent).toContain("x-hypequery-tenant-id");

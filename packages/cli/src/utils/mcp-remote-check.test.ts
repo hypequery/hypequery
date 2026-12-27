@@ -85,6 +85,12 @@ describe('remote MCP self-test', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('checks a self-hosted project served on this machine over plain http', async () => {
+    await expect(checkRemoteMcp({
+      url: 'http://demo.projects.localhost:3000/mcp', key: 'hq_key', fetch: hostedMcp() as never,
+    })).resolves.toMatchObject({ ok: true });
+  });
+
   it('reports an unreachable endpoint without leaking the key', async () => {
     const result = await checkRemoteMcp({
       url: URL_,

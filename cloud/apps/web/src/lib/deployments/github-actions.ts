@@ -43,7 +43,7 @@ export function githubActionsWorkflow({
 }) {
   const error = githubActionsLayoutError({ branch, installDirectory, sourceDirectory, sourcePath });
   if (error) throw new Error(error);
-  // Every published CLI (pinned 1.31.0 included) refuses --project without
+  // Every published CLI (the pinned one included) refuses --project without
   // --environment. Drop the deploy flag below when the hypequery-core CLI
   // follow-up (no --environment, project-only deploy URLs) is released and pinned.
   // Same group as workflows generated before the project split, so a regenerated workflow

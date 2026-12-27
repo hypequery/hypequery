@@ -17,7 +17,8 @@ is; hypequery connects to it.
   newer.
 - A ClickHouse the machine can reach, and a read-only user on it.
 - For a public instance: two DNS names (below), and ports 80 and 443 open.
-- For the assistant (drafting a data model, chat): an Anthropic API key.
+- For the assistant (drafting a data model, chat): an Anthropic API key. Without
+  one you add datasets by hand from your tables, or deploy them from code.
 
 ## A first look, with sample data
 
@@ -37,12 +38,39 @@ Open http://localhost:3000 and sign in as `demo@example.com` with the password
 small SaaS's tenants, users, events and subscriptions.
 
 From there you draft a data model with the assistant (add `ANTHROPIC_API_KEY`
-to `web.env`, then `docker compose up -d`), or deploy one you wrote with
-`npx hypequery deploy`. Publishing it gives the project its API, its MCP
+to `web.env`, then `docker compose up -d`), or
+[deploy one from code](#deploying-a-model-from-code). Publishing it gives the project its API, its MCP
 server and its embeds, at `http://demo.projects.localhost:3000`.
 
 Browsers resolve `*.localhost` to this machine on their own. Other tools may
 not: with curl, add `--resolve demo.projects.localhost:3000:127.0.0.1`.
+
+## Deploying a model from code
+
+A model written with the hypequery SDKs is deployed with the CLI. Sign it in to
+your own instance first; without `--cloud-url` it signs in to hypequery Cloud.
+From the repository that holds the model:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery login --cloud-url http://localhost:3000
+npx --yes --package=@hypequery/cli hypequery deploy analytics/cloud.ts
+```
+
+Use your app's address instead of `http://localhost:3000` on a public instance,
+and add `--device` to `login` on a machine without a browser. In a repository
+with `@hypequery/cli` installed, `npx hypequery` is enough; elsewhere npm
+resolves that name to a different package.
+
+Deploying a model makes the project code-managed: its model changes only
+through deploys, and it has no chat. Dashboards, the API, the MCP server and
+the embeds work the same.
+
+To check the MCP server, create an API key under **API keys** with the
+`mcp:invoke` scope, set it as `HYPEQUERY_API_KEY`, and run:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery mcp --self-test --url http://demo.projects.localhost:3000/mcp
+```
 
 ## A public instance
 

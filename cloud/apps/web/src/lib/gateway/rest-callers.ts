@@ -230,6 +230,17 @@ function isTrustedBrowserRequest(request: Request) {
   return isSameOriginRequest(request) || request.headers.get("sec-fetch-site") === "same-origin";
 }
 
+/** Browsers send at least one of these on a request to another site. */
+function isBrowserRequest(request: Request) {
+  return request.headers.has("origin") || request.headers.has("sec-fetch-site");
+}
+
+function unauthenticated(message: string) {
+  return gatewayError(401, "HQ_CLOUD_GATEWAY_UNAUTHENTICATED", message, {
+    "WWW-Authenticate": "Bearer",
+  });
+}
+
 /**
  * A signed-in member's same-origin browser session, on a target they can
  * reach. Members who can create keys (and so could mint one naming any
@@ -240,16 +251,15 @@ export async function sessionCaller(
   target: ProtocolDeploymentReleaseTarget,
 ): Promise<ExecutionCaller | Response> {
   if (!isTrustedBrowserRequest(request)) {
+    // Not one of the app's own pages, so only a key could authenticate it. Say
+    // that to a client that isn't a browser, or whose bearer token is no key.
+    if (!isBrowserRequest(request) || /^Bearer\s/i.test(request.headers.get("authorization") ?? ""))
+      return unauthenticated("Provide a valid API key as a bearer token.");
     return gatewayError(403, "HQ_CLOUD_GATEWAY_INVALID_ORIGIN", "Invalid request origin.");
   }
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
-    return gatewayError(
-      401,
-      "HQ_CLOUD_GATEWAY_UNAUTHENTICATED",
-      "Sign in or provide a gateway credential.",
-      { "WWW-Authenticate": "Bearer" },
-    );
+    return unauthenticated("Sign in or provide a gateway credential.");
   }
   const access = await resolveDeploymentTargetAccess(
     { kind: "session", userId: session.user.id },
