@@ -33,6 +33,7 @@ export function useLoaded<T>(
 
   useEffect(() => {
     if (!enabled) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set once the read answers
     void run();
     return () => {
       latest.current += 1;

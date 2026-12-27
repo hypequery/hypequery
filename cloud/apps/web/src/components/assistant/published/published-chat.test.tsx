@@ -21,17 +21,20 @@ vi.mock("next/navigation", () => ({
     return new URLSearchParams(search);
   },
 }));
-const sidebar = vi.hoisted(() => ({ onSelect: (_id: string) => {} }));
+const sidebar = vi.hoisted(() => ({}) as { onSelect: (id: string) => void });
 vi.mock("@/components/app/chat-route-shell", () => ({
   useChatSidebarActions: (actions: typeof sidebar) => {
     sidebar.onSelect = actions.onSelect;
   },
 }));
 /** The conversation keeps its own panes from what it opened with, and reports them. */
-const panes = vi.hoisted(() => ({
-  setDashboard: (_id: string | null) => {},
-  setTrace: (_id: string | null) => {},
-}));
+const panes = vi.hoisted(
+  () =>
+    ({}) as {
+      setDashboard: (id: string | null) => void;
+      setTrace: (id: string | null) => void;
+    },
+);
 vi.mock("./published-conversation", () => ({
   PublishedConversation: function Conversation(props: {
     threadId: string | null;

@@ -538,6 +538,9 @@
     "POST /api/gateway/[project]/embed/threads/[[...path]]": {
       "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
     },
+    "POST /api/gateway/[project]/embed/tiles/query": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
     "POST /api/gateway/[project]/embed/tokens": {
       "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
     },
@@ -645,6 +648,9 @@
     },
     "POST /v1/deployments/[...path]": {
       "exempt": "Deployment protocol (Core), called by the CLI directly"
+    },
+    "POST /v1/feedback": {
+      "operation": "feedback.create"
     },
     "POST /v1/org/[[...path]]": {
       "exempt": "The registry's own mount"

@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const web = join(repo, "apps/web/src");
 const parity = JSON.parse(readFileSync(join(web, "lib/operations/parity.json"), "utf8"));
-const spec = JSON.parse(readFileSync(join(repo, "specs/cloud-api/operations-v1.json"), "utf8"));
+const spec = JSON.parse(readFileSync(join(repo, "../specs/cloud-api/operations-v1.json"), "utf8"));
 const operations = new Set(spec.operations.map((operation) => operation.name));
 const VERB = "GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD";
 // `export async function GET`, `export const GET`, `export { handler as GET }`,

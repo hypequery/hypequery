@@ -18,6 +18,7 @@ COPY apps/executor/package.json apps/executor/package.json
 COPY packages/execution-contract/package.json packages/execution-contract/package.json
 COPY packages/embed/package.json packages/embed/package.json
 COPY packages/onboard-engine/package.json packages/onboard-engine/package.json
+COPY patches patches
 RUN pnpm install --frozen-lockfile --filter "@hypequery-app/web..."
 
 COPY packages packages

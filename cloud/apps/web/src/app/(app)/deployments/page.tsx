@@ -6,7 +6,7 @@ import { RollbackToPrevious } from "@/components/deployments/rollback-to-previou
 import { getDeploymentOverview } from "@/lib/deployments/overview";
 import { liveSummary } from "@/lib/deployments/release-summary";
 import { getPreviousLiveVersion } from "@/lib/deployments/versions";
-import { loadDeploymentsPage } from "@/lib/deployments/page-access";
+import { loadDeploymentsPage } from "./page-access";
 
 export const dynamic = "force-dynamic";
 

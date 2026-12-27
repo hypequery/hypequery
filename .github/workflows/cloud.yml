@@ -99,9 +99,14 @@ jobs:
       - name: Format
         run: pnpm format:check
 
-      # Code under the commercial licence is reached only from listed files.
+      # ESLint, plus: folders import in one direction, the commercial code is
+      # reached only from listed files, every route is an API operation or says
+      # why not, and every production dependency's licence is allowed.
       - name: Lint
         run: pnpm lint
+
+      - name: Known vulnerabilities in production dependencies
+        run: pnpm audit --prod --audit-level high
 
       - name: Typecheck
         run: pnpm typecheck

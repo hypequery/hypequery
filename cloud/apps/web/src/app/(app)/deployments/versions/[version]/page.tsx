@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { PageContent } from "@/components/ui/page-section";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { PublishedVersionDetail } from "@/components/deployments/published-version-detail";
-import { loadDeploymentsPage } from "@/lib/deployments/page-access";
+import { loadDeploymentsPage } from "../../page-access";
 import {
   getPublishedVersion,
   listPublishedVersions,

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import sharedUi from "./scripts/eslint-shared-ui.mjs";
 
 const webRoot = fileURLToPath(new URL("./apps/web", import.meta.url));
+const { version: reactVersion } = createRequire(`${webRoot}/package.json`)("react/package.json");
 const typescriptResolver = createRequire(import.meta.resolve("eslint-config-next")).resolve(
   "eslint-import-resolver-typescript",
 );
@@ -92,8 +93,7 @@ const withTables = (restrictions) => ({
   ...restrictions,
   paths: [...restrictions.paths, tablePrimitives],
 });
-// Existing violations, each removed by a later step of
-// plans/organisation-review-2026-11-19.md. Delete the override with the fix.
+// Overrides for existing violations. Delete each with its fix.
 const knownViolations = [];
 
 const eslintConfig = [
@@ -141,6 +141,8 @@ const eslintConfig = [
       next: {
         rootDir: webRoot,
       },
+      // React is a dependency of the packages, not of the root ESLint runs from.
+      react: { version: reactVersion },
     },
     rules: {
       // Introduced by eslint-config-next 16; existing code predates them.

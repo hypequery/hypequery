@@ -1,7 +1,7 @@
 import { MCPToolError, createMCPErrorResponse, type MCPToolExecutor } from "@hypequery/mcp";
 
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
-import { publicAppOrigin } from "@/lib/endpoints/app-origin";
+import { publicAppOrigin } from "@/lib/config/public-origin";
 import { can } from "@/lib/organizations/capabilities";
 import type { McpPrincipalContext } from "@/lib/mcp/authorization";
 import { createTargetDataExecutor } from "@/lib/mcp/target-executor";

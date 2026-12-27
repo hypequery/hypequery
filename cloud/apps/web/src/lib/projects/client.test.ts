@@ -4,7 +4,7 @@ import { projectsApi } from "./client";
 afterEach(() => vi.unstubAllGlobals());
 
 it("keeps a long name's slug within the 64 characters a project may have", async () => {
-  const fetch = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({}));
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({}));
   vi.stubGlobal("fetch", fetch);
   await projectsApi.create("Quarterly revenue ".repeat(4) + "report");
   const { project } = JSON.parse(String(fetch.mock.calls[0]![1]!.body)) as {
