@@ -1,0 +1,47 @@
+# Local development stack for hosted CSV uploads (decision 0023).
+# Not for production: production uses ClickHouse Cloud and S3 (infra/upload-store).
+# Start with `pnpm upload-store:up`; see docs/csv-uploads-local-dev.md.
+name: hq-upload-store
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    container_name: hq-upload-clickhouse
+    environment:
+      # The ingest worker's admin user (named as in infra/upload-store/sql). SQL access management lets it create
+      # databases, users, grants and settings profiles, as on ClickHouse Cloud.
+      CLICKHOUSE_USER: hq_ingest
+      CLICKHOUSE_PASSWORD: local-ingest-admin
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:18123:8123"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8123/ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # S3-compatible object store. MinIO's images left Docker Hub, so this is
+  # RustFS (MinIO-compatible API). The bucket and its CORS rule are created by
+  # scripts/upload-store-local.mjs. ClickHouse reaches it as http://s3:9000;
+  # the worker and the browser use http://localhost:19000.
+  s3:
+    image: rustfs/rustfs:1.1.0
+    container_name: hq-upload-s3
+    environment:
+      RUSTFS_ACCESS_KEY: hqlocaladmin
+      RUSTFS_SECRET_KEY: hqlocaladmin-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001"
+    volumes:
+      - s3-data:/data
+
+volumes:
+  clickhouse-data:
+  s3-data:
