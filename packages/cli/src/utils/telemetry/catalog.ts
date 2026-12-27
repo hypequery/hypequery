@@ -31,6 +31,8 @@ export const COMMON_PROPERTIES = {
 } as const satisfies Fields;
 
 const generation = {
+  mode: optional(enumeration('Are schema types generated or checked in CI?', ['write', 'check'])),
+  check_result: optional(enumeration('Does CI find stale schema types?', ['up_to_date', 'out_of_date', 'missing'])),
   chdb_path_given: optional(boolean('Is persistent embedded ClickHouse adopted?')),
   tables_filter_used: optional(boolean('Are targeted type-generation workflows used?')),
   table_count_bucket: optional(count('How large are introspected schemas?')),

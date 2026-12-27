@@ -8,6 +8,7 @@ export interface ChdbGeneratorOptions {
   chdbPath?: string;
   onColumn?: GenerateTypesOptions['onColumn'];
   onUnsupportedType?: GenerateTypesOptions['onUnsupportedType'];
+  write?: GenerateTypesOptions['write'];
 }
 
 /**
@@ -22,6 +23,7 @@ export async function generateChdbTypes(options: ChdbGeneratorOptions) {
     includeUsageExample: false,
     ...(options.onColumn ? { onColumn: options.onColumn } : {}),
     ...(options.onUnsupportedType ? { onUnsupportedType: options.onUnsupportedType } : {}),
+    ...(options.write ? { write: options.write } : {}),
     ...(options.includeTables ? { includeTables: options.includeTables } : {}),
     ...(options.excludeTables ? { excludeTables: options.excludeTables } : {}),
   };

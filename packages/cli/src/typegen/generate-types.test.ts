@@ -188,4 +188,19 @@ describe('generateTypes', () => {
     expect(written).not.toContain('export interface EventsRecord');
     expect(generatedTables).toEqual(['users']);
   });
+
+  it('hands the definitions to `write` without touching the output path', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'hq-typegen-'));
+    const outputPath = path.join(dir, 'nested', 'schema.ts');
+    let contents = '';
+
+    const tables = await generateTypes(outputPath, {
+      client: fakeClient(usersAndEvents),
+      write: async (generated) => { contents = generated; },
+    });
+
+    expect(tables).toEqual(['users', 'events']);
+    expect(contents).toContain('export interface IntrospectedSchema');
+    await expect(readFile(outputPath, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
 });

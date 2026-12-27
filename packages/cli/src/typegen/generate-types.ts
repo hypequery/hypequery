@@ -41,6 +41,8 @@ export interface GenerateTypesOptions {
   /** Optional aggregate-observation hooks; errors never affect generation. */
   onColumn?: () => void;
   onUnsupportedType?: (type: string) => void;
+  /** Receives the generated source instead of `outputPath`, which is then left untouched. */
+  write?: (contents: string) => Promise<void>;
 }
 
 interface GeneratedTypeDefinitions {
@@ -180,14 +182,20 @@ export async function generateTypeDefinitions(
 /**
  * Generates TypeScript type definitions from the ClickHouse database schema and
  * writes them to `outputPath`, creating the containing directory if needed.
- * Returns the names of the tables represented in the generated file.
+ * Returns the names of the tables represented in the generated file. Pass
+ * `write` to receive the source without touching the file.
  */
 export async function generateTypes(
   outputPath: string,
   options: GenerateTypesOptions
 ): Promise<string[]> {
-  const { client, ...definitionOptions } = options;
+  const { client, write, ...definitionOptions } = options;
   const generated = await buildTypeDefinitions(client, definitionOptions);
+
+  if (write) {
+    await write(generated.contents);
+    return generated.tableNames;
+  }
 
   // Ensure the output directory exists
   const outputDir = path.dirname(path.resolve(outputPath));
