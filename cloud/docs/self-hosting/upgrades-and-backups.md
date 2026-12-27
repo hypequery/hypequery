@@ -37,6 +37,14 @@ docker compose up -d
 docker compose logs web | grep hypequery
 ```
 
+### Releases
+
+Each release has an `app-v<version>` tag and notes on
+[GitHub](https://github.com/hypequery/hypequery/releases). The first are
+release candidates, which only their own tag names: set
+`HYPEQUERY_IMAGE_TAG=1.0.0-rc.0`, say, in `.env`. From `1.0.0` on you can leave
+it unset.
+
 The image tag `1` follows the latest release of major version 1. The web
 service brings the database up to date as it starts and says so
 (`Database migrations are up to date.`); if a migration fails it stops with
@@ -51,8 +59,8 @@ notes say what to do first.
 ### Running migrations yourself
 
 Set `HYPEQUERY_AUTO_MIGRATION_DISABLED=true` in `web.env` if schema changes
-must go through your own process. Before each upgrade, from a checkout of the
-release you are moving to:
+must go through your own process. Before each upgrade, from `cloud/` in a
+checkout of the release you are moving to, after `pnpm install`:
 
 ```bash
 DATABASE_URL=postgresql://… pnpm --filter @hypequery-app/web db:migrate
@@ -64,14 +72,14 @@ migration on, the web service does both.
 
 ## Verifying an image
 
-Release images are built from a version tag by the repository's
-`self-hosted-images.yml` workflow and signed with its identity, with no key
+Release images are built from `main` by the repository's `app-images.yml`
+workflow and signed with its identity, with no key
 for anyone to keep. To check one before you run it:
 
 ```bash
 cosign verify ghcr.io/hypequery/hypequery-web:1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github\.com/hypequery/[^/]+/\.github/workflows/self-hosted-images\.yml@refs/tags/v'
+  --certificate-identity-regexp '^https://github\.com/hypequery/hypequery/\.github/workflows/app-images\.yml@refs/heads/main$'
 ```
 
 The same for `hypequery-executor`. Each image also carries a build

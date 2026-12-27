@@ -7,3 +7,6 @@
 **/dist
 **/node_modules
 **/*.tsbuildinfo
+# No image needs these, and deploy/compose holds an instance's own keys.
+deploy
+docs

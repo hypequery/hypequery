@@ -25,7 +25,16 @@ customer_domain=""
 port=3000
 own_proxy=false
 demo=""
+
+refuse() {
+  echo "$1" >&2
+  exit 2
+}
+
 while [ $# -gt 0 ]; do
+  case "$1" in
+    --app-host|--customer-domain|--port) [ -n "${2:-}" ] || refuse "$1 needs a value." ;;
+  esac
   case "$1" in
     --app-host) app_host="$2"; shift 2 ;;
     --customer-domain) customer_domain="$2"; shift 2 ;;
@@ -33,14 +42,25 @@ while [ $# -gt 0 ]; do
     --own-proxy) own_proxy=true; shift ;;
     --demo) demo=demo; shift ;;
     -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $1" >&2; exit 2 ;;
+    *) refuse "Unknown option: $1" ;;
   esac
 done
 
-if [ -n "$app_host" ] && [ -z "$customer_domain" ] || [ -z "$app_host" ] && [ -n "$customer_domain" ]; then
-  echo "Give --app-host and --customer-domain together." >&2
-  exit 2
+if [ -n "$app_host" ] && [ -z "$customer_domain" ]; then
+  refuse "Give --app-host and --customer-domain together."
+elif [ -z "$app_host" ] && [ -n "$customer_domain" ]; then
+  refuse "Give --app-host and --customer-domain together."
+elif [ "$own_proxy" = true ] && [ -z "$app_host" ]; then
+  refuse "--own-proxy needs --app-host and --customer-domain."
 fi
+for host in "$app_host" "$customer_domain"; do
+  case "$host" in
+    *[!A-Za-z0-9.-]*) refuse "Give a host name alone, such as analytics.example.com, not \"$host\"." ;;
+  esac
+done
+case "$port" in
+  *[!0-9]*) refuse "--port must be a number, not \"$port\"." ;;
+esac
 
 for file in .env postgres.env web.env executor.env shared.env clickhouse.env; do
   if [ -e "$file" ]; then
@@ -52,8 +72,7 @@ done
 if [ -n "$app_host" ]; then
   case "$app_host" in
     "$customer_domain"|*".$customer_domain")
-      echo "The app's host must not be on or under the customer domain: projects and the app are separate origins." >&2
-      exit 2 ;;
+      refuse "The app's host must not be on or under the customer domain: projects and the app are separate origins." ;;
   esac
   app_url="https://$app_host"
   if [ "$own_proxy" = true ]; then proxy=own; else proxy=caddy; fi
@@ -89,6 +108,8 @@ if [ "$proxy" = own ]; then
   echo
 fi
 echo "Start it:   docker compose up -d"
+echo "  or, to run this checkout rather than a release:"
+echo "            docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build"
 echo "Then open:  $app_url"
 if [ -n "$demo" ]; then
   echo

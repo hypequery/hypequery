@@ -22,11 +22,15 @@ is; hypequery connects to it.
 ## A first look, with sample data
 
 ```bash
-git clone https://github.com/hypequery/hypequery-cloud.git
-cd hypequery-cloud/deploy/compose
+git clone --depth 1 https://github.com/hypequery/hypequery.git
+cd hypequery/cloud/deploy/compose
 ./setup.sh --demo
-docker compose up -d
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
+
+This builds the images from the checkout, which takes several minutes and
+about 6 GB of memory. Once a version is released, `docker compose up -d` pulls
+them instead ([releases](./upgrades-and-backups.md#releases)).
 
 Open http://localhost:3000 and sign in as `demo@example.com` with the password
 `setup.sh` printed. The demo's project is connected to a ClickHouse holding a
@@ -36,10 +40,6 @@ From there you draft a data model with the assistant (add `ANTHROPIC_API_KEY`
 to `web.env`, then `docker compose up -d`), or deploy one you wrote with
 `npx hypequery deploy`. Publishing it gives the project its API, its MCP
 server and its embeds, at `http://demo.projects.localhost:3000`.
-
-To build the images from the checkout rather than pull them, use
-`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`
-for the last step ([building the images yourself](./upgrades-and-backups.md#building-the-images-yourself)).
 
 Browsers resolve `*.localhost` to this machine on their own. Other tools may
 not: with curl, add `--resolve demo.projects.localhost:3000:127.0.0.1`.

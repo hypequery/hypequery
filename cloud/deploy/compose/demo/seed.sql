@@ -89,7 +89,7 @@ SELECT
     toDateTime(today() - 30 - (cityHash64(number, 6) % 700), 'UTC') + (cityHash64(number, 7) % 86400) AS created_at
 FROM numbers(200);
 
--- About 6,000 users, more on larger plans.
+-- About 7,500 users, more on larger plans.
 INSERT INTO hypequery_demo.users
 SELECT
     rowNumberInAllBlocks() + 1 AS user_id,

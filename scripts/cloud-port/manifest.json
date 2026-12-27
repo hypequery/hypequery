@@ -639,11 +639,17 @@
       "reason": "Tests overlapping phrases in the marked question"
     },
     {
+      "path": "deploy/compose/setup.test.mjs",
+      "reason": "Tests setup.sh."
+    },
+    {
       "path": "packages/embed/src/ui/assistant-chat.test.tsx",
       "reason": "Tests Enter where the page sends messages itself."
     }
   ],
   "adapted": {
+    ".dockerignore": "Keeps an instance's own keys (deploy/compose/*.env) out of the image build.",
+    "README.md": "Describes what is here: no plans, no scripts that aren't ported, this repository's releases.",
     "apps/executor/Dockerfile": "Without the lines that copy patches/, which isn't ported yet.",
     "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
@@ -1083,7 +1089,13 @@
     "apps/web/src/lib/uploads/connect-origin.ts": "Accepts the same localhost origins as the CSP builder.",
     "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
     "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
+    "deploy/compose/README.md": "Builds the demo's images until a release is published.",
+    "deploy/compose/demo/seed.sql": "A comment's row count.",
+    "deploy/compose/setup.sh": "Fixed in Core: refuses --app-host without --customer-domain, and other options that can't work, before writing anything.",
+    "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published.",
+    "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
+    "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature.",
     "package.json": "Scripts and devDependencies cut to the packages ported so far; the braces patch waits for the package that depends on braces (pnpm refuses an unused patch). Grows back to the source file as packages land. Holds the app's version, and the scripts and dependency that change it.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
@@ -1143,10 +1155,6 @@
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
   },
   "files": {
-    ".dockerignore": {
-      "mode": "100644",
-      "blob": "8be514da72c4f892ea1bf40bafd9668f6fc3fa3c"
-    },
     ".gitignore": {
       "mode": "100644",
       "blob": "c47f797882097af930eedc4651151d9a1d43dfd9"
@@ -9007,14 +9015,6 @@
       "mode": "100644",
       "blob": "69b38e03824408c4be88b137a95f893fac3eb137"
     },
-    "deploy/compose/README.md": {
-      "mode": "100644",
-      "blob": "0347271ed8f9b070d3d66ca45906d3b0cd1567ac"
-    },
-    "deploy/compose/demo/seed.sql": {
-      "mode": "100644",
-      "blob": "10880342f189fd87cdd0188560dd85c6c71f8b86"
-    },
     "deploy/compose/docker-compose.build.yml": {
       "mode": "100644",
       "blob": "8718c361dca027e7f76a7b6baab2750e906a25fb"
@@ -9031,21 +9031,9 @@
       "mode": "100755",
       "blob": "59033e0f91a56c8a60af8f86448659de1b6d6590"
     },
-    "deploy/compose/setup.sh": {
-      "mode": "100755",
-      "blob": "a76f435b3cd7b7bc988861def9fb5e43037c0dc8"
-    },
-    "docs/self-hosting/README.md": {
-      "mode": "100644",
-      "blob": "ad9754aaac3f90e3d71a69b336a0339ceac2698e"
-    },
     "docs/self-hosting/clickhouse.md": {
       "mode": "100644",
       "blob": "679ef73f762cd64768c912e40c6998f34dd3e954"
-    },
-    "docs/self-hosting/configuration.md": {
-      "mode": "100644",
-      "blob": "5772712e57a59c63b09cea13e3754f34173b4f6a"
     },
     "docs/self-hosting/proxy-and-dns.md": {
       "mode": "100644",
@@ -9054,10 +9042,6 @@
     "docs/self-hosting/sign-in-and-email.md": {
       "mode": "100644",
       "blob": "3854c2deb15117d69bcbce9f079867c330980f16"
-    },
-    "docs/self-hosting/upgrades-and-backups.md": {
-      "mode": "100644",
-      "blob": "c5f8ffc3bdb806456967278df086edeb7cd227d3"
     },
     "ee/LICENSE": {
       "mode": "100644",

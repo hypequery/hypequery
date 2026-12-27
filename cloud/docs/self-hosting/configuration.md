@@ -17,7 +17,7 @@ once, so a wrong value stops the start with the reason in
 | `HYPEQUERY_APP_HOST` | The app's host, for the bundled proxy |
 | `HYPEQUERY_CUSTOMER_DOMAIN` | The domain projects are served under, for the bundled proxy |
 | `COMPOSE_PROFILES` | `proxy` runs the bundled Caddy, `demo` the sample ClickHouse |
-| `HYPEQUERY_IMAGE_TAG` | The release to run. Default `1`: the latest release of major version 1 |
+| `HYPEQUERY_IMAGE_TAG` | The release to run. Default `1`: the latest release of major version 1. A release candidate is named in full ([releases](./upgrades-and-backups.md#releases)) |
 
 ## `web.env`
 
@@ -28,7 +28,7 @@ once, so a wrong value stops the start with the reason in
 | `DATABASE_URL` | Postgres. A password with special characters must be percent-encoded |
 | `BETTER_AUTH_SECRET` | Signs sessions. At least 32 characters |
 | `BETTER_AUTH_URL` | The app's public URL, such as `https://analytics.example.com`. https, except on localhost |
-| `HYPEQUERY_CUSTOMER_DOMAIN` | Projects are served at `{slug}.<this>`. May carry a port. Not on or under the app's host |
+| `HYPEQUERY_CUSTOMER_DOMAIN` | Projects are served at `{slug}.<this>`. May carry a port. The app's host must not be on or under it |
 | `HYPEQUERY_SEALING_PUBLIC_KEY` | Encrypts ClickHouse credentials so only the executor can read them |
 | `HYPEQUERY_WEB_SECRETS_KEYS` | Encrypts the web service's own secrets. `version:key`, comma-separated; the highest version writes |
 | `EMBED_TOKEN_SIGNING_KEYS`, `EMBED_TOKEN_CURRENT_KEY_ID` | Sign embed tokens. A JSON map of key id to key, and the id that signs |

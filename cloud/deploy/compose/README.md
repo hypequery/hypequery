@@ -9,8 +9,11 @@ The full guide is in [`docs/self-hosting`](../../docs/self-hosting/README.md).
 
 ```bash
 ./setup.sh --demo
-docker compose up -d
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
+
+That builds the images from this checkout. Once a version is released,
+`docker compose up -d` pulls them.
 
 Open http://localhost:3000 and sign in as `demo@example.com` with the password
 `setup.sh` printed. The demo has a ClickHouse with a small SaaS's tenants,
