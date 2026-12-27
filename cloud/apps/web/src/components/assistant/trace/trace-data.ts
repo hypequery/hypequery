@@ -5,6 +5,7 @@ import type { AnswerReading } from "@hypequery/embed/internal/ui";
 import type { StoredTurnRecord } from "@/lib/chat-record/model";
 import { errorMessage } from "@/lib/client/error-message";
 import { requestJson, RequestError } from "@/lib/client/fetch";
+import { UUID } from "@/lib/id-patterns";
 
 /** What the trace reads for one answer: its turn's record and the reading. */
 export type TraceData = {
@@ -17,8 +18,6 @@ export type TraceData = {
 const FINAL = new Set(["trace-other-member", "trace-missing"]);
 
 const FAILED = "The trace could not be read.";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The route's code for a failed read (`trace-not-saved`, …), when it gave one. */
 function codeOf(failure: unknown) {

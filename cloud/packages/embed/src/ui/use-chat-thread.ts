@@ -36,6 +36,17 @@ function useEffectEvent<T extends (...args: never[]) => unknown>(handler: T): T 
   return useCallback((...args: Parameters<T>) => handlerRef.current(...args), []) as T;
 }
 
+/** How a message is shown and, if its turn is never stored, what goes back in the composer. */
+export type ChatSendOptions = {
+  /** A short label shown instead of the message. */
+  readonly displayText?: string;
+  readonly mentions?: readonly string[];
+  /** What the member typed, where the page added to it: this goes back, not the message. */
+  readonly typed?: string;
+  /** The text went back to the composer: restore what was sent with it. */
+  readonly onReturned?: () => void;
+};
+
 /**
  * One stored chat thread: loading it, sending a turn and streaming the reply,
  * queueing messages sent meanwhile, and stopping. The app's assistant chats and
@@ -406,15 +417,17 @@ export function useChatThread<
   /** Nothing else holds the chat: a message can go now. */
   const canSend = status === "idle" && !options.busy && !readOnly && !loading && !held;
 
+  /** Runs `then` unless something else was typed meanwhile, which stays in the composer. */
+  const ifComposerEmpty = useEffectEvent((then: () => void) => {
+    if (!input.trim()) then();
+  });
+
   /**
    * Sends `message`, or the composer's text when there is none. The composer
    * is cleared only when the text was its own, and a failed turn's text comes
    * back only into an empty composer, so a draft typed meanwhile stays.
    */
-  const send = async (
-    message?: string,
-    sendOptions: { readonly displayText?: string; readonly mentions?: readonly string[] } = {},
-  ) => {
+  const send = async (message?: string, sendOptions: ChatSendOptions = {}) => {
     const fromComposer = message === undefined;
     const text = (message ?? input).trim();
     if (!text || statusRef.current !== "idle" || options.busy || readOnly || loading || held)
@@ -480,9 +493,10 @@ export function useChatThread<
     }
     // Nothing was stored for this turn, so it leaves the conversation. The message itself, not
     // its short label, goes back: sending it again must repeat the same request (a label such
-    // as "Fix with AI" carries none of it).
+    // as "Fix with AI" carries none of it). A page that added to what was typed says what was.
     setEntries((current) => current.filter((entry) => !("pending" in entry)));
-    setInput((current) => (current.trim() ? current : text));
+    if (sendOptions.onReturned) ifComposerEmpty(sendOptions.onReturned);
+    setInput((current) => (current.trim() ? current : (sendOptions.typed ?? text)));
     const stopped = aborted || played.ended === "stopped";
     if (!stopped)
       setChatError(

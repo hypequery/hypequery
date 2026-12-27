@@ -1,0 +1,39 @@
+import { notFound } from "next/navigation";
+import { PageContent } from "@/components/ui/page-section";
+import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
+import { PublishedVersionDetail } from "@/components/deployments/published-version-detail";
+import { loadDeploymentsPage } from "@/lib/deployments/page-access";
+import {
+  getPublishedVersion,
+  listPublishedVersions,
+  parseVersionLabel,
+} from "@/lib/deployments/versions";
+
+export const dynamic = "force-dynamic";
+
+export default async function PublishedVersionPage({
+  params,
+}: {
+  params: Promise<{ version: string }>;
+}) {
+  const page = await loadDeploymentsPage();
+  if (!page) return <WorkspaceAccessNotice />;
+  const { target } = page;
+  const number = parseVersionLabel((await params).version);
+  if (number === null) notFound();
+  const [version, history] = await Promise.all([
+    getPublishedVersion(target.project.id, number),
+    listPublishedVersions(target.project.id, 20),
+  ]);
+  if (!version) notFound();
+  return (
+    <PageContent>
+      <PublishedVersionDetail
+        key={`${target.project.id}:${version.label}`}
+        version={version}
+        versions={history.versions}
+        currentVersion={history.currentVersion}
+      />
+    </PageContent>
+  );
+}

@@ -139,6 +139,8 @@ export function AssistantChat<T extends ChatTurn = ChatTurn>({
     if (!config.onSend && held) return void chat.enqueue(text ?? chat.input, mentioned);
     if (!config.onSend)
       return void chat.send(text, text === undefined ? { mentions: mentioned } : {});
+    // Enter submits even while the send button is disabled.
+    if (held) return;
     const value = (text ?? chat.input).trim();
     if (value) config.onSend(value);
   };

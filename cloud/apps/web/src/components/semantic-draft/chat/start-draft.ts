@@ -14,10 +14,11 @@ export async function startDraftFromLive(): Promise<string> {
 
 /**
  * Seeds the draft's chat with `message`, sent on arrival, and returns the
- * draft's address; the caller navigates there.
+ * draft's address; the caller navigates there. `started` says the draft was
+ * just started for it, rather than being one that already existed.
  */
-export function handOffToDraft(draftId: string, message: string) {
-  storeChatHandoff({ draftId, message, started: true });
+export function handOffToDraft(draftId: string, message: string, { started = true } = {}) {
+  storeChatHandoff({ draftId, message, started });
   announceDraftsChanged();
   return `/chat?draft=${encodeURIComponent(draftId)}`;
 }
