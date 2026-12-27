@@ -825,7 +825,7 @@
       "operation": "projects.connectInfo"
     },
     "app/(app)/datasets/(model)/page.tsx": {
-      "operation": "drafts.get"
+      "pending": "Releases follow-up: read the data model of a release never made live; releases.get reads a published version's and drafts.get a draft's"
     },
     "app/(app)/datasets/review/page.tsx": {
       "operation": "drafts.review"
@@ -837,7 +837,7 @@
       "operation": "drafts.list"
     },
     "app/(app)/deployments/page.tsx": {
-      "operation": "releases.status"
+      "pending": "Releases follow-up: list deployment attempts, failures included, and releases never made live; releases.list has published versions only"
     },
     "app/(app)/deployments/versions/[version]/page.tsx": {
       "operation": "releases.get"
