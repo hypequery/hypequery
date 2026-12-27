@@ -46,7 +46,9 @@ to model is enough:
 ```sql
 CREATE USER hypequery IDENTIFIED BY '…' SETTINGS readonly = 2;
 GRANT SELECT ON analytics.* TO hypequery;
-GRANT SELECT ON system.tables, system.columns, system.parts TO hypequery;
+GRANT SELECT ON system.tables TO hypequery;
+GRANT SELECT ON system.columns TO hypequery;
+GRANT SELECT ON system.parts TO hypequery;
 ```
 
 The connection form checks these grants and shows the statement for any that
