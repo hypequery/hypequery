@@ -203,6 +203,14 @@
     {
       "path": "apps/web/src/components/credentials/use-credential-manager.test.ts",
       "reason": "Replaced by DeployKeyCreator; the Keys page lists and revokes keys."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/correct.tsx",
+      "reason": "Split into the correct-menu, correction-form, correction-options and draft-status files."
+    },
+    {
+      "path": "apps/web/src/components/assistant/assistant-chat.test.tsx",
+      "reason": "Tested an alias of isPlanLimitMessage, which plan-limits.test.ts covers."
     }
   ],
   "local": [
@@ -389,6 +397,126 @@
     {
       "path": "apps/web/src/components/semantic-draft/review/review-publish-button.test.ts",
       "reason": "Tests when a draft has something to review."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/correct-menu.tsx",
+      "reason": "From correct.tsx: what a step can be corrected with."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/correction-form.tsx",
+      "reason": "From correct.tsx: the form for one correction."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/correction-options.ts",
+      "reason": "From correct.tsx: the corrections and the fix each makes, without UI."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/correction-options.test.ts",
+      "reason": "Tests correction-options.ts."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/draft-status.tsx",
+      "reason": "From correct.tsx: where a saved correction went."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/fix-preview.tsx",
+      "reason": "A fix's diff and its number before and after; shared by the fix tray and the correction."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/fix-requests.ts",
+      "reason": "The requests that save, undo and send a fix."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/use-save-fix.ts",
+      "reason": "Saving a fix to a draft and undoing it; shared by the fix tray and the correction form."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/saved-toast.tsx",
+      "reason": "From correction-draft.tsx: the toast for a saved fix."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/marked-question.tsx",
+      "reason": "From trace-view.tsx: the question with its phrases marked."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/part-path.tsx",
+      "reason": "From trace-view.tsx: one part's steps."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/chat/checks-card.tsx",
+      "reason": "From draft-chat.tsx: failing checks, now dismissable when the checks couldn't run."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/chat/checks-card.test.tsx",
+      "reason": "Tests checks-card.tsx."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/chat/draft-chat-header.tsx",
+      "reason": "From draft-chat.tsx: the draft chat's header."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/chat/send-or-hold.ts",
+      "reason": "Sends a message to the chat, or leaves it in the composer."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/chat/use-chat-handoff.ts",
+      "reason": "From the draft workspace: a message handed over from elsewhere."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/checks/use-review-tools.tsx",
+      "reason": "From the draft workspace: the checks a later draft can run again."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/use-draft-panes.ts",
+      "reason": "From the draft workspace: which of the chat and the model shows."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/use-draft-panes.test.ts",
+      "reason": "Tests use-draft-panes.ts."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/use-show-first-dataset.ts",
+      "reason": "From the draft workspace: opens the model for the first dataset."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/check-again-button.tsx",
+      "reason": "The button that runs the checks again, shared by two cards."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/model-size.ts",
+      "reason": "Datasets and measures counted in words, shared by two places."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/needs-review-card.tsx",
+      "reason": "From setup-ready.tsx."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/unverified-measures-card.tsx",
+      "reason": "From setup-ready.tsx."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/use-accept-measures.ts",
+      "reason": "From setup-ready.tsx: accepting held measures."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/setup-alert.tsx",
+      "reason": "From setup-conversation.tsx."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/setup-welcome.tsx",
+      "reason": "From setup-conversation.tsx."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/setup-banner.tsx",
+      "reason": "The frame three setup banners share."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/setup/use-schema-recheck.ts",
+      "reason": "From setup-conversation.tsx: reads the schema again after a connection change."
+    },
+    {
+      "path": "apps/web/src/components/assistant/trace/marked-question.test.tsx",
+      "reason": "Tests overlapping phrases in the marked question"
     }
   ],
   "adapted": {
@@ -402,6 +530,7 @@
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
+    "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
     "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect.",
@@ -501,10 +630,23 @@
     "apps/web/src/components/app/workspace-draft-dialogs.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/workspace-navigation.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
-    "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes.",
+    "apps/web/src/components/app/workspace-selection.ts": "Uses the shared path and link for a draft's review page, and leaves a project's own records when the project changes. Adds the review page's link from the chat.",
     "apps/web/src/components/assistant/answer-source.ts": "Reads answers and refusals through lib/client/answer-request.ts.",
+    "apps/web/src/components/assistant/approval-mode.tsx": "Corrects a comment about what happens without storage.",
+    "apps/web/src/components/assistant/assistant-chat.tsx": "Drops an alias of isPlanLimitMessage.",
+    "apps/web/src/components/assistant/assistant-questions.tsx": "openQuestionsIndex takes chat entries instead of loose objects.",
     "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
     "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx. Arrow keys stay on a single question.",
+    "apps/web/src/components/assistant/trace/correction-draft.test.tsx": "Covers a failed load and creating the draft once.",
+    "apps/web/src/components/assistant/trace/correction-draft.tsx": "Says when the drafts can't be loaded, creates a new draft once, and leaves undo and the toast to their own files.",
+    "apps/web/src/components/assistant/trace/fix-tray.tsx": "Shares the preview, diff, save and undo with the correction form.",
+    "apps/web/src/components/assistant/trace/trace-data.ts": "Uses the shared request helper and its error.",
+    "apps/web/src/components/assistant/trace/trace-draft-context.tsx": "Its comment says the chat reloads as well as the working copy",
+    "apps/web/src/components/assistant/trace/trace-view.test.tsx": "Stubs requests, not the helper; covers undo offline and changing answer.",
+    "apps/web/src/components/assistant/trace/trace-view.tsx": "Split into part-path.tsx and marked-question.tsx; a correction isn't kept for another answer.",
+    "apps/web/src/components/assistant/trace/verified-reading.test.tsx": "Stubs requests, not the helper.",
+    "apps/web/src/components/assistant/trace/verified-reading.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/assistant/use-assistant-chat.ts": "A refused send no longer changes the running turn; events are a switch; shared request helper.",
     "apps/web/src/components/auth/reset-password.tsx": "Fixed in Core: says when the emailed link has expired.",
     "apps/web/src/components/auth/sign-in-form.test.tsx": "New in Core: tests for the confirmation link and the expired reset link.",
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
@@ -541,15 +683,29 @@
     "apps/web/src/components/onboarding/deployment-automation.tsx": "Creates its key with DeployKeyCreator, and says when the project could not be loaded.",
     "apps/web/src/components/onboarding/onboarding-actions.tsx": "Holds the Back and Continue controls the steps share.",
     "apps/web/src/components/onboarding/organisation-onboarding-form.tsx": "Checks a URL through lib/onboarding/client.ts.",
+    "apps/web/src/components/semantic-draft/chat/applied-change-set.tsx": "Uses the shared errors and import paths.",
+    "apps/web/src/components/semantic-draft/chat/change-set-card.tsx": "Imports in one place; drops an unused re-export.",
+    "apps/web/src/components/semantic-draft/chat/change-set-measure-editor.tsx": "Uses the shared errors and import paths.",
+    "apps/web/src/components/semantic-draft/chat/draft-chat-header.test.tsx": "The header has its own file.",
+    "apps/web/src/components/semantic-draft/chat/draft-chat.tsx": "The header and the checks card have their own files.",
+    "apps/web/src/components/semantic-draft/chat/pending-change-set.tsx": "One function includes or leaves out a row.",
+    "apps/web/src/components/semantic-draft/chat/start-draft.ts": "Uses the shared request helper and draft announcement.",
+    "apps/web/src/components/semantic-draft/chat/use-chat-events.test.tsx": "Covers a held message and a failed turn.",
+    "apps/web/src/components/semantic-draft/chat/use-chat-events.ts": "A message that can't be sent waits after what is typed, and a failed turn's message isn't put back twice.",
+    "apps/web/src/components/semantic-draft/chat/use-draft-chat.test.ts": "Covers a send refused while a turn runs.",
     "apps/web/src/components/semantic-draft/checks/column-semantics-panel.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained. An observation's details are their own component.",
     "apps/web/src/components/semantic-draft/checks/confirm-measures.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/join-candidates.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/measure-review-queue.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/checks/number-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.test.tsx": "Tests the singular count.",
+    "apps/web/src/components/semantic-draft/checks/worth-knowing.tsx": "A single finding is counted in the singular: \"1 thing that changes\".",
     "apps/web/src/components/semantic-draft/documents/editable-text.tsx": "Escape no longer saves the text it discards.",
     "apps/web/src/components/semantic-draft/documents/model-documents.test.tsx": "Covers a save that throws, and follows usePoll. Covers Escape not saving.",
     "apps/web/src/components/semantic-draft/documents/model-documents.tsx": "Polls through usePoll while the tab is visible; a failed read says why.",
     "apps/web/src/components/semantic-draft/documents/use-profile-autosave.ts": "A save that throws no longer stops later saves.",
+    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.test.tsx": "Follows the split files and the dropped props.",
+    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.tsx": "Panes, review tools, the handed-off message and the first dataset have their own hooks; drops unused props.",
     "apps/web/src/components/semantic-draft/editor/dataset-field-contents.tsx": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
@@ -572,6 +728,23 @@
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
     "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
+    "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
+    "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/semantic-draft/setup/code-export-setup.tsx": "Uses the shared file download.",
+    "apps/web/src/components/semantic-draft/setup/code-setup-ready.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/semantic-draft/setup/queries-banner.tsx": "Uses the shared setup-banner.tsx.",
+    "apps/web/src/components/semantic-draft/setup/ready-banner.tsx": "Uses the shared setup-banner.tsx.",
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": "Uses the shared setup-banner.tsx and loading helper.",
+    "apps/web/src/components/semantic-draft/setup/run-checks-anyway.test.tsx": "Covers a failed read.",
+    "apps/web/src/components/semantic-draft/setup/run-checks-anyway.tsx": "Says when the choice couldn't be read; shared request helpers.",
+    "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": "Covers an opening answer saved offline and an analysis that can't start.",
+    "apps/web/src/components/semantic-draft/setup/setup-conversation.tsx": "Keeps the opening answer when the business context can't be saved; the welcome, alert and schema check have their own files.",
+    "apps/web/src/components/semantic-draft/setup/setup-ready.tsx": "Its two cards and the acceptance have their own files.",
+    "apps/web/src/components/semantic-draft/setup/setup-step.test.ts": "Covers skipped findings",
+    "apps/web/src/components/semantic-draft/setup/setup-step.tsx": "Setup moves on from findings the member skipped",
+    "apps/web/src/components/semantic-draft/setup/use-setup-analysis.ts": "Says why the analysis couldn't start or be followed; shared request helper.",
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.test.tsx": "A save resolves the revision it made",
+    "apps/web/src/components/semantic-draft/setup/use-setup-answers.ts": "Uses the shared request helper.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
     "apps/web/src/components/settings/assistant-sample-settings.tsx": "Uses the shared request, action and loading helpers.",
@@ -607,6 +780,7 @@
     "apps/web/src/lib/cli-auth/request-body.test.ts": "New in Core: tests for request-body.ts.",
     "apps/web/src/lib/cli-auth/request-body.ts": "New in Core: the bounded body reader the CLI sign-in routes share.",
     "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": "Updated to the join sampling rules the engine follows; it had gone stale because it only runs with a ClickHouse binary.",
+    "apps/web/src/lib/client/download-file.ts": "saveFile, for a file the browser already has.",
     "apps/web/src/lib/client/fetch.test.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/fetch.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/use-async-action.ts": "Uses the shared request, action and loading helpers.",
@@ -1217,6 +1391,14 @@
     "apps/web/scripts/validate-migrations.mjs": {
       "mode": "100644",
       "blob": "f5e7b63ddacb43fb67629134f8dcfabfdeb0329c"
+    },
+    "apps/web/src/app/(app)/datasets/(model)/loading.tsx": {
+      "mode": "100644",
+      "blob": "6933142b53367623b7f9162f855ea392d8e6ecb7"
+    },
+    "apps/web/src/app/(app)/datasets/(model)/page.test.tsx": {
+      "mode": "100644",
+      "blob": "35a500feac9ab406f09bdbf4e9513f380e5a1d94"
     },
     "apps/web/src/app/(app)/datasets/review/loading.tsx": {
       "mode": "100644",
@@ -2390,9 +2572,25 @@
       "mode": "100644",
       "blob": "9c6412ed33b58b541ac011f2642436ea0b61c3f8"
     },
+    "apps/web/src/components/assistant/assistant-questions.test.tsx": {
+      "mode": "100644",
+      "blob": "159a94e06c3b729544c3c7aa032d5be9c2602356"
+    },
+    "apps/web/src/components/assistant/chat-tools.tsx": {
+      "mode": "100644",
+      "blob": "052f2255a4f10910b3ab63394e1e92d803b11013"
+    },
     "apps/web/src/components/assistant/inbox/inbox-events.ts": {
       "mode": "100644",
       "blob": "4ff914b77cb73ea2c542b1f893144255d56f0a62"
+    },
+    "apps/web/src/components/assistant/inbox/shared-notice.ts": {
+      "mode": "100644",
+      "blob": "a8cb320d91221b778ee97f9709d727e1b4e6c98c"
+    },
+    "apps/web/src/components/assistant/steps-disclosure.tsx": {
+      "mode": "100644",
+      "blob": "d9b1632991956656f9a55ec952b64d4e06d045b0"
     },
     "apps/web/src/components/assistant/tell-assistant.test.tsx": {
       "mode": "100644",
@@ -2401,6 +2599,14 @@
     "apps/web/src/components/assistant/tell-assistant.tsx": {
       "mode": "100644",
       "blob": "043f569b4a768e9671c2e884f4e2a1e25ce3d1b6"
+    },
+    "apps/web/src/components/assistant/trace/explain-badges.tsx": {
+      "mode": "100644",
+      "blob": "b1f997e49d095ed537c4535ab6744e57a00d10dd"
+    },
+    "apps/web/src/components/assistant/trace/use-trace-pane.ts": {
+      "mode": "100644",
+      "blob": "0878ad1c8a8130994f15ce89f9efcfc3bac7571c"
     },
     "apps/web/src/components/auth/accept-invitation.tsx": {
       "mode": "100644",
@@ -2798,6 +3004,42 @@
       "mode": "100644",
       "blob": "145090a42cd75fe7d1d4aeff51c106040674b578"
     },
+    "apps/web/src/components/semantic-draft/chat/change-set-card.test.tsx": {
+      "mode": "100644",
+      "blob": "4ded742ea8a37d134842c703a43cba7201e4f631"
+    },
+    "apps/web/src/components/semantic-draft/chat/change-set-parts.tsx": {
+      "mode": "100644",
+      "blob": "f2a46fe4fad07778f616dda434a8c8dc29cb9821"
+    },
+    "apps/web/src/components/semantic-draft/chat/chat-handoff.ts": {
+      "mode": "100644",
+      "blob": "ee53b2b0e4ed183feef1ec00782d80b5fcbab934"
+    },
+    "apps/web/src/components/semantic-draft/chat/document-writes-note.test.tsx": {
+      "mode": "100644",
+      "blob": "8d4cce2be52269d01748a77f9cb69ef4b7937477"
+    },
+    "apps/web/src/components/semantic-draft/chat/document-writes-note.tsx": {
+      "mode": "100644",
+      "blob": "e57f206f4924460920c8f81cfc692d64301f79ff"
+    },
+    "apps/web/src/components/semantic-draft/chat/editing-draft-chip.test.tsx": {
+      "mode": "100644",
+      "blob": "7ba4c31ded0c08ae5f06d6a6428997428508d5dc"
+    },
+    "apps/web/src/components/semantic-draft/chat/editing-draft-chip.tsx": {
+      "mode": "100644",
+      "blob": "b8f992a54afa24770e6203478b18c0fa7463c5ea"
+    },
+    "apps/web/src/components/semantic-draft/chat/proposal-card.tsx": {
+      "mode": "100644",
+      "blob": "ceed40f12e7f9ebb16130453357884ffa28ade2d"
+    },
+    "apps/web/src/components/semantic-draft/chat/use-draft-chat.ts": {
+      "mode": "100644",
+      "blob": "ee711861885ffa5fdd2fe721c92750217a1438b5"
+    },
     "apps/web/src/components/semantic-draft/checks/column-semantics-panel.test.tsx": {
       "mode": "100644",
       "blob": "365487cff4641ad98ae7e0f781ec213dd5ace48e"
@@ -2842,6 +3084,10 @@
       "mode": "100644",
       "blob": "1462e2fad5dc6d508550a5d01e0b2f62b58423a4"
     },
+    "apps/web/src/components/semantic-draft/checks/measure-review-queue.test.tsx": {
+      "mode": "100644",
+      "blob": "226101c1493b7565295b2a1751b9a336e454e774"
+    },
     "apps/web/src/components/semantic-draft/checks/measure-summary.tsx": {
       "mode": "100644",
       "blob": "fce17d04cc27344c7e7f9d3147d79b94bd823ae1"
@@ -2870,14 +3116,6 @@
       "mode": "100644",
       "blob": "0caa9e4dca08e6e62bbe4d99fa3c6496b8fea624"
     },
-    "apps/web/src/components/semantic-draft/checks/worth-knowing.test.tsx": {
-      "mode": "100644",
-      "blob": "9930c54262488e4036563c80cd86845a898553c2"
-    },
-    "apps/web/src/components/semantic-draft/checks/worth-knowing.tsx": {
-      "mode": "100644",
-      "blob": "f3fd6332ee949d75e7fa73515e4fec72af6348d3"
-    },
     "apps/web/src/components/semantic-draft/documents/business-context-document.tsx": {
       "mode": "100644",
       "blob": "1742d287bedb1cf85c6e854ab6ded8bb1cd6737f"
@@ -2901,6 +3139,18 @@
     "apps/web/src/components/semantic-draft/documents/save-state.tsx": {
       "mode": "100644",
       "blob": "db237c9592c49b1a3ea2070fd010ee06a16c2555"
+    },
+    "apps/web/src/components/semantic-draft/draft-content-skeleton.tsx": {
+      "mode": "100644",
+      "blob": "3a209880cb487c1ed2bcdf15796b7cd8641bfc56"
+    },
+    "apps/web/src/components/semantic-draft/draft-workspace-panes.test.tsx": {
+      "mode": "100644",
+      "blob": "7cbab39c53aea196041462aa0ccccd3cc72a30d1"
+    },
+    "apps/web/src/components/semantic-draft/draft-workspace-panes.tsx": {
+      "mode": "100644",
+      "blob": "2712eca9ea78e9c2a320686489c94590b22e1ada"
     },
     "apps/web/src/components/semantic-draft/editor/add-dataset-dialog.tsx": {
       "mode": "100644",
@@ -3085,6 +3335,54 @@
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
       "mode": "100644",
       "blob": "1491df5969b7ab753c9e4b54a9d82aeea21dde73"
+    },
+    "apps/web/src/components/semantic-draft/setup/background-run-panel.test.tsx": {
+      "mode": "100644",
+      "blob": "8effd39e195c9697f2fa77465d48234a6705bf7a"
+    },
+    "apps/web/src/components/semantic-draft/setup/not-included.test.tsx": {
+      "mode": "100644",
+      "blob": "b64cba6549b9039673b96ac7059c7e83066c03b1"
+    },
+    "apps/web/src/components/semantic-draft/setup/not-included.tsx": {
+      "mode": "100644",
+      "blob": "68d32e5337f626e74ea6fb15f528af531b0ffacd"
+    },
+    "apps/web/src/components/semantic-draft/setup/pre-draft-questions.test.tsx": {
+      "mode": "100644",
+      "blob": "8f62fbaeccf580b4d4d376f76c7c9be363d3d880"
+    },
+    "apps/web/src/components/semantic-draft/setup/pre-draft-questions.tsx": {
+      "mode": "100644",
+      "blob": "a5c3b9f316bea945fd085e070075756fcf9cae88"
+    },
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.test.tsx": {
+      "mode": "100644",
+      "blob": "a645bc5b41cbf36a73703f060d902002778b7128"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-analysis-progress.tsx": {
+      "mode": "100644",
+      "blob": "79d5bc57bab02087c266a4b21deaf04e3870b216"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-phase.test.ts": {
+      "mode": "100644",
+      "blob": "735cd8ea0f52f143cd5ec5140c0b530f1e218fd2"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-phase.ts": {
+      "mode": "100644",
+      "blob": "e5dabe82deb9e6a1b5d0383a0713228d2702fdf8"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-ready.test.tsx": {
+      "mode": "100644",
+      "blob": "27c12e3a9e44f1ce7fe4b32890502915016aa73a"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-table-picker.test.tsx": {
+      "mode": "100644",
+      "blob": "f434532c3e7d2bc527ac9b33992a1ee36fcb4fa9"
+    },
+    "apps/web/src/components/semantic-draft/setup/setup-table-picker.tsx": {
+      "mode": "100644",
+      "blob": "a981d299848bbbb3a78f62889b3d426435834b7e"
     },
     "apps/web/src/components/semantic-draft/use-unsaved-changes-guard.test.tsx": {
       "mode": "100644",
@@ -4637,10 +4935,6 @@
     "apps/web/src/lib/client/download-file.test.ts": {
       "mode": "100644",
       "blob": "a82f0987dc18e2e5b310ffff06d5d9b57b4bc13b"
-    },
-    "apps/web/src/lib/client/download-file.ts": {
-      "mode": "100644",
-      "blob": "47d1e8040a4f96cdbc33de0c366d45c9d6f89547"
     },
     "apps/web/src/lib/client/sidebar-state-hook.test.ts": {
       "mode": "100644",
