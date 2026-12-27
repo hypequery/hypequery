@@ -35,7 +35,10 @@ export function useFlaggedStep({
         step && next ? { answerId: step.answerId, partId: step.partId, reason: next } : null,
       ),
     clear,
-    /** The message and the flag to send with it, for the turn that diagnoses the step. */
+    /**
+     * The message and the flag to send with it, for the turn that diagnoses the
+     * step. If it comes back unsent, so do the member's own words, the flag and its reason.
+     */
     message: (text: string) => {
       clear();
       return [
@@ -46,6 +49,11 @@ export function useFlaggedStep({
                 answerId: step.answerId,
                 ...(step.partId ? { partId: step.partId } : {}),
                 ...(reason ? { reason } : {}),
+              },
+              typed: text,
+              onReturned: () => {
+                open(step.answerId, { partId: step.partId, flagging: true });
+                setPicked(picked);
               },
             }
           : {},

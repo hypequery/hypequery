@@ -333,7 +333,7 @@ export function PublishedConversation({
             ...(flagged.step
               ? {
                   onSend: (text: string) => {
-                    // Sent under the flag's own wording, so the hook doesn't clear it.
+                    // The flag's reason is added to the text, so the hook doesn't clear it.
                     chat.setInput("");
                     void chat.send(...flagged.message(text));
                   },

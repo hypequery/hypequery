@@ -1099,6 +1099,8 @@
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
+    "packages/embed/src/ui/use-chat-thread.ts": "A failed turn can put back what the member typed, and the flag sent with it.",
+    "packages/embed/src/ui/use-chat-thread.test.tsx": "Tests what a failed turn puts back.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
@@ -9980,14 +9982,6 @@
     "packages/embed/src/ui/types.ts": {
       "mode": "100644",
       "blob": "e7e95eb4ee60aa096f082b58e3b2e85f770d4c83"
-    },
-    "packages/embed/src/ui/use-chat-thread.test.tsx": {
-      "mode": "100644",
-      "blob": "3461e57d934a606405db06ba7991cc23593bbf43"
-    },
-    "packages/embed/src/ui/use-chat-thread.ts": {
-      "mode": "100644",
-      "blob": "a0bd014d0d5e2f8a727483e197224dc7c4c2e917"
     },
     "packages/embed/src/ui/use-near-viewport.ts": {
       "mode": "100644",

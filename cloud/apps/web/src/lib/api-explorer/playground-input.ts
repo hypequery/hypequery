@@ -34,16 +34,13 @@ export function selectedOptions(text: string) {
 
 /**
  * The input with a dimension or measure added, or removed when it is there.
- * Text that isn't a JSON object can't be edited in place, so it starts again
- * from `example`.
+ * Text that isn't a JSON object can't be edited in place and shows nothing
+ * selected, so it starts again from `example` with the option in it.
  */
 export function toggleOption(text: string, example: string, kind: QueryOptionKind, name: string) {
-  const input = parseObject(text) ?? parseObject(example) ?? {};
-  const current = names(input[kind]);
-  return print({
-    ...input,
-    [kind]: current.includes(name)
-      ? current.filter((option) => option !== name)
-      : [...current, name],
-  });
+  const edited = parseObject(text);
+  const input = edited ?? parseObject(example) ?? {};
+  const others = names(input[kind]).filter((option) => option !== name);
+  const remove = edited !== null && names(edited[kind]).includes(name);
+  return print({ ...input, [kind]: remove ? others : [...others, name] });
 }

@@ -27,3 +27,11 @@ it("starts from the example when the input can't be read", () => {
     limit: 10,
   });
 });
+
+it("keeps the example's own option when it is picked and the input can't be read", () => {
+  for (const text of ["", "{"])
+    expect(JSON.parse(toggleOption(text, EXAMPLE, "measures", "revenue"))).toEqual({
+      measures: ["revenue"],
+      limit: 10,
+    });
+});

@@ -2,6 +2,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import {
+  type ChatSendOptions,
   useChatThread,
   type ChatEntry as SharedChatEntry,
   type ChatStreamEvent,
@@ -361,11 +362,7 @@ export function useAssistantChat({
 
   const send = (
     message?: string,
-    {
-      recheck,
-      flag,
-      ...options
-    }: TurnRequest & { displayText?: string; mentions?: readonly string[] } = {},
+    { recheck, flag, ...options }: TurnRequest & ChatSendOptions = {},
   ) => {
     next.current = { recheck, flag };
     // The turn starts, and takes `next`, before this returns; a refused send never does.
