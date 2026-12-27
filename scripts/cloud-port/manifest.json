@@ -1094,7 +1094,7 @@
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
@@ -1204,7 +1204,7 @@
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land.",
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
-    "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root.",
+    "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
   },
   "files": {

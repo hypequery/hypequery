@@ -3,18 +3,20 @@
  * No dashboard action without its registry operation (decision 0019 §7).
  *
  * Every route method under apps/web/src/app/{api,v1,mcp}, every Better Auth
- * organization call from the browser and every page that reads data on the
- * server must appear in apps/web/src/lib/operations/parity.json as one of:
+ * organization call from the browser and every page must appear in apps/web/src/lib/operations/parity.json as one of:
  *
  * - `operation`: the registry operation that covers it, which must exist in
  *   specs/cloud-api/operations-v1.json;
  * - `exempt`: why no agent needs it (a reason, never empty);
  * - `pending`: the tracker row that will add it.
  *
- * A new route with no entry, an entry for a route that's gone, or an entry
+ * A page is listed under the main thing it reads on the server, or is exempt
+ * when it reads nothing an agent needs.
+ *
+ * A new route or page with no entry, an entry for one that's gone, or an entry
  * naming an operation that doesn't exist fails `pnpm lint`.
  */
-import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +30,7 @@ const VERB = "GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD";
 // `export { GET }` and `export const { GET, POST } = …` all mount a method.
 const METHOD = new RegExp(`export (?:async function|function|const) (${VERB})\\b`, "g");
 const EXPORT_LIST = /export (?:const )?\{([^}]*)\}/g;
+const PAGE_FILE = /\/page\.(?:ts|tsx|js|jsx)$/;
 const ROUTE_FILE = /\/route\.(?:ts|tsx|js|mjs)$/;
 
 function routeMethods(source) {
@@ -58,7 +61,9 @@ function walk(directory, visit) {
 // route group or beside a page must be mapped too.
 const found = new Set();
 const unreadable = [];
+const pages = new Set();
 walk(join(web, "app"), (path) => {
+  if (PAGE_FILE.test(path)) pages.add(relative(web, path));
   if (!ROUTE_FILE.test(path)) return;
   const route = `/${relative(join(web, "app"), dirname(path))}`;
   const methods = routeMethods(readFileSync(path, "utf8"));
@@ -116,9 +121,15 @@ for (const [call, entry] of Object.entries(parity.clientCalls)) {
     errors.push(`client call ${call} is in parity.json but no longer used.`);
   else check("client call", call, entry);
 }
+for (const page of pages) {
+  if (!(page in parity.pages)) {
+    errors.push(
+      `page ${page} has no entry in parity.json: map it to the operation that reads the same data, or an exemption with a reason.`,
+    );
+  }
+}
 for (const [page, entry] of Object.entries(parity.pages)) {
-  if (!existsSync(join(web, page)))
-    errors.push(`page ${page} is in parity.json but doesn't exist.`);
+  if (!pages.has(page)) errors.push(`page ${page} is in parity.json but doesn't exist.`);
   else check("page", page, entry);
 }
 

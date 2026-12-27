@@ -1,5 +1,5 @@
 {
-  "$comment": "Every dashboard route method, Better Auth client call and server-component read, mapped to the registry operation that covers it, an exemption with its reason, or the planned row that will cover it. scripts/check-operation-parity.mjs checks it against the routes and specs/cloud-api/operations-v1.json (AG-03).",
+  "$comment": "Every dashboard route method, Better Auth client call and page, mapped to the registry operation that covers it, an exemption with its reason, or the planned row that will cover it. scripts/check-operation-parity.mjs checks it against the routes and specs/cloud-api/operations-v1.json (AG-03).",
   "routes": {
     "DELETE /api/assistant/threads/[threadId]": {
       "exempt": "Dashboard assistant threads; on the connector, Claude holds the conversation (0019 §7)"
@@ -803,17 +803,164 @@
     }
   },
   "pages": {
+    "app/(app)/(chat)/chat/inbox/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/(chat)/chat/page.tsx": {
+      "exempt": "Dashboard assistant chat; on the connector, Claude holds the conversation"
+    },
+    "app/(app)/(chat)/chat/trace/[answerId]/page.tsx": {
+      "exempt": "Answer traces (XP): the Production chat's own turn records; on the connector, Claude holds the conversation (0019 §7)"
+    },
+    "app/(app)/(chat)/dashboards/[id]/page.tsx": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "app/(app)/(chat)/dashboards/page.tsx": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "app/(app)/apis/page.tsx": {
+      "operation": "projects.connectInfo"
+    },
+    "app/(app)/datasets/(model)/page.tsx": {
+      "operation": "drafts.get"
+    },
+    "app/(app)/datasets/review/page.tsx": {
+      "operation": "drafts.review"
+    },
+    "app/(app)/datasets/update/page.tsx": {
+      "operation": "drafts.update"
+    },
+    "app/(app)/deployments/drafts/page.tsx": {
+      "operation": "drafts.list"
+    },
+    "app/(app)/deployments/page.tsx": {
+      "operation": "releases.status"
+    },
+    "app/(app)/deployments/versions/[version]/page.tsx": {
+      "operation": "releases.get"
+    },
+    "app/(app)/deployments/versions/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/inbox/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
     "app/(app)/logs/(list)/page.tsx": {
       "operation": "logs.query"
     },
-    "app/(app)/settings/page.tsx": {
-      "operation": "managementTokens.list"
+    "app/(app)/settings/access/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/settings/audit/page.tsx": {
+      "operation": "audit.list"
+    },
+    "app/(app)/settings/cli/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/settings/clickhouse/page.tsx": {
+      "operation": "connections.get"
+    },
+    "app/(app)/settings/customers/[tenantId]/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(app)/settings/customers/context/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(app)/settings/customers/limits/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(app)/settings/customers/mcp/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/settings/customers/page.tsx": {
+      "operation": "projects.connectInfo"
+    },
+    "app/(app)/settings/customers/permission-sets/page.tsx": {
+      "operation": "releases.get"
+    },
+    "app/(app)/settings/customers/setup/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(app)/settings/dashboards/page.tsx": {
+      "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."
+    },
+    "app/(app)/settings/keys/page.tsx": {
+      "operation": "releases.get"
     },
     "app/(app)/settings/members/page.tsx": {
       "operation": "members.list"
     },
+    "app/(app)/settings/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(app)/settings/projects/page.tsx": {
+      "operation": "projects.list"
+    },
     "app/(app)/settings/usage/page.tsx": {
       "operation": "usage.get"
+    },
+    "app/(auth)/accept-invitation/page.tsx": {
+      "exempt": "Reads nothing on the server; its requests are routes listed above"
+    },
+    "app/(auth)/cli/authorize/page.tsx": {
+      "exempt": "CLI sign-in itself: it issues the management token, which no operation may mint (0019 §3); device sign-in is separate"
+    },
+    "app/(auth)/cli/device/page.tsx": {
+      "exempt": "Device sign-in itself: approving leads to a management token, which no operation may mint (0019 §3)"
+    },
+    "app/(auth)/connect/[token]/page.tsx": {
+      "exempt": "The dashboard form behind connections.link: a person enters the connection there, so it is never an operation"
+    },
+    "app/(auth)/login/page.tsx": {
+      "exempt": "Sign-in itself: no member is signed in yet"
+    },
+    "app/(auth)/oauth/authorize/page.tsx": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "app/(auth)/oauth/connect/customer/page.tsx": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "app/(auth)/oauth/connect/page.tsx": {
+      "exempt": "OAuth consent: a person approves it"
+    },
+    "app/(auth)/recover-account/page.tsx": {
+      "exempt": "Sign-in itself: no member is signed in yet"
+    },
+    "app/(auth)/reset-password/page.tsx": {
+      "exempt": "Sign-in itself: no member is signed in yet"
+    },
+    "app/(auth)/signup/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(onboarding)/onboarding/access/page.tsx": {
+      "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(onboarding)/onboarding/clickhouse/page.tsx": {
+      "operation": "connections.get"
+    },
+    "app/(onboarding)/onboarding/datasets/page.tsx": {
+      "exempt": "Reads nothing on the server; its requests are routes listed above"
+    },
+    "app/(onboarding)/onboarding/model/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(onboarding)/onboarding/organisation/page.tsx": {
+      "exempt": "Reads nothing on the server; its requests are routes listed above"
+    },
+    "app/(onboarding)/onboarding/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/(onboarding)/onboarding/project/page.tsx": {
+      "exempt": "Only redirects"
+    },
+    "app/embed/[slug]/page.tsx": {
+      "exempt": "Data plane: queries reach it through the connector's data tools and the tenant MCP"
+    },
+    "app/page.tsx": {
+      "exempt": "Only redirects"
     }
   }
 }
