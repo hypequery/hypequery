@@ -507,6 +507,10 @@
       "reason": "Tests the length of a new project's slug."
     },
     {
+      "path": "apps/web/src/lib/self-hosted/telemetry-contract.json",
+      "reason": "The values and example report the website's telemetry receiver is tested against."
+    },
+    {
       "path": "apps/web/src/lib/text/date.ts",
       "reason": "Dates and ages as short text."
     },
@@ -952,7 +956,7 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
-    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository.",
+    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
@@ -1452,8 +1456,8 @@
     "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed. Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/startup.test.ts": "Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/startup.ts": "Headless init runs under the start-up lock.",
-    "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule.",
-    "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does.",
+    "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule. Tests the contract file shared with the receiver.",
+    "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does. Reports go to the website's receiver, and its enums are constants the contract is tested against.",
     "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
@@ -1487,7 +1491,7 @@
     "docs/assistant-sample-policy.md": "Rewritten as a description of the setting.",
     "docs/charts.md": "Links to pages that are here. Tracker codes removed.",
     "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
-    "docs/data-retention.md": "Wording.",
+    "docs/data-retention.md": "Wording. The telemetry address and where reports are kept.",
     "docs/embed-origins.md": "Links to pages that are here.",
     "docs/observability-slos.md": "Describes what is emitted, without planning notes.",
     "docs/onboarding-query-history.md": "Rewritten as a description of what is read and kept.",
@@ -1495,7 +1499,7 @@
     "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at.",
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
-    "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
+    "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine.",
     "docs/tables.md": "Dropped the inventory of a finished clean-up.",
     "docs/tenant-failure-modes.md": "Describes how it works, not how it changed.",

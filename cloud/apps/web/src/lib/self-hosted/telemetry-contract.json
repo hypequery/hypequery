@@ -1,0 +1,68 @@
+{
+  "values": {
+    "plan": ["oss", "self-hosted:enterprise"],
+    "counts": [
+      "0",
+      "1",
+      "2-5",
+      "6-20",
+      "21-100",
+      "101-1000",
+      "1001-10000",
+      "10001-100000",
+      "100001+"
+    ],
+    "totals": ["organizations", "users", "projects", "connectedProjects", "publishedProjects"],
+    "activity": [
+      "gatewayRequests",
+      "tenantRequests",
+      "endUserRequests",
+      "mcpRequests",
+      "chatTurns",
+      "embedChatTurns",
+      "tenants"
+    ],
+    "assistant": ["none", "anthropic-api", "gateway"],
+    "signIn": ["password", "google", "github", "gitlab", "microsoft", "oidc"],
+    "mail": ["none", "smtp", "resend"]
+  },
+  "example": {
+    "schema": 1,
+    "instanceId": "5f0d7d0e-6f0b-4f43-9f43-3d1c5a1d8f10",
+    "sentAt": "2026-12-12T10:00:00.000Z",
+    "version": "1.4.0",
+    "plan": "oss",
+    "activated": true,
+    "totals": {
+      "organizations": "1",
+      "users": "2-5",
+      "projects": "2-5",
+      "connectedProjects": "2-5",
+      "publishedProjects": "1"
+    },
+    "last12h": {
+      "gatewayRequests": "101-1000",
+      "tenantRequests": "101-1000",
+      "endUserRequests": "0",
+      "mcpRequests": "6-20",
+      "chatTurns": "6-20",
+      "embedChatTurns": "0",
+      "tenants": "6-20"
+    },
+    "last7d": {
+      "gatewayRequests": "10001-100000",
+      "tenantRequests": "1001-10000",
+      "endUserRequests": "0",
+      "mcpRequests": "21-100",
+      "chatTurns": "101-1000",
+      "embedChatTurns": "0",
+      "tenants": "21-100"
+    },
+    "settings": {
+      "assistant": "anthropic-api",
+      "signIn": ["password", "oidc"],
+      "mail": "smtp",
+      "privateClickHouse": true
+    }
+  }
+}
