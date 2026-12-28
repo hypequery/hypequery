@@ -7,7 +7,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { openMigrationSession } from "@/lib/self-hosted/migration-session";
-import { migrateUnderLock } from "@/lib/self-hosted/migrations";
+import { applyMigrations, underStartupLock } from "@/lib/self-hosted/migrations";
 
 /**
  * A self-hosted instance migrates when web starts (decision 0034 §10), so two
@@ -54,7 +54,7 @@ describe("self-hosted start-up migrations", () => {
     const start = async () => {
       const session = await openMigrationSession(scratchUrl(), { attempts: 1, folder });
       try {
-        await migrateUnderLock(session, { executorRole });
+        await underStartupLock(session, () => applyMigrations(session, { executorRole }));
       } finally {
         await session.close();
       }

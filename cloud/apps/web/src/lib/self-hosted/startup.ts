@@ -12,11 +12,12 @@ import { isHostedCloud } from "@/lib/entitlements/instance";
 
 import { parseInitConfig, type InitConfig } from "./init-config";
 import {
+  applyMigrations,
   executorDatabaseRole,
-  migrateUnderLock,
   migratesAtStartup,
   migrationSettingProblems,
   type MigrationSession,
+  underStartupLock,
 } from "./migrations";
 import { telemetrySettingProblems } from "./telemetry";
 
@@ -73,40 +74,57 @@ export async function startSelfHostedInstance(
     );
   }
 
-  if (migratesAtStartup(environment)) {
-    await migrate(environment, databaseUrl, dependencies);
-  } else {
+  const migrates = migratesAtStartup(environment);
+  if (!migrates) {
     dependencies.log("Migrations are not applied at start-up (HYPEQUERY_AUTO_MIGRATION_DISABLED).");
+    if (!init) return;
   }
-
-  if (init) {
-    try {
-      await dependencies.initialize(init);
-    } catch (error) {
-      throw new StartupError(`Init (HYPEQUERY_INIT_*) failed: ${(error as Error).message}`);
-    }
+  const session = await openSession(databaseUrl, dependencies);
+  try {
+    await underStartupLock(session, async () => {
+      if (migrates) await migrate(environment, session, dependencies);
+      // Init looks for what exists before creating it, so two replicas doing it
+      // at once could both find nothing.
+      if (init) await initialize(init, dependencies);
+    });
+  } catch (error) {
+    if (error instanceof StartupError) throw error;
+    throw new StartupError(`Could not take the start-up lock: ${(error as Error).message}`);
+  } finally {
+    await session.close().catch(() => undefined);
   }
 }
 
-async function migrate(
-  environment: Environment,
+async function openSession(
   databaseUrl: string,
   dependencies: StartupDependencies,
-): Promise<void> {
-  let session: MigrationSession;
+): Promise<MigrationSession> {
   try {
-    session = await dependencies.openSession(databaseUrl);
+    return await dependencies.openSession(databaseUrl);
   } catch (error) {
     throw new StartupError(
       `Could not connect to Postgres (DATABASE_URL): ${(error as Error).message}. A password with special characters must be percent-encoded in the URL.`,
     );
   }
+}
+
+async function migrate(
+  environment: Environment,
+  session: MigrationSession,
+  dependencies: StartupDependencies,
+): Promise<void> {
   try {
-    await migrateUnderLock(session, { executorRole: executorDatabaseRole(environment) });
+    await applyMigrations(session, { executorRole: executorDatabaseRole(environment) });
     dependencies.log("Database migrations are up to date.");
   } catch (error) {
     throw new StartupError(`Database migration failed: ${(error as Error).message}`);
-  } finally {
-    await session.close().catch(() => undefined);
+  }
+}
+
+async function initialize(config: InitConfig, dependencies: StartupDependencies): Promise<void> {
+  try {
+    await dependencies.initialize(config);
+  } catch (error) {
+    throw new StartupError(`Init (HYPEQUERY_INIT_*) failed: ${(error as Error).message}`);
   }
 }

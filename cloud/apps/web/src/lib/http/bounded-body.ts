@@ -43,6 +43,27 @@ export async function readBoundedBody(request: Request, maxBytes: number): Promi
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
+/**
+ * The most a signed-in screen's JSON request may hold. The largest is a whole
+ * draft model; the hosted service's platform refuses more than this anyway.
+ */
+export const MAX_JSON_BODY_BYTES = 4 * 1024 * 1024;
+
+/**
+ * A request's JSON body, or null when it is too large, not UTF-8 or not JSON.
+ * For routes whose schema refuses null with a message of its own.
+ */
+export async function readJson(
+  request: Request,
+  maxBytes: number = MAX_JSON_BODY_BYTES,
+): Promise<unknown> {
+  try {
+    return JSON.parse(await readBoundedBody(request, maxBytes));
+  } catch {
+    return null;
+  }
+}
+
 export type JsonBodyIssue = { readonly path: string; readonly message: string };
 
 /** Why a JSON body was refused, for each caller to word in its own envelope. */

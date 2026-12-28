@@ -9,6 +9,7 @@ import {
   DraftUpdateInputError,
   readDraftUpdate,
 } from "@/lib/deployments/draft-update";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { json } from "@/lib/http/json";
 
@@ -46,7 +47,7 @@ export async function POST(request: Request, { params }: DraftParams) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter the update generation and conflict choices." }, 400);
   try {

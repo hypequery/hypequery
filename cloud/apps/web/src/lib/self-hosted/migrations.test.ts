@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   ExecutorRoleMissingError,
+  applyMigrations,
   executorGrantStatements,
-  migrateUnderLock,
   migratesAtStartup,
   migrationSettingProblems,
   type MigrationSession,
+  underStartupLock,
 } from "./migrations";
 
 function session(options: { roles?: string[]; failMigration?: boolean } = {}) {
@@ -29,6 +30,9 @@ function session(options: { roles?: string[]; failMigration?: boolean } = {}) {
   };
   return { fake, calls };
 }
+
+const migrateUnderLock = (fake: MigrationSession, options: { executorRole: string | null }) =>
+  underStartupLock(fake, () => applyMigrations(fake, options));
 
 describe("migrations at start-up", () => {
   it("is on unless the operator turns it off", () => {

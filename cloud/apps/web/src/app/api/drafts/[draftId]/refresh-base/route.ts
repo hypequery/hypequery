@@ -4,6 +4,7 @@ import {
   draftResourceError,
   type DraftParams,
 } from "@/lib/deployments/draft-resource";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { readDraftReview } from "@/lib/deployments/draft-review";
 import { refreshCodeDraftBase } from "@/lib/deployments/code-draft-base";
@@ -27,7 +28,7 @@ export async function POST(request: Request, { params }: DraftParams) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter the reviewed draft and Production identities." }, 400);
   if (auth.named.source !== "code" || auth.named.archivedAt)

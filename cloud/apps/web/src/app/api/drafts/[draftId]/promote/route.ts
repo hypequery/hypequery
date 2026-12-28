@@ -1,6 +1,7 @@
 import { DeploymentActivationError } from "@hypequery/deployment";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { can } from "@/lib/organizations/capabilities";
 import {
@@ -39,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ dra
     return json({ error: "Your role cannot manage drafts." }, 403);
   }
 
-  const parsed = promoteSchema.safeParse(await request.json().catch(() => null));
+  const parsed = promoteSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter valid deployment activation details." }, 400);
 
   const { draftId } = await params;

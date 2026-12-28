@@ -10,6 +10,7 @@ import { sendCorrectionToTeam } from "@/lib/chat-record/feedback-flow";
 import { fixSchema } from "@/lib/chat-record/fix";
 import { projectRecord } from "@/lib/chat-record/projection";
 import { appendOutcomeEvent, readRecordByAnswer } from "@/lib/chat-record/store";
+import { readJson } from "@/lib/http/bounded-body";
 import { redactedText } from "@/lib/privacy/redact-secrets";
 import { json } from "@/lib/semantic-draft/request";
 
@@ -34,7 +35,7 @@ const bodySchema = z
 export async function POST(request: Request) {
   const authorized = await authorizeRecordRequest(request, true);
   if (authorized.response) return authorized.response;
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send the answer and what is wrong." }, 400);
   const { answerId, partId, note, fix } = body.data;
   // The record's own project, whichever project this browser has selected.

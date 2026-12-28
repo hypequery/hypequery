@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { SLUG_PATTERN } from "@/lib/organizations/slug";
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body: unknown = await request.json().catch(() => null);
+  const body: unknown = await readJson(request);
   // The app has projects only (decision 0014 §8): there is no environment to add.
   if (typeof body === "object" && body !== null && "environment" in body) {
     return NextResponse.json(

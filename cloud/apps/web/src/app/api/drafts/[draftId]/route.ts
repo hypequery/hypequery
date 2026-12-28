@@ -4,6 +4,7 @@ import {
   workingDraftView,
   draftResourceError,
 } from "@/lib/deployments/draft-resource";
+import { readJson } from "@/lib/http/bounded-body";
 import { loadOrCreateDraft, saveDraftContract } from "@/lib/semantic-draft/draft/store";
 import { staticGates } from "@/lib/semantic-draft/checks/gates";
 import { withEndpointPaths } from "@hypequery/onboard-engine/endpoint-paths";
@@ -44,7 +45,7 @@ export async function PATCH(request: Request, { params }: Params) {
   const auth = await authorize(request);
   if (auth.error) return auth.error;
 
-  const parsed = renameSchema.safeParse(await request.json().catch(() => null));
+  const parsed = renameSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter a draft name." }, 400);
 
   const { draftId } = await params;
@@ -114,7 +115,7 @@ export async function PUT(request: Request, { params }: Params) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = workingSchema.safeParse(await request.json().catch(() => null));
+  const parsed = workingSchema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter a contract and its expected working revision." }, 400);
   try {

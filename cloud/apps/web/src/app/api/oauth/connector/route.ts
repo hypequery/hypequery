@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { auth } from "@/auth";
+import { readJson } from "@/lib/http/bounded-body";
 import { clientAddressHeader } from "@/lib/http/client-address";
 import { resolveConnectorConsentContext } from "@/lib/connector/consent";
 import { approveConnectorGrant, ensureConnectorOAuthResource } from "@/lib/connector/oauth";
@@ -17,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 
 /** A member approves or denies a client on the hypequery connector. */
 export async function POST(request: Request) {
-  const parsed = consentSchema.safeParse(await request.json().catch(() => null));
+  const parsed = consentSchema.safeParse(await readJson(request));
   const context = await resolveConnectorConsentContext(
     request,
     parsed.success ? parsed.data.oauthQuery : "",

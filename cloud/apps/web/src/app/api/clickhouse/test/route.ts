@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeConnectionLink } from "@/lib/clickhouse/connection-link-access";
+import { readJson } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -86,13 +87,7 @@ export async function POST(request: Request) {
   const allowed = await mayTestConnections(request);
   if (allowed !== true) return allowed;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid connection details." }, { status: 400 });
-  }
-
+  const body = await readJson(request);
   const parsed = testSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

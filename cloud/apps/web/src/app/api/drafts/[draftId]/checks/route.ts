@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { readVerifiedStoredDeploymentRelease } from "@/lib/control-plane/postgres";
 import { ensureCodeDraftChecks } from "@/lib/deployments/code-draft-check-store";
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: DraftParams) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = input.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Name the saved release to check." }, 400);
   if (auth.named.source !== "code")
     return json({ error: "Chat drafts run their number checks during setup." }, 400);

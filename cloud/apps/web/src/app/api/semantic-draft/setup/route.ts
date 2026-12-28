@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import { setupAnswersSchema } from "@/lib/semantic-draft/setup/setup-answers";
 import { setupTables } from "@/lib/semantic-draft/setup/setup";
 import {
@@ -17,7 +18,7 @@ export async function PATCH(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before saving setup context." }, 400);
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter valid setup context.", issues: parsed.error.issues }, 400);
   try {

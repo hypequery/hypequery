@@ -5,6 +5,7 @@ vi.mock("pg", () => ({
   Client: class {
     connect = connect;
     end = async () => undefined;
+    on = () => this;
   },
 }));
 

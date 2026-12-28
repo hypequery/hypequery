@@ -3,6 +3,7 @@ import { getStoredClickHouseConnection } from "@/lib/clickhouse/connection-store
 import { resolveFieldColumn } from "@hypequery/onboard-engine/introspection";
 import { tableSourceOf } from "@hypequery/onboard-engine/table-source";
 import { verifyColumnSemantics } from "@hypequery/onboard-engine/column-semantics-runner";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   authorizeSemanticDraftRequest,
   draftErrorResponse,
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before reviewing columns." }, 400);
-  const parsed = input.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Choose supported tables and the current draft revision." }, 400);
   try {

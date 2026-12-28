@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 import {
   loadOrCreateDraft,
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft." }, 400);
-  const parsed = input.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Choose an action and the current draft revision." }, 400);
   try {

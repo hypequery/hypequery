@@ -5,6 +5,7 @@ import {
   createDeploymentCredential,
   listDeploymentCredentials,
 } from "@/lib/deployment-credentials/store";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -78,16 +79,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Enter a name for the deployment credential." },
-      { status: 400, headers: noStoreHeaders },
-    );
-  }
-  const parsed = createCredentialSchema.safeParse(body);
+  const parsed = createCredentialSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Credential names must be between 1 and 80 characters." },

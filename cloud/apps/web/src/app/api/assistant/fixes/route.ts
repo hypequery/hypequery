@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { FixStagingError, applyFixToDraft } from "@/lib/assistant/fixes";
 import { authorizeRecordRequest, scopeToRecord, notFound } from "@/lib/chat-record/access";
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   if (authorized.response) return authorized.response;
   if (!can(authorized.auth.context.membership.role, "deployment:publish"))
     return json({ error: "Your role can't change the data model. Send it to your team." }, 403);
-  const body = fixRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = fixRequestSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send the answer, the fix and the draft." }, 400);
   const { answerId, fix, draftId, cause } = body.data;
   // The record's own project, whichever project this browser has selected.

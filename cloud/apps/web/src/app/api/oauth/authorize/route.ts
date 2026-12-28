@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { readJson } from "@/lib/http/bounded-body";
 import { clientAddressHeader } from "@/lib/http/client-address";
 import { enabledEmbedTenantKeys } from "@/lib/embed-access/store";
 import { resolveConsentContext } from "@/lib/mcp-oauth/consent-context";
@@ -33,7 +34,7 @@ const json = (body: unknown, status = 200) =>
 
 /** The app's approval policy wraps Better Auth's signed OAuth consent transaction. */
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   const parsed = consentSchema.safeParse(body);
   // The gate runs before the body is judged, so an outsider learns nothing from it.
   const context = await resolveConsentContext(

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readJson } from "@/lib/http/bounded-body";
 import { protocolContextToBusinessProfile } from "@/lib/semantic-draft/draft/business-context";
 import {
   authorizeSemanticDraftRequest,
@@ -30,7 +31,7 @@ export async function PATCH(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before editing business context." }, 400);
-  const parsed = edit.safeParse(await request.json().catch(() => null));
+  const parsed = edit.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter valid business context.", issues: parsed.error.issues }, 400);
   try {
