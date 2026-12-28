@@ -7,13 +7,13 @@ service. This page is the whole of what is sent.
 ## When
 
 Every 12 hours, from the web service, as one HTTPS `POST` to
-`https://telemetry.hypequery.com/v1/instances`. Only a production instance
+`https://hypequery.com/api/telemetry/instances`. Only a production instance
 sends it. If the request can't be delivered it is dropped; nothing queues.
 
 Start-up prints whether it is on:
 
 ```
-[hypequery] Instance telemetry is on: bucketed usage counts, with no names, hosts or query text, go to https://telemetry.hypequery.com every 12 hours. TELEMETRY_ENABLED=false turns it off.
+[hypequery] Instance telemetry is on: bucketed usage counts, with no names, hosts or query text, go to https://hypequery.com every 12 hours. TELEMETRY_ENABLED=false turns it off.
 ```
 
 ## Turning it off
@@ -86,7 +86,18 @@ Every count is a range, never the number: `0`, `1`, `2-5`, `6-20`, `21-100`,
 Hostnames, URLs, IP addresses, organisation, project or customer names,
 email addresses, slugs, queries, model definitions, results, API keys or
 credentials. Our server sees the address the request comes from, as any
-server does, and does not store it.
+server does. It uses it to limit how often one address can send, and does not
+pass it on or store it.
+
+## Where it goes
+
+Our server refuses a report with any field or value not listed here. It
+passes the rest to PostHog, in the United States, as one event named
+`self_hosted_instance_reported` under the instance id, dated when it arrived.
+The event adds one field, `stage`, worked out from the report: `installed`,
+`connected`, `published` or `activated`. It creates no person profile and no
+location. The receiver is in this repository too:
+[`website-next/src/lib/telemetry/instances.ts`](../../../website-next/src/lib/telemetry/instances.ts).
 
 ## Nothing else
 

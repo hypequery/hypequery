@@ -332,7 +332,7 @@ you turn it off.
 | --- | --- | --- |
 | Your ClickHouse | Once a project is connected | The queries the app runs for callers, chat and onboarding checks |
 | The model provider (Anthropic, or the gateway in `ANTHROPIC_BASE_URL`) | Only when `ANTHROPIC_API_KEY` is set | Question text, schema and query results; see [below](#what-the-model-provider-receives) |
-| `telemetry.hypequery.com` | Every 12 hours, unless `TELEMETRY_ENABLED=false` (an instance with a licence key always sends it) | Bucketed usage counts, the release, a random instance ID and which settings are on. No names, hosts, emails or query text. The full payload is in [telemetry](./self-hosting/telemetry.md) |
+| `hypequery.com` | Every 12 hours, unless `TELEMETRY_ENABLED=false` (an instance with a licence key always sends it) | Bucketed usage counts, the release, a random instance ID and which settings are on. No names, hosts, emails or query text. We keep it in PostHog, in the United States. The full payload is in [telemetry](./self-hosting/telemetry.md) |
 | Your mail server or Resend | When `SMTP_CONNECTION_URL` or `AUTH_RESEND_KEY` is set | The emails the app sends (sign-in links, address verification, password reset, invitations), so recipients' addresses |
 | Your sign-in providers | When configured | The usual OAuth or OpenID Connect exchange for a member, or for an end user signing in to MCP |
 | Your OpenTelemetry collector | When an OTLP endpoint is set | Traces and metrics, as above |

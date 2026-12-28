@@ -123,5 +123,25 @@ Only for a deliberate version kill switch, set
 410 and that CLI version disables collection on that installation. Upstream
 failures log only a generic message/status and never cause a 410.
 
+### Self-hosted app reports
+
+`POST /api/telemetry/instances` takes the report a self-hosted app sends at
+first start and every 12 hours (`cloud/docs/self-hosting/telemetry.md`). It uses
+the same variables and rate limit as the CLI endpoint, refuses unknown fields,
+and sends PostHog one `self_hosted_instance_reported` event per report.
+
+- `distinct_id` is the instance, so unique users are instances.
+- `stage` is `installed`, `connected`, `published` or `activated`; break down by
+  it to see how far installs get.
+- Totals keep their name (`users`, `published_projects`); activity ends in `_12h`
+  or `_7d` (`tenant_requests_7d`, `chat_turns_7d`). Counts are ranges, so they
+  can be broken down but not added up.
+
+To add a field, change the app's payload, its `telemetry-contract.json`,
+`instance-report.ts`, `instance-event.ts` and the operators' page together. This
+endpoint has to accept the field before a release sends it.
+
+### CLI event catalog
+
 When changing the CLI event catalog, run `npm run telemetry:schema` from this
 directory and commit the generated contract. `npm test` checks contract drift.

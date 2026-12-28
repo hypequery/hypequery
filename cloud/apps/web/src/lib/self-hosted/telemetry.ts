@@ -3,7 +3,9 @@
  * instance tells us it exists and roughly how much it is used. The payload is
  * an instance id we can't tie to anyone, settings as enums and counts as
  * buckets: no hostname, name, email, slug or query text. `telemetry.test.ts`
- * pins it, and docs/self-hosting/telemetry.md lists it for operators.
+ * pins it, and docs/self-hosting/telemetry.md lists it for operators. The
+ * receiver is website-next/src/lib/telemetry/instances.ts, which refuses a
+ * field or value it doesn't know: telemetry-contract.json keeps the two equal.
  *
  * `TELEMETRY_ENABLED=false` turns it off. With a licence key set it is always
  * sent, with the licence's id: that is how licence use is seen, and it is
@@ -19,7 +21,7 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 export const TELEMETRY_ENABLED = "TELEMETRY_ENABLED";
 export const TELEMETRY_URL = "HYPEQUERY_TELEMETRY_URL";
-export const DEFAULT_TELEMETRY_URL = "https://telemetry.hypequery.com/v1/instances";
+export const DEFAULT_TELEMETRY_URL = "https://hypequery.com/api/telemetry/instances";
 export const TELEMETRY_INTERVAL_MS = 12 * 60 * 60 * 1_000;
 export const TELEMETRY_SCHEMA = 1;
 export const TELEMETRY_TIMEOUT_MS = 10_000;
@@ -153,14 +155,16 @@ export interface InstanceCounts {
   readonly last7d: Activity;
 }
 
-export type AssistantClient = "none" | "anthropic-api" | "gateway";
+export const ASSISTANT_CLIENTS = ["none", "anthropic-api", "gateway"] as const;
+export type AssistantClient = (typeof ASSISTANT_CLIENTS)[number];
+export const MAIL_SETTINGS = ["none", "smtp", "resend"] as const;
 
 /** What the instance is configured with, as switches and enums. */
 export interface InstanceSettings {
   readonly assistant: AssistantClient;
   /** `password`, and each configured provider's id. */
   readonly signIn: readonly string[];
-  readonly mail: "none" | "smtp" | "resend";
+  readonly mail: (typeof MAIL_SETTINGS)[number];
   /** Whether a private ClickHouse host or range is allowed (0034 §7). */
   readonly privateClickHouse: boolean;
 }
