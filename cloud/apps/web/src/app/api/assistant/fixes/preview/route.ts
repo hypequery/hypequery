@@ -4,6 +4,7 @@ import { fixField, headline, queryWithFix } from "@/lib/chat-record/fix";
 import { answerOf, fixPreviewSchema } from "@/lib/chat-record/fix-request";
 import { appendOutcomeEvent, readRecordByAnswer } from "@/lib/chat-record/store";
 import { advanceCorrection } from "@/lib/chat-record/feedback";
+import { readJson } from "@/lib/http/bounded-body";
 import { json } from "@/lib/semantic-draft/request";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const authorized = await authorizeRecordRequest(request, true);
   if (authorized.response) return authorized.response;
-  const body = fixPreviewSchema.safeParse(await request.json().catch(() => null));
+  const body = fixPreviewSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send the answer and the fix to preview." }, 400);
   const { answerId, partId, fix } = body.data;
   // The record's own project, whichever project this browser has selected.

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { parseOrganizationAccessPolicy } from "@/lib/organizations/access-policy";
 import { saveOrganizationAccessPolicy } from "@/lib/organizations/access-policy-service";
@@ -40,7 +41,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403, headers: NO_STORE });
   }
 
-  const body = (await request.json().catch(() => null)) as {
+  const body = (await readJson(request)) as {
     inviteMode?: unknown;
     approvedDomains?: unknown;
   } | null;

@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import {
   authorizeSemanticDraftRequest,
   draftErrorResponse,
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Choose a draft to save the measure to." }, 400);
-  const parsed = saveAsMeasureSchema.safeParse(await request.json().catch(() => null));
+  const parsed = saveAsMeasureSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "This can't be saved as a measure." }, 400);
   try {
     const draft = await loadOrCreateDraft(auth.target, auth.userId, auth.draftId);

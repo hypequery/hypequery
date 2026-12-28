@@ -1,3 +1,4 @@
+import { isLoopbackHost, loopbackFetch } from './loopback.js';
 import { readMcpResponse } from './mcp-response.js';
 
 const PROTOCOL_VERSION = '2025-06-18';
@@ -64,15 +65,14 @@ export async function checkRemoteMcp(input: {
   readonly key: string;
   readonly fetch?: typeof fetch;
 }): Promise<RemoteMcpCheck> {
-  const fetchFn = input.fetch ?? fetch;
+  const fetchFn = input.fetch ?? loopbackFetch;
   let url: URL;
   try {
     url = new URL(input.url);
   } catch {
     return { ok: false, reason: 'the URL is not valid.', kind: 'input' };
   }
-  const loopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopbackHost(url.hostname))) {
     return { ok: false, reason: 'the URL must use https, so the API key is not sent in the clear.', kind: 'input' };
   }
 

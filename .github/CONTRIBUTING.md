@@ -26,7 +26,8 @@ pnpm asks to reinstall from scratch occasionally—accepting the prompt is safe.
 | `packages/serve` | `defineServe`, router, adapters |
 | `packages/react` | TanStack Query hooks + helpers |
 | `packages/cli` | `npx hypequery …` commands |
-| `website/` | starlight docs + blog |
+| `website-next/` | docs and blog |
+| `cloud/` | the self-hosted app, a workspace of its own: start with [its README](../cloud/README.md) |
 
 ## Common scripts
 

@@ -14,6 +14,7 @@ import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { setupRoute } from "@/lib/onboarding/stage";
+import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 
 export const dynamic = "force-dynamic";
 
@@ -31,16 +32,23 @@ export default async function DashboardsPage() {
   const target = await getDefaultDeploymentTarget(context.organization.id, requestHeaders);
   if (!target) redirect(setupRoute({ organization: context, target }));
 
-  const { currentVersion } = await getCurrentPublishedVersion(target.project.id);
+  const [{ currentVersion }, managedBy] = await Promise.all([
+    getCurrentPublishedVersion(target.project.id),
+    readManagedBy(target.project.id),
+  ]);
+  // Code-managed projects have no chat: `/chat` would send the member elsewhere.
+  const chat = managedBy !== "code";
   if (!currentVersion)
     return (
       <div className="p-4 sm:px-8 sm:py-6">
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">Dashboards</h1>
         <p className="mt-1 max-w-xl text-base leading-relaxed text-muted-foreground">
           Dashboards open once the model is published, since every tile runs on Published.{" "}
-          <Link href="/chat" className="text-foreground underline">
-            Continue in Chat
-          </Link>
+          {chat ? (
+            <Link href="/chat" className="text-foreground underline">
+              Continue in Chat
+            </Link>
+          ) : null}
         </p>
       </div>
     );
@@ -63,6 +71,7 @@ export default async function DashboardsPage() {
     <DashboardsLanding
       dashboards={summaries}
       canEdit
+      chat={chat}
       canEditTheme={can(role, "deployment:publish")}
       canDeleteAll={can(role, "organization:manage")}
       theme={theme}

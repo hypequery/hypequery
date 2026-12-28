@@ -19,7 +19,7 @@ Everything outside the `ee/` directories is Apache-2.0 ([`LICENSE`](./LICENSE)).
 
 This directory is a pnpm workspace of its own, apart from the
 [hypequery SDKs](../README.md) in the rest of the repository. Data models are
-written with those and deployed here with `npx hypequery deploy`, or drafted in
+written with those and deployed here with the hypequery CLI, or drafted in
 the app with the assistant.
 
 ## What is in here
@@ -33,6 +33,7 @@ the app with the assistant.
 | `packages/onboard-engine` | Reads a ClickHouse schema and proposes a data model |
 | `deploy/compose` | The self-hosted stack: Postgres, web, executor, optionally Caddy |
 | `docs/self-hosting` | The operator's guide |
+| `docs` | How the app works: [the index](./docs/README.md) |
 | `examples/embed-next` | A Next.js app with the chat and dashboards embedded in a page |
 | `evaluation/analysis` | Checks the app's answers to analytical questions against hand-written SQL |
 | `ee/`, `apps/web/src/ee` | Hosted-only and paid features, under `ee/LICENSE` |
@@ -62,7 +63,19 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 ```
 
 A change someone running the app would notice needs a changeset
-([`.changeset/README.md`](./.changeset/README.md)).
+([`.changeset/README.md`](./.changeset/README.md)). Also:
+
+- Tests come with the change, and a bug fix starts with a failing one.
+- A database change is a migration in `apps/web/drizzle`, made with
+  `pnpm --filter @hypequery-app/web db:generate`.
+- Never log or return a secret, a credential or a customer's query text.
+- Code outside `ee/` imports from it only where
+  `scripts/ee-boundary-baseline.json` lists, behind an entitlement check.
+- `pnpm lint` refuses a production dependency whose licence isn't on the list in
+  `scripts/check-dependency-licenses.mjs`.
+
+Report a vulnerability by email, not in an issue: see the
+[security policy](../.github/SECURITY.md).
 
 ## Health checks
 

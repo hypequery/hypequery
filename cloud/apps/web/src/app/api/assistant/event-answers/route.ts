@@ -2,6 +2,7 @@ import { z } from "zod";
 import { eventOperationSchema } from "@hypequery/embed/internal/dashboard-lib/event-tile";
 import { memberRunQuery } from "@/lib/analyses/member-query";
 import { readDraftDeploymentContract } from "@/lib/control-plane/drafts";
+import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ const bodySchema = z
 export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true, "chat:ask");
   if (auth.response) return auth.response;
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Send a valid funnel or retention operation." }, 400);
   try {
     const staging = auth.draftId

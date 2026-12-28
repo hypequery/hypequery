@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createGatewayCredential, listGatewayCredentials } from "@/lib/gateway-credentials/store";
 import { permissionListSchema } from "@/lib/gateway-credentials/permission-schema";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -97,13 +98,7 @@ export async function POST(request: Request) {
     return forbidden("create");
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Enter valid gateway credential details." }, 400);
-  }
-  const parsed = createCredentialSchema.safeParse(body);
+  const parsed = createCredentialSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return json(
       {

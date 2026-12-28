@@ -13,6 +13,8 @@ import { updateCommandTelemetry } from '../utils/telemetry/command-context.js';
 import { countBucket } from '../utils/telemetry/buckets.js';
 import { TypeGenerationMetrics } from '../utils/telemetry/generation-metrics.js';
 import { emitResult } from '../utils/machine-output.js';
+import { isCliError, outOfDateError } from '../utils/cli-error.js';
+import { readGeneratedFile } from '../utils/generated-file.js';
 
 export interface GenerateOptions {
   output?: string;
@@ -21,12 +23,14 @@ export interface GenerateOptions {
   database?: DatabaseType;
   chdbPath?: string;
   commandName?: string;
+  /** Compare the file with the live schema and exit 1 if they differ, without writing. */
+  check?: boolean;
 }
 
 export async function generateCommand(options: GenerateOptions = {}) {
   const command = options.commandName === 'hypequery generate:types' ? 'generate:types' : 'generate';
   const metrics = new TypeGenerationMetrics();
-  updateCommandTelemetry(command, { custom_output: !!(options.output || options.path), tables_filter_used: !!options.tables, chdb_path_given: !!options.chdbPath });
+  updateCommandTelemetry(command, { mode: options.check ? 'check' : 'write', custom_output: !!(options.output || options.path), tables_filter_used: !!options.tables, chdb_path_given: !!options.chdbPath });
   // Determine output path
   let outputPath: string;
 
@@ -100,8 +104,10 @@ export async function generateCommand(options: GenerateOptions = {}) {
     activeSpinner = typeSpinner;
     failureMessage = 'Failed to generate types';
 
+    let contents: string | undefined;
     const generatedTables = await generator({
       outputPath,
+      ...(options.check ? { write: async (generated: string) => { contents = generated; } } : {}),
       includeTables: parsedTables,
       chdbPath,
       onColumn: () => metrics.column(),
@@ -116,7 +122,24 @@ export async function generateCommand(options: GenerateOptions = {}) {
       `Generated types for ${generatedCount} ${generatedCount === 1 ? 'table' : 'tables'}`,
     );
 
-    logger.success(`Updated ${path.relative(process.cwd(), outputPath)}`);
+    const relativeOutput = path.relative(process.cwd(), outputPath);
+    if (options.check) {
+      const current = await readGeneratedFile(outputPath);
+      const missing = current === undefined;
+      const upToDate = current === contents;
+      updateCommandTelemetry(command, { check_result: upToDate ? 'up_to_date' : missing ? 'missing' : 'out_of_date' });
+      if (!upToDate) {
+        const fix = `Run hypequery ${command} with the same options, without --check, to update the file.`;
+        const problem = missing ? 'Generated types are missing' : "Generated types don't match the database schema";
+        // Hints only reach --json output, so CI logs need the fix in the message too.
+        throw outOfDateError(`${problem}: ${relativeOutput}. ${fix}`, [{ path: relativeOutput, missing }], fix);
+      }
+      logger.success(`Types are up to date: ${relativeOutput}`);
+      emitResult({ status: 'up_to_date', output: outputPath, database: dbType, tables: generatedTables });
+      return;
+    }
+
+    logger.success(`Updated ${relativeOutput}`);
 
     logger.newline();
     logger.header('Types regenerated successfully!');
@@ -124,6 +147,7 @@ export async function generateCommand(options: GenerateOptions = {}) {
     logger.newline();
 
   } catch (error) {
+    if (isCliError(error)) throw error;
     updateCommandTelemetry(command, metrics.snapshot());
     activeSpinner.fail(failureMessage);
     logger.newline();

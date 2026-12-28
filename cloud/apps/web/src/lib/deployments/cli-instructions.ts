@@ -21,7 +21,7 @@ export function deploymentCliInstructions({
   return {
     init: `${HYPEQUERY_CLI_COMMAND} init --style datasets`,
     login: `${HYPEQUERY_CLI_COMMAND} login --cloud-url ${cloudOrigin}`,
-    // Every published CLI (pinned 1.31.0 included) refuses --project without
+    // Every published CLI (the pinned one included) refuses --project without
     // --environment. Drop the flag when the hypequery-core CLI follow-up (no
     // --environment, project-only deploy URLs) is released and pinned.
     deploy: `${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts --project ${project} --environment ${PROTOCOL_TARGET_ENVIRONMENT}`,

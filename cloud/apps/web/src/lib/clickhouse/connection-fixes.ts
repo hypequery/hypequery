@@ -44,7 +44,7 @@ export function connectionFixes(host: string): ConnectionFix[] {
     title: "Check the network allowlist",
     detail: addresses.length
       ? "Allow these configured hypequery egress addresses in your ClickHouse network rules."
-      : "hypequery egress addresses are not configured for this deployment. Ask the deployment administrator for the actual outbound addresses before editing the allowlist.",
+      : "If ClickHouse accepts only listed addresses, add this server's outbound address there.",
     ...(addresses.length ? { copy: addresses.join("\n") } : {}),
   });
   fixes.push({

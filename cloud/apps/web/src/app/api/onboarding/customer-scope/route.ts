@@ -6,6 +6,7 @@ import {
   contractCustomerScope,
   unsettledCustomerScope,
 } from "@/lib/customer-access/contract-customer-scope";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import {
   confirmSharedDataset,
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return json({ error: "Invalid request origin." }, 403);
   const resolved = await resolve(request, "deployment:publish");
   if (resolved.response) return resolved.response;
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Name the dataset to confirm." }, 400);
   const scope = (await scopes(resolved.target))?.find((item) => item.dataset === body.data.dataset);
   // Only a dataset flagged in the live release can be confirmed, for the column it was flagged by.

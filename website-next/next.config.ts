@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
         destination: 'https://hypequery.com/:path*',
         statusCode: 301,
       },
+      // The app's errors link to /docs/errors/<code>; each is a heading on one page.
+      { source: '/docs/errors/:code', destination: '/docs/errors#:code', permanent: true },
       // One page per topic (2026-11-15). PRs #965 and #967 proposed second pages for the same
       // searches; these redirects keep the published versions canonical even if those land later.
       { source: '/clickhouse-ai-sdk', destination: '/clickhouse-ai', permanent: true },

@@ -5,6 +5,7 @@ import { createEndpointInputExample } from "./schema-example";
 import { schemaToTypeScript } from "./schema-types";
 import { typeName } from "./type-name";
 import { jsLiteral } from "@/lib/code/js-literal";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 function exampleJson(endpoint: CloudGatewayRegistryEndpoint) {
   const example = createEndpointInputExample(endpoint);
@@ -114,7 +115,7 @@ export function createReactSample(endpoint: CloudGatewayRegistryEndpoint) {
   const name = typeName(endpoint.name);
   const key = JSON.stringify(endpoint.key);
   return [
-    "// First: npx hypequery generate:client --cloud --output src/hypequery-client.ts",
+    `// First: ${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output src/hypequery-client.ts`,
     '"use client";',
     "",
     'import { useMemo, type ReactNode } from "react";',

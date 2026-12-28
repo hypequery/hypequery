@@ -56,6 +56,33 @@ In hypequery you can use:
 
 Use it when merge-time correctness matters for the table you are reading.
 
+### Get warned when `FINAL` is missing
+
+A `ReplacingMergeTree` keeps replaced rows until ClickHouse merges them away, so a query without `FINAL` can count the same row twice. Pass the `tables` that [`hypequery generate`](/docs/reference/api/cli#hypequery-generate) writes, and hypequery warns you in development. New projects from `hypequery init` already do.
+
+```ts
+import { createQueryBuilder } from '@hypequery/clickhouse';
+import { tables } from './schema.js';
+import type { IntrospectedColumnDefaults, IntrospectedSchema } from './schema.js';
+
+export const db = createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>({
+  url: process.env.CLICKHOUSE_URL!,
+  tables,
+});
+
+await db.table('orders').sum('amount', 'revenue').execute();
+// [HYPEQUERY_MISSING_FINAL] HypequeryWarning: "orders" is a ReplacingMergeTree, so this query may read rows that have since been replaced. ...
+
+await db.table('orders').final().sum('amount', 'revenue').execute(); // reads the latest rows
+await db.table('orders').allowDuplicates().max('amount', 'largest').execute(); // duplicates are fine here
+```
+
+The warning appears once per table and never changes the query. It is off when `NODE_ENV` is `production`, and for queries that use `final()`, `limitBy()` or the `final` setting. It needs `@hypequery/clickhouse` 2.17 or later.
+
+It checks the table a query selects from, including inside `db.from()`. It does not check joined tables, CTE bodies, raw SQL or statements run with `db.query()`. It also can't tell when you remove duplicates another way, such as `argMax`; use `allowDuplicates()` there.
+
+For a dataset, set `rowResolution: { kind: 'final' }` instead of calling `final()`. To silence every warning, leave out `tables`.
+
 ## Array joins are their own ClickHouse feature
 
 `ARRAY JOIN` and `LEFT ARRAY JOIN` are not ordinary relational joins.

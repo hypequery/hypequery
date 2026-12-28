@@ -18,6 +18,7 @@ import { useOnboardingStep } from "@/components/onboarding/funnel-tracker";
 import { NotIncluded } from "@/components/semantic-draft/setup/not-included";
 import { QueriesBanner } from "@/components/semantic-draft/setup/queries-banner";
 import { ReadyBanner } from "@/components/semantic-draft/setup/ready-banner";
+import { AssistantUnavailableBanner } from "@/components/semantic-draft/setup/assistant-unavailable-banner";
 import { RepositoryStartHint } from "@/components/semantic-draft/setup/repository-start-hint";
 import { useSetupConversation } from "@/components/semantic-draft/setup/setup-conversation";
 import { SetupStep } from "@/components/semantic-draft/setup/setup-step";
@@ -320,7 +321,18 @@ export function DraftWorkingCopyWorkspace(props: {
       ) : null}
       {/* Until the first dataset, the CLI is one step away for a model kept in a repository. */}
       {firstDeployment && !codeOnboarding && !model.readOnly && !hasDatasets ? (
-        <RepositoryStartHint />
+        model.state.assistantUnavailable ? (
+          <AssistantUnavailableBanner
+            message={model.state.assistantUnavailable}
+            {...(modelPage
+              ? {}
+              : {
+                  modelHref: `/datasets?draft=${encodeURIComponent(model.state.deploymentDraftId)}`,
+                })}
+          />
+        ) : (
+          <RepositoryStartHint />
+        )
       ) : null}
       <QueriesBanner down={chat.queriesDown} />
       {/* Pinned, not appended after each reply; the header's Review & publish does the same. */}

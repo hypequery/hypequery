@@ -1,3 +1,5 @@
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+
 /** Sent on `initialize` by the member connector; clients put it in the model's context. */
 export const CONNECTOR_INSTRUCTIONS = [
   "This is hypequery, for a member of an organisation: it answers questions from the " +
@@ -13,7 +15,7 @@ export const CONNECTOR_INSTRUCTIONS = [
     "customer field: say so when you total, compare or rank customers. Never add or pass a " +
     "tenant id.",
   "If you're working in a code repository, build or change models there, as dataset files " +
-    "deployed with `npx hypequery deploy`, not with these tools. Without a repository, models " +
+    `deployed with \`${HYPEQUERY_CLI_COMMAND} deploy\`, not with these tools. Without a repository, models ` +
     "are built in hypequery as below.",
   "To build or change a model in hypequery: drafts_open gives the working draft and the tables " +
     "discovered. Read get_draft, propose datasets, measures and dimensions to the user and ask " +

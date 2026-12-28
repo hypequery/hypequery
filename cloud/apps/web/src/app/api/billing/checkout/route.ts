@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { readJson } from "@/lib/http/bounded-body";
 import {
   BILLING_RETURN_PATH,
   NO_STORE,
@@ -34,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!authorized.ok) return authorized.response;
   const { context, billing } = authorized;
 
-  const body = (await request.json().catch(() => null)) as {
+  const body = (await readJson(request)) as {
     plan?: unknown;
     interval?: unknown;
   } | null;

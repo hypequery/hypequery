@@ -17,8 +17,8 @@ import { ANALYTICS_APP, isAnalyticsLocation, scrubProperties } from "@/lib/analy
 config({ jitless: true });
 
 /**
- * Starts browser product analytics before the app becomes interactive
- * (docs/product-analytics.md).
+ * Starts browser product analytics before the app becomes interactive. Off
+ * unless the build has a PostHog token.
  *
  * Captured automatically: pageviews on every route change, page leaves (time
  * on page and scroll depth), clicks and form submits without their text, rage

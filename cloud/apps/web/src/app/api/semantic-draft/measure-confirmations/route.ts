@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import { confirmDraftMeasures } from "@/lib/semantic-draft/publish/confirm-measures";
 import {
   authorizeSemanticDraftRequest,
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before confirming measures." }, 400);
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Choose a measure to confirm." }, 400);
   const { dataset, measure, confirmed, asVerified } = parsed.data;
   try {

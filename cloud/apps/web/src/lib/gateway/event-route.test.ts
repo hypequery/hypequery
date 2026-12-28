@@ -116,7 +116,9 @@ describe("the events route (AN-V3)", () => {
 
   it("refuses a cross-origin browser request", async () => {
     mocks.isSameOriginRequest.mockReturnValue(false);
-    const response = await handleExecuteRequest(request(), path, events);
+    const crossOrigin = request();
+    crossOrigin.headers.set("origin", "https://evil.example");
+    const response = await handleExecuteRequest(crossOrigin, path, events);
     expect(response.status).toBe(403);
     expect(mocks.dispatchEventRequest).not.toHaveBeenCalled();
   });

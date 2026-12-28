@@ -290,8 +290,8 @@
             "--authorization-servers",
             "--required-scopes",
             "--output",
-            "--tenant-column",
             "--check",
+            "--tenant-column",
             "--diff",
             "--cloud",
             "--project",
@@ -597,6 +597,25 @@
           }
         },
         "generate": {
+          "mode": {
+            "kind": "enum",
+            "description": "Are schema types generated or checked in CI?",
+            "values": [
+              "write",
+              "check"
+            ],
+            "optional": true
+          },
+          "check_result": {
+            "kind": "enum",
+            "description": "Does CI find stale schema types?",
+            "values": [
+              "up_to_date",
+              "out_of_date",
+              "missing"
+            ],
+            "optional": true
+          },
           "chdb_path_given": {
             "kind": "boolean",
             "description": "Is persistent embedded ClickHouse adopted?",
@@ -677,6 +696,25 @@
           }
         },
         "generate:types": {
+          "mode": {
+            "kind": "enum",
+            "description": "Are schema types generated or checked in CI?",
+            "values": [
+              "write",
+              "check"
+            ],
+            "optional": true
+          },
+          "check_result": {
+            "kind": "enum",
+            "description": "Does CI find stale schema types?",
+            "values": [
+              "up_to_date",
+              "out_of_date",
+              "missing"
+            ],
+            "optional": true
+          },
           "chdb_path_given": {
             "kind": "boolean",
             "description": "Is persistent embedded ClickHouse adopted?",
@@ -1797,14 +1835,16 @@
       "--path",
       "--tables",
       "--database",
-      "--chdb-path"
+      "--chdb-path",
+      "--check"
     ],
     "generate:types": [
       "--output",
       "--path",
       "--tables",
       "--database",
-      "--chdb-path"
+      "--chdb-path",
+      "--check"
     ],
     "generate:datasets": [
       "--output",

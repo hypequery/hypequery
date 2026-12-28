@@ -104,12 +104,12 @@ describe("device token route", () => {
       organization_id: "org-1",
       project: "billing",
       project_limited: false,
+      // The default project, so `deploy` works at once; --project still overrides it.
+      deployment_endpoint: "https://cloud.hypequery.com/v1/deployments/submissions",
+      deployment_target: { project: "acme:billing", environment: "production" },
     });
     expect(body.capabilities).toContain("deployment:publish");
     expect(body.capabilities).not.toContain("credentials:manage");
-    // No project limit: the CLI picks a project, so no deployment target.
-    expect(body).not.toHaveProperty("deployment_target");
-    expect(body).not.toHaveProperty("deployment_endpoint");
     expect(mocks.createManagementToken).toHaveBeenCalledWith({
       userId: "user-1",
       organizationId: "org-1",
@@ -142,6 +142,17 @@ describe("device token route", () => {
     expect(mocks.createManagementToken).toHaveBeenCalledWith(
       expect.objectContaining({ projectId: "project-billing", capabilities: ["workspace:view"] }),
     );
+  });
+
+  it("names no deployment target for an organisation without a project", async () => {
+    mocks.pollDeviceAuthorization.mockResolvedValue({
+      kind: "approved",
+      authorization: { ...approved.authorization, project: null },
+    });
+    const body = (await (await poll()).json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ project: null });
+    expect(body).not.toHaveProperty("deployment_target");
+    expect(body).not.toHaveProperty("deployment_endpoint");
   });
 
   it("denies when the approver's membership changed since approving", async () => {

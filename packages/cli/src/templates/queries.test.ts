@@ -87,7 +87,7 @@ describe('queries template', () => {
       hasExample: false,
     });
 
-    expect(client).toContain("import type { IntrospectedSchema } from './schema.js';");
+    expect(client).toContain("import type { IntrospectedColumnDefaults, IntrospectedSchema } from './schema.js';");
     expect(queries).toContain("import { db } from './client.js';");
   });
 

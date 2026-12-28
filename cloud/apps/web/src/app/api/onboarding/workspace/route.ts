@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { auth } from "@/auth";
 import { PLAN_LIMIT_STATUS, PlanLimitError, planLimitBody } from "@/lib/billing/plan-limits";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { isWorkspaceSlugAvailable, removeNewOrganization } from "@/lib/onboarding/workspace";
 import {
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
   const session = await getRequestSession(request.headers);
   if (!session?.user) return json({ error: "Sign in to continue." }, 401);
 
-  const parsed = workspaceSchema.safeParse(await request.json().catch(() => null));
+  const parsed = workspaceSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter an organisation and project name." }, 400);
   const { organisation, project, slug } = parsed.data;
   const problem = workspaceSlugProblem(slug);

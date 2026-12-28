@@ -16,6 +16,7 @@ vi.mock("@/lib/clickhouse/connection-link-access", () => ({
 }));
 vi.mock("@/lib/clickhouse/test-connection", () => ({
   testClickHouseConnection: mocks.test,
+  hostNotAllowed: (error: Error) => error.message === "Not allowed here.",
   ClickHouseConnectionError: class extends Error {
     constructor(
       message: string,
@@ -184,6 +185,12 @@ describe("connection test capabilities", () => {
     expect(response.status).toBe(502);
     expect(body.fixes[0].copy).toBe("https://db.clickhouse.cloud:8443/");
     expect(mocks.capabilities).not.toHaveBeenCalled();
+  });
+  it("gives no advice about ClickHouse when this instance refused to dial it", async () => {
+    mocks.test.mockRejectedValue(new ClickHouseConnectionError("Not allowed here."));
+    const response = await POST(request());
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Not allowed here." });
   });
   it("does not probe without a selected organisation", async () => {
     mocks.context.mockResolvedValue(null);

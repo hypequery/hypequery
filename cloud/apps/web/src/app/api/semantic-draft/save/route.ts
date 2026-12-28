@@ -1,6 +1,7 @@
 import { DeploymentIntakeError } from "@hypequery/deployment";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import {
   authorizeSemanticDraftRequest,
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before saving." }, 400);
-  const parsed = saveSchema.safeParse(await request.json().catch(() => null));
+  const parsed = saveSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter valid save details." }, 400);
 
   try {

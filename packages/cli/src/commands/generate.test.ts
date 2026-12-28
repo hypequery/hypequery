@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import * as findFiles from '../utils/find-files.js';
 import * as detectDb from '../utils/detect-database.js';
 import { mockProcessExit, ProcessExitError } from '../test-utils.js';
@@ -62,7 +65,7 @@ describe('generate command', () => {
       await withCommandTelemetry(lifecycle, () => generateCommand({ commandName: `hypequery ${command}`, database: 'chdb', chdbPath: 'PRIVATE_PATH', tables: 'PRIVATE_TABLE,PRIVATE_MISSING', output: 'PRIVATE_OUTPUT' }));
       await lifecycle.finish(new CommandExit(0, 'success'));
       const event = record.mock.calls[0][0];
-      expect(event.properties).toMatchObject({ command, database: 'chdb', custom_output: true, chdb_path_given: true, tables_filter_used: true,
+      expect(event.properties).toMatchObject({ command, database: 'chdb', custom_output: true, chdb_path_given: true, tables_filter_used: true, mode: 'write',
         table_count_bucket: '1', column_count_bucket: '2-5', unsupported_type_count_bucket: '1', unsupported_type_families: ['Variant'] });
       expect(validateTelemetryEvent(event)).toBe(true);
       expect(JSON.stringify(event)).not.toContain('PRIVATE');
@@ -98,6 +101,63 @@ describe('generate command', () => {
     exitHandler.restore();
     delete process.env.CLICKHOUSE_HOST;
     delete process.env.CLICKHOUSE_URL;
+  });
+
+  describe('--check', () => {
+    let directory: string;
+    const generated = 'generated types\n';
+
+    beforeEach(async () => {
+      directory = await mkdtemp(path.join(os.tmpdir(), 'hq-generate-check-'));
+      mockGenerateTypes.mockImplementation(async options => {
+        await options.write(generated);
+        return ['users'];
+      });
+    });
+    afterEach(() => rm(directory, { recursive: true, force: true }));
+
+    it('passes when the file matches the database', async () => {
+      const output = path.join(directory, 'schema.ts');
+      await writeFile(output, generated);
+
+      await generateCommand({ output, check: true });
+
+      expect(logger.success).toHaveBeenCalledWith(expect.stringContaining('Types are up to date'));
+      expect(logger.success).not.toHaveBeenCalledWith(expect.stringContaining('Updated'));
+    });
+
+    it('fails without changing a file that differs', async () => {
+      const output = path.join(directory, 'schema.ts');
+      await writeFile(output, 'old types\n');
+
+      await expect(generateCommand({ output, check: true })).rejects.toMatchObject({
+        code: 'OUT_OF_DATE',
+        category: 'stale_contract',
+        telemetryCode: 'output_out_of_date',
+        issues: [{ message: 'out of date' }],
+      });
+      expect(await readFile(output, 'utf8')).toBe('old types\n');
+    });
+
+    it('fails without creating a missing file', async () => {
+      const output = path.join(directory, 'schema.ts');
+
+      await expect(generateCommand({ output, check: true, commandName: 'hypequery generate:types' })).rejects.toMatchObject({
+        code: 'OUT_OF_DATE',
+        telemetryCode: 'output_missing',
+        message: expect.stringContaining('Run hypequery generate:types'),
+        hint: expect.stringContaining('Run hypequery generate:types'),
+      });
+      await expect(readFile(output, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+    });
+
+    it('reports a connection failure as one, not as out-of-date types', async () => {
+      mockGenerateTypes.mockRejectedValue(new Error('connect ECONNREFUSED'));
+
+      await expect(generateCommand({ output: path.join(directory, 'schema.ts'), check: true }))
+        .rejects.toThrow(ProcessExitError);
+      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'));
+    });
   });
 
   describe('Happy path', () => {

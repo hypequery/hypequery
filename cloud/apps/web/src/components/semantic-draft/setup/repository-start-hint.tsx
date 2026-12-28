@@ -34,7 +34,7 @@ export function RepositoryStartHint() {
       title="Already have a model in your repository?"
       onDismiss={() => setDismissed(true)}
     >
-      Deploy it with <code className="font-mono text-base">npx hypequery deploy</code>.{" "}
+      Deploy it with the hypequery CLI.{" "}
       <Link
         href="/onboarding/datasets"
         className="whitespace-nowrap underline decoration-border-strong underline-offset-4 hover:text-foreground"

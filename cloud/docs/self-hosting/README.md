@@ -17,7 +17,8 @@ is; hypequery connects to it.
   newer.
 - A ClickHouse the machine can reach, and a read-only user on it.
 - For a public instance: two DNS names (below), and ports 80 and 443 open.
-- For the assistant (drafting a data model, chat): an Anthropic API key.
+- For the assistant (drafting a data model, chat): an Anthropic API key. Without
+  one you add datasets by hand from your tables, or deploy them from code.
 
 ## A first look, with sample data
 
@@ -37,12 +38,72 @@ Open http://localhost:3000 and sign in as `demo@example.com` with the password
 small SaaS's tenants, users, events and subscriptions.
 
 From there you draft a data model with the assistant (add `ANTHROPIC_API_KEY`
-to `web.env`, then `docker compose up -d`), or deploy one you wrote with
-`npx hypequery deploy`. Publishing it gives the project its API, its MCP
+to `web.env`, then `docker compose up -d`), or
+[deploy one from code](#deploying-a-model-from-code). Publishing it gives the project its API, its MCP
 server and its embeds, at `http://demo.projects.localhost:3000`.
 
 Browsers resolve `*.localhost` to this machine on their own. Other tools may
 not: with curl, add `--resolve demo.projects.localhost:3000:127.0.0.1`.
+
+## Deploying a model from code
+
+A model written with the hypequery SDKs is deployed with the CLI. Sign it in to
+your own instance first; without `--cloud-url` it signs in to hypequery Cloud.
+From the repository that holds the model:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery login --cloud-url http://localhost:3000
+npx --yes --package=@hypequery/cli hypequery deploy analytics/cloud.ts
+```
+
+Use your app's address instead of `http://localhost:3000` on a public instance.
+On a machine without a browser, add `--device` to `login` and open the address
+it prints on any machine that can reach the app. An instance at
+`http://localhost:3000` answers only on its own machine, so forward the port
+first: `ssh -L 3000:localhost:3000 <the machine>`. In a repository
+with `@hypequery/cli` installed, `npx hypequery` is enough; elsewhere npm
+resolves that name to a different package.
+
+Deploying a model makes the project code-managed: its model changes only
+through deploys, and it has no chat. Dashboards, the API, the MCP server and
+the embeds work the same.
+
+To check the MCP server, create an API key under **API keys** with the
+`mcp:invoke` scope, set it as `HYPEQUERY_API_KEY`, and run:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery mcp --self-test --url http://demo.projects.localhost:3000/mcp
+```
+
+## Embedding in your product
+
+Once a model is published, your own app can show each customer its data. From
+a repository where the CLI is signed in to your instance:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery customer-access set-mode --mode minted --yes
+npx --yes --package=@hypequery/cli hypequery customer-access create-key --mode minted --yes
+npx --yes --package=@hypequery/cli hypequery permission-sets create --name customers --label Customers --datasets '"*"' --yes
+npx --yes --package=@hypequery/cli hypequery customer-access prove --tenant-id 7
+```
+
+`create-key` prints the server key once: your backend uses it to mint a token
+for each signed-in user, naming the customer they belong to and the permission
+set. `prove` runs a query as one customer, then checks that the same query
+without one is refused; put one of your own customers' ids in place of `7`. In the app, all of this is under **Customer access**.
+
+Then add each origin your pages run on, port included, under **Customer access
+› Where your app runs**. A page on any other origin can't show the embed.
+
+[`@hypequery/embed`](../../packages/embed/README.md) puts it in a page, and
+[`examples/embed-next`](../../examples/embed-next/README.md) is a running
+example. Point both at your instance: the embed is at
+`http://localhost:3000/embed/demo` and tokens come from
+`http://demo.projects.localhost:3000/embed/tokens`, or the matching addresses
+on a public instance.
+
+The default view opens on a chat, which needs `ANTHROPIC_API_KEY`. Without a
+key, use `view: "dashboard"` to show one dashboard on its own.
 
 ## A public instance
 
@@ -84,7 +145,8 @@ The web service prints each step with a `[hypequery]` prefix, and stops with
 the reason if one fails:
 
 1. It checks its settings, and lists every problem at once.
-2. It brings the database up to date. Two copies starting together take turns.
+2. It brings the database up to date. Copies starting together take turns
+   at this and the next two steps.
 3. It grants the executor's database role read access to the eight tables it
    needs, and nothing else.
 4. It creates what `HYPEQUERY_INIT_*` asks for, if anything

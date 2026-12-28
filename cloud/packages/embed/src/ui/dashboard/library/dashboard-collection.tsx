@@ -44,7 +44,7 @@ export function DashboardCollection<T extends DashboardCardData>({
   creating?: boolean;
   onCreate?: () => void;
   renderCard: (dashboard: T) => ReactNode;
-  /** After "No dashboards yet…" under Mine, e.g. a way to the chat. */
+  /** A way to the chat, after "No dashboards yet…" under Mine. Without it, chat isn't offered. */
   emptyAction?: ReactNode;
   /** Under "New dashboard", e.g. “or ask chat: …”. */
   newHint?: ReactNode;
@@ -69,7 +69,7 @@ export function DashboardCollection<T extends DashboardCardData>({
     ? `No dashboards match “${query.trim()}”.`
     : tab === "shared"
       ? "Nothing shared with you yet."
-      : canEdit
+      : canEdit && emptyAction
         ? "No dashboards yet. Ask chat to make one, or start blank."
         : "No dashboards yet.";
 

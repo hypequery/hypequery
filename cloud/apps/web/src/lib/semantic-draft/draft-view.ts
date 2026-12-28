@@ -1,4 +1,5 @@
 import { reusableMeasureChecks } from "@hypequery/onboard-engine/measure-checks";
+import { assistantUnavailable } from "@/lib/entitlements/assistant-key";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
 import { readDraftLedger } from "@/lib/semantic-draft/evidence/ledger-store";
 import { onboardingIssues } from "@/lib/semantic-draft/issues/issues";
@@ -81,6 +82,7 @@ export async function draftView(
     numberFindings: numberFindings(draft.schema, draft.contract, draft.businessProfile, issues),
     managedBy: await readManagedBy(target.project.id),
     onboardingDeployment: (await readOnboardingPreference(target.project.id))?.deployment,
+    assistantUnavailable: assistantUnavailable(),
     archived: draft.archived,
     canReset: can(role, "organization:manage"),
     // As confirmsAsAdmin decides it on the server: the organisation's Owners and Admins.

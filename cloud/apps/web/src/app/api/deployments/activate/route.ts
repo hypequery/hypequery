@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { withVersionActivation } from "@/lib/control-plane/version-activation";
 import { DeploymentActivationError } from "@hypequery/deployment";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
     return json({ error: "Deployment target not found." }, 404);
   }
 
-  const parsed = activationSchema.safeParse(await request.json().catch(() => null));
+  const parsed = activationSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return json({ error: "Enter valid deployment activation details." }, 400);
   }

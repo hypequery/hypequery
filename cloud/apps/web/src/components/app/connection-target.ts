@@ -150,7 +150,7 @@ export type ConnectUrls = ReturnType<typeof connectUrls>;
 
 /** The agent prompt to copy, and one per way to connect. */
 export function connectPrompts(
-  { target, draft, accessMode, canApproveMcp }: ConnectContext,
+  { target, origin, draft, accessMode, canApproveMcp }: ConnectContext,
   { endpoint, mcp, teamMcp, perCustomer }: ConnectUrls,
 ) {
   const chatSource = chatTokenSource(accessMode);
@@ -165,7 +165,12 @@ export function connectPrompts(
     options: [
       {
         label: "For React",
-        value: connectReactPrompt({ customerOrigin: endpoint, dataset: null, mode: accessMode }),
+        value: connectReactPrompt({
+          appOrigin: origin,
+          customerOrigin: endpoint,
+          dataset: null,
+          mode: accessMode,
+        }),
       },
       {
         label: "For a server (REST)",

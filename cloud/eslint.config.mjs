@@ -183,6 +183,20 @@ const eslintConfig = [
     rules: { "no-restricted-imports": ["error", withTables(drizzle)] },
   },
   {
+    // Route handlers have no body limit of their own.
+    files: ["apps/web/src/app/api/**", "apps/web/src/lib/**"],
+    ignores: testFiles,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='request'][callee.property.name='json']",
+          message: "Read a request's body with readJson or readJsonBody, which limit its size.",
+        },
+      ],
+    },
+  },
+  {
     // The readiness probe checks the database connection itself.
     files: ["apps/web/src/app/api/readyz/route.ts"],
     rules: { "import/no-restricted-paths": boundaries("appToDb") },

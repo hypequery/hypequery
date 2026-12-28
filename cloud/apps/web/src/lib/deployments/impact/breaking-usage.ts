@@ -509,17 +509,18 @@ function changedUsageIndex(before: Contract) {
 }
 
 /**
- * The dimensions a nested or total measure groups by, which a request that
- * selects it need not name. Read structurally: the pinned protocol's types
- * don't have these measures yet.
+ * The dimensions a nested measure adds to the grouping, which a request that
+ * selects it need not name. A total's `keep` and `exclude` add none: they only
+ * narrow what the request already groups by. Read structurally: the pinned
+ * protocol's types don't have these measures yet.
  */
 function groupingReferences(
   dataset: string,
   measure: object,
   timeFields: Map<string, string>,
 ): Reference[] {
-  const { grain, keep, exclude, timeGrain } = measure as Json;
-  const names = [grain, keep, exclude].flatMap((list) => (Array.isArray(list) ? list : []));
+  const { grain, timeGrain } = measure as Json;
+  const names = Array.isArray(grain) ? [...grain] : [];
   const timeField = timeGrain === undefined ? undefined : timeFields.get(dataset);
   if (timeField) names.push(timeField);
   return names.map((name) => ({ dataset, name: String(name), use: "measure-field" }));

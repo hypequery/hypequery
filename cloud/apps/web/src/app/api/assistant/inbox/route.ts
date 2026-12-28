@@ -2,6 +2,7 @@ import { z } from "zod";
 import { closeInboxItem, countOpenInbox, listInbox } from "@/lib/assistant/inbox";
 import { contractLabels } from "@/lib/assistant/inbox-items";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true, "deployment:publish");
   if (auth.response) return auth.response;
-  const parsed = closeSchema.safeParse(await request.json().catch(() => null));
+  const parsed = closeSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Send an item and how it was closed." }, 400);
   try {
     const closed = await closeInboxItem({

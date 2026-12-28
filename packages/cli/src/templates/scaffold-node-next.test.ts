@@ -73,7 +73,7 @@ describe('generated scaffold NodeNext compatibility', () => {
         '.': './index.d.ts',
       },
     }, null, 2));
-    await writeFile(path.join(projectDir, 'node_modules/@hypequery/clickhouse/index.d.ts'), `export declare function createQueryBuilder<TSchema>(config: unknown): {
+    await writeFile(path.join(projectDir, 'node_modules/@hypequery/clickhouse/index.d.ts'), `export declare function createQueryBuilder<TSchema, TDefaults = {}>(config: unknown): {
   table(name: string): {
     select(selection: unknown): {
       limit(count: number): {
@@ -122,6 +122,8 @@ export type InferQueryResult<TApi, TName extends string> = unknown;
 `);
 
     await writeFile(path.join(analyticsDir, 'schema.ts'), `export interface IntrospectedSchema {}
+export const tables = {};
+export interface IntrospectedColumnDefaults {}
 `);
     await writeFile(path.join(analyticsDir, 'client.ts'), generateClientTemplate());
     await writeFile(path.join(analyticsDir, 'queries.ts'), generateQueriesTemplate({ hasExample: false, auth }));
@@ -164,7 +166,7 @@ export type InferQueryResult<TApi, TName extends string> = unknown;
         '.': './index.d.ts',
       },
     }, null, 2));
-    await writeFile(path.join(projectDir, 'node_modules/@hypequery/clickhouse/index.d.ts'), `export declare function createQueryBuilder<TSchema>(config: unknown): {
+    await writeFile(path.join(projectDir, 'node_modules/@hypequery/clickhouse/index.d.ts'), `export declare function createQueryBuilder<TSchema, TDefaults = {}>(config: unknown): {
   table(name: string): unknown;
   rawQuery?(sql: string, params?: unknown[]): Promise<unknown[]>;
 };
@@ -214,6 +216,8 @@ export declare const measure: {
 `);
 
     await writeFile(path.join(analyticsDir, 'schema.ts'), `export interface IntrospectedSchema {}
+export const tables = {};
+export interface IntrospectedColumnDefaults {}
 `);
     await writeFile(path.join(analyticsDir, 'client.ts'), generateClientTemplate());
     await writeFile(path.join(analyticsDir, 'datasets.ts'), generateDatasetsPlaceholderTemplate({ auth }));

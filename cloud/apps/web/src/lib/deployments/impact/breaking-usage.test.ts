@@ -382,8 +382,6 @@ describe("consumer-impact counts", () => {
   });
   it.each([
     ["a nested measure's grain", { kind: "nested", grain: ["status"], then: "max" }, "status"],
-    ["a total's kept dimensions", { kind: "total", keep: ["status"] }, "status"],
-    ["a total's dropped dimensions", { kind: "total", exclude: ["status"] }, "status"],
     [
       "a nested measure's time grain",
       { kind: "nested", grain: [], timeGrain: "day", then: "max" },
@@ -403,6 +401,27 @@ describe("consumer-impact counts", () => {
       row("plain", { dataset: "orders", measures: ["revenue"] }, { requests: 5 }),
     ]);
     expect(result.fields.find((item) => item.label === `orders.${field}`)?.requests).toBe(2);
+  });
+  it.each([
+    ["kept", { keep: ["status"] }],
+    ["dropped", { exclude: ["status"] }],
+  ])("counts a total's %s dimension only for a request that groups by it", (_, extra) => {
+    const before = published();
+    if (!orders(before).dimensions.some((item: Json) => item.name === "status"))
+      orders(before).dimensions.push(dimension("status"));
+    const after = structuredClone(before);
+    orders(after).dimensions.find((item: Json) => item.name === "status").source.column = "moved";
+    const diff = diffContracts(asContract(before), asContract(after));
+    orders(before).measures.push({ kind: "total", name: "all", measure: "revenue", ...extra });
+    const result = matchChangedUsage(diff, asContract(before), [
+      row("total", { dataset: "orders", measures: ["all"] }, { requests: 2 }),
+      row(
+        "grouped",
+        { dataset: "orders", measures: ["all"], dimensions: ["status"] },
+        { requests: 5 },
+      ),
+    ]);
+    expect(result.fields.find((item) => item.label === "orders.status")?.requests).toBe(5);
   });
   it("resolves relationship fields and preserves callers sharing a display label", () => {
     const result = changed(
