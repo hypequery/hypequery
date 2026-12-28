@@ -10,8 +10,9 @@ on:
       - "cloud/**"
       - "scripts/cloud-port/**"
       - "scripts/app-release/**"
-      # Generated from the app's operations; its test compares the two.
+      # Generated from the app's operations and errors; its tests compare them.
       - "specs/cloud-api/**"
+      - "website-next/docs/errors.mdx"
       - ".github/workflows/cloud.yml"
   push:
     branches: [main]

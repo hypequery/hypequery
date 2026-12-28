@@ -3,10 +3,8 @@ import { z } from "zod";
 
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
-import {
-  DEPLOYMENT_TARGET_COOKIE,
-  getDeploymentTargetByProjectId,
-} from "@/lib/projects/provisioning";
+import { getDeploymentTargetByProjectId } from "@/lib/projects/provisioning";
+import { rememberSelectedProject } from "@/lib/projects/selection-cookie";
 
 export const dynamic = "force-dynamic";
 
@@ -51,12 +49,6 @@ export async function PUT(request: Request) {
   }
 
   const response = NextResponse.json({ target }, { headers: noStoreHeaders });
-  response.cookies.set(DEPLOYMENT_TARGET_COOKIE, target.project.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  });
+  rememberSelectedProject(response, target.project.id);
   return response;
 }

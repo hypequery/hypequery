@@ -925,6 +925,18 @@
     {
       "path": "scripts/check-doc-links.test.mjs",
       "reason": "Tests check-doc-links.mjs."
+    },
+    {
+      "path": "apps/web/src/lib/projects/selection-cookie.ts",
+      "reason": "Sets the project cookie, for the two routes that had a copy each."
+    },
+    {
+      "path": "apps/web/src/lib/operations/error-docs.ts",
+      "reason": "Writes the website's error reference from the app's catalogs."
+    },
+    {
+      "path": "apps/web/src/lib/operations/error-docs.test.ts",
+      "reason": "Tests error-docs.ts and keeps the committed page current."
     }
   ],
   "adapted": {
@@ -1007,7 +1019,9 @@
     "apps/web/src/app/api/clickhouse/test/route.ts": "Fixed in Core after the port: a chosen default the server doesn't have still lists the databases to choose from (PR #1169 review). Gives no advice about ClickHouse when this instance refused to dial the host.",
     "apps/web/src/app/api/cron/agent-feedback/digest/route.ts": "Gating redesign: imports the digest from src/ee.",
     "apps/web/src/app/api/deployment-targets/route.test.ts": "Covers refusing a project whose slug is taken.",
-    "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, and a taken slug is refused instead of opening the project that has it.",
+    "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, and a taken slug is refused instead of opening the project that has it. The project cookie is Secure only when the app is served over https.",
+    "apps/web/src/app/api/deployment-targets/selection/route.test.ts": "Covers the cookie on an http instance.",
+    "apps/web/src/app/api/deployment-targets/selection/route.ts": "The project cookie is Secure only when the app is served over https.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": "A malformed staged proposal is refused instead of failing the request.",
     "apps/web/src/app/api/drafts/[draftId]/route.test.ts": "Covers a failed delete.",
@@ -1451,6 +1465,7 @@
     "infra/upload-store/local/docker-compose.yml": "Pins the object store image",
     "infra/upload-store/sql/02-ingest-admin.sql": "Comments name only files that are here.",
     "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it. Lint checks documentation links.",
+    "packages/embed/package.json": "This repository's address.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -1495,6 +1510,7 @@
     "packages/execution-contract/src/rejected-keys.test.ts": "New in Core: no parser quotes a rejected key in its error.",
     "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
+    "packages/onboard-engine/package.json": "This repository's address.",
     "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions and can read a MATERIALIZED column (on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
     "packages/onboard-engine/src/column-semantics-sql.ts": "Fixed in Core after the port: unit and status breakdowns of a current-rows dataset read FINAL rows with the deletion or sign filter, as the measure verifier does, in their own WHERE so ALIAS and MATERIALIZED columns stay readable (PR #1145 review).",
     "packages/onboard-engine/src/grain-checks.test.ts": "New in Core: grain checks run against a qualified table and still refuse an unsafe source.",
@@ -2435,14 +2451,6 @@
     "apps/web/src/app/api/deployment-credentials/route.ts": {
       "mode": "100644",
       "blob": "45edf22a2a10907845ffdacbd85cf1ca3e3b9b5d"
-    },
-    "apps/web/src/app/api/deployment-targets/selection/route.test.ts": {
-      "mode": "100644",
-      "blob": "bfe94827acc340dbee2bfcd2546f8e292bd77834"
-    },
-    "apps/web/src/app/api/deployment-targets/selection/route.ts": {
-      "mode": "100644",
-      "blob": "a0f44ec474626b31cad0fe53077a27e13f56e5f4"
     },
     "apps/web/src/app/api/deployments/activate/route.test.ts": {
       "mode": "100644",
@@ -9332,10 +9340,6 @@
       "mode": "100644",
       "blob": "6324d7980f66087cc36359a5c9f278f9ddf6dfbb"
     },
-    "packages/embed/package.json": {
-      "mode": "100644",
-      "blob": "ed25d0157fefa9655e87bd41e401014c757985aa"
-    },
     "packages/embed/scripts/build-css.mjs": {
       "mode": "100644",
       "blob": "89c2e8606f8ffb643c857309cefe1e78005ae94d"
@@ -10415,10 +10419,6 @@
     "packages/onboard-engine/README.md": {
       "mode": "100644",
       "blob": "a998d2649b1747f6752f136a3e199fb6426d1faf"
-    },
-    "packages/onboard-engine/package.json": {
-      "mode": "100644",
-      "blob": "05d15d4c3fc124e84def30b4ac04d5d66ac143c9"
     },
     "packages/onboard-engine/scripts/esm-specifiers.mjs": {
       "mode": "100644",
