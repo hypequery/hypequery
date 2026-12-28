@@ -9,12 +9,12 @@ and report-only in development and tests.
 default. Middleware reads `CSP_ENFORCE` per request, so a change applies
 when the web service restarts.
 
-Every source is this origin, except PostHog's ingestion host, which the
-policy names whether or not the build sends product analytics (an image
-does only when built with `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`). Fonts are self-hosted by `next/font`; sign-in
+Every source is this origin, except, in an image built with
+`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, PostHog's ingestion host. The published
+images are built without it. Fonts are self-hosted by `next/font`; sign-in
 providers, their callbacks and MCP/CLI consent are full-page
 navigations, which CSP doesn't restrict; the browser calls only this origin's
-API (gateway, assistant, API explorer) and sends product analytics to PostHog
+API (gateway, assistant, API explorer), and in such an image sends product analytics to PostHog
 (`connect-src` names that one https origin, from `NEXT_PUBLIC_POSTHOG_HOST`,
 via `analyticsOrigin`); the mail provider and the executor are called server-side. The
 hosted embed page (`/embed/{slug}`) is the one exception: its SDK calls the

@@ -75,6 +75,36 @@ To check the MCP server, create an API key under **API keys** with the
 npx --yes --package=@hypequery/cli hypequery mcp --self-test --url http://demo.projects.localhost:3000/mcp
 ```
 
+## Embedding in your product
+
+Once a model is published, your own app can show each customer its data. From
+a repository where the CLI is signed in to your instance:
+
+```bash
+npx --yes --package=@hypequery/cli hypequery customer-access set-mode --mode minted --yes
+npx --yes --package=@hypequery/cli hypequery customer-access create-key --mode minted --yes
+npx --yes --package=@hypequery/cli hypequery permission-sets create --name customers --label Customers --datasets '"*"' --yes
+npx --yes --package=@hypequery/cli hypequery customer-access prove --tenant-id <one of your customers>
+```
+
+`create-key` prints the server key once: your backend uses it to mint a token
+for each signed-in user, naming the customer they belong to and the permission
+set. `prove` runs a query as that customer, then checks that the same query
+without one is refused. In the app, all of this is under **Customer access**.
+
+Then add each origin your pages run on, port included, under **Customer access
+› Where your app runs**. A page on any other origin can't show the embed.
+
+[`@hypequery/embed`](../../packages/embed/README.md) puts it in a page, and
+[`examples/embed-next`](../../examples/embed-next/README.md) is a running
+example. Point both at your instance: the embed is at
+`http://localhost:3000/embed/demo` and tokens come from
+`http://demo.projects.localhost:3000/embed/tokens`, or the matching addresses
+on a public instance.
+
+The default view opens on a chat, which needs `ANTHROPIC_API_KEY`. Without a
+key, use `view: "dashboard"` to show one dashboard on its own.
+
 ## A public instance
 
 hypequery serves two kinds of traffic on separate origins:

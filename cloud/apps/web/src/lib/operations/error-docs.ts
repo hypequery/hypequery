@@ -17,7 +17,8 @@ import type { OperationErrorCode } from "./errors";
  */
 
 const PLAN_LIMITS: Readonly<Record<PlanLimit, string>> = {
-  aiCredit: "The plan's AI credit is used up, so the assistant stops until it renews.",
+  aiCredit:
+    "The plan's AI credit is used up, so the assistant stops. A paid plan's renews every month; a trial's doesn't, so upgrade or ask support about an extension.",
   executions: "The trial's queries are used up.",
   executionCap: "The organisation reached the most queries a month its plan allows.",
   projects: "The plan has no room for another project.",

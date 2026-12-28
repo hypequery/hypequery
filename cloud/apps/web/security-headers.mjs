@@ -21,8 +21,8 @@ const CUSTOMER_HOST = "(.*\\.)?hypequery\\.app";
  * self-hosted by `next/font`, Google sign-in and OAuth consent are full-page
  * redirects, and the browser calls only this origin's API (the gateway, the
  * assistant and the API explorer included). PostHog, Resend and the executor
- * are called server-side. The one exception is PostHog's ingestion host, named
- * exactly in `connect-src` (`analyticsOrigin`). A new origin has to be added
+ * are called server-side. The one exception, in a build with product analytics,
+ * is PostHog's ingestion host, named exactly in `connect-src` (`analyticsOrigin`). A new origin has to be added
  * here, deliberately, with a test.
  */
 const DEFAULT_ANALYTICS_HOST = "https://us.i.posthog.com";
@@ -30,12 +30,18 @@ const DEFAULT_ANALYTICS_HOST = "https://us.i.posthog.com";
 /**
  * The one third-party origin the browser calls: PostHog's ingestion host
  * (`instrumentation-client.ts`), the same value that file passes to
- * `posthog.init`. Reduced to its origin, and `https` only; anything else
- * falls back to the default rather than widening the policy.
+ * `posthog.init`. Null in a build without a PostHog token, which calls nobody.
+ * Reduced to its origin, and `https` only; anything else falls back to the
+ * default rather than widening the policy.
  *
  * @param {string | undefined} [value]
+ * @param {string | undefined} [token]
  */
-export function analyticsOrigin(value = process.env.NEXT_PUBLIC_POSTHOG_HOST) {
+export function analyticsOrigin(
+  value = process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN,
+) {
+  if (!token) return null;
   try {
     const url = new URL(value || DEFAULT_ANALYTICS_HOST);
     if (url.protocol === "https:" && !url.username && !url.password) return url.origin;
@@ -144,10 +150,11 @@ export function contentSecurityPolicy({
       throw new Error(`Invalid img-src origin: ${JSON.stringify(origin)}`);
     }
   }
+  const analytics = analyticsOrigin();
   return [
     ...APP_DIRECTIVES,
     ["img-src 'self' data: blob:", ...imageOrigins].join(" "),
-    ["connect-src 'self'", analyticsOrigin(), ...connectOrigins].join(" "),
+    ["connect-src 'self'", ...(analytics ? [analytics] : []), ...connectOrigins].join(" "),
     `script-src ${scriptSources(nonce, development)}`,
     `frame-ancestors ${frameAncestors.join(" ")}`,
     ...(report ? [`report-uri ${CSP_REPORT_PATH}`] : []),
