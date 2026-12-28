@@ -2,10 +2,9 @@
 -- writes to the store. It can create and drop `up_*` databases, their tables
 -- and the per-project readers, insert, read S3 and grant SELECT on `up_*` to
 -- readers; nothing else. Its password lives only in the
--- UPLOAD_STORE_ADMIN_CREDENTIALS secret (docs/runbooks/upload-store.md).
+-- UPLOAD_STORE_ADMIN_CREDENTIALS secret.
 --
--- {{INGEST_PASSWORD_SHA256}} is substituted by scripts/upload-store-add.mjs
--- (hex SHA-256 of the generated password); never commit a real value.
+-- {{INGEST_PASSWORD_SHA256}} is the hex SHA-256 of the generated password; never commit a real value.
 CREATE USER IF NOT EXISTS hq_ingest
   IDENTIFIED WITH sha256_hash BY '{{INGEST_PASSWORD_SHA256}}'
   HOST ANY

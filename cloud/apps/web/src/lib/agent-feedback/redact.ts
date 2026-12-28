@@ -1,9 +1,8 @@
 /**
  * Strips secret-shaped strings, email addresses and literal filter values
- * from agent feedback before it is stored (plans/agent-surface.md
- * "Feedback"). A report is written by a model that may have pasted a token, a
+ * from agent feedback before it is stored (decision 0019 §9). A report is written by a model that may have pasted a token, a
  * connection string or a customer's filter values into it; none of those may
- * reach the table, the digest or a founder's inbox.
+ * reach the table or the digest.
  *
  * It works on shapes, so it is not a promise: customer data in plain prose
  * or in a SQL literal that isn't an email address is stored as written.
