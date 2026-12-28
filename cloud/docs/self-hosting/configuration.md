@@ -92,6 +92,7 @@ published model.
 | --- | --- |
 | `HYPEQUERY_EE_LICENSE_KEY` | A paid self-hosted licence: `hq_pro_…` or `hq_ee_…` |
 | `TELEMETRY_ENABLED` | `false` turns [telemetry](./telemetry.md) off. Ignored with a licence key |
+| `UPDATE_CHECK_ENABLED` | `false` stops the daily [check for a new release](./upgrades-and-backups.md#hearing-about-new-releases) |
 | `HYPEQUERY_AUTO_MIGRATION_DISABLED` | `true`: the web service does not migrate when it starts. You run migrations yourself before each upgrade |
 | `HYPEQUERY_PRIVACY_POLICY_URL`, `HYPEQUERY_TERMS_URL` | Your own, linked from the consent pages your customers see. https |
 | `REDIS_URL` | Optional. Lets a reloaded chat rejoin a reply as it streams |

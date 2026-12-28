@@ -101,7 +101,9 @@ location. The receiver is in this repository too:
 
 ## Nothing else
 
-This report is the only thing an instance sends to hypequery. Browser
+This report is the only thing an instance sends to hypequery. The daily
+[check for a new release](./upgrades-and-backups.md#hearing-about-new-releases)
+asks GitHub, not us, and has its own switch. Browser
 product analytics (PostHog), which our hosted service uses, are compiled into
 the web image only when `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` is given at build
 time; the published images are built without one. The assistant sends your

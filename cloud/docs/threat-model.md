@@ -89,8 +89,10 @@ agents ([DNS and the proxy](./self-hosting/proxy-and-dns.md)).
 `web` also makes calls that leave the instance: to the Anthropic API when
 `ANTHROPIC_API_KEY` is set ([what the assistant may send](./assistant-sample-policy.md)),
 to your mail and sign-in providers, to a customer identity provider's key set
-([tenant authority](./tenant-authority.md)), and instance telemetry unless
-`TELEMETRY_ENABLED=false` ([telemetry](./self-hosting/telemetry.md)).
+([tenant authority](./tenant-authority.md)), instance telemetry unless
+`TELEMETRY_ENABLED=false` ([telemetry](./self-hosting/telemetry.md)), and a daily
+read of this repository's release tags from GitHub unless
+`UPDATE_CHECK_ENABLED=false`.
 
 ## Draft staging access
 

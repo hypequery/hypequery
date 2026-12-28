@@ -20,6 +20,7 @@ import {
   underStartupLock,
 } from "./migrations";
 import { telemetrySettingProblems } from "./telemetry";
+import { updateCheckSettingProblems } from "./update-check";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -59,6 +60,7 @@ export async function startSelfHostedInstance(
   const settingProblems = [
     ...migrationSettingProblems(environment),
     ...telemetrySettingProblems(environment),
+    ...updateCheckSettingProblems(environment),
   ];
   const init = parseInitConfig(environment, settingProblems);
   let databaseUrl: string;

@@ -61,6 +61,17 @@ backup taken before the upgrade.
 A new major version is never pulled by `docker compose pull`. Its release
 notes say what to do first.
 
+### Hearing about new releases
+
+When a newer release is out, Admins see a dot on their account button and an
+**Update to …** link to its notes in the menu. Nothing updates by itself.
+
+Once a day the web service reads this repository's release tags from
+`api.github.com` to find out. The request says nothing about your instance.
+Release candidates are only offered to an instance that runs one. If GitHub
+can't be reached, nothing is shown and nothing breaks.
+`UPDATE_CHECK_ENABLED=false` in `web.env` turns it off.
+
 ### Running migrations yourself
 
 Set `HYPEQUERY_AUTO_MIGRATION_DISABLED=true` in `web.env` if schema changes

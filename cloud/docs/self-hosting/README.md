@@ -151,8 +151,9 @@ the reason if one fails:
    needs, and nothing else.
 4. It creates what `HYPEQUERY_INIT_*` asks for, if anything
    ([configuration](./configuration.md#headless-init)).
-5. It says whether [telemetry](./telemetry.md) is on, and starts the
-   scheduler that runs retention.
+5. It says whether [telemetry](./telemetry.md) and the
+   [update check](./upgrades-and-backups.md#hearing-about-new-releases) are
+   on, and starts the scheduler that runs them and retention.
 
 ## How it is put together
 
