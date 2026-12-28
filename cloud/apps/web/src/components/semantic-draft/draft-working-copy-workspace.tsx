@@ -9,6 +9,7 @@ import {
 } from "@remixicon/react";
 import { ChatSuggestion, ChatSuggestions, ConversationNotice } from "@hypequery/embed/internal/ui";
 import { draftReviewHrefFrom } from "@/components/app/workspace-selection";
+import { AssistantKeyNotice } from "@/components/assistant/assistant-key-notice";
 import { useApprovalMode } from "@/components/assistant/approval-mode";
 import { openQuestionsIndex } from "@/components/assistant/assistant-questions";
 import { TraceView } from "@/components/assistant/trace/trace-view";
@@ -164,7 +165,7 @@ export function DraftWorkingCopyWorkspace(props: {
       <SplitLayout aria-hidden className="size-4" />
     </IconButton>
   );
-  const { deploymentDraftId } = model.state;
+  const { deploymentDraftId, assistantUnavailable } = model.state;
   // Review's breadcrumb leads back to where it was opened: the chat, or the Data Model.
   const reviewHref = draftReviewHrefFrom(pathname, deploymentDraftId);
   const review = props.showModelEditor ? (
@@ -232,6 +233,20 @@ export function DraftWorkingCopyWorkspace(props: {
                     disabled: !setup.ready,
                   }
                 : {}),
+            }
+          : {}),
+        // Until a first model has a dataset, the banner above says it and points to the ways on.
+        ...(assistantUnavailable && setupDone
+          ? {
+              disabled: true,
+              aboveComposer: (
+                <AssistantKeyNotice
+                  message={assistantUnavailable}
+                  {...(modelPage
+                    ? {}
+                    : { modelHref: `/datasets?draft=${encodeURIComponent(deploymentDraftId)}` })}
+                />
+              ),
             }
           : {}),
         // Every draft runs discovery, so its findings (and holds) need answering here too.

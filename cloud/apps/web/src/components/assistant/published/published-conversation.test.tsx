@@ -12,6 +12,8 @@ const chat = vi.hoisted(() => ({
   entries: [] as unknown[],
   onUndone: null as ((dashboardId: string) => void) | null,
   onSend: undefined as ((text: string) => void) | undefined,
+  disabled: undefined as boolean | undefined,
+  starters: undefined as readonly unknown[] | undefined,
   setInput: vi.fn(),
   send: vi.fn(async () => true),
 }));
@@ -44,11 +46,17 @@ vi.mock("@/components/assistant/assistant-chat", () => ({
       answerActions?: (answer: Answer, replace: () => void) => ReactNode;
       extras?: (entry: unknown, index: number) => ReactNode;
       onSend?: (text: string) => void;
+      disabled?: boolean;
+      starters?: readonly unknown[];
+      aboveComposer?: ReactNode;
     };
   }) => {
     chat.onSend = props.config.onSend;
+    chat.disabled = props.config.disabled;
+    chat.starters = props.config.starters;
     return (
       <div>
+        {props.config.aboveComposer}
         {props.config.answerActions?.(answer, () => undefined)}
         {chat.entries.map((entry, index) => (
           <div key={index}>{props.config.extras?.(entry, index)}</div>
@@ -142,4 +150,34 @@ it("clears the composer when a flagged step's message goes", () => {
   expect(chat.send).toHaveBeenCalledWith("This total is wrong", {
     flag: { answerId: "toolu_1" },
   });
+});
+
+const KEY = "Set ANTHROPIC_API_KEY for the web service.";
+const conversation = (over: Partial<Parameters<typeof PublishedConversation>[0]>) => (
+  <PublishedConversation published drafts={[]} onThread={() => {}} onHandoff={() => {}} {...over} />
+);
+
+it("says the instance has no AI key before a question is asked, and holds the composer", () => {
+  render(conversation({ assistantUnavailable: KEY }));
+  expect(screen.getByRole("note", { name: "Assistant unavailable" }).textContent).toContain(KEY);
+  expect(
+    screen.getByRole("link", { name: "edit the data model by hand" }).getAttribute("href"),
+  ).toBe("/datasets");
+  expect(chat.disabled).toBe(true);
+  expect(chat.starters).toEqual([]);
+});
+
+it("tells members who don't see the model who to ask instead", () => {
+  render(conversation({ assistantUnavailable: KEY, modelHidden: true }));
+  const note = screen.getByRole("note", { name: "Assistant unavailable" });
+  expect(note.textContent).toContain("Ask an admin");
+  expect(note.textContent).not.toContain("ANTHROPIC_API_KEY");
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("says nothing when the assistant can answer", () => {
+  render(conversation({}));
+  expect(screen.queryByRole("note", { name: "Assistant unavailable" })).toBeNull();
+  expect(chat.disabled).toBe(false);
+  expect(chat.starters?.length).toBeGreaterThan(0);
 });
