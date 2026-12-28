@@ -134,13 +134,13 @@ describe('generateTypeDefinitions', () => {
         replicated: { engine: 'ReplicatedReplacingMergeTree', sorting_key: 'id' },
         cloud: { engine: 'SharedMergeTree', sorting_key: 'id' },
         view: { engine: 'View', sorting_key: '' },
-        odd: { engine: 'MergeTree', sorting_key: "concat(name, '*/')" },
+        odd: { engine: 'MergeTree', sorting_key: "concat(name, '  ', '*/')" },
       }),
       { includeUsageExample: false, excludeTables: ['view'] },
     );
 
     expect(contents).toContain('  /** ReplacingMergeTree, sorted by tenant_id, id */\n  local: {');
-    expect(contents).toContain("sorted by concat(name, '*\\/') */");
+    expect(contents).toContain("sorted by concat(name, '  ', '*\\/') */");
     expect(contents).toContain(`export const tables = {
   "local": { engine: "ReplacingMergeTree" },
   "replicated": { engine: "ReplacingMergeTree" },

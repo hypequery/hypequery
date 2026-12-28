@@ -25,7 +25,7 @@ export async function readTableInfo(client: TypeGenerationClickHouseClient): Pro
 /** One-line description of a table for its doc comment. */
 export function describeTable({ engine, sortingKey }: TableInfo): string {
   const text = sortingKey ? `${engine}, sorted by ${sortingKey}` : engine;
-  return text.replace(/\s+/g, ' ').replaceAll('*/', '*\\/');
+  return text.replaceAll('*/', '*\\/');
 }
 
 /** Renders the `tables` value, which `createQueryBuilder` uses for development warnings. */
