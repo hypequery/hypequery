@@ -4,7 +4,7 @@ import {
   workingDraftView,
   draftResourceError,
 } from "@/lib/deployments/draft-resource";
-import { readJson } from "@/lib/http/bounded-body";
+import { MAX_MODEL_BODY_BYTES, readJson } from "@/lib/http/bounded-body";
 import { loadOrCreateDraft, saveDraftContract } from "@/lib/semantic-draft/draft/store";
 import { staticGates } from "@/lib/semantic-draft/checks/gates";
 import { withEndpointPaths } from "@hypequery/onboard-engine/endpoint-paths";
@@ -115,7 +115,7 @@ export async function PUT(request: Request, { params }: Params) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = workingSchema.safeParse(await readJson(request));
+  const parsed = workingSchema.safeParse(await readJson(request, MAX_MODEL_BODY_BYTES));
   if (!parsed.success)
     return json({ error: "Enter a contract and its expected working revision." }, 400);
   try {

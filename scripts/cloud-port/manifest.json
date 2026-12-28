@@ -937,6 +937,10 @@
     {
       "path": "apps/web/src/lib/operations/error-docs.test.ts",
       "reason": "Tests error-docs.ts and keeps the committed page current."
+    },
+    {
+      "path": "apps/web/src/app/api/drafts/[draftId]/working-model.test.ts",
+      "reason": "Covers the body limit for a whole model."
     }
   ],
   "adapted": {
@@ -1038,7 +1042,7 @@
     "apps/web/src/app/api/deployments/activate/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/deployments/versions/[version]/rollback/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/checks/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal.",
+    "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal. Covers the body limit for a whole model.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": "A malformed staged proposal is refused instead of failing the request. Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/promote/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/refresh-base/route.ts": "Limits the size of the request body.",

@@ -3,7 +3,7 @@ import {
   draftResourceError,
   type DraftParams,
 } from "@/lib/deployments/draft-resource";
-import { readJson } from "@/lib/http/bounded-body";
+import { MAX_MODEL_BODY_BYTES, readJson } from "@/lib/http/bounded-body";
 import { json } from "@/lib/http/json";
 import { gateProtocol } from "@/lib/semantic-draft/checks/gates";
 import { loadOrCreateDraft, readManagedBy } from "@/lib/semantic-draft/draft/store";
@@ -20,7 +20,7 @@ export async function POST(request: Request, { params }: DraftParams) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = measureEditRequestSchema.safeParse(await readJson(request));
+  const parsed = measureEditRequestSchema.safeParse(await readJson(request, MAX_MODEL_BODY_BYTES));
   if (!parsed.success) return json({ error: "Enter the draft revision and dataset changes." }, 400);
   try {
     const draft = await loadOrCreateDraft(auth.target, auth.userId, draftId);

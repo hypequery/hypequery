@@ -1,3 +1,4 @@
+import { DEFAULT_PROTOCOL_DEPLOYMENT_BUNDLE_LIMITS } from "@hypequery/protocol";
 import type { z } from "zod";
 
 export class RequestBodyTooLargeError extends Error {}
@@ -43,11 +44,15 @@ export async function readBoundedBody(request: Request, maxBytes: number): Promi
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-/**
- * The most a signed-in screen's JSON request may hold. The largest is a whole
- * draft model; the hosted service's platform refuses more than this anyway.
- */
+/** The most a signed-in screen's JSON request may hold, unless it carries a whole model. */
 export const MAX_JSON_BODY_BYTES = 4 * 1024 * 1024;
+
+/**
+ * The most a request carrying a whole model may hold: the largest model that
+ * can be deployed, and room for the edit sent beside it.
+ */
+export const MAX_MODEL_BODY_BYTES =
+  DEFAULT_PROTOCOL_DEPLOYMENT_BUNDLE_LIMITS.maxDeploymentBytes + MAX_JSON_BODY_BYTES;
 
 /**
  * A request's JSON body, or null when it is too large, not UTF-8 or not JSON.
