@@ -11,11 +11,24 @@ import type { TypeGenerationClickHouseClient } from './generate-types.js';
  * describes each table twice (once for the schema interface, once for the
  * record interface), so an ordered mock would encode that as a contract.
  */
-function fakeClient(tables: Record<string, Array<{ name: string; type: string; default_type?: string }>>): TypeGenerationClickHouseClient {
+const TABLE_INFO_QUERY = 'SELECT name, engine, sorting_key FROM system.tables WHERE database = currentDatabase()';
+
+function fakeClient(
+  tables: Record<string, Array<{ name: string; type: string; default_type?: string }>>,
+  info: Record<string, { engine: string; sorting_key: string }> = {},
+): TypeGenerationClickHouseClient {
   return {
     async query({ query }) {
       if (query === 'SHOW TABLES') {
         return { json: async () => Object.keys(tables).map((name) => ({ name })) };
+      }
+
+      if (query === TABLE_INFO_QUERY) {
+        return {
+          json: async () => Object.keys(tables).map((name) => ({
+            name, ...(info[name] ?? { engine: 'MergeTree', sorting_key: 'id' }),
+          })),
+        };
       }
 
       const match = /^DESCRIBE TABLE (.+)$/.exec(query);
@@ -45,6 +58,7 @@ describe('generateTypeDefinitions', () => {
     const client: TypeGenerationClickHouseClient = {
       async query({ query }) {
         if (query === 'SHOW TABLES') return { json: async () => [{ name: 'daily_by_app' }] };
+        if (query === TABLE_INFO_QUERY) return { json: async () => [{ name: 'daily_by_app', engine: 'View', sorting_key: '' }] };
         if (query === 'DESCRIBE TABLE daily_by_app') return { json: async () => [] };
         if (query.startsWith('SELECT create_table_query FROM system.tables')) {
           return {
@@ -110,6 +124,30 @@ describe('generateTypeDefinitions', () => {
     });
 
     expect(contents).toContain('export interface IntrospectedColumnDefaults {\n}');
+  });
+
+  it('records each table\'s engine and sorting key, whatever the replication', async () => {
+    const { users } = usersAndEvents;
+    const contents = await generateTypeDefinitions(
+      fakeClient({ local: users, replicated: users, cloud: users, view: users, odd: users }, {
+        local: { engine: 'ReplacingMergeTree', sorting_key: 'tenant_id, id' },
+        replicated: { engine: 'ReplicatedReplacingMergeTree', sorting_key: 'id' },
+        cloud: { engine: 'SharedMergeTree', sorting_key: 'id' },
+        view: { engine: 'View', sorting_key: '' },
+        odd: { engine: 'MergeTree', sorting_key: "concat(name, '  ', '*/')" },
+      }),
+      { includeUsageExample: false, excludeTables: ['view'] },
+    );
+
+    expect(contents).toContain('  /** ReplacingMergeTree, sorted by tenant_id, id */\n  local: {');
+    expect(contents).toContain("sorted by concat(name, '  ', '*\\/') */");
+    expect(contents).toContain(`export const tables = {
+  "local": { engine: "ReplacingMergeTree" },
+  "replicated": { engine: "ReplacingMergeTree" },
+  "cloud": { engine: "MergeTree" },
+  "odd": { engine: "MergeTree" },
+} as const;`);
+    expect(ts.transpileModule(contents, { reportDiagnostics: true }).diagnostics).toEqual([]);
   });
 
   it('serializes ClickHouse type literals as valid TypeScript strings', async () => {
@@ -187,6 +225,16 @@ describe('generateTypes', () => {
     expect(written).toContain('export interface UsersRecord');
     expect(written).not.toContain('export interface EventsRecord');
     expect(generatedTables).toEqual(['users']);
+  });
+
+  it('writes no values into a declaration file', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'hq-typegen-'));
+    const outputPath = path.join(dir, 'schema.d.ts');
+    await generateTypes(outputPath, { client: fakeClient(usersAndEvents) });
+
+    const contents = await readFile(outputPath, 'utf8');
+    expect(contents).toContain('export interface IntrospectedSchema');
+    expect(contents).not.toContain('export const');
   });
 
   it('hands the definitions to `write` without touching the output path', async () => {

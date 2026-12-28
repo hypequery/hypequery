@@ -14,6 +14,7 @@ describe('generation telemetry reduction', () => {
     ];
     const client: TypeGenerationClickHouseClient = { query: async ({ query }) => {
       queries.push(query);
+      if (query.includes('system.tables')) return { json: async () => [{ name: 'PRIVATE_TABLE', engine: 'MergeTree', sorting_key: 'PRIVATE_COLUMN' }] };
       return { json: async () => query === 'SHOW TABLES' ? [{ name: 'PRIVATE_TABLE' }] : columns };
     } };
     const plain = await generateTypeDefinitions(client, { includeUsageExample: false });
@@ -21,8 +22,8 @@ describe('generation telemetry reduction', () => {
     const observed = await generateTypeDefinitions(client, { includeUsageExample: false,
       onColumn: () => stats.column(), onUnsupportedType: type => stats.fallback(type) });
     expect(observed).toBe(plain);
-    // SHOW TABLES, then one DESCRIBE per table.
-    expect(queries).toHaveLength(2);
+    // SHOW TABLES, one DESCRIBE per table, then the table engines.
+    expect(queries).toHaveLength(3);
     expect(stats.snapshot()).toEqual({ column_count_bucket: '2-5', unsupported_type_count_bucket: '2-5', unsupported_type_families: ['AggregateFunction', 'Variant', 'unknown'] });
     expect(JSON.stringify(stats.snapshot())).not.toContain('PRIVATE');
     expect(await generateTypeDefinitions(client, { includeUsageExample: false, onColumn: () => { throw new Error('observer failed'); }, onUnsupportedType: () => { throw new Error('observer failed'); } })).toBe(plain);

@@ -1,4 +1,5 @@
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
+import { emitProcessWarning } from './process-warning.js';
 
 /**
  * Query-level ClickHouse settings hypequery treats as ordinary application
@@ -76,15 +77,6 @@ export const SETTINGS_POLICY_WARNING_CODE = 'HYPEQUERY_UNLISTED_SETTING';
 
 export type SettingsChecker = (settings: ClickHouseSettings | undefined) => void;
 
-function emitWarning(message: string): void {
-  const proc = (globalThis as { process?: { emitWarning?: (message: string, options: object) => void } }).process;
-  if (proc?.emitWarning) {
-    proc.emitWarning(message, { type: 'HypequeryWarning', code: SETTINGS_POLICY_WARNING_CODE });
-  } else {
-    console.warn(message);
-  }
-}
-
 /**
  * Returns a checker for the settings a query sends. Without a policy the
  * checker does nothing, which is the 2.x default.
@@ -110,9 +102,10 @@ export function createSettingsChecker(policy: SettingsPolicy | undefined): Setti
     for (const name of unlisted) {
       if (warned.has(name)) continue;
       warned.add(name);
-      emitWarning(
+      emitProcessWarning(
         `ClickHouse setting "${name}" is not on hypequery's settings allowlist. ` +
         'It is still sent; add it to settingsPolicy.allow to silence this warning.',
+        SETTINGS_POLICY_WARNING_CODE,
       );
     }
   };
