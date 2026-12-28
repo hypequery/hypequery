@@ -122,6 +122,7 @@ export type InferQueryResult<TApi, TName extends string> = unknown;
 `);
 
     await writeFile(path.join(analyticsDir, 'schema.ts'), `export interface IntrospectedSchema {}
+export const tables = {};
 export interface IntrospectedColumnDefaults {}
 `);
     await writeFile(path.join(analyticsDir, 'client.ts'), generateClientTemplate());
@@ -215,6 +216,7 @@ export declare const measure: {
 `);
 
     await writeFile(path.join(analyticsDir, 'schema.ts'), `export interface IntrospectedSchema {}
+export const tables = {};
 export interface IntrospectedColumnDefaults {}
 `);
     await writeFile(path.join(analyticsDir, 'client.ts'), generateClientTemplate());

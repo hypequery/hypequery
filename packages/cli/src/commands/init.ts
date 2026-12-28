@@ -635,6 +635,9 @@ export interface IntrospectedSchema {
 export interface IntrospectedColumnDefaults {
   // Columns with a default expression will appear here after generation
 }
+
+// Table engines will appear here after generation
+export const tables = {};
 `);
     written.push(schemaPath);
     logger.success(`Created placeholder schema (${path.relative(process.cwd(), schemaPath)})`);

@@ -54,6 +54,8 @@ import { executeWithCache } from './cache/cache-manager.js';
 import { mergeCacheOptionsPartial, initializeCacheRuntime } from './cache/utils.js';
 import { InsertBuilder, type InsertQB } from './insert-builder.js';
 import type { ColumnDefaults } from '../types/insert.js';
+import type { TableMetadataMap } from '../types/table-metadata.js';
+import { createMissingFinalChecker } from './utils/missing-final.js';
 import { SUBQUERY_SOURCE_TABLE, type InitialInsertState } from './types/builder-state.js';
 import type {
   AvgResult,
@@ -679,6 +681,24 @@ export class QueryBuilder<
         final: true,
       },
     }));
+  }
+
+  /**
+   * Marks reading this table without `FINAL` as intended, which silences the
+   * development warning for `ReplacingMergeTree` tables. The SQL is unchanged.
+   *
+   * @example
+   * ```ts
+   * db.table('orders').allowDuplicates().max('updated_at', 'last_update');
+   * ```
+   */
+  allowDuplicates(this: TableSourceMethodThis<State, this>): this;
+  allowDuplicates(): this {
+    return this.updateQuery(query => (
+      query.from?.kind === 'table'
+        ? { ...query, from: { ...query.from, allowDuplicates: true } }
+        : query
+    ));
   }
 
   /**
@@ -1595,16 +1615,22 @@ export type SelectQB<
   BaseTable extends keyof Schema
 > = QueryBuilder<Schema, BuilderState<Schema, Tables, Output, BaseTable, {}>>;
 
+/**
+ * Pass the generated `tables` to get a development warning when a query reads a
+ * `ReplacingMergeTree` without `FINAL`.
+ */
 export type CreateQueryBuilderConfig =
   | (ClickHouseAdapterConfig & {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
     dialect?: SqlDialect;
+    tables?: TableMetadataMap;
   })
   | {
     adapter: DatabaseAdapter;
     cache?: CacheConfig;
     dialect?: SqlDialect;
+    tables?: TableMetadataMap;
   };
 
 export function createQueryBuilder<
@@ -1613,15 +1639,20 @@ export function createQueryBuilder<
 >(
   config: CreateQueryBuilderConfig
 ) {
+  const { tables, ...adapterConfig } = config;
   const { cache: cacheConfig, adapter, dialect } = config as {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
     dialect?: SqlDialect;
   };
-  const resolvedAdapter = adapter ?? createClickHouseAdapter(config as ClickHouseAdapterConfig);
+  const resolvedAdapter = adapter ?? createClickHouseAdapter(adapterConfig as ClickHouseAdapterConfig);
   const resolvedDialect = dialect ?? new ClickHouseDialect();
   const namespace = cacheConfig?.namespace || resolvedAdapter.namespace || resolvedAdapter.name;
   const { runtime, cacheController } = initializeCacheRuntime(cacheConfig, namespace);
+  runtime.checkMissingFinal = createMissingFinalChecker(
+    tables,
+    'clickhouse_settings' in config ? config.clickhouse_settings : undefined,
+  );
   const rootScope = new CteScope<Schema>({
     runtime,
     adapter: resolvedAdapter,

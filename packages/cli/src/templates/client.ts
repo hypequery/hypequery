@@ -3,8 +3,8 @@ export interface ClientTemplateOptions {
   /** On-disk chDB session directory; omit for an in-memory session. */
   chdbPath?: string;
   /**
-   * Pass the generated column defaults to the builder, so inserts can omit
-   * `DEFAULT` columns. Off for a project on an older `@hypequery/clickhouse`.
+   * Pass the generated column defaults and table engines to the builder, for
+   * insert types and the missing-`FINAL` warning. Off for a project on an older `@hypequery/clickhouse`.
    */
   columnDefaults?: boolean;
 }
@@ -31,6 +31,11 @@ export const db = createPostgresQueryBuilder({ pool });
     ? 'IntrospectedColumnDefaults, IntrospectedSchema'
     : 'IntrospectedSchema';
 
+  const schemaImport = options.columnDefaults ?? true
+    ? `import { tables } from './schema.js';\nimport type { ${schemaTypes} } from './schema.js';`
+    : `import type { ${schemaTypes} } from './schema.js';`;
+  const tablesOption = options.columnDefaults ?? true ? '\n  tables,' : '';
+
   if (options.database === 'chdb') {
     // JSON.stringify produces a valid JS string literal for any path
     // (quotes, backslashes) — raw interpolation would break the scaffold.
@@ -42,25 +47,25 @@ export const db = createPostgresQueryBuilder({ pool });
     return `import { createQueryBuilder } from '@hypequery/clickhouse';
 import { Session } from 'chdb';
 import { chdbAdapter } from 'chdb/hypequery';
-import type { ${schemaTypes} } from './schema.js';
+${schemaImport}
 
 ${storageComment}
 export const session = new Session(${sessionArg});
 
 export const db = createQueryBuilder<${typeArguments}>({
-  adapter: chdbAdapter({ session }),
+  adapter: chdbAdapter({ session }),${tablesOption}
 });
 `;
   }
 
   return `import { createQueryBuilder } from '@hypequery/clickhouse';
-import type { ${schemaTypes} } from './schema.js';
+${schemaImport}
 
 export const db = createQueryBuilder<${typeArguments}>({
   url: process.env.CLICKHOUSE_URL ?? process.env.CLICKHOUSE_HOST!,
   database: process.env.CLICKHOUSE_DATABASE!,
   username: process.env.CLICKHOUSE_USERNAME!,
-  password: process.env.CLICKHOUSE_PASSWORD,
+  password: process.env.CLICKHOUSE_PASSWORD,${tablesOption}
 });
 `;
 }

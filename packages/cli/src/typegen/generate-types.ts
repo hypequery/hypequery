@@ -15,6 +15,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describeRelation } from './describe-relation.js';
 import { renderColumnDefaults } from './column-defaults.js';
+import { describeTable, readTableInfo, renderTableMetadata } from './table-metadata.js';
 import { clickhouseToTsType } from './type-parsing.js';
 
 /**
@@ -43,6 +44,8 @@ export interface GenerateTypesOptions {
   onUnsupportedType?: (type: string) => void;
   /** Receives the generated source instead of `outputPath`, which is then left untouched. */
   write?: (contents: string) => Promise<void>;
+  /** Export the `tables` value. Off for `.d.ts` output, which can't hold values. */
+  includeTableMetadata?: boolean;
 }
 
 interface GeneratedTypeDefinitions {
@@ -69,6 +72,7 @@ async function buildTypeDefinitions(
     excludeTables = [],
     generatedBy = 'hypequery',
     includeUsageExample = true,
+    includeTableMetadata = true,
   } = options;
 
   // Get all tables
@@ -107,12 +111,16 @@ export interface IntrospectedSchema {`;
     described.set(table.name, await describeRelation(client, table.name));
   }
 
+  const tableInfo = await readTableInfo(client);
+
   // Get columns for each table
   for (const table of tables) {
     const { columns, parameters } = described.get(table.name)!;
     if (parameters) {
       const signature = parameters.map(({ name, type }) => `${name}: ${type}`).join(', ');
       typeDefinitions += `\n  /** Parameterized view: select from ${table.name}(${signature}). */`;
+    } else if (tableInfo.has(table.name)) {
+      typeDefinitions += `\n  /** ${describeTable(tableInfo.get(table.name)!)} */`;
     }
     typeDefinitions += `\n  ${table.name}: {`;
     for (const column of columns) {
@@ -126,6 +134,10 @@ export interface IntrospectedSchema {`;
   typeDefinitions += renderColumnDefaults(
     tables.map((table) => ({ name: table.name, columns: described.get(table.name)!.columns })),
   );
+
+  if (includeTableMetadata) {
+    typeDefinitions += renderTableMetadata(tables.map((table) => table.name), tableInfo);
+  }
 
   // Also generate a type-safe record type for each table
   typeDefinitions += `\n// Type-safe record types for each table\n`;
@@ -190,7 +202,10 @@ export async function generateTypes(
   options: GenerateTypesOptions
 ): Promise<string[]> {
   const { client, write, ...definitionOptions } = options;
-  const generated = await buildTypeDefinitions(client, definitionOptions);
+  const generated = await buildTypeDefinitions(client, {
+    includeTableMetadata: !/\.d\.[cm]?ts$/.test(outputPath),
+    ...definitionOptions,
+  });
 
   if (write) {
     await write(generated.contents);
