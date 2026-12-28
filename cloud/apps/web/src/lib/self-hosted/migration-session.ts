@@ -27,6 +27,9 @@ function isPermanent(error: unknown): boolean {
 async function connect(databaseUrl: string, attempts: number, waitMs: number): Promise<Client> {
   for (let attempt = 1; ; attempt += 1) {
     const client = new Client({ connectionString: databaseUrl });
+    // It sits idle while init runs. Unheard, a dropped connection would end the
+    // process without a reason; the next query reports it instead.
+    client.on("error", () => undefined);
     try {
       await client.connect();
       return client;

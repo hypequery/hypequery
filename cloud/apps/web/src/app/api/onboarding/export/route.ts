@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { publicationEligibility } from "@/lib/semantic-draft/eligibility/publication-eligibility";
 import { readDraftLedger } from "@/lib/semantic-draft/evidence/ledger-store";
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select the model to export." }, 400);
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Reload the model before exporting." }, 400);
   try {
     const [preference, managedBy, draft] = await Promise.all([

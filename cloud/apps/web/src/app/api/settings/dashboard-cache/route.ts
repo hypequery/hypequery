@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { recordAuditEvent } from "@/lib/audit/store";
 import { userActor } from "@/lib/audit/events";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
@@ -33,7 +34,7 @@ export async function PUT(request: Request) {
   if (!context) return error("Select an organisation to continue.", 401);
   if (!can(context.membership.role, "deployment:publish"))
     return error("Your role cannot change dashboard settings.", 403);
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success)
     return error(
       `Enter whole seconds from 0 to ${MAX_DASHBOARD_CACHE_SECONDS}, or leave it blank for the default.`,

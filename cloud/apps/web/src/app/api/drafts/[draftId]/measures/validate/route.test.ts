@@ -17,6 +17,7 @@ vi.mock("@/lib/semantic-draft/edits/measure-edit", async (original) => ({
   ...(await original<object>()),
   validateMeasureEdits: mocks.validate,
 }));
+import { MAX_JSON_BODY_BYTES } from "@/lib/http/bounded-body";
 import { POST } from "./route";
 const dimensions = [
   {
@@ -106,6 +107,11 @@ describe("shared dataset preview with dimensions", () => {
     ];
     expect((await POST(request({ ...body, filters }), params)).status).toBe(200);
     expect(mocks.validate.mock.calls[0]?.[6]).toEqual(filters);
+  });
+  it("reads a staged model past the limit for small bodies", async () => {
+    const against = { datasets: [], notes: "x".repeat(MAX_JSON_BODY_BYTES) };
+    // 422 from the model's own checks, not 400 for a body that wasn't read.
+    expect((await POST(request({ ...body, against }), params)).status).toBe(422);
   });
   it("rejects unsupported dimension keys before validation", async () => {
     expect(

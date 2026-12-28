@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   applyIssueAnswers,
   issueAnswerSchema,
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before answering issues." }, 400);
-  const parsed = batchSchema.safeParse(await request.json().catch(() => null));
+  const parsed = batchSchema.safeParse(await readJson(request));
   if (!parsed.success)
     return json(
       { error: "Choose a valid answer for each issue.", issues: parsed.error.issues },

@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { publishedRevisionForVersion, parseVersionLabel } from "@/lib/deployments/versions";
 import { z } from "zod";
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
-  const parsed = createSchema.safeParse(await request.json().catch(() => null));
+  const parsed = createSchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter a name and a valid published revision." }, 400);
   try {
     validateDraftName(parsed.data.name);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import {
   getDefaultDeploymentTarget,
   ProjectExistsError,
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
   const existing = await getDefaultDeploymentTarget(context.organization.id, request.headers);
   if (existing) return response(existing);
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   const parsed = targetSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Enter a valid project name and slug." }, { status: 400 });
@@ -132,7 +133,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const parsed = targetSchema.safeParse(await request.json().catch(() => null));
+  const parsed = targetSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Enter a valid project name and slug." }, { status: 400 });
   }

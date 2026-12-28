@@ -4,6 +4,7 @@ import {
   draftResourceError,
   type DraftParams,
 } from "@/lib/deployments/draft-resource";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { json } from "@/lib/http/json";
 import { saveOutcomeResponse, saveWorkingDraft } from "@/lib/semantic-draft/save";
@@ -22,7 +23,7 @@ export async function POST(request: Request, { params }: DraftParams) {
   const { draftId } = await params;
   const auth = await authorizeDraftResource(request, draftId, true);
   if (auth.response) return auth.response;
-  const parsed = saveSchema.safeParse(await request.json().catch(() => null));
+  const parsed = saveSchema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Enter the reviewed draft identity and working revision." }, 400);
   try {

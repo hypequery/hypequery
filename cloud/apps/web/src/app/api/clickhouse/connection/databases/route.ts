@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import {
   listProjectDatabases,
   saveProjectDatabases,
@@ -58,7 +59,7 @@ export async function PUT(request: Request) {
   if (!isSameOriginRequest(request)) return fail("Invalid request origin.", 403);
   const access = await authorize(request);
   if (access.error) return access.error;
-  const parsed = selectionSchema.safeParse(await request.json().catch(() => null));
+  const parsed = selectionSchema.safeParse(await readJson(request));
   if (!parsed.success) return fail("Choose at least one database.", 400);
   try {
     const outcome = await saveProjectDatabases(

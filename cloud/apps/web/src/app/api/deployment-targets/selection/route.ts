@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDeploymentTargetByProjectId } from "@/lib/projects/provisioning";
@@ -29,7 +30,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const parsed = selectionSchema.safeParse(await request.json().catch(() => null));
+  const parsed = selectionSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Select a valid project." },

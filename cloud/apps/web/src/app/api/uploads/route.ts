@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import {
   failureResponse,
   noStoreHeaders,
@@ -46,13 +47,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const resolved = await uploadRouteScope(request, { mutation: true });
   if ("response" in resolved) return resolved.response;
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return uploadError(400, "Invalid upload request.");
-  }
-  const parsed = createSchema.safeParse(body);
+  const parsed = createSchema.safeParse(await readJson(request));
   if (!parsed.success) return uploadError(400, "Invalid upload request.");
   try {
     const outcome = await createUploads(resolved.scope, parsed.data.files);

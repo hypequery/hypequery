@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { authorizeConnectionLink } from "@/lib/clickhouse/connection-link-access";
 import { consumeConnectionLink, releaseConnectionLink } from "@/lib/clickhouse/connection-links";
 import { clickHouseConnectionSchema } from "@hypequery/onboard-engine/connection-input";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   readProjectConnection,
   saveProjectConnection,
@@ -53,7 +54,7 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
   const { token } = await params;
   const allowed = await access(request, token);
   if (!allowed.ok) return allowed.response;
-  const parsed = clickHouseConnectionSchema.safeParse(await request.json().catch(() => null));
+  const parsed = clickHouseConnectionSchema.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: "Check the host, database, username, and password." }, 400);
   // Claim the link before saving, so two concurrent saves can't both use it.

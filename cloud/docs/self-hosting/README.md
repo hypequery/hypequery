@@ -145,7 +145,8 @@ The web service prints each step with a `[hypequery]` prefix, and stops with
 the reason if one fails:
 
 1. It checks its settings, and lists every problem at once.
-2. It brings the database up to date. Two copies starting together take turns.
+2. It brings the database up to date. Copies starting together take turns
+   at this and the next two steps.
 3. It grants the executor's database role read access to the eight tables it
    needs, and nothing else.
 4. It creates what `HYPEQUERY_INIT_*` asks for, if anything

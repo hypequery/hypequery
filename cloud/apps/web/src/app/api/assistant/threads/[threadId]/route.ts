@@ -7,6 +7,7 @@ import {
   renameThread,
 } from "@/lib/assistant/threads";
 import { threadView } from "@/lib/assistant/mode";
+import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export async function GET(request: Request, { params }: Params) {
 export async function PATCH(request: Request, { params }: Params) {
   const auth = await authorize(request, params, true);
   if (auth.response) return auth.response;
-  const body = patchSchema.safeParse(await request.json().catch(() => null));
+  const body = patchSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send a title, a pin or a draft." }, 400);
   if (body.data.pinned !== undefined && !(await pinThread(auth.owner, auth.id, body.data.pinned)))
     return json({ error: NOT_FOUND }, 404);

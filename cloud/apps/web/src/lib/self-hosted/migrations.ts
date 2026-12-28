@@ -23,7 +23,7 @@ export const AUTO_MIGRATION_DISABLED = "HYPEQUERY_AUTO_MIGRATION_DISABLED";
 export const EXECUTOR_DATABASE_ROLE = "HYPEQUERY_EXECUTOR_DATABASE_ROLE";
 
 /** One lock for every hypequery instance on a database. */
-const MIGRATION_LOCK = "hashtext('hypequery:startup-migrations')";
+const STARTUP_LOCK = "hashtext('hypequery:startup-migrations')";
 
 const ROLE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 
@@ -75,28 +75,38 @@ export class ExecutorRoleMissingError extends Error {
 }
 
 /**
- * Applies pending migrations and the executor's grants under the advisory
- * lock. A second caller waits for the first, then finds nothing left to do.
+ * Runs `work` while holding the start-up advisory lock, so replicas starting
+ * together take turns. A second caller waits for the first.
  */
-export async function migrateUnderLock(
+export async function underStartupLock(
+  session: MigrationSession,
+  work: () => Promise<void>,
+): Promise<void> {
+  await session.query(`SELECT pg_advisory_lock(${STARTUP_LOCK})`);
+  try {
+    await work();
+  } finally {
+    // Closing the session frees the lock too, so a failure here must not hide
+    // the one that stopped the work.
+    await session.query(`SELECT pg_advisory_unlock(${STARTUP_LOCK})`).catch(() => undefined);
+  }
+}
+
+/**
+ * Applies pending migrations and the executor's grants. Call it under the
+ * start-up lock; a second caller then finds nothing left to do.
+ */
+export async function applyMigrations(
   session: MigrationSession,
   options: { readonly executorRole: string | null },
 ): Promise<void> {
-  await session.query(`SELECT pg_advisory_lock(${MIGRATION_LOCK})`);
-  try {
-    await session.migrate();
-    if (options.executorRole) {
-      const found = await session.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
-        options.executorRole,
-      ]);
-      if (found.length === 0) throw new ExecutorRoleMissingError(options.executorRole);
-      for (const statement of executorGrantStatements(options.executorRole)) {
-        await session.query(statement);
-      }
-    }
-  } finally {
-    // Closing the session frees the lock too, so a failure here must not hide
-    // the one that stopped the migration.
-    await session.query(`SELECT pg_advisory_unlock(${MIGRATION_LOCK})`).catch(() => undefined);
+  await session.migrate();
+  if (!options.executorRole) return;
+  const found = await session.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [
+    options.executorRole,
+  ]);
+  if (found.length === 0) throw new ExecutorRoleMissingError(options.executorRole);
+  for (const statement of executorGrantStatements(options.executorRole)) {
+    await session.query(statement);
   }
 }

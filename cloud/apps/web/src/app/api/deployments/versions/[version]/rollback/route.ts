@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DeploymentActivationError } from "@hypequery/deployment";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { authorizeVersionRequest, type VersionParams } from "@/lib/deployments/version-request";
 import { findProjectVersion, rollbackProjectVersion } from "@/lib/deployments/version-service";
@@ -15,7 +16,7 @@ export async function POST(request: Request, { params }: VersionParams) {
   if (auth.response) return auth.response;
   const version = await findProjectVersion(auth.target, (await params).version);
   if (!version) return json({ error: "Production version not found." }, 404);
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Enter the current Production revision." }, 400);
   try {
     const result = await rollbackProjectVersion({

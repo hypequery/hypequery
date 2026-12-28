@@ -94,7 +94,7 @@ describe("self-hosted start-up", () => {
     expect(deps.log).toHaveBeenCalledWith(expect.stringContaining("not applied"));
   });
 
-  it("runs init after the migrations, and not without HYPEQUERY_INIT_*", async () => {
+  it("runs init after the migrations and under the same lock, and not without HYPEQUERY_INIT_*", async () => {
     const without = dependencies();
     await startSelfHostedInstance(instance, without);
     expect(without.initialize).not.toHaveBeenCalled();
@@ -111,7 +111,29 @@ describe("self-hosted start-up", () => {
     expect(deps.initialize).toHaveBeenCalledWith(
       expect.objectContaining({ user: expect.objectContaining({ email: "owner@example.com" }) }),
     );
-    expect(deps.calls.indexOf("initialize")).toBeGreaterThan(deps.calls.indexOf("close"));
+    expect(deps.calls.slice(1).map((call) => call.replace(/^SELECT (\w+).*/, "$1"))).toEqual([
+      "pg_advisory_lock",
+      "migrate",
+      "initialize",
+      "pg_advisory_unlock",
+      "close",
+    ]);
+  });
+
+  it("takes the lock for init when the operator applies the migrations", async () => {
+    const deps = dependencies();
+    await startSelfHostedInstance(
+      {
+        ...instance,
+        HYPEQUERY_AUTO_MIGRATION_DISABLED: "true",
+        HYPEQUERY_INIT_USER_EMAIL: "owner@example.com",
+        HYPEQUERY_INIT_USER_PASSWORD: "a-long-enough-password",
+      },
+      deps,
+    );
+    expect(deps.calls).not.toContain("migrate");
+    expect(deps.calls[1]).toMatch(/pg_advisory_lock/);
+    expect(deps.calls[2]).toBe("initialize");
   });
 
   it("refuses a half-given init before touching the database", async () => {
