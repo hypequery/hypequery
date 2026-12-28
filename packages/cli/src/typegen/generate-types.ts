@@ -14,6 +14,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describeRelation } from './describe-relation.js';
+import { renderColumnDefaults } from './column-defaults.js';
 import { clickhouseToTsType } from './type-parsing.js';
 
 /**
@@ -120,6 +121,10 @@ export interface IntrospectedSchema {`;
 
   typeDefinitions += '\n}\n';
 
+  typeDefinitions += renderColumnDefaults(
+    tables.map((table) => ({ name: table.name, columns: described.get(table.name)!.columns })),
+  );
+
   // Also generate a type-safe record type for each table
   typeDefinitions += `\n// Type-safe record types for each table\n`;
   for (const table of tables) {
@@ -140,10 +145,10 @@ export interface IntrospectedSchema {`;
  * Usage example:
  *
  * import { createQueryBuilder } from '@hypequery/clickhouse';
- * import { IntrospectedSchema } from './path-to-this-file';
+ * import type { IntrospectedColumnDefaults, IntrospectedSchema } from './path-to-this-file';
  *
  * // Create a type-safe query builder
- * const db = createQueryBuilder<IntrospectedSchema>();
+ * const db = createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>();
  *
  * // Now you have full type safety and autocomplete
  * const results = await db

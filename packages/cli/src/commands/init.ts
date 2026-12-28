@@ -42,6 +42,7 @@ import {
 import { hasEnvFile, hasGitignore } from '../utils/find-files.js';
 import { generateEnvTemplate, generatePostgresEnvTemplate, appendToEnv } from '../templates/env.js';
 import { generateClientTemplate } from '../templates/client.js';
+import { supportsColumnDefaults } from '../utils/column-defaults-support.js';
 import { generateQueriesTemplate, type AuthTemplateMode } from '../templates/queries.js';
 import { generateApiTemplate } from '../templates/api.js';
 import { generateCloudTemplate } from '../templates/cloud.js';
@@ -630,6 +631,10 @@ ${regenerateHint}
 export interface IntrospectedSchema {
   // Your table types will appear here after generation
 }
+
+export interface IntrospectedColumnDefaults {
+  // Columns with a default expression will appear here after generation
+}
 `);
     written.push(schemaPath);
     logger.success(`Created placeholder schema (${path.relative(process.cwd(), schemaPath)})`);
@@ -637,7 +642,11 @@ export interface IntrospectedSchema {
 
   // Step 10: Create client.ts
   const clientPath = path.join(resolvedOutputDir, 'client.ts');
-  await writeFile(clientPath, generateClientTemplate({ database, chdbPath }));
+  await writeFile(clientPath, generateClientTemplate({
+    database,
+    chdbPath,
+    columnDefaults: database !== 'postgres' && await supportsColumnDefaults(resolvedOutputDir),
+  }));
   written.push(clientPath);
   const clientLabel = database === 'chdb' ? 'embedded chDB' : database === 'postgres' ? 'Postgres' : 'ClickHouse';
   logger.success(`Created ${clientLabel} client (${path.relative(process.cwd(), clientPath)})`);

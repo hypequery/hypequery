@@ -5,9 +5,10 @@ import type {
   SchemaDefinition,
   InsertState,
   InitialInsertState,
+  StateDefaults,
   UpdateInsertRow,
 } from './types/builder-state.js';
-import type { InsertRowForColumns } from '../types/insert.js';
+import type { InsertableColumn, InsertRowForColumns } from '../types/insert.js';
 import { cloneInsertQueryNode, createInsertQueryNode } from './query-node.js';
 import { InsertExecutorFeature } from './features/insert-executor.js';
 
@@ -22,8 +23,9 @@ export interface InsertExecuteOptions {
  * table, and accepted row shape.
  *
  * Row shapes are derived from the schema: `Nullable(...)` columns are optional,
- * every other column is required. Use {@link columns} to insert a subset of
- * columns and let ClickHouse fill table DEFAULTs for the rest.
+ * every other column is required. When `createQueryBuilder` is also given the
+ * generated column defaults, `DEFAULT` columns are optional and computed columns
+ * are rejected. Use {@link columns} to insert a subset of columns.
  *
  * Instances are immutable — every method returns a new builder.
  *
@@ -36,7 +38,7 @@ export interface InsertExecuteOptions {
  */
 export class InsertBuilder<
   Schema extends SchemaDefinition<Schema>,
-  State extends InsertState<Schema, keyof Schema, any>
+  State extends InsertState<Schema, keyof Schema, any, any>
 > {
   private query: InsertQueryNode;
   private tableName: string;
@@ -58,7 +60,7 @@ export class InsertBuilder<
     this.executor = new InsertExecutorFeature(this);
   }
 
-  private fork<NextState extends InsertState<Schema, State['table'], any>>(
+  private fork<NextState extends InsertState<Schema, State['table'], any, any>>(
     state: NextState,
     query: InsertQueryNode
   ): InsertBuilder<Schema, NextState> {
@@ -88,14 +90,14 @@ export class InsertBuilder<
    *   .execute();
    * ```
    */
-  columns<K extends Extract<keyof Schema[State['table']], string>>(
+  columns<K extends Extract<InsertableColumn<Schema[State['table']], StateDefaults<State>>, string>>(
     columns: readonly K[]
-  ): InsertBuilder<Schema, UpdateInsertRow<State, InsertRowForColumns<Schema[State['table']], K>>> {
+  ): InsertBuilder<Schema, UpdateInsertRow<State, InsertRowForColumns<Schema[State['table']], K, StateDefaults<State>>>> {
     if (this.query.rows.length > 0) {
       throw new Error('Call .columns() before .values().');
     }
 
-    type NextState = UpdateInsertRow<State, InsertRowForColumns<Schema[State['table']], K>>;
+    type NextState = UpdateInsertRow<State, InsertRowForColumns<Schema[State['table']], K, StateDefaults<State>>>;
     const nextState = {
       ...this.state,
       row: {} as NextState['row'],
@@ -158,5 +160,6 @@ export class InsertBuilder<
 
 export type InsertQB<
   Schema extends SchemaDefinition<Schema>,
-  Table extends keyof Schema
-> = InsertBuilder<Schema, InitialInsertState<Schema, Table>>;
+  Table extends keyof Schema,
+  Defaults = {}
+> = InsertBuilder<Schema, InitialInsertState<Schema, Table, Defaults>>;

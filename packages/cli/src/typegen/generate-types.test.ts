@@ -11,7 +11,7 @@ import type { TypeGenerationClickHouseClient } from './generate-types.js';
  * describes each table twice (once for the schema interface, once for the
  * record interface), so an ordered mock would encode that as a contract.
  */
-function fakeClient(tables: Record<string, Array<{ name: string; type: string }>>): TypeGenerationClickHouseClient {
+function fakeClient(tables: Record<string, Array<{ name: string; type: string; default_type?: string }>>): TypeGenerationClickHouseClient {
   return {
     async query({ query }) {
       if (query === 'SHOW TABLES') {
@@ -80,6 +80,36 @@ describe('generateTypeDefinitions', () => {
     expect(contents).toContain('export interface UsersRecord');
     expect(contents).toContain("'name': string;");
     expect(contents).not.toContain('Usage example');
+  });
+
+  it('records the columns ClickHouse can fill itself, by table', async () => {
+    const contents = await generateTypeDefinitions(fakeClient({
+      users: usersAndEvents.users,
+      events: [
+        { name: 'id', type: 'UInt64', default_type: '' },
+        { name: 'created_at', type: 'DateTime', default_type: 'DEFAULT' },
+        { name: 'day', type: 'Date', default_type: 'MATERIALIZED' },
+        { name: 'label', type: 'String', default_type: 'ALIAS' },
+        { name: 'raw', type: 'String', default_type: 'EPHEMERAL' },
+      ],
+    }), { includeUsageExample: false });
+
+    expect(contents).toContain(`export interface IntrospectedColumnDefaults {
+  events: {
+    'created_at': 'DEFAULT';
+    'day': 'MATERIALIZED';
+    'label': 'ALIAS';
+    'raw': 'EPHEMERAL';
+  };
+}`);
+  });
+
+  it('always exports column defaults, so a client importing them compiles', async () => {
+    const contents = await generateTypeDefinitions(fakeClient({ users: usersAndEvents.users }), {
+      includeUsageExample: false,
+    });
+
+    expect(contents).toContain('export interface IntrospectedColumnDefaults {\n}');
   });
 
   it('serializes ClickHouse type literals as valid TypeScript strings', async () => {
