@@ -52,7 +52,7 @@ const NewGroup: DashboardAccessControls["NewGroup"] = ({ save, busy }) => {
   const [name, setName] = useState("");
   return (
     <form
-      className="flex max-w-md gap-2"
+      className="mb-4 flex max-w-md items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim()) return;

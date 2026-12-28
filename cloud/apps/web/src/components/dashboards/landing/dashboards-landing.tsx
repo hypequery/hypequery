@@ -111,7 +111,7 @@ export function DashboardsLanding({
         }
         aside={
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-full sm:w-60">
+            <div className="w-full sm:w-52">
               <SearchInput
                 placeholder="Search dashboards"
                 className="h-8"
@@ -124,7 +124,7 @@ export function DashboardsLanding({
               <MultiSelect
                 ariaLabel="Filter by tag"
                 placeholder="All tags"
-                className="h-8 min-h-8 w-40"
+                className="h-8 min-h-8 w-36"
                 options={offered.map((name) => ({ value: name, label: name }))}
                 value={chosen}
                 onChange={setTagNames}
