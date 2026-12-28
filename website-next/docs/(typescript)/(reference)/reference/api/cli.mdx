@@ -400,6 +400,7 @@ This is the command most users want after initial setup. Run it whenever your Cl
 - **`--tables <names>`** – Comma-separated list of tables to include. By default all ClickHouse tables are introspected
 - **`--database <type>`** – Override the detected database driver: `clickhouse` or `chdb`
 - **`--chdb-path <path>`** – With `--database chdb`, select the embedded session directory to introspect; omit only when intentionally generating against a new in-memory session
+- **`--check`** – Do not write; exit non-zero when the types file is missing or doesn't match the database
 
 `hypequery generate:types` is an alias for `hypequery generate` and accepts the same options.
 
@@ -422,6 +423,25 @@ The generator:
 For remote ClickHouse, ensure the `CLICKHOUSE_*` variables are set (or run `hypequery init` first). For chDB, use an on-disk session path when the schema was created by another process; an in-memory session starts empty in each CLI invocation.
 
 Unlike `init`, `generate` does not scaffold `client.ts` or `queries.ts`. It only updates the generated schema types.
+
+### Catch schema drift in CI
+
+Commit `analytics/schema.ts`, then run `--check` against the database your code will use:
+
+<CodeBlock>
+```bash
+npx hypequery generate --check
+```
+</CodeBlock>
+
+It exits with code 1 when a table, a column, its type or its default kind (such as `DEFAULT` or `MATERIALIZED`) no longer matches the committed file. Changes that don't affect the generated types pass, such as a new default value, sorting key or engine.
+
+The file is compared exactly, so:
+
+- Pass the same `--tables` and `--output` you generate with.
+- Connect as a user that sees the same tables. ClickHouse hides tables a user has no grants on.
+- Exclude the file from your formatter.
+- Regenerate after upgrading `@hypequery/cli`, which can change the generated output.
 
 **Example:**
 
