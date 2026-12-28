@@ -1212,6 +1212,7 @@
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts.",
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/dashboards/page/tile-editor/field-pane.test.tsx": "New here: tests the field pane.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
     "apps/web/src/components/datasets/model-table.fixtures.ts": "Declares the columns its SQL reads, which the newer protocol checks.",
@@ -1582,7 +1583,10 @@
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
+    "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
+    "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Shows the field pane beside the editor when a host asks for it and there is room.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
     "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
@@ -9846,10 +9850,6 @@
       "mode": "100644",
       "blob": "d696da22cd0b8ceba144775143797af8856a04a9"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": {
-      "mode": "100644",
-      "blob": "ce50693c0293fe5b76a22c3ea6b5c97655fdf69d"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/date-condition.tsx": {
       "mode": "100644",
       "blob": "cd7186b6ed4ee645e8ff15d78d525268fe69f7a0"
@@ -9921,10 +9921,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": {
       "mode": "100644",
       "blob": "a396d1319a9727e2b0e673f6a3d2540547752211"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": {
-      "mode": "100644",
-      "blob": "d72e8297995eed39d96e1af2e2b187e0bd97e37f"
     },
     "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": {
       "mode": "100644",

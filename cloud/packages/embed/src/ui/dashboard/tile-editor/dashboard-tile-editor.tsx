@@ -133,6 +133,7 @@ export function DashboardTileEditor({
             pinned: document.pinnedFilters ?? [],
             label: (name) => labels.get(name) ?? name,
           }}
+          fieldPane
           source={undefined}
           saveLabel={undefined}
           onSave={save}

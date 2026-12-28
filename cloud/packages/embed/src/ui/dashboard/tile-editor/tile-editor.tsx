@@ -44,6 +44,7 @@ import {
   measureOptions,
   measureShapes,
 } from "./field-options";
+import { FieldPane } from "./field-pane";
 import { FieldAdder } from "./field-picker";
 import { MissingNotice } from "./missing-notice";
 import { GrainPicker, MoreOptions } from "./query-controls";
@@ -102,6 +103,7 @@ import {
   type TileDraft,
 } from "./tile-draft";
 import { TilePreview } from "./tile-preview";
+import { cn } from "../../utils";
 import { ErrorNotice } from "../../error-notice";
 
 function parseLimit(text: string): { value: number | null; error: string | null } {
@@ -136,6 +138,7 @@ export function TileEditorForm({
   onDirty,
   onSaveAsMeasure,
   id,
+  fieldPane = false,
 }: {
   fields: readonly DashboardDatasetFields[];
   catalog: readonly DashboardDatasetFilters[];
@@ -155,6 +158,8 @@ export function TileEditorForm({
   id?: string;
   /** Saves a filtered measure or a ratio into the host's model; not offered when absent. */
   onSaveAsMeasure?: (request: SaveAsMeasureRequest) => void;
+  /** Lists the dataset's fields beside the editor when it is wide enough, e.g. on a page. */
+  fieldPane?: boolean;
 }) {
   const [tab, setTab] = useState<TileEditorTab>(initialTab);
   const [saving, setSaving] = useState(false);
@@ -448,7 +453,7 @@ export function TileEditorForm({
       id={id}
       aria-label={initial ? "Edit tile" : "Add tile"}
       // Fills the dialog, which keeps one size: the columns scroll, so nothing moves as the tile changes.
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
+      className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-4"
       // Enter in a field confirms that field, not the tile: the browser would
       // submit the form and save half an edit. Only "Save tile" saves.
       onKeyDown={(event) => {
@@ -500,7 +505,46 @@ export function TileEditorForm({
       />
       {/* -mx-2/px-2 and -ml-2/pl-2: room for the title field, which sits 8px left so its
           text lines up with the tabs; a scrolling box would clip its border otherwise. */}
-      <div className="-mx-2 grid min-h-0 min-w-0 flex-1 gap-5 overflow-y-auto px-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:overflow-hidden">
+      <div
+        className={cn(
+          "-mx-2 grid min-h-0 min-w-0 flex-1 gap-5 overflow-y-auto px-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:overflow-hidden",
+          fieldPane && "@min-[68rem]:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1.2fr)]",
+        )}
+      >
+        {fieldPane ? (
+          <div className="hidden min-h-0 min-w-0 flex-col @min-[68rem]:flex">
+            <FieldPane
+              sections={[
+                {
+                  title: "Measures",
+                  groups: measureGroups,
+                  picked: new Set(draft.measures),
+                  disabledReason: full(measuresPicked),
+                  onToggle: (name) =>
+                    pick({
+                      measures: draft.measures.includes(name)
+                        ? without(draft.measures, name)
+                        : [...draft.measures, name],
+                    }),
+                },
+                {
+                  title: "Group by",
+                  groups: dimensionGroups,
+                  picked: new Set(draft.dimensions),
+                  // A grain groups by time already: a date dimension would split every period.
+                  hidden: draft.by ? timeDimensions : new Set<string>(),
+                  disabledReason: full(draft.dimensions),
+                  onToggle: (name) =>
+                    pick({
+                      dimensions: draft.dimensions.includes(name)
+                        ? without(draft.dimensions, name)
+                        : [...draft.dimensions, name],
+                    }),
+                },
+              ]}
+            />
+          </div>
+        ) : null}
         <div className="-ml-2 min-h-0 min-w-0 space-y-3 pl-2 md:overflow-y-auto md:pr-2">
           <Input
             aria-label="Title"
