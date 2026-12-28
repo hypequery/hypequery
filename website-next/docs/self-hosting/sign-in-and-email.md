@@ -31,6 +31,33 @@ Without mail:
 | `HYPEQUERY_DEFAULT_ORG_ID` | New accounts join that organisation instead of creating their own. Its id: `docker compose exec postgres psql -U hypequery -c "select id, name from organization"` |
 | `AUTH_DOMAINS_WITH_SSO_ENFORCEMENT=example.com` | Addresses at that domain must use a provider, not a password |
 
+## Who may create an organisation
+
+Anyone signed in, by default. With an [enterprise licence](/docs/self-hosting/licence) you
+can limit it:
+
+```bash
+HYPEQUERY_ALLOWED_ORG_CREATORS=ada@example.com,bob@example.com
+# or nobody
+HYPEQUERY_ALLOWED_ORG_CREATORS=none
+```
+
+- Capital letters don't matter. Domains and wildcards aren't accepted.
+- The address must be verified, or anyone could sign up with a listed one.
+  Mail verifies it, and so does a provider that reports the address as
+  verified. Without mail, an account created with a password is never
+  verified.
+- Someone who can't create an organisation, and isn't in one, sees a page
+  saying who to ask. Invited people and members of the default organisation
+  aren't affected.
+- Organisations that already exist stay as they are.
+
+[Headless init](/docs/self-hosting/configuration#headless-init) isn't limited, because it
+acts for you. On a new instance set to `none`, or one without mail, use it to
+create the first organisation: set `HYPEQUERY_INIT_USER_EMAIL`,
+`HYPEQUERY_INIT_USER_PASSWORD` and `HYPEQUERY_INIT_ORG_NAME`. An account that
+already exists keeps its password and becomes the owner.
+
 ## Email
 
 Set one of these, and `EMAIL_FROM`:

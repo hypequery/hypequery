@@ -16,7 +16,11 @@ describe("plan entitlements", () => {
       "cloud:starter": ["audit-log-viewer", "audit-log-export"],
       "cloud:pro": ["audit-log-viewer", "audit-log-export"],
       oss: [],
-      "self-hosted:enterprise": ["audit-log-viewer", "audit-log-export"],
+      "self-hosted:enterprise": [
+        "audit-log-viewer",
+        "audit-log-export",
+        "organization-creation-limits",
+      ],
     });
   });
 

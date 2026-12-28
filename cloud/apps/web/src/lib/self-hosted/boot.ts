@@ -1,3 +1,4 @@
+import { organizationCreatorsNotice } from "@/ee/organization-creators/creators";
 import { licenseNotice } from "@/lib/entitlements/license";
 
 import { openMigrationSession } from "./migration-session";
@@ -44,7 +45,11 @@ export async function bootSelfHostedInstance(): Promise<void> {
       import("./scheduler-store"),
       import("@/lib/config/server-environment"),
     ]);
-  startScheduler(selfHostedJobs(process.env, serverEnvironment().databaseURL), jobLeaseStore, {
+  const { organizationCreators, signIn, databaseURL } = serverEnvironment();
+  if (organizationCreators) {
+    log(organizationCreatorsNotice(organizationCreators, { mail: signIn.mail !== null }));
+  }
+  startScheduler(selfHostedJobs(process.env, databaseURL), jobLeaseStore, {
     log,
   });
 }

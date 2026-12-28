@@ -424,6 +424,23 @@ describe("server environment", () => {
       }
     });
 
+    it("reads who may create organisations, and needs a licence for it, ended or not", () => {
+      const creators = { ...base, HYPEQUERY_ALLOWED_ORG_CREATORS: "Ada@example.com" };
+      expect(parseServerEnvironment(base).organizationCreators).toBeNull();
+      expect(() => parseServerEnvironment(creators)).toThrow(/needs an enterprise licence/);
+      for (const expiresAt of [undefined, "2020-01-01T00:00:00.000Z"]) {
+        const key = signLicense({ expiresAt });
+        expect(
+          parseServerEnvironment({ ...creators, HYPEQUERY_EE_LICENSE_KEY: key })
+            .organizationCreators,
+        ).toEqual(["ada@example.com"]);
+      }
+      expect(parseServerEnvironment(hosted).organizationCreators).toBeNull();
+      expect(() => parseServerEnvironment({ ...creators, ...hosted })).toThrow(
+        /HYPEQUERY_ALLOWED_ORG_CREATORS is for self-hosted instances/,
+      );
+    });
+
     it("has no instance plan in our hosted deployment, and refuses a licence key there", () => {
       expect(parseServerEnvironment(hosted)).toMatchObject({
         cloudRegion: "eu",

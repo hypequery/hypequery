@@ -10,6 +10,10 @@ import {
   DEFAULT_ASSISTANT_MODEL,
   type CloudAssistantModel,
 } from "@/lib/assistant/limits";
+import {
+  parseOrganizationCreators,
+  type OrganizationCreators,
+} from "@/ee/organization-creators/creators";
 import { appLegalLinkProblems } from "@/lib/endpoints/app-listing";
 import { CLOUD_REGION_PATTERN, cloudRegion, isHostedCloud } from "@/lib/entitlements/instance";
 import { instancePlan } from "@/lib/entitlements/instance-plan";
@@ -58,6 +62,11 @@ export type ServerEnvironment = {
   cloudRegion: string | null;
   /** A self-hosted instance's plan, from `HYPEQUERY_EE_LICENSE_KEY`; null when hosted. */
   instancePlan: SelfHostedPlan | null;
+  /**
+   * `HYPEQUERY_ALLOWED_ORG_CREATORS`: the only people who may create an
+   * organisation. Null when anyone may, and always in our hosted deployment.
+   */
+  organizationCreators: OrganizationCreators | null;
 };
 
 function value(environment: Environment, name: string) {
@@ -333,6 +342,7 @@ export function parseServerEnvironment(environment: Environment): ServerEnvironm
   }
   const badLicense = licenseProblem(environment);
   if (badLicense) errors.push(badLicense);
+  const organizationCreators = parseOrganizationCreators(environment, errors);
 
   if (errors.length) {
     throw new Error(
@@ -356,6 +366,7 @@ export function parseServerEnvironment(environment: Environment): ServerEnvironm
     betaFeedbackEnabled: Boolean(region) && feedbackFlag !== "false",
     cloudRegion: region,
     instancePlan: instancePlan(environment),
+    organizationCreators,
     ...(anthropicApiKey ? { anthropicApiKey } : {}),
     ...(redisUrl ? { redisUrl } : {}),
     ...(signIn.google

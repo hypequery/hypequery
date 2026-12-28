@@ -20,6 +20,7 @@ import { escapeHtml } from "@/lib/text/html-escape";
 import { canInviteEmail, parseOrganizationAccessPolicy } from "@/lib/organizations/access-policy";
 import { actingMemberSession } from "@/lib/organizations/acting-member";
 import { revokeMemberCredentials } from "@/lib/members/member-credentials";
+import { mayCreateOrganization } from "@/lib/organizations/creation";
 import { canAssignRole, canInviteAsRole } from "@/lib/organizations/capabilities";
 import { getLiveMcpOAuthGrant } from "@/lib/mcp-oauth/provider-grants";
 import { currentAuditRequestActor } from "@/lib/audit/actor";
@@ -351,7 +352,8 @@ export const auth = betterAuth({
       },
     }),
     organization({
-      allowUserToCreateOrganization: true,
+      // The one check on creating an organisation, whichever way the request came in.
+      allowUserToCreateOrganization: (user) => mayCreateOrganization(user),
       // Capabilities live in lib/organizations/capabilities.ts; Better Auth only
       // needs to know the role names and who may manage members.
       roles: { ...defaultRoles, analyst: memberAc },
