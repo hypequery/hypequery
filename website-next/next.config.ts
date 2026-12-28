@@ -19,15 +19,17 @@ const noindexRoutes = [
   '/llms.mdx/:path*',
 ];
 
-// The Cloud docs section was removed (December 2026). Pages with a counterpart in the
-// open-source docs go there; the rest go to the docs home.
+// The Cloud docs section (removed in December 2026) described the app that is now open source, so its pages go to
+// their counterpart under /docs/app. Released app versions and SDK packages still link the old addresses.
 const REMOVED_CLOUD_DOCS: [slug: string, destination: string][] = [
   ['cli', '/docs/reference/api/cli'],
   ['cli-operations', '/docs/reference/api/cli-operations'],
-  ['mcp', '/docs/mcp/overview'],
-  ['react', '/docs/react/getting-started'],
-  [':slug(ai-sdk|in-app-agents)', '/docs/agents/quickstart'],
-  [':slug(python|deploy-python)', '/docs/python'],
+  [':slug(mcp|react|rest-api|python|releases|embed|api-keys|teams|logs-usage|security|customer-access|quick-start)', '/docs/app/:slug'],
+  [':slug(ai-sdk|in-app-agents)', '/docs/app/agents'],
+  [':slug(deploy-typescript|deploy-python|deploy-ci)', '/docs/app/deploy'],
+  ['chat-embed', '/docs/app/embed'],
+  ['clickhouse-users', '/docs/app/connect-clickhouse'],
+  ['ai-authoring', '/docs/app/modeling'],
 ];
 
 // Each page had three URLs: the HTML page, its Markdown twin (`.md`, or `.mdx`) and the
@@ -39,9 +41,9 @@ const removedCloudDocsRedirects = [
     { source: `/docs/cloud/${slug}.:extension(md|mdx)`, destination: `${destination}.md`, permanent: true },
     { source: `/llms.mdx/docs/cloud/${slug}`, destination: `/llms.mdx${destination}`, permanent: true },
   ]),
-  { source: '/docs/cloud/:path*.:extension(md|mdx)', destination: '/docs.md', permanent: true },
-  { source: '/llms.mdx/docs/cloud/:path*', destination: '/docs.md', permanent: true },
-  { source: '/docs/cloud/:path*', destination: '/docs', permanent: true },
+  { source: '/docs/cloud/:path*.:extension(md|mdx)', destination: '/docs/app.md', permanent: true },
+  { source: '/llms.mdx/docs/cloud/:path*', destination: '/llms.mdx/docs/app', permanent: true },
+  { source: '/docs/cloud/:path*', destination: '/docs/app', permanent: true },
 ];
 
 const nextConfig: NextConfig = {
@@ -215,7 +217,7 @@ const nextConfig: NextConfig = {
         destination: '/docs/python/client-endpoints',
         permanent: true,
       },
-      { source: '/docs/react/cloud', destination: '/docs/react/getting-started', permanent: true },
+      { source: '/docs/react/cloud', destination: '/docs/app/react', permanent: true },
       ...removedCloudDocsRedirects,
       {
         source: '/docs/roadmap',

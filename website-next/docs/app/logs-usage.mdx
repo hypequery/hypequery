@@ -1,0 +1,26 @@
+---
+title: Logs & usage
+description: See every request to your hypequery instance, who made it, and how many queries each customer runs.
+---
+
+## Request logs
+
+The **Logs** page has one entry for every REST and MCP dataset request, including refused and failed ones: when it
+ran, the query, its status, how long it took, and whether it came from the cache. Open one to see its request ID,
+trace ID and customer.
+
+Logs never contain result rows, SQL or credentials. They are kept for seven days, and are visible to Owners, Admins
+and Developers. See [what is kept, and for how long](/docs/self-hosting/configuration#what-is-kept-and-for-how-long).
+
+## Usage
+
+**Settings › Usage** counts successful dataset queries for your organisation:
+
+| Counted | Not counted |
+| --- | --- |
+| A REST or MCP dataset query that succeeds | Failed, refused, cancelled or timed-out requests |
+| | Responses served from cache |
+| | MCP discovery, such as listing datasets |
+
+The self-hosted app has no usage limits set by us. To limit how much each customer can ask in the embedded chat, use
+**Settings › Customer access › Limits**.

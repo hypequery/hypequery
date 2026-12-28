@@ -1,0 +1,42 @@
+---
+title: Releases & rollback
+description: Every publish and deploy is an immutable release you can inspect, make live and roll back.
+---
+
+Each publish or deploy creates an **immutable release** of a project. Releases are never edited in place, so what a
+project serves is always a release you can point to.
+
+## The Deployments page
+
+The **Deployments** page lists every release of the project, with its label, when it started, the
+datasets it contains, and its status.
+
+- **Make live** serves a release in place of the current one.
+- **Roll back** returns to the release that was live before.
+
+Changing the live release takes effect without a redeploy, because the release already exists.
+
+## Deploying from the CLI
+
+- A newly accepted release goes live immediately.
+- Retrying an identical deploy has no side effects.
+- If you restored an older release, the next deploy doesn't silently replace it. Pass `--replace-restored` when you
+  intend to.
+- A project's model lives in one place: the hypequery app or your repository, and it's edited where it lives. If the live
+  model was built in the app, deploying from code replaces it and the project is then managed in code. The CLI asks first
+  in a terminal; in CI, pass `--take-ownership`. Rolling back to a version built in the app returns the project to the app.
+
+## Source snapshots
+
+By default each release includes the source files used to build it, with the Git branch and commit when available.
+The **Data Model** page shows that snapshot in a read-only viewer, so you can see exactly what is live and switch
+between releases.
+
+From your machine, compare or download the live source:
+
+```bash
+npx hypequery diff      # compare local source with the live release
+npx hypequery pull      # download the live release's source snapshot
+```
+
+Pass `--no-source` when deploying to leave source files out of a release.

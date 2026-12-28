@@ -1,0 +1,13 @@
+{
+  "title": "Self-hosting",
+  "pages": [
+    "index",
+    "configuration",
+    "proxy-and-dns",
+    "sign-in-and-email",
+    "clickhouse",
+    "upgrades-and-backups",
+    "telemetry",
+    "licence"
+  ]
+}

@@ -6,7 +6,7 @@ import { absoluteUrl } from '@/lib/site';
  * docs/(getting-started)/what-is-hypequery.mdx and the root README.md word-for-word identical to this string.
  */
 export const PRODUCT_DEFINITION =
-  'hypequery is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.';
+  'hypequery is open-source analytics for ClickHouse. Define metrics and tenant access rules once, then use them across dashboards, AI chat, APIs and AI agents. Run the self-hosted app, which adds a UI, releases and embeds, or build with the TypeScript and Python (beta) SDKs in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.';
 
 export const WHAT_IS_URL = '/docs/what-is-hypequery';
 

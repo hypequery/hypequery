@@ -1,0 +1,82 @@
+---
+title: Datasets, dimensions and measures
+description: The modelling ideas behind hypequery, explained once. Datasets, dimensions, measures, relationships, tenant keys, and two ways to build them.
+---
+
+import { Card, Cards } from 'fumadocs-ui/components/card';
+
+Your model is what turns ClickHouse tables into something people and AI tools can ask questions of. Everyone who
+queries the app, from your REST API to the embedded chat, asks for fields by name, and the model decides what each
+name means. Define revenue once and it is the same number everywhere.
+
+## Datasets
+
+A **dataset** describes one table or view, or a SQL query, in business terms. It has a name, which is how callers ask
+for it (`orders`), and a source, which is the table it reads (`orders`, or `sales.orders` outside the default database).
+
+A dataset can also set:
+
+- a **tenant key**: the column that says which of your customers a row belongs to. Every query outside your team is
+  then filtered to one customer. Leave it out for data that's the same for everyone, such as a list of countries. See
+  [Customer access](/docs/app/customer-access).
+- a **time key**: the column used for time grains, so callers can group by `day`, `week` or `month` without writing
+  date functions.
+- **row resolution**: read the table with `FINAL`, for ReplacingMergeTree and CollapsingMergeTree tables that hold more
+  than one row per key until a merge runs.
+
+## Dimensions
+
+**Dimensions** are the fields you group, filter and sort by: `country`, `status`, `plan`, `created_at`. Each has a
+type (string, number, boolean or timestamp) and maps to a column or a SQL expression. A label and description
+help the assistant and your users understand it.
+
+## Measures
+
+**Measures** are the numbers you aggregate: `revenue` as a sum of `amount`, `orders` as a count, `customers` as a
+distinct count. A measure can:
+
+- carry its own filter, such as revenue from completed orders only;
+- be derived from other measures, such as average order value as revenue divided by orders;
+- compare periods or run over a window, such as month-over-month growth or a 7-day rolling total.
+
+Callers can't write their own aggregations, so a measure is counted the same way in every chart, API response and AI
+answer.
+
+## Relationships
+
+**Relationships** link one dataset to another through a join column, such as `orders.customer_id` to `customers.id`.
+A query on orders can then group by the customer's country without anyone writing a join. hypequery runs to-one joins
+(an order belongs to one customer) and keeps to-many links as metadata, so a join can't multiply your totals.
+
+## Filters and segments
+
+**Filters** name the fields callers may filter on and the operators they may use. **Segments** are named, reusable
+conditions, such as `enterprise_customers`, that callers can apply by name.
+
+## Model with the assistant
+
+The assistant reads your schema and a small sample of rows, asks how your business works (how you count revenue, who
+your customers are, which column identifies them), and drafts datasets with dimensions, measures, relationships and
+tenant keys. You review each change in a draft, edit it on the **Data Model** page, and publish when it's right. It
+needs an [Anthropic API key](/docs/self-hosting/configuration#the-assistant); without one, add datasets by hand from
+your tables.
+
+## Model in code
+
+Define the same datasets in TypeScript or Python, keep them in your repository, and publish with `hypequery deploy`.
+Both languages produce the same model, so a dataset behaves the same whichever way it was built.
+
+<Cards>
+  <Card title="Define datasets in TypeScript" href="/docs/datasets/defining-datasets">
+    `@hypequery/datasets`: dimensions, measures, relationships and tenant keys.
+  </Card>
+  <Card title="Define datasets in Python" href="/docs/python/datasets/defining-datasets">
+    `hypequery.datasets`: the same model in Python.
+  </Card>
+  <Card title="Deploy from code" href="/docs/app/deploy">
+    Publish them to your instance, from your machine or CI.
+  </Card>
+</Cards>
+
+A project's model lives in one place, the app or your repository. Deploying from code takes over a model built in the
+app, after asking first, and turns off the project's chat. See [Releases & rollback](/docs/app/releases#deploying-from-the-cli).

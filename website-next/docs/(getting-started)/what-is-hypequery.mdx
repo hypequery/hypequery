@@ -1,14 +1,28 @@
 ---
 title: What is hypequery
-seoTitle: 'What is hypequery? ClickHouse analytics layer'
-description: A precise definition of hypequery, the packages it ships in TypeScript and Python, how it differs from ClickHouse drivers, Cube, Tinybird, and ORMs, and its current release status.
+seoTitle: 'What is hypequery? Open-source ClickHouse analytics'
+description: A precise definition of hypequery, the self-hosted app and the TypeScript and Python SDKs, how it differs from ClickHouse drivers, Cube, Tinybird, and ORMs, and its current release status.
 ---
 
-hypequery is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
+hypequery is open-source analytics for ClickHouse. Define metrics and tenant access rules once, then use them across dashboards, AI chat, APIs and AI agents. Run the self-hosted app, which adds a UI, releases and embeds, or build with the TypeScript and Python (beta) SDKs in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
 
 **Spelling:** hypequery is "hype" plus "query", one word in lower case. It is sometimes searched for as hyperquery.
 
 ## What's in it
+
+### The app (Docker)
+
+A finished product you run yourself, under Apache-2.0:
+
+- **Chat and dashboards** for your team, and [embedded in your product](/docs/app/embed) for your customers
+- **A data model** drafted by an assistant, edited by hand, or [deployed from code](/docs/app/deploy), with releases and
+  rollback
+- **A REST API, React hooks and an MCP server** for every dataset you publish
+- **Customer access**: tenant isolation, permission sets, API keys and end-user tokens
+- **Team roles, single sign-on, request logs and usage**
+
+There are no usage limits set by us. An [enterprise licence](/docs/self-hosting/licence) adds reading and exporting the
+audit log. [App or SDKs?](/docs/app-or-sdks) compares the app with the libraries below.
 
 ### TypeScript (npm)
 
@@ -39,7 +53,7 @@ React hooks and MCP clients work whether the backend is TypeScript or Python.
 ## How it compares
 
 - **vs [@clickhouse/client](/compare/hypequery-vs-clickhouse-client) or [clickhouse-connect](/compare/hypequery-vs-clickhouse-connect):** those are the official drivers and run the SQL you write; hypequery uses them underneath and adds generated types, shared measures, request validation, and tenant scoping.
-- **vs [Cube](/compare/hypequery-vs-cube):** Cube is a semantic-layer server you deploy and configure separately; hypequery is a library imported by the application that serves the data.
+- **vs [Cube](/compare/hypequery-vs-cube):** both have a semantic layer with an API. hypequery is built for ClickHouse only, includes chat and embeds in its open-source app, and also runs as a library inside your backend.
 - **vs [Tinybird](/compare/hypequery-vs-tinybird):** Tinybird is a managed ClickHouse platform you load data into; hypequery runs against the ClickHouse you already operate.
 - **vs an ORM such as [Prisma](/compare/hypequery-vs-prisma) or [Drizzle](/compare/hypequery-vs-drizzle):** those ORMs do not support ClickHouse and are built for transactional tables; hypequery is built for ClickHouse analytics queries. See [ClickHouse ORM options](/clickhouse-orm).
 
@@ -47,6 +61,7 @@ All comparisons are listed on the [compare page](/compare).
 
 ## Get started
 
+- [Run the app](/docs/app/quick-start): start it on your machine with sample data.
 - [Quick start: TypeScript](/docs/quick-start): install the packages, generate types, and run a first query or dataset.
 - [Quick start: Python](/docs/quick-start#python): define a dataset and serve it.
 - [Type-safe queries](/docs/quick-start/type-safe-queries): generate types from ClickHouse and write typed queries, without datasets.

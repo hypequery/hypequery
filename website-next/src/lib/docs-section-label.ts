@@ -4,6 +4,8 @@
  * section. First match wins, so the more specific prefixes come first.
  */
 const SECTION_LABELS: [pathPrefix: string, label: string][] = [
+  ['app/', 'hypequery app'],
+  ['self-hosting/', 'Self-hosting'],
   ['python/(datasets)/', 'Python datasets'],
   ['python/(serve)/', 'Python Serve'],
   ['python/reference/', 'Python reference'],

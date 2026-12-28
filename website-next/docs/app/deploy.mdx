@@ -1,0 +1,122 @@
+---
+title: Deploy from code
+seoTitle: 'Deploy TypeScript or Python datasets to the hypequery app'
+description: Keep your data model in your repository and publish it to your hypequery instance, from your machine or GitHub Actions, in TypeScript or Python.
+---
+
+Define datasets with the [TypeScript](/docs/datasets/defining-datasets) or
+[Python](/docs/python/datasets/defining-datasets) SDK, keep them in your repository, and publish them with the
+hypequery CLI. The app runs your dataset definitions, never code from your repository.
+
+Deploying a model makes the project code-managed: its model changes only through deploys, and it has no chat.
+Dashboards, the API, the MCP server and the embeds work the same.
+
+## Sign in
+
+Install the CLI in the repository that holds the model, and sign it in to your own instance. Without `--cloud-url` it
+signs in to hypequery Cloud.
+
+```bash
+npm install -D @hypequery/cli
+npx hypequery login --cloud-url https://analytics.example.com
+```
+
+On a machine without a browser, add `--device` and open the address it prints on another one. Outside a repository
+that has the CLI installed, use `npx --yes --package=@hypequery/cli hypequery`: npm resolves the bare name to a
+different package.
+
+## From TypeScript
+
+Create an entrypoint that exports the result of `publishToCloud` as `cloud`:
+
+```ts title="analytics/cloud.ts"
+import { publishToCloud } from '@hypequery/datasets';
+import { orders } from './orders';
+
+export const cloud = publishToCloud({
+  datasets: { orders },
+  access: { roles: ['analyst'], scopes: [] },
+});
+```
+
+Then deploy it:
+
+```bash
+npx hypequery deploy analytics/cloud.ts
+```
+
+The CLI prints where each dataset is served. The release goes live as soon as it is accepted.
+
+`publishToCloud` makes no network request; it builds the contract the CLI uploads. Its options:
+
+| Option | What it does |
+| --- | --- |
+| `datasets` | The datasets to publish. Datasets they relate to are included as supporting datasets |
+| `access` | Required. The roles and scopes a caller needs for every published dataset |
+| `datasetAccess` | A different policy for one dataset, by its published name |
+| `endpoints` | One dataset's exact endpoint policy, such as a cache time or no row cap. It replaces the policy `access` derives |
+| `supporting` | Datasets to include without an endpoint |
+
+A dataset that sets `timeGrains` must list all seven grains to be published.
+
+### Useful flags
+
+| Flag | What it does |
+| --- | --- |
+| `--project` | Deploy to a different project from the one saved by `hypequery login` |
+| `--no-source` | Leave source files out of the release |
+| `--mcp-config` | Print an MCP client configuration for the project |
+| `--replace-restored` | Replace a live release that was restored from history |
+| `--take-ownership` | Replace a model built in the app. The CLI asks in a terminal, and refuses in CI without this |
+
+## From Python
+
+Write a deployment bundle with the Python SDK, then submit it with the same Node.js CLI:
+
+```python title="analytics/cloud.py"
+from hypequery.datasets import create_dataset_registry, write_dataset_bundle
+
+from .orders import orders
+
+write_dataset_bundle(
+    "analytics/hypequery-deployment",
+    create_dataset_registry(orders),
+    endpoints={
+        "orders": {
+            "access": {"kind": "authenticated", "roles": ["analyst"], "scopes": []},
+            "tenant": {"kind": "not-required"},
+            "path": "/api/analytics/datasets/orders/query",
+        },
+    },
+)
+```
+
+```bash
+python -m analytics.cloud
+npx hypequery deployment:release analytics/hypequery-deployment
+npx hypequery deployment:submit analytics/hypequery-deployment \
+  --release analytics/hypequery-deployment.release.json
+```
+
+`deployment:release` binds the bundle to your project and `deployment:submit` uploads both.
+`npx hypequery deployment:status` shows where it is served.
+
+## From CI
+
+Deploying from CI is the best path for production. The **Deployments** page generates a GitHub Actions workflow with
+your project and your instance's address filled in.
+
+1. Create a **deploy key** in **Settings › Keys**.
+2. Add it to your repository as the `HYPEQUERY_API_TOKEN` secret, in the GitHub environment the workflow names.
+3. Commit the generated workflow, for example as `.github/workflows/hypequery.yml`.
+
+It deploys on every push to your main branch, one deploy at a time, and records the branch and commit with the
+release. GitHub's own runners must be able to reach your instance; if they can't, use a self-hosted runner.
+
+For any other CI, set the same two variables and run the CLI:
+
+```bash
+HYPEQUERY_API_TOKEN=hqdp_… \
+HYPEQUERY_CLOUD_URL=https://analytics.example.com \
+  npx hypequery deploy analytics/cloud.ts --project <project> --environment production
+```

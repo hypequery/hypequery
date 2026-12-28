@@ -1,0 +1,70 @@
+---
+title: Connect ClickHouse
+seoTitle: 'Connect ClickHouse to the hypequery app'
+description: Connect a hypequery project to your ClickHouse. The read-only user to create, what the connection test checks, and how to fix a failing one.
+---
+
+Each project reads from one ClickHouse connection. You add it during setup, and change it later in
+**Settings › Connection** (Admin or Owner).
+
+## Create a read-only user
+
+```sql
+CREATE USER hypequery IDENTIFIED BY '…' SETTINGS readonly = 2;
+GRANT SELECT ON analytics.* TO hypequery;
+GRANT SELECT ON system.tables TO hypequery;
+GRANT SELECT ON system.columns TO hypequery;
+GRANT SELECT ON system.parts TO hypequery;
+```
+
+hypequery forces its own queries to run read-only, so a user that can write is accepted too. A read-only user means
+the credentials alone can't change your data.
+
+With `readonly = 2`, hypequery sets its own limits on each query: time, memory, threads and result size.
+
+### If you use `readonly = 1`
+
+A `readonly = 1` user refuses settings sent with a query, so its settings profile is the only protection those queries
+get. When you connect one, the app lists what the profile leaves out and generates the SQL that fixes it. This profile
+has everything:
+
+```sql
+CREATE SETTINGS PROFILE hypequery SETTINGS
+    readonly = 1,
+    cancel_http_readonly_queries_on_client_close = 1,
+    output_format_json_quote_64bit_integers = 1,
+    max_execution_time = 25,
+    timeout_overflow_mode = 'throw',
+    max_threads = 8,
+    max_memory_usage = 4294967296,
+    max_result_rows = 20000,
+    max_result_bytes = 67108864,
+    result_overflow_mode = 'throw'
+TO hypequery_user;
+```
+
+Stricter limits are fine. Keep `max_result_rows` at 10,001 or more, or full pages of results will be refused. For how
+the two modes differ, see [Read-only ClickHouse users](/docs/reference/readonly-users).
+
+## Connect
+
+1. **Enter the host, username and password.** The host is the URL of ClickHouse's HTTP interface with its port, such
+   as `https://abc123.eu-west-1.aws.clickhouse.cloud:8443`. The password is encrypted as it is saved, and is never
+   shown to the assistant.
+2. **Test the connection.** hypequery signs in, runs a test query and reads the user's grants. For each missing grant
+   it says what won't work and gives you the `GRANT` statement. You can't save until the test passes.
+3. **Choose your databases.** One is the default: datasets read its tables by bare name, such as `orders`, and tables
+   in the others as `database.table`. The default can't change once a release is live. This scopes what the assistant
+   looks at; what a query can read is decided by the user's grants.
+4. **Save.** To suggest a model, the assistant reads table metadata and a small sample of rows. Change what it may see
+   in **Settings › Connection**.
+
+## If the test fails
+
+- **The address is private.** By default the app connects only to public addresses. Allow your host in `shared.env`:
+  see [ClickHouse on a private network](/docs/self-hosting/clickhouse).
+- **ClickHouse is on the same machine.** `localhost` inside a container is the container. See
+  [ClickHouse on the same machine](/docs/self-hosting/clickhouse#clickhouse-on-the-same-machine).
+- **ClickHouse Cloud refuses it.** Use the HTTPS endpoint on port `8443`, and add your machine's outbound address to
+  the service's IP access list.
+- **The credentials are wrong.** Use the database user's, not your ClickHouse Cloud console login.

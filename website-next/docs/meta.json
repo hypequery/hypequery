@@ -1,6 +1,8 @@
 {
   "pages": [
     "(getting-started)",
+    "app",
+    "self-hosting",
     "(typescript)",
     "python",
     "(connect)"

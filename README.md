@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>Open-source analytics layer for ClickHouse.</strong></p>
+<p align="center"><strong>Open-source analytics for ClickHouse.</strong></p>
 
 <p align="center">A <a href="https://clickhouse.com/docs/integrations/connectors/data-visualization/community-integrations/hypequery-and-clickhouse">ClickHouse</a> community integration.</p>
 
@@ -14,15 +14,29 @@
   <a href="https://glama.ai/mcp/servers/hypequery/hypequery"><img src="https://glama.ai/mcp/servers/hypequery/hypequery/badges/score.svg" alt="hypequery/hypequery MCP server" /></a>
 </p>
 
-[hypequery](https://hypequery.com) is an open-source analytics layer for ClickHouse. Define metrics and tenant access rules once in TypeScript or Python (beta), then use them across dashboards, APIs and AI agents. Run the libraries in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
+[hypequery](https://hypequery.com) is open-source analytics for ClickHouse. Define metrics and tenant access rules once, then use them across dashboards, AI chat, APIs and AI agents. Run the self-hosted app, which adds a UI, releases and embeds, or build with the TypeScript and Python (beta) SDKs in your own backend. The TypeScript SDK also includes a standalone, type-safe ClickHouse query builder.
 
 <p align="center">
+  <a href="https://hypequery.com/docs/app/quick-start">Run the app</a> ·
   <a href="https://hypequery.com/docs/quick-start">TypeScript quick start</a> ·
   <a href="https://hypequery.com/docs/python">Python quick start</a> ·
   <a href="https://hypequery.com/docs/capabilities">Capabilities</a> ·
   <a href="https://github.com/hypequery/hypequery-examples">Examples</a> ·
   <a href="https://hypequery.com/clickhouse-mcp">MCP</a>
 </p>
+
+## Run the app
+
+The app has chat and dashboards for your team and your customers, a data model you edit in the app or in code, a REST API and an MCP server. This starts it with sample data, on your machine:
+
+```bash
+git clone --depth 1 https://github.com/hypequery/hypequery.git
+cd hypequery/cloud/deploy/compose
+./setup.sh --demo
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Then open http://localhost:3000. See the [quick start](https://hypequery.com/docs/app/quick-start) and [self-hosting guide](https://hypequery.com/docs/self-hosting), or read on to build with the SDKs.
 
 ## Define a metric once
 

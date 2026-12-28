@@ -1,0 +1,93 @@
+---
+title: Quick start
+seoTitle: 'Quick start: run the hypequery app with Docker'
+description: Run the open-source hypequery app on your laptop with a sample ClickHouse, publish a data model, and query it from the app, REST and MCP.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+
+This runs the whole app on your machine, with a small SaaS's sample data in its own ClickHouse. You need Docker with
+Compose 2.20 or newer, and about 6 GB of memory for the build.
+
+<Steps>
+<Step>
+
+### Start the app
+
+```bash
+git clone --depth 1 https://github.com/hypequery/hypequery.git
+cd hypequery/cloud/deploy/compose
+./setup.sh --demo
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+The first build takes several minutes. `setup.sh` writes the settings and prints a password for the demo account.
+
+</Step>
+<Step>
+
+### Sign in
+
+Open `http://localhost:3000` and sign in as `demo@example.com` with that password. The demo project is already
+connected to the sample ClickHouse, which holds tenants, users, events and subscriptions.
+
+</Step>
+<Step>
+
+### Turn on the assistant
+
+The assistant drafts your data model and answers questions in chat. It uses your own Anthropic API key. Add it to
+`web.env`, then restart:
+
+```bash
+echo 'ANTHROPIC_API_KEY=sk-ant-…' >> web.env
+docker compose up -d
+```
+
+Without a key, everything else works. Add datasets by hand on the **Data Model** page, or
+[deploy them from code](/docs/app/deploy).
+
+</Step>
+<Step>
+
+### Publish a model
+
+Ask the assistant to draft datasets from your tables, and check what it proposes. Then choose **Review & publish**.
+Nothing is served until you do.
+
+Now ask a question in **Chat**, and save the answer to a dashboard.
+
+</Step>
+<Step>
+
+### Query it from outside
+
+Create an API key in **Settings › Keys**, with the `mcp:invoke` scope if you want to use it for MCP. The **APIs** page
+lists each dataset's endpoint, runs requests, and gives you code to copy. In the demo, endpoints are at
+`http://demo.projects.localhost:3000`.
+
+```bash
+curl --resolve demo.projects.localhost:3000:127.0.0.1 \
+  -X POST http://demo.projects.localhost:3000/api/analytics/datasets/<dataset>/query \
+  -H "Authorization: Bearer $HYPEQUERY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"measures": ["<measure>"], "limit": 10}'
+```
+
+For a dataset with a tenant key, the request also needs a customer: see [API keys & tenants](/docs/app/api-keys).
+
+</Step>
+</Steps>
+
+<Callout type="info">
+  Browsers resolve `*.localhost` to your machine on their own. Other tools may not, which is why curl needs
+  `--resolve`.
+</Callout>
+
+## Next steps
+
+- [Self-hosting](/docs/self-hosting): run it on a server, on your own domain.
+- [Connect ClickHouse](/docs/app/connect-clickhouse): use your own data.
+- [Customer access](/docs/app/customer-access): show each customer only their own rows.
+- [Embed chat and dashboards](/docs/app/embed): put them in your product.

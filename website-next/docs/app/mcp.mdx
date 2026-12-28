@@ -1,0 +1,49 @@
+---
+title: MCP server
+seoTitle: 'Connect Claude, Cursor and other AI tools to hypequery'
+description: Connect Claude, Cursor or any MCP client to your self-hosted hypequery app. Agents query published datasets by name and never write SQL.
+---
+
+Every published model has an MCP server. An agent lists the datasets it may use, reads their fields, and queries them
+by name. It never writes SQL, and nothing it says can change the customer a query runs as.
+
+There are two addresses:
+
+| Address | For | Signs in with |
+| --- | --- | --- |
+| `https://analytics.example.com/mcp` | Your team | Their hypequery account |
+| `https://acme.customers.example.net/mcp` | One project: headless agents, CI and your customers | An API key, an end-user token, or your customers' own sign-in |
+
+## Your team
+
+Copy the MCP server URL from **Connect** in the app and add it to your client as an OAuth server. There's no key to
+create: each person signs in, and the client can do what their role allows.
+
+- **Claude Code:** run `claude mcp add --transport http hypequery https://analytics.example.com/mcp`, then `/mcp` to
+  sign in.
+- **Cursor, VS Code and other clients:** add a Streamable HTTP server with the URL and sign in when asked.
+- **Claude** (claude.ai and Desktop): in **Settings › Connectors**, add a custom connector with the URL. Claude
+  connects from Anthropic's servers, so your instance must be reachable from the internet over HTTPS.
+
+## One project, with an API key
+
+For an agent that can't sign in, create an [API key](/docs/app/api-keys) with the `mcp:invoke` scope in
+**Settings › Keys**. Then check the endpoint, which lists its tools without calling one:
+
+```bash
+HYPEQUERY_API_KEY=hqgw_… npx --yes --package=@hypequery/cli hypequery mcp --self-test \
+  --url https://acme.customers.example.net/mcp
+```
+
+`npx hypequery deployment:status --mcp-config` prints a client configuration that reads the key from
+`HYPEQUERY_API_KEY`. A key with several permitted customers names one in the `x-hypequery-tenant-id` header.
+
+## Your customers
+
+Your customers' users can connect their own AI tools and sign in through your identity provider. They see only their
+own customer's data, through a permission set. Set it up in **Settings › Customer access › Setup**: see
+[Customer sign-in for MCP](/docs/app/customer-access#customer-sign-in-for-mcp).
+
+## Without the app
+
+The SDKs also include an MCP server you run in your own backend: see [MCP overview](/docs/mcp/overview).
