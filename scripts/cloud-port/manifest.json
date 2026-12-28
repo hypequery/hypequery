@@ -447,6 +447,14 @@
       "reason": "Tests the message a refused fix preview shows."
     },
     {
+      "path": "apps/web/src/components/app/workspace-account-menu.test.tsx",
+      "reason": "Tests the update notice."
+    },
+    {
+      "path": "apps/web/src/isolation/update-check.isolation.test.ts",
+      "reason": "Tests the update check's stored answer."
+    },
+    {
       "path": "apps/web/src/lib/chat-record/scores.ts",
       "reason": "Leaves the resolver's match scores out of a record for members who aren't Editors."
     },
@@ -507,8 +515,28 @@
       "reason": "Tests the length of a new project's slug."
     },
     {
+      "path": "apps/web/src/lib/self-hosted/release-version.test.ts",
+      "reason": "Tests comparing releases."
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/release-version.ts",
+      "reason": "Compares app releases for the update check."
+    },
+    {
       "path": "apps/web/src/lib/self-hosted/telemetry-contract.json",
       "reason": "The values and example report the website's telemetry receiver is tested against."
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/update-check.test.ts",
+      "reason": "Tests the update check."
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/update-check.ts",
+      "reason": "Tells Admins about a newer release."
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/update-store.ts",
+      "reason": "Keeps the newest release found."
     },
     {
       "path": "apps/web/src/lib/text/date.ts",
@@ -956,7 +984,7 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
-    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address.",
+    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
@@ -973,7 +1001,7 @@
     "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
-    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect.",
+    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
@@ -1116,7 +1144,7 @@
     "apps/web/src/components/api-explorer/request-runner.tsx": "Says plainly when hypequery can't be reached; shared action helper.",
     "apps/web/src/components/app/account-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/app-shell.test.tsx": "Passes the customer origin the server works out.",
-    "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin.",
+    "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin. Passes the available update to the account menu.",
     "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
     "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out.",
     "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address.",
@@ -1127,6 +1155,7 @@
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/use-workspace-drafts.ts": "Listens for draft changes through lib/client/drafts-refresh.ts.",
+    "apps/web/src/components/app/workspace-account-menu.tsx": "Shows an available update.",
     "apps/web/src/components/app/workspace-draft-dialogs.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/workspace-navigation.tsx": "Uses the shared path and link for a draft's review page.",
     "apps/web/src/components/app/workspace-selection.test.ts": "Covers leaving another project's record when the project changes.",
@@ -1446,16 +1475,17 @@
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
     "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
     "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
-    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up.",
+    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
     "apps/web/src/lib/self-hosted/init.ts": "Fixed in Core: init leaves alone an organisation its user can't manage, so the operator's connection never lands in someone else's.",
+    "apps/web/src/lib/self-hosted/jobs.ts": "Runs the update check.",
     "apps/web/src/lib/self-hosted/migration-session.test.ts": "New in Core: which connection failures are retried. Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/migration-session.ts": "Fixed in Core: a login Postgres refuses is reported at once, not after a minute of retries. Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/migrations.test.ts": "Covers a failed unlock. Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/migrations.ts": "Fixed in Core: a failed unlock no longer hides why the migration failed. Headless init runs under the start-up lock.",
     "apps/web/src/lib/self-hosted/startup.test.ts": "Headless init runs under the start-up lock.",
-    "apps/web/src/lib/self-hosted/startup.ts": "Headless init runs under the start-up lock.",
+    "apps/web/src/lib/self-hosted/startup.ts": "Headless init runs under the start-up lock. Checks the update check's setting.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule. Tests the contract file shared with the receiver.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does. Reports go to the website's receiver, and its enums are constants the contract is tested against.",
     "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
@@ -1491,19 +1521,19 @@
     "docs/assistant-sample-policy.md": "Rewritten as a description of the setting.",
     "docs/charts.md": "Links to pages that are here. Tracker codes removed.",
     "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
-    "docs/data-retention.md": "Wording. The telemetry address and where reports are kept.",
+    "docs/data-retention.md": "Wording. The telemetry address and where reports are kept. The update check.",
     "docs/embed-origins.md": "Links to pages that are here.",
     "docs/observability-slos.md": "Describes what is emitted, without planning notes.",
     "docs/onboarding-query-history.md": "Rewritten as a description of what is read and kept.",
     "docs/request-log-retention.md": "Wording.",
-    "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at.",
+    "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at. The update check.",
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
-    "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
-    "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives.",
-    "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine.",
+    "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate. The update check.",
+    "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives. The update check.",
+    "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine. The update check.",
     "docs/tables.md": "Dropped the inventory of a finished clean-up.",
     "docs/tenant-failure-modes.md": "Describes how it works, not how it changed.",
-    "docs/threat-model.md": "Links to pages that are here. Says when the CSP names PostHog.",
+    "docs/threat-model.md": "Links to pages that are here. Says when the CSP names PostHog. The update check.",
     "docs/usage-metering.md": "Rewritten for someone running an instance; the billing rules are kept to a short section.",
     "eslint.config.mjs": "Names React's version, which the root doesn't install, and drops a link to a plan that isn't ported. Refuses request.json() in route handlers.",
     "evaluation/analysis/README.md": "Describes the two modes that are left: no coverage report or private tracker",
@@ -3049,10 +3079,6 @@
     "apps/web/src/components/app/workspace-access-notice.tsx": {
       "mode": "100644",
       "blob": "48b154322b5c40003d795b2374da3c1b941bb10a"
-    },
-    "apps/web/src/components/app/workspace-account-menu.tsx": {
-      "mode": "100644",
-      "blob": "bd3b9ee703b977ba6ae775f6f47fb70ffb6b2589"
     },
     "apps/web/src/components/app/workspace-header.tsx": {
       "mode": "100644",
@@ -8045,10 +8071,6 @@
     "apps/web/src/lib/self-hosted/init-config.ts": {
       "mode": "100644",
       "blob": "957dec9697a85d842382a0357d949a6618e87c3e"
-    },
-    "apps/web/src/lib/self-hosted/jobs.ts": {
-      "mode": "100644",
-      "blob": "24be2c741e0a55d93f02e032d00a7e7aec21dbbc"
     },
     "apps/web/src/lib/self-hosted/scheduler-store.ts": {
       "mode": "100644",

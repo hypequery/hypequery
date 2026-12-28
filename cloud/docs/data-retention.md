@@ -325,14 +325,15 @@ before export (`RedactingSpanProcessor`). Retention is your collector's.
 ## What leaves the machine
 
 Everything above stays in your Postgres. An instance sends data to the places
-below. Each is something you configure, except telemetry, which is on until
-you turn it off.
+below. Each is something you configure, except telemetry and the update check, which
+are on until you turn them off.
 
 | Destination | When | What |
 | --- | --- | --- |
 | Your ClickHouse | Once a project is connected | The queries the app runs for callers, chat and onboarding checks |
 | The model provider (Anthropic, or the gateway in `ANTHROPIC_BASE_URL`) | Only when `ANTHROPIC_API_KEY` is set | Question text, schema and query results; see [below](#what-the-model-provider-receives) |
 | `hypequery.com` | Every 12 hours, unless `TELEMETRY_ENABLED=false` (an instance with a licence key always sends it) | Bucketed usage counts, the release, a random instance ID and which settings are on. No names, hosts, emails or query text. We keep it in PostHog, in the United States. The full payload is in [telemetry](./self-hosting/telemetry.md) |
+| `api.github.com` | Once a day, unless `UPDATE_CHECK_ENABLED=false` | A request for this repository's public release tags, to show Admins a [new release](./self-hosting/upgrades-and-backups.md#hearing-about-new-releases). Nothing about the instance |
 | Your mail server or Resend | When `SMTP_CONNECTION_URL` or `AUTH_RESEND_KEY` is set | The emails the app sends (sign-in links, address verification, password reset, invitations), so recipients' addresses |
 | Your sign-in providers | When configured | The usual OAuth or OpenID Connect exchange for a member, or for an end user signing in to MCP |
 | Your OpenTelemetry collector | When an OTLP endpoint is set | Traces and metrics, as above |
@@ -442,6 +443,7 @@ Each prints one line of counts, never row contents.
   [sample policy](./assistant-sample-policy.md) and the
   [query-history setting](./onboarding-query-history.md), per project.
 - **Telemetry.** `TELEMETRY_ENABLED=false`, except with a licence key.
+- **The update check.** `UPDATE_CHECK_ENABLED=false`.
 - **Who sees request bodies and end users.** By role: `logs:view-bodies`
   (Developers and Admins) and `embed:manage` (Admins).
 - **Your own notices.** `HYPEQUERY_PRIVACY_POLICY_URL` and

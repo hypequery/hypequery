@@ -3,6 +3,7 @@ import { licenseNotice } from "@/lib/entitlements/license";
 import { openMigrationSession } from "./migration-session";
 import { runsSelfHostedStartup, startSelfHostedInstance } from "./startup";
 import { telemetryNotice, telemetrySettings } from "./telemetry";
+import { updateCheckNotice } from "./update-check";
 
 /**
  * Runs a self-hosted instance's start-up from `instrumentation.ts` and stops
@@ -34,6 +35,7 @@ export async function bootSelfHostedInstance(): Promise<void> {
   const license = licenseNotice(process.env);
   if (license) log(license);
   log(telemetryNotice(telemetrySettings(process.env)));
+  log(updateCheckNotice(process.env));
   // Loaded here, not at the top: they open the database pool.
   const [{ startScheduler }, { selfHostedJobs }, { jobLeaseStore }, { serverEnvironment }] =
     await Promise.all([
