@@ -6,7 +6,7 @@ import posthog from "posthog-js";
  * The marketing site sends to the same PostHog project. Every event carries
  * `app`, which is how the two are told apart.
  *
- * What may leave the browser is deliberately narrow (docs/product-analytics.md):
+ * What may leave the browser is deliberately narrow:
  * a user ID, an organisation ID and a role, never an email or a name; paths
  * without query strings or fragments; clicked elements without their text.
  */

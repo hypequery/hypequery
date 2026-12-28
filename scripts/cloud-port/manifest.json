@@ -85,42 +85,6 @@
       "reason": "Names commits the snapshot does not have"
     },
     {
-      "path": "plans/chat-redesign.md",
-      "reason": "Our work tracker and session log"
-    },
-    {
-      "path": "plans/market",
-      "reason": "Our notes on other vendors"
-    },
-    {
-      "path": "plans/k01-smoke-test-log.md",
-      "reason": "A test run's log against our own data"
-    },
-    {
-      "path": "plans/queries-descope-pr-stack.md",
-      "reason": "A pull request plan for our private history"
-    },
-    {
-      "path": "plans/onboarding-retest-2026-10-28.md",
-      "reason": "A test run's log"
-    },
-    {
-      "path": "plans/onboarding-retest-2026-11-02.md",
-      "reason": "A test run's log"
-    },
-    {
-      "path": "plans/organisation-review-2026-11-19.md",
-      "reason": "An internal code review"
-    },
-    {
-      "path": "plans/file-size-review-2026-11-18.md",
-      "reason": "An internal code review"
-    },
-    {
-      "path": "plans/project-environment-migration",
-      "reason": "Scripts and counts for migrating our hosted database"
-    },
-    {
       "path": "CLAUDE.md",
       "reason": "Instructions for our own coding agents"
     },
@@ -263,6 +227,210 @@
     {
       "path": "apps/web/src/lib/assistant/not-configured.test.ts",
       "reason": "Moved to lib/entitlements/assistant-key.test.ts, which drafts may import."
+    },
+    {
+      "path": "plans",
+      "reason": "Working plans. The decisions the code cites are summarised in docs/decisions.md"
+    },
+    {
+      "path": ".gitleaks.toml",
+      "reason": "Named fixtures for a scan of the private history"
+    },
+    {
+      "path": "CLA.md",
+      "reason": "This repository has no contributor agreement"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "reason": "Covered by README.md and the repository's own .github/CONTRIBUTING.md"
+    },
+    {
+      "path": "ROADMAP.md",
+      "reason": "Named planned work in the private tracker"
+    },
+    {
+      "path": "SECURITY.md",
+      "reason": "The repository's .github/SECURITY.md covers the app"
+    },
+    {
+      "path": "apps/web/scripts/admission.load.example.json",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/dashboards-at-scale",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/load-gateway-admission.integration.test.ts",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/load-gateway-admission.mjs",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/load-gateway-admission.test.ts",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/load-request-logs.mjs",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/load-request-logs.test.ts",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "apps/web/scripts/validate-deployment-contracts.mjs",
+      "reason": "A one-off check of our hosted database"
+    },
+    {
+      "path": "apps/web/vercel.json",
+      "reason": "Our hosted deployment: its cron schedule"
+    },
+    {
+      "path": "docs/app-shell-v2.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/assistant-column-stats.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/billing-stripe.md",
+      "reason": "Setting up billing for our hosted deployment"
+    },
+    {
+      "path": "docs/code-onboarding.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/code-quality-review.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/dataset-transport-to-cloud.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/datasets-across-databases.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/datasets-architecture.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/dependency-security.md",
+      "reason": "The private repository's audit and triage process"
+    },
+    {
+      "path": "docs/draft-access.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-advanced-fields.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-consumer-impact.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-dimension-editor.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-editor-forms.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-field-suggestions.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-filter-editor.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-query-replay.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/draft-updates.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/embedded-chat.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/embedded-dashboards.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/gateway-admission-load-testing.md",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "docs/mcp-architecture.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/named-draft-api.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-anchor-search.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-background-runs.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-column-semantics.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-connection-capabilities.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-funnel.md",
+      "reason": "Our own product analytics"
+    },
+    {
+      "path": "docs/onboarding-grain-checks.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-join-candidates.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/onboarding-posthog.sql",
+      "reason": "Our own product analytics"
+    },
+    {
+      "path": "docs/product-analytics.md",
+      "reason": "Our own product analytics"
+    },
+    {
+      "path": "docs/published-versions.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "docs/request-log-load-and-failure-gates.md",
+      "reason": "Load tests run against our own deployments"
+    },
+    {
+      "path": "docs/ui-consistency-audit.md",
+      "reason": "A design note for work that has shipped; the code is the reference"
+    },
+    {
+      "path": "specs/cloud-api/operations-v1.json",
+      "reason": "Kept in this repository's specs/cloud-api, where the SDK client reads it"
     }
   ],
   "local": [
@@ -745,19 +913,32 @@
     {
       "path": "apps/web/src/lib/entitlements/assistant-key.test.ts",
       "reason": "Tests assistant-key.ts."
+    },
+    {
+      "path": "docs/decisions.md",
+      "reason": "Summaries of the design decisions the code cites, in place of the private records."
+    },
+    {
+      "path": "scripts/check-doc-links.mjs",
+      "reason": "Fails lint on a broken documentation link or citation."
+    },
+    {
+      "path": "scripts/check-doc-links.test.mjs",
+      "reason": "Tests check-doc-links.mjs."
     }
   ],
   "adapted": {
     ".dockerignore": "Keeps an instance's own keys (deploy/compose/*.env) out of the image build.",
-    "README.md": "Describes what is here: no plans, no scripts that aren't ported, this repository's releases. Says the CLI, not a command that only works where it is installed.",
+    "README.md": "Describes what is here: no plans, no scripts that aren't ported, this repository's releases. Says the CLI, not a command that only works where it is installed. Points at docs/ and covers contributing.",
     "apps/executor/.env.ingest.example": "Uses the Postgres address the app's own compose file serves",
     "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
-    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review).",
-    "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
+    "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository.",
+    "apps/web/SECURITY.md": "Dropped a dated test report.",
+    "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
@@ -850,6 +1031,7 @@
     "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
+    "apps/web/src/auth.ts": "Comments cite only documents that are here.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
     "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
     "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers.",
@@ -1053,13 +1235,18 @@
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
+    "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/isolation/tenant-mcp-signin.isolation.test.ts": "A token that is no API key gets 401.",
+    "apps/web/src/lib/agent-feedback/input.ts": "Comments cite only documents that are here.",
+    "apps/web/src/lib/agent-feedback/redact.ts": "Comments cite only documents that are here.",
+    "apps/web/src/lib/agent-feedback/store.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
+    "apps/web/src/lib/analytics/browser.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
     "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
@@ -1106,11 +1293,11 @@
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out.",
+    "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
-    "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's.",
+    "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's. Comments cite only documents that are here.",
     "apps/web/src/lib/deployments/cli-instructions.test.ts": "Follows the pinned CLI.",
     "apps/web/src/lib/deployments/cli-instructions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/client/draft-archive.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
@@ -1226,12 +1413,26 @@
     "deploy/compose/demo/seed.sql": "A comment's row count.",
     "deploy/compose/docker-compose.yml": "Calls Postgres healthy only once it accepts connections over TCP, after it has set up a new volume.",
     "deploy/compose/setup.sh": "Fixed in Core: refuses --app-host without --customer-domain, and other options that can't work, before writing anything.",
+    "docs/README.md": "Lists the pages that are here.",
+    "docs/abuse-and-dos-protections.md": "Links to pages that are here.",
+    "docs/app-architecture.md": "Links to pages that are here. The folder table matches lib/, and planning notes are gone.",
+    "docs/assistant-sample-policy.md": "Rewritten as a description of the setting.",
+    "docs/charts.md": "Links to pages that are here. Tracker codes removed.",
     "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
+    "docs/data-retention.md": "Wording.",
+    "docs/embed-origins.md": "Links to pages that are here.",
+    "docs/observability-slos.md": "Describes what is emitted, without planning notes.",
+    "docs/onboarding-query-history.md": "Rewritten as a description of what is read and kept.",
+    "docs/request-log-retention.md": "Wording.",
     "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key.",
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine.",
+    "docs/tables.md": "Dropped the inventory of a finished clean-up.",
+    "docs/tenant-failure-modes.md": "Describes how it works, not how it changed.",
+    "docs/threat-model.md": "Links to pages that are here.",
+    "docs/usage-metering.md": "Rewritten for someone running an instance; the billing rules are kept to a short section.",
     "eslint.config.mjs": "Names React's version, which the root doesn't install, and drops a link to a plan that isn't ported.",
     "evaluation/analysis/README.md": "Describes the two modes that are left: no coverage report or private tracker",
     "evaluation/analysis/compare.mjs": "Coverage report and private tracker reading removed; weeks that start in the previous month fixed",
@@ -1248,7 +1449,8 @@
     "examples/embed-next/app/preview/page.tsx": "Links to pages that do not exist removed; opens a linked dashboard, and keeps its data when the export permission changes",
     "examples/embed-next/package.json": "The dev server listens on this machine only",
     "infra/upload-store/local/docker-compose.yml": "Pins the object store image",
-    "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it.",
+    "infra/upload-store/sql/02-ingest-admin.sql": "Comments name only files that are here.",
+    "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it. Lint checks documentation links.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -2842,10 +3044,6 @@
       "mode": "100644",
       "blob": "831adc24117f982ea527caa5c05b2dd3e0356292"
     },
-    "apps/web/src/auth.ts": {
-      "mode": "100644",
-      "blob": "3a787a54d1ab02b87510e17b75cc38435be61021"
-    },
     "apps/web/src/components/access/customer-access-step.test.tsx": {
       "mode": "100644",
       "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
@@ -4394,10 +4592,6 @@
       "mode": "100644",
       "blob": "d38315b85ff14f1030b3ed6d9b5371b9e453ae1b"
     },
-    "apps/web/src/instrumentation-client.ts": {
-      "mode": "100644",
-      "blob": "961f1b7ba40a67da1fad7ff7f48f04f931c7e775"
-    },
     "apps/web/src/instrumentation.ts": {
       "mode": "100644",
       "blob": "9b1f3129934de4cedc8163809d453ada51e7d84c"
@@ -4726,10 +4920,6 @@
       "mode": "100644",
       "blob": "fb5bab13c8d58fd9112ef83fec4e93c983eaab25"
     },
-    "apps/web/src/lib/agent-feedback/input.ts": {
-      "mode": "100644",
-      "blob": "550e1a8da36ab070e17964e8cba1e2b99eccf0cb"
-    },
     "apps/web/src/lib/agent-feedback/jobs.test.ts": {
       "mode": "100644",
       "blob": "c49f5fdc3145365766fc93bed496ce33e46bc1c2"
@@ -4742,17 +4932,9 @@
       "mode": "100644",
       "blob": "8fa4d2bd6b2253d592460ede28c70813e54fef36"
     },
-    "apps/web/src/lib/agent-feedback/redact.ts": {
-      "mode": "100644",
-      "blob": "fa681f76d4a31baa52ba4e0e137d75a98b712cfa"
-    },
     "apps/web/src/lib/agent-feedback/store.test.ts": {
       "mode": "100644",
       "blob": "6445b410162c63ec6d1c42c751e4ec30acab99ae"
-    },
-    "apps/web/src/lib/agent-feedback/store.ts": {
-      "mode": "100644",
-      "blob": "8b0be2ead3d76a708a8e730f6893b79323876ce0"
     },
     "apps/web/src/lib/agent-feedback/ui-input.ts": {
       "mode": "100644",
@@ -4917,10 +5099,6 @@
     "apps/web/src/lib/analytics/browser.test.ts": {
       "mode": "100644",
       "blob": "de7ebe0c5cd6ca5d9ffa811c5d949a1bdc8214fb"
-    },
-    "apps/web/src/lib/analytics/browser.ts": {
-      "mode": "100644",
-      "blob": "adcc6ce163e3ef715ab0736e1c8573e6aaf2199a"
     },
     "apps/web/src/lib/api-explorer/dataset-capabilities.ts": {
       "mode": "100644",
@@ -9058,6 +9236,10 @@
       "mode": "100644",
       "blob": "3854c2deb15117d69bcbce9f079867c330980f16"
     },
+    "docs/tenant-authority.md": {
+      "mode": "100644",
+      "blob": "9c9d91fbe134c0503d9fa23fc4c955a98b38ae2f"
+    },
     "ee/LICENSE": {
       "mode": "100644",
       "blob": "2d8964bbe54f2950b7306b75ea2e0e63d09aa5b2"
@@ -9097,10 +9279,6 @@
     "infra/upload-store/sql/01-reader-profile.sql": {
       "mode": "100644",
       "blob": "346984e6615fd94818597032907fe47bad5ffd56"
-    },
-    "infra/upload-store/sql/02-ingest-admin.sql": {
-      "mode": "100644",
-      "blob": "1459ac7fd74e10f3e05b445c0c70c964497e8311"
     },
     "infra/upload-store/sql/03-ingest-postgres-role.sql": {
       "mode": "100644",
