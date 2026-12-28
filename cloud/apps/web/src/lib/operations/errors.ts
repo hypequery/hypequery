@@ -140,7 +140,7 @@ export const OPERATION_ERRORS = {
     status: 404,
     category: "correctable_input",
     retryable: false,
-    hint: "Check the request ID and project: request history keeps seven days, and search it with `logs.query`.",
+    hint: "Check the request ID and project: request history goes back seven days unless the organisation set its own period. Search it with `logs.query`.",
   },
   TENANT_NOT_FOUND: {
     status: 404,

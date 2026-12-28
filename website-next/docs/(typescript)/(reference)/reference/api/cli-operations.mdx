@@ -596,12 +596,12 @@ Operation `connections.setQueryHistory`; your role needs `connection:manage`.
 
 ### `hypequery logs query`
 
-Search the project's request history (7 days): who queried what, how long it took, and what failed.
+Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.
 
 | Argument or flag | Value | Description |
 | --- | --- | --- |
 | `--project` | text | Cloud project slug. Defaults to the project your sign-in names. |
-| `--range` | `1h`, `24h`, `7d` | `range` |
+| `--range` | `1h`, `24h`, `7d`, `30d`, `90d`, `365d` | How far back to look; 24h by default. A range longer than request logs are kept (retentionDays in the answer; 7 unless the organisation set its own) returns all that is kept. |
 | `--status` | `success`, `error` | `status` |
 | `--transport` | `rest`, `mcp` | `transport` |
 | `--source` | `api`, `mcp`, `app` | `source` |

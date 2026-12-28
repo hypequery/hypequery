@@ -92,14 +92,17 @@ describe("observability operations", () => {
   });
 
   it("never looks further back than the organisation keeps request history, and says how far", async () => {
-    const days = async () => {
-      const output = await run(logsQuery, { project: "analytics", range: "7d" }, "member");
+    const days = async (range = "7d") => {
+      const output = await run(logsQuery, { project: "analytics", range }, "member");
       const { since } = mocks.getRequestLogOverview.mock.lastCall![1];
       return [output, Math.round((Date.now() - since.getTime()) / 86_400_000)];
     };
     expect(await days()).toEqual([expect.objectContaining({ retentionDays: 7 }), 7]);
     mocks.retentionDays.mockResolvedValue(180);
     expect(await days()).toEqual([expect.objectContaining({ retentionDays: 180 }), 7]);
+    expect(await days("90d")).toEqual([expect.objectContaining({ retentionDays: 180 }), 90]);
+    // Longer than anything kept: everything there is.
+    expect(await days("365d")).toEqual([expect.objectContaining({ retentionDays: 180 }), 180]);
     mocks.retentionDays.mockResolvedValue(3);
     expect(await days()).toEqual([expect.objectContaining({ retentionDays: 3 }), 3]);
     mocks.retentionDays.mockResolvedValue(7);

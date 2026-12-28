@@ -1477,7 +1477,7 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
   },
   {
     "name": "logs.query",
-    "summary": "Search the project's request history (7 days): who queried what, how long it took, and what failed.",
+    "summary": "Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.",
     "scope": "project",
     "capability": "workspace:view",
     "destructive": false,
@@ -1491,11 +1491,15 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
           "type": "string"
         },
         "range": {
+          "description": "How far back to look; 24h by default. A range longer than request logs are kept (retentionDays in the answer; 7 unless the organisation set its own) returns all that is kept.",
           "type": "string",
           "enum": [
             "1h",
             "24h",
-            "7d"
+            "7d",
+            "30d",
+            "90d",
+            "365d"
           ]
         },
         "status": {

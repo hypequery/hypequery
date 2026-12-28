@@ -11,14 +11,19 @@ const records = z.array(record);
 export const logsQuery = defineOperation({
   name: "logs.query",
   summary:
-    "Search the project's request history (7 days): who queried what, how long it took, and what failed.",
+    "Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.",
   scope: "project",
   capability: "workspace:view",
   destructive: false,
   http: { method: "GET", path: "/projects/{project}/logs" },
   input: z.object({
     project: z.string(),
-    range: z.enum(["1h", "24h", "7d"]).optional(),
+    range: z
+      .enum(["1h", "24h", "7d", "30d", "90d", "365d"])
+      .optional()
+      .describe(
+        "How far back to look; 24h by default. A range longer than request logs are kept (retentionDays in the answer; 7 unless the organisation set its own) returns all that is kept.",
+      ),
     status: z.enum(["success", "error"]).optional(),
     transport: z.enum(["rest", "mcp"]).optional(),
     source: z.enum(["api", "mcp", "app"]).optional(),
