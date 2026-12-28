@@ -92,6 +92,29 @@ export function auditEventForProject(
 }
 
 /**
+ * One event per row of `source`, as a statement to put in the same `WITH` as
+ * the change that returned those rows: the change and its events are one write
+ * on either driver, and a change that did nothing records nothing. `targetId`
+ * and `metadata` are expressions over the source; name only non-secret columns.
+ */
+export function auditEventsFrom(
+  input: Pick<AuditEventInput, "organizationId" | "projectId" | "actor" | "action" | "targetType">,
+  from: { readonly source: SQL; readonly targetId: SQL; readonly metadata: SQL },
+): SQL {
+  const values = auditEventValues(input);
+  return sql`
+    INSERT INTO audit_event (
+      id, organization_id, project_id, actor_type, actor_user_id, actor_credential_id,
+      action, target_type, target_id, metadata_json
+    )
+    SELECT gen_random_uuid()::text, ${values.organizationId}, ${values.projectId}::text,
+      ${values.actorType}, ${values.actorUserId}::text, ${values.actorCredentialId}::text,
+      ${values.action}, ${values.targetType}, ${from.targetId}, ${from.metadata}
+    FROM ${from.source}
+  `;
+}
+
+/**
  * An `onlyIf` for an event batched with a revocation: some row of `table`
  * matching `match` was revoked by this write, at `now`, rather than by an
  * earlier one, so a repeat or a lost race records nothing. Every revocation

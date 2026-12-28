@@ -31,6 +31,22 @@ export const AUDIT_ACTIONS = [
   "connection.query_time_changed",
   /** How long the project's dashboard tiles keep their results changed (Settings › Dashboards). */
   "dashboards.cache_changed",
+  /** A group of members was made, renamed or deleted, or a member put in or taken out. */
+  "member_group.created",
+  "member_group.renamed",
+  "member_group.deleted",
+  "member_group.member_added",
+  "member_group.member_removed",
+  /** A dashboard tag was limited to a group, or a group lost it (the tag stays limited). */
+  "dashboard_tag.granted",
+  "dashboard_tag.grant_revoked",
+  /** An Owner or Admin opened a limited tag to everyone again. */
+  "dashboard_tag.unrestricted",
+  "dashboard_tag.renamed",
+  "dashboard_tag.deleted",
+  /** A limited tag was put on a dashboard, or taken off it, which changes who sees it. */
+  "dashboard.restricted_tag_added",
+  "dashboard.restricted_tag_removed",
   /** An Admin changed a project's per-customer rate or daily query limit. */
   "customer_access.tenant_limits_changed",
   /**
@@ -189,6 +205,18 @@ const ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   "connection.switched": "Switched between uploaded files and ClickHouse",
   "connection.query_time_changed": "Changed the maximum query time",
   "dashboards.cache_changed": "Changed how long dashboards keep results",
+  "member_group.created": "Created a group",
+  "member_group.renamed": "Renamed a group",
+  "member_group.deleted": "Deleted a group",
+  "member_group.member_added": "Added a member to a group",
+  "member_group.member_removed": "Removed a member from a group",
+  "dashboard_tag.granted": "Limited a dashboard tag to a group",
+  "dashboard_tag.grant_revoked": "Took a dashboard tag away from a group",
+  "dashboard_tag.unrestricted": "Opened a dashboard tag to everyone",
+  "dashboard_tag.renamed": "Renamed a dashboard tag",
+  "dashboard_tag.deleted": "Deleted a dashboard tag",
+  "dashboard.restricted_tag_added": "Put a limited tag on a dashboard",
+  "dashboard.restricted_tag_removed": "Took a limited tag off a dashboard",
   "data.read_all_customers": "Queried across every customer",
   "tenant_mcp.grant_created": "A customer's user connected MCP",
   "tenant_mcp.grant_revoked": "Ended customer MCP access",

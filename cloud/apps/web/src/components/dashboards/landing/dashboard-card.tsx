@@ -6,6 +6,7 @@ import {
   tileCountLabel,
 } from "@hypequery/embed/internal/dashboard";
 import type { DashboardPerson, DashboardSummaryJson } from "@/lib/dashboards/client";
+import { DashboardTagList } from "@/components/dashboards/tags/tag-list";
 import { dashboardHref } from "@/lib/dashboards/routes";
 
 // The card and its sketch are shared with the embed's dashboards panel.
@@ -54,6 +55,7 @@ export function DashboardCard({
       dashboard={dashboard}
       meta={dashboardMeta(dashboard, now)}
       sharing={sharingLabel(dashboard)}
+      tags={dashboard.tags.length ? <DashboardTagList tags={dashboard.tags} /> : null}
       link={({ className, children }) => (
         <Link href={dashboardHref(dashboard.id)} className={className}>
           {children}

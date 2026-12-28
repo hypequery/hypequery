@@ -32,6 +32,7 @@ const summary = (id: string, title: string, owner = luke) =>
     mine: owner === luke,
     shared: owner !== luke,
     sharedAt: owner === luke ? null : "2026-10-21T10:00:00.000Z",
+    tags: [],
     createdBy: owner,
     updatedBy: owner,
     createdAt: "2026-10-20T10:00:00.000Z",

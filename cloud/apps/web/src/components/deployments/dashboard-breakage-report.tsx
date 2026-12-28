@@ -52,8 +52,8 @@ export function DashboardBreakageReport({ breakage }: { breakage: DashboardBreak
       </ul>
       {breakage.privateCount > 0 ? (
         <p className="text-muted-foreground">
-          And {breakage.privateCount} other {breakage.privateCount === 1 ? "member's" : "members'"}{" "}
-          private {breakage.privateCount === 1 ? "dashboard" : "dashboards"}.
+          And {breakage.privateCount} {breakage.privateCount === 1 ? "dashboard" : "dashboards"} you
+          can&apos;t open.
         </p>
       ) : null}
     </section>

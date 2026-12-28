@@ -40,6 +40,7 @@ const stored = (overrides: Record<string, unknown> = {}) => ({
   mine: true,
   shared: false,
   sharedAt: null,
+  tags: [] as unknown[],
   createdBy: { id: "user-1", name: "Luke" },
   updatedBy: { id: "user-1", name: "Luke" },
   createdAt: new Date(),

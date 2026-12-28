@@ -5,21 +5,11 @@ import { user } from "@/db/auth-schema";
 import { assistantThreads, cloudDashboards, cloudDashboardVersions } from "@/db/schema";
 import { copySuffixTitle } from "@/lib/analyses/copy-title";
 import type { AnalysisDocument } from "@/lib/analyses/document";
+import { inScope, ownedBy, visibleTo, type DashboardScope, type DashboardViewer } from "./access";
+import type { DashboardTag } from "./tags";
 import { withTileCompares } from "@hypequery/embed/internal/dashboard-lib/tile-query";
 
-/** The project the dashboards belong to. */
-export type DashboardScope = {
-  readonly projectId: string;
-};
-
-/**
- * The member asking (decision 0022 §5): a dashboard belongs to the member who
- * created it and is private until they share it. They see their own and the
- * project's shared ones, and change only their own.
- */
-export type DashboardViewer = DashboardScope & {
-  readonly userId: string;
-};
+export type { DashboardScope, DashboardViewer };
 
 export type DashboardAuthor = "user" | "assistant";
 
@@ -31,11 +21,15 @@ export const MAX_VERSIONS_PER_DASHBOARD = 100;
 const creator = alias(user, "dashboard_creator");
 const editor = alias(user, "dashboard_editor");
 
-const inScope = (scope: DashboardScope) => eq(cloudDashboards.projectId, scope.projectId);
-const ownedBy = (viewer: DashboardViewer) => eq(cloudDashboards.createdByUserId, viewer.userId);
-/** The viewer's own dashboards and the project's shared ones. */
-const visibleTo = (viewer: DashboardViewer) =>
-  and(inScope(viewer), or(ownedBy(viewer), isNotNull(cloudDashboards.sharedAt)));
+/** The dashboard's tags. Whoever may open it may see every tag on it. */
+const tagsOf = sql<DashboardTag[]>`coalesce((
+  SELECT jsonb_agg(
+    jsonb_build_object('id', tag.id, 'name', tag.name, 'restricted', tag.restricted_at IS NOT NULL)
+    ORDER BY lower(tag.name)
+  )
+  FROM cloud_dashboard_tag tagged JOIN dashboard_tag tag ON tag.id = tagged.tag_id
+  WHERE tagged.dashboard_id = ${cloudDashboards.id}
+), '[]'::jsonb)`;
 
 const person = (row: { id: string | null; name: string | null }) =>
   row.id ? { id: row.id, name: row.name ?? "" } : null;
@@ -81,6 +75,7 @@ export async function listDashboards(viewer: DashboardViewer) {
       title: cloudDashboards.title,
       revision: cloudDashboards.revision,
       sharedAt: cloudDashboards.sharedAt,
+      tags: tagsOf,
       tileTypes: sql<string[]>`coalesce((
         SELECT jsonb_agg(tile -> 'chart' ->> 'type')
         FROM jsonb_array_elements(${cloudDashboards.document} -> 'tiles') AS tile
@@ -103,6 +98,7 @@ export async function listDashboards(viewer: DashboardViewer) {
     title: row.title,
     revision: Number(row.revision),
     tileTypes: row.tileTypes,
+    tags: row.tags,
     ...access(viewer, row),
     createdBy: person({ id: row.createdById, name: row.createdByName }),
     updatedBy: person({ id: row.updatedById, name: row.updatedByName }),
@@ -122,6 +118,7 @@ export async function readDashboard(viewer: DashboardViewer, dashboardId: string
       document: cloudDashboards.document,
       revision: cloudDashboards.revision,
       sharedAt: cloudDashboards.sharedAt,
+      tags: tagsOf,
       homeThreadId: cloudDashboards.homeThreadId,
       createdById: creator.id,
       createdByName: creator.name,
@@ -144,6 +141,7 @@ export async function readDashboard(viewer: DashboardViewer, dashboardId: string
     document: withTileCompares(row.document),
     revision: Number(row.revision),
     ...permissions,
+    tags: row.tags,
     /** The owner's chat for it; never shown to anyone else, whose chats these aren't. */
     homeThreadId: permissions.mine ? (row.homeThreadId ?? null) : null,
     createdBy: person({ id: row.createdById, name: row.createdByName }),
@@ -158,12 +156,14 @@ export type StoredDashboard = NonNullable<Awaited<ReturnType<typeof readDashboar
 /**
  * Creates a private dashboard owned by the viewer, and its first version, in
  * one statement: the HTTP driver has no transactions, and a dashboard
- * without its history must never exist.
+ * without its history must never exist. A copy takes the original's tags in the
+ * same statement, so it is never without a restriction the original has.
  */
 export async function createDashboard(
   viewer: DashboardViewer,
   document: AnalysisDocument,
   author: DashboardAuthor,
+  copiedFrom?: string,
 ) {
   const { userId } = viewer;
   const json = JSON.stringify(document);
@@ -177,6 +177,11 @@ export async function createDashboard(
     ), versioned AS (
       INSERT INTO cloud_dashboard_version (dashboard_id, revision, document_json, author, user_id)
       SELECT id, revision, ${json}::jsonb, ${author}, ${userId} FROM created
+    ), tagged AS (
+      INSERT INTO cloud_dashboard_tag (dashboard_id, tag_id)
+      SELECT created.id, original.tag_id
+      FROM created JOIN cloud_dashboard_tag original
+        ON original.dashboard_id = ${copiedFrom ?? null}::text
     )
     SELECT id FROM created
   `);
@@ -224,14 +229,15 @@ export const duplicateTitle = copySuffixTitle;
 
 /**
  * A private copy, owned by the viewer, of a dashboard they may open (their
- * own or a shared one), with its own history from revision 1. Null when the
- * viewer can't see the original.
+ * own or a shared one), with its own history from revision 1 and the same tags:
+ * sharing a copy can't get round a restriction. Null when the viewer can't see
+ * the original.
  */
 export async function duplicateDashboard(viewer: DashboardViewer, dashboardId: string) {
   const original = await readDashboard(viewer, dashboardId);
   if (!original) return null;
   const title = duplicateTitle(original.title);
-  return createDashboard(viewer, { ...original.document, title }, "user");
+  return createDashboard(viewer, { ...original.document, title }, "user", original.id);
 }
 
 /**
@@ -372,23 +378,23 @@ export async function readDashboardVersion(
 
 /**
  * Every dashboard in the project someone can still open, with its document,
- * for checking a draft against them before it is published. Private
- * dashboards are included: their owners lose tiles too. The caller decides
- * what a viewer may be told about dashboards that aren't theirs.
+ * for checking a draft against them before it is published. Ones the viewer
+ * can't open are included: their owners lose tiles too. `visible` says which
+ * they may be told about; the caller must only count the rest.
  */
-export async function listDashboardDocuments(scope: DashboardScope) {
+export async function listDashboardDocuments(viewer: DashboardViewer) {
   const rows = await db
     .select({
       id: cloudDashboards.id,
       title: cloudDashboards.title,
       document: cloudDashboards.document,
-      sharedAt: cloudDashboards.sharedAt,
+      visible: sql<boolean>`${visibleTo(viewer)}`,
       createdById: cloudDashboards.createdByUserId,
     })
     .from(cloudDashboards)
     .where(
       and(
-        inScope(scope),
+        inScope(viewer),
         or(isNotNull(cloudDashboards.createdByUserId), isNotNull(cloudDashboards.sharedAt)),
       ),
     )
@@ -397,7 +403,8 @@ export async function listDashboardDocuments(scope: DashboardScope) {
     id: row.id,
     title: row.title,
     document: row.document,
-    shared: row.sharedAt !== null,
+    // Null only for a shared dashboard with no owner, compared with the viewer.
+    visible: row.visible === true,
     createdById: row.createdById,
   }));
 }

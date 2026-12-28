@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { DashboardsLanding } from "@/components/dashboards/landing/dashboards-landing";
 import type { DashboardSummaryJson } from "@/lib/dashboards/client";
-import { listDashboardDocuments, listDashboards } from "@/lib/dashboards/store";
+import {
+  listDashboardDocuments,
+  listDashboards,
+  type DashboardViewer,
+} from "@/lib/dashboards/store";
 import { liveState } from "@/lib/dashboards/live-state";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
 import { readDashboardTheme } from "@/lib/dashboards/theme-store";
@@ -58,7 +62,7 @@ export default async function DashboardsPage() {
   const [dashboards, theme, broken] = await Promise.all([
     listDashboards(viewer),
     readDashboardTheme(scope),
-    brokenTileCounts(scope, target.target, can(role, "data:all-customers")),
+    brokenTileCounts(viewer, target.target, can(role, "data:all-customers")),
   ]);
   const summaries: DashboardSummaryJson[] = dashboards.map((dashboard) => ({
     ...dashboard,
@@ -85,13 +89,13 @@ export default async function DashboardsPage() {
  * a failure here only leaves the badges off.
  */
 async function brokenTileCounts(
-  scope: { readonly projectId: string },
+  viewer: DashboardViewer,
   target: Parameters<typeof readActiveDeploymentContract>[0],
   allCustomers: boolean,
 ): Promise<ReadonlyMap<string, number>> {
   try {
     const active = await readActiveDeploymentContract(target);
-    const documents = await listDashboardDocuments(scope);
+    const documents = await listDashboardDocuments(viewer);
     const counts = new Map<string, number>();
     for (const dashboard of documents) {
       const drift = await liveState(dashboard.document, target, async () => active, allCustomers);

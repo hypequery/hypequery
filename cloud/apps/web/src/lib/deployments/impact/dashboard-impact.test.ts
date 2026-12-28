@@ -29,35 +29,35 @@ const doc = (...tiles: AnalysisDocument["tiles"]): AnalysisDocument => ({
 });
 
 describe("dashboards a publish breaks", () => {
-  it("names the viewer's and shared dashboards, counts others' private ones", () => {
+  it("names dashboards the viewer can open, and only counts the rest", () => {
     const breakage = dashboardsBrokenBy(
       [
         {
           id: "a",
           title: "Mine",
           document: doc(tile("1", "revenue"), tile("2", "orders")),
-          shared: false,
+          visible: true,
           createdById: "me",
         },
         {
           id: "b",
           title: "Team",
           document: doc(tile("3", "revenue")),
-          shared: true,
+          visible: true,
           createdById: "them",
         },
         {
           id: "c",
           title: "Secret",
           document: doc(tile("4", "revenue")),
-          shared: false,
+          visible: false,
           createdById: "them",
         },
         {
           id: "d",
           title: "Fine",
           document: doc(tile("5", "orders")),
-          shared: true,
+          visible: true,
           createdById: "them",
         },
       ],
@@ -86,7 +86,15 @@ describe("dashboards a publish breaks", () => {
 
   it("leaves out tiles that were already broken before this publish", () => {
     const breakage = dashboardsBrokenBy(
-      [{ id: "a", title: "Old", document: doc(tile("1", "gone")), shared: true, createdById: "x" }],
+      [
+        {
+          id: "a",
+          title: "Old",
+          document: doc(tile("1", "gone")),
+          visible: true,
+          createdById: "x",
+        },
+      ],
       before,
       after,
       "me",

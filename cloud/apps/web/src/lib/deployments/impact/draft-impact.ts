@@ -106,7 +106,7 @@ export async function readDraftConsumerImpact(
   target: ProtocolDeploymentReleaseTarget,
   draft: Draft,
   now = new Date(),
-  /** The member reviewing: their private dashboards are named, others' only counted. */
+  /** The member reviewing: dashboards they can open are named, others only counted. */
   viewerUserId?: string,
 ): Promise<DraftConsumerImpact | undefined> {
   const [after, published] = await Promise.all([
@@ -125,7 +125,7 @@ export async function readDraftConsumerImpact(
   // so a dashboard nobody opened this week still counts. Best effort, like usage.
   const dashboardBreakage = viewerUserId
     ? await import("@/lib/dashboards/store")
-        .then((store) => store.listDashboardDocuments({ projectId }))
+        .then((store) => store.listDashboardDocuments({ projectId, userId: viewerUserId }))
         .then((dashboards) =>
           dashboardsBrokenBy(dashboards, published.deployment, after, viewerUserId),
         )

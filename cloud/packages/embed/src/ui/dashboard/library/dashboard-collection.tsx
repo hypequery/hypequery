@@ -27,6 +27,7 @@ export function initialDashboardTab(dashboards: readonly DashboardCardData[]): D
 export function DashboardCollection<T extends DashboardCardData>({
   dashboards,
   query = "",
+  filtered = false,
   canEdit,
   creating = false,
   onCreate,
@@ -39,6 +40,8 @@ export function DashboardCollection<T extends DashboardCardData>({
   dashboards: readonly T[];
   /** The search box's text; cards whose titles don't contain it are left out. */
   query?: string;
+  /** The host has already left some out (by tag), so an empty list isn't "none yet". */
+  filtered?: boolean;
   /** Make one's own dashboards. */
   canEdit: boolean;
   creating?: boolean;
@@ -67,11 +70,13 @@ export function DashboardCollection<T extends DashboardCardData>({
 
   const emptyMessage = needle
     ? `No dashboards match “${query.trim()}”.`
-    : tab === "shared"
-      ? "Nothing shared with you yet."
-      : canEdit && emptyAction
-        ? "No dashboards yet. Ask chat to make one, or start blank."
-        : "No dashboards yet.";
+    : filtered
+      ? "No dashboards match."
+      : tab === "shared"
+        ? "Nothing shared with you yet."
+        : canEdit && emptyAction
+          ? "No dashboards yet. Ask chat to make one, or start blank."
+          : "No dashboards yet.";
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as DashboardTab)}>
@@ -93,7 +98,9 @@ export function DashboardCollection<T extends DashboardCardData>({
           {shown.length === 0 ? (
             <p role="status" className="pb-4 text-base text-muted-foreground">
               {emptyMessage}
-              {canEdit && !needle && tab === "mine" && emptyAction ? <> {emptyAction}</> : null}
+              {canEdit && !needle && !filtered && tab === "mine" && emptyAction ? (
+                <> {emptyAction}</>
+              ) : null}
             </p>
           ) : null}
           {shown.length || creatable

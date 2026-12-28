@@ -5,6 +5,7 @@ import {
   RiDeleteBinLine as Delete,
   RiFileCopyLine as Copy,
   RiPencilLine as Rename,
+  RiPriceTag3Line as Tag,
   RiShareLine as Share,
 } from "@remixicon/react";
 import { ActionMenuItem as MenuItem, MoreActionsMenu } from "../../action-menu";
@@ -26,6 +27,7 @@ export function DashboardCardMenu({
   canDelete,
   onRename,
   onShare,
+  onTags,
   onDuplicate,
   onDelete,
 }: {
@@ -33,6 +35,8 @@ export function DashboardCardMenu({
   canDelete: boolean;
   onRename: (title: string) => void;
   onShare: (shared: boolean) => void;
+  /** Opens its tags; absent where the viewer can't change them, or the host has none. */
+  onTags?: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
@@ -64,6 +68,12 @@ export function DashboardCardMenu({
               {dashboard.shared ? "Stop sharing" : "Share"}
             </MenuItem>
           </>
+        ) : null}
+        {onTags ? (
+          <MenuItem onSelect={onTags}>
+            <Tag aria-hidden />
+            Tags
+          </MenuItem>
         ) : null}
         <MenuItem onSelect={onDuplicate}>
           <Copy aria-hidden />

@@ -52,6 +52,7 @@ export function useDashboardCardActions<
     setErrors((current) =>
       Object.fromEntries(Object.entries(current).filter(([key]) => key !== id)),
     );
+  /** Shows a change the host has already saved (its tags). */
   const update = (id: string, change: Partial<T>) =>
     setDashboards((current) =>
       current.map((dashboard) => (dashboard.id === id ? { ...dashboard, ...change } : dashboard)),
@@ -106,5 +107,5 @@ export function useDashboardCardActions<
     return null;
   }
 
-  return { dashboards, errors, rename, remove, share, duplicate };
+  return { dashboards, errors, update, rename, remove, share, duplicate };
 }
