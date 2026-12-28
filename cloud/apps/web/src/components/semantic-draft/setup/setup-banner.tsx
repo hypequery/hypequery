@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { RiCloseLine as Close } from "@remixicon/react";
 import { IconButton } from "@/components/ui/button";
 
-/** One line pinned above the setup chat, which the member can dismiss. */
+/** One line pinned above the setup chat, dismissible unless it says what must be fixed first. */
 export function SetupBanner({
   label,
   icon,
@@ -21,7 +21,7 @@ export function SetupBanner({
   children: ReactNode;
   action?: ReactNode;
   role?: "status";
-  onDismiss: () => void;
+  onDismiss?: () => void;
 }) {
   return (
     <section
@@ -36,15 +36,17 @@ export function SetupBanner({
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-3">
         {action}
-        <IconButton
-          type="button"
-          variant="ghost"
-          tooltip="Dismiss"
-          className="size-7"
-          onClick={onDismiss}
-        >
-          <Close aria-hidden className="size-4" />
-        </IconButton>
+        {onDismiss ? (
+          <IconButton
+            type="button"
+            variant="ghost"
+            tooltip="Dismiss"
+            className="size-7"
+            onClick={onDismiss}
+          >
+            <Close aria-hidden className="size-4" />
+          </IconButton>
+        ) : null}
       </span>
     </section>
   );

@@ -14,6 +14,7 @@ import { canAuthorizeCli } from "@/lib/management-tokens/policy";
 import { getDefaultDeploymentTarget, listDeploymentTargets } from "@/lib/projects/provisioning";
 import { setupRoute } from "@/lib/onboarding/stage";
 import { DeviceCodeEntry } from "./device-code-entry";
+import { DeviceSignInNote } from "./device-sign-in-note";
 import { CliDeviceApproveClient } from "./device-client";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
  * in the URL only finds the request: approving still needs the member to
  * type the code from their terminal, so a link someone else sent can't be
  * approved in one click. Signed out, the page
- * offers sign-in or sign-up by magic link and comes back here; a new account
+ * offers sign-in or sign-up and comes back here; a new account
  * names its organisation first and is then returned here too. Nothing about
  * a code is looked up until a member is signed in, and each lookup counts
  * against their rate limit.
@@ -61,10 +62,7 @@ export default async function CliDevicePage({
           callbackURL={`/cli/device?code=${code}`}
           newUserCallbackURL={`/onboarding/organisation?cli_device=${code}`}
         />
-        <p className="mt-4 bg-accent-soft px-3.5 py-3 text-base leading-relaxed text-muted-foreground">
-          You can open the sign-in email on any device. Only continue if you started this sign-in
-          from your own terminal.
-        </p>
+        <DeviceSignInNote />
       </div>
     );
   }

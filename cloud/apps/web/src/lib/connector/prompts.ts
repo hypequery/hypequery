@@ -1,6 +1,8 @@
 import type { MCPToolExecutor } from "@hypequery/mcp";
 
 import type { ConnectorScope } from "./tools";
+import { publicOrigin } from "@/lib/config/public-origin";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 type PromptList = Awaited<ReturnType<MCPToolExecutor["listPrompts"]>>;
 type PromptResult = Awaited<ReturnType<MCPToolExecutor["getPrompt"]>>;
@@ -137,13 +139,18 @@ function explainText(args: Readonly<Record<string, string>>): string {
 function onboardText(args: Readonly<Record<string, string>>): string {
   const project = args.project?.trim();
   const goal = args.goal?.trim();
+  // Without it the CLI signs in to hypequery Cloud, which may not be this instance.
+  const origin = publicOrigin();
   return [
     "Set up hypequery with me, step by step. Ask before every change and wait for my answer.",
     "",
     "First, where are you working? If you can read and write files in a code repository " +
       "(for example in Claude Code, Cursor or Codex), build the model there instead of with " +
-      "these tools: run `npx hypequery skill install`, follow the hypequery skill to write " +
-      "`dataset()` files, and deploy with `npx hypequery deploy`. Otherwise, build it in " +
+      `these tools: run \`${HYPEQUERY_CLI_COMMAND} skill install\`, follow the hypequery skill ` +
+      "to write `dataset()` files, sign in with " +
+      `\`${HYPEQUERY_CLI_COMMAND} login${origin ? ` --cloud-url ${origin}` : ""}\`, and deploy ` +
+      `with \`${HYPEQUERY_CLI_COMMAND} deploy\`. Plain \`npx hypequery\` is another package. ` +
+      "Otherwise, build it in " +
       "hypequery with the steps below.",
     "",
     project

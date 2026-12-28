@@ -80,6 +80,16 @@ describe("onboard prompt", () => {
     expect(promptText()).toContain("Ask me what I want to answer first.");
   });
 
+  it("signs the CLI in to this instance, and never names plain `npx hypequery`", () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://analytics.example.com");
+    try {
+      expect(promptText()).toContain("login --cloud-url https://analytics.example.com");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(promptText() + CONNECTOR_INSTRUCTIONS).not.toMatch(/npx hypequery (?!is|`)\w/);
+  });
+
   it("names only tools the connector offers", () => {
     const names = new Set(
       connectorTools(OPERATIONS, draftToolSpecs().map(draftMcpTool)).map((tool) => tool.tool.name),

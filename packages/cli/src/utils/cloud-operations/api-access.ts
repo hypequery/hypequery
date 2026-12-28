@@ -4,6 +4,7 @@ import {
   type CloudCredentialSource,
   type CloudDeploymentAccessDependencies,
 } from '../cloud-deployment-access.js';
+import { isLoopbackHost } from '../loopback.js';
 
 export interface CloudApiAccess {
   /** Cloud's origin; operations live under `<origin>/v1`. */
@@ -13,8 +14,6 @@ export interface CloudApiAccess {
   /** The project slug the stored sign-in names: the default for `--project`. */
   readonly defaultProject?: string;
 }
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function insecureEndpoint(message: string): CliError {
   return new CliError('CLOUD_ENDPOINT_INSECURE', message, {
@@ -38,7 +37,7 @@ export function cloudApiOrigin(endpoint: string): string {
   } catch {
     throw insecureEndpoint('The Cloud endpoint must be an absolute HTTPS URL.');
   }
-  const loopbackHttp = url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
+  const loopbackHttp = url.protocol === 'http:' && isLoopbackHost(url.hostname);
   if (url.protocol !== 'https:' && !loopbackHttp) {
     throw insecureEndpoint(
       `The Cloud endpoint ${url.origin} does not use HTTPS, so the Cloud credential would be sent unencrypted. `

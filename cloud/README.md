@@ -19,7 +19,7 @@ Everything outside the `ee/` directories is Apache-2.0 ([`LICENSE`](./LICENSE)).
 
 This directory is a pnpm workspace of its own, apart from the
 [hypequery SDKs](../README.md) in the rest of the repository. Data models are
-written with those and deployed here with `npx hypequery deploy`, or drafted in
+written with those and deployed here with the hypequery CLI, or drafted in
 the app with the assistant.
 
 ## What is in here

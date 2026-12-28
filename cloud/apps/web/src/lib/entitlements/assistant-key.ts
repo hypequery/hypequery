@@ -1,4 +1,4 @@
-import { isHostedCloud } from "@/lib/entitlements/instance";
+import { isHostedCloud } from "./instance";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -11,4 +11,9 @@ export function assistantNotConfiguredMessage(environment: Environment = process
   return isHostedCloud(environment)
     ? "The AI assistant is not configured."
     : "The AI assistant needs an Anthropic API key: set ANTHROPIC_API_KEY for the web service.";
+}
+
+/** What setup says before the first question, or null when the assistant can answer. */
+export function assistantUnavailable(environment: Environment = process.env): string | null {
+  return environment.ANTHROPIC_API_KEY?.trim() ? null : assistantNotConfiguredMessage(environment);
 }

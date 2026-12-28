@@ -13,7 +13,12 @@ vi.mock("node:http", async (original) => {
       http.request({ ...options, hostname: "127.0.0.1", port: port.value }, callback),
   };
 });
-import { ClickHouseConnectionError, clickHouseMessage, queryClickHouse } from "./test-connection";
+import {
+  ClickHouseConnectionError,
+  clickHouseMessage,
+  hostNotAllowed,
+  queryClickHouse,
+} from "./test-connection";
 
 const UNKNOWN_IDENTIFIER =
   "Code: 47. DB::Exception: Unknown expression identifier `undefined` in scope SELECT undefined. (UNKNOWN_IDENTIFIER) (version 25.8.1.1)\n";
@@ -87,5 +92,7 @@ describe("a host whose DNS answer mixes public and private addresses", () => {
     ]);
     const error = await failure("query-error");
     expect(error.message).toBe("The ClickHouse host must resolve to a public network address.");
+    expect(hostNotAllowed(error)).toBe(true);
+    expect(hostNotAllowed(new ClickHouseConnectionError("Connection was refused."))).toBe(false);
   });
 });

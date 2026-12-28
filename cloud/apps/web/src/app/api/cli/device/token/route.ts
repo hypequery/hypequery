@@ -97,9 +97,10 @@ export async function POST(request: Request) {
       project: approval.project?.slug ?? null,
       project_limited: approval.projectLimited,
       capabilities: effectiveCapabilities(issued.role, issued.capabilities),
-      // A project-limited sign-in deploys to that project with no further
-      // flags, as after loopback sign-in. Read live at mint time.
-      ...(approval.projectLimited && approval.project
+      // Deploys go to this project with no further flags, as after loopback
+      // sign-in: the only one the token reaches, or the default when it
+      // reaches them all. Read live at mint time.
+      ...(approval.project
         ? cliDeploymentFields(origin, projectProtocolTarget(approval.project.protocolName))
         : {}),
     },

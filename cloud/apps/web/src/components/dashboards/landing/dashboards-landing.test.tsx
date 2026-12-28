@@ -58,6 +58,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Dashboards landing", () => {
+  it("points to chat only where the project has one", () => {
+    landing({ dashboards: [] });
+    expect(screen.getByRole("link", { name: "Open chat" })).toBeTruthy();
+    expect(screen.getByText(/or ask chat/)).toBeTruthy();
+    cleanup();
+    landing({ dashboards: [], chat: false });
+    expect(screen.queryByText(/chat/i)).toBeNull();
+    expect(screen.getAllByRole("button", { name: /New dashboard/ }).length).toBeGreaterThan(0);
+  });
+
   it("opens on the member's own dashboards on Published, with no version number, linking each card", () => {
     landing();
     expect(screen.getByRole("heading", { name: "Dashboards" })).toBeTruthy();

@@ -20,13 +20,18 @@ Your data in ClickHouse is not hypequery's to back up.
 
 ## Restore
 
-On a machine with the same env files:
+On a machine with the same env files. `--wait` matters: a new database takes a
+few seconds to accept connections.
 
 ```bash
-docker compose up -d postgres
+docker compose up -d --wait postgres
 docker compose exec -T postgres pg_restore -U hypequery -d hypequery --clean --if-exists < hypequery-2026-12-12.dump
 docker compose up -d
 ```
+
+If `pg_restore` reports an error, stop and fix it before the last step: the web
+service would otherwise start on an empty database. On a machine where it is
+already running, `docker compose stop web executor` first.
 
 ## Upgrade
 

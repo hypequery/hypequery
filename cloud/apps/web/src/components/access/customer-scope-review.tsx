@@ -13,6 +13,7 @@ import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import { scopeInCodePrompt, scopeViaLinkPrompt } from "@/lib/onboarding/agent-prompts";
 import type { DatasetCustomerScope } from "@/lib/customer-access/contract-customer-scope";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 const PATH = "/api/onboarding/customer-scope";
 
@@ -76,7 +77,7 @@ export function CustomerScopeRow({
           <CopyableCodeBlock
             label="Then deploy again"
             language="shell"
-            code="npx hypequery deploy analytics/cloud.ts"
+            code={`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts`}
           />
           <AgentPrompt
             prompt={scopeInCodePrompt({ dataset: scope.dataset, column: scope.candidate })}
