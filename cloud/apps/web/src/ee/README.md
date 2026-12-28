@@ -26,7 +26,7 @@ Everything in this directory is under the commercial licence in
     (`lib/entitlements/instance.ts`). No licence turns these on.
 - A self-hosted instance's plan comes from its licence key
   (`lib/entitlements/license.ts`), issued with `scripts/license-key.mjs`.
-- When a licence lapses, features here turn off. Nothing here may stand
+- When a licence lapses, features here turn off, 14 days after its last day. Nothing here may stand
   between an operator and data already written.
 - Commercial allowances and their enforcement (`lib/billing/plan-catalog.ts`,
   `plan-limits.ts`, `plan-enforcement.ts`) are not here: a self-hosted

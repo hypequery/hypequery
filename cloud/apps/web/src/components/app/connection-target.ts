@@ -62,12 +62,12 @@ export const CONNECT_METHOD_NAMES: Record<ConnectMethod, string> = {
 const DOCS_ORIGIN = "https://hypequery.com/docs";
 /** Each way's set-up guide, in the docs on hypequery.com. */
 export const CONNECT_METHOD_DOCS: Record<ConnectMethod, string> = {
-  react: `${DOCS_ORIGIN}/cloud/react`,
-  mcp: `${DOCS_ORIGIN}/cloud/mcp`,
-  rest: `${DOCS_ORIGIN}/cloud/rest-api`,
-  python: `${DOCS_ORIGIN}/cloud/python`,
-  "ai-sdk": `${DOCS_ORIGIN}/cloud/ai-sdk`,
-  chat: `${DOCS_ORIGIN}/cloud/chat-embed`,
+  react: `${DOCS_ORIGIN}/app/react`,
+  mcp: `${DOCS_ORIGIN}/app/mcp`,
+  rest: `${DOCS_ORIGIN}/app/rest-api`,
+  python: `${DOCS_ORIGIN}/app/python`,
+  "ai-sdk": `${DOCS_ORIGIN}/app/agents`,
+  chat: `${DOCS_ORIGIN}/app/embed`,
 };
 
 /** What one guide card says it is for. */

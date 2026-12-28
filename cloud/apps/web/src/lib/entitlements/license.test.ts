@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { instancePlan } from "./instance-plan";
-import { licenseNotice, licenseProblem, licenseStatus } from "./license";
+import { licenseNotice, licenseProblem, licenseStatus, licenseSummary } from "./license";
 import { signLicense } from "./license.fixtures";
 import { endOfDay, issueLicenseKey } from "../../../scripts/license-key.mjs";
 
@@ -45,24 +45,54 @@ describe("a licence key", () => {
     }
   });
 
-  it("ends on its date while the instance is running, and that isn't a boot problem", () => {
+  it("keeps its features for 14 days after its date, then ends while the instance runs", () => {
     const environment = withKey(until2027);
-    expect(instancePlan(environment, new Date("2027-12-31T23:59:59.999Z"))).toBe(
-      "self-hosted:enterprise",
-    );
-    expect(instancePlan(environment, new Date("2028-01-01T00:00:00.000Z"))).toBe("oss");
+    const at = (now: string) => ({
+      status: licenseStatus(environment, new Date(now)).status,
+      plan: instancePlan(environment, new Date(now)),
+    });
+    const plan = "self-hosted:enterprise";
+    expect(at("2027-12-31T23:59:59.999Z")).toEqual({ status: "active", plan });
+    expect(at("2028-01-01T00:00:00.000Z")).toEqual({ status: "grace", plan });
+    expect(at("2028-01-14T23:59:59.999Z")).toEqual({ status: "grace", plan });
+    expect(at("2028-01-15T00:00:00.000Z")).toEqual({ status: "expired", plan: "oss" });
+  });
+
+  it("doesn't stop the boot once it has ended", () => {
     const lapsed = withKey(signLicense({ expiresAt: "2020-01-01T00:00:00.000Z" }));
     expect(licenseProblem(lapsed)).toBeNull();
   });
 
-  it("tells the operator its last day, never the key", () => {
+  it("tells the operator its last day at every stage, never the key", () => {
     const environment = withKey(until2027);
-    const active = licenseNotice(environment, new Date("2027-06-01T00:00:00.000Z"));
-    expect(active).toBe("Enterprise licence lic_test (Acme) is valid through 2027-12-31.");
-    const ended = licenseNotice(environment, new Date("2028-06-01T00:00:00.000Z"));
-    expect(ended).toContain("ended on 2027-12-31: enterprise features are off");
-    expect(`${active}${ended}`).not.toContain(until2027);
+    const notice = (now: string) => licenseNotice(environment, new Date(now));
+    expect(notice("2027-06-01T00:00:00.000Z")).toBe(
+      "Enterprise licence lic_test (Acme) is valid through 2027-12-31.",
+    );
+    expect(notice("2027-12-20T00:00:00.000Z")).toContain("valid through 2027-12-31: renew it soon");
+    expect(notice("2028-01-05T00:00:00.000Z")).toContain("turn off after 2028-01-14");
+    expect(notice("2028-06-01T00:00:00.000Z")).toContain(
+      "ended on 2027-12-31: enterprise features are off",
+    );
+    for (const now of ["2027-06-01", "2027-12-20", "2028-01-05", "2028-06-01"]) {
+      expect(notice(now)).not.toContain(until2027);
+    }
     expect(licenseNotice({})).toBeNull();
+  });
+
+  it("is summed up for the app without the customer's name, and warns from 30 days out", () => {
+    const summary = (now: string) => licenseSummary(withKey(until2027), new Date(now));
+    expect(summary("2027-12-01T23:59:59.999Z")).toEqual({
+      status: "active",
+      id: "lic_test",
+      lastDay: "2027-12-31",
+      featuresLastDay: "2028-01-14",
+    });
+    expect(summary("2027-12-02T00:00:00.000Z")?.status).toBe("ending");
+    expect(summary("2028-01-01T00:00:00.000Z")?.status).toBe("grace");
+    expect(summary("2028-01-15T00:00:00.000Z")?.status).toBe("expired");
+    expect(licenseSummary({})).toBeNull();
+    expect(licenseSummary(withKey("hq_ee_example"))).toBeNull();
   });
 });
 

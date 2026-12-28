@@ -48,6 +48,7 @@ export function SettingsNavigation({
   canManageKeys,
   canReadAudit = false,
   canViewAccess = false,
+  canViewLicense = false,
   children,
 }: {
   canViewWorkspace: boolean;
@@ -56,6 +57,8 @@ export function SettingsNavigation({
   canReadAudit?: boolean;
   /** Customer access: who sees which customer's rows. */
   canViewAccess?: boolean;
+  /** The instance's licence: Admins of a self-hosted instance. */
+  canViewLicense?: boolean;
   children?: ReactNode;
 }) {
   const pathname = usePathname();
@@ -89,6 +92,9 @@ export function SettingsNavigation({
       ? [{ href: "/settings/members", label: "Organisation & members", group: organisation }]
       : []),
     ...(canReadAudit ? [{ href: "/settings/audit", label: "Audit log", group: organisation }] : []),
+    ...(canViewLicense
+      ? [{ href: "/settings/licence", label: "Licence", group: "This instance" }]
+      : []),
   ];
 
   const link = (href: string) => workspaceNavigationHref(href, draftId);

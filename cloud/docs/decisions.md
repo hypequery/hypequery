@@ -236,8 +236,10 @@ in the app. It is never returned to an API key, an agent or an end user.
 - **§4** `ee/` holds what only a hosted service needs, and the paid
   self-hosted features. The audit log is recorded on every plan; reading it in
   the app is the paid part.
-- **§5** A licence key unlocks `ee/` features. When it lapses, only those turn
-  off.
+- **§5** A licence key unlocks `ee/` features. It is signed and checked offline.
+  Admins are told 30 days before it ends, its features stay on for 14 days
+  after, and then only those turn off. Only a licence that says so lets
+  telemetry be turned off.
 - **§6** Without a KMS, the web service seals credentials with a public key and
   the executor holds the private one.
 - **§7** The executor reaches private ClickHouse hosts only if the operator

@@ -890,6 +890,9 @@
     "app/(app)/settings/keys/page.tsx": {
       "operation": "releases.get"
     },
+    "app/(app)/settings/licence/page.tsx": {
+      "exempt": "Shows the instance's licence, set by whoever runs the instance in its environment; not an operation agents run."
+    },
     "app/(app)/settings/members/page.tsx": {
       "operation": "members.list"
     },

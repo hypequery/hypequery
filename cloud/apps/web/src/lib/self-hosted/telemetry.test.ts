@@ -107,6 +107,20 @@ describe("instance telemetry settings", () => {
     expect(telemetryNotice(result)).not.toContain(key);
   });
 
+  it("goes off for a licence that allows it, before and after it ends", () => {
+    for (const expiresAt of ["2999-01-01T00:00:00.000Z", "2020-01-01T00:00:00.000Z"]) {
+      const environment = {
+        ...production,
+        HYPEQUERY_EE_LICENSE_KEY: signLicense({ expiresAt, telemetryOptional: true }),
+      };
+      expect(telemetrySettings(environment).enabled).toBe(true);
+      expect(telemetrySettings({ ...environment, TELEMETRY_ENABLED: "false" })).toEqual({
+        enabled: false,
+        reason: "opted-out",
+      });
+    }
+  });
+
   it("stays on after a licence has ended, for as long as its key is set", () => {
     const result = telemetrySettings({
       ...production,
