@@ -599,6 +599,18 @@
       "reason": "The review page's confirmations."
     },
     {
+      "path": "apps/web/src/components/semantic-draft/review/unscoped-datasets-warning.test.tsx",
+      "reason": "Tests the unscoped data warning."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/unscoped-datasets-warning.tsx",
+      "reason": "Warns before publishing that a dataset isn't scoped to a customer."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/unscoped-datasets.ts",
+      "reason": "The datasets that hold customers' rows but aren't scoped to a customer."
+    },
+    {
       "path": "apps/web/src/components/semantic-draft/review/use-draft-publication.ts",
       "reason": "Loads and publishes a draft under review."
     },
@@ -1287,7 +1299,7 @@
     "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-consumer-impact.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/review/draft-publish-header.test.tsx": "Passes the shell the project's address.",
-    "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx. Warns about datasets that aren't scoped to a customer.",
     "apps/web/src/components/semantic-draft/review/draft-review-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-review-documents.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
@@ -1404,6 +1416,8 @@
     "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
     "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
+    "apps/web/src/lib/deployments/draft-review.test.ts": "Covers the unscoped datasets in the review.",
+    "apps/web/src/lib/deployments/draft-review.ts": "The review lists the datasets that hold customers' rows but aren't scoped to a customer.",
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
     "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
@@ -6405,14 +6419,6 @@
     "apps/web/src/lib/deployments/draft-resource.ts": {
       "mode": "100644",
       "blob": "abbc0aff73f3f02ac985536dffb46bccfa34e7f8"
-    },
-    "apps/web/src/lib/deployments/draft-review.test.ts": {
-      "mode": "100644",
-      "blob": "4ad32d570253c2ddb1fe0714daca9dcf04112be9"
-    },
-    "apps/web/src/lib/deployments/draft-review.ts": {
-      "mode": "100644",
-      "blob": "a256ba9d150ff0344d33eddb173ddcaa8ed1b9eb"
     },
     "apps/web/src/lib/deployments/draft-status.test.ts": {
       "mode": "100644",

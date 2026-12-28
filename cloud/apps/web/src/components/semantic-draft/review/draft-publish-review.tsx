@@ -19,6 +19,7 @@ import { useServerSeeded } from "@/lib/client/use-server-seeded";
 import { HeldMeasureGroups } from "../checks/held-measure-groups";
 import { errorMessage } from "@/lib/client/error-message";
 import { PublishDialog, PublishReadyDialog } from "./publish-dialogs";
+import { UnscopedDatasetsWarning } from "./unscoped-datasets-warning";
 import { readReview, useDraftPublication } from "./use-draft-publication";
 
 const LOAD_FAILED = "Could not load the publication review.";
@@ -114,6 +115,7 @@ export function DraftPublishReview({
               ) : null}
             </Callout>
           ) : null}
+          <UnscopedDatasetsWarning review={review} />
           {review.source === "code" && review.releaseIdentity && !review.archived ? (
             <CodeDraftChecks
               draftId={draftId}
@@ -143,6 +145,7 @@ export function DraftPublishReview({
           />
           <PublishReadyDialog
             preview={publication.partial}
+            unscoped={review.unscopedDatasets}
             pending={publication.busy}
             onConfirm={() => void publication.publishReady()}
             onCancel={publication.cancelPartial}

@@ -13,6 +13,8 @@ import { diffContracts } from "@/lib/semantic-draft/review/diff";
 import { diffBusinessProfiles } from "@/lib/semantic-draft/review/document-diff";
 import { protocolContextToBusinessProfile } from "@/lib/semantic-draft/draft/business-context";
 import { EMPTY_CONTRACT } from "@/lib/semantic-draft/contract/draft-contract";
+import { readSharedDatasets } from "@/lib/customer-access/shared-datasets-store";
+import { unscopedDatasets } from "@/lib/customer-access/unscoped-datasets";
 import { versionForActivation } from "./versions";
 import { readCodeDraftChecks } from "./code-draft-check-store";
 import { draftStatus, hasWorkingChanges, isDraftBehind } from "./draft-status";
@@ -27,7 +29,7 @@ export async function readDraftReview(auth: AuthorizedDraft) {
   if (!Number.isSafeInteger(auth.publishedVersionCounter) || auth.publishedVersionCounter < 0)
     return undefined;
   const expectedRevision = auth.target.project.currentRevision;
-  const [saved, published, version, working, codeChecks] = await Promise.all([
+  const [saved, published, version, working, codeChecks, shared] = await Promise.all([
     releaseIdentity ? readVerifiedStoredDeploymentRelease(releaseIdentity) : undefined,
     expectedRevision
       ? readPublishedDeploymentContract(auth.target.target, expectedRevision)
@@ -35,6 +37,7 @@ export async function readDraftReview(auth: AuthorizedDraft) {
     expectedRevision ? versionForActivation(expectedRevision) : undefined,
     auth.named.source === "chat" ? readDraft(auth.target.project.id, auth.draftId) : null,
     auth.named.source === "code" && releaseIdentity ? readCodeDraftChecks(releaseIdentity) : null,
+    readSharedDatasets(auth.target.project.id),
   ]);
   if (
     (releaseIdentity && (!saved || saved.projectId !== auth.target.project.id)) ||
@@ -148,6 +151,8 @@ export async function readDraftReview(auth: AuthorizedDraft) {
     /** Code drafts: the app's number checks on the saved release; null until they run. */
     codeChecks,
     codeChecksPending,
+    /** Datasets holding customers' rows that any API key could read; a warning, never a block. */
+    unscopedDatasets: unscopedDatasets(after, shared),
     canPublish: blockedReason === null && !workingChanges && stagedIsPlanned && !codeChecksPending,
     before,
     after,

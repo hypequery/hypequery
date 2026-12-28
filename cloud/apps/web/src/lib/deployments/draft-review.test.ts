@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   eligibility: vi.fn(),
   codeChecks: vi.fn(),
   savedContext: vi.fn(),
+  shared: vi.fn(),
+}));
+vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
+  readSharedDatasets: mocks.shared,
 }));
 vi.mock("./code-draft-check-store", () => ({ readCodeDraftChecks: mocks.codeChecks }));
 vi.mock("@/lib/semantic-draft/evidence/ledger-store", () => ({ readDraftLedger: async () => [] }));
@@ -92,6 +96,7 @@ beforeEach(() => {
   mocks.working.mockResolvedValue({ contract: after, revision: 2, archived: false });
   mocks.codeChecks.mockResolvedValue(null);
   mocks.savedContext.mockResolvedValue(undefined);
+  mocks.shared.mockResolvedValue(null);
 });
 const context = (glossary: { term: string; meaning: string }[]) => ({
   kind: "hypequery-business-context",
@@ -339,4 +344,26 @@ it("compares the selected draft against current production rather than its older
       }),
     ]),
   );
+});
+it("warns about customers' rows any key could read, without blocking, until confirmed as shared", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: {
+      access: { kind: "authenticated", roles: [], scopes: [] },
+      tenant: { kind: "not-required" },
+    },
+    dimensions: [
+      { name: "tenant", type: "string", source: { kind: "column", column: "tenant_id" } },
+    ],
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.working.mockResolvedValue({ contract: unscoped, revision: 2, archived: false });
+  expect(await readDraftReview(auth)).toMatchObject({
+    unscopedDatasets: [{ dataset: "orders", column: "tenant_id", via: null }],
+    canPublish: true,
+    blockedReason: null,
+  });
+  mocks.shared.mockResolvedValue({ orders: { column: "tenant_id", by: "user", at: "2026-01-01" } });
+  expect((await readDraftReview(auth))?.unscopedDatasets).toEqual([]);
 });

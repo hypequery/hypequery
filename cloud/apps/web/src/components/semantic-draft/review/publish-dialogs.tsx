@@ -3,6 +3,8 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { DraftReview } from "@/lib/deployments/draft-review";
 import type { DashboardBreakage } from "@/lib/deployments/impact/dashboard-impact";
+import type { UnscopedDataset } from "@/lib/customer-access/unscoped-datasets";
+import { UnscopedDatasetsLine } from "./unscoped-datasets-warning";
 import type { PassingPreview } from "./publish-passing";
 
 /** What publishing does, by what it replaces. Nothing is live on a first publication. */
@@ -55,6 +57,7 @@ export function PublishDialog({
               breaks&rdquo; in the review.
             </span>
           ) : null}
+          <UnscopedDatasetsLine items={review.unscopedDatasets} />
         </>
       }
       confirmLabel="Publish"
@@ -70,11 +73,14 @@ export function PublishDialog({
 /** Some measures are held: publishes the ready ones; the held stay in the draft. */
 export function PublishReadyDialog({
   preview,
+  unscoped,
   pending,
   onConfirm,
   onCancel,
 }: {
   preview: PassingPreview | null;
+  /** The datasets any API key could read in full, said again here. */
+  unscoped: readonly UnscopedDataset[] | undefined;
   pending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -85,9 +91,12 @@ export function PublishReadyDialog({
       open={preview !== null}
       title="Publish what's ready?"
       description={
-        preview
-          ? `${ready} measure${ready === 1 ? " goes" : "s go"} live. The ${preview.selection.held.length} still held stay in this draft for you to fix.`
-          : null
+        preview ? (
+          <>
+            {`${ready} measure${ready === 1 ? " goes" : "s go"} live. The ${preview.selection.held.length} still held stay in this draft for you to fix.`}
+            <UnscopedDatasetsLine items={unscoped} />
+          </>
+        ) : null
       }
       confirmLabel={`Publish ${ready} measure${ready === 1 ? "" : "s"}`}
       pendingLabel="Publishing…"
