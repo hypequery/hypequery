@@ -5,8 +5,8 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hypequery/hypequery-cloud.git",
-    "directory": "packages/onboard-engine"
+    "url": "git+https://github.com/hypequery/hypequery.git",
+    "directory": "cloud/packages/onboard-engine"
   },
   "type": "module",
   "sideEffects": false,

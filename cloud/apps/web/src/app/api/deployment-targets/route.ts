@@ -5,11 +5,11 @@ import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { SLUG_PATTERN } from "@/lib/organizations/slug";
 import {
-  DEPLOYMENT_TARGET_COOKIE,
   listDeploymentTargets,
   ProjectExistsError,
   provisionDeploymentTarget,
 } from "@/lib/projects/provisioning";
+import { rememberSelectedProject } from "@/lib/projects/selection-cookie";
 import { can } from "@/lib/organizations/capabilities";
 import { PLAN_LIMIT_STATUS, PlanLimitError, planLimitBody } from "@/lib/billing/plan-limits";
 
@@ -85,13 +85,7 @@ export async function POST(request: Request) {
       { project: parsed.data.project, mustBeNew: true },
     );
     const response = NextResponse.json({ target }, { status: 201, headers: noStoreHeaders });
-    response.cookies.set(DEPLOYMENT_TARGET_COOKIE, target.project.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-    });
+    rememberSelectedProject(response, target.project.id);
     return response;
   } catch (error) {
     if (error instanceof PlanLimitError)

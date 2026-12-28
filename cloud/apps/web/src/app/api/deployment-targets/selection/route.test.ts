@@ -61,12 +61,23 @@ describe("project selection", () => {
 
     it("sets a host-only, Secure selection cookie", async () => {
       vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("BETTER_AUTH_URL", "https://cloud.hypequery.com");
 
       const response = await PUT(request());
 
       const cookies = response.headers.getSetCookie();
       expect(cookies).toHaveLength(1);
       expect(hostOnlyCookieProblems(cookies[0]!, { secure: true })).toEqual([]);
+    });
+
+    it("leaves out Secure on an instance served over http, where Safari drops it", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+
+      const [cookie] = (await PUT(request())).headers.getSetCookie();
+
+      expect(cookie).not.toMatch(/;\s*secure/i);
+      expect(hostOnlyCookieProblems(cookie!, { secure: false })).toEqual([]);
     });
   });
 

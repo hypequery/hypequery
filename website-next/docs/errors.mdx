@@ -1,0 +1,594 @@
+---
+title: Error codes
+description: What each error code from the hypequery app, its API and its MCP endpoints means, and how to fix it.
+---
+
+{/* Written from the app's error catalogs by cloud/apps/web/src/lib/operations/error-docs.ts. Don't edit it here. */}
+
+An error's `docsUrl` links to its entry on this page.
+
+## API, CLI and connector
+
+Errors from `/v1`, the CLI and the member connector share one envelope: `code`, `message`, `hint`, `docsUrl`, `category`, `retryable`, `correctable` and `requestId`. The text under each code is its `hint`, written for the agent or script that made the call.
+
+### unauthenticated
+
+`UNAUTHENTICATED`, HTTP 401.
+
+Sign in to hypequery, or send a valid bearer token.
+
+### forbidden
+
+`FORBIDDEN`, HTTP 403.
+
+Ask an organisation Admin to do this, or to change your role.
+
+### invalid-request-origin
+
+`INVALID_REQUEST_ORIGIN`, HTTP 403.
+
+Send the request from the hypequery app, or authenticate with a bearer token instead of a cookie.
+
+### operation-not-found
+
+`OPERATION_NOT_FOUND`, HTTP 404.
+
+Check the method and path against operations-v1.json.
+
+### invalid-input
+
+`INVALID_INPUT`, HTTP 400.
+
+Fix the fields listed in `issues`, then retry.
+
+### project-not-found
+
+`PROJECT_NOT_FOUND`, HTTP 404.
+
+List projects (`projects.list`) and use one of their slugs.
+
+### version-not-found
+
+`VERSION_NOT_FOUND`, HTTP 404.
+
+List versions (`releases.list`) and use one of their labels.
+
+### release-moved
+
+`RELEASE_MOVED`, HTTP 409.
+
+Read the current state again (`releases.status` or `drafts.list`), show the user what changed, then retry with the new values.
+
+### release-change-refused
+
+`RELEASE_CHANGE_REFUSED`, HTTP 409.
+
+Read the message: it names the guard that refused the change and how to clear it.
+
+### draft-not-found
+
+`DRAFT_NOT_FOUND`, HTTP 404.
+
+List drafts (`drafts.list`) and use one of their ids.
+
+### draft-not-checkable
+
+`DRAFT_NOT_CHECKABLE`, HTTP 409.
+
+Number checks here are for code drafts with a saved release; deploy the draft again from code first.
+
+### draft-not-ready
+
+`DRAFT_NOT_READY`, HTTP 422.
+
+Fix what the message names in the draft (or the code, for a code draft), then publish again.
+
+### connection-not-saved
+
+`CONNECTION_NOT_SAVED`, HTTP 404.
+
+Call connections_link and give the user its link to enter the connection in the dashboard (or `connections.save` from the CLI); never ask for the password in chat.
+
+### connection-auth-failed
+
+`CONNECTION_AUTH_FAILED`, HTTP 422.
+
+Call connections_link so the user can correct the ClickHouse user and password in the dashboard (or `connections.save` from the CLI), then run `connections.test`. Never ask for the password in chat.
+
+### connection-unreachable
+
+`CONNECTION_UNREACHABLE`, HTTP 502, safe to retry.
+
+Check the host and port, and that ClickHouse accepts connections from hypequery's egress addresses; then run `connections.test` again.
+
+### connection-query-failed
+
+`CONNECTION_QUERY_FAILED`, HTTP 422.
+
+ClickHouse refused the check query: grant the user what the message names, then run `connections.test`.
+
+### connection-database-locked
+
+`CONNECTION_DATABASE_LOCKED`, HTTP 409.
+
+Keep the default database while a release is live; add other databases to `databases` instead.
+
+### stale-revision
+
+`STALE_REVISION`, HTTP 409.
+
+Read it again, then retry with the new expectedRevision.
+
+### request-not-found
+
+`REQUEST_NOT_FOUND`, HTTP 404.
+
+Check the request ID and project: request history keeps seven days, and search it with `logs.query`.
+
+### tenant-not-found
+
+`TENANT_NOT_FOUND`, HTTP 404.
+
+List customers (`tenants.list`) and use one of their ids.
+
+### tenant-exists
+
+`TENANT_EXISTS`, HTTP 409.
+
+That customer is already registered; update it (`tenants.update`) instead.
+
+### permission-set-not-found
+
+`PERMISSION_SET_NOT_FOUND`, HTTP 404.
+
+List permission sets (`permissionSets.list`) and use one of their ids.
+
+### permission-set-exists
+
+`PERMISSION_SET_EXISTS`, HTTP 409.
+
+Choose another name, or update the existing set (`permissionSets.update`).
+
+### grant-not-found
+
+`GRANT_NOT_FOUND`, HTTP 404.
+
+List connections (`tenantGrants.list`) and use one of their ids.
+
+### issuer-unreadable
+
+`ISSUER_UNREADABLE`, HTTP 422.
+
+Check the URL is public https and serves the provider's JSON (a JWKS `keys` array, or openid-configuration), then save again.
+
+### issuer-required
+
+`ISSUER_REQUIRED`, HTTP 409.
+
+Save the identity provider's JWT settings first (`jwtIssuer.save`).
+
+### already-configured
+
+`ALREADY_CONFIGURED`, HTTP 409.
+
+Read the current settings, then save again with their expectedRevision to replace them.
+
+### not-configured
+
+`NOT_CONFIGURED`, HTTP 404.
+
+Nothing is configured yet; save it first.
+
+### project-exists
+
+`PROJECT_EXISTS`, HTTP 409.
+
+Choose another slug, or use the existing project (`projects.get`).
+
+### key-not-found
+
+`KEY_NOT_FOUND`, HTTP 404.
+
+List keys (`apiKeys.list` or `deployKeys.list`) and use an active key's id.
+
+### signing-key-not-found
+
+`SIGNING_KEY_NOT_FOUND`, HTTP 404.
+
+List signing keys (`signingKeys.list`) and use an active key's id.
+
+### signing-key-limit
+
+`SIGNING_KEY_LIMIT`, HTTP 409.
+
+Revoke a signing key no longer in use (`signingKeys.revoke`), then create the new one.
+
+### management-token-not-found
+
+`MANAGEMENT_TOKEN_NOT_FOUND`, HTTP 404.
+
+List your tokens with `managementTokens.list` and use an active token's id.
+
+### organization-slug-taken
+
+`ORGANIZATION_SLUG_TAKEN`, HTTP 409.
+
+Choose another slug: organisation slugs are unique across hypequery.
+
+### member-not-found
+
+`MEMBER_NOT_FOUND`, HTTP 404.
+
+List members (`members.list`) and use one of their ids.
+
+### session-required
+
+`SESSION_REQUIRED`, HTTP 403.
+
+Make this change in the dashboard or with `hypequery` signed in as yourself.
+
+### draft-read-only
+
+`DRAFT_READ_ONLY`, HTTP 409.
+
+This project's model lives in a repository. Explain it or answer questions; for a change, write a prompt or pull-request description for the user's coding agent.
+
+### nothing-to-confirm
+
+`NOTHING_TO_CONFIRM`, HTTP 409.
+
+Call customer_scope_list and confirm only a dataset it lists with a candidate column.
+
+### findings-changed
+
+`FINDINGS_CHANGED`, HTTP 409.
+
+Read drafts_findings again and answer with the current ids and tokens.
+
+### run-conflict
+
+`RUN_CONFLICT`, HTTP 409.
+
+Read drafts_run_status and act on the run it returns.
+
+### draft-name-taken
+
+`DRAFT_NAME_TAKEN`, HTTP 409.
+
+Choose another name; drafts_list shows the names in use.
+
+### update-conflicts
+
+`UPDATE_CONFLICTS`, HTTP 409.
+
+Ask the user which side to keep for each conflict in drafts_update, preview with drafts_apply_update, then apply.
+
+### ownership-change-required
+
+`OWNERSHIP_CHANGE_REQUIRED`, HTTP 409.
+
+Tell the user the live model was built in hypequery and publishing this code draft replaces it, after which the project is managed in code; once they agree, repeat the call with takeOwnership: true.
+
+### confirmation-required
+
+`CONFIRMATION_REQUIRED`, HTTP 409.
+
+Show the user what will change; once they agree, repeat the call with `confirm: true`.
+
+### plan-project-limit
+
+`PLAN_PROJECT_LIMIT`, HTTP 402.
+
+The organisation's plan has no room for another project; an Admin can upgrade it. Tell the user rather than retrying.
+
+### plan-seat-limit
+
+`PLAN_SEAT_LIMIT`, HTTP 402.
+
+The organisation's plan has no free seat (members and pending invitations); remove someone or cancel an invitation, or an Admin can upgrade. Tell the user rather than retrying.
+
+### plan-feature-required
+
+`PLAN_FEATURE_REQUIRED`, HTTP 402.
+
+The organisation's plan, or this instance's licence, doesn't include this feature. Tell the user rather than retrying.
+
+### rate-limited
+
+`RATE_LIMITED`, HTTP 429, safe to retry.
+
+Wait before trying again; the message says how long. Carry on with the task meanwhile.
+
+### internal
+
+`INTERNAL`, HTTP 500, safe to retry.
+
+Retry; if it keeps failing, report it with hypequery_feedback and this requestId.
+
+## Refused customer requests
+
+A project's endpoints answer every refused token or customer the same way, so a caller can't tell which customers or keys exist. The specific code is on the project's Logs page.
+
+### access-token-expired
+
+`HQ_CLOUD_ACCESS_TOKEN_EXPIRED`: Token expired.
+
+The end-user token was signed by your keys, but its exp time has passed.
+
+**Fix:** Mint or request a fresh token before the old one expires; refresh on a 401.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-not-yet-valid
+
+`HQ_CLOUD_ACCESS_TOKEN_NOT_YET_VALID`: Token not yet valid.
+
+The token's nbf or iat is in the future by more than 30 seconds, which usually means the issuing server's clock is ahead.
+
+**Fix:** Sync the issuing server's clock (NTP), or stop setting nbf in the future.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-expiry-missing
+
+`HQ_CLOUD_ACCESS_TOKEN_EXPIRY_MISSING`: Token has no expiry.
+
+The token has no exp claim, and hypequery only accepts tokens that expire.
+
+**Fix:** Configure your identity provider to set exp.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-lifetime-too-long
+
+`HQ_CLOUD_ACCESS_TOKEN_LIFETIME_TOO_LONG`: Token lifetime too long.
+
+The token lives longer than the maximum lifetime configured for this project's identity provider.
+
+**Fix:** Shorten the token lifetime in your provider, or raise the maximum in Settings › Customer access › Setup.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-issuer-mismatch
+
+`HQ_CLOUD_ACCESS_TOKEN_ISSUER_MISMATCH`: Issuer doesn't match.
+
+The token's iss claim is not the issuer configured in Settings › Customer access › Setup.
+
+**Fix:** Fix the issuer in Settings › Customer access › Setup to match exactly, trailing slash included.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-audience-mismatch
+
+`HQ_CLOUD_ACCESS_TOKEN_AUDIENCE_MISMATCH`: Audience doesn't match.
+
+The token's aud claim doesn't include the audience configured in Settings › Customer access › Setup.
+
+**Fix:** Request the token for the configured audience, or change the audience in Settings › Customer access › Setup.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-subject-invalid
+
+`HQ_CLOUD_ACCESS_TOKEN_SUBJECT_INVALID`: Subject claim missing or invalid.
+
+The claim mapped to the end user is missing, empty or longer than allowed.
+
+**Fix:** Send a token with the subject claim, or change the subject claim in Settings › Customer access › Setup.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-tenant-claim-invalid
+
+`HQ_CLOUD_ACCESS_TOKEN_TENANT_CLAIM_INVALID`: Tenant claim missing or invalid.
+
+The claim mapped to the customer is missing or isn't a valid tenant key, so hypequery can't tell which customer the user belongs to.
+
+**Fix:** Add the tenant claim in your identity provider, or change the tenant claim in Settings › Customer access › Setup.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-permission-set-claim-invalid
+
+`HQ_CLOUD_ACCESS_TOKEN_PERMISSION_SET_CLAIM_INVALID`: Permission set claim invalid.
+
+The permission set claim is malformed, or it is absent and no default permission set is configured.
+
+**Fix:** Send a valid permission set name, or choose a default permission set in Settings › Customer access › Permission sets.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-token-constraints-invalid
+
+`HQ_CLOUD_ACCESS_TOKEN_CONSTRAINTS_INVALID`: Constraints claim invalid.
+
+The constraints claim doesn't parse. hypequery refuses the token rather than run without constraints.
+
+**Fix:** Fix the constraints your backend puts in the token; see docs/tenant-authority.md for the format.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-credential-revoked
+
+`HQ_CLOUD_ACCESS_CREDENTIAL_REVOKED`: Server key revoked or expired.
+
+The token is valid, but the server key it acts under has been revoked, has expired or was deleted.
+
+**Fix:** Create a new server key in Settings › Keys and point Settings › Customer access › Setup (or your minting backend) at it.
+
+**The caller sees:** 401 HQ_CLOUD_GATEWAY_UNAUTHENTICATED (MCP: 401, invalid_token).
+
+### access-permission-set-missing
+
+`HQ_CLOUD_ACCESS_PERMISSION_SET_MISSING`: Permission set not found.
+
+The permission set the token names, or the one it was minted with, doesn't exist in this project any more.
+
+**Fix:** Create the permission set again, or send a name that exists in Settings › Customer access › Permission sets.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-header-mismatch
+
+`HQ_CLOUD_ACCESS_TENANT_HEADER_MISMATCH`: Tenant header doesn't match token.
+
+The x-hypequery-tenant-id header names a different customer than the token's tenant claim.
+
+**Fix:** Drop the header, or send the same tenant the token was issued for.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-id-invalid
+
+`HQ_CLOUD_ACCESS_TENANT_ID_INVALID`: Tenant key malformed.
+
+The tenant key isn't 1–128 letters, digits, dots, colons, dashes or underscores.
+
+**Fix:** Send the customer's tenant key exactly as registered.
+
+**The caller sees:** 400 HQ_CLOUD_GATEWAY_TENANT_INVALID (MCP: 403).
+
+### access-tenant-not-allowed
+
+`HQ_CLOUD_ACCESS_TENANT_NOT_ALLOWED`: Key can't serve this customer.
+
+The API key (or the key a token acts under) is bound to other customers, or is internal only, so it can't name this one.
+
+**Fix:** Use a key bound to this customer, or a trusted-backend key, from Settings › Keys.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-required
+
+`HQ_CLOUD_ACCESS_TENANT_REQUIRED`: No customer selected.
+
+The API key is bound to several customers and the request didn't say which one with x-hypequery-tenant-id.
+
+**Fix:** Send x-hypequery-tenant-id with one of the key's customers.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-policy-invalid
+
+`HQ_CLOUD_ACCESS_TENANT_POLICY_INVALID`: Key's customer list is invalid.
+
+The API key's stored customer binding is empty or malformed, so it serves no one.
+
+**Fix:** Revoke the key and create a new one with the customers it should serve.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-not-registered
+
+`HQ_CLOUD_ACCESS_TENANT_NOT_REGISTERED`: Customer not registered.
+
+This project doesn't have this tenant key in its customers, and it only accepts registered customers (or the token's sign-in no longer matches one).
+
+**Fix:** Add the customer in Settings › Customer access › Customers, or let new customers register on first use.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-disabled
+
+`HQ_CLOUD_ACCESS_TENANT_DISABLED`: Customer disabled.
+
+The customer is disabled or was removed, so its users, API keys and MCP connections are all refused, whatever their tokens say.
+
+**Fix:** Enable the customer in Settings › Customer access › Customers if it should have access.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+### access-tenant-limit-reached
+
+`HQ_CLOUD_ACCESS_TENANT_LIMIT_REACHED`: First-use customer limit reached.
+
+The customer isn't registered yet, and this project already holds the most customers registered on first use.
+
+**Fix:** Register the customer explicitly in Settings › Customer access › Customers, or remove customers you no longer serve.
+
+**The caller sees:** 403 HQ_CLOUD_GATEWAY_TENANT_FORBIDDEN (MCP: 403).
+
+## Limits
+
+### gateway-rate-limited
+
+`HQ_CLOUD_GATEWAY_RATE_LIMITED`: Project rate limit.
+
+Too many requests for this key or project in a short window.
+
+**Fix:** Back off and retry after Retry-After; spread bursts out.
+
+**The caller sees:** 429 with the code shown, and Retry-After.
+
+### user-rate-limited
+
+`HQ_CLOUD_USER_RATE_LIMITED`: User rate limit.
+
+One signed-in user made too many MCP calls in a short window.
+
+**Fix:** Back off and retry after Retry-After.
+
+**The caller sees:** 429 with the code shown, and Retry-After.
+
+### user-daily-quota-exceeded
+
+`HQ_CLOUD_USER_DAILY_QUOTA_EXCEEDED`: User daily quota.
+
+One signed-in user reached today's query allowance.
+
+**Fix:** Wait for the reset at 00:00 UTC, or raise the per-user allowance.
+
+**The caller sees:** 429 with the code shown; resets at 00:00 UTC.
+
+### tenant-rate-limited
+
+`HQ_CLOUD_TENANT_RATE_LIMITED`: Customer rate limit.
+
+This customer's requests exceeded its per-minute rate.
+
+**Fix:** Back off and retry after Retry-After, or raise the customer's rate in Settings › Customer access › Limits.
+
+**The caller sees:** 429 with the code shown, and Retry-After.
+
+### tenant-daily-quota-exceeded
+
+`HQ_CLOUD_TENANT_DAILY_QUOTA_EXCEEDED`: Customer daily quota.
+
+This customer reached today's query allowance.
+
+**Fix:** Wait for the reset at 00:00 UTC, or raise the customer's daily quota in Settings › Customer access › Limits.
+
+**The caller sees:** 429 with the code shown; resets at 00:00 UTC.
+
+### plan-executions-exhausted
+
+`HQ_CLOUD_PLAN_EXECUTIONS_EXHAUSTED`: Plan executions used up.
+
+The organisation used the executions its plan includes: the trial's 100,000 in total, or a paid plan's month.
+
+**Fix:** Upgrade the plan, or book a call to extend the trial; a paid plan's allowance also renews on the 1st (UTC).
+
+**The caller sees:** 402 with the code shown (MCP: a tool error that isn't retryable).
+
+## Plan limits
+
+These apply only where plans are sold. A self-hosted instance has no plan limits.
+
+### plan-ai-credit-exhausted
+
+`HQ_CLOUD_PLAN_AI_CREDIT_EXHAUSTED`, HTTP 402.
+
+The plan's AI credit is used up, so the assistant stops. A paid plan's renews every month; a trial's doesn't, so upgrade or ask support about an extension.
+
+### plan-execution-cap-reached
+
+`HQ_CLOUD_PLAN_EXECUTION_CAP_REACHED`, HTTP 402.
+
+The organisation reached the most queries a month its plan allows.
+
+### plan-trial-ended
+
+`HQ_CLOUD_PLAN_TRIAL_ENDED`, HTTP 402.
+
+The trial's days are over.

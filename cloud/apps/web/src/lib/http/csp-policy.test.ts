@@ -41,19 +41,32 @@ const SHARED: Policy = {
   "style-src": ["'self'", "'unsafe-inline'"],
   "img-src": ["'self'", "data:", "blob:"],
   "font-src": ["'self'", "data:"],
-  // The browser calls this origin and PostHog's ingestion host, nothing else.
-  "connect-src": ["'self'", "https://us.i.posthog.com"],
+  // Without product analytics, as here, the browser calls only this origin.
+  "connect-src": ["'self'"],
   "frame-src": ["'self'"],
   "worker-src": ["'self'"],
 };
 
 describe("analyticsOrigin", () => {
   it("reduces the configured host to an https origin, else the default", () => {
-    expect(analyticsOrigin("https://eu.i.posthog.com/some/path")).toBe("https://eu.i.posthog.com");
-    expect(analyticsOrigin("http://insecure.example.com")).toBe("https://us.i.posthog.com");
-    expect(analyticsOrigin("https://user:pw@evil.example.com")).toBe("https://us.i.posthog.com");
-    expect(analyticsOrigin("not a url")).toBe("https://us.i.posthog.com");
-    expect(analyticsOrigin("")).toBe("https://us.i.posthog.com");
+    expect(analyticsOrigin("https://eu.i.posthog.com/some/path", "phc_test")).toBe(
+      "https://eu.i.posthog.com",
+    );
+    expect(analyticsOrigin("http://insecure.example.com", "phc_test")).toBe(
+      "https://us.i.posthog.com",
+    );
+    expect(analyticsOrigin("https://user:pw@evil.example.com", "phc_test")).toBe(
+      "https://us.i.posthog.com",
+    );
+    expect(analyticsOrigin("not a url", "phc_test")).toBe("https://us.i.posthog.com");
+    expect(analyticsOrigin("", "phc_test")).toBe("https://us.i.posthog.com");
+  });
+
+  it("adds PostHog to connect-src only in a build that sends analytics", () => {
+    expect(contentSecurityPolicy()).toContain("connect-src 'self';");
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    expect(contentSecurityPolicy()).toContain("connect-src 'self' https://us.i.posthog.com;");
+    vi.unstubAllEnvs();
   });
 });
 
@@ -119,7 +132,7 @@ describe("CSP per route type in production", () => {
     const response = await request("/login");
     expect(response.headers.get("content-security-policy")).toBeNull();
     const policy = parse(response.headers.get("content-security-policy-report-only"));
-    expect(policy["connect-src"]).toEqual(["'self'", "https://us.i.posthog.com"]);
+    expect(policy["connect-src"]).toEqual(["'self'"]);
     expectStrict(policy);
   });
 
