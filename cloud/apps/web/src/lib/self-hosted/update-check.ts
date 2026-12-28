@@ -51,14 +51,13 @@ export interface UpdateStore {
   write(version: string): Promise<void>;
 }
 
-function releaseVersions(refs: unknown): string[] {
-  if (!Array.isArray(refs)) return [];
+/** The app versions tagged, which may be none; null when the answer isn't a list of tags. */
+function releaseVersions(answer: unknown): string[] | null {
+  if (!Array.isArray(answer)) return null;
+  const refs = answer.map((entry: { ref?: unknown } | null) => entry?.ref);
+  if (!refs.every((ref) => typeof ref === "string")) return null;
   const prefix = `refs/tags/${TAG_PREFIX}`;
-  return refs.flatMap((entry: { ref?: unknown } | null) =>
-    typeof entry?.ref === "string" && entry.ref.startsWith(prefix)
-      ? [entry.ref.slice(prefix.length)]
-      : [],
-  );
+  return refs.filter((ref) => ref.startsWith(prefix)).map((ref) => ref.slice(prefix.length));
 }
 
 /**
@@ -85,7 +84,7 @@ export async function checkForUpdate(
     return;
   }
   const releases = releaseVersions(refs);
-  if (!releases.length) return;
+  if (!releases) return;
   // Its own version when nothing is newer, so a withdrawn release stops being offered.
   const version = instanceVersion(environment);
   await dependencies.store.write(newestUpdate(version, releases) ?? version);

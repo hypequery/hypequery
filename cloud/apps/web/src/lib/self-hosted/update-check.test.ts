@@ -74,9 +74,12 @@ describe("checking for an update", () => {
   });
 
   it("stops offering a release that was withdrawn", async () => {
-    const store = memoryStore("1.3.0");
-    await checkForUpdate(production, { store, fetch: tags("app-v1.1.0", "app-v1.2.0") });
-    await expect(availableUpdate(production, store)).resolves.toBeNull();
+    // The second is GitHub's answer when no app tag is left.
+    for (const fetch of [tags("app-v1.1.0", "app-v1.2.0"), tags()]) {
+      const store = memoryStore("1.3.0");
+      await checkForUpdate(production, { store, fetch });
+      await expect(availableUpdate(production, store)).resolves.toBeNull();
+    }
   });
 
   it("sends nothing when it is off", async () => {
