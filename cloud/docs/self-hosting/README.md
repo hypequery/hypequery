@@ -84,13 +84,13 @@ a repository where the CLI is signed in to your instance:
 npx --yes --package=@hypequery/cli hypequery customer-access set-mode --mode minted --yes
 npx --yes --package=@hypequery/cli hypequery customer-access create-key --mode minted --yes
 npx --yes --package=@hypequery/cli hypequery permission-sets create --name customers --label Customers --datasets '"*"' --yes
-npx --yes --package=@hypequery/cli hypequery customer-access prove --tenant-id <one of your customers>
+npx --yes --package=@hypequery/cli hypequery customer-access prove --tenant-id 7
 ```
 
 `create-key` prints the server key once: your backend uses it to mint a token
 for each signed-in user, naming the customer they belong to and the permission
-set. `prove` runs a query as that customer, then checks that the same query
-without one is refused. In the app, all of this is under **Customer access**.
+set. `prove` runs a query as one customer, then checks that the same query
+without one is refused; put one of your own customers' ids in place of `7`. In the app, all of this is under **Customer access**.
 
 Then add each origin your pages run on, port included, under **Customer access
 › Where your app runs**. A page on any other origin can't show the embed.
