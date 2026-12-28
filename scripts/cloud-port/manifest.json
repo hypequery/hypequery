@@ -891,7 +891,9 @@
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
-    "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias.",
+    "apps/web/src/components/datasets/model-table.fixtures.ts": "Declares the columns its SQL reads, which the newer protocol checks.",
+    "apps/web/src/components/datasets/model-table.test.ts": "Covers nested and total measures.",
+    "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias. Names nested and total measures in the Core protocol alongside the pinned version.",
     "apps/web/src/components/datasets/use-resizable-panel.ts": "The handle names its largest height, and never reports a height above it. An unused return value is gone.",
     "apps/web/src/components/deployments/activation-confirm.tsx": "Uses useAsyncAction for the request and its error.",
     "apps/web/src/components/deployments/archived-draft-dialog.tsx": "A failed load can be tried again; shared helpers.",
@@ -3390,14 +3392,6 @@
     "apps/web/src/components/datasets/model-table.contract3.test.tsx": {
       "mode": "100644",
       "blob": "10d80f2d69533d748d7b2599cb1c1b3fd38df0d2"
-    },
-    "apps/web/src/components/datasets/model-table.fixtures.ts": {
-      "mode": "100644",
-      "blob": "ccb17364a6c8965028ec3d7831d4746e34c146bf"
-    },
-    "apps/web/src/components/datasets/model-table.test.ts": {
-      "mode": "100644",
-      "blob": "878dbb18adae34ffc376d141e8b7b4e0cdb6fbaa"
     },
     "apps/web/src/components/datasets/use-model-canvas-camera.ts": {
       "mode": "100644",
