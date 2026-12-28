@@ -33,6 +33,8 @@ the app with the assistant.
 | `packages/onboard-engine` | Reads a ClickHouse schema and proposes a data model |
 | `deploy/compose` | The self-hosted stack: Postgres, web, executor, optionally Caddy |
 | `docs/self-hosting` | The operator's guide |
+| `examples/embed-next` | A Next.js app with the chat and dashboards embedded in a page |
+| `evaluation/analysis` | Checks the app's answers to analytical questions against hand-written SQL |
 | `ee/`, `apps/web/src/ee` | Hosted-only and paid features, under `ee/LICENSE` |
 
 ## Develop
@@ -46,12 +48,12 @@ pnpm build
 cp apps/web/.env.example apps/web/.env
 cp apps/executor/.env.example apps/executor/.env
 pnpm --filter @hypequery-app/web db:migrate
-pnpm --filter @hypequery-app/web dev        # the app, on :3000
-pnpm --filter @hypequery-app/executor dev   # the executor, on :8080
+pnpm dev:stack   # the app on :3000 and the executor on :8080
 ```
 
 The example env files are for local development, and say which values must
-change for production.
+change for production. CSV uploads need a local ClickHouse and object store:
+[`docs/csv-uploads-local-dev.md`](./docs/csv-uploads-local-dev.md).
 
 Before a pull request:
 

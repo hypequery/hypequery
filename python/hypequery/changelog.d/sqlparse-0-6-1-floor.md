@@ -1,1 +1,1 @@
-- The `django` extra now requires `sqlparse>=0.6.1`, which fixes CVE-2026-112307.
+- The `django` extra requires `sqlparse>=0.6.1`, which fixes CVE-2026-112307.

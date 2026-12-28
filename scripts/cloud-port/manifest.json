@@ -235,6 +235,26 @@
     {
       "path": "scripts/core-canary-check.mjs",
       "reason": "Checked the private repository against this one's canary packages"
+    },
+    {
+      "path": "evaluation/analysis/baseline",
+      "reason": "A report of how far private work had got, written by the coverage mode that was removed"
+    },
+    {
+      "path": "evaluation/onboarding",
+      "reason": "Needs a dataset and an answer key that were never in the repository, so nobody can run it"
+    },
+    {
+      "path": "apps/web/evaluation",
+      "reason": "Runs evaluation/onboarding, which is left out"
+    },
+    {
+      "path": "apps/web/scripts/probe-better-auth-cloud-grant.mjs",
+      "reason": "A one-off check of a library before it was adopted"
+    },
+    {
+      "path": "apps/web/scripts/probe-better-auth-mcp.mjs",
+      "reason": "A one-off check of a library before it was adopted"
     }
   ],
   "local": [
@@ -699,7 +719,6 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review).",
-    "apps/web/Dockerfile": "Without the line that copies evaluation/, which isn't ported yet.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain.",
@@ -1205,7 +1224,27 @@
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land.",
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
-    "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land."
+    "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land.",
+    "apps/executor/.env.ingest.example": "Uses the Postgres address the app's own compose file serves",
+    "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
+    "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
+    "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
+    "evaluation/analysis/README.md": "Describes the two modes that are left: no coverage report or private tracker",
+    "evaluation/analysis/compare.mjs": "Coverage report and private tracker reading removed; weeks that start in the previous month fixed",
+    "evaluation/analysis/harness.test.mjs": "Follows the harness without the coverage report",
+    "evaluation/analysis/questions.mjs": "Says why a question has no dataset query instead of pointing at a private tracker; year to date includes today, and the percentage change is checked",
+    "evaluation/analysis/run.mjs": "Coverage report and private tracker reading removed; exits with an error when a question fails",
+    "examples/embed-next/.env.example": "Explains the address for a self-hosted app",
+    "examples/embed-next/README.md": "Commands run from this repository's cloud/ folder",
+    "examples/embed-next/app/preview/frame/page.tsx": "Wording: the app, not Cloud",
+    "examples/embed-next/app/preview/layout.tsx": "Wording: the app, not Cloud",
+    "examples/embed-next/app/preview/mock-client.ts": "Mocks every public member of the embed client, checked by the compiler; the source crashed on the current client",
+    "examples/embed-next/app/preview/page.tsx": "Links to pages that do not exist removed; opens a linked dashboard, and keeps its data when the export permission changes",
+    "infra/upload-store/local/docker-compose.yml": "Pins the object store image",
+    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local",
+    "examples/embed-next/app/api/hypequery-token/route.ts": "Answers only in development: the example has no sign-in, so anyone who reached it got a token",
+    "examples/embed-next/app/preview/iframe/page.tsx": "Keeps the filter and theme when the view switches",
+    "examples/embed-next/package.json": "The dev server listens on this machine only"
   },
   "files": {
     ".gitignore": {
@@ -1231,10 +1270,6 @@
     "apps/executor/.env.example": {
       "mode": "100644",
       "blob": "d845f273e3130ca82bd3a1503d3871f08808f1b0"
-    },
-    "apps/executor/.env.ingest.example": {
-      "mode": "100644",
-      "blob": "dfb613ae4f70e64a87ccadc7bb891c61080b3b42"
     },
     "apps/executor/Dockerfile": {
       "mode": "100644",
@@ -1347,10 +1382,6 @@
     "apps/executor/src/ingest/drop.ts": {
       "mode": "100644",
       "blob": "411400aeecdad32bdc7f58f9721ec16a6e6b332c"
-    },
-    "apps/executor/src/ingest/ingest.integration.test.ts": {
-      "mode": "100644",
-      "blob": "e8999a5385dc16c234c7f92a1be3cb88a1c32fa0"
     },
     "apps/executor/src/ingest/jobs.ts": {
       "mode": "100644",
@@ -1515,6 +1546,10 @@
     "apps/executor/vitest.isolation.config.ts": {
       "mode": "100644",
       "blob": "43881b17ba02afb230f5923466391e5511ab6939"
+    },
+    "apps/web/Dockerfile": {
+      "mode": "100644",
+      "blob": "6923f61d59557d1c0612c91aa494364283ee0fcf"
     },
     "apps/web/components.json": {
       "mode": "100644",
@@ -9079,6 +9114,34 @@
     "ee/README.md": {
       "mode": "100644",
       "blob": "997d732e834041fa202f2a7ecf505958ab08f06f"
+    },
+    "evaluation/analysis/stand-ins.mjs": {
+      "mode": "100644",
+      "blob": "10f7d89e897c8463f74f500ddd19c51a0bc58ba9"
+    },
+    "examples/embed-next/AGENTS.md": {
+      "mode": "100644",
+      "blob": "af3b7c84114bafeee578bf1adff2ef74af2cc6a2"
+    },
+    "examples/embed-next/app/layout.tsx": {
+      "mode": "100644",
+      "blob": "4d924d40d5053007a9c3e3bbbc56cd8d7cb85c8d"
+    },
+    "examples/embed-next/app/page.tsx": {
+      "mode": "100644",
+      "blob": "7d1d7d850ea955347841eb11ebc851fc22bd7b73"
+    },
+    "examples/embed-next/next-env.d.ts": {
+      "mode": "100644",
+      "blob": "ce4e94a6b10f160ee021fe18939af160d2927dcf"
+    },
+    "examples/embed-next/next.config.mjs": {
+      "mode": "100644",
+      "blob": "e2315c0cdcc36ce1942591c6fc1231b539f3006a"
+    },
+    "examples/embed-next/tsconfig.json": {
+      "mode": "100644",
+      "blob": "2f2f6ab237453b10643b5f3cd5668777939f4098"
     },
     "infra/upload-store/sql/01-reader-profile.sql": {
       "mode": "100644",

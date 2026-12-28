@@ -4,14 +4,20 @@
   "version": "0.0.0",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
+    "dev": "pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/web dev",
+    "dev:stack": "pnpm --parallel --filter @hypequery-app/web --filter @hypequery-app/executor dev",
     "build": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/executor build",
     "changeset": "changeset",
     "release:version": "changeset version",
     "lint": "node scripts/test-shared-ui-rule.mjs && node scripts/check-operation-parity.mjs && node scripts/test-lib-graph.mjs && node scripts/check-lib-graph.mjs && node scripts/test-ee-boundary.mjs && node scripts/check-ee-boundary.mjs && node scripts/check-dependency-licenses.mjs && eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r test && node --test \"scripts/*.test.mjs\"",
-    "typecheck": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r typecheck"
+    "test": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r test && node --test \"scripts/*.test.mjs\" \"evaluation/*/*.test.mjs\"",
+    "typecheck": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery/embed build && pnpm -r typecheck",
+    "eval:analysis": "node evaluation/analysis/run.mjs",
+    "upload-store:up": "node --env-file-if-exists=apps/web/.env scripts/upload-store-local.mjs up",
+    "upload-store:down": "node scripts/upload-store-local.mjs down",
+    "ingest:dev": "pnpm --filter @hypequery-app/execution-contract build && pnpm --filter @hypequery/onboard-engine build && pnpm --filter @hypequery-app/executor build && node --env-file=apps/executor/.env.ingest apps/executor/dist/server.js"
   },
   "packageManager": "pnpm@9.12.0",
   "devDependencies": {
