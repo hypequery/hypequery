@@ -145,7 +145,6 @@ export function DraftPublishReview({
           />
           <PublishReadyDialog
             preview={publication.partial}
-            unscoped={review.unscopedDatasets}
             pending={publication.busy}
             onConfirm={() => void publication.publishReady()}
             onCancel={publication.cancelPartial}

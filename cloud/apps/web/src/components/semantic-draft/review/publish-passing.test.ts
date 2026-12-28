@@ -14,6 +14,7 @@ const preview: PassingPreview = {
     held: [],
     blockingReasons: [],
   } as never,
+  unscopedDatasets: [],
   canPublish: true,
 };
 

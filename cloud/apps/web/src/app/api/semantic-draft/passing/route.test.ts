@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   check: vi.fn(),
   proof: vi.fn(),
   store: vi.fn(),
+  shared: vi.fn(),
   submission: undefined as { result?: unknown } | undefined,
 }));
 vi.mock("@/lib/semantic-draft/request", () => ({
@@ -16,6 +17,9 @@ vi.mock("@/lib/semantic-draft/request", () => ({
 vi.mock("@/lib/semantic-draft/draft/store", () => ({
   loadOrCreateDraft: mocks.load,
   saveMeasureChecks: mocks.proof,
+}));
+vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
+  readSharedDatasets: mocks.shared,
 }));
 vi.mock("@/lib/semantic-draft/publish/partial-publish", () => ({
   partialPublishGates: mocks.check,
@@ -92,6 +96,7 @@ beforeEach(() => {
     fullChecks: [{ outcome: "passed" }],
   });
   mocks.proof.mockResolvedValue(undefined);
+  mocks.shared.mockResolvedValue(null);
   mocks.store.mockImplementation(async () => {
     mocks.submission!.result = { project: "project", draftId: "draft" };
   });
@@ -133,4 +138,30 @@ it("returns authorization failures before loading any draft", async () => {
   mocks.auth.mockResolvedValue({ response: new Response(null, { status: 403 }) });
   expect((await POST(request())).status).toBe(403);
   expect(mocks.load).not.toHaveBeenCalled();
+});
+it("lists the unscoped datasets of the subset, not of the whole draft", async () => {
+  const dataset = (name: string, endpoint = true) => ({
+    ...full.datasets[0]!,
+    name,
+    dimensions: [{ name: "tenant", source: { kind: "column", column: "tenant_id" } }],
+    ...(endpoint ? { endpoint: { tenant: { kind: "not-required" } } } : {}),
+  });
+  mocks.load.mockResolvedValue({ contract: full, revision: 3, name: "review", archived: false });
+  mocks.check.mockResolvedValue({
+    // `users` is kept only as a dependency, so it has no endpoint and nothing can read it.
+    selection: {
+      ...selection,
+      contract: { ...full, datasets: [dataset("orders"), dataset("users", false)] },
+    },
+    bundle: null,
+    gates: [],
+    fullChecks: [],
+  });
+  vi.spyOn(await import("@/lib/semantic-draft/publish/publish"), "draftIdentityOf").mockReturnValue(
+    "a".repeat(64),
+  );
+  const preview = await GET(new Request("https://cloud.example/api/semantic-draft/passing"));
+  expect((await preview.json()).unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
 });

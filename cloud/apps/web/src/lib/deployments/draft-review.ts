@@ -119,6 +119,8 @@ export async function readDraftReview(auth: AuthorizedDraft) {
   const stagedIsPlanned =
     !plan ||
     (savedContract !== undefined && plan.releaseIdentity === draftIdentityOf(savedContract));
+  // Only the ready measures would go live: warn about those datasets, not the whole draft's.
+  const publishes = (plan?.readyOnly && plan.eligibility.contract) || after;
   return {
     heldMeasures: plan?.held ?? [],
     /** Some measures are held and the rest can go live on their own. */
@@ -152,7 +154,7 @@ export async function readDraftReview(auth: AuthorizedDraft) {
     codeChecks,
     codeChecksPending,
     /** Datasets holding customers' rows that any API key could read; a warning, never a block. */
-    unscopedDatasets: unscopedDatasets(after, shared),
+    unscopedDatasets: unscopedDatasets(publishes, shared),
     canPublish: blockedReason === null && !workingChanges && stagedIsPlanned && !codeChecksPending,
     before,
     after,

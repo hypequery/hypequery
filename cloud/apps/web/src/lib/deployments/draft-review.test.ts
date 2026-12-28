@@ -367,3 +367,30 @@ it("warns about customers' rows any key could read, without blocking, until conf
   mocks.shared.mockResolvedValue({ orders: { column: "tenant_id", by: "user", at: "2026-01-01" } });
   expect((await readDraftReview(auth))?.unscopedDatasets).toEqual([]);
 });
+it("warns only about what publishes when just the ready measures can go live", async () => {
+  const dataset = (name: string) => ({
+    ...contract("Revenue").datasets[0]!,
+    name,
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+    dimensions: [{ name: "tenant", source: { kind: "column", column: "tenant_id" } }],
+  });
+  const whole = { ...before, datasets: [dataset("orders"), dataset("held")] };
+  const first = {
+    ...auth,
+    named: { ...auth.named, baseRevision: null },
+    target: { ...auth.target, project: { ...auth.target.project, currentRevision: null } },
+  } as typeof auth;
+  mocks.saved.mockResolvedValue(savedRelease(whole));
+  mocks.working.mockResolvedValue({ contract: whole, revision: 2, archived: false });
+  mocks.eligibility.mockReturnValue({
+    contract: { ...whole, datasets: [dataset("orders")] },
+    held: [{ dataset: "held", measure: "revenue", reasons: [], issueIds: [] }],
+    ready: [{ dataset: "orders", measure: "revenue" }],
+    blockingReasons: [],
+  });
+  expect(await readDraftReview(first)).toMatchObject({
+    readyOnly: true,
+    unscopedDatasets: [{ dataset: "orders" }],
+  });
+});

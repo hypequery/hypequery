@@ -1127,7 +1127,8 @@
     "apps/web/src/app/api/semantic-draft/measure-confirmations/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/measures/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/number-checks/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/semantic-draft/passing/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/semantic-draft/passing/route.test.ts": "Covers the unscoped datasets in the preview.",
+    "apps/web/src/app/api/semantic-draft/passing/route.ts": "Limits the size of the request body. The preview lists the datasets in the subset that aren't scoped to a customer.",
     "apps/web/src/app/api/semantic-draft/query-history/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
     "apps/web/src/app/api/semantic-draft/route.ts": "Limits the size of the request body.",
@@ -1305,7 +1306,7 @@
     "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
     "apps/web/src/components/semantic-draft/review/draft-update-review.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
-    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts. Carries the subset's unscoped datasets.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
     "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": "Uses the shared request and action helpers.",
@@ -2863,10 +2864,6 @@
     "apps/web/src/app/api/semantic-draft/measure-confirmations/route.test.ts": {
       "mode": "100644",
       "blob": "db9d7d6b1e03e0576138db6a771b47378fdf6c50"
-    },
-    "apps/web/src/app/api/semantic-draft/passing/route.test.ts": {
-      "mode": "100644",
-      "blob": "08ded81a72767ef82505332aca4dc2fcf1e53e1d"
     },
     "apps/web/src/app/api/semantic-draft/publish/route.test.ts": {
       "mode": "100644",
