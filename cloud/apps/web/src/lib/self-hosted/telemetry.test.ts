@@ -3,20 +3,26 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 import { signLicense } from "@/lib/entitlements/license.fixtures";
+import { SELF_HOSTED_PLANS } from "@/lib/entitlements/plans";
+import { OIDC_PROVIDER_ID, SOCIAL_PROVIDERS } from "@/lib/sign-in/config";
 import {
   ACTIVITY_FIELDS,
+  ASSISTANT_CLIENTS,
   COUNT_BUCKETS,
   countBucket,
   DEFAULT_TELEMETRY_URL,
+  MAIL_SETTINGS,
   sendTelemetry,
   telemetryNotice,
   telemetryPayload,
   telemetrySettingProblems,
   telemetrySettings,
+  TOTAL_FIELDS,
   type InstanceCounts,
   type InstanceSettings,
   type TelemetryStore,
 } from "./telemetry";
+import contract from "./telemetry-contract.json";
 
 vi.mock("@/lib/entitlements/license-public-keys", async () => ({
   LICENSE_PUBLIC_KEYS: [(await import("@/lib/entitlements/license.fixtures")).TEST_PUBLIC_KEY],
@@ -158,7 +164,8 @@ describe("the telemetry payload", () => {
   });
 
   // Operators are told exactly this in docs/self-hosting/telemetry.md. A new
-  // field is a change to that page and to this test, in the same commit.
+  // field is a change to that page, to telemetry-contract.json and to the
+  // website's receiver, in the same commit.
   it("is exactly what the docs list", () => {
     const environment = {
       ...production,
@@ -176,48 +183,22 @@ describe("the telemetry payload", () => {
       counts,
       settings,
     });
-    expect(payload).toEqual({
-      schema: 1,
-      instanceId: "5f0d7d0e-6f0b-4f43-9f43-3d1c5a1d8f10",
-      sentAt: "2026-12-12T10:00:00.000Z",
-      version: "1.4.0",
-      plan: "oss",
-      activated: true,
-      totals: {
-        organizations: "1",
-        users: "2-5",
-        projects: "2-5",
-        connectedProjects: "2-5",
-        publishedProjects: "1",
-      },
-      last12h: {
-        gatewayRequests: "101-1000",
-        tenantRequests: "101-1000",
-        endUserRequests: "0",
-        mcpRequests: "6-20",
-        chatTurns: "6-20",
-        embedChatTurns: "0",
-        tenants: "6-20",
-      },
-      last7d: {
-        gatewayRequests: "10001-100000",
-        tenantRequests: "1001-10000",
-        endUserRequests: "0",
-        mcpRequests: "21-100",
-        chatTurns: "101-1000",
-        embedChatTurns: "0",
-        tenants: "21-100",
-      },
-      settings: {
-        assistant: "anthropic-api",
-        signIn: ["password", "oidc"],
-        mail: "smtp",
-        privateClickHouse: true,
-      },
-    });
+    expect(payload).toEqual(contract.example);
     const sent = JSON.stringify(payload);
     for (const secret of ["acme", "secret", "sk-ant", "postgres"])
       expect(sent).not.toContain(secret);
+  });
+
+  it("sends only the values in the contract the receiver is tested against", () => {
+    expect(contract.values).toEqual({
+      plan: SELF_HOSTED_PLANS,
+      counts: COUNT_BUCKETS,
+      totals: TOTAL_FIELDS,
+      activity: ACTIVITY_FIELDS,
+      assistant: ASSISTANT_CLIENTS,
+      signIn: ["password", ...SOCIAL_PROVIDERS, OIDC_PROVIDER_ID],
+      mail: MAIL_SETTINGS,
+    });
   });
 
   it("has every field, bucket and address on the operators' docs page", () => {

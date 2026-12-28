@@ -17,8 +17,6 @@
     "request-logs:cleanup": "node scripts/cleanup-request-logs.mjs",
     "embed-threads:cleanup": "node scripts/cleanup-embed-threads.mjs",
     "retention:cleanup": "node scripts/cleanup-retention.mjs",
-    "request-logs:load": "node scripts/load-request-logs.mjs",
-    "admission:load": "node scripts/load-gateway-admission.mjs",
     "check:bundle": "node scripts/check-web-bundle.mjs",
     "test:isolation": "vitest run --config vitest.isolation.config.ts"
   },

@@ -19,6 +19,8 @@ vi.mock("@/db", () => ({ db: { select: mocks.select, update: mocks.update } }));
 import {
   getDefaultDeploymentTarget,
   listDeploymentTargets,
+  EndpointSlugTakenError,
+  ProjectExistsError,
   updateDeploymentTarget,
 } from "./provisioning";
 function query(rows: unknown[]) {
@@ -104,5 +106,22 @@ describe("request-scoped project selection", () => {
       slug: "billing",
       protocolName: "acme:billing",
     });
+  });
+
+  it.each([
+    ["the project slug", undefined, ProjectExistsError],
+    ["the address", "acme-billing", EndpointSlugTakenError],
+  ])("says %s is taken when a rename collides", async (_taken, endpointSlug, expected) => {
+    const returning = vi
+      .fn()
+      .mockRejectedValue(new Error("query failed", { cause: { code: "23505" } }));
+    mocks.update.mockReturnValue({ set: () => ({ where: () => ({ returning }) }) });
+    await expect(
+      updateDeploymentTarget(
+        { id: "org", slug: "acme" },
+        new Headers({ cookie: "hypequery-project=billing" }),
+        { project: { name: "Billing", slug: "sales" }, endpointSlug },
+      ),
+    ).rejects.toThrow(expected);
   });
 });

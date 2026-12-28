@@ -23,7 +23,7 @@ import {
 
 /**
  * Downloads of a tile's or answer's full result, built on the server and
- * streamed (plans/dashboards-at-scale.md). A download is everything
+ * streamed. A download is everything
  * the query returns, not what the chart draws, up to `MAX_EXPORT_ROWS`.
  *
  * The file is made as it is read: each read asks the gateway for the next

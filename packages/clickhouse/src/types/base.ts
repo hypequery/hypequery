@@ -95,6 +95,8 @@ export interface TableSourceNode {
   kind: 'table';
   name: string;
   final?: boolean;
+  /** Set by `allowDuplicates()`: reading without `FINAL` is intended. Never rendered. */
+  allowDuplicates?: boolean;
   /**
    * The name resolves to a CTE declared on this query rather than to a table.
    * It renders identically, but table-only modifiers (`FINAL`, `PREWHERE`) do

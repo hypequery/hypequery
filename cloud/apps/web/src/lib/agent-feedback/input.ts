@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * What an agent sends when it reports a problem with hypequery
- * (plans/agent-surface.md "Feedback"). One schema for `feedback.create` on
+ * (decision 0019 §9). One schema for `feedback.create` on
  * `/v1` and the connector and for `hypequery_feedback` on every project MCP
  * endpoint, so a report means the same wherever it was filed.
  *

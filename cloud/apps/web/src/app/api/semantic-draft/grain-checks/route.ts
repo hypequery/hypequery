@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getStoredClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { verifyGrainChecks } from "@hypequery/onboard-engine/grain-check-runner";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   authorizeSemanticDraftRequest,
   draftErrorResponse,
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before checking grain." }, 400);
-  const parsed = input.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Choose tables and the current draft revision." }, 400);
   try {
     const draft = await loadOrCreateDraft(auth.target, auth.userId, auth.draftId);

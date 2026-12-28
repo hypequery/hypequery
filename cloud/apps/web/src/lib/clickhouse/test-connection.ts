@@ -71,6 +71,11 @@ function notReachableMessage(): string {
     : `The ClickHouse host resolves to a private address. To allow it, list it in ${CLICKHOUSE_ALLOWED_HOSTS} for the web and executor services.`;
 }
 
+/** The host was refused before anything was sent to it, here or by the executor. */
+export function hostNotAllowed(error: ClickHouseConnectionError): boolean {
+  return error.message === notReachableMessage();
+}
+
 /** A URL's host without the brackets an IPv6 literal carries, for DNS, `isIP` and SNI. */
 function bareHostname(url: URL): string {
   return url.hostname.replace(/^\[|\]$/g, "");

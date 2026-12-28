@@ -48,7 +48,13 @@ export default function PrivacyPage() {
       </p>
       <p>
         The open-source hypequery libraries run in your own infrastructure. They send us nothing, except optional,
-        opt-out CLI usage telemetry described in the CLI docs.
+        opt-out CLI usage telemetry described in the CLI docs. A self-hosted hypequery app sends a usage report every 12
+        hours: a random instance ID, its version, counts as ranges and which settings are on, with no names, addresses
+        or queries. It can be turned off, except while a licence key is set.{' '}
+        <a href="https://github.com/hypequery/hypequery/blob/main/cloud/docs/self-hosting/telemetry.md">
+          Every field is listed here
+        </a>
+        . We keep both in PostHog, in the United States.
       </p>
 
       <h2>Who we are</h2>

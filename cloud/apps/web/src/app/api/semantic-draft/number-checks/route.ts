@@ -4,6 +4,7 @@ import { tableSourceOf } from "@hypequery/onboard-engine/table-source";
 import { readDraftDeploymentContract } from "@/lib/control-plane/drafts";
 import { memberRunQuery } from "@/lib/analyses/member-query";
 import type { RunQuery } from "@/lib/analyses/run-query";
+import { readJson } from "@/lib/http/bounded-body";
 import { ANCHOR_LIMITS, searchAnchor } from "@/lib/semantic-draft/checks/anchor-search";
 import {
   numberCheckAlternatives,
@@ -136,7 +137,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft." }, 400);
-  const parsed = answer.safeParse(await request.json().catch(() => null));
+  const parsed = answer.safeParse(await readJson(request));
   if (!parsed.success)
     return json({ error: parsed.error.issues[0]?.message ?? "Choose an answer." }, 400);
   try {

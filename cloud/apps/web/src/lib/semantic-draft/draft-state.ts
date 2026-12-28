@@ -23,6 +23,8 @@ export type DraftState = {
   resetPhrase: string;
   managedBy: "code" | "chat" | null;
   onboardingDeployment?: "code" | "ui";
+  /** Why the assistant can't answer on this instance (no API key); absent or null when it can. */
+  assistantUnavailable?: string | null;
   archived: boolean;
   canReset: boolean;
   /**

@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/http/bounded-body";
 import { draftView } from "@/lib/semantic-draft/draft-view";
 import { readOnboardingPreference } from "@/lib/onboarding/preference-store";
 import { can } from "@/lib/organizations/capabilities";
@@ -67,7 +68,7 @@ export async function PATCH(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before editing." }, 400);
-  const parsed = copyEditSchema.safeParse(await request.json().catch(() => null));
+  const parsed = copyEditSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return json({ error: "Enter a valid edit.", issues: parsed.error.issues }, 400);
   }
@@ -113,7 +114,7 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
-  const body = actionBody.safeParse(await request.json().catch(() => null));
+  const body = actionBody.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Unknown action." }, 400);
   try {
     if (body.data.action === "start-from-live") {
@@ -157,7 +158,7 @@ export async function DELETE(request: Request) {
   if (auth.response) return auth.response;
   if (!can(auth.context.membership.role, "organization:manage"))
     return json({ error: "Ask an organisation admin to reset the data model." }, 403);
-  const parsed = resetBody.safeParse(await request.json().catch(() => null));
+  const parsed = resetBody.safeParse(await readJson(request));
   if (parsed.data?.confirmation !== resetPhrase(auth.context.organization.slug)) {
     return json({ error: "Type the confirmation phrase to reset the data model." }, 400);
   }

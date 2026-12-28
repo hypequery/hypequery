@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { MAX_MAX_QUERY_SECONDS, MIN_MAX_QUERY_SECONDS } from "@hypequery-app/execution-contract";
 import { clickHouseConnectionSchema } from "@hypequery/onboard-engine/connection-input";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   readProjectConnection,
   saveProjectConnection,
@@ -98,15 +99,7 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid connection details." },
-      { status: 400, headers: noStoreHeaders },
-    );
-  }
+  const body = await readJson(request);
   const parsed = clickHouseConnectionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -193,7 +186,7 @@ export async function PATCH(request: Request) {
       { status: 403, headers: noStoreHeaders },
     );
   }
-  const parsed = queryTimeSchema.safeParse(await request.json().catch(() => null));
+  const parsed = queryTimeSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json(
       {

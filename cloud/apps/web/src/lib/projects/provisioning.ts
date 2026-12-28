@@ -4,6 +4,7 @@ import type { ProtocolDeploymentReleaseTarget } from "@hypequery/protocol";
 
 import { db } from "@/db";
 import { organization as authOrganization } from "@/db/auth-schema";
+import { isUniqueViolation } from "@/db/errors";
 import { projects } from "@/db/schema";
 import { checkProjectAllowance } from "@/lib/billing/plan-enforcement";
 import { PlanLimitError } from "@/lib/billing/plan-limits";
@@ -30,7 +31,7 @@ export type DeploymentTargetInput = {
   mustBeNew?: boolean;
 };
 
-/** A new project was asked for and the organisation already has one with its slug. */
+/** The organisation already has a project with the slug a new or renamed one asked for. */
 export class ProjectExistsError extends Error {
   constructor(readonly slug: string) {
     super(`A project "${slug}" already exists.`);
@@ -197,7 +198,8 @@ export async function provisionDeploymentTarget(
 /**
  * Renames the request's selected project (see `getDefaultDeploymentTarget`).
  * An `endpointSlug` moves its address too; callers allow that only before the
- * first deployment. A taken one throws `EndpointSlugTakenError`.
+ * first deployment. A taken one throws `EndpointSlugTakenError`; without one, a
+ * project slug the organisation already uses throws `ProjectExistsError`.
  */
 export async function updateDeploymentTarget(
   organization: OrganizationIdentity,
@@ -223,17 +225,13 @@ export async function updateDeploymentTarget(
     .where(and(eq(projects.id, existing.project.id), eq(projects.organizationId, organization.id)))
     .returning()
     .catch((error: unknown) => {
-      if (input.endpointSlug && isUniqueViolation(error)) throw new EndpointSlugTakenError();
-      throw error;
+      if (!isUniqueViolation(error)) throw error;
+      throw input.endpointSlug
+        ? new EndpointSlugTakenError()
+        : new ProjectExistsError(input.project.slug);
     });
   const updated = updatedRows[0];
   return updated ? resultFromRow(updated) : null;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  if ((error as { code?: unknown }).code === "23505") return true;
-  return isUniqueViolation((error as { cause?: unknown }).cause);
 }
 
 export async function provisionDefaultDeploymentTarget(

@@ -25,8 +25,7 @@ import { absent, additiveOf, compareValues, MAX_PAGE, transformedPivot } from ".
 
 /**
  * Runs a dashboard tile on the server, asking ClickHouse the questions the
- * chart needs instead of fetching rows and working them out in the browser
- * (plans/dashboards-at-scale.md):
+ * chart needs instead of fetching rows and working them out in the browser:
  *
  * - a table gets one page, sorted and paged in the query, with totals from an
  *   aggregate query;

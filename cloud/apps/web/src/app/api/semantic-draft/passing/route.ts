@@ -1,5 +1,6 @@
 import { DeploymentIntakeError } from "@hypequery/deployment";
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { partialPublishGates } from "@/lib/semantic-draft/publish/partial-publish";
 import { draftIdentityOf } from "@/lib/semantic-draft/publish/publish";
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft before saving passing measures." }, 400);
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Review the passing measures before saving." }, 400);
   try {
     const draft = await loadOrCreateDraft(auth.target, auth.userId, auth.draftId);

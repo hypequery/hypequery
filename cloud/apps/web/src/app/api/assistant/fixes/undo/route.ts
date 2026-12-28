@@ -9,6 +9,7 @@ import {
 } from "@/lib/chat-record/access";
 import { untrackFixInDraft } from "@/lib/chat-record/feedback-flow";
 import { appendOutcomeEvent, readRecordByAnswer } from "@/lib/chat-record/store";
+import { readJson } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { draftErrorResponse, json } from "@/lib/semantic-draft/request";
 
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   if (authorized.response) return authorized.response;
   if (!can(authorized.auth.context.membership.role, "deployment:publish"))
     return json({ error: "Your role can't change the data model." }, 403);
-  const body = undoSchema.safeParse(await request.json().catch(() => null));
+  const body = undoSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send the answer, the draft and its revision." }, 400);
   const { answerId, draftId, revision } = body.data;
   // The record's own project, whichever project this browser has selected.

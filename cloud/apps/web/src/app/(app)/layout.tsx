@@ -21,6 +21,8 @@ import { listConnectedClickHouseProjectIds } from "@/lib/clickhouse/connection-s
 import { countOpenInbox } from "@/lib/assistant/inbox";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { hostedOfferUrl } from "@/lib/self-hosted/hosted-offer";
+import { availableUpdate } from "@/lib/self-hosted/update-check";
+import { updateStore } from "@/lib/self-hosted/update-store";
 
 export const dynamic = "force-dynamic";
 
@@ -41,27 +43,42 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const canView = can(context.membership.role, "workspace:view");
   // The header's Inbox is for Developers and Admins: no count is read for anyone else.
   const canInbox = can(context.membership.role, "deployment:publish");
-  const [deploymentTargets, drafts, versions, managedBy, customerAccess, connected, inboxCount] =
-    await Promise.all([
-      listDeploymentTargets(context.organization.id),
-      canView ? listProjectDrafts(deploymentTarget.project.id) : Promise.resolve([]),
-      canView ? getCurrentPublishedVersion(deploymentTarget.project.id) : Promise.resolve(null),
-      readManagedBy(deploymentTarget.project.id),
-      // Connect offers Customer access until it is done, once there is a release to reach.
-      canView && deploymentTarget.project.currentRevision
-        ? readCustomerAccessStatus(deploymentTarget.project.id, deploymentTarget.target).catch(
-            () => null,
-          )
-        : Promise.resolve(null),
-      // Which projects have a connection, for the project switcher's status dots.
-      canView ? listConnectedClickHouseProjectIds(context.organization.id) : Promise.resolve([]),
-      canInbox
-        ? countOpenInbox(deploymentTarget.project.id).catch((error: unknown) => {
-            console.error("Counting the inbox failed.", error);
-            return null;
-          })
-        : Promise.resolve(null),
-    ]);
+  const [
+    deploymentTargets,
+    drafts,
+    versions,
+    managedBy,
+    customerAccess,
+    connected,
+    inboxCount,
+    update,
+  ] = await Promise.all([
+    listDeploymentTargets(context.organization.id),
+    canView ? listProjectDrafts(deploymentTarget.project.id) : Promise.resolve([]),
+    canView ? getCurrentPublishedVersion(deploymentTarget.project.id) : Promise.resolve(null),
+    readManagedBy(deploymentTarget.project.id),
+    // Connect offers Customer access until it is done, once there is a release to reach.
+    canView && deploymentTarget.project.currentRevision
+      ? readCustomerAccessStatus(deploymentTarget.project.id, deploymentTarget.target).catch(
+          () => null,
+        )
+      : Promise.resolve(null),
+    // Which projects have a connection, for the project switcher's status dots.
+    canView ? listConnectedClickHouseProjectIds(context.organization.id) : Promise.resolve([]),
+    canInbox
+      ? countOpenInbox(deploymentTarget.project.id).catch((error: unknown) => {
+          console.error("Counting the inbox failed.", error);
+          return null;
+        })
+      : Promise.resolve(null),
+    // A newer release of a self-hosted app, for Admins: null in our hosted deployment.
+    can(context.membership.role, "organization:manage")
+      ? availableUpdate(process.env, updateStore).catch((error: unknown) => {
+          console.error("Reading the available update failed.", error);
+          return null;
+        })
+      : Promise.resolve(null),
+  ]);
   const issuer = oauthIssuer();
   return (
     <AppShell
@@ -79,6 +96,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       inboxCount={inboxCount}
       feedbackEnabled={serverEnvironment().betaFeedbackEnabled}
       hostedOffer={hostedOfferUrl() ?? undefined}
+      update={update ?? undefined}
       customerOrigin={customerEndpointOrigin(deploymentTarget.project.endpointSlug)}
       memberMcp={issuer ? memberMcpUrl(issuer, appMcpOrigin()) : undefined}
     >

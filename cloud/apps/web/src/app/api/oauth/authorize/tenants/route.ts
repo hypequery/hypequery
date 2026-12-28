@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { searchEnabledEmbedTenants } from "@/lib/embed-access/store";
+import { readJson } from "@/lib/http/bounded-body";
 import { resolveConsentContext } from "@/lib/mcp-oauth/consent-context";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ const json = (body: unknown, status = 200) =>
  * the approval itself, so it shows nobody anything they couldn't grant.
  */
 export async function POST(request: Request) {
-  const parsed = searchSchema.safeParse(await request.json().catch(() => null));
+  const parsed = searchSchema.safeParse(await readJson(request));
   const context = await resolveConsentContext(
     request,
     parsed.success ? parsed.data.oauthQuery : "",

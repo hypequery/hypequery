@@ -1,5 +1,5 @@
 import type { AnswerRows, AnswerSource } from "@hypequery/embed/internal/ui";
-import { readAnswer } from "@/lib/client/answer-request";
+import { readAnswer } from "@/lib/dashboards/answer-request";
 import { draftFetch } from "@/lib/semantic-draft/client/fetch";
 
 /** The app's answer sources always say which request served the rows. */
@@ -18,7 +18,7 @@ export const productionAnswers: CloudAnswerSource = {
     import("@/components/dashboards/page/cloud-source").then((m) => m.fetchTile(...args)),
   // An answer's whole result, streamed by the server as a tile would be.
   download: async (answer, format) => {
-    const { downloadFile } = await import("@/lib/client/download-file");
+    const { downloadFile } = await import("@/lib/dashboards/download-result");
     await downloadFile(
       "/api/dashboards/tiles/export",
       {

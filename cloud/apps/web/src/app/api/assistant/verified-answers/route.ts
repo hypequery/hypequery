@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { removeVerifiedAnswer } from "@/lib/chat-record/feedback";
+import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ const removeSchema = z.object({ id: z.string().uuid() }).strict();
 export async function DELETE(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true, "deployment:publish");
   if (auth.response) return auth.response;
-  const body = removeSchema.safeParse(await request.json().catch(() => null));
+  const body = removeSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Name the verified answer to remove." }, 400);
   return (await removeVerifiedAnswer(auth.target.project.id, body.data.id, auth.userId))
     ? json({ removed: true })

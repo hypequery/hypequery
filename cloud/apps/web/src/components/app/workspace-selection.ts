@@ -29,6 +29,9 @@ export function draftWorkspaceHref(
 export function draftReviewHref(draftId: string) {
   return `/datasets/review?draft=${encodeURIComponent(draftId)}`;
 }
+/** The same page opened from a draft's workspace: its breadcrumb leads back to the page it was on. */
+export const draftReviewHrefFrom = (pathname: string | null, draftId: string) =>
+  `${draftReviewHref(draftId)}${pathname === "/datasets" ? "" : "&from=chat"}`;
 /** Pages about one of a project's own records, and the list each belongs to. */
 const RECORD_PAGES: readonly (readonly [record: RegExp, list: string])[] = [
   [/^\/dashboards\/./, "/dashboards"],

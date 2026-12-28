@@ -95,14 +95,19 @@ describe("worthKnowingMessage", () => {
 
 describe("WorthKnowing", () => {
   it("shows nothing when nothing needs a choice", () => {
-    const { container } = render(<WorthKnowing state={state([versioned])} />);
+    const { container } = render(<WorthKnowing state={state([versioned])} onSkip={vi.fn()} />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("counts a single finding in the singular", () => {
+    render(<WorthKnowing state={state([currency])} onSkip={vi.fn()} />);
+    expect(screen.getByText(/1 thing that changes your numbers/)).toBeTruthy();
   });
 
   it("asks one finding at a time and sends the choices to the assistant", async () => {
     const user = userEvent.setup();
     const chat = listen(TELL_ASSISTANT_EVENT);
-    render(<WorthKnowing state={state([currency, staff()])} />);
+    render(<WorthKnowing state={state([currency, staff()])} onSkip={vi.fn()} />);
     const card = screen.getByRole("region", { name: "Worth knowing" });
     expect(within(card).getByText(/2 things that change your numbers/)).toBeTruthy();
     await user.click(within(card).getByRole("radio", { name: /Split totals by currency/ }));
@@ -116,11 +121,35 @@ describe("WorthKnowing", () => {
     chat.stop();
   });
 
+  it("hands skipped findings back so setup moves on, and sends only the choices made", async () => {
+    const user = userEvent.setup();
+    const chat = listen(TELL_ASSISTANT_EVENT);
+    const onSkip = vi.fn();
+    const { rerender } = render(<WorthKnowing state={state([staff()])} onSkip={onSkip} />);
+    await user.click(screen.getByRole("button", { name: "Skip" }));
+    expect(onSkip).toHaveBeenLastCalledWith([staff().id]);
+    expect(chat.heard).not.toHaveBeenCalled();
+    rerender(
+      <WorthKnowing
+        state={state([currency, staff()])}
+        skipped={new Set([staff().id])}
+        onSkip={onSkip}
+      />,
+    );
+    expect(screen.getByText(/1 thing that changes your numbers/)).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: /Split totals by currency/ }));
+    await user.click(await screen.findByRole("button", { name: "Apply choices" }));
+    expect(chat.heard).toHaveBeenCalledTimes(1);
+    expect(onSkip).toHaveBeenLastCalledWith([]);
+    chat.stop();
+  });
+
   it("offers a fix that needs no choice, such as recording the one currency", async () => {
     const user = userEvent.setup();
     const chat = listen(TELL_ASSISTANT_EVENT);
     render(
       <WorthKnowing
+        onSkip={vi.fn()}
         state={state([
           staff("currency:invoices.currency", {
             kind: "currency",

@@ -259,7 +259,8 @@ function addTypeGenerationOptions(command: Command) {
     .option('--path <path>', 'Analytics directory (derives <path>/schema.ts)')
     .option('--tables <names>', 'Only generate for specific tables (comma-separated)')
     .option('--database <type>', 'Database driver to use: clickhouse or chdb (default: auto-detect)')
-    .option('--chdb-path <path>', 'Embedded chDB data directory (with --database chdb; omit for in-memory)');
+    .option('--chdb-path <path>', 'Embedded chDB data directory (with --database chdb; omit for in-memory)')
+    .option('--check', 'Exit with an error when the types are missing or don\'t match the database, without writing');
 }
 
 // Init command

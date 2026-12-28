@@ -1,0 +1,12 @@
+# Builds the images from this checkout instead of pulling them:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+  executor:
+    build:
+      context: ../..
+      dockerfile: apps/executor/Dockerfile

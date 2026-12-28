@@ -57,6 +57,21 @@ const topProducts = await db
 
 See [what hypequery supports today](https://hypequery.com/docs/capabilities) for the exact public surface.
 
+## Typed inserts
+
+Pass the generated column defaults as the second type argument, and inserts follow the table: `DEFAULT` columns are optional, and columns ClickHouse computes (`MATERIALIZED`, `ALIAS`) are type errors.
+
+```ts
+import type { IntrospectedColumnDefaults, IntrospectedSchema } from './analytics/schema.js';
+
+const db = createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>({ url, username, password, database });
+
+// created_at DateTime DEFAULT now()
+await db.insert('events').values({ id: 1, name: 'signup' }).execute();
+```
+
+See [Inserts](https://hypequery.com/docs/query-building/inserts).
+
 ## Values stay out of the SQL
 
 Set `parameterBinding: 'server'` and every value is sent to ClickHouse as a typed query parameter instead of being written into the SQL text. Queries return the same rows; it becomes the default in 3.0. For hand-written SQL, the `compiled` template does the same:

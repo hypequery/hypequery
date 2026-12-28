@@ -14,6 +14,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describeRelation } from './describe-relation.js';
+import { renderColumnDefaults } from './column-defaults.js';
+import { describeTable, readTableInfo, renderTableMetadata } from './table-metadata.js';
 import { clickhouseToTsType } from './type-parsing.js';
 
 /**
@@ -40,6 +42,10 @@ export interface GenerateTypesOptions {
   /** Optional aggregate-observation hooks; errors never affect generation. */
   onColumn?: () => void;
   onUnsupportedType?: (type: string) => void;
+  /** Receives the generated source instead of `outputPath`, which is then left untouched. */
+  write?: (contents: string) => Promise<void>;
+  /** Export the `tables` value. Off for `.d.ts` output, which can't hold values. */
+  includeTableMetadata?: boolean;
 }
 
 interface GeneratedTypeDefinitions {
@@ -66,6 +72,7 @@ async function buildTypeDefinitions(
     excludeTables = [],
     generatedBy = 'hypequery',
     includeUsageExample = true,
+    includeTableMetadata = true,
   } = options;
 
   // Get all tables
@@ -104,12 +111,16 @@ export interface IntrospectedSchema {`;
     described.set(table.name, await describeRelation(client, table.name));
   }
 
+  const tableInfo = await readTableInfo(client);
+
   // Get columns for each table
   for (const table of tables) {
     const { columns, parameters } = described.get(table.name)!;
     if (parameters) {
       const signature = parameters.map(({ name, type }) => `${name}: ${type}`).join(', ');
       typeDefinitions += `\n  /** Parameterized view: select from ${table.name}(${signature}). */`;
+    } else if (tableInfo.has(table.name)) {
+      typeDefinitions += `\n  /** ${describeTable(tableInfo.get(table.name)!)} */`;
     }
     typeDefinitions += `\n  ${table.name}: {`;
     for (const column of columns) {
@@ -119,6 +130,14 @@ export interface IntrospectedSchema {`;
   }
 
   typeDefinitions += '\n}\n';
+
+  typeDefinitions += renderColumnDefaults(
+    tables.map((table) => ({ name: table.name, columns: described.get(table.name)!.columns })),
+  );
+
+  if (includeTableMetadata) {
+    typeDefinitions += renderTableMetadata(tables.map((table) => table.name), tableInfo);
+  }
 
   // Also generate a type-safe record type for each table
   typeDefinitions += `\n// Type-safe record types for each table\n`;
@@ -140,10 +159,10 @@ export interface IntrospectedSchema {`;
  * Usage example:
  *
  * import { createQueryBuilder } from '@hypequery/clickhouse';
- * import { IntrospectedSchema } from './path-to-this-file';
+ * import type { IntrospectedColumnDefaults, IntrospectedSchema } from './path-to-this-file';
  *
  * // Create a type-safe query builder
- * const db = createQueryBuilder<IntrospectedSchema>();
+ * const db = createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>();
  *
  * // Now you have full type safety and autocomplete
  * const results = await db
@@ -175,14 +194,23 @@ export async function generateTypeDefinitions(
 /**
  * Generates TypeScript type definitions from the ClickHouse database schema and
  * writes them to `outputPath`, creating the containing directory if needed.
- * Returns the names of the tables represented in the generated file.
+ * Returns the names of the tables represented in the generated file. Pass
+ * `write` to receive the source without touching the file.
  */
 export async function generateTypes(
   outputPath: string,
   options: GenerateTypesOptions
 ): Promise<string[]> {
-  const { client, ...definitionOptions } = options;
-  const generated = await buildTypeDefinitions(client, definitionOptions);
+  const { client, write, ...definitionOptions } = options;
+  const generated = await buildTypeDefinitions(client, {
+    includeTableMetadata: !/\.d\.[cm]?ts$/.test(outputPath),
+    ...definitionOptions,
+  });
+
+  if (write) {
+    await write(generated.contents);
+    return generated.tableNames;
+  }
 
   // Ensure the output directory exists
   const outputDir = path.dirname(path.resolve(outputPath));

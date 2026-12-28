@@ -1,4 +1,4 @@
-import { publicAppOrigin } from "@/lib/endpoints/app-origin";
+import { publicAppOrigin } from "@/lib/config/public-origin";
 import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { looksLikeManagementToken } from "@/lib/management-tokens/token";

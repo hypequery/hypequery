@@ -2,11 +2,10 @@ import { CliError, cloudHttpError } from './cli-error.js';
 import { cloudErrorDetails } from './cloud-error-body.js';
 import type { ProtocolDeploymentReleaseTarget } from '@hypequery/protocol';
 import { liveUrl, type LiveDeploymentFetch } from './live-deployment.js';
+import { isLoopbackHost } from './loopback.js';
 import { readCapped } from './read-capped.js';
 
 const MAX_CONTRACT_BYTES = 1_048_576;
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
  * The origin a generated client calls. Refused when Cloud did not say, when it
@@ -18,7 +17,7 @@ export function clientOrigin(baseUrl: string | undefined): string {
     throw new Error('Cloud did not say where this release is served, so the client would have no base URL. Retry, or update Cloud.');
   }
   const url = new URL(baseUrl);
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname))) {
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopbackHost(url.hostname))) {
     throw new Error(`Cloud serves this release from ${url.origin}, which is not https.`);
   }
   if (url.pathname !== '/' || url.search || url.hash) {

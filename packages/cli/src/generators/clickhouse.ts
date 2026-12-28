@@ -11,6 +11,7 @@ export interface ClickHouseGeneratorOptions {
   excludeTables?: string[];
   onColumn?: GenerateTypesOptions['onColumn'];
   onUnsupportedType?: GenerateTypesOptions['onUnsupportedType'];
+  write?: GenerateTypesOptions['write'];
 }
 
 export { clickhouseToTsType };
@@ -22,6 +23,7 @@ export async function generateClickHouseTypes(options: ClickHouseGeneratorOption
     includeUsageExample: false,
     ...(options.onColumn ? { onColumn: options.onColumn } : {}),
     ...(options.onUnsupportedType ? { onUnsupportedType: options.onUnsupportedType } : {}),
+    ...(options.write ? { write: options.write } : {}),
     ...(options.includeTables ? { includeTables: options.includeTables } : {}),
     ...(options.excludeTables ? { excludeTables: options.excludeTables } : {}),
   };

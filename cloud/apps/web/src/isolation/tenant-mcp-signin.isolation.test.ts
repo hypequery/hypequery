@@ -615,7 +615,7 @@ describe("tenant MCP sign-in (real Postgres)", () => {
       body: "{}",
     });
     // Not a gateway credential, so it is treated as an unauthenticated caller.
-    expect(rest.status).toBe(403);
+    expect(rest.status).toBe(401);
     // Another project's token endpoint knows neither the client nor the token.
     expect((await refresh(globex.production, clientId, tokens.refresh_token)).status).toBe(400);
     expect((await refresh(acme.production, clientId, tokens.refresh_token)).status).toBe(200);

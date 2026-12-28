@@ -1,12 +1,6 @@
 name: Release health
 
-# Daily: the npm `canary` dist-tag of @hypequery/datasets must be no more than
-# 3 days older than the newest main commit that touched a published package.
-# Every push to main publishes a canary, so a larger gap means canary
-# publishing has been failing or skipped. When stale, this opens or comments on
-# the `release-failure` issue and fails. Runbook: docs/release-commands.md
-# ("Release guardrails").
-
+# Successful no-op comparisons count. Also check each verified npm tag.
 on:
   schedule:
     - cron: '23 7 * * *'
@@ -19,6 +13,7 @@ jobs:
   canary-staleness:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       issues: write # release-failure issue when stale
     # Shared with ci.yml's release-failure-alert job, so the issue is never
@@ -30,10 +25,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
-          # Full history (without blobs) so `git log -- packages/...` finds the
-          # newest commit touching a published package.
-          fetch-depth: 0
-          filter: blob:none
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '22'
@@ -41,4 +32,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/release/check-canary-staleness.mjs --package @hypequery/datasets --threshold-days 3
+        run: node scripts/release/check-canary-staleness.mjs

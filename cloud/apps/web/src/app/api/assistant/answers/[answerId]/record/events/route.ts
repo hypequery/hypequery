@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import { json } from "@/lib/semantic-draft/request";
 import {
   answerIdSchema,
@@ -48,7 +49,7 @@ export async function POST(request: Request, { params }: Params) {
   if (authorized.response) return authorized.response;
   const answerId = answerIdSchema.safeParse((await params).answerId);
   if (!answerId.success) return notFound();
-  const body = eventSchema.safeParse(await request.json().catch(() => null));
+  const body = eventSchema.safeParse(await readJson(request));
   if (!body.success) return json({ error: "Send a switch, a rating or a flag." }, 400);
   // The record's own project, whichever project this browser has selected.
   const auth = await scopeToRecord(authorized, { answerId: answerId.data });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { readBoundedBody, readJsonBody, RequestBodyTooLargeError } from "./bounded-body";
+import { readBoundedBody, readJson, readJsonBody, RequestBodyTooLargeError } from "./bounded-body";
 
 function chunked(parts: string[]) {
   const encoder = new TextEncoder();
@@ -34,6 +34,19 @@ describe("bounded request bodies", () => {
     await expect(
       readBoundedBody(chunked(["x".repeat(10), "x".repeat(10)]), 16),
     ).rejects.toBeInstanceOf(RequestBodyTooLargeError);
+  });
+});
+
+describe("JSON bodies read without a schema", () => {
+  it("answers null when the body is too large, not UTF-8 or not JSON", async () => {
+    await expect(readJson(chunked(['{"a":', "1}"]), 16)).resolves.toEqual({ a: 1 });
+    await expect(readJson(chunked(['{"a":', "1}"]), 4)).resolves.toBeNull();
+    await expect(readJson(chunked(["{"]), 16)).resolves.toBeNull();
+    const latin1 = new Request("https://example.test", {
+      method: "POST",
+      body: new Uint8Array([0x22, 0xe9, 0x22]),
+    });
+    await expect(readJson(latin1)).resolves.toBeNull();
   });
 });
 

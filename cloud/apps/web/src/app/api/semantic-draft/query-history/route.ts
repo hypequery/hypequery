@@ -8,6 +8,7 @@ import {
   historySchemaFingerprint,
 } from "@hypequery/onboard-engine/query-history";
 import { readHistoryConsent } from "@/lib/clickhouse/query-history-store";
+import { readJson } from "@/lib/http/bounded-body";
 import { saveQueryHistory } from "@/lib/semantic-draft/evidence/query-history";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 import { loadOrCreateDraft, SemanticDraftConflictError } from "@/lib/semantic-draft/draft/store";
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
   const auth = await authorizeSemanticDraftRequest(request, true);
   if (auth.response) return auth.response;
   if (!auth.draftId) return json({ error: "Select a draft." }, 400);
-  const parsed = input.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Use the current draft revision." }, 400);
   try {
     const connection = await getClickHouseConnection(

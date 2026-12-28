@@ -48,7 +48,7 @@ export const orders = {
     {
       name: "region",
       type: "string",
-      source: sql("lower(region)", "string", []),
+      source: sql("lower(region)", "string", ["region"]),
       filterable: false,
       groupable: true,
     },
@@ -77,7 +77,7 @@ export const orders = {
       name: "netRevenue",
       aggregation: "sum",
       field: "amount",
-      sql: sql("amount - refunded_amount", "number", []),
+      sql: sql("amount - refunded_amount", "number", ["amount", "refunded_amount"]),
       filters: [],
     },
     {

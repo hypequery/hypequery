@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   serverEnvironment: vi.fn(),
 }));
 
+const { ProjectExistsError } = vi.hoisted(() => ({
+  ProjectExistsError: class extends Error {},
+}));
+
 vi.mock("@/lib/clickhouse/connection-store", () => ({
   hasClickHouseConnection: mocks.hasClickHouseConnection,
 }));
@@ -24,6 +28,7 @@ vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.getOrganizationRequestContext,
 }));
 vi.mock("@/lib/projects/provisioning", () => ({
+  ProjectExistsError,
   getDefaultDeploymentTarget: mocks.getDefaultDeploymentTarget,
   provisionDeploymentTarget: mocks.provisionDeploymentTarget,
   updateDeploymentTarget: mocks.updateDeploymentTarget,
@@ -217,9 +222,7 @@ describe("onboarding deployment target", () => {
     mocks.getDefaultDeploymentTarget.mockResolvedValue({
       project: { id: "project-id", slug: "analytics", currentRevision: null },
     });
-    mocks.updateDeploymentTarget.mockRejectedValueOnce(
-      Object.assign(new Error("query failed"), { cause: { code: "23505" } }),
-    );
+    mocks.updateDeploymentTarget.mockRejectedValueOnce(new ProjectExistsError());
     const taken = await PATCH(request(input, "PATCH"));
     expect(taken.status).toBe(409);
     expect((await taken.json()).error).toContain("slug");

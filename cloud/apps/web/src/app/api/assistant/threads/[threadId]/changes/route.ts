@@ -8,6 +8,7 @@ import {
   profileApplied,
   proposalApplied,
 } from "@/lib/assistant/changes";
+import { readJson } from "@/lib/http/bounded-body";
 import { changeSetOf } from "@/lib/semantic-draft/review/change-set";
 import { threadView } from "@/lib/assistant/mode";
 import {
@@ -71,7 +72,7 @@ export async function POST(request: Request, { params }: Params) {
     .string()
     .uuid()
     .safeParse((await params).threadId);
-  const body = decisionSchema.safeParse(await request.json().catch(() => null));
+  const body = decisionSchema.safeParse(await readJson(request));
   if (!id.success) return json({ error: "Chat not found." }, 404);
   if (!body.success) return json({ error: "Choose a change set and what to do with it." }, 400);
   const owner = { projectId: auth.target.project.id, userId: auth.userId };

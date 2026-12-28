@@ -44,7 +44,7 @@ export type FeedbackReporter =
       readonly subject: string;
     };
 
-/** 10 reports an hour per reporter (plans/agent-surface.md "Feedback"), all at once if need be. */
+/** 10 reports an hour per reporter, all at once if need be. */
 export const FEEDBACK_RATE = { perHour: 10 } as const;
 const EMISSION_MS = (60 * 60 * 1000) / FEEDBACK_RATE.perHour;
 const TOLERANCE_MS = EMISSION_MS * (FEEDBACK_RATE.perHour - 1);

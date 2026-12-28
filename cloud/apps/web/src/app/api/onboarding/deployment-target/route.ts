@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { readJson } from "@/lib/http/bounded-body";
 import {
   getDefaultDeploymentTarget,
+  ProjectExistsError,
   provisionDeploymentTarget,
   updateDeploymentTarget,
 } from "@/lib/projects/provisioning";
-import { isUniqueViolation } from "@/db/errors";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { serverEnvironment } from "@/lib/config/server-environment";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
   const existing = await getDefaultDeploymentTarget(context.organization.id, request.headers);
   if (existing) return response(existing);
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   const parsed = targetSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Enter a valid project name and slug." }, { status: 400 });
@@ -132,7 +133,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const parsed = targetSchema.safeParse(await request.json().catch(() => null));
+  const parsed = targetSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Enter a valid project name and slug." }, { status: 400 });
   }
@@ -170,7 +171,7 @@ export async function PATCH(request: Request) {
     }
     return response(target);
   } catch (error) {
-    if (isUniqueViolation(error))
+    if (error instanceof ProjectExistsError)
       return NextResponse.json(
         { error: "Could not update the project. The slug is already in use." },
         { status: 409 },

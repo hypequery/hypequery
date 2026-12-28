@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ConnectDialog } from "@/components/app/connect-dialog";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
+import type { AvailableUpdate } from "@/lib/self-hosted/update-check";
 import { LOWERCASE_UUID } from "@/lib/id-patterns";
 import { can } from "@/lib/organizations/capabilities";
 import { WorkspaceNavigation, workspaceNavigation } from "./workspace-navigation";
@@ -39,6 +40,7 @@ export function AppShell({
   inboxCount = null,
   feedbackEnabled = true,
   hostedOffer,
+  update,
 }: {
   children: ReactNode;
   deploymentTargets: ProvisionedDeploymentTarget[];
@@ -65,6 +67,8 @@ export function AppShell({
   feedbackEnabled?: boolean;
   /** On a self-hosted instance: where to ask us to host it. */
   hostedOffer?: string;
+  /** On a self-hosted instance, for Admins: a newer release. */
+  update?: AvailableUpdate;
 }) {
   const pathname = usePathname();
   const isReview = isDraftReviewPath(pathname);
@@ -187,6 +191,7 @@ export function AppShell({
                   userEmail={userEmail}
                   cli={can(role, "cli:authorize") && canView}
                   hostedOffer={hostedOffer}
+                  update={update}
                 />
               </div>
             </header>

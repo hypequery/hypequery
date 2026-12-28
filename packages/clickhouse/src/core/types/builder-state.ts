@@ -1,5 +1,5 @@
 import type { ColumnType, InferColumnType, TableRecord } from '../../types/schema.js';
-import type { InsertRow } from '../../types/insert.js';
+import type { DefaultsForTable, InsertRow } from '../../types/insert.js';
 import type { Simplify } from './type-helpers.js';
 
 export type SchemaDefinition<Schema extends Record<string, any> = Record<string, any>> = {
@@ -264,24 +264,38 @@ export type FromSubqueryState<
 export type InsertState<
   Schema extends SchemaDefinition<Schema>,
   Table extends keyof Schema,
-  Row
+  Row,
+  Defaults = {}
 > = {
   schema: Schema;
   table: Table;
   row: Row;
+  /**
+   * The target table's columns that have a default expression. Optional so
+   * hand-constructed states stay valid.
+   */
+  defaults?: Defaults;
 };
 
-export type AnyInsertState = InsertState<any, any, any>;
+export type AnyInsertState = InsertState<any, any, any, any>;
+
+export type StateDefaults<State extends AnyInsertState> = NonNullable<State['defaults']>;
 
 export type InitialInsertState<
   Schema extends SchemaDefinition<Schema>,
-  Table extends keyof Schema
-> = InsertState<Schema, Table, InsertRow<Schema[Table]>>;
+  Table extends keyof Schema,
+  Defaults = {}
+> = InsertState<
+  Schema,
+  Table,
+  InsertRow<Schema[Table], DefaultsForTable<Defaults, Table>>,
+  DefaultsForTable<Defaults, Table>
+>;
 
 export type UpdateInsertRow<
   State extends AnyInsertState,
   Row
-> = InsertState<State['schema'], State['table'], Row>;
+> = InsertState<State['schema'], State['table'], Row, StateDefaults<State>>;
 
 /**
  * Resolves an identifier used in a query to the columns it exposes. CTEs are

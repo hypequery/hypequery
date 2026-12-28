@@ -240,7 +240,7 @@ export const auth = betterAuth({
     minPasswordLength: 10,
     // With mail, an address is proven before the account can sign in, so
     // nobody takes an invitation addressed to someone else. Without mail it
-    // can't be proven: see docs/self-hosting/sign-in.md.
+    // can't be proven: see docs/self-hosting/sign-in-and-email.md.
     requireEmailVerification: signIn.mail !== null,
     ...(signIn.mail !== null
       ? {

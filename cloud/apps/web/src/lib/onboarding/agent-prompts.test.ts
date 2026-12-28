@@ -75,9 +75,23 @@ describe("Connect agent prompts", () => {
     expect(team).toContain("ask me which");
   });
   it("sends server-only access modes to the server prompt", () => {
-    expect(connectReactPrompt({ customerOrigin: origin, dataset: null, mode: "backend" })).toBe(
-      connectServerPrompt({ customerOrigin: origin, dataset: null, perCustomer: true }),
-    );
+    expect(
+      connectReactPrompt({
+        appOrigin: "https://app.example.com",
+        customerOrigin: origin,
+        dataset: null,
+        mode: "backend",
+      }),
+    ).toBe(connectServerPrompt({ customerOrigin: origin, dataset: null, perCustomer: true }));
+  });
+  it("signs the CLI in to this instance, not hypequery Cloud", () => {
+    const prompt = connectReactPrompt({
+      appOrigin: "https://app.example.com",
+      customerOrigin: origin,
+      dataset: null,
+      mode: "jwt",
+    });
+    expect(prompt).toContain("login --cloud-url https://app.example.com");
   });
   it("adds MCP with OAuth, or a key read from the environment and never committed", () => {
     const mcp = `${origin}/mcp`;

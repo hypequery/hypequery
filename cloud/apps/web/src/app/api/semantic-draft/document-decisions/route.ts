@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { readJson } from "@/lib/http/bounded-body";
 import {
   authorizeSemanticDraftRequest,
   draftErrorResponse,
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
       { error: "Published documents are read-only. Select a draft to propose changes." },
       400,
     );
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(await readJson(request));
   if (!body.success)
     return json(
       {

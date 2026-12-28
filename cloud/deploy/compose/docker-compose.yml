@@ -1,0 +1,150 @@
+# hypequery on one machine (decision 0034 §10): Postgres, the web app, the
+# executor and, for a public instance, a proxy that gets the certificates.
+#
+#   ./setup.sh            writes the env files below (once; it never overwrites)
+#   docker compose up -d
+#
+# README.md beside this file has the rest. Settings live in the env files, not
+# here: web.env and executor.env for one service each, shared.env for both.
+name: hypequery
+
+# Docker keeps container logs for ever by default, on the disk Postgres uses.
+# Each service keeps its last 50 MB. Point a log driver of your own here to
+# ship them somewhere instead.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # Time to finish a checkpoint before Docker kills it.
+    stop_grace_period: 60s
+    logging: *logging
+    env_file: postgres.env
+    networks: [backend]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./postgres/10-executor-role.sh:/docker-entrypoint-initdb.d/10-executor-role.sh:ro
+    healthcheck:
+      # Over TCP: while Postgres sets up a new volume it answers on its socket
+      # only, and restarts before it is ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applies database migrations when it starts, then serves the app and every
+  # project's endpoints.
+  web:
+    image: ${HYPEQUERY_WEB_IMAGE:-ghcr.io/hypequery/hypequery-web}:${HYPEQUERY_IMAGE_TAG:-1}
+    restart: unless-stopped
+    # Requests in flight finish before an upgrade or restart ends them.
+    stop_grace_period: 40s
+    logging: *logging
+    env_file: [shared.env, web.env]
+    networks: [edge, backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Only in the demo, whose project connects to it at first start.
+      clickhouse:
+        condition: service_healthy
+        required: false
+    ports:
+      # Loopback only: the proxy below, or your own, is what faces the network.
+      - "127.0.0.1:${HYPEQUERY_PORT:-3000}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # Runs queries against ClickHouse. The only service that can read a saved
+  # ClickHouse credential. Not published, and on `backend` only, so the proxy
+  # cannot reach it.
+  executor:
+    image: ${HYPEQUERY_EXECUTOR_IMAGE:-ghcr.io/hypequery/hypequery-executor}:${HYPEQUERY_IMAGE_TAG:-1}
+    restart: unless-stopped
+    # Longer than the executor's own drain (15 s of grace, then 15 s before it
+    # gives up), so a running query is finished or cancelled, never cut off.
+    stop_grace_period: 40s
+    logging: *logging
+    env_file: [shared.env, executor.env]
+    networks: [backend]
+    depends_on:
+      # Its tables and grants exist once web has migrated.
+      web:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # TLS for the app's host and for each project's host under the customer
+  # domain. setup.sh turns this on (COMPOSE_PROFILES=proxy) when given a
+  # public host. Leave it off to put your own proxy in front of port 3000.
+  caddy:
+    profiles: [proxy]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      HYPEQUERY_APP_HOST: ${HYPEQUERY_APP_HOST:-}
+      HYPEQUERY_CUSTOMER_DOMAIN: ${HYPEQUERY_CUSTOMER_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Sample data for a first look: `./setup.sh --demo`. A small SaaS's tenants,
+  # users, events and subscriptions, in a ClickHouse only the `backend` network reaches.
+  clickhouse:
+    profiles: [demo]
+    image: clickhouse/clickhouse-server:25.8
+    restart: unless-stopped
+    logging: *logging
+    env_file: clickhouse.env
+    networks: [backend]
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./demo/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+# Two networks, so the proxy can reach the web app and nothing else. Postgres,
+# the executor and the demo ClickHouse are on `backend`, which only web joins
+# from the outside-facing side.
+networks:
+  edge:
+  backend:
+
+volumes:
+  postgres:
+  clickhouse:
+  caddy-data:
+  caddy-config:

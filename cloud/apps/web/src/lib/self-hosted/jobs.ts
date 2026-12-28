@@ -15,6 +15,8 @@ import { enforceRetention } from "../../../scripts/cleanup-retention.mjs";
 import type { ScheduledJob } from "./scheduler";
 import { sendTelemetry, telemetrySettings, TELEMETRY_INTERVAL_MS } from "./telemetry";
 import { instanceSettings, telemetryStore } from "./telemetry-store";
+import { checkForUpdate, updateCheckEnabled, UPDATE_CHECK_INTERVAL_MS } from "./update-check";
+import { updateStore } from "./update-store";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -65,6 +67,13 @@ export function selfHostedJobs(environment: Environment, databaseUrl: string): S
       everyMs: TELEMETRY_INTERVAL_MS,
       run: () =>
         sendTelemetry(environment, { store: telemetryStore, settings: instanceSettings, fetch }),
+    });
+  }
+  if (updateCheckEnabled(environment)) {
+    jobs.push({
+      name: "update-check",
+      everyMs: UPDATE_CHECK_INTERVAL_MS,
+      run: () => checkForUpdate(environment, { store: updateStore, fetch }),
     });
   }
   return jobs;

@@ -8,6 +8,7 @@ import {
   readUnboundedChecksState,
   recordUnboundedChecksConsent,
 } from "@/lib/clickhouse/connection-store";
+import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
   const found = await scope(request);
   if ("error" in found) return found.error;
   const { context, target } = found;
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const parsed = bodySchema.safeParse(await readJson(request));
   if (!parsed.success) return json({ error: "Choose whether to run checks." }, 400);
 
   if (parsed.data.answer === "decline") {

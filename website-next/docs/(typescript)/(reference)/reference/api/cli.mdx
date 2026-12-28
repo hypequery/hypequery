@@ -400,6 +400,7 @@ This is the command most users want after initial setup. Run it whenever your Cl
 - **`--tables <names>`** – Comma-separated list of tables to include. By default all ClickHouse tables are introspected
 - **`--database <type>`** – Override the detected database driver: `clickhouse` or `chdb`
 - **`--chdb-path <path>`** – With `--database chdb`, select the embedded session directory to introspect; omit only when intentionally generating against a new in-memory session
+- **`--check`** – Do not write; exit non-zero when the types file is missing or doesn't match the database
 
 `hypequery generate:types` is an alias for `hypequery generate` and accepts the same options.
 
@@ -411,9 +412,39 @@ The generator:
 - Generates TypeScript interfaces for all tables
 - Updates your schema file with type-safe definitions
 
+**What it writes:**
+
+| Export | Use |
+|--------|-----|
+| `IntrospectedSchema` | Column types by table. The first type argument of `createQueryBuilder` |
+| `IntrospectedColumnDefaults` | Columns with a `DEFAULT`, `MATERIALIZED`, `ALIAS` or `EPHEMERAL` expression. The optional second type argument (needs `@hypequery/clickhouse` 2.17 or later), so [inserts follow the table's defaults](/docs/query-building/inserts#columns-with-defaults) |
+| `tables` | Each table's engine. Pass it to `createQueryBuilder` (2.17 or later) to be [warned about a missing `FINAL`](/docs/reference/clickhouse-behavior#get-warned-when-final-is-missing). Left out when the output is a `.d.ts` file |
+| `<Table>Record` | The row type of each table |
+
 For remote ClickHouse, ensure the `CLICKHOUSE_*` variables are set (or run `hypequery init` first). For chDB, use an on-disk session path when the schema was created by another process; an in-memory session starts empty in each CLI invocation.
 
 Unlike `init`, `generate` does not scaffold `client.ts` or `queries.ts`. It only updates the generated schema types.
+
+Each table in `IntrospectedSchema` also gets a comment with its engine and sorting key, for anyone (or any coding agent) reading the file. `Replicated` and `Shared` are left out of engine names, so a local table and its production copy generate the same file.
+
+### Catch schema drift in CI
+
+Commit `analytics/schema.ts`, then run `--check` against the database your code will use:
+
+<CodeBlock>
+```bash
+npx hypequery generate --check
+```
+</CodeBlock>
+
+It exits with code 1 when a table, its engine or sorting key, a column, its type or its default kind (such as `DEFAULT` or `MATERIALIZED`) no longer matches the committed file. Changes the file doesn't record pass, such as a new default value or partition key.
+
+The file is compared exactly, so:
+
+- Pass the same `--tables` and `--output` you generate with.
+- Connect as a user that sees the same tables. ClickHouse hides tables a user has no grants on.
+- Exclude the file from your formatter.
+- Regenerate after upgrading `@hypequery/cli`, which can change the generated output.
 
 **Example:**
 

@@ -40,6 +40,7 @@ async function releaseForKeys(
       url: `${customerEndpointOrigin(target.project.endpointSlug)}${dataset.endpoint.path}`,
       dataset: String(dataset.name),
       measure: dataset.measures[0] ? String(dataset.measures[0].name) : null,
+      dimension: dataset.dimensions.find((dimension) => dimension.groupable)?.name ?? null,
       scoped: customerScoped(dataset),
     },
     policy,
