@@ -99,11 +99,13 @@ function Harness({
   revision,
   readOnly = false,
   withDependency = false,
+  over = {},
 }: {
   id: string;
   revision?: number;
   readOnly?: boolean;
   withDependency?: boolean;
+  over?: Partial<DraftState>;
 }) {
   const [state, setState] = useState({
     ...initial,
@@ -129,6 +131,7 @@ function Harness({
           })),
         }).contract
       : contract,
+    ...over,
   });
   const model = {
     state: revision ? { ...state, revision } : state,
@@ -316,4 +319,37 @@ describe("filter editing in the shared draft session", () => {
       ((await rowAction(user, "Edit filter status_filter")) as HTMLButtonElement).disabled,
     ).toBe(true);
   }, 15000);
+});
+
+describe("the dataset's customer column", () => {
+  const draft = prepareProtocolDeploymentContract({
+    ...contract,
+    datasets: contract.datasets.map((dataset) => ({
+      ...dataset,
+      dimensions: [
+        ...dataset.dimensions,
+        {
+          name: "tenant",
+          type: "string",
+          source: { kind: "column", column: "tenant_id" },
+          filterable: true,
+          groupable: true,
+        },
+      ],
+    })),
+  }).contract;
+  const button = () => screen.getByRole("button", { name: "Shared with every customer" });
+
+  it("warns until a member has confirmed the dataset is shared on purpose", () => {
+    const view = render(<Harness id="unsettled" over={{ draft }} />);
+    expect(button().className).toContain("text-draft");
+    view.unmount();
+    render(
+      <Harness
+        id="settled"
+        over={{ draft, sharedDatasets: { orders: { column: "tenant_id" } } }}
+      />,
+    );
+    expect(button().className).not.toContain("text-draft");
+  });
 });

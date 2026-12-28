@@ -1,3 +1,6 @@
+vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
+  readSharedDatasets: async () => null,
+}));
 vi.mock("@/lib/onboarding/preference-store", () => ({
   readOnboardingPreference: async () => ({ deployment: "ui", startingPoint: "assisted" }),
 }));
@@ -212,6 +215,7 @@ describe("draft editor selection", () => {
       expect.anything(),
       { userId: "user", organizationSlug: "acme", role: "member" },
       "draft-a",
+      expect.any(Function),
       expect.any(Function),
     );
     expect(mocks.named).toHaveBeenCalledWith(

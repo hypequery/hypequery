@@ -209,8 +209,11 @@ export function DraftMeasureEditor({
   const tableColumns =
     state.schema.tables.find((table) => table.name === dataset?.source)?.columns ?? [];
   const customerScope = useMemo(
-    () => contractCustomerScope(state.draft, null).find((scope) => scope.dataset === datasetName),
-    [state.draft, datasetName],
+    () =>
+      contractCustomerScope(state.draft, state.sharedDatasets ?? null).find(
+        (scope) => scope.dataset === datasetName,
+      ),
+    [state.draft, state.sharedDatasets, datasetName],
   );
   const columns = tableColumns.filter((column) => column.supported);
   const fields = datasetFieldContents({

@@ -1021,13 +1021,15 @@
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
+    "apps/web/src/app/(app)/(chat)/chat/page.test.tsx": "Reads the datasets confirmed as shared for the draft editor.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape.",
     "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one.",
     "apps/web/src/app/(app)/(chat)/layout.tsx": "The sidebar row has its own file.",
     "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration.",
-    "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
+    "apps/web/src/app/(app)/datasets/(model)/page.test.tsx": "Reads the datasets confirmed as shared for the draft editor.",
+    "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed. Reads the datasets confirmed as shared for the draft editor.",
     "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
@@ -1150,8 +1152,8 @@
     "apps/web/src/app/api/semantic-draft/passing/route.test.ts": "Covers the unscoped datasets in the preview.",
     "apps/web/src/app/api/semantic-draft/passing/route.ts": "Limits the size of the request body. The preview lists the datasets in the subset that aren't scoped to a customer.",
     "apps/web/src/app/api/semantic-draft/query-history/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
-    "apps/web/src/app/api/semantic-draft/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged. Reads the datasets confirmed as shared for the draft editor.",
+    "apps/web/src/app/api/semantic-draft/route.ts": "Limits the size of the request body. Reads the datasets confirmed as shared for the draft editor.",
     "apps/web/src/app/api/semantic-draft/runs/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/save/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/setup/route.ts": "Limits the size of the request body.",
@@ -1310,6 +1312,7 @@
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents. Shows the dataset's customer column beside its title.",
+    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": "Covers the customer column's warning.",
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
@@ -1421,6 +1424,7 @@
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.ts": "Needs only each shared choice's column, so the draft editor can use it.",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
@@ -1533,8 +1537,8 @@
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
-    "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
-    "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
+    "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer. Carries the datasets confirmed as shared.",
+    "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer. Carries the datasets confirmed as shared.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
@@ -2094,10 +2098,6 @@
       "mode": "100644",
       "blob": "690000d2c17021fcf55e46c8d32faa2101b941d9"
     },
-    "apps/web/src/app/(app)/(chat)/chat/page.test.tsx": {
-      "mode": "100644",
-      "blob": "7bb02d3d045e35a389cda5e84d637217a9fe6b58"
-    },
     "apps/web/src/app/(app)/(chat)/chat/trace/[answerId]/page.tsx": {
       "mode": "100644",
       "blob": "557a84a4f1873dcd1db923db40c4f4adad5d4d75"
@@ -2117,10 +2117,6 @@
     "apps/web/src/app/(app)/datasets/(model)/loading.tsx": {
       "mode": "100644",
       "blob": "6933142b53367623b7f9162f855ea392d8e6ecb7"
-    },
-    "apps/web/src/app/(app)/datasets/(model)/page.test.tsx": {
-      "mode": "100644",
-      "blob": "35a500feac9ab406f09bdbf4e9513f380e5a1d94"
     },
     "apps/web/src/app/(app)/datasets/review/loading.tsx": {
       "mode": "100644",
@@ -3945,10 +3941,6 @@
     "apps/web/src/components/semantic-draft/editor/filter-editing-table.tsx": {
       "mode": "100644",
       "blob": "a30e8e5cc8a627f8d72c1d7f6bd050a078cdbc8d"
-    },
-    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": {
-      "mode": "100644",
-      "blob": "8522e897e1539726ef24b674ec6655a1218f57ab"
     },
     "apps/web/src/components/semantic-draft/editor/filter-row-form.test.tsx": {
       "mode": "100644",
@@ -5949,10 +5941,6 @@
     "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": {
       "mode": "100644",
       "blob": "9fc5f8423b2d95a544a556a1d98d8e9ac00d4040"
-    },
-    "apps/web/src/lib/customer-access/contract-customer-scope.ts": {
-      "mode": "100644",
-      "blob": "60bc59376f0f3d9453abd4755d3d2bdb65bdcea9"
     },
     "apps/web/src/lib/customer-access/jwt-diagnosis.test.ts": {
       "mode": "100644",

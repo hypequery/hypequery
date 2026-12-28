@@ -78,7 +78,8 @@ function customerLink(
  */
 export function contractCustomerScope(
   contract: ProtocolDeploymentContractAnyVersion,
-  shared: SharedDatasetChoices | null,
+  /** Only the column each choice was made for matters here. */
+  shared: Readonly<Record<string, Pick<SharedDatasetChoices[string], "column">>> | null,
 ): DatasetCustomerScope[] {
   const byName = new Map(contract.datasets.map((dataset) => [String(dataset.name), dataset]));
   return contract.datasets

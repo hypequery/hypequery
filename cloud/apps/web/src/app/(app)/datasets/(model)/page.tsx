@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { SemanticDraftWorkspace } from "@/components/semantic-draft/semantic-draft-workspace";
+import { readSharedDatasets } from "@/lib/customer-access/shared-datasets-store";
 import { readOnboardingPreference } from "@/lib/onboarding/preference-store";
 import { loadDraftState } from "@/lib/semantic-draft/draft-view";
 import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
@@ -121,6 +122,7 @@ async function draftModel({
             },
             named.id,
             readOnboardingPreference,
+            readSharedDatasets,
           )}
           firstDeployment={!target.project.currentRevision}
           initialDraftId={named.id}
