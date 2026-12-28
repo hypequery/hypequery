@@ -1,7 +1,7 @@
 {
   "name": "hypequery-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0-rc.0",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "pnpm --filter @hypequery/embed build && pnpm --filter @hypequery-app/web dev",
