@@ -4,6 +4,7 @@ import type { ProtocolDeploymentReleaseTarget } from "@hypequery/protocol";
 
 import { db } from "@/db";
 import { organization as authOrganization } from "@/db/auth-schema";
+import { isUniqueViolation } from "@/db/errors";
 import { projects } from "@/db/schema";
 import { checkProjectAllowance } from "@/lib/billing/plan-enforcement";
 import { PlanLimitError } from "@/lib/billing/plan-limits";
@@ -26,7 +27,17 @@ export type DeploymentTargetInput = {
    * from the organisation and project slugs, with a suffix on collision.
    */
   endpointSlug?: string;
+  /** Refuse a slug the organisation already uses, instead of returning that project. */
+  mustBeNew?: boolean;
 };
+
+/** The organisation already has a project with the slug a new or renamed one asked for. */
+export class ProjectExistsError extends Error {
+  constructor(readonly slug: string) {
+    super(`A project "${slug}" already exists.`);
+    this.name = "ProjectExistsError";
+  }
+}
 
 /** The requested `endpointSlug` belongs to another project. */
 export class EndpointSlugTakenError extends Error {
@@ -137,7 +148,7 @@ export function getDefaultDeploymentTarget(organizationId: string, headers: Head
 
 /**
  * Creates the organization's project with this slug, or returns the existing
- * one. The database resolves both hostname collisions and concurrent creation.
+ * one (`mustBeNew` throws `ProjectExistsError` instead). The database resolves both hostname collisions and concurrent creation.
  * A new project must fit the plan's projects; past it this throws
  * `PlanLimitError`, which each caller answers in its own shape. Two creates
  * racing at the limit can both pass: the count isn't locked.
@@ -146,7 +157,12 @@ export async function provisionDeploymentTarget(
   organization: OrganizationIdentity,
   input: DeploymentTargetInput,
 ): Promise<ProvisionedDeploymentTarget> {
-  let project = await projectBySlug(organization.id, input.project.slug);
+  const existing = async () => {
+    const found = await projectBySlug(organization.id, input.project.slug);
+    if (found && input.mustBeNew) throw new ProjectExistsError(input.project.slug);
+    return found;
+  };
+  let project = await existing();
   if (!project) {
     const refusal = await checkProjectAllowance(organization.id);
     if (refusal) throw new PlanLimitError(refusal);
@@ -168,7 +184,7 @@ export async function provisionDeploymentTarget(
       .returning();
     // Another writer may have created the same project; return it. Otherwise the
     // hostname was claimed by a different project; retry with a short suffix.
-    project = inserted[0] ?? (await projectBySlug(organization.id, input.project.slug));
+    project = inserted[0] ?? (await existing());
   }
 
   if (!project) {
@@ -182,7 +198,8 @@ export async function provisionDeploymentTarget(
 /**
  * Renames the request's selected project (see `getDefaultDeploymentTarget`).
  * An `endpointSlug` moves its address too; callers allow that only before the
- * first deployment. A taken one throws `EndpointSlugTakenError`.
+ * first deployment. A taken one throws `EndpointSlugTakenError`; without one, a
+ * project slug the organisation already uses throws `ProjectExistsError`.
  */
 export async function updateDeploymentTarget(
   organization: OrganizationIdentity,
@@ -208,17 +225,13 @@ export async function updateDeploymentTarget(
     .where(and(eq(projects.id, existing.project.id), eq(projects.organizationId, organization.id)))
     .returning()
     .catch((error: unknown) => {
-      if (input.endpointSlug && isUniqueViolation(error)) throw new EndpointSlugTakenError();
-      throw error;
+      if (!isUniqueViolation(error)) throw error;
+      throw input.endpointSlug
+        ? new EndpointSlugTakenError()
+        : new ProjectExistsError(input.project.slug);
     });
   const updated = updatedRows[0];
   return updated ? resultFromRow(updated) : null;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  if ((error as { code?: unknown }).code === "23505") return true;
-  return isUniqueViolation((error as { cause?: unknown }).cause);
 }
 
 export async function provisionDefaultDeploymentTarget(

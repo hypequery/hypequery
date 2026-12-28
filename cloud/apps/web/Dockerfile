@@ -18,12 +18,14 @@ COPY apps/executor/package.json apps/executor/package.json
 COPY packages/execution-contract/package.json packages/execution-contract/package.json
 COPY packages/embed/package.json packages/embed/package.json
 COPY packages/onboard-engine/package.json packages/onboard-engine/package.json
+COPY patches patches
 RUN pnpm install --frozen-lockfile --filter "@hypequery-app/web..."
 
 COPY packages packages
 COPY apps/web apps/web
 # next build type-checks the app's tests too, and some import these.
 COPY apps/executor/src apps/executor/src
+COPY evaluation evaluation
 
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_POSTHOG_HOST

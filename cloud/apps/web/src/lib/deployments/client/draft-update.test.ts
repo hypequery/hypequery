@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DraftUpdate } from "@/lib/deployments/draft-update";
 import { draftUpdateRequest, submitDraftUpdate } from "./draft-update";
 const update = {
@@ -9,6 +9,8 @@ const update = {
   latestReleaseIdentity: "c".repeat(64),
   contract: { private: "candidate" },
 } as unknown as DraftUpdate;
+afterEach(() => vi.unstubAllGlobals());
+
 describe("draft update request generation", () => {
   it("sends only exact pins and choices, never a client candidate", () => {
     expect(draftUpdateRequest(update, "apply", { conflict: "draft" })).toEqual({
@@ -22,7 +24,8 @@ describe("draft update request generation", () => {
   });
   it("encodes the draft ID and preserves generation pins for preview", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ update }));
-    await submitDraftUpdate(update, "preview", {}, fetcher);
+    vi.stubGlobal("fetch", fetcher);
+    await submitDraftUpdate(update, "preview", {});
     const [url, options] = fetcher.mock.calls[0]!;
     expect(url).toBe("/api/drafts/draft%2Fid/update");
     expect(JSON.parse(String(options!.body))).toEqual(draftUpdateRequest(update, "preview", {}));
@@ -31,7 +34,8 @@ describe("draft update request generation", () => {
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ error: "Production changed" }, { status: 409 }));
-    await expect(submitDraftUpdate(update, "apply", {}, fetcher)).rejects.toMatchObject({
+    vi.stubGlobal("fetch", fetcher);
+    await expect(submitDraftUpdate(update, "apply", {})).rejects.toMatchObject({
       message: "Production changed",
       status: 409,
     });

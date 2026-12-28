@@ -180,6 +180,22 @@ describe("semantic draft route", () => {
     expect((await (await GET(request("GET"))).json()).dirty).toBe(false);
   });
 
+  it("says when only the documents differ from the live ones", async () => {
+    const businessProfile = { glossary: [{ term: "Churn", meaning: "Cancelled" }] };
+    const documentsChanged = async () =>
+      (await (await GET(request("GET"))).json()).documentsChanged;
+    mocks.readActiveDeploymentContract.mockResolvedValue({ deployment: contract });
+    expect(await documentsChanged()).toBe(false);
+    const draft = await mocks.loadOrCreateDraft();
+    mocks.loadOrCreateDraft.mockResolvedValue({ ...draft, businessProfile });
+    expect(await documentsChanged()).toBe(true);
+    mocks.readActiveDeploymentContract.mockResolvedValue({
+      deployment: contract,
+      businessContext: { kind: "hypequery-business-context", version: 1, ...businessProfile },
+    });
+    expect(await documentsChanged()).toBe(false);
+  });
+
   it("applies an inline copy edit and saves it", async () => {
     const response = await PATCH(
       request("PATCH", {

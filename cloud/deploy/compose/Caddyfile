@@ -1,0 +1,24 @@
+# The bundled proxy. The app's host gets its certificate when Caddy starts.
+# Each project's host ({slug}.<customer domain>) gets one the first time it is
+# visited, after the app confirms the project exists.
+{
+	on_demand_tls {
+		ask http://web:8080/api/self-hosted/certificate
+	}
+}
+
+{$HYPEQUERY_APP_HOST} {
+	# The certificate question is the proxy's own, not the internet's.
+	@internal path /api/self-hosted/*
+	respond @internal 404
+
+	reverse_proxy web:8080
+}
+
+*.{$HYPEQUERY_CUSTOMER_DOMAIN} {
+	tls {
+		on_demand
+	}
+
+	reverse_proxy web:8080
+}

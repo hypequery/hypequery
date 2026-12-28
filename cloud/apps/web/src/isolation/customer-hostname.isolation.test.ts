@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { organization, organizationSubscriptions, projects } from "@/db/schema";
-import { provisionDeploymentTarget } from "@/lib/projects/provisioning";
+import { ProjectExistsError, provisionDeploymentTarget } from "@/lib/projects/provisioning";
 
 const prefix = `iso-host-${randomUUID().slice(0, 8)}`;
 const first = { id: randomUUID(), slug: prefix };
@@ -46,6 +46,22 @@ describe("customer hostname allocation", () => {
     expect(results.every((result) => result.project.endpointSlug === `${prefix}-concurrent`)).toBe(
       true,
     );
+  });
+
+  it("gives a new project's slug to one of its concurrent creators and refuses the rest", async () => {
+    const results = await Promise.allSettled(
+      Array.from({ length: 5 }, () =>
+        provisionDeploymentTarget(first, {
+          project: { name: "Only one", slug: "only-one" },
+          mustBeNew: true,
+        }),
+      ),
+    );
+    const refused = results.flatMap((result) =>
+      result.status === "rejected" ? [result.reason as unknown] : [],
+    );
+    expect(refused).toHaveLength(4);
+    for (const reason of refused) expect(reason).toBeInstanceOf(ProjectExistsError);
   });
 
   it("preserves hostnames on rename and uses the current organization slug for new projects", async () => {

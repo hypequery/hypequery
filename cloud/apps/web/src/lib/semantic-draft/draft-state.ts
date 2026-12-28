@@ -42,5 +42,7 @@ export type DraftState = {
   savedContract: Draft;
   /** What is live now (null before the first publish); absent from older responses. */
   liveContract?: Draft | null;
+  /** The documents (business context, KPIs, glossary) differ from the live ones; absent from older responses. */
+  documentsChanged?: boolean;
   everSaved: boolean;
 };

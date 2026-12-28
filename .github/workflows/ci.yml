@@ -21,7 +21,7 @@ on:
 # holding runners (the org shares 20 concurrent jobs). Pushes to main each get
 # their own group. Serialize nightly and manual comparisons through verification.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.run_id || 'canary' }}
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.run_id || format('canary-{0}', github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -452,9 +452,11 @@ jobs:
           retention-days: 7
 
   release:
+    # queue: max keeps every waiting run. By default a newer push cancels the
+    # one waiting, which could drop a stable publish without a failure alert.
     concurrency:
       group: changesets-main
-      cancel-in-progress: false
+      queue: max
     needs: [build, postgres, python-clients]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

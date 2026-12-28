@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { npmView } from './utils/npm-registry.mjs';
-import { parsePackageList } from './utils/publishable-packages.mjs';
+import { checkCanaryTag } from './utils/npm-registry.mjs';
+import { packageSpec, parsePackageList } from './utils/publishable-packages.mjs';
+import { pollUntilVerified } from './utils/registry-verification.mjs';
 
 const expected = parsePackageList(readFileSync('snapshots/expected.json', 'utf8'));
 const state = JSON.parse(readFileSync('snapshots/state.json'));
@@ -15,6 +16,11 @@ for (const { name, version } of expected) {
   execFileSync('npm', ['publish', file, '--tag', 'canary', '--access', 'public', '--provenance'], { stdio: 'inherit' });
 }
 execFileSync('node', ['scripts/release/verify-npm-publish.mjs', '--packages-file', 'snapshots/expected.json'], { stdio: 'inherit' });
-for (const [name, { version }] of Object.entries(state)) {
-  if (await npmView(name, ['dist-tags.canary']) !== version) throw new Error('Unexpected canary tag for ' + name);
+// npm can serve the old dist-tag for minutes after the version itself resolves.
+const wrongTags = await pollUntilVerified(
+  Object.entries(state).map(([name, { version }]) => ({ name, version })),
+  checkCanaryTag,
+);
+if (wrongTags.length) {
+  throw new Error('Unexpected canary tags: ' + wrongTags.map(({ item, reason }) => `${packageSpec(item)} (${reason})`).join(', '));
 }

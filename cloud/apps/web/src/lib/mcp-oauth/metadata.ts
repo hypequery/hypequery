@@ -1,12 +1,7 @@
+import { publicOrigin } from "@/lib/config/public-origin";
+
 /** The issuer: this deployment's canonical origin, never the Host header. */
-export function oauthIssuer(canonicalOrigin = process.env.BETTER_AUTH_URL): string | undefined {
-  if (!canonicalOrigin) return undefined;
-  try {
-    return new URL(canonicalOrigin).origin;
-  } catch {
-    return undefined;
-  }
-}
+export const oauthIssuer = publicOrigin;
 
 /** Where Better Auth is mounted; its authorization server's issuer ends with it. */
 export const OAUTH_AUTHORIZATION_SERVER_PATH = "/api/auth";

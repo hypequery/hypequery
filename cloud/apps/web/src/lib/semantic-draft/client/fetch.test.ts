@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { draftErrorMessage, draftFetch, draftHeaders, errorOf } from "./fetch";
+import { draftErrorMessage, draftFetch, draftJson, draftHeaders, errorOf } from "./fetch";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -177,4 +177,44 @@ it("adds recovery to a server error while preserving its explanation", async () 
   expect(
     await errorOf(Response.json({ error: "Could not save the draft." }, { status: 500 }), "Failed"),
   ).toBe("Could not save the draft. Try again. If it keeps failing, contact support.");
+});
+
+it("answers with the JSON, or fails with the reason and the status", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ revision: 2 }));
+  vi.stubGlobal("fetch", fetch);
+  const options = { draftId: "draft-a", json: { revision: 1 }, fallback: "Could not save." };
+  await expect(draftJson("/api/x", options)).resolves.toEqual({ revision: 2 });
+  expect(fetch.mock.calls[0]![1]).toMatchObject({ method: "POST", body: '{"revision":1}' });
+
+  fetch.mockResolvedValueOnce(Response.json({ error: "Changed." }, { status: 409 }));
+  await expect(draftJson("/api/x", options)).rejects.toMatchObject({
+    name: "RequestError",
+    message: "Changed.",
+    status: 409,
+  });
+  fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await expect(draftJson("/api/x", options)).rejects.toMatchObject({
+    message: expect.stringContaining("Could not connect."),
+    status: 0,
+  });
+  fetch.mockResolvedValueOnce(new Response("<html>"));
+  await expect(draftJson("/api/x", options)).rejects.toMatchObject({
+    message: expect.stringContaining("unexpected response"),
+    status: 200,
+  });
+});
+
+it("gives a caller that cancelled its request its own reason back", async () => {
+  const controller = new AbortController();
+  const reason = new DOMException("Left the page", "AbortError");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      controller.abort(reason);
+      throw reason;
+    }),
+  );
+  await expect(
+    draftJson("/api/x", { signal: controller.signal, fallback: "Could not load." }),
+  ).rejects.toBe(reason);
 });

@@ -2,7 +2,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { GateIssue, GateResult } from "@/lib/semantic-draft/checks/gate-types";
 import type { MeasureReferences } from "@/lib/semantic-draft/edits/measure-edit";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
-import { errorOf } from "./fetch";
+import { draftJson } from "./fetch";
 
 export type MeasurePreview = {
   ok: boolean;
@@ -16,25 +16,19 @@ export async function saveMeasureChanges(
   state: DraftState,
   contract: ProtocolDeploymentContractAnyVersion,
   expectedRevision: number,
-  fetcher: typeof fetch = fetch,
 ): Promise<DraftState> {
-  const response = await fetcher(`/api/drafts/${encodeURIComponent(state.deploymentDraftId)}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ contract, expectedRevision }),
-  });
-  if (!response.ok)
-    throw Object.assign(new Error(await errorOf(response, "Could not save the dataset changes.")), {
-      status: response.status,
-    });
-  const { draft } = (await response.json()) as {
+  const { draft } = await draftJson<{
     draft: {
       contract: ProtocolDeploymentContractAnyVersion;
       revision: number;
       draftIdentity: string;
       gates: GateResult[];
     };
-  };
+  }>(`/api/drafts/${encodeURIComponent(state.deploymentDraftId)}`, {
+    method: "PUT",
+    json: { contract, expectedRevision },
+    fallback: "Could not save the dataset changes.",
+  });
   return {
     ...state,
     draft: draft.contract,

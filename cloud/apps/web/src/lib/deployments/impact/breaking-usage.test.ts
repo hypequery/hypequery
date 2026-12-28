@@ -380,6 +380,30 @@ describe("consumer-impact counts", () => {
     expect(result.fields.find((field) => field.label === "orders.revenue")?.requests).toBe(5);
     expect(result.fields.find((field) => field.label === "orders.byChannel")?.requests).toBe(5);
   });
+  it.each([
+    ["a nested measure's grain", { kind: "nested", grain: ["status"], then: "max" }, "status"],
+    ["a total's kept dimensions", { kind: "total", keep: ["status"] }, "status"],
+    ["a total's dropped dimensions", { kind: "total", exclude: ["status"] }, "status"],
+    [
+      "a nested measure's time grain",
+      { kind: "nested", grain: [], timeGrain: "day", then: "max" },
+      "createdAt",
+    ],
+  ])("counts %s as used by a request that names only the measure", (_, extra, field) => {
+    const before = published();
+    if (!orders(before).dimensions.some((item: Json) => item.name === field))
+      orders(before).dimensions.push(dimension(field));
+    // Added after the diff: the pinned protocol may not know these measures.
+    const after = structuredClone(before);
+    orders(after).dimensions.find((item: Json) => item.name === field).source.column = "moved";
+    const diff = diffContracts(asContract(before), asContract(after));
+    orders(before).measures.push({ name: "peak", measure: "revenue", ...extra });
+    const result = matchChangedUsage(diff, asContract(before), [
+      row("peak", { dataset: "orders", measures: ["peak"] }, { requests: 2 }),
+      row("plain", { dataset: "orders", measures: ["revenue"] }, { requests: 5 }),
+    ]);
+    expect(result.fields.find((item) => item.label === `orders.${field}`)?.requests).toBe(2);
+  });
   it("resolves relationship fields and preserves callers sharing a display label", () => {
     const result = changed(
       (draft) => {

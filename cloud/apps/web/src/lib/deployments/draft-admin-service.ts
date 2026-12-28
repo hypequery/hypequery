@@ -2,6 +2,7 @@ import { DeploymentIntakeError } from "@hypequery/deployment";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
+import { isUniqueViolation } from "@/db/errors";
 import { deploymentActivations, deploymentDrafts, projects, semanticDrafts } from "@/db/schema";
 import { validateDraftName } from "@/lib/control-plane/drafts";
 import { draftManagementRefusal } from "./draft-status";
@@ -61,11 +62,6 @@ async function managedDraft(draftId: string, organizationId: string) {
           row.latestReleaseIdentity === row.currentReleaseIdentity,
       }),
   };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const { code, cause } = error as { code?: string; cause?: { code?: string } };
-  return (code ?? cause?.code) === "23505";
 }
 
 export type RenameDraftOutcome =

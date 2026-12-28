@@ -25,6 +25,16 @@ describe("workspace selection", () => {
     for (const path of ["/logs", "/apis", "/datasets", "/settings", "/deployments"])
       expect(targetSwitchHref(path)).toBe(path);
   });
+  it("leaves another project's record for its list, and keeps the pages beside it", () => {
+    const id = "4d50c6b7-68cc-4a0a-bc62-fec302c3e739";
+    expect(targetSwitchHref(`/settings/customers/${id}`)).toBe("/settings/customers");
+    expect(targetSwitchHref(`/dashboards/${id}`)).toBe("/dashboards");
+    expect(targetSwitchHref(`/dashboards/${id}/tiles/new`)).toBe("/dashboards");
+    expect(targetSwitchHref("/deployments/versions/v12")).toBe("/deployments");
+    expect(targetSwitchHref(`/chat/trace/${id}`)).toBe("/datasets");
+    for (const path of ["/settings/customers/setup", "/deployments/drafts", "/dashboards"])
+      expect(targetSwitchHref(path)).toBe(path);
+  });
   it("preserves workspace selection alongside page filters and anchors", () => {
     expect(workspaceNavigationHref("/logs?status=error#requests", "draft/a")).toBe(
       "/logs?status=error&draft=draft%2Fa#requests",

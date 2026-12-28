@@ -162,6 +162,43 @@ describe("useChatThread", () => {
     expect(result.current.input).toBe("Exclude rows where users.is_internal is true.");
   });
 
+  it("puts back what was typed, and says so, when the page added to it", async () => {
+    const { transport, sent } = scripted([new Error("Unavailable.")]);
+    const onReturned = vi.fn();
+    const { result } = renderHook(() => useChatThread({ transport, loadKey: null }));
+    await act(
+      async () =>
+        void (await result.current.send("Wrong number. Check May.", {
+          typed: "Check May.",
+          onReturned,
+        })),
+    );
+    expect(sent).toEqual(["Wrong number. Check May."]);
+    expect(result.current.input).toBe("Check May.");
+    expect(onReturned).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a message typed meanwhile alone when a turn fails", async () => {
+    let fail = () => {};
+    const transport: ChatTransport = {
+      async *send() {
+        await new Promise<void>((resolve) => (fail = resolve));
+        throw new Error("Unavailable.");
+      },
+    };
+    const onReturned = vi.fn();
+    const { result } = renderHook(() => useChatThread({ transport, loadKey: null }));
+    act(
+      () =>
+        void result.current.send("Wrong number. Check May.", { typed: "Check May.", onReturned }),
+    );
+    act(() => result.current.setInput("And June?"));
+    await act(async () => fail());
+    await waitFor(() => expect(result.current.chatError).toBe("Unavailable."));
+    expect(result.current.input).toBe("And June?");
+    expect(onReturned).not.toHaveBeenCalled();
+  });
+
   it("sends a queued message once the reply finishes, and holds the queue after a failure", async () => {
     const { transport, sent, finish } = scripted([
       [{ type: "text", delta: "First" }, { type: "done" }],

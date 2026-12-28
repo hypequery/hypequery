@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { heartbeatStale, planSnapshots, snapshotManifest, trustedRun } from './canary.mjs';
 import { canonicalManifest } from './pack-hash.mjs';
+import { checkCanaryTag } from './npm-registry.mjs';
+import { pollUntilVerified } from './registry-verification.mjs';
 import { failureMarker } from './release-issue.mjs';
 
 const packages = [
@@ -33,6 +35,36 @@ test('leaf changes reuse the existing dependency snapshot', () => {
   const { expected, state } = planSnapshots(next, first.state, 'v2', 'second');
   assert.deepEqual(expected, [{ name: 'cli', version: 'v2' }]);
   assert.equal(snapshotManifest(next[0], state).optionalDependencies.server, 'v1');
+});
+
+test('the CLI follows what init scaffolds and records every version it was built with', () => {
+  const cli = { name: '@hypequery/cli', hash: 'a' };
+  const clickhouse = { name: '@hypequery/clickhouse', hash: 'b' };
+  const react = { name: '@hypequery/react', hash: 'c' };
+  const { state } = planSnapshots([cli, clickhouse, react], {}, 'v1', 'first');
+
+  const cliOnly = planSnapshots([{ ...cli, hash: 'new' }, clickhouse, react], state, 'v2', 'second');
+  assert.deepEqual(cliOnly.expected, [{ name: '@hypequery/cli', version: 'v2' }]);
+  assert.deepEqual(snapshotManifest(cli, cliOnly.state).canaryVersions, {
+    '@hypequery/cli': 'v2', '@hypequery/clickhouse': 'v1', '@hypequery/react': 'v1',
+  });
+  assert.equal(snapshotManifest(clickhouse, cliOnly.state).canaryVersions, undefined);
+
+  const names = (changed) => planSnapshots(changed, state, 'v2', 'second').expected.map(p => p.name);
+  assert.deepEqual(names([cli, { ...clickhouse, hash: 'new' }, react]), ['@hypequery/cli', '@hypequery/clickhouse']);
+  assert.deepEqual(names([cli, clickhouse, { ...react, hash: 'new' }]), ['@hypequery/react']);
+});
+
+test('a canary tag that lags its publish is retried, one that never moves fails', async () => {
+  const tags = ['v1', 'v1', 'v2'];
+  const check = (item, options) => checkCanaryTag(item, options, async () => tags.length > 1 ? tags.shift() : tags[0]);
+  const sleep = async () => {};
+  assert.deepEqual(await pollUntilVerified([{ name: 'cli', version: 'v2' }], check, { sleep }), []);
+  let now = 0;
+  const [failed] = await pollUntilVerified([{ name: 'cli', version: 'v3' }], check, {
+    timeoutMs: 60_000, now: () => now, sleep: async (ms) => { now += ms; },
+  });
+  assert.equal(failed.reason, 'canary points to v2');
 });
 
 test('ignore dependency insertion order but preserve conditional exports ordering', () => {

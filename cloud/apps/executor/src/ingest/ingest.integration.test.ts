@@ -194,7 +194,8 @@ describe.skipIf(!enabled)("ingest worker against the local upload store", () => 
         { mode: "append", target: base.id, table: "orders" },
       );
       const loaded = await runUntilSettled(march.id);
-      expect(loaded).toMatchObject({ status: "loaded", table_name: "orders", object_key: null });
+      // Only the upload that owns the table names it.
+      expect(loaded).toMatchObject({ status: "loaded", table_name: null, object_key: null });
       expect(Number(loaded.row_count)).toBe(2);
       expect(Number((await row(base.id)).row_count)).toBe(4);
 

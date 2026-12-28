@@ -4,8 +4,11 @@
 
 PRs build installable snapshots without npm credentials. Download the
 `npm-snapshots` artifact (7 days) and use the tarballs together. For example,
-after extracting to `snapshots/`, run `npm install ./snapshots/*.tgz` in a
-scratch project. The Cloud compatibility job overrides the Core dependencies
+after extracting to `snapshots/`, run
+`npm install --legacy-peer-deps ./snapshots/*.tgz` in a scratch project. A
+`0.0.0-canary-*` version is below the packages' peer ranges, so npm refuses the
+install without that flag. The flag also stops npm installing peers: add the
+ones you use, such as `react`. The Cloud compatibility job overrides the Core dependencies
 in its disposable workspace with those same files and runs typecheck, lint
 and tests. The regular Cloud workflow continues to test the pinned versions.
 
@@ -17,7 +20,9 @@ or intentionally refreshing the full set. A push alone cannot publish canaries.
 The build hashes the files in ordinary pnpm packs before assigning temporary
 versions. File contents, executable bits, stable versions and dependency ranges
 count. Archive timestamps and dependency key order do not. New or changed
-packages and their transitive runtime dependents get new snapshots. Dependencies
+packages and their transitive runtime dependents get new snapshots. The CLI also
+follows the packages `hypequery init` installs, and records their versions in
+its manifest as `canaryVersions`. Dependencies
 pin the corresponding snapshot versions, including previous verified versions
 for unchanged packages. Peer ranges remain intact. Stable changesets stay untouched.
 

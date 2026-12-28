@@ -509,6 +509,23 @@ function changedUsageIndex(before: Contract) {
 }
 
 /**
+ * The dimensions a nested or total measure groups by, which a request that
+ * selects it need not name. Read structurally: the pinned protocol's types
+ * don't have these measures yet.
+ */
+function groupingReferences(
+  dataset: string,
+  measure: object,
+  timeFields: Map<string, string>,
+): Reference[] {
+  const { grain, keep, exclude, timeGrain } = measure as Json;
+  const names = [grain, keep, exclude].flatMap((list) => (Array.isArray(list) ? list : []));
+  const timeField = timeGrain === undefined ? undefined : timeFields.get(dataset);
+  if (timeField) names.push(timeField);
+  return names.map((name) => ({ dataset, name: String(name), use: "measure-field" }));
+}
+
+/**
  * Everything a row's query reaches: what it names, plus declared derived-measure
  * inputs, measure filters and fields, and fixed filter dependencies.
  */
@@ -559,6 +576,7 @@ function rowReferences(
         references.push({ dataset: ref.dataset, name: use.measure, use: "measure" });
     } else if ("measure" in measure) {
       references.push({ dataset: ref.dataset, name: String(measure.measure), use: "measure" });
+      references.push(...groupingReferences(ref.dataset, measure, timeFields));
     } else {
       references.push(...queryReferences(filterQuery(ref.dataset, measure.filters), targets));
       if (dimensions.get(ref.dataset)?.has(String(measure.field)))

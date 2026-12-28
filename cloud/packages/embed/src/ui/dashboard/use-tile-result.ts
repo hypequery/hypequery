@@ -5,7 +5,6 @@ import { defaultPageSize, useQueuedQuery, type ServerPaging } from "../index";
 import { useQueryStore } from "../query-store";
 import { retryWhenBusy } from "../retry-when-busy";
 import type { AnalysisTile } from "./lib/document";
-import type { TileResult } from "./lib/tile-result";
 import { useOptionalDashboardSource, type DashboardSource, type TileRun } from "./source";
 
 export type { TileRun } from "./source";

@@ -59,10 +59,8 @@ describe("unit and status breakdowns of a current-rows dataset", () => {
   });
 
   it("keep raw rows for a dataset that serves every row", () => {
-    const { rowResolution: _unused, ...plain } = dataset as typeof dataset & {
-      rowResolution?: unknown;
-    };
-    const sql = groupingSql(table, table.columns[2]!, scope, plain as typeof dataset, measure);
+    const plain = { ...dataset, rowResolution: undefined };
+    const sql = groupingSql(table, table.columns[2]!, scope, plain, measure);
     expect(sql).not.toContain("FINAL");
   });
 });

@@ -1,0 +1,33 @@
+diff --git a/lib/parse.js b/lib/parse.js
+index 3a6988e629f52aee6609dc5ec290a5e9ff47cecb..b4d826f000722fd5f9af281584dc54be54d5990e 100644
+--- a/lib/parse.js
++++ b/lib/parse.js
+@@ -41,6 +41,12 @@ const parse = (input, options = {}) => {
+ 
+   const ast = { type: 'root', input, nodes: [] };
+   const stack = [ast];
++  // GHSA-vfj7-8cjw-p6xm: bound AST nesting before recursive visitors run.
++  const checkDepth = () => {
++    if (stack.length > 128) {
++      throw new SyntaxError('Brace pattern exceeds maximum nesting depth (128)');
++    }
++  };
+   let block = ast;
+   let prev = ast;
+   let brackets = 0;
+@@ -143,6 +149,7 @@ const parse = (input, options = {}) => {
+      */
+ 
+     if (value === CHAR_LEFT_PARENTHESES) {
++      checkDepth();
+       block = push({ type: 'paren', nodes: [] });
+       stack.push(block);
+       push({ type: 'text', value });
+@@ -195,6 +202,7 @@ const parse = (input, options = {}) => {
+      */
+ 
+     if (value === CHAR_LEFT_CURLY_BRACE) {
++      checkDepth();
+       depth++;
+ 
+       const dollar = prev.value && prev.value.slice(-1) === '$' || block.dollar === true;

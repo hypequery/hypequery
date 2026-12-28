@@ -39,6 +39,12 @@ export async function versionResolves(pkg, options) {
   return version === pkg.version;
 }
 
+/** One attempt at checking that a package's `canary` dist-tag is `version`. */
+export async function checkCanaryTag({ name, version }, options, view = npmView) {
+  const tagged = await view(name, ['dist-tags.canary'], options);
+  return tagged === version ? { ok: true } : { ok: false, reason: `canary points to ${tagged ?? 'nothing'}` };
+}
+
 /**
  * One verification attempt for a published version: `npm view` resolves the
  * exact version, and its tarball downloads and matches `dist.integrity`.

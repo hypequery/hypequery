@@ -1,5 +1,5 @@
 import type { KeyPolicy } from "@/lib/gateway-credentials/key-policy";
-import { requestJson } from "@/lib/client/fetch";
+import { requestJson, withJson } from "@/lib/client/fetch";
 import type { CustomerAccessMode } from "./access-mode";
 import type { ProveResult } from "./prove";
 import type { EndUserSummary } from "@/lib/embed-access/end-users";
@@ -134,62 +134,62 @@ export interface TenantLimitsView {
   readonly defaults: { readonly [K in keyof TenantLimitValues]: number };
 }
 
-const request = requestJson;
-
-const send = (method: string, body: unknown): RequestInit => ({
-  method,
-  body: JSON.stringify(body),
-});
-
 /** The tenant MCP and limits sections said "Something went wrong." for a body without an error. */
 const tenantFallback = { fallback: "Something went wrong." };
 
 /** The app routes the Customer access step reads and writes. */
 export const customerAccessApi = {
-  read: () => request<CustomerAccessView>("/api/embed/access"),
+  read: () => requestJson<CustomerAccessView>("/api/embed/access"),
   chooseMode: (mode: CustomerAccessMode, key?: { roles: string[]; scopes: string[] }) =>
-    request<Pick<CustomerAccessView, "access"> & { token?: string }>(
+    requestJson<Pick<CustomerAccessView, "access"> & { token?: string }>(
       "/api/embed/access",
-      send("PUT", { mode, ...(key ? { key } : {}) }),
+      withJson("PUT", { mode, ...(key ? { key } : {}) }),
     ),
-  readIssuer: () => request<IssuerView>("/api/embed/jwt-issuer"),
+  readIssuer: () => requestJson<IssuerView>("/api/embed/jwt-issuer"),
   saveIssuer: (body: Record<string, unknown>) =>
-    request<{ issuer: NonNullable<IssuerView["issuer"]> }>(
+    requestJson<{ issuer: NonNullable<IssuerView["issuer"]> }>(
       "/api/embed/jwt-issuer",
-      send("PUT", body),
+      withJson("PUT", body),
     ),
   permissionSets: async () =>
-    (await request<{ permissionSets: PermissionSetSummary[] }>("/api/embed/permission-sets"))
+    (await requestJson<{ permissionSets: PermissionSetSummary[] }>("/api/embed/permission-sets"))
       .permissionSets,
   /** The default set decision 2 describes: every published dataset, every field. */
   createAllDatasetsSet: async () =>
     (
-      await request<{ permissionSet: PermissionSetSummary }>(
+      await requestJson<{ permissionSet: PermissionSetSummary }>(
         "/api/embed/permission-sets",
-        send("POST", { name: "all-datasets", label: "All datasets", datasets: "*" }),
+        withJson("POST", { name: "all-datasets", label: "All datasets", datasets: "*" }),
       )
     ).permissionSet,
   settings: async () =>
-    (await request<{ settings: EmbedSettingsView }>("/api/embed/settings")).settings,
+    (await requestJson<{ settings: EmbedSettingsView }>("/api/embed/settings")).settings,
   saveSettings: async (body: {
     allowedOrigins: readonly string[];
     expectedRevision: number;
     tenantRegistration: "automatic" | "listed";
   }) =>
-    (await request<{ settings: EmbedSettingsView }>("/api/embed/settings", send("PUT", body)))
-      .settings,
+    (
+      await requestJson<{ settings: EmbedSettingsView }>(
+        "/api/embed/settings",
+        withJson("PUT", body),
+      )
+    ).settings,
   tenants: async () =>
-    (await request<{ tenants: { tenantKey: string; enabled: boolean }[] }>("/api/embed/tenants"))
-      .tenants,
+    (
+      await requestJson<{ tenants: { tenantKey: string; enabled: boolean }[] }>(
+        "/api/embed/tenants",
+      )
+    ).tenants,
   signingKeys: () =>
-    request<SigningKeyTokenShape & { keys: SigningKeyView[] }>("/api/embed/signing-keys"),
+    requestJson<SigningKeyTokenShape & { keys: SigningKeyView[] }>("/api/embed/signing-keys"),
   createSigningKey: (body: { label: string; roles: string[]; scopes: string[] }) =>
-    request<SigningKeyTokenShape & { key: SigningKeyView; privateKey: string }>(
+    requestJson<SigningKeyTokenShape & { key: SigningKeyView; privateKey: string }>(
       "/api/embed/signing-keys",
-      send("POST", body),
+      withJson("POST", body),
     ),
   revokeSigningKey: (id: string) =>
-    request<{ revoked: true }>(`/api/embed/signing-keys/${encodeURIComponent(id)}`, {
+    requestJson<{ revoked: true }>(`/api/embed/signing-keys/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
   prove: async (body: {
@@ -198,23 +198,28 @@ export const customerAccessApi = {
     permissionSetId: string | null;
     sampleToken: string | null;
   }) =>
-    (await request<{ result: ProveResult }>("/api/onboarding/access/prove", send("POST", body)))
-      .result,
+    (
+      await requestJson<{ result: ProveResult }>(
+        "/api/onboarding/access/prove",
+        withJson("POST", body),
+      )
+    ).result,
   tenantSignIn: () =>
-    request<TenantSignInView>("/api/embed/oidc-client", undefined, tenantFallback),
+    requestJson<TenantSignInView>("/api/embed/oidc-client", undefined, tenantFallback),
   saveTenantSignIn: (body: {
     issuer: string;
     clientId: string;
     clientSecret?: string;
     expectedRevision?: number;
-  }) => request<TenantSignInView>("/api/embed/oidc-client", send("PUT", body), tenantFallback),
+  }) =>
+    requestJson<TenantSignInView>("/api/embed/oidc-client", withJson("PUT", body), tenantFallback),
   /** Ends every tenant MCP connection with it. */
   removeTenantSignIn: () =>
-    request<{ deleted: true }>("/api/embed/oidc-client", { method: "DELETE" }, tenantFallback),
+    requestJson<{ deleted: true }>("/api/embed/oidc-client", { method: "DELETE" }, tenantFallback),
   /** One customer's users and what they've done (`embed:manage`). */
   tenantUsers: async (tenantId: string) =>
     (
-      await request<{ users: EndUserSummary[] }>(
+      await requestJson<{ users: EndUserSummary[] }>(
         `/api/embed/tenants/${encodeURIComponent(tenantId)}/users`,
         undefined,
         tenantFallback,
@@ -222,51 +227,60 @@ export const customerAccessApi = {
     ).users,
   tenantMcpGrants: async () =>
     (
-      await request<{ grants: TenantMcpGrant[] }>(
+      await requestJson<{ grants: TenantMcpGrant[] }>(
         "/api/embed/mcp-grants",
         undefined,
         tenantFallback,
       )
     ).grants,
   revokeTenantMcpGrant: (id: string) =>
-    request<{ revoked: true }>(
+    requestJson<{ revoked: true }>(
       `/api/embed/mcp-grants/${encodeURIComponent(id)}`,
       { method: "DELETE" },
       tenantFallback,
     ),
   /** Ends every MCP connection of one customer. */
   revokeTenantMcpGrants: (tenantKey: string) =>
-    request<{ revoked: unknown }>(
+    requestJson<{ revoked: unknown }>(
       `/api/embed/mcp-grants?tenantKey=${encodeURIComponent(tenantKey)}`,
       { method: "DELETE" },
       tenantFallback,
     ),
   /** Settings › Customer access › Customers: the list, one customer's page, and its changes. */
-  customers: async () => (await request<{ tenants: CustomerView[] }>("/api/embed/tenants")).tenants,
+  customers: async () =>
+    (await requestJson<{ tenants: CustomerView[] }>("/api/embed/tenants")).tenants,
   customer: async (id: string) =>
-    (await request<{ tenant: CustomerView }>(`/api/embed/tenants/${encodeURIComponent(id)}`))
+    (await requestJson<{ tenant: CustomerView }>(`/api/embed/tenants/${encodeURIComponent(id)}`))
       .tenant,
   addCustomer: async (body: { tenantKey: string; displayName: string }) =>
-    (await request<{ tenant: CustomerView }>("/api/embed/tenants", send("POST", body))).tenant,
+    (await requestJson<{ tenant: CustomerView }>("/api/embed/tenants", withJson("POST", body)))
+      .tenant,
   /** Disabling ends the customer's MCP sign-ins. */
   setCustomerEnabled: async (id: string, enabled: boolean) =>
     (
-      await request<{ tenant: CustomerView }>(
+      await requestJson<{ tenant: CustomerView }>(
         `/api/embed/tenants/${encodeURIComponent(id)}`,
-        send("PATCH", { enabled }),
+        withJson("PATCH", { enabled }),
       )
     ).tenant,
   /** Deletes its users' threads and analyses and ends their MCP sign-ins. */
   removeCustomer: (id: string) =>
-    request<{ deleted: true }>(`/api/embed/tenants/${encodeURIComponent(id)}`, {
+    requestJson<{ deleted: true }>(`/api/embed/tenants/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
   /** What the assistant is told about this customer. */
   customerNote: async (id: string) =>
-    (await request<{ note: string | null }>(`/api/embed/tenants/${encodeURIComponent(id)}/context`))
-      .note,
+    (
+      await requestJson<{ note: string | null }>(
+        `/api/embed/tenants/${encodeURIComponent(id)}/context`,
+      )
+    ).note,
   tenantLimits: () =>
-    request<TenantLimitsView>("/api/embed/tenant-limits", undefined, tenantFallback),
+    requestJson<TenantLimitsView>("/api/embed/tenant-limits", undefined, tenantFallback),
   saveTenantLimits: (body: TenantLimitValues) =>
-    request<TenantLimitsView>("/api/embed/tenant-limits", send("PUT", body), tenantFallback),
+    requestJson<TenantLimitsView>(
+      "/api/embed/tenant-limits",
+      withJson("PUT", body),
+      tenantFallback,
+    ),
 };

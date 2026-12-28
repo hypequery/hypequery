@@ -3,13 +3,26 @@
 // output did not change. Peer dependencies retain their compatibility ranges.
 export const runtimeFields = ['dependencies', 'optionalDependencies'];
 
+// `hypequery init` installs these into the project it scaffolds, so the CLI
+// follows them though its manifest doesn't depend on them
+// (resolveScaffoldPackages in packages/cli/src/utils/dependency-installer.ts).
+export const CLI = '@hypequery/cli';
+export const scaffoldPackages = ['clickhouse', 'datasets', 'postgres', 'serve'].map(name => `@hypequery/${name}`);
+
+function consumes(pkg) {
+  return [
+    ...runtimeFields.flatMap(field => Object.keys(pkg[field] ?? {})),
+    ...(pkg.name === CLI ? scaffoldPackages : []),
+  ];
+}
+
 export function planSnapshots(packages, previous, version, sha) {
   const selected = new Set(packages.filter(p => previous[p.name]?.hash !== p.hash).map(p => p.name));
   let count;
   do {
     count = selected.size;
     for (const pkg of packages) {
-      if (runtimeFields.some(field => Object.keys(pkg[field] ?? {}).some(name => selected.has(name)))) {
+      if (consumes(pkg).some(name => selected.has(name))) {
         selected.add(pkg.name);
       }
     }
@@ -34,6 +47,10 @@ export function snapshotManifest(manifest, state) {
     for (const name of Object.keys(result[field] ?? {})) {
       if (state[name]) result[field][name] = state[name].version;
     }
+  }
+  // The CLI reads this to install the canaries it was built with.
+  if (result.name === CLI) {
+    result.canaryVersions = Object.fromEntries(Object.entries(state).map(([name, { version }]) => [name, version]));
   }
   return result;
 }

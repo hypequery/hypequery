@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { saveMeasureChanges } from "./measure-editor";
 
@@ -20,6 +20,8 @@ const state: DraftState = {
   schema: { database: "analytics", tables: [], truncated: false },
 };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("measure editor revision saves", () => {
   it("uses the reviewed revision and returns authoritative contract/gates while retaining schema", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
@@ -32,7 +34,8 @@ describe("measure editor revision saves", () => {
         },
       }),
     );
-    const saved = await saveMeasureChanges(state, contract, 3, fetcher);
+    vi.stubGlobal("fetch", fetcher);
+    const saved = await saveMeasureChanges(state, contract, 3);
     expect(fetcher).toHaveBeenCalledWith(
       "/api/drafts/draft-a",
       expect.objectContaining({
@@ -52,7 +55,8 @@ describe("measure editor revision saves", () => {
       .mockResolvedValue(
         Response.json({ error: "This draft changed. Reload it." }, { status: 409 }),
       );
-    await expect(saveMeasureChanges(state, contract, 3, fetcher)).rejects.toMatchObject({
+    vi.stubGlobal("fetch", fetcher);
+    await expect(saveMeasureChanges(state, contract, 3)).rejects.toMatchObject({
       status: 409,
       message: "This draft changed. Reload it.",
     });

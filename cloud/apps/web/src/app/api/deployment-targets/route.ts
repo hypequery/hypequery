@@ -7,6 +7,7 @@ import { SLUG_PATTERN } from "@/lib/organizations/slug";
 import {
   DEPLOYMENT_TARGET_COOKIE,
   listDeploymentTargets,
+  ProjectExistsError,
   provisionDeploymentTarget,
 } from "@/lib/projects/provisioning";
 import { can } from "@/lib/organizations/capabilities";
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
   try {
     const target = await provisionDeploymentTarget(
       { id: context.organization.id, slug: context.organization.slug },
-      { project: parsed.data.project },
+      { project: parsed.data.project, mustBeNew: true },
     );
     const response = NextResponse.json({ target }, { status: 201, headers: noStoreHeaders });
     response.cookies.set(DEPLOYMENT_TARGET_COOKIE, target.project.id, {
@@ -98,6 +99,14 @@ export async function POST(request: Request) {
         status: PLAN_LIMIT_STATUS,
         headers: noStoreHeaders,
       });
+    // The slug comes from the name, so a similar name can clash too: say which address is taken.
+    if (error instanceof ProjectExistsError)
+      return NextResponse.json(
+        {
+          error: `A project with the address "${error.slug}" already exists. Choose a different name.`,
+        },
+        { status: 409, headers: noStoreHeaders },
+      );
     console.error("Could not create the project.", error);
     return NextResponse.json(
       { error: "Could not create the project." },

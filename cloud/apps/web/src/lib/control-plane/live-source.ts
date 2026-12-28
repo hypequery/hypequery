@@ -5,7 +5,7 @@ import { projectProtocolTarget } from "@/lib/projects/protocol-target";
 import { canDeploymentCredentialAccess } from "../deployment-credentials/token";
 import { cloudClientContract } from "../client-contract/live-client-contract";
 import { createHostedEndpoints } from "../endpoints/hosted-endpoints";
-import { publicAppOrigin } from "../endpoints/app-origin";
+import { publicAppOrigin } from "../config/public-origin";
 import { endpointSlugForTarget } from "../endpoints/customer-target";
 import { readActivationState } from "./activation-state";
 import { readActiveDeploymentContract } from "./active-contract";
