@@ -3,7 +3,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { ItemChange, ItemKind, SemanticDiff } from "@/lib/semantic-draft/review/diff";
 import { actorLabel } from "../../request-logs/model";
 import type { UsageRow } from "../../request-logs/store";
-import { datasetAllowedFilters, isDerivedMeasure, isTimeMeasure } from "@/lib/contracts";
+import { datasetAllowedFilters, isDerivedMeasure } from "@/lib/contracts";
 
 /**
  * "This draft breaks key X": which callers of Published sent requests
@@ -509,6 +509,24 @@ function changedUsageIndex(before: Contract) {
 }
 
 /**
+ * The dimensions a nested measure adds to the grouping, which a request that
+ * selects it need not name. A total's `keep` and `exclude` add none: they only
+ * narrow what the request already groups by. Read structurally: the pinned
+ * protocol's types don't have these measures yet.
+ */
+function groupingReferences(
+  dataset: string,
+  measure: object,
+  timeFields: Map<string, string>,
+): Reference[] {
+  const { grain, timeGrain } = measure as Json;
+  const names = Array.isArray(grain) ? [...grain] : [];
+  const timeField = timeGrain === undefined ? undefined : timeFields.get(dataset);
+  if (timeField) names.push(timeField);
+  return names.map((name) => ({ dataset, name: String(name), use: "measure-field" }));
+}
+
+/**
  * Everything a row's query reaches: what it names, plus declared derived-measure
  * inputs, measure filters and fields, and fixed filter dependencies.
  */
@@ -557,8 +575,9 @@ function rowReferences(
     if (isDerivedMeasure(measure)) {
       for (const use of measure.uses)
         references.push({ dataset: ref.dataset, name: use.measure, use: "measure" });
-    } else if (isTimeMeasure(measure)) {
-      references.push({ dataset: ref.dataset, name: measure.measure, use: "measure" });
+    } else if ("measure" in measure) {
+      references.push({ dataset: ref.dataset, name: String(measure.measure), use: "measure" });
+      references.push(...groupingReferences(ref.dataset, measure, timeFields));
     } else {
       references.push(...queryReferences(filterQuery(ref.dataset, measure.filters), targets));
       if (dimensions.get(ref.dataset)?.has(String(measure.field)))

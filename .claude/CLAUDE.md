@@ -64,14 +64,12 @@ pnpm examples:validate  # validate every example.json / recipe.json
 
 ## Releases
 
-- **Canary**: every push to `main` auto-publishes snapshot builds to the npm
-  `canary` dist-tag for `@hypequery/agent`, `@hypequery/clickhouse`, `@hypequery/cloud-client`, `@hypequery/datasets`,
-  `@hypequery/deployment`, `@hypequery/serve`, `@hypequery/cli`,
-  `@hypequery/mcp`, `@hypequery/postgres`, `@hypequery/protocol`,
-  `@hypequery/protocol-conformance`, and `@hypequery/react`. No manual steps.
+- **Canary**: PRs provide `npm-snapshots` tarballs. Nightly CI publishes changed
+  packages and their runtime dependents. For an immediate comparison run
+  `gh workflow run ci.yml --ref main`. See `docs/release-commands.md`.
 - **Stable**: Changesets-driven. Any user-facing change to a published package needs a changeset (`pnpm changeset`) in the PR. Full flow in `docs/release-commands.md`.
 - **The app in `cloud/`** is versioned as one product, `hypequery-app`, apart from the npm packages. A change someone running it would notice needs a changeset in `cloud/.changeset/` (`cd cloud && pnpm changeset`); its README says which bump. See "The self-hosted app" in `docs/release-commands.md`.
-- **Publishing** uses npm trusted publishing (OIDC). There is no npm token. Every publish is checked against the registry afterwards. A failed publish on `main`, or a canary more than 3 days stale, opens a `release-failure` issue. See "Release guardrails" in `docs/release-commands.md`.
+- **Publishing** uses npm trusted publishing (OIDC). There is no npm token. Every publish is checked against the registry afterwards. A failed publish on `main`, or a missing nightly comparison for 3 days or a mismatched tag, opens a `release-failure` issue. See "Release guardrails" in `docs/release-commands.md`.
 
 ## Public API reports
 

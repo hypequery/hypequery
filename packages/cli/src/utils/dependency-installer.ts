@@ -23,6 +23,8 @@ type PackageJson = {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   packageManager?: string;
+  /** Set on canary builds only, by scripts/release/pack-canary.mjs. */
+  canaryVersions?: Record<string, string>;
 };
 
 const MANUAL_COMMANDS: Record<PackageManager, string> = {
@@ -144,21 +146,26 @@ export async function assertPostgresScaffoldCompatibility(): Promise<void> {
   }
 }
 
+/**
+ * `canaryVersions` maps each hypequery package to the canary this CLI was built
+ * with. A canary run publishes only changed packages, so siblings can be at
+ * older canaries than the CLI. Builds without the map share one version.
+ */
 export function resolveScaffoldPackages(
   cliVersion: string | undefined,
   style: ScaffoldStyle = 'queries',
   database: ScaffoldDatabase = 'clickhouse',
+  canaryVersions: Record<string, string> = {},
 ): string[] {
+  const canary = (name: string) => `${name}@${canaryVersions[name] ?? cliVersion}`;
   const includeDatasets = style === 'datasets';
   const includeChdb = database === 'chdb';
 
   if (database === 'postgres') {
     // Datasets over the Postgres engine; no ClickHouse builder.
-    const pin = isCanaryVersion(cliVersion) ? `@${cliVersion}` : '';
+    const names = ['@hypequery/postgres', '@hypequery/datasets', '@hypequery/serve'];
     return [
-      `@hypequery/postgres${pin}`,
-      `@hypequery/datasets${pin}`,
-      `@hypequery/serve${pin}`,
+      ...(isCanaryVersion(cliVersion) ? names.map(canary) : names),
       'pg',
       `zod@${ZOD_SCAFFOLD_VERSION}`,
     ];
@@ -166,9 +173,9 @@ export function resolveScaffoldPackages(
 
   if (isCanaryVersion(cliVersion)) {
     return [
-      `@hypequery/clickhouse@${cliVersion}`,
-      `@hypequery/serve@${cliVersion}`,
-      ...(includeDatasets ? [`@hypequery/datasets@${cliVersion}`] : []),
+      canary('@hypequery/clickhouse'),
+      canary('@hypequery/serve'),
+      ...(includeDatasets ? [canary('@hypequery/datasets')] : []),
       `zod@${ZOD_SCAFFOLD_VERSION}`,
       ...(includeChdb ? [`chdb@${CHDB_SCAFFOLD_VERSION}`] : []),
     ];
@@ -255,7 +262,7 @@ export async function installScaffoldDependencies(
     await installDevDependency(POSTGRES_TYPES);
   }
 
-  const requestedPackages = resolveScaffoldPackages(cliPkgJson?.version, style, database);
+  const requestedPackages = resolveScaffoldPackages(cliPkgJson?.version, style, database, cliPkgJson?.canaryVersions);
   const missing = requestedPackages.filter(pkg => shouldInstallPackage(pkgJson, pkg));
   if (missing.length === 0) {
     return;

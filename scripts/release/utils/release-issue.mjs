@@ -49,19 +49,11 @@ export function publishFailureMarkdown({ job, runUrl, sha, missing, resolved, un
   return lines.join('\n');
 }
 
-export function canaryStaleMarkdown({ packageName, canaryVersion, canaryTime, commit, lagDays, thresholdDays, runUrl, marker }) {
-  return [
-    marker,
-    `### \`${packageName}\` canary is stale`,
-    '',
-    `- \`canary\` dist-tag: \`${canaryVersion ?? 'missing'}\`${canaryTime ? `, published ${canaryTime}` : ''}`,
-    `- Latest \`main\` commit touching a published package: \`${commit.sha}\` at ${commit.time}`,
-    `- Lag: ${lagDays.toFixed(1)} days (threshold ${thresholdDays} days)`,
-    runUrl ? `- Check run: ${runUrl}` : null,
-    '',
-    'Every push to `main` should publish a canary, so canary publishing has been failing or skipped. Check recent `CI Build and Release` runs on `main` for the `canary-release` job.',
-    RUNBOOK,
-  ].filter((line) => line !== null).join('\n');
+// A fresh timestamp on each canary retry should not generate another alert.
+export function failureMarker(job, missing, recorded) {
+  const keys = missing.map(pkg => job === 'canary-release' ? pkg.name : packageSpec(pkg)).sort();
+  const cause = keys.length ? keys.join(',') : recorded ? 'all-resolved' : 'no-inventory';
+  return eventMarker(`publish-failure:${job}:${cause}`);
 }
 
 /**

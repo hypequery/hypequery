@@ -40,6 +40,22 @@ describe("measureRows", () => {
     ]);
   });
 
+  it("names nested and total measures and the measure they read", () => {
+    const multiStage = {
+      ...orders,
+      measures: [
+        { kind: "nested", name: "peak", measure: "revenue", grain: ["status"], then: "max" },
+        { kind: "total", name: "allRevenue", measure: "revenue", keep: [] },
+      ],
+    } as unknown as ProtocolDeploymentDataset;
+    expect(
+      measureRows(multiStage).map(({ name, type, definition }) => [name, type, definition]),
+    ).toEqual([
+      ["peak", "Nested", "of revenue"],
+      ["allRevenue", "Total", "of revenue"],
+    ]);
+  });
+
   it("shows fixed filters, format, label and description", () => {
     const [revenue, paidOrders] = measureRows(orders);
     expect(revenue).toMatchObject({

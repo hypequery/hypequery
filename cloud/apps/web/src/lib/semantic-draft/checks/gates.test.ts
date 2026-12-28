@@ -1196,14 +1196,32 @@ describe("tuple-element dimensions", () => {
     for (const source of [
       sql("tupleElement(pickup, 'city') || ''", "string", "pickup"),
       sql("tupleElement(pickup,'city')", "string", "pickup"),
-      sql("tupleElement(tags, 'city')", "string", "pickup"),
-      { ...sql("tupleElement(pickup, 'city')", "string", "pickup"), dependencies: ["status"] },
     ]) {
       const issues = gateIssues(
         withElement({ ...element("pickupCity", "string", "city"), source }),
       );
       expect(issues.map((issue) => issue.message)).toContain(
         "SQL sources can only be authored in code. Map the dimension to a column.",
+      );
+    }
+  });
+
+  it("rejects mismatched SQL dependencies at protocol or schema validation", () => {
+    for (const source of [
+      sql("tupleElement(tags, 'city')", "string", "pickup"),
+      { ...sql("tupleElement(pickup, 'city')", "string", "pickup"), dependencies: ["status"] },
+    ]) {
+      const issues = gateIssues(
+        withElement({ ...element("pickupCity", "string", "city"), source }),
+      );
+      // Newer protocols reject the mismatch before the schema gate runs.
+      expect(issues[0]).toMatchObject(
+        issues[0]?.gate === "protocol"
+          ? { gate: "protocol", message: "The contract is not valid." }
+          : {
+              gate: "schema",
+              message: "SQL sources can only be authored in code. Map the dimension to a column.",
+            },
       );
     }
   });

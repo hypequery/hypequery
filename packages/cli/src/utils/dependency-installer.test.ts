@@ -191,6 +191,32 @@ describe('dependency installer', () => {
     );
   });
 
+  it.each([
+    ['clickhouse', ['@hypequery/clickhouse@0.0.0-canary-1-1', '@hypequery/serve@0.0.0-canary-2-1', '@hypequery/datasets@0.0.0-canary-1-1']],
+    ['postgres', ['@hypequery/postgres@0.0.0-canary-1-1', '@hypequery/datasets@0.0.0-canary-1-1', '@hypequery/serve@0.0.0-canary-2-1']],
+  ] as const)('installs the sibling canaries a %s CLI build recorded, not its own version', async (database, siblings) => {
+    vi.mocked(readFile)
+      .mockResolvedValueOnce(JSON.stringify({
+        name: 'fixture-app',
+        packageManager: 'pnpm@10.0.0',
+        dependencies: { zod: '^4.6.6', pg: '^8.0.0', '@types/pg': '^8.0.0' },
+      }))
+      .mockResolvedValueOnce(JSON.stringify({
+        name: '@hypequery/cli',
+        version: '0.0.0-canary-3-1',
+        canaryVersions: {
+          '@hypequery/clickhouse': '0.0.0-canary-1-1',
+          '@hypequery/datasets': '0.0.0-canary-1-1',
+          '@hypequery/postgres': '0.0.0-canary-1-1',
+          '@hypequery/serve': '0.0.0-canary-2-1',
+        },
+      }));
+
+    await installScaffoldDependencies('datasets', database);
+
+    expect(spawnMock).toHaveBeenCalledWith('pnpm', ['add', ...siblings], expect.any(Object));
+  });
+
   it('installs matching canary siblings plus zod when missing', async () => {
     vi.mocked(readFile)
       .mockResolvedValueOnce(JSON.stringify({

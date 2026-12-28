@@ -1214,7 +1214,9 @@
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
-    "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias.",
+    "apps/web/src/components/datasets/model-table.fixtures.ts": "Declares the columns its SQL reads, which the newer protocol checks.",
+    "apps/web/src/components/datasets/model-table.test.ts": "Covers nested and total measures.",
+    "apps/web/src/components/datasets/model-table.ts": "Imports through the @/ alias. Names nested and total measures in the Core protocol alongside the pinned version.",
     "apps/web/src/components/datasets/use-resizable-panel.ts": "The handle names its largest height, and never reports a height above it. An unused return value is gone.",
     "apps/web/src/components/deployments/activation-confirm.tsx": "Uses useAsyncAction for the request and its error.",
     "apps/web/src/components/deployments/archived-draft-dialog.tsx": "A failed load can be tried again; shared helpers.",
@@ -1403,6 +1405,8 @@
     "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
     "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
+    "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
+    "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -1488,6 +1492,7 @@
     "apps/web/src/lib/self-hosted/startup.ts": "Headless init runs under the start-up lock. Checks the update check's setting.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule. Tests the contract file shared with the receiver.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does. Reports go to the website's receiver, and its enums are constants the contract is tested against.",
+    "apps/web/src/lib/semantic-draft/checks/gates.test.ts": "Check mismatched SQL dependencies are rejected by the pinned schema gate or earlier by the newer protocol.",
     "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
@@ -1495,6 +1500,7 @@
     "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
     "apps/web/src/lib/sign-in/oidc-provider.test.ts": "New in Core: OpenID Connect sign-in starts through the social endpoint the button calls.",
@@ -3523,14 +3529,6 @@
     "apps/web/src/components/datasets/model-table.contract3.test.tsx": {
       "mode": "100644",
       "blob": "10d80f2d69533d748d7b2599cb1c1b3fd38df0d2"
-    },
-    "apps/web/src/components/datasets/model-table.fixtures.ts": {
-      "mode": "100644",
-      "blob": "ccb17364a6c8965028ec3d7831d4746e34c146bf"
-    },
-    "apps/web/src/components/datasets/model-table.test.ts": {
-      "mode": "100644",
-      "blob": "878dbb18adae34ffc376d141e8b7b4e0cdb6fbaa"
     },
     "apps/web/src/components/datasets/use-model-canvas-camera.ts": {
       "mode": "100644",
@@ -6456,14 +6454,6 @@
       "mode": "100644",
       "blob": "31f98db07e3628502c7df94ebbc18b2f26ce6598"
     },
-    "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": {
-      "mode": "100644",
-      "blob": "1f58dcb0f9ff3b040cc9ba1df89d5a3b0c06010c"
-    },
-    "apps/web/src/lib/deployments/impact/breaking-usage.ts": {
-      "mode": "100644",
-      "blob": "11ddd49287bf9260bae05fb88a7c2aaa22a464d6"
-    },
     "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
       "mode": "100644",
       "blob": "54e946f259088b95d2bbcf635282272ff24ecb3c"
@@ -8120,10 +8110,6 @@
       "mode": "100644",
       "blob": "a76f94baac39168e90fed7cf3dbc00f3982b034b"
     },
-    "apps/web/src/lib/semantic-draft/checks/gates.test.ts": {
-      "mode": "100644",
-      "blob": "bb2b4fd07da52a9d27a03f99ede72b31de215365"
-    },
     "apps/web/src/lib/semantic-draft/checks/gates.ts": {
       "mode": "100644",
       "blob": "f7fc48ed27c4c77cd0889e56ee06194f5e591360"
@@ -8643,10 +8629,6 @@
     "apps/web/src/lib/semantic-draft/review/change-set.test.ts": {
       "mode": "100644",
       "blob": "13af1e3caf521ca3ec55e69e0547d8aa1d228d91"
-    },
-    "apps/web/src/lib/semantic-draft/review/change-set.ts": {
-      "mode": "100644",
-      "blob": "8f4398614389a6d33bd8d61c3ec84cfdde725269"
     },
     "apps/web/src/lib/semantic-draft/review/conflict-comparison.test.ts": {
       "mode": "100644",

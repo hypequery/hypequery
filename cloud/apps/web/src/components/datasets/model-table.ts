@@ -83,12 +83,21 @@ function baseMeasureType(measure: BaseMeasure): string {
   return AGGREGATION_LABELS[measure.aggregation] ?? measure.aggregation;
 }
 
+/**
+ * What a nested or total measure is called, or null for any other. Read by
+ * name: the pinned protocol's types don't have these kinds yet.
+ */
+function multiStageLabel(measure: AnyMeasure): string | null {
+  const kind = "kind" in measure ? String(measure.kind) : null;
+  return kind === "nested" ? "Nested" : kind === "total" ? "Total" : null;
+}
+
 function measureType(measure: AnyMeasure): string {
   const type = isTimeMeasure(measure)
     ? timeMeasureLabel(measure)
     : isBaseMeasure(measure)
       ? baseMeasureType(measure)
-      : "Derived";
+      : (multiStageLabel(measure) ?? "Derived");
   return isApproximateMeasure(measure) ? `${type} (approximate)` : type;
 }
 
@@ -101,6 +110,7 @@ function derivedDefinition(measure: Extract<AnyMeasure, { readonly kind: "derive
 function measureDefinition(measure: AnyMeasure): string {
   if (isTimeMeasure(measure)) return timeMeasureDefinition(measure);
   if (isDerivedMeasure(measure)) return derivedDefinition(measure);
+  if ("measure" in measure) return `of ${measure.measure}`;
   if (measure.aggregation === "merge") return mergeDefinition(measure.field, measure.stateFunction);
   // A SQL-backed measure aggregates its expression instead of the field.
   const field = measure.sql ? `SQL: ${measure.sql.sql}` : measure.field;
