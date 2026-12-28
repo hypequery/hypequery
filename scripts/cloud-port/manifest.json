@@ -1213,6 +1213,7 @@
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/dashboards/page/tile-editor/field-pane.test.tsx": "New here: tests the field pane.",
+    "apps/web/src/components/dashboards/pin/edit-answer.tsx": "Asks for the field pane when editing a chat answer.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
     "apps/web/src/components/datasets/model-table.fixtures.ts": "Declares the columns its SQL reads, which the newer protocol checks.",
@@ -3405,10 +3406,6 @@
     "apps/web/src/components/dashboards/pin/edit-answer.test.tsx": {
       "mode": "100644",
       "blob": "cc3fc92c7f93acc9c092ba886637db87c301cb3f"
-    },
-    "apps/web/src/components/dashboards/pin/edit-answer.tsx": {
-      "mode": "100644",
-      "blob": "93f184153f2d1be5da5f923e7e9496af1b7f8d2b"
     },
     "apps/web/src/components/dashboards/pin/pin-answer.ts": {
       "mode": "100644",

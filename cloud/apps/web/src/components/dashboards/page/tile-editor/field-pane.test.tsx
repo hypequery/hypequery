@@ -2,8 +2,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { DashboardSourceProvider, TileEditor } from "@hypequery/embed/internal/dashboard";
 import type { DashboardJson } from "@/lib/dashboards/client";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
+import { cloudDashboardSource } from "../cloud-source";
 import { TileEditorPage } from "../tile-editor-page";
 
 vi.mock("next/navigation", () => ({
@@ -88,6 +90,24 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(revenue().getAttribute("aria-pressed")).toBe("false");
     await actor.click(pane().getByRole("button", { name: "Region" }));
     expect(chips("Group by")).toEqual([]);
+  });
+
+  it("is in the editor dialog only where the host asks for it", () => {
+    const dialog = (fieldPane: boolean) => (
+      <DashboardSourceProvider source={cloudDashboardSource(true)}>
+        <TileEditor
+          open
+          onOpenChange={() => {}}
+          fields={fields}
+          onSave={vi.fn()}
+          fieldPane={fieldPane}
+        />
+      </DashboardSourceProvider>
+    );
+    const { rerender } = render(dialog(false));
+    expect(screen.queryByRole("complementary", { name: "Fields" })).toBeNull();
+    rerender(dialog(true));
+    expect(pane().getByRole("button", { name: "Revenue" })).toBeTruthy();
   });
 
   it("narrows the list by search and drops timestamps under a time grain", async () => {

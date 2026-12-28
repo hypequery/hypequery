@@ -898,6 +898,7 @@ export function TileEditor({
   source,
   onSave,
   onSaveAsMeasure,
+  fieldPane = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -920,12 +921,17 @@ export function TileEditor({
   onSave: (tile: DashboardTileContent) => void | Promise<unknown>;
   /** Saves a filtered measure or a ratio into the host's model; not offered when absent. */
   onSaveAsMeasure?: (request: SaveAsMeasureRequest) => void;
+  /** Lists the dataset's fields beside the editor, in a dialog wide enough to hold them. */
+  fieldPane?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         // One size whatever the tile: the dialog never jumps as its content changes.
-        className="flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6"
+        className={cn(
+          "flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6",
+          fieldPane && "max-w-7xl",
+        )}
         // The dialog itself takes focus, not the title, which would select a saved one.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -951,6 +957,7 @@ export function TileEditor({
             saveLabel={saveLabel}
             source={source}
             {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
+            fieldPane={fieldPane}
             onSave={async (tile) => {
               const saved = await onSave(tile);
               // The editor stays open with what was picked when the save fails.
