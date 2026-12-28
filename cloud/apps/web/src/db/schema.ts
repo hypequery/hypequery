@@ -60,6 +60,7 @@ export * from "./chat-record-schema";
 export * from "./feedback-schema";
 export * from "./activation-schema";
 export * from "./instance-schema";
+export * from "./retention-schema";
 import { createdAt, projectRef, tz, updatedAt, userRef, uuidPk } from "./columns";
 import { organization as authOrganization, user } from "./auth-schema";
 

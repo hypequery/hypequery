@@ -222,7 +222,7 @@ describe("the Explain panel", () => {
     expect(screen.getByText(/25 rows · 2 queries · first rows only/)).toBeTruthy();
     expect(screen.getByText(/your business context, 2 earlier questions/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open in Logs" }).getAttribute("href")).toBe(
-      "/logs?q=11111111-2222-4333-8444-555555555555&range=7d&source=cloud-chat",
+      "/logs?q=11111111-2222-4333-8444-555555555555&range=365d&source=cloud-chat",
     );
   });
 

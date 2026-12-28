@@ -36,6 +36,9 @@ export interface EmbedClientOptions {
   readonly fetch?: typeof fetch;
 }
 
+/** What servers that don't state a period keep an unused thread for. */
+const DEFAULT_RETENTION_DAYS = 90;
+
 /** Refresh this long before a token's stated expiry. */
 const REFRESH_MARGIN_MS = 60_000;
 
@@ -140,7 +143,19 @@ export class EmbedClient {
   }
 
   async listThreads(): Promise<readonly ThreadSummary[]> {
-    return (await this.#json<{ threads: ThreadSummary[] }>("/embed/threads")).threads;
+    return (await this.threadList()).threads;
+  }
+
+  /** The end user's threads, and how many days an unused one is kept. */
+  async threadList(): Promise<{
+    readonly threads: readonly ThreadSummary[];
+    readonly retentionDays: number;
+  }> {
+    const { threads, retentionDays = DEFAULT_RETENTION_DAYS } = await this.#json<{
+      threads: ThreadSummary[];
+      retentionDays?: number;
+    }>("/embed/threads");
+    return { threads, retentionDays };
   }
 
   async createThread(title?: string): Promise<ThreadSummary> {

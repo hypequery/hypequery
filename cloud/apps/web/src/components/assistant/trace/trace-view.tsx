@@ -206,7 +206,7 @@ function AnswerTrace({
                 className="size-8 text-muted-foreground [&_svg]:size-4"
               >
                 <Link
-                  href={`/logs?q=${encodeURIComponent(data.record.assistantRequestId)}&range=7d&source=${data.record.surface === "embed" ? "embedded-chat" : "cloud-chat"}`}
+                  href={`/logs?q=${encodeURIComponent(data.record.assistantRequestId)}&range=365d&source=${data.record.surface === "embed" ? "embedded-chat" : "cloud-chat"}`}
                 >
                   <Logs aria-hidden />
                 </Link>

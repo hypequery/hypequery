@@ -15,6 +15,7 @@ import { requestJson } from "@/lib/client/fetch";
 import { useServerSeeded } from "@/lib/client/use-server-seeded";
 import { CHAT_SIDEBAR_KEY } from "@/lib/client/workspace-sidebars";
 import { DASHBOARDS_HREF } from "@/lib/dashboards/routes";
+import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
 
 /** Chats a page of the list holds; the server pages by the same size (THREAD_PAGE_SIZE). */
@@ -37,6 +38,7 @@ export function ChatSidebar({
   refreshKey,
   initialThreads,
   initialHasMore = false,
+  chatDays,
   onSelect,
   onNew,
   onDeletedActive,
@@ -55,6 +57,8 @@ export function ChatSidebar({
   initialThreads?: readonly ThreadListItem[];
   /** More chats exist than the page loaded. */
   initialHasMore?: boolean;
+  /** How many days an unused chat is kept, when the page could read it. */
+  chatDays?: number;
   onSelect: (id: string) => void;
   onNew: () => void;
   onDeletedActive: () => void;
@@ -185,7 +189,8 @@ export function ChatSidebar({
               ) : null}
             </div>
             <p className="shrink-0 border-t border-border px-3 pt-2.5 text-xs leading-relaxed text-text-dim">
-              Private to you. Chats unused for 90 days are deleted.
+              Private to you.
+              {chatDays ? ` Chats unused for ${plural(chatDays, "day")} are deleted.` : null}
             </p>
           </>
         ) : null}

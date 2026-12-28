@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   published: vi.fn(),
   working: vi.fn(),
   usage: vi.fn(),
+  retentionDays: vi.fn(async () => 7),
 }));
 vi.mock("@/lib/control-plane/postgres", () => ({
   readVerifiedStoredDeploymentRelease: mocks.release,
@@ -12,6 +13,7 @@ vi.mock("@/lib/control-plane/active-contract", () => ({
   readPublishedDeploymentContract: mocks.published,
 }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({ readDraft: mocks.working }));
+vi.mock("@/lib/retention/store", () => ({ readProjectRetentionDays: mocks.retentionDays }));
 vi.mock("../../request-logs/store", () => ({ readBreakingUsageRows: mocks.usage }));
 import { readDraftConsumerImpact } from "./draft-impact";
 const contract = {

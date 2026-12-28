@@ -9,9 +9,10 @@ hypequery project receives none of it except the [telemetry](./self-hosting/tele
 report, which holds bucketed counts and no content. Use this page as the
 source for your own privacy notice.
 
-The retention periods below are constants in the code and are fixed in this
-release: there is no setting for them. See
-[What you can configure](#what-you-can-configure).
+The periods below are the defaults, on every instance. With an
+[enterprise licence](./self-hosting/licence.md), an organisation can set its
+own for request logs, chats and the audit log: see
+[Custom periods](#custom-periods). The rest are fixed.
 
 ## Principles
 
@@ -38,10 +39,10 @@ Job names are the scheduler's; see [Retention jobs](#retention-jobs).
 
 | Data class | Where | Retention | How it is deleted |
 | --- | --- | --- | --- |
-| Request logs | `gateway_request_log` | 7 days | `request-log-retention` job, hourly; with the project |
-| Assistant request logs | `assistant_request_log` | 7 days | `request-log-retention` job, hourly; with the project or organisation |
-| The app's assistant chats | `assistant_thread` | 90 days after last use | `thread-retention` job, daily; with the draft (draft chats); delete in the UI |
-| Embedded chat threads | `embed_thread`, `embed_thread_message` | 90 days after last use; from 1 day after the end user deletes it | `thread-retention` job, daily; tenant removal; with the project |
+| Request logs | `gateway_request_log` | 7 days by default ([custom](#custom-periods)) | `request-log-retention` job, hourly; with the project |
+| Assistant request logs | `assistant_request_log` | 7 days by default, with request logs | `request-log-retention` job, hourly; with the project or organisation |
+| The app's assistant chats | `assistant_thread` | 90 days after last use by default ([custom](#custom-periods)) | `thread-retention` job, daily; with the draft (draft chats); delete in the UI |
+| Embedded chat threads | `embed_thread`, `embed_thread_message` | 90 days after last use by default, with the app's chats; from 1 day after the end user deletes it | `thread-retention` job, daily; tenant removal; with the project |
 | Chat turn records | `chat_turn_record`, `chat_turn_event` | With their thread | Cascade from the thread |
 | Embedded daily message counters | `embed_message_usage` | 90 days | `thread-retention` job |
 | Embedded analyses | `embed_analysis`, `embed_analysis_version` | Until the end user deletes it | Delete in the embed; with the tenant; with the project |
@@ -61,9 +62,41 @@ Job names are the scheduler's; see [Retention jobs](#retention-jobs).
 | Member accounts and sessions | `user`, `session`, `account`, `member`, `invitation` | While the account exists; expired invitations 30 days | `data-retention` job (sessions, invitations) |
 | Usage ledger and chat token counters | `usage_meter_event`, `embed_chat_usage`, `semantic_chat_usage` | 400 days | `data-retention` job |
 | AI credit ledger and monthly execution counters | `assistant_credit_event`, `organization_execution_month` | Not deleted | No job deletes them |
-| Audit log | `audit_event` | 400 days | `data-retention` job; with the organisation |
+| Audit log | `audit_event` | 400 days by default ([custom](#custom-periods)) | `data-retention` job; with the organisation |
 | Agent feedback reports | `agent_feedback`, `agent_feedback_cluster` | 180 days | `agent-feedback-cluster` job, daily |
 | Gateway limiter state | `gateway_rate_bucket`, `gateway_daily_quota`, `gateway_concurrency` | Rate buckets idle for an hour and daily quotas older than yesterday are removed. Concurrency rows stay; an expired lease is dropped when its row is next written | Swept by the gateway every 500 admitted requests, so a quiet instance keeps them longer |
+
+## Custom periods
+
+Owners and Admins (`organization:manage`) of an organisation whose plan
+includes custom data retention set these under **Settings › Data retention**.
+Each organisation on an instance has its own, for all of its projects.
+
+| Period | Default | Range | Covers |
+| --- | --- | --- | --- |
+| Request logs | 7 days | 1 to 365 days | `gateway_request_log`, `assistant_request_log` |
+| Chats | 90 days after last use | 1 to 730 days | `assistant_thread`, `embed_thread` and what cascades from them |
+| Audit log | 400 days | 90 to 3,650 days | `audit_event` |
+
+- **A shorter period permanently deletes data** the next time the job runs:
+  request logs within the hour, chats and the audit log within a day. The app
+  names what will go and asks first; the API route refuses a shorter period
+  that wasn't confirmed. Request logs and chats past the new period are hidden
+  at once.
+- **A longer period only keeps what is still there.** It brings nothing back.
+- **Every change is in the audit log**, with the old and new periods, who made
+  it and when. The audit log can't be kept for less than 90 days.
+- **Disk.** Request logs grow with traffic: one row per request, with its
+  query. Check a week's size (`pg_total_relation_size('gateway_request_log')`)
+  before you keep a year of them.
+- **When a licence ends** and its 14 days of grace are over, the saved periods
+  keep applying, so nothing is deleted early. They can't be changed any more,
+  except back to the default.
+- **Where it is stored.** `organization_retention`, one row per organisation
+  that has set something. The jobs and the app read the same rule
+  (`apps/web/scripts/retention-periods.mjs`): no row, or a value outside the
+  range, means the default. A job that can't read the table fails and deletes
+  nothing.
 
 ## Data classes
 
@@ -84,12 +117,12 @@ product feature.
 - **The query is stored with its filter values.** `request_body` holds the
   caller's dataset, dimensions, measures, filters and limits exactly as
   validated. A filter on an email address is stored with the address, for
-  seven days. A body that fails semantic validation is not
+  as long as the row. A body that fails semantic validation is not
   stored. Response bodies, headers and URL query strings are never stored. See
   [request-log retention](./request-log-retention.md).
 - **Why.** The Logs page, per-tenant activity, and debugging callers'
   failures.
-- **Retention.** 7 days.
+- **Retention.** 7 days, or the organisation's [own period](#custom-periods).
 - **Deletion.** The `request-log-retention` job, hourly; with the project.
 - **Who can see.** Developers and Admins; request bodies need `logs:view-bodies`
   (Developers and Admins). End users' labels only with `embed:manage`.
@@ -104,7 +137,7 @@ product feature.
   the reply, tool inputs or results: there is no column for them.
 - **Why.** The Logs page's App chat and Embedded chat sources: what a turn
   did, what it cost in tokens, and which data requests it made.
-- **Retention.** 7 days, with request logs.
+- **Retention.** With request logs: 7 days, or the organisation's own period.
 - **Deletion.** The `request-log-retention` job, hourly, in the same run as
   `gateway_request_log`; with the project or organisation.
 - **Who can see.** Developers and Admins (`workspace:view`).
@@ -117,13 +150,13 @@ product feature.
   proposed changes, query results (at most 50 rows and 8 KiB per query),
   dashboards, and the turns the member sees.
 - **Why.** Chat history and continuing a conversation (decision 0014 §5).
-- **Retention.** 90 days after last use (decision 0014 §5). A draft chat goes
-  with its draft. A member keeps at most 200 Published chats per project; past
-  that the least recently used unpinned ones are deleted. Removing a member
-  from the organisation does not delete their chats; they expire on the same
-  clock.
+- **Retention.** 90 days after last use (decision 0014 §5), or the
+  organisation's [own period](#custom-periods). A draft chat goes with its
+  draft. A member keeps at most 200 Published chats per project; past that the
+  least recently used unpinned ones are deleted. Removing a member from the
+  organisation does not delete their chats; they expire on the same clock.
 - **Deletion.** The `thread-retention` job, daily; delete in the UI (at once);
-  with the draft or project. A chat past 90 days is hidden from its member
+  with the draft or project. A chat past its period is hidden from its member
   even before the job removes it.
 - **Who can see.** Only the member who had it. A member can choose to send an
   answer to the team; see
@@ -137,9 +170,10 @@ product feature.
   subject for the end user, stored as you sent it (`owner_subject`).
 - **Why.** Server-held threads, so the browser never sends a transcript
   (decision 0015 §9).
-- **Retention.** 90 days after last use (decision 0015 §9). A thread the end
-  user deletes is hidden at once and removed by the first daily run after 24
-  hours have passed. Removing the tenant removes its threads at once.
+- **Retention.** 90 days after last use (decision 0015 §9), or the
+  organisation's [own period](#custom-periods). A thread the end user deletes is
+  hidden at once and removed by the first daily run after 24 hours have passed.
+  Removing the tenant removes its threads at once.
 - **Deletion.** The `thread-retention` job, daily; tenant removal; with the
   project.
 - **Who can see.** The transcript: only the end user. Members see each turn's
@@ -149,7 +183,8 @@ product feature.
   user who reports a problem with an answer sends their words, the question
   and the answer's title to the project's Inbox.
 - **Daily message counters** (`embed_message_usage`: project, tenant, subject,
-  day, count) are kept 90 days, then deleted by the same job.
+  day, count) are kept 90 days, then deleted by the same job. The chat
+  period doesn't change this.
 
 ### Chat turn records
 
@@ -294,13 +329,15 @@ stays until the project is deleted.
   response, and executions per organisation and month. No prompt, reply,
   member or end user. No job deletes them.
 - **Audit log** (`audit_event`): publishes, rollbacks, member, role, invitation,
-  key, connection, customer-access and sign-in changes; no key material or
-  query contents. Every instance records it. Reading it in the app needs a
-  self-hosted licence (`HYPEQUERY_EE_LICENSE_KEY`) and `audit:read` (Admins).
+  key, connection, customer-access, sign-in and retention changes; no key
+  material or query contents. Every instance records it. Reading it in the app
+  needs a self-hosted licence (`HYPEQUERY_EE_LICENSE_KEY`) and `audit:read`
+  (Admins).
 - **Why.** The Usage page and per-tenant limits; security history for Admins.
-- **Retention.** 400 days (`HISTORY_RETENTION_DAYS`), a year and the month it
-  is compared with. Usage rows have no foreign key, so they outlive a deleted
-  project or organisation for that period; the audit log goes with its
+- **Retention.** 400 days, a year and the month it is compared with. The audit
+  log can have the organisation's [own period](#custom-periods); usage can't
+  (`HISTORY_RETENTION_DAYS`). Usage rows have no foreign key, so they outlive a
+  deleted project or organisation for 400 days; the audit log goes with its
   organisation.
 - **Who can see.** Usage: Developers and Admins. Audit log: Admins.
 
@@ -384,7 +421,7 @@ sent.
 | An end user deletes a thread | Hidden at once; removed by the daily job once a day has passed |
 | A draft is deleted | Its draft chats, semantic draft (schema, examples, query history), runs and proposals cascade; its evidence ledger goes in the next daily run. Releases it published stay with the project |
 | The model is reset | Drafts, evidence, releases, activations and unshared bundles go; the connection and credentials stay |
-| A tenant is removed | MCP sign-ins revoked; end users' threads, counters and analyses deleted; request logs age out in 7 days; usage stays 400 days as pseudonymous counts; questions in feedback its end users sent stay with the project |
+| A tenant is removed | MCP sign-ins revoked; end users' threads, counters and analyses deleted; request logs age out on their own period; usage stays 400 days as pseudonymous counts; questions in feedback its end users sent stay with the project |
 | A project row is deleted | Everything with its project ID cascades (connection, drafts, chats, threads, analyses, dashboards, feedback, keys, tenants, logs, releases); bundles and the ClickHouse credential go in the next daily run; usage stays 400 days. The app has no feature that deletes a single project: it happens with its organisation |
 | An organisation is deleted (Better Auth's organisation API) | Its projects, as above, plus members, invitations, credentials, audit log and limits cascade; the usage ledger and token counters stay 400 days, then go; the AI credit ledger and monthly execution counters stay |
 | A member is removed from or leaves an organisation | Their own tokens and grants for it are revoked. Their account, chats and what they made stay |
@@ -406,9 +443,9 @@ role is needed.
 
 | Job | Code | Runs | Deletes |
 | --- | --- | --- | --- |
-| `request-log-retention` | `apps/web/scripts/cleanup-request-logs.mjs` | hourly | Request logs and assistant request logs past 7 days |
-| `thread-retention` | `apps/web/scripts/cleanup-embed-threads.mjs` | daily | Chats and threads unused for 90 days, threads an end user deleted a day ago, message counters past 90 days |
-| `data-retention` | `apps/web/scripts/cleanup-retention.mjs` | daily | Everything in `RETENTION_RULES`: expired sign-in artifacts, revoked grants, orphans, and usage and audit history past 400 days |
+| `request-log-retention` | `apps/web/scripts/cleanup-request-logs.mjs` | hourly | Request logs and assistant request logs past their organisation's period |
+| `thread-retention` | `apps/web/scripts/cleanup-embed-threads.mjs` | daily | Chats and threads unused for their organisation's period, threads an end user deleted a day ago, message counters past 90 days |
+| `data-retention` | `apps/web/scripts/cleanup-retention.mjs` | daily | Everything in `RETENTION_RULES`: expired sign-in artifacts, revoked grants, orphans, usage history past 400 days, and audit events past their organisation's period |
 | `agent-feedback-cluster` | `apps/web/src/lib/agent-feedback/jobs.ts` | daily | Agent feedback reports past 180 days |
 
 Each deletes in bounded batches and is safe to rerun. A job's period counts
@@ -431,9 +468,10 @@ Each prints one line of counts, never row contents.
 
 ## What you can configure
 
-- **Retention periods: nothing.** 7 days, 90 days, 400 days, 180 days and the
-  grace periods are constants (`REQUEST_LOG_RETENTION_DAYS`,
-  `EMBED_THREAD_RETENTION_DAYS`, `HISTORY_RETENTION_DAYS`,
+- **Three retention periods, with an enterprise licence.** Request logs, chats
+  and the audit log: see [Custom periods](#custom-periods). Usage history,
+  message counters, agent feedback and the grace periods are constants
+  (`HISTORY_RETENTION_DAYS`, `MESSAGE_USAGE_RETENTION_DAYS`,
   `REVOKED_TENANT_GRANT_RETENTION_DAYS`, `EXPIRED_INVITATION_RETENTION_DAYS`,
   `FEEDBACK_RETENTION_DAYS`), with no environment variable or setting.
 - **Whether anything reaches a model provider.** Leave `ANTHROPIC_API_KEY`

@@ -1,6 +1,7 @@
 /**
- * How long a chat turn may run and how long a thread lives, for every stored
- * chat: the app's assistant chats and the embedded chat. No server imports.
+ * How long a chat turn may run, for every stored chat: the app's assistant
+ * chats and the embedded chat. No server imports. How long a thread is kept is
+ * its organisation's (`lib/retention`).
  */
 
 /**
@@ -20,9 +21,6 @@ export const TURN_CLAIM_MS = 10 * 60 * 1_000;
 
 /** How often a running turn checks it still holds its claim, so Stop takes effect. */
 export const CLAIM_CHECK_MS = 2_000;
-
-/** Threads untouched this long are gone; opening or replying resets the clock. */
-export const CHAT_THREAD_RETENTION_MS = 90 * 24 * 60 * 60 * 1_000;
 
 /** Why a turn's deadline signal fired rather than a Stop: AbortSignal.timeout's reason. */
 export const isDeadline = (signal: AbortSignal | undefined) =>

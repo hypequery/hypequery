@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getRequestLogOverview: vi.fn(),
   getRequestLogEntry: vi.fn(),
+  retentionDays: vi.fn(async () => 7),
   getOrganizationUsageOverview: vi.fn(),
   getOrganizationTenantUsage: vi.fn(),
   getOrganizationEmbedChatUsage: vi.fn(),
@@ -13,8 +14,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/request-logs/store", () => ({
   getRequestLogOverview: mocks.getRequestLogOverview,
   getRequestLogEntry: mocks.getRequestLogEntry,
-  REQUEST_LOG_RETENTION_DAYS: 7,
 }));
+vi.mock("@/lib/retention/store", () => ({ readProjectRetentionDays: mocks.retentionDays }));
 vi.mock("@/lib/usage-metering/store", () => ({
   getOrganizationUsageOverview: mocks.getOrganizationUsageOverview,
   getOrganizationTenantUsage: mocks.getOrganizationTenantUsage,
@@ -67,7 +68,6 @@ describe("observability operations", () => {
       entries: [],
       summary: {},
       nextCursor: null,
-      retentionDays: 7,
     });
   });
 
@@ -89,6 +89,20 @@ describe("observability operations", () => {
       "project-id",
       expect.objectContaining({ includeEndUserLabels: true }),
     );
+  });
+
+  it("never looks further back than the organisation keeps request history, and says how far", async () => {
+    const days = async () => {
+      const output = await run(logsQuery, { project: "analytics", range: "7d" }, "member");
+      const { since } = mocks.getRequestLogOverview.mock.lastCall![1];
+      return [output, Math.round((Date.now() - since.getTime()) / 86_400_000)];
+    };
+    expect(await days()).toEqual([expect.objectContaining({ retentionDays: 7 }), 7]);
+    mocks.retentionDays.mockResolvedValue(180);
+    expect(await days()).toEqual([expect.objectContaining({ retentionDays: 180 }), 7]);
+    mocks.retentionDays.mockResolvedValue(3);
+    expect(await days()).toEqual([expect.objectContaining({ retentionDays: 3 }), 3]);
+    mocks.retentionDays.mockResolvedValue(7);
   });
 
   it("returns usage counters as JSON numbers", async () => {

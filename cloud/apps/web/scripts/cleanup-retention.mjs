@@ -1,6 +1,8 @@
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 
+import { RETENTION_PERIODS, retentionCutoffSql } from "./retention-periods.mjs";
+
 /**
  * Retention (docs/data-retention.md): deletes what the product no longer needs and
  * no foreign key removes on its own. Request logs and chat threads have their
@@ -17,7 +19,7 @@ const DAY = 24 * HOUR;
 export const REVOKED_TENANT_GRANT_RETENTION_DAYS = 90;
 /** Expired invitations name the invitee's email; a month lets an Admin see one lapsed. */
 export const EXPIRED_INVITATION_RETENTION_DAYS = 30;
-/** Usage ledger, chat token counters and the audit log: thirteen months, a year and its comparison month. */
+/** Usage ledger and chat token counters: thirteen months, a year and its comparison month. */
 export const HISTORY_RETENTION_DAYS = 400;
 /** A bundle is stored moments before its release; one with no release a day later is orphaned. */
 export const ORPHANED_BUNDLE_GRACE_HOURS = 24;
@@ -32,6 +34,8 @@ export const RETENTION_DELETE_BATCH_SIZE = 5_000;
 /**
  * Literal SQL only: every table, condition and cutoff is fixed here, never
  * built from input. `$1` is the rule's cutoff; rules without one take none.
+ * `expired` replaces `where` when the rows to delete are found through another
+ * table: a query for their `ctid`.
  */
 export const RETENTION_RULES = Object.freeze([
   // Expired sign-in and session artifacts: never read again once expired.
@@ -148,10 +152,22 @@ export const RETENTION_RULES = Object.freeze([
     age: HISTORY_RETENTION_DAYS * DAY,
   },
   {
+    // Each organisation's own period (`organization_retention`, or the default), one
+    // organisation at a time, so what it keeps for longer is never scanned. An event
+    // goes with its organisation, so none is left out.
     name: "auditEvents",
     table: "audit_event",
-    where: "created_at < $1",
-    age: HISTORY_RETENTION_DAYS * DAY,
+    expired: `SELECT event.ctid
+      FROM organization
+      LEFT JOIN organization_retention AS retention
+        ON retention.organization_id = organization.id
+      CROSS JOIN LATERAL (
+        SELECT ctid FROM audit_event
+        WHERE organization_id = organization.id
+          AND created_at < ${retentionCutoffSql(RETENTION_PERIODS.auditLog)}
+        LIMIT $2
+      ) AS event`,
+    age: 0,
   },
 ]);
 
@@ -168,9 +184,10 @@ export async function deleteRetentionBatch(
   if (!RETENTION_RULES.includes(rule)) throw new RangeError("Unknown retention rule.");
   const params = rule.age === null ? [batchSize] : [new Date(now.getTime() - rule.age), batchSize];
   const limit = `$${params.length}`;
+  const expired = rule.expired ?? `SELECT ctid FROM ${rule.table} WHERE ${rule.where}`;
   const result = await client.query(
     `DELETE FROM ${rule.table}
-     WHERE ctid = ANY (ARRAY(SELECT ctid FROM ${rule.table} WHERE ${rule.where} LIMIT ${limit}))`,
+     WHERE ctid = ANY (ARRAY(${expired} LIMIT ${limit}))`,
     params,
   );
   return result.rowCount ?? 0;

@@ -39,7 +39,7 @@ async function authorize(request: Request, params: Params["params"], mutation: b
   } as const;
 }
 
-const NOT_FOUND = "Chat not found. It may have been deleted, or expired after 90 days unused.";
+const NOT_FOUND = "Chat not found. It may have been deleted, or expired after going unused.";
 
 /** Opens a chat, which also keeps it from expiring. */
 export async function GET(request: Request, { params }: Params) {

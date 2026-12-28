@@ -41,7 +41,7 @@ export const CAPABILITIES = [
    * embed, an API key or an end user.
    */
   "query:view-sql",
-  /** Members, invitations and the organization access policy. */
+  /** Members, invitations, the organization access policy and how long its history is kept. */
   "organization:manage",
   /** See embedded chat tenants and permission sets (decision 0015). */
   "embed:view",

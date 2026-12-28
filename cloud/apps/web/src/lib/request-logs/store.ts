@@ -26,11 +26,12 @@ import {
   ALL_CUSTOMERS_TENANT,
 } from "./model";
 import type { RequestLogOutcomeCategory } from "./outcome";
-import { encodeRequestLogCursor, type RequestLogCursor } from "./cursor";
+import { encodeRequestLogCursor } from "./cursor";
 import { requestLogFilter, type RequestLogFilterOptions } from "./filters";
 import { requestLogBodyForViewer } from "./visibility";
 import { retainedRequestBody } from "./semantic-body";
 import { toPlainJson } from "@/lib/plain-json";
+import { retentionCutoff } from "@/lib/retention/cutoff";
 import { SHA256_HEX } from "@/lib/id-patterns";
 
 /** `value` rounded into `[min, max]`. */
@@ -211,11 +212,6 @@ function toRequestLogEntry(row: EntryRow, includeRequestBodies: boolean): Reques
   };
 }
 
-/** How long request history is kept, and so how far back one request can be found. */
-export const REQUEST_LOG_RETENTION_DAYS = 7;
-const retentionStart = (now: Date) =>
-  new Date(now.getTime() - REQUEST_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1_000);
-
 /**
  * One request by its ID, for explaining an answer: the same entry the
  * list shows, under the same body and end-user label rules. The project is
@@ -231,14 +227,15 @@ export async function getRequestLogEntry(
     readonly includeEndUserLabels?: boolean;
   } = {},
 ): Promise<RequestLogEntry | null> {
-  const now = options.now ?? new Date();
-  const since = retentionStart(now);
   const rows = await entryQuery(options.includeEndUserLabels === true)
     .where(
       and(
         eq(gatewayRequestLogs.projectId, projectId),
         eq(gatewayRequestLogs.requestId, requestId),
-        gte(gatewayRequestLogs.startedAt, since),
+        gte(
+          gatewayRequestLogs.startedAt,
+          retentionCutoff(projectId, "requestLogs", options.now ?? new Date()),
+        ),
       ),
     )
     .limit(1);
@@ -260,28 +257,18 @@ function activationOfLogRow() {
 export async function getRequestLogOverview(
   projectId: string,
   options: {
-    readonly now?: Date;
-    readonly since?: Date;
     readonly limit?: number;
-    readonly cursor?: RequestLogCursor | null;
     readonly includeRequestBodies?: boolean;
     /**
      * Show a tenant MCP grant's email or name beside its requests. Only for
      * viewers who may list grants (`embed:manage`); others see the pseudonym.
      */
     readonly includeEndUserLabels?: boolean;
-  } & Partial<RequestLogFilterOptions> = {},
+  } & RequestLogFilterOptions = {},
 ) {
-  const now = options.now ?? new Date();
-  const since = options.since ?? retentionStart(now);
   const limit = Math.max(1, Math.min(100, options.limit ?? 50));
   const rows = await entryQuery(options.includeEndUserLabels === true)
-    .where(
-      requestLogFilter(projectId, {
-        ...options,
-        since,
-      }),
-    )
+    .where(requestLogFilter(projectId, options))
     .orderBy(desc(gatewayRequestLogs.startedAt), desc(gatewayRequestLogs.requestId))
     .limit(limit + 1);
 
@@ -294,7 +281,6 @@ export async function getRequestLogOverview(
   return Object.freeze({
     entries: Object.freeze(entries.map((entry) => Object.freeze(entry))),
     summary: summarizeRequestLogs(entries),
-    retentionDays: REQUEST_LOG_RETENTION_DAYS,
     nextCursor:
       rows.length > limit && pageRows.length
         ? encodeRequestLogCursor({

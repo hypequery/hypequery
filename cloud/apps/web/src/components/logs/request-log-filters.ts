@@ -7,7 +7,6 @@ import {
 import type { GatewayCacheStatus } from "@/lib/request-logs/model";
 import {
   REQUEST_LOG_CACHE_STATUSES,
-  REQUEST_LOG_RANGES,
   REQUEST_LOG_REASON_FILTERS,
   REQUEST_LOG_SOURCES,
   REQUEST_LOG_STATUSES,
@@ -98,10 +97,11 @@ function readFilter<T extends string>(value: string | null, allowed: readonly T[
 export function readFilters(
   search: Pick<URLSearchParams, "get">,
   initial: RequestLogFilters,
+  ranges: readonly RequestLogRange[],
 ): Required<RequestLogFilters> {
   return {
     query: search.get("q") ?? initial.query,
-    timeRange: readFilter(search.get("range"), REQUEST_LOG_RANGES, initial.timeRange),
+    timeRange: readFilter(search.get("range"), ranges, initial.timeRange),
     status: readFilter(search.get("status"), STATUS_FILTERS, initial.status),
     cache: readFilter(search.get("cache"), CACHE_FILTERS, initial.cache),
     source: readFilter(search.get("source"), SOURCE_FILTERS, initial.source),

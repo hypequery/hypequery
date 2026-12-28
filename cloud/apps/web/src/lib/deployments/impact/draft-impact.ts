@@ -16,16 +16,25 @@ import {
   type BrokenField,
 } from "./breaking-usage";
 import { readBreakingUsageRows } from "../../request-logs/store";
+import { readProjectRetentionDays } from "@/lib/retention/store";
 import { dashboardsBrokenBy, type DashboardBreakage } from "./dashboard-impact";
 
-/** Who's affected looks back over the request-log retention window. */
-export const BREAKING_USAGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1_000;
+/** Who's affected looks back over a week of request logs, or all of them when they're kept for less. */
+const BREAKING_USAGE_WINDOW_DAYS = 7;
+
+async function usageWindow(projectId: string, now: Date) {
+  const kept = await readProjectRetentionDays(projectId, "requestLogs");
+  const days = Math.min(BREAKING_USAGE_WINDOW_DAYS, kept);
+  return { days, since: new Date(now.getTime() - days * 24 * 60 * 60 * 1_000) };
+}
 
 export type DraftBreakingWarning = {
   readonly draftId: string;
   readonly draftName: string;
   readonly fields: readonly BrokenField[];
   readonly callers: readonly AffectedCaller[];
+  /** How many days of requests were checked. */
+  readonly days: number;
   /** More query shapes than the scan keeps; older callers may be missing. */
   readonly truncated: boolean;
 };
@@ -73,8 +82,9 @@ export async function readDraftBreakingWarning(
   const before = published.deployment;
   const diff = diffContracts(before, after);
   if (!diff.breaking) return undefined;
+  const { days, since } = await usageWindow(projectId, now);
   const { rows, truncated } = await readBreakingUsageRows(projectId, {
-    since: new Date(now.getTime() - BREAKING_USAGE_WINDOW_MS),
+    since,
     datasets: datasetsToScan(diff, before),
   });
   const { fields, callers } = matchBreakingUsage(diff, before, rows);
@@ -83,6 +93,7 @@ export async function readDraftBreakingWarning(
     draftName: draft.name,
     fields,
     callers,
+    days,
     truncated,
   });
 }
@@ -115,7 +126,7 @@ export async function readDraftConsumerImpact(
   ]);
   if (!after || !published) return undefined;
   const diff = diffContracts(published.deployment, after);
-  const since = new Date(now.getTime() - BREAKING_USAGE_WINDOW_MS);
+  const { since } = await usageWindow(projectId, now);
   const { rows, truncated } = await readBreakingUsageRows(projectId, {
     since,
     until: now,

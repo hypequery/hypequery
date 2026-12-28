@@ -3,7 +3,8 @@ import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { embedThreadMessages, embedThreads } from "@/db/schema";
 import type { AnalysisOwner } from "@/lib/analyses/store";
-import { claimIsLive, claimPredicates, retentionCutoff } from "@/lib/chat/thread-claims";
+import { claimIsLive, claimPredicates, threadCutoff } from "@/lib/chat/thread-claims";
+import { readProjectRetentionDays } from "@/lib/retention/store";
 import type { ThreadOwner } from "./thread-access";
 
 /** A thread is full past this many stored messages; long threads cost more every turn. */
@@ -38,7 +39,8 @@ const threadOf = (owner: ThreadOwner) =>
 const claims = claimPredicates(embedThreads);
 
 /** Not deleted, and used within retention: untouched threads are gone (decision 0015 §9). */
-const live = (now: Date) => and(isNull(embedThreads.deletedAt), claims.recent(now));
+const live = (owner: { readonly projectId: string }, now: Date) =>
+  and(isNull(embedThreads.deletedAt), claims.recent(owner.projectId, now));
 
 export async function createThread(owner: ThreadOwner, title: string) {
   const [created] = await db
@@ -68,10 +70,14 @@ export async function listThreads(owner: ThreadOwner, now = new Date()) {
       lastActivityAt: embedThreads.lastActivityAt,
     })
     .from(embedThreads)
-    .where(and(threadOf(owner), live(now)))
+    .where(and(threadOf(owner), live(owner, now)))
     .orderBy(desc(embedThreads.lastActivityAt))
     .limit(100);
 }
+
+/** How many days the project's organisation keeps an unused thread. */
+export const threadRetentionDays = (projectId: string) =>
+  readProjectRetentionDays(projectId, "chats");
 
 /** A live thread with its turns in order, if the end user owns it. */
 export async function readThread(owner: ThreadOwner, threadId: string, now = new Date()) {
@@ -84,7 +90,7 @@ export async function readThread(owner: ThreadOwner, threadId: string, now = new
       turnStartedAt: embedThreads.turnStartedAt,
     })
     .from(embedThreads)
-    .where(and(eq(embedThreads.id, threadId), threadOf(owner), live(now)))
+    .where(and(eq(embedThreads.id, threadId), threadOf(owner), live(owner, now)))
     .limit(1);
   if (!row) return null;
   const { turnStartedAt, ...thread } = row;
@@ -118,7 +124,7 @@ export async function appendTurn(
   options: { readonly claim?: Date; readonly release?: boolean } = {},
 ): Promise<boolean> {
   const { claim, release = true } = options;
-  const cutoff = retentionCutoff(new Date());
+  const cutoff = threadCutoff(owner.projectId, new Date());
   if (turns.length === 0) return true;
   const rows = sql.join(
     turns.map(
@@ -153,7 +159,7 @@ export async function countLiveThreads(owner: AnalysisOwner, now = new Date()) {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(embedThreads)
-    .where(and(ownedBy(owner), live(now)));
+    .where(and(ownedBy(owner), live(owner, now)));
   return Number(row?.count ?? 0);
 }
 
@@ -168,7 +174,9 @@ export async function claimTurn(owner: ThreadOwner, threadId: string, now = new 
     .update(embedThreads)
     // A thread from before access keys is bound to the first access that continues it.
     .set({ turnStartedAt: now, accessKey: owner.accessKey })
-    .where(and(eq(embedThreads.id, threadId), threadOf(owner), live(now), claims.claimable(now)))
+    .where(
+      and(eq(embedThreads.id, threadId), threadOf(owner), live(owner, now), claims.claimable(now)),
+    )
     .returning({ messageCount: embedThreads.messageCount });
   return claimed ? claimed.messageCount : null;
 }
@@ -210,7 +218,9 @@ export async function stopTurn(owner: ThreadOwner, threadId: string, now = new D
   const rows = await db
     .update(embedThreads)
     .set({ turnStartedAt: null, lastActivityAt: now })
-    .where(and(eq(embedThreads.id, threadId), threadOf(owner), live(now), claims.running(now)))
+    .where(
+      and(eq(embedThreads.id, threadId), threadOf(owner), live(owner, now), claims.running(now)),
+    )
     .returning({ id: embedThreads.id });
   return rows.length > 0;
 }

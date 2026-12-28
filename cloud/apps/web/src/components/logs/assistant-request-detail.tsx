@@ -7,6 +7,7 @@ import { traceHref } from "@/lib/dashboards/routes";
 import type { AssistantLogEntry } from "@/lib/request-logs/assistant-model";
 import { tenantLabel } from "@/lib/request-logs/model";
 import { requestLogHref } from "@/lib/request-logs/request-id";
+import { plural } from "@/lib/text/format";
 import { ASSISTANT_OUTCOME_LABELS, ASSISTANT_SURFACE_LABELS } from "./assistant-log-columns";
 import { LogDetailFields, LogDetailNote, LogDetailSheet, type LogDetailField } from "./log-detail";
 import { detailDateFormatter, formatDuration } from "./request-log-format";
@@ -45,9 +46,12 @@ function OpenTrace({ requestId }: { requestId: string }) {
 /** One assistant turn, with links to the data requests its tools made. */
 export function AssistantRequestDetail({
   entry,
+  retentionDays,
   onClose,
 }: {
   entry: AssistantLogEntry;
+  /** How long the organisation keeps request logs. */
+  retentionDays: number;
   onClose: () => void;
 }) {
   const fields: LogDetailField[] = [
@@ -122,8 +126,8 @@ export function AssistantRequestDetail({
       </section>
 
       <LogDetailNote>
-        Assistant turns are kept for seven days. Messages, replies, tool inputs and query results
-        are never recorded; the data requests a tool made are linked above.
+        Assistant turns are kept for {plural(retentionDays, "day")}. Messages, replies, tool inputs
+        and query results are never recorded; the data requests a tool made are linked above.
       </LogDetailNote>
     </LogDetailSheet>
   );

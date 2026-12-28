@@ -15,6 +15,8 @@ export const AUDIT_ACTIONS = [
   "member.left",
   /** The organisation's name or slug changed (dashboard or `organization.update`). */
   "organization.updated",
+  /** How long request logs, chats or the audit log are kept changed (Settings › Data retention). */
+  "organization.retention_changed",
   "api_key.created",
   "api_key.revoked",
   /** A tenant's user signed in to MCP through the customer's provider. */
@@ -177,6 +179,7 @@ const ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   "member.removed": "Removed a member",
   "member.left": "Left the organization",
   "organization.updated": "Changed the organization's name or slug",
+  "organization.retention_changed": "Changed how long data is kept",
   "api_key.created": "Created a key",
   "api_key.revoked": "Revoked a key",
   "dataset.shared_confirmed": "Confirmed a dataset is shared",

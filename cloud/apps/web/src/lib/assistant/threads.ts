@@ -3,13 +3,13 @@ import type { AskedQuestion } from "@/lib/chat/questions";
 import type { DashboardChange } from "@/lib/dashboards/assistant";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { ChatCompaction, ChatTurn, TurnStep } from "@hypequery/embed/internal/ui";
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, lt, sql, type SQL } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { BusinessProfile } from "@/lib/semantic-draft/draft/business-profile";
 import { db } from "@/db";
 import { assistantThreads, deploymentDrafts } from "@/db/schema";
-import { claimIsLive, claimPredicates, retentionCutoff } from "@/lib/chat/thread-claims";
+import { claimIsLive, claimPredicates, threadCutoff } from "@/lib/chat/thread-claims";
 import { threadTitle } from "./thread-groups";
 import { blankThreadFeedback, blankThreadsSql } from "@/lib/chat-record/feedback";
 
@@ -141,10 +141,10 @@ const ownedBy = (owner: ThreadOwner) =>
 const claims = claimPredicates(assistantThreads);
 
 /**
- * Used within retention: threads untouched for CHAT_THREAD_RETENTION_MS are gone; opening or
- * replying resets the clock (decision 0014 §5).
+ * Used within retention: threads untouched for the organisation's chat period are gone; opening
+ * or replying resets the clock (decision 0014 §5).
  */
-const live = claims.recent;
+const live = (owner: ThreadOwner, now: Date) => claims.recent(owner.projectId, now);
 
 const summaryColumns = {
   id: assistantThreads.id,
@@ -184,7 +184,7 @@ export async function listPublishedThreads(
     .select(summaryColumns)
     .from(assistantThreads)
     .leftJoin(deploymentDrafts, eq(deploymentDrafts.id, assistantThreads.handoffDraftId))
-    .where(and(ownedBy(owner), eq(assistantThreads.kind, "published"), live(now)))
+    .where(and(ownedBy(owner), eq(assistantThreads.kind, "published"), live(owner, now)))
     .orderBy(
       sql`${assistantThreads.pinnedAt} DESC NULLS LAST`,
       desc(assistantThreads.lastActivityAt),
@@ -229,7 +229,7 @@ export async function ensureDraftThread(owner: ThreadOwner, draftId: string, now
         eq(assistantThreads.draftId, draftId),
         eq(assistantThreads.kind, "draft"),
         ownedBy(owner),
-        lt(assistantThreads.lastActivityAt, retentionCutoff(now)),
+        lt(assistantThreads.lastActivityAt, threadCutoff(owner.projectId, now)),
       ),
     );
   await db
@@ -241,7 +241,7 @@ export async function ensureDraftThread(owner: ThreadOwner, draftId: string, now
   return thread;
 }
 
-async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolean) {
+async function readWhere(owner: ThreadOwner, which: SQL | undefined, now: Date, touch: boolean) {
   const [row] = await db
     .select({
       ...summaryColumns,
@@ -255,7 +255,7 @@ async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolea
     })
     .from(assistantThreads)
     .leftJoin(deploymentDrafts, eq(deploymentDrafts.id, assistantThreads.handoffDraftId))
-    .where(and(where, live(now)))
+    .where(and(which, ownedBy(owner), live(owner, now)))
     .limit(1);
   if (!row) return null;
   // Opening a chat keeps it: retention counts from the last time it was used.
@@ -282,12 +282,13 @@ async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolea
 }
 
 export function readThread(owner: ThreadOwner, threadId: string, now = new Date(), touch = true) {
-  return readWhere(and(eq(assistantThreads.id, threadId), ownedBy(owner)), now, touch);
+  return readWhere(owner, eq(assistantThreads.id, threadId), now, touch);
 }
 
 export function readDraftThread(owner: ThreadOwner, draftId: string, now = new Date()) {
   return readWhere(
-    and(eq(assistantThreads.draftId, draftId), eq(assistantThreads.kind, "draft"), ownedBy(owner)),
+    owner,
+    and(eq(assistantThreads.draftId, draftId), eq(assistantThreads.kind, "draft")),
     now,
     true,
   );
@@ -315,7 +316,14 @@ export async function claimTurn(
   const [claimed] = await db
     .update(assistantThreads)
     .set({ turnStartedAt: now })
-    .where(and(eq(assistantThreads.id, threadId), ownedBy(owner), live(now), claims.claimable(now)))
+    .where(
+      and(
+        eq(assistantThreads.id, threadId),
+        ownedBy(owner),
+        live(owner, now),
+        claims.claimable(now),
+      ),
+    )
     .returning({
       messages: assistantThreads.messages,
       entries: assistantThreads.turns,
@@ -414,7 +422,7 @@ export async function stopTurn(owner: ThreadOwner, threadId: string, now = new D
       and(
         eq(assistantThreads.id, threadId),
         ownedBy(owner),
-        live(now),
+        live(owner, now),
         claims.running(now),
         lastInProgressSql,
       ),
@@ -493,7 +501,7 @@ export async function saveEntries(
 
 /**
  * Pins a live Published chat to the top of the member's list, or unpins it.
- * Pinning doesn't count as activity, so it doesn't move the chat's 90 days.
+ * Pinning doesn't count as activity, so it doesn't keep the chat for longer.
  */
 export async function pinThread(
   owner: ThreadOwner,
@@ -509,7 +517,7 @@ export async function pinThread(
         eq(assistantThreads.id, threadId),
         ownedBy(owner),
         eq(assistantThreads.kind, "published"),
-        live(now),
+        live(owner, now),
       ),
     )
     .returning({ id: assistantThreads.id });
@@ -530,7 +538,7 @@ export async function renameThread(
         eq(assistantThreads.id, threadId),
         ownedBy(owner),
         eq(assistantThreads.kind, "published"),
-        live(now),
+        live(owner, now),
       ),
     )
     .returning({ id: assistantThreads.id });
@@ -552,7 +560,7 @@ export async function linkHandoffDraft(
     UPDATE assistant_thread SET handoff_draft_id = ${draftId}, last_activity_at = now()
     WHERE id = ${threadId} AND project_id = ${owner.projectId} AND user_id = ${owner.userId}
       AND kind = 'published'
-      AND last_activity_at > ${retentionCutoff(now)}
+      AND last_activity_at > ${threadCutoff(owner.projectId, now)}
       AND EXISTS (SELECT 1 FROM deployment_draft WHERE id = ${draftId} AND project_id = ${owner.projectId})
     RETURNING id
   `);
@@ -565,13 +573,13 @@ export async function deleteThread(owner: ThreadOwner, threadId: string, now = n
   const [owned] = await db
     .select({ id: assistantThreads.id })
     .from(assistantThreads)
-    .where(and(eq(assistantThreads.id, threadId), ownedBy(owner), live(now)))
+    .where(and(eq(assistantThreads.id, threadId), ownedBy(owner), live(owner, now)))
     .limit(1);
   if (owned) await blankThreadFeedback(threadId);
   const deleted = await db
     .delete(assistantThreads)
     // One past retention is already gone to its member; the daily cleanup removes it.
-    .where(and(eq(assistantThreads.id, threadId), ownedBy(owner), live(now)))
+    .where(and(eq(assistantThreads.id, threadId), ownedBy(owner), live(owner, now)))
     .returning({ id: assistantThreads.id });
   return deleted.length > 0;
 }

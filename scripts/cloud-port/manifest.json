@@ -455,6 +455,10 @@
       "reason": "Tests the update check's stored answer."
     },
     {
+      "path": "apps/web/src/isolation/custom-retention.isolation.test.ts",
+      "reason": "Runs the clean-up jobs and pages on custom periods against Postgres."
+    },
+    {
       "path": "apps/web/src/lib/chat-record/scores.ts",
       "reason": "Leaves the resolver's match scores out of a record for members who aren't Editors."
     },
@@ -475,12 +479,24 @@
       "reason": "Tests the dashboard caching form."
     },
     {
+      "path": "apps/web/src/components/settings/data-retention.test.tsx",
+      "reason": "Covers the retention form and the ended-licence list."
+    },
+    {
       "path": "apps/web/src/components/settings/organization-access-sections.test.tsx",
       "reason": "Tests copying an invitation link."
     },
     {
       "path": "apps/web/src/components/settings/seconds-setting-form.tsx",
       "reason": "The form the two settings in seconds share."
+    },
+    {
+      "path": "apps/web/src/components/settings/saved-retention.tsx",
+      "reason": "Periods saved under a licence that has ended."
+    },
+    {
+      "path": "apps/web/src/components/settings/use-retention-save.tsx",
+      "reason": "Saves periods, asking first when one gets shorter."
     },
     {
       "path": "apps/web/src/components/ui/filter-select.tsx",
@@ -903,6 +919,14 @@
       "reason": "From lib/deployments."
     },
     {
+      "path": "apps/web/src/app/(app)/settings/data-retention/page.tsx",
+      "reason": "Settings › Data retention."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/data-retention/page.test.tsx",
+      "reason": "Covers the data retention page."
+    },
+    {
       "path": "apps/web/src/lib/config/public-origin.ts",
       "reason": "The app's configured origin, below the folders that need it."
     },
@@ -971,8 +995,64 @@
       "reason": "Tests error-docs.ts and keeps the committed page current."
     },
     {
+      "path": "apps/web/src/lib/retention/periods.ts",
+      "reason": "Which period applies, and which changes shorten one."
+    },
+    {
+      "path": "apps/web/src/lib/retention/periods.test.ts",
+      "reason": "Covers periods.ts."
+    },
+    {
+      "path": "apps/web/src/lib/retention/cutoff.ts",
+      "reason": "The read-time cut-off for a project's rows."
+    },
+    {
+      "path": "apps/web/src/lib/retention/store.ts",
+      "reason": "Reads and changes an organisation's periods, with the audit event."
+    },
+    {
+      "path": "apps/web/src/lib/retention/text.ts",
+      "reason": "The wording for each period."
+    },
+    {
       "path": "apps/web/src/app/api/drafts/[draftId]/working-model.test.ts",
       "reason": "Covers the body limit for a whole model."
+    },
+    {
+      "path": "apps/web/src/app/api/settings/data-retention/route.ts",
+      "reason": "Saves an organisation's retention periods."
+    },
+    {
+      "path": "apps/web/src/app/api/settings/data-retention/route.test.ts",
+      "reason": "Covers who may change a period, licences and confirmation."
+    },
+    {
+      "path": "apps/web/src/db/retention-schema.ts",
+      "reason": "The organization_retention table."
+    },
+    {
+      "path": "apps/web/src/ee/data-retention/access.ts",
+      "reason": "Whether an organisation's plan includes custom retention."
+    },
+    {
+      "path": "apps/web/src/ee/data-retention/retention-form.tsx",
+      "reason": "The form for custom retention periods."
+    },
+    {
+      "path": "apps/web/src/ee/data-retention/save.ts",
+      "reason": "Saves custom periods, when the plan includes them."
+    },
+    {
+      "path": "apps/web/scripts/retention-periods.mjs",
+      "reason": "The retention periods, their ranges and the SQL that reads them, for the jobs and the app."
+    },
+    {
+      "path": "apps/web/drizzle/0001_organization_retention.sql",
+      "reason": "Adds organization_retention: an organisation's own retention periods."
+    },
+    {
+      "path": "apps/web/drizzle/meta/0001_snapshot.json",
+      "reason": "The schema after 0001_organization_retention."
     }
   ],
   "adapted": {
@@ -986,8 +1066,15 @@
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
+    "apps/web/drizzle/meta/_journal.json": "Lists 0001_organization_retention.",
     "apps/web/next.config.mjs": "Old set-up links go to the app docs at hypequery.com/docs/app.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
+    "apps/web/scripts/cleanup-embed-threads.mjs": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/scripts/cleanup-embed-threads.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/scripts/cleanup-request-logs.mjs": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/scripts/cleanup-request-logs.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/scripts/cleanup-retention.mjs": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/scripts/cleanup-retention.test.ts": "Covers the organisation's own retention periods.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
@@ -1003,6 +1090,8 @@
     "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update.",
+    "apps/web/src/app/(app)/logs/(list)/page.test.tsx": "Covers the organisation's own retention periods.",
+    "apps/web/src/app/(app)/logs/(list)/page.tsx": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
@@ -1245,9 +1334,13 @@
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/logs/assistant-log-columns.tsx": "Shares the draft badge and customer cells.",
+    "apps/web/src/components/logs/assistant-log-workspace.test.tsx": "Covers the organisation's own retention periods.",
     "apps/web/src/components/logs/assistant-request-detail.tsx": "Shares the detail panel; a tool's request opens itself, not a search for it.",
+    "apps/web/src/components/logs/draft-breaking-warning.test.tsx": "Covers the organisation's own retention periods.",
+    "apps/web/src/components/logs/draft-breaking-warning.tsx": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/components/logs/draft-data-replay.test.tsx": "Covers comparing without a connection.",
     "apps/web/src/components/logs/draft-data-replay.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/components/logs/request-detail.test.tsx": "Covers the organisation's own retention periods.",
     "apps/web/src/components/logs/request-detail.tsx": "Shares the detail panel with assistant turns.",
     "apps/web/src/components/logs/request-log-columns.tsx": "Shares the draft badge and customer cells.",
     "apps/web/src/components/logs/request-log-format.ts": "Holds formatTokens too.",
@@ -1336,16 +1429,22 @@
     "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
+    "apps/web/src/db/schema.ts": "Exports the organization_retention table from its own file.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/ee/audit-log/view.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/src/ee/audit-log/view.ts": "Summarises a change of retention periods.",
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
+    "apps/web/src/isolation/assistant-request-log.isolation.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/src/isolation/assistant-threads.isolation.test.ts": "Covers the organisation's own retention periods.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
+    "apps/web/src/isolation/embed-threads.isolation.test.ts": "Covers the organisation's own retention periods.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
@@ -1361,9 +1460,13 @@
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
+    "apps/web/src/lib/assistant/threads.ts": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/src/lib/audit/events.ts": "Adds the retention change event.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/chat/thread-claims.ts": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/src/lib/chat/turn-limits.ts": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/lib/cli-auth/deployment.ts": "Both sign-ins return the fields.",
     "apps/web/src/lib/cli-auth/device-rate-limit.test.ts": "Covers the /cli/authorize limit.",
     "apps/web/src/lib/cli-auth/device-rate-limit.ts": "Adds the limit for signed-out /cli/authorize visits.",
@@ -1418,12 +1521,15 @@
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
     "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
+    "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/src/lib/deployments/impact/draft-impact.ts": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
     "apps/web/src/lib/embed-chat/feedback.test.ts": "Uses a password as its redacted example, not a value shaped like a provider's key.",
     "apps/web/src/lib/embed-chat/handler.test.ts": "Covers a turn that finished before this one was claimed.",
     "apps/web/src/lib/embed-chat/handler.ts": "Reads the thread again when a turn finished before this one was claimed.",
+    "apps/web/src/lib/embed-chat/store.ts": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/lib/embed-chat/tile-handler.test.ts": "Covers a viewer who leaves and a refusal shared by two views.",
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
@@ -1486,10 +1592,17 @@
     "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
     "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
     "apps/web/src/lib/operations/utils/drafts.ts": "Fixed in Core: a ClickHouse failure while opening a draft names its cause instead of INTERNAL.",
+    "apps/web/src/lib/organizations/capabilities.ts": "Notes that organization:manage covers retention periods.",
     "apps/web/src/lib/project-connection/wake.test.ts": "Covers a failed read of the saved connection.",
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
     "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
     "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
+    "apps/web/src/lib/request-logs/assistant-store.ts": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/src/lib/request-logs/filters.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/src/lib/request-logs/filters.ts": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/src/lib/request-logs/query.test.ts": "Covers the organisation's own retention periods.",
+    "apps/web/src/lib/request-logs/query.ts": "Goes by the organisation's own retention period, when it has one.",
+    "apps/web/src/lib/request-logs/store.ts": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on.",
     "apps/web/src/lib/self-hosted/hosted-offer.ts": "Adds where to ask for an enterprise licence.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
@@ -1583,6 +1696,7 @@
     "packages/embed/src/controls.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/embed-query-store.test.tsx": "New in Core: EmbedProvider drops what it fetched for a new person or new page filters.",
     "packages/embed/src/hooks.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/hooks.ts": "Gives the chat period the server sends.",
     "packages/embed/src/library.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
@@ -1609,6 +1723,7 @@
     "packages/embed/src/ui/use-chat-thread.ts": "A failed turn can put back what the member typed, and the flag sent with it.",
     "packages/embed/src/ui/use-queued-query.ts": "Changed in Core after the port: identical queries in flight share one run (createInFlight).",
     "packages/embed/src/workspace.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/workspace.tsx": "Shows the chat period the server sends.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/network.test.ts": "Covers the Alibaba Cloud metadata address added to network.ts.",
@@ -1956,10 +2071,6 @@
       "mode": "100644",
       "blob": "e68d6ec8e4aa20d30e7f539883ce591ed81b4d8b"
     },
-    "apps/web/drizzle/meta/_journal.json": {
-      "mode": "100644",
-      "blob": "0a431b1b99347a7899958318aafba3325e591ad2"
-    },
     "apps/web/next-env.d.ts": {
       "mode": "100644",
       "blob": "a419cbe4e3a5e8d4b481b851dbf4ac767de069e6"
@@ -2011,30 +2122,6 @@
     "apps/web/scripts/check-web-bundle.test.ts": {
       "mode": "100644",
       "blob": "4555b5d051aa4ea73f3b4625ae86cdb91a23682a"
-    },
-    "apps/web/scripts/cleanup-embed-threads.mjs": {
-      "mode": "100644",
-      "blob": "e650f4d5c8cb999003a552c594cc291c219f7153"
-    },
-    "apps/web/scripts/cleanup-embed-threads.test.ts": {
-      "mode": "100644",
-      "blob": "b00f288bf5d26e9fd1fdc67f8008eabf0f187427"
-    },
-    "apps/web/scripts/cleanup-request-logs.mjs": {
-      "mode": "100644",
-      "blob": "5910146b84fa95bb17d2ffe2e39b42d77fb505d0"
-    },
-    "apps/web/scripts/cleanup-request-logs.test.ts": {
-      "mode": "100644",
-      "blob": "777a56ad18ad49ea2156773f74974314103c0459"
-    },
-    "apps/web/scripts/cleanup-retention.mjs": {
-      "mode": "100644",
-      "blob": "075385e6729872b35b8e609df54bcb56c88c3165"
-    },
-    "apps/web/scripts/cleanup-retention.test.ts": {
-      "mode": "100644",
-      "blob": "350201f8bfb3dff8a9e8fdcbdd8d206e553e4714"
     },
     "apps/web/scripts/database-endpoint.mjs": {
       "mode": "100644",
@@ -2143,14 +2230,6 @@
     "apps/web/src/app/(app)/logs/(list)/loading.tsx": {
       "mode": "100644",
       "blob": "4f820da724805dfe40a5c5da7289b22f3da6ef15"
-    },
-    "apps/web/src/app/(app)/logs/(list)/page.test.tsx": {
-      "mode": "100644",
-      "blob": "996c4fa4b98316b99a2ca22f8ac7952ae60c70f6"
-    },
-    "apps/web/src/app/(app)/logs/(list)/page.tsx": {
-      "mode": "100644",
-      "blob": "2d1a6ae576116a3472058bbb9e3f4c06acf5b749"
     },
     "apps/web/src/app/(app)/settings/access/page.tsx": {
       "mode": "100644",
@@ -3632,10 +3711,6 @@
       "mode": "100644",
       "blob": "0d4f1c2f027c45781d3c5ff884a2b9b694fdb7ad"
     },
-    "apps/web/src/components/logs/assistant-log-workspace.test.tsx": {
-      "mode": "100644",
-      "blob": "10b7db7dcd89e0d20423eda2ab68d02357e9977b"
-    },
     "apps/web/src/components/logs/consumer-impact-report.test.tsx": {
       "mode": "100644",
       "blob": "42f8e5ef1bf02475d477abd9c344a67bfc7fae09"
@@ -3643,18 +3718,6 @@
     "apps/web/src/components/logs/consumer-impact-report.tsx": {
       "mode": "100644",
       "blob": "c513be9ab7c6c68710ebf54d76b4af7b8a3b21c1"
-    },
-    "apps/web/src/components/logs/draft-breaking-warning.test.tsx": {
-      "mode": "100644",
-      "blob": "03d23ca950ee6eb472968e61ddb005de358afb95"
-    },
-    "apps/web/src/components/logs/draft-breaking-warning.tsx": {
-      "mode": "100644",
-      "blob": "20155fddb183e5b08a400e17d557b4cc1dd811fe"
-    },
-    "apps/web/src/components/logs/request-detail.test.tsx": {
-      "mode": "100644",
-      "blob": "a108db76fd7632e736957327c5745f9f9c2842c1"
     },
     "apps/web/src/components/logs/tenant-activity-tables.tsx": {
       "mode": "100644",
@@ -4440,10 +4503,6 @@
       "mode": "100644",
       "blob": "79acd627d0d74c7899655546b8fd8ba489a83f0c"
     },
-    "apps/web/src/db/schema.ts": {
-      "mode": "100644",
-      "blob": "8d7c3a5a654add5b8689ce952da0b719d831ad2e"
-    },
     "apps/web/src/ee/audit-log/audit-log-table.tsx": {
       "mode": "100644",
       "blob": "174ca21f0d35b5377b55bb584c8dfff52449c4a7"
@@ -4451,14 +4510,6 @@
     "apps/web/src/ee/audit-log/export.ts": {
       "mode": "100644",
       "blob": "b782351b15febeb718d82403c594d798e343b397"
-    },
-    "apps/web/src/ee/audit-log/view.test.ts": {
-      "mode": "100644",
-      "blob": "25d6326ad2f9e80808261e172428acb945951a76"
-    },
-    "apps/web/src/ee/audit-log/view.ts": {
-      "mode": "100644",
-      "blob": "98d61458f1a5a0908adc9f001c9ccf029ebfad01"
     },
     "apps/web/src/ee/audit-log/viewer.ts": {
       "mode": "100644",
@@ -4523,14 +4574,6 @@
     "apps/web/src/isolation/answer-feedback.isolation.test.ts": {
       "mode": "100644",
       "blob": "523c546aeebb813040e1d4e38f70b1f16c8843dd"
-    },
-    "apps/web/src/isolation/assistant-request-log.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "79ca4de8acfe27262f8573961c4ccc5104731ddc"
-    },
-    "apps/web/src/isolation/assistant-threads.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "f6c585061ff5bd0fe02809b936b0aca7860db83f"
     },
     "apps/web/src/isolation/audit-log.isolation.test.ts": {
       "mode": "100644",
@@ -4643,10 +4686,6 @@
     "apps/web/src/isolation/embed-settings.isolation.test.ts": {
       "mode": "100644",
       "blob": "cfc68307a5828e4de47dc0f4dc5e62c083c44dd1"
-    },
-    "apps/web/src/isolation/embed-threads.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "7725c068e354fda5e0b8cb14d41519c31b6fabfc"
     },
     "apps/web/src/isolation/embed-tokens.isolation.test.ts": {
       "mode": "100644",
@@ -5152,10 +5191,6 @@
       "mode": "100644",
       "blob": "e3f5b9e459233c78ffdd7f5f823f1635804c8ef9"
     },
-    "apps/web/src/lib/assistant/threads.ts": {
-      "mode": "100644",
-      "blob": "5473f1704f2bc1c484ef617b32796ec80206670a"
-    },
     "apps/web/src/lib/assistant/tool-run-joins.test.ts": {
       "mode": "100644",
       "blob": "cfc19ee2fc10f49e46a653f8c1a2f8ef90174f18"
@@ -5191,10 +5226,6 @@
     "apps/web/src/lib/audit/events.test.ts": {
       "mode": "100644",
       "blob": "8f5493ce4906603c8f975ef686bb6dd37fbadf06"
-    },
-    "apps/web/src/lib/audit/events.ts": {
-      "mode": "100644",
-      "blob": "baf86aa46327149cf130a41be8f7a35a2b5ee6c3"
     },
     "apps/web/src/lib/audit/members.test.ts": {
       "mode": "100644",
@@ -5376,10 +5407,6 @@
       "mode": "100644",
       "blob": "ebd6cf1fbecfb8ea2c6a881f54d95c4c166275f2"
     },
-    "apps/web/src/lib/chat/thread-claims.ts": {
-      "mode": "100644",
-      "blob": "fb9f231ccfabe3d9ef790fd4fd989ed7ce4c3d55"
-    },
     "apps/web/src/lib/chat/tokens.ts": {
       "mode": "100644",
       "blob": "8f0677fe5777cfae584194e30d9fef8e4b7e4d50"
@@ -5407,10 +5434,6 @@
     "apps/web/src/lib/chat/turn-limits.test.ts": {
       "mode": "100644",
       "blob": "1282bd91b5711c0bfd82a315197fbdff1779b56f"
-    },
-    "apps/web/src/lib/chat/turn-limits.ts": {
-      "mode": "100644",
-      "blob": "806b7272927cded47ee2e71bc83ee4e066c48a1b"
     },
     "apps/web/src/lib/chat/turn-run.ts": {
       "mode": "100644",
@@ -6448,10 +6471,6 @@
       "mode": "100644",
       "blob": "31f98db07e3628502c7df94ebbc18b2f26ce6598"
     },
-    "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
-      "mode": "100644",
-      "blob": "54e946f259088b95d2bbcf635282272ff24ecb3c"
-    },
     "apps/web/src/lib/deployments/impact/dashboard-impact.test.ts": {
       "mode": "100644",
       "blob": "87c3ebe8837d9e41d66acc992cda8f184e3a51d9"
@@ -6459,10 +6478,6 @@
     "apps/web/src/lib/deployments/impact/dashboard-impact.ts": {
       "mode": "100644",
       "blob": "e8750979d84667d5deb4d1551d14b364c0f3710e"
-    },
-    "apps/web/src/lib/deployments/impact/draft-impact.ts": {
-      "mode": "100644",
-      "blob": "ef9985c1a1c0f7137b1f42118f853c919def3b47"
     },
     "apps/web/src/lib/deployments/impact/named-draft-replay.ts": {
       "mode": "100644",
@@ -6715,10 +6730,6 @@
     "apps/web/src/lib/embed-chat/request-ids.ts": {
       "mode": "100644",
       "blob": "b41716ee83ab0b453c8ad38cb75522582b94e95f"
-    },
-    "apps/web/src/lib/embed-chat/store.ts": {
-      "mode": "100644",
-      "blob": "27a9a4c0deec42fffa6ebd298f0687b747b58ced"
     },
     "apps/web/src/lib/embed-chat/thread-access.test.ts": {
       "mode": "100644",
@@ -7692,10 +7703,6 @@
       "mode": "100644",
       "blob": "2b24231717c8b5c222687b3a754296ebdb90b0d2"
     },
-    "apps/web/src/lib/organizations/capabilities.ts": {
-      "mode": "100644",
-      "blob": "7dabffc0bade8ce4fe70ba1add022b6f25956716"
-    },
     "apps/web/src/lib/organizations/home.test.ts": {
       "mode": "100644",
       "blob": "75b30002a9c2c2d24d1ed5c1c57e82830c779b03"
@@ -7848,10 +7855,6 @@
       "mode": "100644",
       "blob": "f8174099f4fc19fe4146f254b36bd1d0ef7f0190"
     },
-    "apps/web/src/lib/request-logs/assistant-store.ts": {
-      "mode": "100644",
-      "blob": "f3198dd4b6f669f83f2881ed32d830b61e7ba448"
-    },
     "apps/web/src/lib/request-logs/assistant-trace.ts": {
       "mode": "100644",
       "blob": "6abeff9f4ab1f282fe685059d53e500507eab929"
@@ -7884,14 +7887,6 @@
       "mode": "100644",
       "blob": "6d717c97295ee985a87d3867df9e76692fd2c1d9"
     },
-    "apps/web/src/lib/request-logs/filters.test.ts": {
-      "mode": "100644",
-      "blob": "bd76bbeaf12db546f0eab1ee523389f41650dad0"
-    },
-    "apps/web/src/lib/request-logs/filters.ts": {
-      "mode": "100644",
-      "blob": "3bda3a90171a4de41cf2fd2e6817e20e7bd90471"
-    },
     "apps/web/src/lib/request-logs/gateway-recorder.test.ts": {
       "mode": "100644",
       "blob": "2a5249d9956658e35ad17d8a7eb9bb8a30d819c5"
@@ -7920,14 +7915,6 @@
       "mode": "100644",
       "blob": "becfc2ad91d42a15bf83526487731bda0a120eac"
     },
-    "apps/web/src/lib/request-logs/query.test.ts": {
-      "mode": "100644",
-      "blob": "3cf73886e1c0d07769d0d48037b0cc0eafe9617b"
-    },
-    "apps/web/src/lib/request-logs/query.ts": {
-      "mode": "100644",
-      "blob": "4cd89a10f77e79d9bda04f048e4c55e61a385214"
-    },
     "apps/web/src/lib/request-logs/recorder.test.ts": {
       "mode": "100644",
       "blob": "334d3bc7bf5e3e83caf55329d09d211bf60b87f1"
@@ -7955,10 +7942,6 @@
     "apps/web/src/lib/request-logs/semantic-body.ts": {
       "mode": "100644",
       "blob": "f2e1ca61d6f8d573eb5411b34967ca386c9a5a80"
-    },
-    "apps/web/src/lib/request-logs/store.ts": {
-      "mode": "100644",
-      "blob": "606871f7cbd29328a443838ce5efbfe47e1e9082"
     },
     "apps/web/src/lib/request-logs/tenant-activity.ts": {
       "mode": "100644",
@@ -9296,10 +9279,6 @@
       "mode": "100644",
       "blob": "46ec467e54047f2978dd2885751819fc31a82bcf"
     },
-    "packages/embed/src/hooks.ts": {
-      "mode": "100644",
-      "blob": "67eddb80a59a7ca1031ffb5291249ebba8600f1d"
-    },
     "packages/embed/src/index.ts": {
       "mode": "100644",
       "blob": "7563eabe1fa660ff83ecaf171ef5b50bbfe46b7b"
@@ -10119,10 +10098,6 @@
     "packages/embed/src/ui/utils.ts": {
       "mode": "100644",
       "blob": "a5ef193506d07d0459fec4f187af08283094d7c8"
-    },
-    "packages/embed/src/workspace.tsx": {
-      "mode": "100644",
-      "blob": "a65c18c62d472ef0669ddd3992e6945926858b52"
     },
     "packages/embed/tsconfig.json": {
       "mode": "100644",

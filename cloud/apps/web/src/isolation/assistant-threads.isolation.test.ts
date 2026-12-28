@@ -34,8 +34,10 @@ import {
   seedUser,
   type SeededOrganisation,
 } from "./fixtures";
-import { CHAT_THREAD_RETENTION_MS } from "@/lib/chat/turn-limits";
 import { deleteExpiredThreadBatch } from "../../scripts/cleanup-embed-threads.mjs";
+import { RETENTION_PERIODS } from "../../scripts/retention-periods.mjs";
+
+const RETENTION_MS = RETENTION_PERIODS.chats.defaultDays * 24 * 60 * 60 * 1_000;
 
 let acme: SeededOrganisation;
 let globex: SeededOrganisation;
@@ -186,7 +188,7 @@ describe("assistant chats (real Postgres)", () => {
   it("expires chats 90 days after their last use; opening one resets the clock", async () => {
     const stale = await createPublishedThread(owner(), "Old");
     const kept = await createPublishedThread(owner(), "Opened");
-    const old = new Date(Date.now() - CHAT_THREAD_RETENTION_MS - 60_000);
+    const old = new Date(Date.now() - RETENTION_MS - 60_000);
     for (const id of [stale, kept])
       await db
         .update(assistantThreads)
@@ -196,15 +198,14 @@ describe("assistant chats (real Postgres)", () => {
     // Just inside the window, an opened chat is kept for another 90 days.
     await db
       .update(assistantThreads)
-      .set({ lastActivityAt: new Date(Date.now() - CHAT_THREAD_RETENTION_MS + 60_000) })
+      .set({ lastActivityAt: new Date(Date.now() - RETENTION_MS + 60_000) })
       .where(eq(assistantThreads.id, kept));
     expect(await readThread(owner(), kept)).not.toBeNull();
-    const cutoff = new Date(Date.now() - CHAT_THREAD_RETENTION_MS);
     // The retention job's own statement, on its own connection.
     const client = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
     try {
       expect(
-        await deleteExpiredThreadBatch(client, cutoff, 100, "assistant_thread"),
+        await deleteExpiredThreadBatch(client, new Date(), 100, "assistant_thread"),
       ).toBeGreaterThan(0);
     } finally {
       await client.end();

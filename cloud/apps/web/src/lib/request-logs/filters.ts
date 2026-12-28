@@ -1,13 +1,16 @@
 import { and, eq, gte, ilike, isNull, lt, ne, or, type SQL } from "drizzle-orm";
 
 import { gatewayRequestLogs } from "@/db/schema";
+import { retentionCutoff } from "@/lib/retention/cutoff";
 import type { GatewayCacheStatus } from "./model";
 import type { RequestLogOutcomeCategory } from "./outcome";
 import type { RequestLogCursor } from "./cursor";
 import type { RequestLogReasonFilter, RequestLogSource, RequestLogTarget } from "./query";
 
 export type RequestLogFilterOptions = {
-  readonly since: Date;
+  /** How far back to look; without it, as far as the organisation keeps request logs. */
+  readonly since?: Date;
+  readonly now?: Date;
   readonly cursor?: RequestLogCursor | null;
   readonly transport?: "rest" | "mcp";
   readonly source?: RequestLogSource;
@@ -44,12 +47,13 @@ function sourceFilter(source: RequestLogSource | undefined): SQL | undefined {
  * The WHERE clause for one project's request history. The project is
  * always the first condition: no filter combination can widen a query past
  * the caller's own project, and draft rows are only ever matched inside it.
+ * Rows past the organisation's period never match, whatever was asked for.
  */
 export function requestLogFilter(projectId: string, options: RequestLogFilterOptions): SQL {
   const search = options.search?.trim().slice(0, 128);
   const filters = [
     eq(log.projectId, projectId),
-    gte(log.startedAt, options.since),
+    options.since ? gte(log.startedAt, options.since) : undefined,
     targetFilter(options.target),
     sourceFilter(options.source),
     options.transport ? eq(log.transport, options.transport) : undefined,
@@ -86,6 +90,7 @@ export function requestLogFilter(projectId: string, options: RequestLogFilterOpt
           ),
         )
       : undefined,
+    gte(log.startedAt, retentionCutoff(projectId, "requestLogs", options.now ?? new Date())),
   ].filter((filter) => filter !== undefined);
   return and(...filters)!;
 }

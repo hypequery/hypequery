@@ -204,7 +204,13 @@ export async function handleThreadsRequest(
   };
 
   if (path.length === 0) {
-    if (request.method === "GET") return json({ threads: await store.listThreads(threads, now()) });
+    if (request.method === "GET") {
+      const [listed, retentionDays] = await Promise.all([
+        store.listThreads(threads, now()),
+        store.threadRetentionDays(owner.projectId),
+      ]);
+      return json({ threads: listed, retentionDays });
+    }
     if (request.method === "POST") {
       const body = await readJson(request, createSchema);
       if (body instanceof Response) return body;

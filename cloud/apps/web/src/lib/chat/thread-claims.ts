@@ -1,7 +1,8 @@
 import { eq, gt, isNull, lt, or } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
-import { CHAT_THREAD_RETENTION_MS, TURN_CLAIM_MS } from "./turn-limits";
+import { retentionCutoff } from "@/lib/retention/cutoff";
+import { TURN_CLAIM_MS } from "./turn-limits";
 
 /**
  * The turn claim and retention rules every stored chat shares: the app's
@@ -12,8 +13,9 @@ import { CHAT_THREAD_RETENTION_MS, TURN_CLAIM_MS } from "./turn-limits";
 /** Claims taken before this are abandoned (TURN_CLAIM_MS). */
 export const claimCutoff = (now: Date) => new Date(now.getTime() - TURN_CLAIM_MS);
 
-/** Threads last used before this are gone (CHAT_THREAD_RETENTION_MS). */
-export const retentionCutoff = (now: Date) => new Date(now.getTime() - CHAT_THREAD_RETENTION_MS);
+/** Threads of this project last used before this are gone: its organisation's chat period, as SQL. */
+export const threadCutoff = (projectId: string, now: Date) =>
+  retentionCutoff(projectId, "chats", now);
 
 /** Whether a claim taken at `startedAt` still holds the thread. */
 export const claimIsLive = (startedAt: Date | null, now: Date) =>
@@ -32,7 +34,8 @@ export function claimPredicates(table: {
     running: (now: Date) => gt(table.turnStartedAt, claimCutoff(now)),
     /** The turn that claimed the thread at `claim` still holds it. */
     heldBy: (claim: Date) => eq(table.turnStartedAt, claim),
-    /** Used within retention. */
-    recent: (now: Date) => gt(table.lastActivityAt, retentionCutoff(now)),
+    /** Used within the project's retention. */
+    recent: (projectId: string, now: Date) =>
+      gt(table.lastActivityAt, threadCutoff(projectId, now)),
   };
 }

@@ -16,7 +16,11 @@
 
 import type { Plan } from "./plans";
 
-export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export"] as const;
+export const ENTITLEMENTS = [
+  "audit-log-viewer",
+  "audit-log-export",
+  "custom-data-retention",
+] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
 /** What Settings › Licence says about each. */
@@ -26,22 +30,31 @@ export const ENTITLEMENT_LABELS: Readonly<
   "audit-log-viewer": {
     name: "Audit log",
     description:
-      "Who published, changed members, keys or connections, and when. Events are recorded with or without a licence, and kept for 400 days.",
+      "Who published, changed members, keys or connections, and when. Events are recorded with or without a licence, and kept for 400 days unless you set another period.",
   },
   "audit-log-export": {
     name: "Audit log export",
     description: "Download the audit log as CSV or NDJSON.",
   },
+  "custom-data-retention": {
+    name: "Custom data retention",
+    description: "Choose how long request logs, chats and the audit log are kept.",
+  },
 };
 
-const AUDIT_LOG: readonly Entitlement[] = ["audit-log-viewer", "audit-log-export"];
+/** Every hosted plan and the self-hosted licence. */
+const PAID: readonly Entitlement[] = [
+  "audit-log-viewer",
+  "audit-log-export",
+  "custom-data-retention",
+];
 
 export const PLAN_ENTITLEMENTS: Readonly<Record<Plan, readonly Entitlement[]>> = Object.freeze({
-  "cloud:beta": AUDIT_LOG,
-  "cloud:starter": AUDIT_LOG,
-  "cloud:pro": AUDIT_LOG,
+  "cloud:beta": PAID,
+  "cloud:starter": PAID,
+  "cloud:pro": PAID,
   oss: [],
-  "self-hosted:enterprise": AUDIT_LOG,
+  "self-hosted:enterprise": PAID,
 });
 
 export function hasEntitlement(plan: Plan, entitlement: Entitlement): boolean {

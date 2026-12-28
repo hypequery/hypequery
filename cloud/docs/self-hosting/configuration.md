@@ -122,13 +122,19 @@ See [ClickHouse on a private network](./clickhouse.md).
 
 ## What is kept, and for how long
 
-The scheduler inside the web service deletes on these schedules. They are
-fixed in this release.
+The scheduler inside the web service deletes on these schedules.
 
-| Data | Kept for |
-| --- | --- |
-| Request logs (API, MCP and assistant requests) | 7 days |
-| Chat threads | 90 days |
-| Audit events and other history | 400 days |
-| Revoked customer grants | 90 days |
-| Expired invitations | 30 days |
+| Data | Kept for | With an [enterprise licence](./licence.md) |
+| --- | --- | --- |
+| Request logs (API, MCP and assistant requests) | 7 days | 1 to 365 days |
+| Chat threads | 90 days after last use | 1 to 730 days |
+| Audit events | 400 days | 90 to 3,650 days |
+| Usage history | 400 days | |
+| Revoked customer grants | 90 days | |
+| Expired invitations | 30 days | |
+
+With a licence, Owners and Admins set these for their organisation under
+**Settings › Data retention**; there is no variable for them. A shorter period
+permanently deletes older data the next time the scheduler runs, so the app
+asks first. A longer one uses more Postgres disk, request logs most of all.
+See [data retention](../data-retention.md#custom-periods).

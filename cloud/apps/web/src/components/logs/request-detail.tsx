@@ -9,6 +9,7 @@ import {
 } from "@/lib/request-logs/access-refusals";
 import { failureExplanation } from "@/lib/request-logs/failure-explanations";
 import { endUserDisplayName, tenantLabel, type RequestLogEntry } from "@/lib/request-logs/model";
+import { plural } from "@/lib/text/format";
 import {
   LogDetailFields,
   LogDetailNote,
@@ -32,10 +33,13 @@ import {
  */
 export function RequestDetail({
   entry,
+  retentionDays,
   canViewRequestBodies,
   onClose,
 }: {
   entry: RequestLogEntry;
+  /** How long the organisation keeps request logs. */
+  retentionDays: number;
   canViewRequestBodies: boolean;
   onClose: () => void;
 }) {
@@ -145,8 +149,8 @@ export function RequestDetail({
       ) : null}
 
       <LogDetailNote>
-        Validated semantic queries are kept for seven days. Response bodies, credentials, and URL
-        query parameters are not retained.
+        Validated semantic queries are kept for {plural(retentionDays, "day")}. Response bodies,
+        credentials, and URL query parameters are not retained.
       </LogDetailNote>
     </LogDetailSheet>
   );

@@ -1,15 +1,27 @@
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 
-/**
- * Decision 0015 §9 (embedded chat) and 0014 §5 (the app's assistant chats):
- * threads go 90 days after their last activity.
- */
-export const EMBED_THREAD_RETENTION_DAYS = 90;
+import { RETENTION_PERIODS, retentionCutoffSql } from "./retention-periods.mjs";
+
 export const EMBED_THREAD_DELETE_BATCH_SIZE = 1_000;
 
-export function embedThreadRetentionCutoff(now = new Date()) {
-  return new Date(now.getTime() - EMBED_THREAD_RETENTION_DAYS * 24 * 60 * 60 * 1_000);
+/**
+ * Threads unused for their organisation's period (`organization_retention`, or
+ * the default: decisions 0015 §9 and 0014 §5), oldest first. `$1` is now.
+ */
+const expiredThreadsSql = (table) => `
+  SELECT thread.id FROM ${table} AS thread
+  JOIN project ON project.id = thread.project_id
+  LEFT JOIN organization_retention AS retention
+    ON retention.organization_id = project.organization_id
+  WHERE thread.last_activity_at < ${retentionCutoffSql(RETENTION_PERIODS.chats)}
+  ORDER BY thread.last_activity_at ASC, thread.id ASC`;
+
+/** Daily message counters are kept this long, whatever an organisation's chat period. */
+export const MESSAGE_USAGE_RETENTION_DAYS = 90;
+
+export function messageUsageCutoff(now = new Date()) {
+  return new Date(now.getTime() - MESSAGE_USAGE_RETENTION_DAYS * 24 * 60 * 60 * 1_000);
 }
 
 /**
@@ -58,7 +70,7 @@ export const THREAD_TABLES = Object.freeze(["embed_thread", "assistant_thread"])
 /** Deletes one batch of inactive threads, oldest first; their messages cascade. */
 export async function deleteExpiredThreadBatch(
   client,
-  cutoff,
+  now = new Date(),
   batchSize = EMBED_THREAD_DELETE_BATCH_SIZE,
   table = "embed_thread",
 ) {
@@ -68,12 +80,12 @@ export async function deleteExpiredThreadBatch(
   if (!THREAD_TABLES.includes(table)) throw new RangeError(`Unknown thread table ${table}.`);
   // A Production chat's feedback keeps its number and status but loses what its member sent:
   // their words, question and trace (decision 0014, as `blankThreadsSql` does in the app).
-  if (table === "assistant_thread")
-    await client.query(
-      `WITH expired AS (
-         SELECT id FROM assistant_thread
-         WHERE last_activity_at < $1
-         ORDER BY last_activity_at ASC, id ASC
+  // Only the threads blanked here are deleted below, so a period shortened in between
+  // can't delete a chat whose feedback still holds its member's words.
+  let blanked = null;
+  if (table === "assistant_thread") {
+    const { rows } = await client.query(
+      `WITH expired AS (${expiredThreadsSql(table)}
          LIMIT $2
        ), blanked AS (
          UPDATE answer_feedback SET text = NULL, trace = NULL,
@@ -82,23 +94,26 @@ export async function deleteExpiredThreadBatch(
            SELECT id FROM chat_turn_record WHERE thread_id IN (SELECT id FROM expired)
          )
          RETURNING id
+       ), untraced AS (
+         UPDATE metric_request SET trace_json = NULL
+         WHERE trace_json IS NOT NULL AND thread_id IN (SELECT id FROM expired)
+         RETURNING id
        )
-       UPDATE metric_request SET trace_json = NULL
-       WHERE trace_json IS NOT NULL AND thread_id IN (SELECT id FROM expired)`,
-      [cutoff, batchSize],
+       SELECT id FROM expired`,
+      [now, batchSize],
     );
+    blanked = rows.map((row) => row.id);
+    if (blanked.length === 0) return 0;
+  }
   const result = await client.query(
-    `WITH expired AS (
-       SELECT id FROM ${table}
-       WHERE last_activity_at < $1
-       ORDER BY last_activity_at ASC, id ASC
+    `WITH expired AS (${expiredThreadsSql(table)}
        LIMIT $2
      )
      DELETE FROM ${table} AS thread
      USING expired
-     WHERE thread.id = expired.id
+     WHERE thread.id = expired.id${blanked ? " AND thread.id = ANY ($3::text[])" : ""}
      RETURNING thread.id`,
-    [cutoff, batchSize],
+    blanked ? [now, batchSize, blanked] : [now, batchSize],
   );
   return result.rowCount ?? 0;
 }
@@ -115,18 +130,17 @@ export async function enforceEmbedThreadRetention(
   client,
   { now = new Date(), batchSize = EMBED_THREAD_DELETE_BATCH_SIZE } = {},
 ) {
-  const cutoff = embedThreadRetentionCutoff(now);
   const drain = async (table) => {
     let deleted = 0;
     let batch;
     do {
-      batch = await deleteExpiredThreadBatch(client, cutoff, batchSize, table);
+      batch = await deleteExpiredThreadBatch(client, now, batchSize, table);
       deleted += batch;
     } while (batch === batchSize);
     return deleted;
   };
   const threads = await drain("embed_thread");
-  const usage = await deleteExpiredUsage(client, cutoff);
+  const usage = await deleteExpiredUsage(client, messageUsageCutoff(now));
   const assistantThreads = await drain("assistant_thread");
   const deletedCutoff = deletedEmbedThreadCutoff(now);
   let deletedThreads = 0;
@@ -135,7 +149,7 @@ export async function enforceEmbedThreadRetention(
     batch = await deleteDeletedEmbedThreadBatch(client, deletedCutoff, batchSize);
     deletedThreads += batch;
   } while (batch === batchSize);
-  return { cutoff, threads, usage, assistantThreads, deletedThreads };
+  return { threads, usage, assistantThreads, deletedThreads };
 }
 
 async function main() {
@@ -151,7 +165,6 @@ async function main() {
     console.log(
       JSON.stringify({
         event: "embed_thread_retention_complete",
-        cutoff: result.cutoff.toISOString(),
         threads: result.threads,
         usage: result.usage,
         assistantThreads: result.assistantThreads,

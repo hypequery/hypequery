@@ -156,4 +156,19 @@ describe("audit event view", () => {
       }),
     ).toBe("“Production” · hqsk_abc");
   });
+
+  it("summarizes a retention change by each period that moved", () => {
+    expect(
+      auditEventSummary({
+        ...base,
+        action: "organization.retention_changed",
+        metadata: {
+          requestLogDays: 30,
+          previousRequestLogDays: 7,
+          auditLogDays: 90,
+          previousAuditLogDays: 400,
+        },
+      }),
+    ).toBe("Request logs 7 → 30 days · Audit log 400 → 90 days");
+  });
 });

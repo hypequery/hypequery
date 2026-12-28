@@ -49,8 +49,33 @@ export const REQUEST_LOG_SOURCES = ["api", "mcp", "app"] as const;
 export type RequestLogSource = (typeof REQUEST_LOG_SOURCES)[number];
 
 /** The filter values Logs accepts; the workspace's selects offer these. */
-export const REQUEST_LOG_RANGES = ["1h", "24h", "7d"] as const;
-export type RequestLogRange = (typeof REQUEST_LOG_RANGES)[number];
+export type RequestLogRange = "1h" | "24h" | `${number}d`;
+const HOUR_MS = 60 * 60 * 1_000;
+const DAY_MS = 24 * HOUR_MS;
+const DAY_RANGES = [7, 30, 90] as const;
+
+/** The time ranges Logs offers: the usual ones, then the whole of what is kept. */
+export function requestLogRanges(retentionDays: number): readonly RequestLogRange[] {
+  const shorter = DAY_RANGES.filter((days) => days < retentionDays);
+  return [
+    "1h",
+    "24h",
+    ...shorter.map((days) => `${days}d` as const),
+    ...(retentionDays > 1 ? [`${retentionDays}d` as const] : []),
+  ];
+}
+
+/** `?range=`: an hour, a day or a number of days, no further back than what is kept. */
+function parseRange(value: string | undefined, retentionDays: number) {
+  if (value === "1h") return { range: value, duration: HOUR_MS } as const;
+  const asked = /^[1-9]\d{0,2}d$/.test(value ?? "") ? Number.parseInt(value!, 10) : 1;
+  const days = Math.min(asked, retentionDays);
+  return {
+    range: days === 1 ? "24h" : `${days}d`,
+    duration: days * DAY_MS,
+  } satisfies { range: RequestLogRange; duration: number };
+}
+
 export const REQUEST_LOG_STATUSES = ["success", "error"] as const;
 export const REQUEST_LOG_CACHE_STATUSES = [
   "hit",
@@ -78,9 +103,13 @@ export function parseRequestLogTarget(params: SearchParams): RequestLogTarget {
   return scalar(params.target) === "published" ? { kind: "published" } : { kind: "all" };
 }
 
-export function parseRequestLogQuery(params: SearchParams, now = new Date()) {
-  const range = member(scalar(params.range), REQUEST_LOG_RANGES) ?? "24h";
-  const duration = { "1h": 3_600_000, "24h": 86_400_000, "7d": 604_800_000 }[range];
+/** `retentionDays` is how long the organisation keeps request logs: no range goes past it. */
+export function parseRequestLogQuery(
+  params: SearchParams,
+  retentionDays: number,
+  now = new Date(),
+) {
+  const { range, duration } = parseRange(scalar(params.range), retentionDays);
   const search = scalar(params.q)?.trim().slice(0, 128) || undefined;
   const datasetName = scalar(params.dataset)?.trim().slice(0, 128) || undefined;
   const tenantId = scalar(params.tenant)?.trim();

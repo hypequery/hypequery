@@ -47,7 +47,12 @@ const entry = {
 describe("RequestDetail refusal reason", () => {
   it("explains the cause, the fix and what the caller saw, linking the code's docs", () => {
     const html = renderToStaticMarkup(
-      <RequestDetail entry={entry} canViewRequestBodies={false} onClose={() => undefined} />,
+      <RequestDetail
+        entry={entry}
+        retentionDays={7}
+        canViewRequestBodies={false}
+        onClose={() => undefined}
+      />,
     );
     expect(html).toContain("Customer disabled");
     expect(html).toContain("Enable the customer");
@@ -59,6 +64,7 @@ describe("RequestDetail refusal reason", () => {
     const html = renderToStaticMarkup(
       <RequestDetail
         entry={{ ...entry, operation: "dataset-query", failureCode: "HQ_SEMANTIC_FORBIDDEN" }}
+        retentionDays={7}
         canViewRequestBodies={false}
         onClose={() => undefined}
       />,
