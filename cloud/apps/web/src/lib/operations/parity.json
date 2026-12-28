@@ -780,6 +780,27 @@
     },
     "GET /api/self-hosted/certificate": {
       "exempt": "The bundled proxy asks whether a hostname is a project's before getting its certificate"
+    },
+    "DELETE /api/dashboard-tags/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "GET /api/dashboard-tags/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "POST /api/dashboard-tags/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "PUT /api/dashboard-tags/[[...path]]": {
+      "exempt": "The app's dashboards: exempt for launch (0019 §7)"
+    },
+    "DELETE /api/member-groups/[[...path]]": {
+      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
+    },
+    "POST /api/member-groups/[[...path]]": {
+      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
+    },
+    "PUT /api/member-groups/[[...path]]": {
+      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
     }
   },
   "clientCalls": {
@@ -883,6 +904,9 @@
     },
     "app/(app)/settings/customers/setup/page.tsx": {
       "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
+    },
+    "app/(app)/settings/dashboard-tags/page.tsx": {
+      "exempt": "Tags and groups that decide who sees the app's dashboards: exempt with them (0019 §7)"
     },
     "app/(app)/settings/dashboards/page.tsx": {
       "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."

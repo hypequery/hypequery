@@ -109,6 +109,18 @@ export function auditEventSummary(event: Viewable): string {
     const role = text(m, "role");
     return [text(m, "email"), role ? roleLabel(role) : null].filter(Boolean).join(" · ");
   }
+  if (/^(member_group|dashboard_tag|dashboard)\./.test(event.action)) {
+    const tag = text(m, "tag");
+    return [
+      tag ? `“${changed(text(m, "previousTag"), tag)}”` : null,
+      changed(text(m, "previousGroup"), text(m, "group")),
+      text(m, "email"),
+      list(m, "tags") ? `tags ${list(m, "tags")}` : null,
+      event.action.startsWith("dashboard.") ? `dashboard ${event.targetId}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   if (event.action.startsWith("api_key.")) {
     const kind = text(m, "kind");
     const label = text(m, "label");

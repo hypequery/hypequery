@@ -14,6 +14,8 @@ licence adds features that security and compliance teams ask for.
 | Customer isolation, permission sets, row policies | Yes | Yes |
 | Single sign-on, with any OpenID Connect provider | Yes | Yes |
 | Owner, Admin, Developer and Analyst roles | Yes | Yes |
+| Dashboard tags, to organise and find dashboards | Yes | Yes |
+| Limit dashboards to groups of members, by tag | Existing limits stay in force | Yes |
 | Request logs and usage | Yes | Yes |
 | Usage limits set by us | None | None |
 | Audit log in the app, `audit.list` in the API and CLI | Events are recorded | Yes |
@@ -25,6 +27,26 @@ every sign-in provider.
 
 Audit events are recorded on every instance and kept for 400 days, so a
 licence added later shows the history you already have.
+
+## Limit dashboards to groups
+
+Members put tags on dashboards from the dashboards list, and filter the list
+by them. With a licence, an Owner or Admin can also make groups of members and
+limit a tag to one or more groups, under **Settings › Dashboard tags**:
+
+- A shared dashboard with a limited tag is open only to the tag's groups, to
+  whoever made the dashboard, and to Owners and Admins. To anyone else it
+  doesn't exist.
+- With several limited tags on a dashboard, a person needs access to each one.
+  Adding a tag never lets more people in.
+- Only an Owner or Admin can take a limited tag off a dashboard, or open the
+  tag to everyone again. A copy of a dashboard keeps its tags.
+- Deleting a group leaves its tags limited.
+- Private dashboards stay private to whoever made them.
+
+This decides which of your team see a dashboard. It is not data-level security:
+anyone who can use chat can still ask about the same datasets. Keeping one
+customer's data apart from another's is separate, and open source.
 
 ## Get a licence
 
@@ -58,6 +80,10 @@ Owners and Admins see the licence, and what it turns on, under
 2. For 14 days after the last day, enterprise features stay on.
 3. Then they turn off. Nothing else changes: the instance keeps running, and
    no data is deleted.
+
+Limited dashboards stay limited. Owners and Admins can still take people out of
+groups, delete groups, and open a tag to everyone. Making groups, adding to
+them and limiting tags need a licence.
 
 To renew, replace the key and run `docker compose up -d`.
 

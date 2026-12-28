@@ -89,7 +89,10 @@ export function SettingsNavigation({
         ]
       : []),
     ...(canManageOrganization
-      ? [{ href: "/settings/members", label: "Organisation & members", group: organisation }]
+      ? [
+          { href: "/settings/members", label: "Organisation & members", group: organisation },
+          { href: "/settings/dashboard-tags", label: "Dashboard tags", group: organisation },
+        ]
       : []),
     ...(canReadAudit ? [{ href: "/settings/audit", label: "Audit log", group: organisation }] : []),
     ...(canViewLicense
