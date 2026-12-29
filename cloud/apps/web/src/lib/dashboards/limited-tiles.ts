@@ -9,18 +9,23 @@ import {
   conditionsOf,
   sharedFilterNames,
 } from "@hypequery/embed/internal/dashboard-lib/tile-query";
+import { CHART_KINDS } from "@hypequery/embed/internal/charts";
 
 /** Said wherever a shared dashboard's tile is over data the viewer has no access to. */
 export const NO_ACCESS_TILE = "You don't have access to this data.";
 
 /** What stands in for such a tile: its place on the dashboard, and nothing it was about. */
-const placeholder = (tile: Pick<AnalysisTile, "id" | "layout">): AnalysisTile => ({
+const placeholder = (
+  tile: Pick<AnalysisTile, "id" | "layout">,
+  width: NonNullable<AnalysisTile["layout"]>["w"],
+): AnalysisTile => ({
   id: tile.id,
   title: "Limited data",
   dataset: "",
   query: {},
   chart: { type: "table" },
-  ...(tile.layout ? { layout: tile.layout } : {}),
+  // A tile with no width of its own takes its chart's, which the table here would widen.
+  layout: { ...tile.layout, w: tile.layout?.w ?? width },
 });
 
 /** The release whole, and as the viewer may see it (`memberContract`). */
@@ -143,10 +148,12 @@ export function dashboardAsViewed(
     document: {
       ...remaining,
       tiles: [
-        ...dashboard.document.tiles.map((tile) => (closed.has(tile.id) ? placeholder(tile) : tile)),
+        ...dashboard.document.tiles.map((tile) =>
+          closed.has(tile.id) ? placeholder(tile, CHART_KINDS[tile.chart.type].tile.width) : tile,
+        ),
         ...(dashboard.document.eventTiles ?? [])
           .filter((tile) => closed.has(tile.id))
-          .map(placeholder),
+          .map((tile) => placeholder(tile, 2)),
       ],
     },
     brokenTiles: [

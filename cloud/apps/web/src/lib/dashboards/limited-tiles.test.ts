@@ -60,6 +60,23 @@ describe("a shared dashboard for someone its data is limited to others from", ()
     expect(seen.document.tiles.find((item) => item.id === "orders")?.title).toContain("orders");
   });
 
+  it("keeps the width a closed tile had, so the page doesn't move", () => {
+    const { viewer } = viewed(true);
+    const [first] = DOCUMENT.tiles;
+    const tiles = [
+      { ...first!, id: "bar", dataset: "payroll", chart: { type: "bar" } },
+      { ...first!, id: "sized", dataset: "payroll", layout: { w: 1, height: 300 } },
+    ];
+    const seen = dashboardAsViewed(
+      { document: { ...DOCUMENT, tiles } as unknown as AnalysisDocument, mine: false },
+      viewer,
+    );
+    expect(seen.document.tiles.map((item) => item.layout)).toEqual([
+      { w: 2 },
+      { w: 1, height: 300 },
+    ]);
+  });
+
   it("changes nothing for someone who has access", () => {
     const { seen } = viewed(false);
     expect(seen.document).toBe(DOCUMENT);
