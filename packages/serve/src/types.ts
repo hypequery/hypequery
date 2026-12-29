@@ -673,7 +673,11 @@ export interface OpenApiDocument {
 // Metric serve config types
 // ---------------------------------------------------------------------------
 
-/** Per-metric entry: shorthand (just the ref) or with overrides. */
+/**
+ * Per-metric entry: shorthand (just the ref) or with overrides.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`.
+ */
 export type MetricEntry<TAuth extends AuthContext = AuthContext> =
   | MetricHandle<any, any>
   | {
@@ -697,7 +701,11 @@ export type MetricEntry<TAuth extends AuthContext = AuthContext> =
       trustedDiagnostics?: boolean;
     };
 
-/** Map of metric names to entries. */
+/**
+ * Map of metric names to entries.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`.
+ */
 export type MetricsConfig<TAuth extends AuthContext = AuthContext> =
   Record<string, MetricEntry<TAuth>>;
 
@@ -758,6 +766,7 @@ type InferKnownStringKeys<T> = [KnownStringKeys<T>] extends [never]
   ? Extract<keyof T, string>
   : KnownStringKeys<T>;
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`. */
 export type SemanticMetricEndpointMap<
   TMetrics extends MetricsConfig<TAuth>,
   TContext extends Record<string, unknown>,
@@ -821,6 +830,10 @@ export interface ServeConfig<
    * Metrics: auto-generated POST endpoints for each metric.
    * Each metric gets a `POST /api/analytics/metrics/:name` endpoint
    * that validates dimensions/filters against the metric's contract.
+   *
+   * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in
+   * the dataset's `measures` and serve the dataset with `datasets`. See
+   * https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
    *
    * @example
    * ```ts
@@ -955,6 +968,7 @@ export interface ServeConfig<
   semanticPaths?: {
     /** Public logical discovery; excludes physical execution fields. */
     discovery?: string;
+    /** @deprecated Metric endpoints are removed with `@hypequery/datasets` 1.0. */
     metrics?: string;
     datasets?: string;
     /** Path for the GET semantic-contract endpoint. Defaults to `/contract`. */

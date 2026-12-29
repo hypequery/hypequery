@@ -86,7 +86,6 @@ from hypequery.serve import (
     add_client_contract_endpoint,
     create_api,
     create_dataset_endpoint,
-    create_metric_endpoint,
     to_asgi_app,
 )
 
@@ -108,11 +107,6 @@ api = create_api(
             dataset=orders, client=client, policy=policy, client_profile=profile
         ),
     },
-    metrics={  # POST /metrics/revenue
-        "revenue": create_metric_endpoint(
-            dataset=orders, measure="revenue", client=client, policy=policy, client_profile=profile
-        ),
-    },
 )
 add_client_contract_endpoint(api, "/v1/client-contract", policy=policy)
 
@@ -120,10 +114,10 @@ app = to_asgi_app(api)
 ```
 </CodeBlock>
 
-- A metric's key in `metrics=` is its name: its ID in the contract (and so its React hook key), the output alias of its
-  measure, and its path. `create_metric_endpoint(..., name=...)` may only repeat the key.
-- Every route here takes the same `policy`, so a caller needs the `analytics:read` scope for the orders query, the
-  metric and the contract alike. When the default policy is enough, a bare `Dataset` is shorter:
+- Metric endpoints are deprecated. While you still have them, a metric's key in `metrics=` is its name: its ID in the
+  contract (and so its React hook key), the output alias of its measure, and its path. `create_metric_endpoint(..., name=...)` may only repeat the key.
+- Every route here takes the same `policy`, so a caller needs the `analytics:read` scope for the orders query and
+  the contract alike. When the default policy is enough, a bare `Dataset` is shorter:
   `datasets={"orders": orders}` with `create_api(..., client=client, client_profile=profile)` serves it under the
   default policy and puts it in the contract.
 - Related fields (`customer.country`, related measures) are left out unless the endpoint names the relationship:

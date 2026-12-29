@@ -85,18 +85,17 @@ across equivalent client instances.
 
 ## Create Dataset And Metric Hooks
 
-`createAnalyticsHooks` adds convenience wrappers for semantic endpoint names. Metrics use their endpoint name directly. Dataset endpoints are addressed as `dataset:<name>` in the API type and exposed through `useDataset(name, ...)`.
+`createAnalyticsHooks` adds convenience wrappers for semantic endpoint names. Dataset endpoints are addressed as `dataset:<name>` in the API type and exposed through `useDataset(name, ...)`.
 
 ```tsx
 import { createAnalyticsHooks } from '@hypequery/react';
 import type { AnalyticsApi } from '../server/api.js';
 import manifest from '../generated/hypequery-manifest.json';
 
-export const { useMetric, useDataset } =
+export const { useDataset } =
   createAnalyticsHooks<AnalyticsApi>({
     baseUrl: '/api/analytics',
     manifest,
-    metrics: ['revenue'] as const,
   });
 ```
 

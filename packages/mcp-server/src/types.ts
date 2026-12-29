@@ -30,6 +30,8 @@ export type DatasetRegistry = Record<string, AnyDatasetInstance | Record<string,
 /**
  * Arguments for query_metric tool. Supply a dataset type to restrict the
  * dataset and segment names; the default supports dynamic registries.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use dataset measures and `query_dataset`.
  */
 export interface QueryMetricArgs<TDataset extends AnyDatasetInstance = AnyDatasetInstance> {
   dataset: TDataset['name'];
@@ -212,6 +214,8 @@ export type FilterSchema = AgentCatalogFilter;
 
 /**
  * Metric schema in response
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use dataset measures and `query_dataset`.
  */
 export type MetricSchema = AgentCatalogMetric;
 
