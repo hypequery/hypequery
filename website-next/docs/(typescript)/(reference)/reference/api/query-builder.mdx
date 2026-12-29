@@ -138,7 +138,9 @@ Run raw SQL and compiled builder queries with values sent as ClickHouse query pa
 - `parameterBinding: 'server'` (connection option) binds every builder query server-side
 - `settingsPolicy` (connection option) checks query settings against an allowlist
 - `HypequeryError` with a stable `code`
-- `quoteIdentifier()`, `isPlainIdentifier()`
+- `identifierPolicy` (connection option) reports or rejects names that are not valid identifiers
+- `toRedactedSQL()` and `redactStatement(statement)` show SQL with types in place of values
+- `quoteIdentifier()`, `isPlainIdentifier()`, `isValidIdentifier()`
 
 ## Deprecated in 2.16
 

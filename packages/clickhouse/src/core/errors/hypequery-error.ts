@@ -16,6 +16,7 @@ export type HypequeryErrorCode =
   | 'SYNTAX_ERROR'
   | 'TYPE_MISMATCH'
   | 'UNKNOWN_IDENTIFIER'
+  | 'INVALID_IDENTIFIER'
   | 'INVALID_PARAMETER'
   | 'UNSUPPORTED';
 

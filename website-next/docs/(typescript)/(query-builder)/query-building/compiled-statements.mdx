@@ -101,6 +101,19 @@ The builder runs compiled statements with:
 
 Compiled statements always bind their values server-side, whatever `parameterBinding` is set to.
 
+## Log a query without its values
+
+`toSQL()` writes values into the SQL, so its output can put customer data in your logs. Use `toRedactedSQL()` there instead. It shows the type of each value:
+
+<CodeBlock>
+```typescript
+db.table('events').where('account_id', 'eq', 42).select(['id']).toRedactedSQL();
+// SELECT id FROM events WHERE account_id = <UInt8>
+```
+</CodeBlock>
+
+The result doesn't run. `redactStatement(statement)` does the same for any compiled statement. Values you write by hand inside `raw()` aren't bound, so they stay visible.
+
 ## Errors
 
 The compiled methods throw a `HypequeryError` with a stable `code`, so you don't have to match driver classes or message text. The ClickHouse error number is in `clickhouseCode`, and the driver's own error is kept as `cause`.
@@ -120,7 +133,7 @@ try {
 ```
 </CodeBlock>
 
-The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
+The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_IDENTIFIER`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
 
 ## Check the settings you send
 
@@ -140,6 +153,24 @@ const db = createQueryBuilder({
 ## Quote unusual identifiers
 
 Unquoted names must match `[A-Za-z_][A-Za-z0-9_]*`. For any other name (spaces, dots, keywords), use `quoteIdentifier()`. `isPlainIdentifier()` tells you whether a name needs quoting. In 3.0, unquoted names outside that grammar will be rejected before the query runs.
+
+`identifierPolicy` lets you check your queries now. It looks at every table, column and alias name you pass to a builder method:
+
+<CodeBlock>
+```typescript
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  identifierPolicy: { mode: 'enforce' },
+});
+
+db.table('events').orderBy(request.query.sort);
+// Throws HypequeryError INVALID_IDENTIFIER unless the value is a column name
+```
+</CodeBlock>
+
+`warn` emits one `HYPEQUERY_INVALID_IDENTIFIER` process warning per name and still sends it. `enforce` throws. Without a policy, nothing is checked. The policy checks the form of a name, not whether the column exists, so keep your own list of the columns a request may sort or filter by.
+
+SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`.
 
 ## Custom adapters
 
