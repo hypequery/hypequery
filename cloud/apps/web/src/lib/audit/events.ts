@@ -47,6 +47,11 @@ export const AUDIT_ACTIONS = [
   /** A limited tag was put on a dashboard, or taken off it, which changes who sees it. */
   "dashboard.restricted_tag_added",
   "dashboard.restricted_tag_removed",
+  /** A dataset was limited to a group, or a group lost it (the dataset stays limited). */
+  "dataset.limit_granted",
+  "dataset.limit_grant_revoked",
+  /** An Owner or Admin opened a limited dataset to everyone in the project again. */
+  "dataset.limit_removed",
   /** An Admin changed a project's per-customer rate or daily query limit. */
   "customer_access.tenant_limits_changed",
   /**
@@ -217,6 +222,9 @@ const ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   "dashboard_tag.deleted": "Deleted a dashboard tag",
   "dashboard.restricted_tag_added": "Put a limited tag on a dashboard",
   "dashboard.restricted_tag_removed": "Took a limited tag off a dashboard",
+  "dataset.limit_granted": "Limited a dataset to a group",
+  "dataset.limit_grant_revoked": "Took a dataset away from a group",
+  "dataset.limit_removed": "Opened a dataset to everyone",
   "data.read_all_customers": "Queried across every customer",
   "tenant_mcp.grant_created": "A customer's user connected MCP",
   "tenant_mcp.grant_revoked": "Ended customer MCP access",

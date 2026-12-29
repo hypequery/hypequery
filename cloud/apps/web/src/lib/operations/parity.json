@@ -794,13 +794,22 @@
       "exempt": "The app's dashboards: exempt for launch (0019 §7)"
     },
     "DELETE /api/member-groups/[[...path]]": {
-      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
+      "exempt": "Groups that dashboard and dataset limits use: set on screen by Owners and Admins, not by agents"
     },
     "POST /api/member-groups/[[...path]]": {
-      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
+      "exempt": "Groups that dashboard and dataset limits use: set on screen by Owners and Admins, not by agents"
     },
     "PUT /api/member-groups/[[...path]]": {
-      "exempt": "Who sees the app's dashboards: exempt with them (0019 §7)"
+      "exempt": "Groups that dashboard and dataset limits use: set on screen by Owners and Admins, not by agents"
+    },
+    "DELETE /api/dataset-limits/[[...path]]": {
+      "exempt": "Which members may use a dataset: set on screen by Owners and Admins, not by agents"
+    },
+    "POST /api/dataset-limits/[[...path]]": {
+      "exempt": "Which members may use a dataset: set on screen by Owners and Admins, not by agents"
+    },
+    "PUT /api/dataset-limits/[[...path]]": {
+      "exempt": "Which members may use a dataset: set on screen by Owners and Admins, not by agents"
     }
   },
   "clientCalls": {
@@ -907,6 +916,12 @@
     },
     "app/(app)/settings/dashboard-tags/page.tsx": {
       "exempt": "Tags and groups that decide who sees the app's dashboards: exempt with them (0019 §7)"
+    },
+    "app/(app)/settings/dataset-access/page.tsx": {
+      "exempt": "Which members may use a dataset: set on screen by Owners and Admins, not by agents"
+    },
+    "app/(app)/settings/groups/page.tsx": {
+      "exempt": "Groups that dashboard and dataset limits use: set on screen by Owners and Admins, not by agents"
     },
     "app/(app)/settings/dashboards/page.tsx": {
       "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."

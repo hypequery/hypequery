@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { userActor, type AuditAction } from "@/lib/audit/events";
 import { auditEventsFrom } from "@/lib/audit/store";
-import type { OrganizationMember } from "@/lib/dashboards/tag-store";
+import type { OrganizationMember } from "@/lib/organizations/access-request";
 import { MAX_GROUPS_PER_ORGANIZATION } from "@/lib/dashboards/tags";
 
 /**

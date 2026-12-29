@@ -116,11 +116,14 @@ export function auditEventSummary(event: Viewable): string {
       changed(text(m, "previousGroup"), text(m, "group")),
       text(m, "email"),
       list(m, "tags") ? `tags ${list(m, "tags")}` : null,
+      list(m, "datasets") ? `datasets ${list(m, "datasets")}` : null,
       event.action.startsWith("dashboard.") ? `dashboard ${event.targetId}` : null,
     ]
       .filter(Boolean)
       .join(" · ");
   }
+  if (event.action.startsWith("dataset.limit_"))
+    return [event.targetId, text(m, "group")].filter(Boolean).join(" · ");
   if (event.action.startsWith("api_key.")) {
     const kind = text(m, "kind");
     const label = text(m, "label");

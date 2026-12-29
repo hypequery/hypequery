@@ -1,11 +1,16 @@
 import { readJson } from "@/lib/http/bounded-body";
-import { json, managerRequest } from "@/lib/dashboards/access-request";
+import { json, managerRequest } from "@/lib/organizations/access-request";
 import {
   groupBodySchema,
   MAX_GROUP_NAME,
   MAX_GROUPS_PER_ORGANIZATION,
 } from "@/lib/dashboards/tags";
-import { DASHBOARD_ACCESS_NOT_IN_PLAN, dashboardAccessEnabled } from "./access";
+import {
+  DASHBOARD_ACCESS_NOT_IN_PLAN,
+  dashboardAccessEnabled,
+  MEMBER_GROUPS_NOT_IN_PLAN,
+  memberGroupsEnabled,
+} from "./access";
 import { addGroupMember, createGroup, grantTag, renameGroup } from "./store";
 
 /**
@@ -19,11 +24,13 @@ export async function handleGroupChange(
 ): Promise<Response> {
   const actor = await managerRequest(request);
   if (actor instanceof Response) return actor;
+  const [groupId, kind, id, ...rest] = path;
   // 402 as operations answer it (`PLAN_FEATURE_REQUIRED`), and after the role as they do.
-  if (!(await dashboardAccessEnabled(actor.organizationId)))
+  if (!(await memberGroupsEnabled(actor.organizationId)))
+    return json({ error: MEMBER_GROUPS_NOT_IN_PLAN }, 402);
+  if (kind === "tags" && !(await dashboardAccessEnabled(actor.organizationId)))
     return json({ error: DASHBOARD_ACCESS_NOT_IN_PLAN }, 402);
 
-  const [groupId, kind, id, ...rest] = path;
   if (rest.length > 0) return json({ error: "Not found." }, 404);
   if (request.method === "PUT" && groupId && kind && id) {
     if (kind === "members")

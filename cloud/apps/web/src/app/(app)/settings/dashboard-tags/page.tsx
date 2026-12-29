@@ -8,7 +8,6 @@ import { dashboardAccessEnabled } from "@/ee/dashboard-access/access";
 import { DashboardAccessSettings } from "@/ee/dashboard-access/access-settings";
 import { readDashboardAccess } from "@/lib/dashboards/group-store";
 import { can } from "@/lib/organizations/capabilities";
-import { listOrganizationMembers } from "@/lib/organizations/member-queries";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 
 export const dynamic = "force-dynamic";
@@ -32,14 +31,7 @@ export default async function DashboardTagsPage() {
   ]);
   return (
     <PageContent>
-      {enabled ? (
-        <DashboardAccessSettings
-          {...access}
-          members={await listOrganizationMembers(organizationId)}
-        />
-      ) : (
-        <DashboardTagSettings {...access} />
-      )}
+      {enabled ? <DashboardAccessSettings {...access} /> : <DashboardTagSettings {...access} />}
     </PageContent>
   );
 }

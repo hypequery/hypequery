@@ -12,11 +12,21 @@ vi.mock("./license-public-keys", async () => ({
 describe("plan entitlements", () => {
   it("pins what each plan includes", () => {
     expect(PLAN_ENTITLEMENTS).toEqual({
-      "cloud:beta": ["audit-log-viewer", "audit-log-export", "dashboard-access"],
-      "cloud:starter": ["audit-log-viewer", "audit-log-export", "dashboard-access"],
-      "cloud:pro": ["audit-log-viewer", "audit-log-export", "dashboard-access"],
+      "cloud:beta": ["audit-log-viewer", "audit-log-export", "dashboard-access", "dataset-access"],
+      "cloud:starter": [
+        "audit-log-viewer",
+        "audit-log-export",
+        "dashboard-access",
+        "dataset-access",
+      ],
+      "cloud:pro": ["audit-log-viewer", "audit-log-export", "dashboard-access", "dataset-access"],
       oss: [],
-      "self-hosted:enterprise": ["audit-log-viewer", "audit-log-export", "dashboard-access"],
+      "self-hosted:enterprise": [
+        "audit-log-viewer",
+        "audit-log-export",
+        "dashboard-access",
+        "dataset-access",
+      ],
     });
   });
 

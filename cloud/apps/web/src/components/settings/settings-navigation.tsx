@@ -70,6 +70,9 @@ export function SettingsNavigation({
     ...(canViewWorkspace
       ? [{ href: "/settings/clickhouse", label: "Connection", group: project }]
       : []),
+    ...(canManageOrganization
+      ? [{ href: "/settings/dataset-access", label: "Dataset access", group: project }]
+      : []),
     ...(canManageKeys ? [{ href: "/settings/keys", label: "Keys", group: project }] : []),
     { href: "/settings/dashboards", label: "Dashboards", group: project },
     ...(canViewAccess
@@ -91,6 +94,7 @@ export function SettingsNavigation({
     ...(canManageOrganization
       ? [
           { href: "/settings/members", label: "Organisation & members", group: organisation },
+          { href: "/settings/groups", label: "Groups", group: organisation },
           { href: "/settings/dashboard-tags", label: "Dashboard tags", group: organisation },
         ]
       : []),
