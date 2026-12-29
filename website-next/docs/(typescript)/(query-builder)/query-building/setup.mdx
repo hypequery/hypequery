@@ -120,6 +120,14 @@ If the same numbers should be shared across APIs, dashboards and agents, start w
         .execute();
       ```
     </CodeBlock>
+
+    Your app doesn't load `.env` for you. If your framework doesn't either, load it when you run the file:
+
+    <CodeBlock>
+      ```bash
+      npx tsx --env-file=.env analytics/client.ts
+      ```
+    </CodeBlock>
   </Step>
 </Steps>
 
