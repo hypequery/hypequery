@@ -100,8 +100,8 @@ describe('Postgres datasets SQL rules', () => {
     });
   });
 
-  it('starts weeks on Sunday, like the shipped ClickHouse grain', () => {
-    expect(pg.truncateTime('t', 'week')).toBe("(date_trunc('week', (t) + INTERVAL '1 day') - INTERVAL '1 day')::date");
+  it('starts weeks on Monday, like the ClickHouse grain', () => {
+    expect(pg.truncateTime('t', 'week')).toBe("date_trunc('week', t)::date");
     expect(pg.truncateTime('t', 'day')).toBe("date_trunc('day', t)");
     expect(pg.truncateTime('t', 'month')).toBe("date_trunc('month', t)::date");
   });

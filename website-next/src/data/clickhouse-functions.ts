@@ -209,14 +209,14 @@ with create_clickhouse_executor(ClickHouseConnection.from_env()) as executor:
     monday = client.execute(events, DatasetQuery(
         dimensions=("week",), order_by=(order.desc("week"),), limit=12,
     ))
-    # The built-in week grain is toStartOfWeek(created_at): mode 0, Sunday weeks
-    sunday = client.execute(events, DatasetQuery(by="week", order_by=(order.desc("period"),)))
+    # The built-in week grain starts weeks on Monday too
+    grain = client.execute(events, DatasetQuery(by="week", order_by=(order.desc("period"),)))
 
 print(monday.data)  # ({'week': '2026-03-02', 'events': 356}, {'week': '2026-02-23', 'events': 144})
-print(sunday.data)  # ({'period': '2026-03-01', 'events': 500},)`,
+print(grain.data)  # ({'period': '2026-03-02', 'events': 356}, {'period': '2026-02-23', 'events': 144})`,
     pythonFilename: 'weekly_events.py',
     pythonNote:
-      'The built-in week grain (by="week") compiles to toStartOfWeek(created_at) with mode 0, so it starts weeks on Sunday; declare a dimension with mode 1 for Monday weeks.',
+      'The built-in week grain (by="week") compiles to toMonday(created_at), so it starts weeks on Monday; declare a dimension with mode 0 for Sunday weeks.',
     returnType: 'Date',
     notes: [
       'Mode 0, the default, starts weeks on Sunday. Mode 1 starts them on Monday. For Sunday 2026-11-08, toStartOfWeek(d) returns 2026-11-08 and toStartOfWeek(d, 1) returns 2026-11-02.',

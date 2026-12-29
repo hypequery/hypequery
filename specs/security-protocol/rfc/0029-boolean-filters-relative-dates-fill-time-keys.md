@@ -189,9 +189,8 @@ The current period is defined the way Cube defines it:
 - `<unit> to date` includes the current period up to and including today.
 
 Weeks start on the day the `week` grain truncates to, so a `this week` range
-is always exactly one `week` bucket. Under this version that is Sunday (see
-the Monday-weeks note in `utils/clickhouse-dataset-sql-dialect.ts`). If weeks
-ever move to Monday, both change together. Quarters are calendar quarters
+is always exactly one `week` bucket. That day is Monday from datasets 1.0; it
+was Sunday before. Quarters are calendar quarters
 starting in January, April, July and October.
 
 ### Resolution

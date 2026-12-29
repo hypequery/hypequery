@@ -31,7 +31,8 @@ describe('calendar shifts at fine grains', () => {
       { time: '2024-02-03 12:00:00', group: 'week', value: 3 },
       { time: '2024-02-09 12:00:00', group: 'week', value: 9 },
       { time: '2024-02-10 12:00:00', group: 'week', value: 100 },
-      // Partial weeks (HQ-330). Values hold for Sunday and Monday weeks alike.
+      { time: '2024-02-11 12:00:00', group: 'week', value: 1000 },
+      // Partial weeks (HQ-330). Values hold whichever day weeks start on.
       { time: '2024-01-29 12:00:00', group: 'lead', value: 600 },
       { time: '2024-01-30 12:00:00', group: 'lead', value: 4 },
       { time: '2024-02-02 12:00:00', group: 'lead', value: 50 },
@@ -72,8 +73,9 @@ describe('calendar shifts at fine grains', () => {
 
   it('keeps seven calendar days when a month shift starts between source weeks', async () => {
     const result = await client.execute(Events, { by: 'week', measures: ['priorMonth'],
-      filters: [{ field: 'time', operator: 'gte', value: '2024-03-03' }, { field: 'time', operator: 'lt', value: '2024-03-10' }, { field: 'group', operator: 'eq', value: 'week' }] });
-    expect(result.data.map(row => row.priorMonth)).toEqual(['12']);
+      filters: [{ field: 'time', operator: 'gte', value: '2024-03-04' }, { field: 'time', operator: 'lt', value: '2024-03-11' }, { field: 'group', operator: 'eq', value: 'week' }] });
+    // 2024-02-04 to 2024-02-10, not the days on either side.
+    expect(result.data.map(row => row.priorMonth)).toEqual(['109']);
   });
 
   it('keeps a partial leading week inside its shifted week', async () => {

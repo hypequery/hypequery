@@ -23,7 +23,7 @@ describe('ClickHouse datasets SQL rules', () => {
 
   it.each([
     ['minute', 'toStartOfMinute', 'Minutes'], ['hour', 'toStartOfHour', 'Hours'],
-    ['day', 'toStartOfDay', 'Days'], ['week', 'toStartOfWeek', 'Weeks'],
+    ['day', 'toStartOfDay', 'Days'], ['week', 'toMonday', 'Weeks'],
     ['month', 'toStartOfMonth', 'Months'], ['quarter', 'toStartOfQuarter', 'Quarters'],
     ['year', 'toStartOfYear', 'Years'],
   ] as const)('spells %s time arithmetic', (grain, truncate, unit) => {

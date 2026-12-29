@@ -128,8 +128,7 @@ function bucket(at: number, grain: 'day' | 'week' | 'month', timezone = 'UTC'): 
   }).formatToParts(new Date(at)).map(part => [part.type, part.value]));
   const local = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
   if (grain === 'month') local.setUTCDate(1);
-  // ClickHouse toStartOfWeek mode 0: weeks start on Sunday.
-  if (grain === 'week') local.setUTCDate(local.getUTCDate() - local.getUTCDay());
+  if (grain === 'week') local.setUTCDate(local.getUTCDate() - (local.getUTCDay() + 6) % 7);
   return local.toISOString().slice(0, 10);
 }
 

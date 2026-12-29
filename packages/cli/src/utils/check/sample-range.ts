@@ -1,9 +1,9 @@
-/** Where each grain's sample starts: a Sunday for weeks, a year start for coarser grains. */
+/** Where each grain's sample starts: a Monday for weeks, a year start for coarser grains. */
 const SAMPLE_STARTS: Readonly<Record<string, string>> = {
   minute: '2026-01-04',
   hour: '2026-01-04',
   day: '2026-01-04',
-  week: '2026-01-04',
+  week: '2026-01-05',
   month: '2026-01-01',
   quarter: '2026-01-01',
   year: '2025-01-01',

@@ -214,8 +214,7 @@ def _utc_bucket_start(milliseconds: int, grain: str) -> datetime:
     if grain == "day":
         return day
     if grain == "week":
-        # ClickHouse `toStartOfWeek` mode 0: weeks start on Sunday.
-        return day - timedelta(days=(day.weekday() + 1) % 7)
+        return day - timedelta(days=day.weekday())
     month = (
         1 if grain == "year" else (day.month - 1) // 3 * 3 + 1 if grain == "quarter" else day.month
     )

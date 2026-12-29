@@ -13,8 +13,7 @@ const INTERVALS: Record<TimeGrain, string> = {
 /**
  * Bucket start, in the result types ClickHouse returns: sub-day and day
  * buckets as timestamps (`YYYY-MM-DD HH:MM:SS`), week and coarser as dates.
- * Weeks start on Sunday to match datasets' shipped ClickHouse `toStartOfWeek`
- * (mode 0); Postgres `date_trunc('week')` alone starts on Monday.
+ * Weeks start on Monday, as datasets do on every engine.
  */
 export function truncateTime(time: string, grain: TimeGrain): string {
   switch (grain) {
@@ -23,7 +22,6 @@ export function truncateTime(time: string, grain: TimeGrain): string {
     case 'day':
       return `date_trunc('${grain}', ${time})`;
     case 'week':
-      return `(date_trunc('week', (${time}) + INTERVAL '1 day') - INTERVAL '1 day')::date`;
     case 'month':
     case 'quarter':
     case 'year':
@@ -101,9 +99,7 @@ export function zonedTimeRules(timezone: string) {
     // Minutes and hours are elapsed time; calendar units move the wall clock.
     ? `((${time}) ${operator} (${amount}) * ${INTERVALS[grain]})`
     : instant(`(${wall(time)} ${operator} (${amount}) * ${INTERVALS[grain]})`);
-  const truncate = (time: string, grain: TimeGrain) => grain === 'week'
-    ? instant(`(date_trunc('week', ${wall(time)} + INTERVAL '1 day') - INTERVAL '1 day')`)
-    : `date_trunc('${grain}', ${time}, ${zone})`;
+  const truncate = (time: string, grain: TimeGrain) => `date_trunc('${grain}', ${time}, ${zone})`;
   return {
     toQueryTimezone: (time: string, queryTimezone: string) =>
       `(CASE WHEN pg_typeof(${time}) = 'date'::regtype THEN (${time})::timestamp AT TIME ZONE '${queryTimezone}' `

@@ -25,7 +25,7 @@ function localToday(now: Date, timezone: string): number {
 }
 
 /**
- * The first day of the unit containing `day`. Weeks start on Sunday, the day
+ * The first day of the unit containing `day`. Weeks start on Monday, the day
  * the `week` grain truncates to, so `this week` is always one `week` bucket.
  */
 function startOf(unit: ProtocolRelativeDateUnit, day: number): number {
@@ -34,7 +34,7 @@ function startOf(unit: ProtocolRelativeDateUnit, day: number): number {
   const month = date.getUTCMonth();
   switch (unit) {
     case 'day': return day;
-    case 'week': return day - date.getUTCDay() * DAY_MS;
+    case 'week': return day - ((date.getUTCDay() + 6) % 7) * DAY_MS;
     case 'month': return Date.UTC(year, month, 1);
     case 'quarter': return Date.UTC(year, Math.floor(month / 3) * 3, 1);
     case 'year': return Date.UTC(year, 0, 1);

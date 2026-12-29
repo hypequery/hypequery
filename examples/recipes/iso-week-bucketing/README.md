@@ -63,7 +63,7 @@ export const Events = dataset('events', {
 | Pitfall | What happens on the seed |
 | --- | --- |
 | `formatDateTime(ts, '%Y-W%V')` | Monday 29 to Wednesday 31 December 2025 are labelled `2025-W01` (6,418 events), Thursday 1 to Sunday 4 January `2026-W01` (6,002). One ISO week, two labels, and `2025-W01` sorts as if it were January 2025. `%G-W%V` gives `2026-W01` for all 12,420. |
-| `toStartOfWeek(ts)` with no mode | Mode 0: weeks start on **Sunday**. The five ISO weeks above become six buckets starting 2025-12-14, and the last one (2026-01-18) holds a single day, 895 events. The dataset's built-in `by: 'week'` grain renders exactly this, so use the ISO dimensions when you want Monday weeks. |
+| `toStartOfWeek(ts)` with no mode | Mode 0: weeks start on **Sunday**. The five ISO weeks above become six buckets starting 2025-12-14, and the last one (2026-01-18) holds a single day, 895 events. The dataset's built-in `by: 'week'` grain does not have this problem: from `@hypequery/datasets` 1.0 it renders `toMonday(ts)`. |
 | A week number without its year | `toISOWeek(ts) = 44` matches both 2025-W44 (1,452 events, the seed's first partial week) and 2026-W44 (30,190). Group by the label or by the Monday, never by the bare number. |
 | `toWeek` and `toYearWeek` defaults | Both default to mode 0. For 2026-01-01, `toWeek` returns 0 and `toYearWeek` returns 202552; with mode 3 (ISO) they return 1 and 202601. `toISOWeek` is mode 3 without the argument. |
 
@@ -95,7 +95,7 @@ src/recipe.ts   analytics.toSQL(Events, query)   ──▶ expected.sql  (assert
 ## Adapt it
 
 - **Time zones.** `toMonday(occurred_at)` uses the column's time zone, UTC here. For weeks in a user's zone pass it explicitly: `toMonday(occurred_at, 'Europe/Berlin')` and `formatDateTime(occurred_at, '%G-W%V', 'Europe/Berlin')`. See [DateTime vs DateTime64 and time zones](/blog/clickhouse-datetime-vs-datetime64-time-zones).
-- **Sunday weeks on purpose.** US retail calendars often start on Sunday; then `toStartOfWeek(ts)` (mode 0) or the dataset's `by: 'week'` is right, and the label should be the start date, not `%V`.
+- **Sunday weeks on purpose.** US retail calendars often start on Sunday; then a dimension on `toStartOfWeek(ts)` (mode 0) is right, and the label should be the start date, not `%V`.
 - **Numeric keys.** `toYearWeek(ts, 3)` gives `202601`, an integer that sorts correctly and is cheap to store in a rollup table's `ORDER BY`.
 - **Fill empty weeks.** `ORDER BY isoWeekStart WITH FILL STEP toIntervalWeek(1)` in raw SQL emits zero rows for weeks with no events.
 

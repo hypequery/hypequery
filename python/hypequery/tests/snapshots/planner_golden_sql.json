@@ -288,7 +288,7 @@
       "sql": "SELECT toString(toStartOfQuarter(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfQuarter(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfQuarter(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-week": {
-      "debug": "SELECT toString(toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
+      "debug": "SELECT toString(toMonday(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
       "parameters": [
         [
           "p0",
@@ -296,7 +296,7 @@
           "UTC"
         ]
       ],
-      "sql": "SELECT toString(toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfWeek(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
+      "sql": "SELECT toString(toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-with-zone-dimensions-and-order": {
       "debug": "SELECT toString(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, `__hq_base`.`kind` AS `kind`, sum(`__hq_base`.`value`) AS `total` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)), `kind` ORDER BY `total` DESC LIMIT 500",

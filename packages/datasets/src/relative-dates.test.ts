@@ -15,13 +15,13 @@ describe('relative date ranges (RFC 0029)', () => {
   it.each([
     ['today', '2026-11-22', '2026-11-23'],
     ['yesterday', '2026-11-21', '2026-11-22'],
-    // Weeks start on Sunday, the day the week grain truncates to.
-    ['this week', '2026-11-22', '2026-11-29'],
+    // Weeks start on Monday, the day the week grain truncates to.
+    ['this week', '2026-11-16', '2026-11-23'],
     ['this month', '2026-11-01', '2026-12-01'],
     ['this quarter', '2026-10-01', '2027-01-01'],
     ['this year', '2026-01-01', '2027-01-01'],
     ['last day', '2026-11-21', '2026-11-22'],
-    ['last week', '2026-11-15', '2026-11-22'],
+    ['last week', '2026-11-09', '2026-11-16'],
     ['last month', '2026-10-01', '2026-11-01'],
     ['last quarter', '2026-07-01', '2026-10-01'],
     ['last year', '2025-01-01', '2026-01-01'],
@@ -29,7 +29,7 @@ describe('relative date ranges (RFC 0029)', () => {
     ['last 7 days', '2026-11-15', '2026-11-22'],
     ['last 1 day', '2026-11-21', '2026-11-22'],
     ['last 30 days', '2026-10-23', '2026-11-22'],
-    ['last 2 weeks', '2026-11-08', '2026-11-22'],
+    ['last 2 weeks', '2026-11-02', '2026-11-16'],
     ['last 3 months', '2026-08-01', '2026-11-01'],
     ['last 3 month', '2026-08-01', '2026-11-01'],
     ['last 2 quarters', '2026-04-01', '2026-10-01'],
@@ -51,7 +51,7 @@ describe('relative date ranges (RFC 0029)', () => {
     expect(resolveRelativeDateRange('today', new Date('2026-11-22T05:00:00Z'), 'Pacific/Honolulu'))
       .toEqual({ start: '2026-11-21', end: '2026-11-22' });
     // Monday the 23rd in Auckland starts a new week there.
-    expect(resolveRelativeDateRange('last week', late, 'Pacific/Auckland')).toEqual({ start: '2026-11-15', end: '2026-11-22' });
+    expect(resolveRelativeDateRange('last week', late, 'Pacific/Auckland')).toEqual({ start: '2026-11-16', end: '2026-11-23' });
   });
 
   it('crosses year boundaries and leap days', () => {
