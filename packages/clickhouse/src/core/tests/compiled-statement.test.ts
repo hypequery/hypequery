@@ -418,3 +418,85 @@ describe('toHypequeryError', () => {
     expect(toHypequeryError(existing)).toBe(existing);
   });
 });
+
+describe('long IN lists', () => {
+  const list = (count: number, item = '?') => Array.from({ length: count }, () => item).join(', ');
+  const numbers = (count: number, from = 0) => Array.from({ length: count }, (_, i) => from + i);
+
+  it('keeps one parameter per value below the threshold', () => {
+    const statement = toCompiledStatement(`SELECT 1 WHERE id IN (${list(99)})`, numbers(99));
+    expect(statement.parameters).toHaveLength(99);
+  });
+
+  it('sends a long list as one array and keeps the parameters around it', () => {
+    const statement = toCompiledStatement(
+      `SELECT 1 WHERE a = ? AND id NOT IN (${list(300)}) AND b = ?`,
+      ['x', ...numbers(300), true],
+    );
+    expect(statement.sql).toBe(
+      'SELECT 1 WHERE a = {hq_p0:String} AND id NOT IN {hq_p1:Array(UInt16)} AND b = {hq_p2:Bool}',
+    );
+    expect(statement.parameters.map(p => p.value)).toEqual(['x', numbers(300), true]);
+  });
+
+  it('splits a list that is too long for one HTTP field', () => {
+    const values = numbers(20_000);
+    const statement = toCompiledStatement(`SELECT 1 WHERE id IN (${list(20_000)})`, values);
+    expect(statement.sql).toMatch(/^SELECT 1 WHERE id IN arrayConcat\(\{hq_p0:Array\(UInt16\)\}, .*\)$/);
+    expect(statement.parameters.length).toBeLessThan(20);
+    expect(statement.parameters.flatMap(p => p.value)).toEqual(values);
+    for (const { value } of statement.parameters) {
+      expect(encodeURIComponent(JSON.stringify(value)).length).toBeLessThan(128 * 1024);
+    }
+  });
+
+  it('chooses one type that holds every value', () => {
+    const typeOf = (extra: unknown[]) => {
+      const values = [...numbers(100), ...extra];
+      return toCompiledStatement(`x IN (${list(values.length)})`, values).parameters[0]!.type;
+    };
+    expect(typeOf([])).toBe('Array(UInt8)');
+    expect(typeOf([-1])).toBe('Array(Int8)');
+    expect(typeOf([-1, 200])).toBe('Array(Int16)');
+    expect(typeOf([null])).toBe('Array(Nullable(UInt8))');
+    expect(typeOf([2.5])).toBe('Array(Float64)');
+    expect(typeOf([18446744073709551615n])).toBe('Array(UInt64)');
+    expect(typeOf([-1, 18446744073709551615n])).toBe('Array(Int128)');
+  });
+
+  it('sends large integers in an array as bigint, which the client leaves unquoted', () => {
+    const values = [...numbers(100), 18446744073709551615n];
+    const { parameters } = toCompiledStatement(`x IN (${list(101)})`, values);
+    expect((parameters[0]!.value as unknown[]).at(-1)).toBe(18446744073709551615n);
+  });
+
+  it('binds values one by one when no single type matches the same rows', () => {
+    for (const extra of ['text', true, new Date(0)]) {
+      const values = [...numbers(100), extra];
+      expect(toCompiledStatement(`x IN (${list(101)})`, values).parameters).toHaveLength(101);
+    }
+    const unsafe = [...numbers(100), 2.5, 9007199254740993n];
+    expect(toCompiledStatement(`x IN (${list(102)})`, unsafe).parameters).toHaveLength(102);
+  });
+
+  it('sends a long tuple list as an array of tuples', () => {
+    const rows = numbers(100).flatMap(i => [i, `s${i}`]);
+    const statement = toCompiledStatement(`(a, b) GLOBAL IN (${list(100, '(?, ?)')}) AND c = ?`, [...rows, 1]);
+    expect(statement.sql).toBe(
+      '(a, b) GLOBAL IN {hq_p0:Array(Tuple(UInt8, String))} AND c = {hq_p1:UInt8}',
+    );
+    expect((statement.parameters[0]!.value as unknown[])[1]).toEqual([1, 's1']);
+  });
+
+  it('leaves other long placeholder runs alone', () => {
+    const values = numbers(120);
+    for (const sql of [`SELECT [${list(120)}]`, `SELECT f(${list(120)})`, `x IN (${list(119)}, ? + 1)`]) {
+      expect(toCompiledStatement(sql, values).parameters).toHaveLength(120);
+    }
+  });
+
+  it('runs on an adapter that only takes positional parameters', () => {
+    const statement = toCompiledStatement(`x IN (${list(100)})`, numbers(100));
+    expect(toPositionalStatement(statement).sql).toBe("x IN CAST(?, 'Array(UInt8)')");
+  });
+});
