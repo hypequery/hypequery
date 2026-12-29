@@ -23,4 +23,12 @@ describe('createContextQueryBuilder', () => {
     expect(builder.rawStream).toBeUndefined();
     expect(builder.rawArrowStream).toBeUndefined();
   });
+
+  it('forwards datasetStatements, and no rawQuery, for a builder without one', () => {
+    const datasetStatements = { query: vi.fn() };
+    const real = { table: vi.fn(), datasetStatements } as unknown as QueryBuilderFactoryLike;
+    const builder = createContextQueryBuilder().resolve(real);
+    expect(builder.datasetStatements).toBe(datasetStatements);
+    expect(builder.rawQuery).toBeUndefined();
+  });
 });
