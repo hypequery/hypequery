@@ -74,6 +74,33 @@ describe('Integration Tests - compiled statements and server-side binding', () =
         .orderBy('id', 'ASC'));
     });
 
+    test('IN lists longer than the HTTP parameter limit', async () => {
+      const ids = Array.from({ length: 20_000 }, (_, i) => i + 2);
+      for (const operator of ['in', 'notIn', 'globalIn']) {
+        await sameRows(db => db.table('test_table').select(['id']).where('id', operator, ids).orderBy('id', 'ASC'));
+      }
+      const names = ['A', ...Array.from({ length: 2_000 }, (_, i) => `it's \\\\ "${i}", é`)];
+      const rows = await sameRows(db => db.table('test_table')
+        .select(['id']).where('category', 'in', names).orderBy('id', 'ASC'));
+      expect(rows.length).toBeGreaterThan(0);
+      const dates = Array.from({ length: 1_500 }, (_, i) => new Date(Date.UTC(2020, 0, 1 + i)));
+      await sameRows(db => db.table('test_table')
+        .select(['id']).where('created_at', 'in', dates).orderBy('id', 'ASC'));
+    });
+
+    test('tuple IN lists longer than the HTTP parameter limit', async () => {
+      const rows = await sameRows(db => db.table('test_table').select(['id'])
+        .where(['id', 'category'], 'inTuple', [[1, 'A'], ...Array.from({ length: 5_000 }, (_, i) => [i, "it's"])])
+        .orderBy('id', 'ASC'));
+      expect(rows).toHaveLength(1);
+    });
+
+    test('a list too long for the URL is sent in the request body', async () => {
+      const ids = Array.from({ length: 250_000 }, (_, i) => i + 1);
+      const rows = await serverDb.table('test_table').select(['id']).where('id', 'in', ids).execute();
+      expect(rows.length).toBeGreaterThan(0);
+    });
+
     test('Date values against a Date column', async () => {
       await sameRows(db => db.table('test_table')
         .select(['id', 'created_at'])

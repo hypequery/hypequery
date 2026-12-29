@@ -40,6 +40,8 @@ You don't need to change any queries. The setting covers everything that runs th
 
 Each value gets the type ClickHouse would give the literal hypequery renders today. `42` is `UInt8` and `-1` is `Int8`. Strings are `String`, booleans are `Bool`, and a `Date` becomes a UTC `DateTime` (or `DateTime64(3)` when it has milliseconds). Arrays and objects you pass as single values are still sent as JSON text. As a result, comparisons ClickHouse accepts with literals behave the same with parameters, including comparing a string with a `UInt64`, `Date`, `DateTime` or `UUID` column.
 
+An `IN` list of 100 or more values is sent as `Array(...)` parameters rather than one parameter per value, because ClickHouse limits how many parameters a request can carry. Lists of hundreds of thousands of values work. Arrow streams keep their parameters in the URL, so their total size is limited to about 1 MB.
+
 `toSQL()` still shows values rendered into the SQL, so you can read it. To see what ClickHouse actually receives, use `compile()`.
 
 ## Compile a builder query

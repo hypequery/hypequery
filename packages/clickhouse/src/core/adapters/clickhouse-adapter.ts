@@ -161,6 +161,9 @@ export class ClickHouseAdapter implements DatabaseAdapter {
       clickhouseSettings =>
         this.client.query({
           ...request,
+          // Parameters go in the URL, which ClickHouse caps at 1 MiB; let the
+          // client move them to the request body when they are too long for it.
+          ...(request.query_params ? { use_multipart_params_auto: true } : {}),
           format: 'JSONEachRow',
           clickhouse_settings: toClientSettings(clickhouseSettings),
           query_id: options?.queryId,
