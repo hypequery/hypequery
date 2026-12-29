@@ -58,6 +58,7 @@ export class ExecutorFeature<
     const queryNode = this.builder.toQueryNode();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
+    this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
     const startTime = Date.now();
     logger.logQuery({
@@ -145,6 +146,7 @@ export class ExecutorFeature<
     const queryNode = this.builder.toQueryNode();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
+    this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
     const startTime = Date.now();
     logger.logQuery({

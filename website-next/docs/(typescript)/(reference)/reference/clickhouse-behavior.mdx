@@ -85,6 +85,30 @@ It checks the table a query selects from, including inside `db.from()`. It does 
 
 For a dataset, set `rowResolution: { kind: 'final' }` instead of calling `final()`. To silence every warning, leave out `tables`.
 
+## Filter by the sorting key
+
+ClickHouse skips data using a table's sorting key (`ORDER BY`), its partition key and its skipping indexes. A query filtered only by other columns reads the whole table.
+
+With the same `tables` option, hypequery warns you about those queries in development:
+
+```ts
+await db.table('events').where('status', 'eq', 'failed').count('id', 'failures').execute();
+// [HYPEQUERY_FULL_SCAN] HypequeryWarning: This query filters "events" only by status. The table is sorted by (tenant_id, created_at), so ClickHouse has to read all of it. ...
+
+await db.table('events').where('tenant_id', 'eq', 'acme').where('status', 'eq', 'failed').execute(); // skips other tenants
+await db.table('events').allowFullScan().where('status', 'eq', 'failed').execute(); // a full read is fine here
+```
+
+A small table is often fine to read in full. List it once instead of marking each query:
+
+```ts
+createQueryBuilder({ url: process.env.CLICKHOUSE_URL!, tables, allowFullScan: ['countries'] });
+```
+
+Set `allowFullScan: true` to turn the warning off for every table. The list also covers dataset queries.
+
+The warning appears once per table and set of filters. It is off when `NODE_ENV` is `production`. It stays quiet when it can't be sure: for tables with projections, for filters that use an alias, and for filters on a joined table. A query with no filter at all isn't reported. It needs `@hypequery/clickhouse` 2.17 or later and a schema file generated with a CLI from the same release or later.
+
 ## Array joins are their own ClickHouse feature
 
 `ARRAY JOIN` and `LEFT ARRAY JOIN` are not ordinary relational joins.

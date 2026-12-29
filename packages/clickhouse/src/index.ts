@@ -31,6 +31,7 @@ export { toCompiledStatement } from './core/compiled/from-positional.js';
 export type { ToCompiledStatementOptions } from './core/compiled/from-positional.js';
 export { HypequeryError } from './core/errors/hypequery-error.js';
 export type { HypequeryErrorCode } from './core/errors/hypequery-error.js';
+export { FULL_SCAN_WARNING_CODE } from './core/utils/full-scan.js';
 export { MISSING_FINAL_WARNING_CODE } from './core/utils/missing-final.js';
 export type { TableMetadata, TableMetadataMap } from './types/table-metadata.js';
 export { DEFAULT_ALLOWED_SETTINGS, SETTINGS_POLICY_WARNING_CODE } from './core/utils/settings-policy.js';

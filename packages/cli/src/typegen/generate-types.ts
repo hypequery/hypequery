@@ -131,12 +131,11 @@ export interface IntrospectedSchema {`;
 
   typeDefinitions += '\n}\n';
 
-  typeDefinitions += renderColumnDefaults(
-    tables.map((table) => ({ name: table.name, columns: described.get(table.name)!.columns })),
-  );
+  const describedTables = tables.map((table) => ({ name: table.name, columns: described.get(table.name)!.columns }));
+  typeDefinitions += renderColumnDefaults(describedTables);
 
   if (includeTableMetadata) {
-    typeDefinitions += renderTableMetadata(tables.map((table) => table.name), tableInfo);
+    typeDefinitions += renderTableMetadata(describedTables, tableInfo);
   }
 
   // Also generate a type-safe record type for each table
