@@ -16,6 +16,8 @@ export type BrokenTile = {
   readonly reason: "dataset-unavailable" | "fields-missing";
   /** The fields the tile uses that the published contract no longer has (or the viewer can't see). */
   readonly missing: readonly string[];
+  /** The app: limited to groups the viewer isn't in, so the tile comes as a placeholder. */
+  readonly noAccess?: true;
 };
 
 export type DashboardRecord = {

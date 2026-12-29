@@ -175,8 +175,8 @@ export async function handleMcpPost(request: Request, context: McpRouteContext) 
       : {}),
     // Every caller that reaches the endpoint, customers included, can report a
     // problem through hypequery_feedback (decision 0019 §§9, 13).
-    createExecutor: (executorContext) => {
-      const data = createTargetDataExecutor({
+    createExecutor: async (executorContext) => {
+      const data = await createTargetDataExecutor({
         request,
         target: authorized.target,
         snapshot,

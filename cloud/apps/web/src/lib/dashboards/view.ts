@@ -1,12 +1,14 @@
 import type { ProtocolDeploymentReleaseTarget } from "@hypequery/protocol";
 import { memberQueryableDatasets } from "@/lib/analyses/member-query";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
+import { memberContract } from "@/lib/dataset-access/member";
 import { executorSupports } from "@/lib/execution/executor-capabilities";
 import { can } from "@/lib/organizations/capabilities";
 import type { DashboardJson } from "./client";
 import { dashboardFieldCatalog } from "./field-catalog";
 import { dashboardFilterCatalog } from "./filter-catalog";
-import { liveState } from "./live-state";
+import { dashboardAsViewed } from "./limited-tiles";
 import { readDashboard } from "./store";
 import { readDashboardTheme } from "./theme-store";
 
@@ -26,7 +28,7 @@ export async function loadDashboardView(input: {
   readonly dashboardId: string;
 }) {
   const scope = { projectId: input.projectId };
-  const [stored, active, theme, joinedMeasures] = await Promise.all([
+  const [stored, whole, theme, joinedMeasures] = await Promise.all([
     readDashboard({ ...scope, userId: input.userId }, input.dashboardId),
     readActiveDeploymentContract(input.target),
     readDashboardTheme(scope),
@@ -35,14 +37,14 @@ export async function loadDashboardView(input: {
   ]);
   if (!stored) return null;
   const allCustomers = can(input.role, "data:all-customers");
-  // The contract was just read: hand it back rather than reading it again.
-  const live = await liveState(stored.document, input.target, async () => active, allCustomers);
+  const active = await memberContract(input, whole);
+  const viewed = dashboardAsViewed(stored, { whole, open: active, allCustomers });
   const dashboard: DashboardJson = {
     ...stored,
     sharedAt: stored.sharedAt?.toISOString() ?? null,
     createdAt: stored.createdAt.toISOString(),
     updatedAt: stored.updatedAt.toISOString(),
-    ...live,
+    ...viewed,
   };
   const queryable = active ? memberQueryableDatasets(active.deployment, allCustomers) : [];
   return {
@@ -70,11 +72,13 @@ export type DashboardView = NonNullable<Awaited<ReturnType<typeof loadDashboardV
  * each dataset offers, from the live contract.
  */
 export async function loadDashboardFields(input: {
+  readonly projectId: string;
+  readonly userId: string;
   readonly target: ProtocolDeploymentReleaseTarget;
   readonly role: string;
 }) {
   const [active, joinedMeasures] = await Promise.all([
-    readActiveDeploymentContract(input.target),
+    readMemberContract(input, input.target),
     executorSupports("relationship-measures"),
   ]);
   if (!active) return { fields: [], catalog: [] };

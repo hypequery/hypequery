@@ -1,3 +1,4 @@
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { readJson } from "@/lib/http/bounded-body";
 import { can } from "@/lib/organizations/capabilities";
 import { FixStagingError, applyFixToDraft } from "@/lib/assistant/fixes";
@@ -32,6 +33,9 @@ export async function POST(request: Request) {
   // The record's own project, whichever project this browser has selected.
   const auth = await scopeToRecord(authorized, { answerId });
   if (auth.response) return auth.response;
+  // The fix goes into a draft, which holds the whole model.
+  if (!(await seesEveryDataset(auth.reader.projectId, auth.reader.userId)))
+    return json({ error: NEEDS_EVERY_DATASET }, 403);
   const record = await readRecordByAnswer(auth.reader, answerId);
   if (!record) return notFound();
   const answer = answerOf(

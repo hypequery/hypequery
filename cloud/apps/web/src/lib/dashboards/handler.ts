@@ -12,12 +12,15 @@ import { memberRunQuery } from "@/lib/analyses/member-query";
 import { readJsonBody } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { can } from "@/lib/organizations/capabilities";
+import { tenantScopedDatasets, tenantScopedMessage, type ReadActiveContract } from "./live-state";
 import {
-  liveState,
-  tenantScopedDatasets,
-  tenantScopedMessage,
-  type ReadActiveContract,
-} from "./live-state";
+  dashboardAsViewed,
+  isClosedTile,
+  NO_ACCESS_TILE,
+  openTilesOnly,
+  type ViewerRelease,
+} from "./limited-tiles";
+import { memberContract } from "@/lib/dataset-access/member";
 import type * as Store from "./store";
 import type * as TagStore from "./tag-store";
 import { MAX_TAGS_PER_DASHBOARD } from "./tags";
@@ -109,11 +112,22 @@ export async function handleDashboardsRequest(
     return json({ error: "Your role cannot see dashboards." }, 403);
 
   const store = dependencies.store ?? (await import("./store"));
-  const readContract =
+  const readWhole =
     dependencies.readContract ??
     (await import("@/lib/control-plane/active-contract")).readActiveDeploymentContract;
   const { scope } = caller;
   const viewer: Store.DashboardViewer = { ...scope, userId: caller.userId };
+  // Everything below reads the release as this member may see it (`lib/dataset-access`).
+  const readContract: ReadActiveContract = async (target) =>
+    memberContract(viewer, await readWhole(target));
+  const release = async (): Promise<ViewerRelease> => {
+    const whole = await readWhole(caller.target);
+    return {
+      whole,
+      open: await memberContract(viewer, whole),
+      allCustomers: can(caller.role, "data:all-customers"),
+    };
+  };
 
   if (path.length === 0) {
     if (request.method === "GET") {
@@ -137,7 +151,7 @@ export async function handleDashboardsRequest(
   if (path[0] === "fields" && path.length === 1) {
     if (request.method !== "GET") return json({ error: "Use GET." }, 405);
     const load = dependencies.loadFields ?? (await import("./view")).loadDashboardFields;
-    return json(await load({ target: caller.target, role: caller.role }));
+    return json(await load({ ...viewer, target: caller.target, role: caller.role }));
   }
 
   // The tile editor's preview of a tile not saved yet.
@@ -208,8 +222,11 @@ export async function handleDashboardsRequest(
   if (path[1] === "event-tiles" && path[3] === "query" && path.length === 4) {
     if (request.method !== "POST") return json({ error: "Use POST." }, 405);
     const { runSavedEventTile } = await import("@/lib/analyses/event-tiles");
+    const dashboard = await store.readDashboard(viewer, id.data);
+    if (dashboard && isClosedTile(dashboard, path[2], await release()))
+      return json({ error: NO_ACCESS_TILE }, 403);
     return runSavedEventTile({
-      dashboard: await store.readDashboard(viewer, id.data),
+      dashboard,
       tileId: path[2],
       role: caller.role,
       active: await readContract(caller.target),
@@ -224,7 +241,7 @@ export async function handleDashboardsRequest(
     const { tileExportSchema } = await import("./tile-export");
     const body = await readBody(request, tileExportSchema);
     if (body instanceof Response) return body;
-    const found = await savedTile(store, viewer, id.data, path[2]);
+    const found = await savedTile(store, viewer, id.data, path[2], release);
     if (found instanceof Response) return found;
     const { dashboard, tile } = found;
     return exportResponse(
@@ -245,7 +262,7 @@ export async function handleDashboardsRequest(
     const { tileRunSchema } = await import("./tile-endpoint");
     const body = await readBody(request, tileRunSchema);
     if (body instanceof Response) return body;
-    const found = await savedTile(store, viewer, id.data, path[2]);
+    const found = await savedTile(store, viewer, id.data, path[2], release);
     if (found instanceof Response) return found;
     const { dashboard, tile } = found;
     return runTileResponse(
@@ -282,12 +299,7 @@ export async function handleDashboardsRequest(
       return json({
         dashboard: {
           ...dashboard,
-          ...(await liveState(
-            dashboard.document,
-            caller.target,
-            readContract,
-            can(caller.role, "data:all-customers"),
-          )),
+          ...dashboardAsViewed(dashboard, await release()),
         },
       });
     }
@@ -341,7 +353,11 @@ export async function handleDashboardsRequest(
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
     const full = await overCap(store, scope);
     if (full) return full;
-    const dashboard = await store.duplicateDashboard(viewer, id.data);
+    // Tiles over data they can't use stay behind.
+    const whose = await release();
+    const dashboard = await store.duplicateDashboard(viewer, id.data, (original) =>
+      original.mine ? original.document : openTilesOnly(original.document, whose),
+    );
     return dashboard ? json({ dashboard }, 201) : notFound();
   }
 
@@ -619,16 +635,19 @@ async function overCap(store: typeof Store, scope: Store.DashboardScope) {
     : null;
 }
 
-/** A saved tile and its dashboard, as the viewer sees them, or 404. */
+/** A saved tile and its dashboard, as the viewer sees them: 404, or 403 where its data is closed to them. */
 async function savedTile(
   store: typeof Store,
   viewer: Store.DashboardViewer,
   dashboardId: string,
   tileId: string | undefined,
+  release: () => Promise<ViewerRelease>,
 ): Promise<{ dashboard: Store.StoredDashboard; tile: AnalysisTile } | Response> {
   const dashboard = await store.readDashboard(viewer, dashboardId);
   const tile = dashboard?.document.tiles.find((item) => item.id === tileId);
   if (!dashboard || !tile) return notFound();
+  if (!dashboard.mine && isClosedTile(dashboard, tile.id, await release()))
+    return json({ error: NO_ACCESS_TILE }, 403);
   return { dashboard, tile };
 }
 

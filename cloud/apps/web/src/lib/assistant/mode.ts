@@ -1,8 +1,5 @@
 import { readPublishedLedger } from "@/lib/semantic-draft/evidence/ledger-store";
-import {
-  readActiveDeploymentContract,
-  type ActiveDeploymentContract,
-} from "@/lib/control-plane/active-contract";
+import type { MemberContract } from "@/lib/control-plane/member-contract";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
 import { CONTEXT_WINDOW, AUTO_COMPACT_TOKENS, type ChatMode } from "@/lib/assistant/chat";
 import { protocolContextToBusinessProfile } from "@/lib/semantic-draft/draft/business-context";
@@ -10,8 +7,9 @@ import type { AssistantThread } from "./threads";
 
 /**
  * A Published chat's mode: what is live now, which it reads but never changes.
- * Pass the live snapshot when the turn reads it anyway (to run queries), so
- * both see the same release.
+ * `active` is that release as the member may see it (`readMemberContract`), the
+ * one the turn's queries read too. With datasets closed to them, what is written
+ * in prose about the whole model (notes, caveats, verified answers) is left out.
  *
  * The business profile is the live release's context, whoever published it
  * (the app or `hypequery deploy`), never a draft's: an unpublished edit must not
@@ -19,9 +17,7 @@ import type { AssistantThread } from "./threads";
  */
 export async function publishedMode(
   target: ProvisionedDeploymentTarget,
-  active: Promise<ActiveDeploymentContract | undefined> = readActiveDeploymentContract(
-    target.target,
-  ),
+  active: Promise<MemberContract | undefined>,
 ): Promise<ChatMode> {
   const live = await active;
   // Active verified answers, as the resolver's one `verified` matcher reads them.
@@ -33,21 +29,26 @@ export async function publishedMode(
       ),
     ),
   );
-  const settled = live
-    ? await import("@/lib/chat-record/feedback")
-        .then((feedback) =>
-          feedback.settledReadings(target.project.id, (field) => fields.has(field)),
-        )
-        .catch((error: unknown) => {
-          console.error("Verified answers could not be read.", { name: (error as Error)?.name });
-          return [];
-        })
-    : [];
+  // Never on a narrowed release: every member's answer over a closed dataset would go stale.
+  const settled =
+    live && !live.limitedForMember
+      ? await import("@/lib/chat-record/feedback")
+          .then((feedback) =>
+            feedback.settledReadings(target.project.id, (field) => fields.has(field)),
+          )
+          .catch((error: unknown) => {
+            console.error("Verified answers could not be read.", { name: (error as Error)?.name });
+            return [];
+          })
+      : [];
   return {
     kind: "published",
     contract: live?.deployment ?? null,
     businessProfile: protocolContextToBusinessProfile(live?.businessContext),
-    ledger: live ? await readPublishedLedger(target.project.id, live.releaseIdentity) : [],
+    ledger:
+      live && !live.limitedForMember
+        ? await readPublishedLedger(target.project.id, live.releaseIdentity)
+        : [],
     ...(live ? { releaseIdentity: live.releaseIdentity } : {}),
     ...(settled.length ? { settled } : {}),
   };

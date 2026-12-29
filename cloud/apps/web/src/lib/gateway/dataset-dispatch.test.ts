@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchDatasetRequest } from "./dataset-dispatch";
 import { FORWARDED_QUERY_FIELDS } from "./request-fields";
 import type { ExecutionPool } from "../execution/executor-destination";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 const REVISION = "a".repeat(64);
 const REQUEST_ID = "3f1d9c2e-5b4a-4c8d-9e7f-1a2b3c4d5e6f";
@@ -28,6 +29,7 @@ function input(body: unknown, overrides: Record<string, unknown> = {}) {
     projectId,
     dataset,
     activationRevision: REVISION,
+    datasetAccess: NOT_A_MEMBER,
     principal: { subject: "credential-id", roles: [], scopes: [] },
     tenantId: undefined,
     ...overrides,

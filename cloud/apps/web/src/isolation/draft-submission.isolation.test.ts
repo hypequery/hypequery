@@ -159,7 +159,9 @@ describe("draft saves", () => {
 
     // Hidden from deployment production views, but inspectable in the Data Model table.
     expect(await hasDeploymentRelease(env.id)).toBe(false);
-    expect((await getDeploymentOverview(env.id, env.target)).releases).toEqual([]);
+    expect(
+      (await getDeploymentOverview(env.id, env.target, { userId: acme.ownerId })).releases,
+    ).toEqual([]);
     const inventory = await getDatasetInventory(env.id, env.target, first.releaseIdentity);
     expect(inventory.releases).toHaveLength(1);
     expect(inventory.requestedReleaseNotFound).toBe(false);
@@ -247,7 +249,7 @@ describe("draft saves", () => {
 
     await expect(submit(acme.ownerId, prepared)).resolves.toBe("already-exists");
 
-    const overview = await getDeploymentOverview(env.id, env.target);
+    const overview = await getDeploymentOverview(env.id, env.target, { userId: acme.ownerId });
     expect(overview.releases.map((entry) => entry.releaseIdentity)).toEqual([
       prepared.releaseIdentity,
     ]);

@@ -268,6 +268,7 @@ describe("semantic draft chat route", () => {
     vi.resetAllMocks();
     mocks.serverEnvironment.mockReturnValue({ anthropicApiKey: "sk-test", anthropicEnabled: true });
     mocks.isSameOriginRequest.mockReturnValue(true);
+    mocks.readActiveDeploymentContract.mockResolvedValue(undefined);
     mocks.getOrganizationRequestContext.mockResolvedValue({
       session: { user: { id: "user-id" } },
       organization: { id: "organization-id" },

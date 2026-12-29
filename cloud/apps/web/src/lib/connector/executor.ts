@@ -1,3 +1,4 @@
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { MCPToolError, createMCPErrorResponse, type MCPToolExecutor } from "@hypequery/mcp";
 
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
@@ -174,6 +175,9 @@ export function createConnectorExecutor(input: ConnectorExecutorInput): MCPToolE
       const target = await projectTarget(input.actor, project);
       if (tool.kind === "draft") {
         if (!input.drafts) throw new OperationError("INTERNAL", "Draft tools aren't available.");
+        // A draft can't be narrowed to what its reader may see, nor written without reading it.
+        if (!(await seesEveryDataset(target.project.id, input.actor.userId)))
+          throw new OperationError("FORBIDDEN", NEEDS_EVERY_DATASET);
         const outcome = await input.drafts.run({
           name: tool.tool.name,
           args: rest,

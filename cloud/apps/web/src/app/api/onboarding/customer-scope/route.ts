@@ -6,6 +6,7 @@ import {
   contractCustomerScope,
   unsettledCustomerScope,
 } from "@/lib/customer-access/contract-customer-scope";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import {
@@ -31,6 +32,9 @@ async function resolve(request: Request, capability: "workspace:view" | "deploym
   const target = await getDefaultDeploymentTarget(context.organization.id, request.headers);
   if (!target)
     return { response: json({ error: "No deployment target has been provisioned." }, 404) };
+  // Flags are found across the whole model.
+  if (!(await seesEveryDataset(target.project.id, context.session.user.id)))
+    return { response: json({ error: NEEDS_EVERY_DATASET }, 403) };
   return { context, target };
 }
 

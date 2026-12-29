@@ -4,6 +4,7 @@ import { DeploymentIntakeError } from "@hypequery/deployment";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { deploymentDrafts, projects } from "@/db/schema";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
@@ -29,7 +30,21 @@ export async function authorizeDraftResource(request: Request, draftId: string, 
     return { response: json({ error: "Your role cannot manage drafts." }, 403) } as const;
   const resource = await loadDraftResource(context.organization.id, draftId);
   if (!resource) return { response: json({ error: "Draft not found." }, 404) } as const;
-  return { context, ...resource, userId: context.session.user.id } as const;
+  const userId = context.session.user.id;
+  // Before anything of the draft is read: it can't be narrowed to a member (`lib/dataset-access`).
+  if (!(await seesEveryDataset(resource.target.project.id, userId)))
+    return { response: json({ error: NEEDS_EVERY_DATASET }, 403) } as const;
+  return { context, ...resource, userId } as const;
+}
+
+/**
+ * Whether every dataset of the draft's project is open to the member, for
+ * routes that act on a draft without loading it. True when there is no such
+ * draft here: the route says so itself.
+ */
+export async function seesDraftDatasets(organizationId: string, draftId: string, userId: string) {
+  const resource = await loadDraftResource(organizationId, draftId);
+  return !resource || seesEveryDataset(resource.target.project.id, userId);
 }
 
 /**

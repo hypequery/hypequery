@@ -17,6 +17,9 @@ import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { setupRoute } from "@/lib/onboarding/stage";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { can } from "@/lib/organizations/capabilities";
+import { LimitedDataNotice } from "@/components/app/limited-data-notice";
+import { openInventory } from "@/lib/datasets/open-inventory";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { listProjectDrafts } from "@/lib/deployments/drafts";
 import { draftWorkspaceHref } from "@/components/app/workspace-selection";
 import { readManagedBy } from "@/lib/semantic-draft/draft/store";
@@ -56,14 +59,21 @@ export default async function DatasetsPage({
   const params = await searchParams;
   const selectedFile = first(params.file);
   const draftId = first(params.draft);
-  if (draftId !== undefined) return draftModel({ context, target, draftId, selectedFile });
+  const member = { projectId: target.project.id, userId: context.session.user.id };
+  const wholeModel = await seesEveryDataset(member.projectId, member.userId);
+  if (draftId !== undefined)
+    return wholeModel ? (
+      draftModel({ context, target, draftId, selectedFile })
+    ) : (
+      <LimitedDataNotice />
+    );
   const requestedDeployment = first(params.deployment);
   const [connectionConfigured, managedBy, workspace] = await Promise.all([
     hasClickHouseConnection(target.project.id),
     readManagedBy(target.project.id),
     getDatasetInventory(target.project.id, target.target, requestedDeployment),
   ]);
-  if (!workspace.activeReleaseIdentity && !requestedDeployment) {
+  if (!workspace.activeReleaseIdentity && !requestedDeployment && wholeModel) {
     const drafts = await listProjectDrafts(target.project.id);
     const draft =
       drafts.find((draft) => draft.createdByUserId === context.session.user.id) ?? drafts[0];
@@ -75,8 +85,9 @@ export default async function DatasetsPage({
   }
   return (
     <DatasetWorkspace
-      workspace={plain(workspace)}
-      canManage={can(context.membership.role, "deployment:publish")}
+      workspace={plain(await openInventory(member, workspace))}
+      // Changing the model means a draft, which holds all of it.
+      canManage={wholeModel && can(context.membership.role, "deployment:publish")}
       canConfigure={can(context.membership.role, "connection:manage")}
       codeManaged={managedBy === "code"}
       connectionConfigured={connectionConfigured}

@@ -167,9 +167,19 @@ function entryQuery(includeEndUserLabels: boolean) {
     .$dynamic();
 }
 
+/** What of each request the viewer may read. */
+type RequestLogContent = {
+  readonly includeRequestBodies?: boolean;
+  /** Off for a member with closed datasets (`requestLogDatasetScope`): no query, no failure detail. */
+  readonly includeDetail?: boolean;
+};
+
 type EntryRow = Awaited<ReturnType<typeof entryQuery>>[number];
 
-function toRequestLogEntry(row: EntryRow, includeRequestBodies: boolean): RequestLogEntry {
+function toRequestLogEntry(
+  row: EntryRow,
+  { includeRequestBodies, includeDetail = true }: RequestLogContent,
+): RequestLogEntry {
   return {
     requestId: row.requestId,
     traceId: row.traceId,
@@ -185,7 +195,7 @@ function toRequestLogEntry(row: EntryRow, includeRequestBodies: boolean): Reques
     path: row.path,
     requestBody: requestLogBodyForViewer(
       row.requestBodyValidated ? row.requestBody : null,
-      includeRequestBodies,
+      includeDetail && includeRequestBodies === true,
     ),
     status: row.status,
     durationMs: row.durationMs,
@@ -203,7 +213,7 @@ function toRequestLogEntry(row: EntryRow, includeRequestBodies: boolean): Reques
     outcomeCategory: row.outcomeCategory,
     failureCode: row.failureCode,
     // Re-checked on read: only the allow-listed shape reaches the page.
-    failureDetail: retainedFailureDetail(row.failureDetail),
+    failureDetail: includeDetail ? retainedFailureDetail(row.failureDetail) : null,
     origin: retainedOrigin(row.origin),
     responseRows: row.responseRows,
     startedAt: row.startedAt.toISOString(),
@@ -227,9 +237,9 @@ export async function getRequestLogEntry(
   requestId: string,
   options: {
     readonly now?: Date;
-    readonly includeRequestBodies?: boolean;
     readonly includeEndUserLabels?: boolean;
-  } = {},
+    readonly openDatasets?: readonly string[];
+  } & RequestLogContent = {},
 ): Promise<RequestLogEntry | null> {
   const now = options.now ?? new Date();
   const since = retentionStart(now);
@@ -239,11 +249,14 @@ export async function getRequestLogEntry(
         eq(gatewayRequestLogs.projectId, projectId),
         eq(gatewayRequestLogs.requestId, requestId),
         gte(gatewayRequestLogs.startedAt, since),
+        options.openDatasets
+          ? inArray(gatewayRequestLogs.datasetName, [...options.openDatasets])
+          : undefined,
       ),
     )
     .limit(1);
   const row = rows[0];
-  return row ? Object.freeze(toRequestLogEntry(row, options.includeRequestBodies === true)) : null;
+  return row ? Object.freeze(toRequestLogEntry(row, options)) : null;
 }
 
 /**
@@ -264,13 +277,13 @@ export async function getRequestLogOverview(
     readonly since?: Date;
     readonly limit?: number;
     readonly cursor?: RequestLogCursor | null;
-    readonly includeRequestBodies?: boolean;
     /**
      * Show a tenant MCP grant's email or name beside its requests. Only for
      * viewers who may list grants (`embed:manage`); others see the pseudonym.
      */
     readonly includeEndUserLabels?: boolean;
-  } & Partial<RequestLogFilterOptions> = {},
+  } & RequestLogContent &
+    Partial<RequestLogFilterOptions> = {},
 ) {
   const now = options.now ?? new Date();
   const since = options.since ?? retentionStart(now);
@@ -287,9 +300,7 @@ export async function getRequestLogOverview(
 
   const pageRows = rows.slice(0, limit);
 
-  const entries: RequestLogEntry[] = pageRows.map((row) =>
-    toRequestLogEntry(row, options.includeRequestBodies === true),
-  );
+  const entries: RequestLogEntry[] = pageRows.map((row) => toRequestLogEntry(row, options));
 
   return Object.freeze({
     entries: Object.freeze(entries.map((entry) => Object.freeze(entry))),

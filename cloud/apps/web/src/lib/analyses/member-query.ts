@@ -42,6 +42,7 @@ export function memberRunQuery(input: {
   readonly target: ProtocolDeploymentReleaseTarget;
   /** A previously authorized saved draft snapshot; the gateway still checks the member's access. */
   readonly draftId?: string;
+  /** The whole release, never one narrowed to the member: the gateway does that. */
   readonly readActive?: () => Promise<ActiveDeploymentContract | undefined>;
   /** The app screen asking, e.g. a dashboard tile; Logs names it. */
   readonly origin?: RequestLogOrigin;
@@ -66,8 +67,12 @@ export function memberRunQuery(input: {
       (candidate) => String(candidate.name) === dataset,
     );
     const path = found?.endpoint?.path;
-    if (!snapshot || !path)
-      return { ok: false, status: 404, message: `There is no dataset named "${dataset}".` };
+    const unknown = {
+      ok: false,
+      status: 404,
+      message: `There is no dataset named "${dataset}".`,
+    } as const;
+    if (!snapshot || !path) return unknown;
     // A tenant-scoped dataset is read across every customer (decision 0022). The
     // gateway checks the member holds `data:all-customers` and refuses otherwise.
     const allCustomers = tenantScoped(snapshot.deployment, dataset);
@@ -99,6 +104,8 @@ export function memberRunQuery(input: {
         ...(input.origin ? { origin: input.origin } : {}),
       },
     );
+    // Closed to this member (`lib/dataset-access`): the same answer as a dataset that isn't there.
+    if (response.status === 404) return unknown;
     return queryOutcome(response);
   };
 }

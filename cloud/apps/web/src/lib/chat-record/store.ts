@@ -1,6 +1,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { assertOpenHistory } from "@/lib/control-plane/member-history";
+import { LimitedHistoryError } from "@/lib/dataset-access/history-error";
 import { assistantThreads, chatTurnEvents, chatTurnRecords, projects } from "@/db/schema";
 import {
   parseEventBody,
@@ -180,6 +182,20 @@ async function withEvents(row: RecordRowRead): Promise<StoredTurnRecord> {
   };
 }
 
+/** The record, or null when its turn read data that is closed to the member now. */
+async function openTo(reader: RecordReader, record: StoredTurnRecord) {
+  try {
+    await assertOpenHistory(
+      reader,
+      record.events.map((event) => event.body),
+    );
+    return record;
+  } catch (error) {
+    if (error instanceof LimitedHistoryError) return null;
+    throw error;
+  }
+}
+
 /** One record, for its thread's owner; null for anyone else, or once the thread is gone. */
 export async function readRecord(
   reader: RecordReader,
@@ -191,7 +207,7 @@ export async function readRecord(
     .innerJoin(assistantThreads, eq(assistantThreads.id, chatTurnRecords.threadId))
     .where(and(eq(chatTurnRecords.id, recordId), readableBy(reader)))
     .limit(1);
-  return row ? withEvents(row) : null;
+  return row ? openTo(reader, await withEvents(row)) : null;
 }
 
 /** The record of the turn that made an answer (`run_query`'s tool_use id), for its owner. */
@@ -212,7 +228,7 @@ export async function readRecordByAnswer(
       ),
     )
     .limit(1);
-  return row ? withEvents(row) : null;
+  return row ? openTo(reader, await withEvents(row)) : null;
 }
 
 /**

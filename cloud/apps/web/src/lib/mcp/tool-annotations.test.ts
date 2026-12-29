@@ -191,9 +191,9 @@ function projectData(principal: McpPrincipalContext, draftId?: string, live = tr
 }
 
 /** Each surface's executor, built the way its route builds it. */
-const SURFACES: Record<string, () => MCPToolExecutor> = {
+const SURFACES: Record<string, () => Promise<MCPToolExecutor>> = {
   // `/mcp` for a member: an Owner with every scope sees every tool.
-  "member connector": () =>
+  "member connector": async () =>
     createConnectorExecutor({
       request,
       actor: {
@@ -208,33 +208,37 @@ const SURFACES: Record<string, () => MCPToolExecutor> = {
       drafts: { tools: draftToolSpecs().map(draftMcpTool), run: async () => ({}) as never },
     }),
   // `/mcp` for a customer of a company on hypequery.
-  "customer grant on /mcp": () =>
+  "customer grant on /mcp": async () =>
     withFeedbackTool(
       createCustomerConnectorExecutor({
         target: TARGET,
         principal: CUSTOMER,
-        data: projectData(CUSTOMER),
+        data: await projectData(CUSTOMER),
       }),
       { principal: CUSTOMER, surface: "connector", request },
     ),
   // The per-project endpoint, as a member or key holder reaches it.
-  "project MCP": () =>
-    withFeedbackTool(projectData(MEMBER), { principal: MEMBER, surface: "project_mcp", request }),
+  "project MCP": async () =>
+    withFeedbackTool(await projectData(MEMBER), {
+      principal: MEMBER,
+      surface: "project_mcp",
+      request,
+    }),
   // The same handler, on `{slug}.hypequery.app/mcp` for a customer's users.
-  "tenant /mcp on the customer origin": () =>
-    withFeedbackTool(projectData(CUSTOMER), {
+  "tenant /mcp on the customer origin": async () =>
+    withFeedbackTool(await projectData(CUSTOMER), {
       principal: CUSTOMER,
       surface: "project_mcp",
       request,
     }),
-  "draft MCP": () =>
-    withFeedbackTool(projectData(MEMBER, "draft-id"), {
+  "draft MCP": async () =>
+    withFeedbackTool(await projectData(MEMBER, "draft-id"), {
       principal: MEMBER,
       surface: "draft_mcp",
       request,
     }),
-  "project MCP with nothing live": () =>
-    withFeedbackTool(projectData(MEMBER, undefined, false), {
+  "project MCP with nothing live": async () =>
+    withFeedbackTool(await projectData(MEMBER, undefined, false), {
       principal: MEMBER,
       surface: "project_mcp",
       request,
@@ -242,7 +246,7 @@ const SURFACES: Record<string, () => MCPToolExecutor> = {
 };
 
 async function listed(surface: string): Promise<Tool[]> {
-  return (await SURFACES[surface]!().listTools()).tools;
+  return (await (await SURFACES[surface]!()).listTools()).tools;
 }
 
 describe("tool annotations on every MCP surface", () => {

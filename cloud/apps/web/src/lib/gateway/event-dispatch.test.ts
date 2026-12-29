@@ -2,6 +2,7 @@ import { PROTOCOL_SEMANTIC_FAILURE_MESSAGES } from "@hypequery/protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchEventRequest, EVENT_OPERATION_FIELDS } from "./event-dispatch";
 import type { ExecutionPool } from "../execution/executor-destination";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 /** AN-V3: `POST /api/gateway/{project}/events/{endpoint}` on an event dataset. */
 
@@ -68,6 +69,7 @@ function input(body: unknown, overrides: Record<string, unknown> = {}) {
     projectId: "project-id",
     dataset: activity,
     activationRevision: REVISION,
+    datasetAccess: NOT_A_MEMBER,
     principal: { subject: "credential-id", roles: [], scopes: [] },
     tenantId: undefined,
     ...overrides,

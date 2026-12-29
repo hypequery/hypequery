@@ -24,6 +24,7 @@ vi.mock("@/lib/config/server-environment", () => ({
   serverEnvironment: () => ({ anthropicApiKey: "test-key" }),
 }));
 vi.mock("@/lib/billing/plan-enforcement", () => ({ checkAiCredit: mocks.checkAiCredit }));
+vi.mock("@/lib/control-plane/member-contract", () => ({ readMemberContract: vi.fn() }));
 vi.mock("@/lib/assistant/threads", () => ({
   readThread: mocks.readThread,
   claimTurn: mocks.claimTurn,

@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connectionTarget } from "@/components/app/connection-target";
+import { LimitedDataNotice } from "@/components/app/limited-data-notice";
 import { ChatUnavailable } from "@/components/assistant/chat-unavailable";
 import { PublishedChat } from "@/components/assistant/published/published-chat";
 import { publishedChatProps } from "@/lib/assistant/published-chat-props";
 import { publishedStarters } from "@/lib/assistant/published-starters";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
-import {
-  readActiveDeploymentContract,
-  type ActiveDeploymentContract,
-} from "@/lib/control-plane/active-contract";
+import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { scopedByColumn } from "@/lib/customer-access/contract-customer-scope";
 import { listProjectDrafts } from "@/lib/deployments/drafts";
 import { getCurrentPublishedVersion } from "@/lib/deployments/versions";
@@ -40,10 +40,12 @@ export async function productionChat({
   const [version, drafts, active] = await Promise.all([
     getCurrentPublishedVersion(target.project.id),
     listProjectDrafts(target.project.id),
-    readActiveDeploymentContract(target.target),
+    readMemberContract({ projectId: target.project.id, userId }, target.target),
   ]);
   if (!version.currentVersion) return firstDraftChat({ target, role, userId }, drafts);
-  const held = drafts.find((draft) => draft.id === heldDraftId && draft.source === "chat");
+  // A draft holds the whole model, so there is none to continue in for a member who can't see it.
+  const open = active?.limitedForMember ? [] : drafts;
+  const held = open.find((draft) => draft.id === heldDraftId && draft.source === "chat");
   return (
     <>
       {held ? (
@@ -56,7 +58,7 @@ export async function productionChat({
         </p>
       ) : null}
       <PublishedChat
-        {...publishedChatProps(active?.deployment, drafts, role)}
+        {...publishedChatProps(active?.deployment, open, role)}
         {...beside}
         welcome={active && justPublished ? welcomeOf(target, role, active) : null}
       />
@@ -67,6 +69,7 @@ export async function productionChat({
 /** Nothing is published yet: the chat opens on the draft being set up, starting it if needed. */
 async function firstDraftChat({ target, role, userId }: ChatPageInput, drafts: Drafts) {
   if (!(await hasClickHouseConnection(target.project.id))) redirect("/onboarding/clickhouse");
+  if (!(await seesEveryDataset(target.project.id, userId))) return <LimitedDataNotice />;
   const chats = drafts.filter((draft) => draft.source === "chat");
   const draft = chats.find((item) => item.createdByUserId === userId) ?? chats[0];
   // The chat always opens on its draft's address, so the page is drawn once, not

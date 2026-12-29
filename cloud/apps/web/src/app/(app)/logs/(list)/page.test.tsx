@@ -40,7 +40,11 @@ const props = async (search: Record<string, string>) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.context.mockResolvedValue({ organization: { id: "org" }, membership: { role: "member" } });
+  mocks.context.mockResolvedValue({
+    organization: { id: "org" },
+    session: { user: { id: "user" } },
+    membership: { role: "member" },
+  });
   mocks.target.mockResolvedValue({
     project: { id: "project", name: "Analytics", currentRevision: "r" },
     target: { project: "analytics" },

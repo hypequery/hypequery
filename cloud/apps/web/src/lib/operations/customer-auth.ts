@@ -43,21 +43,21 @@ export const customerAccessGet = defineOperation({
     dataset: record.nullable(),
   }),
   errors: [],
-  handler: async ({ project }) => {
+  handler: async ({ project, actor }) => {
     const [
       { readCustomerAccess },
-      { readActiveDeploymentContract },
+      { readMemberContract },
       { provingQuery },
       { customerEndpointOrigin },
     ] = await Promise.all([
       import("@/lib/customer-access/store"),
-      import("@/lib/control-plane/active-contract"),
+      import("@/lib/control-plane/member-contract"),
       import("@/lib/customer-access/prove-query"),
       import("@/lib/endpoints/customer-host"),
     ]);
     const [access, active] = await Promise.all([
       readCustomerAccess(project.project.id),
-      readActiveDeploymentContract(project.target),
+      readMemberContract({ projectId: project.project.id, userId: actor.userId }, project.target),
     ]);
     const proving = active ? provingQuery(active.deployment, "*") : null;
     return {

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { assistantNotConfiguredMessage } from "@/lib/entitlements/assistant-key";
 import { serverEnvironment } from "@/lib/config/server-environment";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { publishedMode, threadView } from "@/lib/assistant/mode";
 import { claimTurn, readThread, releaseTurn, saveCompaction } from "@/lib/assistant/threads";
 import { CompactionError, compactTranscript, type ChatMode } from "@/lib/assistant/chat";
@@ -39,7 +40,12 @@ export async function POST(request: Request, { params }: Params) {
   const owner = { projectId: auth.target.project.id, userId: auth.userId };
 
   let mode: ChatMode;
-  const thread = await readThread(owner, id.data);
+  let thread: Awaited<ReturnType<typeof readThread>>;
+  try {
+    thread = await readThread(owner, id.data);
+  } catch (error) {
+    return draftErrorResponse(error, "compact the chat");
+  }
   if (!thread) return json({ error: "Chat not found." }, 404);
   if (thread.messages.length < 2) return json({ error: "There is nothing to compact yet." }, 400);
   const organizationId = auth.context.organization.id;
@@ -58,7 +64,7 @@ export async function POST(request: Request, { params }: Params) {
         base: draft.contract,
       };
     } else {
-      mode = await publishedMode(auth.target);
+      mode = await publishedMode(auth.target, readMemberContract(owner, auth.target.target));
     }
   } catch (error) {
     return draftErrorResponse(error, "compact the chat");

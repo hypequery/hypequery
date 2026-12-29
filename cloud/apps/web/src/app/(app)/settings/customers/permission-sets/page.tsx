@@ -18,7 +18,11 @@ export default async function PermissionSetsPage() {
           description="Which datasets and fields a group of your customers' users can see, and what they can do. Your backend names one in each token."
         >
           <PermissionSetsManager
-            catalog={await publishedFieldCatalog(context.organizationId, context.requestHeaders)}
+            catalog={await publishedFieldCatalog(
+              context.organizationId,
+              context.userId,
+              context.requestHeaders,
+            )}
             canManage={context.canManage}
           />
         </PageSection>

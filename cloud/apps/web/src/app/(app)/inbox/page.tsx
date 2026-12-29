@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { InboxAccessNotice, InboxList } from "@/components/assistant/inbox/inbox-list";
+import { LimitedDataNotice } from "@/components/app/limited-data-notice";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -19,6 +21,9 @@ export default async function InboxPage() {
   if (!context) redirect("/login");
   if (!can(context.membership.role, "deployment:publish")) return <InboxAccessNotice />;
   const target = await getDefaultDeploymentTarget(context.organization.id, requestHeaders);
+  // Everyone's questions and answers, on any dataset.
+  if (target && !(await seesEveryDataset(target.project.id, context.session.user.id)))
+    return <LimitedDataNotice />;
   const managedBy = target ? await readManagedBy(target.project.id) : null;
   return <InboxList codeManaged={managedBy === "code"} />;
 }

@@ -14,6 +14,7 @@ import { ExecutorNotConfiguredError } from "@/lib/execution/executor-destination
 import { can } from "@/lib/organizations/capabilities";
 import { operationFrom } from "./dataset-dispatch";
 import { refusedQueryFields } from "./request-fields";
+import { memberDatasetAccess, type DatasetAccess } from "@/lib/dataset-access/member";
 import { memberCaller } from "./rest-callers";
 import { semanticEnvelope } from "./semantic-envelope";
 import { semanticFailureHttpStatus } from "./semantic-failure-status";
@@ -30,6 +31,7 @@ export interface MemberCompileDependencies {
   readonly readSnapshot?: (
     target: ProtocolDeploymentReleaseTarget,
   ) => Promise<ActiveDeploymentContract | undefined>;
+  readonly datasetAccess?: typeof memberDatasetAccess;
   readonly compile?: (
     input: Parameters<
       typeof import("@/lib/execution/executor-client").compileWithExecutionService
@@ -44,8 +46,8 @@ export interface MemberCompileDependencies {
  * same data plane an execution goes through. The envelope is exactly the
  * member path's (`handleMemberExecuteRequest`): their live role as the
  * principal, every customer of a tenant-scoped dataset only with
- * `data:all-customers`, no tenant, field visibility or constraints. Nothing
- * runs, so nothing is metered or logged as a query.
+ * `data:all-customers`, the datasets their groups leave open, no tenant or
+ * constraints. Nothing runs, so nothing is metered or logged as a query.
  */
 export async function compileMemberQuery(
   input: {
@@ -82,10 +84,19 @@ export async function compileMemberQuery(
     dependencies.readSnapshot ??
     (await import("@/lib/control-plane/active-contract")).readActiveDeploymentContract
   )(target);
+  const datasetAccess: DatasetAccess | undefined =
+    snapshot &&
+    (await (dependencies.datasetAccess ?? memberDatasetAccess)(
+      { projectId: access.projectId, userId: input.member.userId },
+      snapshot.deployment,
+    ));
   const dataset = snapshot?.deployment.datasets.find(
-    (candidate) => String(candidate.name) === input.dataset && candidate.endpoint?.path,
+    (candidate) =>
+      String(candidate.name) === input.dataset &&
+      candidate.endpoint?.path &&
+      !datasetAccess?.closed.has(input.dataset),
   );
-  if (!snapshot || !dataset)
+  if (!snapshot || !datasetAccess || !dataset)
     return { ok: false, status: 404, message: `There is no dataset named "${input.dataset}".` };
   // A tenant-scoped dataset is read across every customer, as `memberRunQuery` asks.
   const allCustomers =
@@ -103,6 +114,7 @@ export async function compileMemberQuery(
       activationRevision: snapshot.activationRevision,
       principal: memberCaller(input.member.userId, access).principal,
       allCustomers,
+      datasetAccess,
       constraints: [],
       operation: operationFrom(dataset, input.query),
     });

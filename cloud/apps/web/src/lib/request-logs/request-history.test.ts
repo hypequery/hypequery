@@ -51,6 +51,7 @@ import { POST } from "@/app/api/gateway/[project]/execute/[...path]/route";
 import { createRemoteMcpExecutor } from "@/lib/mcp/execution";
 import { REQUEST_LOG_COMPLETION_TIMEOUT_MS } from "./deadline";
 import { createGatewayInvocationRecord } from "./gateway-recorder";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 import {
   gatewayInvocationMetricSnapshot,
   resetGatewayInvocationMetricsForTest,
@@ -324,6 +325,7 @@ describe("MCP request history", () => {
         activationRevision,
         principal: { subject: "credential-id", roles: ["analyst"], scopes: ["mcp:invoke"] },
         limiterIdentity: "credential:project-1:credential-id",
+        datasetAccess: NOT_A_MEMBER,
         projectId: "project-1",
         limiter: { acquire: async () => ({ allowed: true as const, release: () => undefined }) },
         ...(options.signal ? { signal: options.signal } : {}),

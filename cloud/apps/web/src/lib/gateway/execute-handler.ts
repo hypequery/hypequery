@@ -34,6 +34,7 @@ import {
 } from "./rest-callers";
 import { gatewayError, gatewayJson, gatewayNotFound } from "./rest-response";
 import { endUserFieldVisibility } from "./semantic-envelope";
+import { memberDatasetAccess, NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 /** The target a route resolved, if it is one; anything else is not found. */
 function validateTarget(target: ProtocolDeploymentReleaseTarget) {
@@ -61,6 +62,8 @@ async function dispatch({
     constraints,
     allowedDatasets,
     permissionDatasets,
+    actorKind,
+    actorId,
   },
   path,
   context: { readSnapshot, draftId, operation, timeoutMs },
@@ -90,10 +93,17 @@ async function dispatch({
 
   const endpointPath = `/${path.join("/")}`;
   const deployment = snapshot.deployment;
+  // Read for this request: a member who left a group a second ago is out. A dataset closed
+  // to them isn't published at any path, as far as they can tell.
+  const datasetAccess =
+    actorKind === "session"
+      ? await memberDatasetAccess({ projectId, userId: actorId }, deployment)
+      : NOT_A_MEMBER;
 
   const dataset = deployment.datasets.find(
     (candidate) =>
       candidate.endpoint?.path === endpointPath &&
+      !datasetAccess.closed.has(String(candidate.name)) &&
       (allowedDatasets === undefined || allowedDatasets.has(String(candidate.name))),
   );
   if (dataset) {
@@ -120,6 +130,7 @@ async function dispatch({
         tenantId,
         ...(customers === "all" ? { customers } : {}),
         constraints,
+        datasetAccess,
         ...(permissionDatasets
           ? {
               fieldVisibility: endUserFieldVisibility(
@@ -237,6 +248,22 @@ export async function handleMemberExecuteRequest(
     target,
   );
   if (!access) return gatewayNotFound();
+  // Before a rate limit, a log entry or an audit event could tell a closed dataset from one
+  // that isn't there. `dispatch` checks again as it runs, and is what enforces it.
+  const snapshot = await executeContext.readSnapshot(target);
+  if (snapshot) {
+    const { closed } = await memberDatasetAccess(
+      { projectId: access.projectId, userId: member.userId },
+      snapshot.deployment,
+    );
+    const endpointPath = `/${path.join("/")}`;
+    if (
+      snapshot.deployment.datasets.some(
+        (dataset) => dataset.endpoint?.path === endpointPath && closed.has(String(dataset.name)),
+      )
+    )
+      return gatewayNotFound();
+  }
   if (options.customers === "all" && !can(access.role, "data:all-customers"))
     return gatewayError(
       403,

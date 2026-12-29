@@ -7,6 +7,7 @@ import {
 } from "@hypequery-app/execution-contract";
 import type { ProtocolFieldVisibility } from "@hypequery/protocol";
 import type { AnyDataset } from "@/lib/contracts";
+import type { DatasetAccess } from "@/lib/dataset-access/member";
 import { fieldVisibilityFor, fieldVisibilityOf } from "@/lib/embed-access/field-visibility";
 import type { EmbedPermissionSetDatasets } from "@/lib/embed-access/types";
 import { constraintFilter, type EmbedConstraint } from "@/lib/embed-tokens/constraints";
@@ -29,6 +30,13 @@ export function semanticEnvelope(input: {
    * as a member's read: only the member paths ever set it.
    */
   readonly allCustomers?: boolean;
+  /**
+   * The datasets the caller may use (`lib/dataset-access`): `memberDatasetAccess`
+   * for a member, read for this request, and `NOT_A_MEMBER` for anyone else.
+   * Required, so no path to the executor can forget it. The data plane then
+   * refuses a closed dataset, and any join into one, exactly as an unknown one.
+   */
+  readonly datasetAccess: DatasetAccess;
   /** An embedded end user's permission set, as Core's visibility record. */
   readonly fieldVisibility?: ProtocolFieldVisibility | undefined;
   /** An embedded end user's enforced filters, ANDed on by the data plane (RFC 0019). */
@@ -43,6 +51,7 @@ export function semanticEnvelope(input: {
   readonly operation: unknown;
 }): CloudSemanticExecutionRequest {
   const constraints = input.constraints ?? [];
+  const fieldVisibility = input.fieldVisibility ?? input.datasetAccess.visibility;
   return validateCloudSemanticExecutionRequest({
     kind: CLOUD_SEMANTIC_EXECUTION_KIND,
     version: CLOUD_SEMANTIC_EXECUTION_VERSION,
@@ -52,7 +61,7 @@ export function semanticEnvelope(input: {
     principal: input.principal,
     ...(input.tenantId === undefined ? {} : { tenantId: input.tenantId }),
     ...(input.allCustomers ? { customers: "all", caller: "member" } : {}),
-    ...(input.fieldVisibility === undefined ? {} : { fieldVisibility: input.fieldVisibility }),
+    ...(fieldVisibility === undefined ? {} : { fieldVisibility }),
     ...(constraints.length === 0 ? {} : { constraints: constraints.map(constraintFilter) }),
     ...(input.draftId === undefined ? {} : { draftId: input.draftId }),
     ...(input.timeoutMs === undefined ? {} : { timeoutMs: input.timeoutMs }),

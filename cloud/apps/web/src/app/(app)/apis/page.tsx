@@ -11,7 +11,7 @@ import {
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { setupRoute } from "@/lib/onboarding/stage";
-import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { isExecutionPoolConfigured } from "@/lib/execution/executor-destination";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { can } from "@/lib/organizations/capabilities";
@@ -39,7 +39,10 @@ export default async function ApiExplorerPage({
   if (!target) redirect(setupRoute({ organization: context, target }));
 
   const [snapshot, connectionConfigured] = await Promise.all([
-    readActiveDeploymentContract(target.target),
+    readMemberContract(
+      { projectId: target.project.id, userId: context.session.user.id },
+      target.target,
+    ),
     hasClickHouseConnection(target.project.id),
   ]);
   const registry = serializeCloudGatewayRegistry(

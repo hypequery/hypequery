@@ -1,5 +1,5 @@
 import { readJson } from "@/lib/http/bounded-body";
-import { json, managerRequest, memberRequest } from "./access-request";
+import { json, managerRequest, memberRequest } from "@/lib/organizations/access-request";
 import { can } from "@/lib/organizations/capabilities";
 import { createTag, deleteTag, listTags, renameTag, unrestrictTag } from "./tag-store";
 import { MAX_TAG_NAME, MAX_TAGS_PER_ORGANIZATION, tagBodySchema } from "./tags";

@@ -6,12 +6,12 @@ import type { AnalysisDocument } from "@/lib/analyses/document";
 import { documentDrift, type DocumentDrift } from "@/lib/analyses/drift";
 import { memberQueryableDatasets } from "@/lib/analyses/member-query";
 import { tenantScoped } from "@/lib/analyses/tenant-scoped";
-import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import type { MemberContract } from "@/lib/control-plane/member-contract";
 
 /** Reads the project's live contract; the dashboards handler's, or one already read. */
 export type ReadActiveContract = (
   target: ProtocolDeploymentReleaseTarget,
-) => Promise<ActiveDeploymentContract | undefined>;
+) => Promise<MemberContract | undefined>;
 
 /**
  * What a member would see fail on Published: tiles over removed fields or

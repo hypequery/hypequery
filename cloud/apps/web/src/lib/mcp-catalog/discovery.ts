@@ -4,7 +4,7 @@ import { rehydrateProtocolDatasets } from "@hypequery/datasets";
 import { createMCPDiscoveryExecutor, type MCPToolExecutor } from "@hypequery/mcp";
 import type { ProtocolBusinessContext } from "@hypequery/protocol";
 import type { AnyContract } from "@/lib/contracts";
-import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import type { MemberContract } from "@/lib/control-plane/member-contract";
 import {
   MCP_SERVER_INSTRUCTIONS,
   MCP_TOOL_DESCRIPTIONS,
@@ -67,6 +67,8 @@ export interface McpDiscoveryGeneration {
   readonly releaseIdentity: string;
   /** Contract 2 or 3; Core's projection and rehydration read either. */
   readonly deployment: AnyContract;
+  /** Set when datasets were left out for a member: which are left is part of the cache key. */
+  readonly limitedForMember?: true;
   /** Published with the release, so the release identity already names it. */
   readonly businessContext?: ProtocolBusinessContext;
 }
@@ -236,7 +238,7 @@ function emptyCatalogExecutor(): MCPToolExecutor {
  * are stated once, in the module that knows what a catalog is.
  */
 export function createMcpGatewayExecutor<Principal extends McpCatalogPrincipal>(
-  snapshot: ActiveDeploymentContract | undefined,
+  snapshot: MemberContract | undefined,
   principal: Principal | undefined,
   fromCache: (generation: McpDiscoveryGeneration, principal: Principal) => MCPToolExecutor,
   draftId?: string,
@@ -249,6 +251,7 @@ export function createMcpGatewayExecutor<Principal extends McpCatalogPrincipal>(
       activationRevision: snapshot.activationRevision,
       releaseIdentity: snapshot.releaseIdentity,
       deployment: snapshot.deployment,
+      ...(snapshot.limitedForMember ? { limitedForMember: true as const } : {}),
       ...(snapshot.businessContext ? { businessContext: snapshot.businessContext } : {}),
     },
     principal,

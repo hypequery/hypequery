@@ -16,6 +16,7 @@ import {
 import { createAuthorizedDiscoveryExecutor } from "@/lib/mcp-catalog/discovery";
 import { createRemoteMcpExecutor } from "./execution";
 import { handleMcpGatewayRequest } from "./gateway";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 /**
  * The app's tenant MCP as the published agent SDK meets it (`@hypequery/agent`:
@@ -98,6 +99,7 @@ function cloudFetch(acquire: () => Promise<unknown> = async () => ({ allowed: tr
       activationRevision: REVISION,
       principal: { subject: "embed:credential:user-17", roles: [], scopes: [] },
       limiterIdentity: "embed:project-1:credential:user-17",
+      datasetAccess: NOT_A_MEMBER,
       projectId: "project-1",
       tenantId: "northwind",
       limiter: {

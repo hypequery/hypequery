@@ -26,6 +26,7 @@ import type { RequestLogOutcomeCategory } from "@/lib/request-logs/outcome";
 import { startGatewayTrace, type GatewayTrace } from "@/lib/telemetry/gateway";
 import type { McpTenantRemedy } from "./authorization";
 import type { AnyDataset } from "@/lib/contracts";
+import type { DatasetAccess } from "@/lib/dataset-access/member";
 import type { EmbedPermissionSetDatasets } from "@/lib/embed-access/types";
 import type { EmbedConstraint } from "@/lib/embed-tokens/constraints";
 import { chooseChart, type DatasetShape } from "@/lib/analyses/chart-rules";
@@ -147,6 +148,8 @@ export interface RemoteMcpContext {
    * 0022): set only for the member connector, never with a tenant or an end user.
    */
   readonly allCustomersDatasets?: ReadonlySet<string>;
+  /** The datasets this caller may use, read for this request (`lib/dataset-access`). */
+  readonly datasetAccess: DatasetAccess;
   /** How a caller without a tenant could get one, named in a tenant-required error. */
   readonly tenantRemedy?: McpTenantRemedy;
   readonly signal?: AbortSignal;
@@ -476,6 +479,7 @@ export function createRemoteMcpExecutor(
         principal: context.principal,
         tenantId: context.tenantId,
         allCustomers: allCustomers(input.dataset),
+        datasetAccess: context.datasetAccess,
         // An end user's visibility record for the queried dataset, trimmed as REST trims it.
         ...(context.endUser
           ? {
@@ -539,7 +543,15 @@ export function createRemoteMcpExecutor(
           ? { ...result.failure, message: tenantRequiredMessage(context.tenantRemedy) }
           : result.failure.code === "HQ_SEMANTIC_INPUT_INVALID"
             ? { ...result.failure, message: SEMANTIC_INPUT_INVALID_MESSAGE }
-            : result.failure,
+            : // One closed to the member mustn't read differently for having no endpoint.
+              context.datasetAccess.visibility &&
+                result.failure.code === "HQ_SEMANTIC_NOT_PUBLISHED"
+              ? {
+                  ...result.failure,
+                  code: "HQ_SEMANTIC_DATASET_NOT_FOUND",
+                  path: "$.operation.dataset",
+                }
+              : result.failure,
       );
       await finish(
         Response.json(toolResult, {

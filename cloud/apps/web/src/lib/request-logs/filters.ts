@@ -1,4 +1,4 @@
-import { and, eq, gte, ilike, isNull, lt, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, gte, ilike, inArray, isNull, lt, ne, or, type SQL } from "drizzle-orm";
 
 import { gatewayRequestLogs } from "@/db/schema";
 import type { GatewayCacheStatus } from "./model";
@@ -16,6 +16,8 @@ export type RequestLogFilterOptions = {
   /** Refused requests, or one refusal reason. */
   readonly reason?: RequestLogReasonFilter;
   readonly datasetName?: string;
+  /** The only datasets this viewer may see requests on; absent when all are open. */
+  readonly openDatasets?: readonly string[];
   /** One tenant's requests. */
   readonly tenantId?: string;
   /** One end user's requests, by the pseudonym the log stores. */
@@ -60,6 +62,7 @@ export function requestLogFilter(projectId: string, options: RequestLogFilterOpt
         ? eq(log.failureCode, options.reason)
         : undefined,
     options.datasetName ? eq(log.datasetName, options.datasetName) : undefined,
+    options.openDatasets ? inArray(log.datasetName, [...options.openDatasets]) : undefined,
     options.tenantId ? eq(log.tenantId, options.tenantId) : undefined,
     options.endUserSubjectHash ? eq(log.endUserSubjectHash, options.endUserSubjectHash) : undefined,
     options.cacheStatus ? eq(log.cacheStatus, options.cacheStatus) : undefined,

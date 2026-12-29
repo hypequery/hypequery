@@ -233,11 +233,16 @@ export const duplicateTitle = copySuffixTitle;
  * sharing a copy can't get round a restriction. Null when the viewer can't see
  * the original.
  */
-export async function duplicateDashboard(viewer: DashboardViewer, dashboardId: string) {
+export async function duplicateDashboard(
+  viewer: DashboardViewer,
+  dashboardId: string,
+  /** What of the original the copy holds. */
+  documentOf: (original: StoredDashboard) => AnalysisDocument = (original) => original.document,
+) {
   const original = await readDashboard(viewer, dashboardId);
   if (!original) return null;
   const title = duplicateTitle(original.title);
-  return createDashboard(viewer, { ...original.document, title }, "user", original.id);
+  return createDashboard(viewer, { ...documentOf(original), title }, "user", original.id);
 }
 
 /**

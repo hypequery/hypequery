@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readBoundedBody, RequestBodyTooLargeError } from "@/lib/http/bounded-body";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -28,6 +29,9 @@ async function authorize(request: Request) {
     } as const;
   const target = await getDefaultDeploymentTarget(context.organization.id, request.headers);
   if (!target) return { response: json({ error: "Create a project first." }, 404) } as const;
+  // The policy names tables and columns.
+  if (!(await seesEveryDataset(target.project.id, context.session.user.id)))
+    return { response: json({ error: NEEDS_EVERY_DATASET }, 403) } as const;
   return { target, canManage } as const;
 }
 export async function GET(request: Request) {

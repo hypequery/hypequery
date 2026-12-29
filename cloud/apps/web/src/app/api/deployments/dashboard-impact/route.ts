@@ -13,7 +13,7 @@ export const runtime = "nodejs";
  * rollbacks). Read-only and advisory: activation never waits on it.
  */
 export async function GET(request: Request) {
-  const auth = await authorizeVersionRequest(request, false);
+  const auth = await authorizeVersionRequest(request, false, { wholeModel: true });
   if (auth.response) return auth.response;
   const query = new URL(request.url).searchParams;
   let releaseIdentity = query.get("release");

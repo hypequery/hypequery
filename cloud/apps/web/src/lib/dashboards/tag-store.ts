@@ -3,14 +3,9 @@ import { db } from "@/db";
 import { cloudDashboards } from "@/db/schema";
 import { userActor } from "@/lib/audit/events";
 import { atomically, auditEventsFrom } from "@/lib/audit/store";
-import {
-  grantedTag,
-  managedBy,
-  managesOrganization,
-  ownedBy,
-  visibleTo,
-  type DashboardViewer,
-} from "./access";
+import type { OrganizationMember } from "@/lib/organizations/access-request";
+import { managesOrganization } from "@/lib/organizations/managers";
+import { grantedTag, managedBy, ownedBy, visibleTo, type DashboardViewer } from "./access";
 import { MAX_TAGS_PER_DASHBOARD, MAX_TAGS_PER_ORGANIZATION, type DashboardTag } from "./tags";
 
 /**
@@ -18,12 +13,6 @@ import { MAX_TAGS_PER_DASHBOARD, MAX_TAGS_PER_ORGANIZATION, type DashboardTag } 
  * `ee/dashboard-access`; everything that keeps a limit in force, or takes one
  * away on purpose, is here, so it works with no licence.
  */
-
-/** The member asking about the organisation's tags. */
-export type OrganizationMember = {
-  readonly organizationId: string;
-  readonly userId: string;
-};
 
 /**
  * The tags a member may know about: open ones, limited ones their groups have,

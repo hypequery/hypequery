@@ -7,6 +7,7 @@ import { withCustomerContext } from "./customer-context";
 import { createAuthorizedDiscoveryExecutor } from "./discovery";
 import { createRemoteMcpExecutor } from "../mcp/execution";
 import { handleMcpGatewayRequest } from "../mcp/gateway";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 const ENDPOINT = "https://cloud.example.com/api/gateway/acme/mcp";
 const REVISION = "a".repeat(64);
@@ -63,6 +64,7 @@ async function connect(
       activationRevision: REVISION,
       principal: { subject: "credential", roles: [], scopes: ["mcp:invoke"] },
       limiterIdentity: "credential:project-1:credential",
+      datasetAccess: NOT_A_MEMBER,
       projectId: "project-1",
       limiter: { acquire: acquire as never },
     },

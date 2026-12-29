@@ -5,6 +5,8 @@ import {
   readVerifiedStoredDeploymentRelease,
 } from "@/lib/control-plane/postgres";
 import { createCloudGatewayRegistry } from "@/lib/endpoints/gateway-contract";
+import { memberDatasetAccess } from "@/lib/dataset-access/member";
+import { withoutDatasets } from "@/lib/dataset-access/narrow";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -31,9 +33,16 @@ export async function GET(request: Request) {
   const stored = activation
     ? await readVerifiedStoredDeploymentRelease(activation.releaseIdentity)
     : undefined;
+  const access = stored
+    ? await memberDatasetAccess(
+        { projectId: target.project.id, userId: context.session.user.id },
+        stored.bundle.contract,
+      )
+    : undefined;
   const registry = createCloudGatewayRegistry({
     target: target.target,
-    deployment: stored?.bundle.contract,
+    deployment:
+      stored && access ? withoutDatasets(stored.bundle.contract, access.closed) : undefined,
     executionAvailable: false,
   });
 
@@ -43,10 +52,13 @@ export async function GET(request: Request) {
       name: endpoint.name,
       method: endpoint.method,
     })),
+    // File names can name a closed dataset.
     files:
-      stored?.bundle.manifest.source?.files.slice(0, 30).map((file) => ({
-        path: file.path,
-        entrypoint: file.path === stored.bundle.manifest.source?.entrypoint,
-      })) ?? [],
+      (access?.closed.size ? undefined : stored)?.bundle.manifest.source?.files
+        .slice(0, 30)
+        .map((file) => ({
+          path: file.path,
+          entrypoint: file.path === stored?.bundle.manifest.source?.entrypoint,
+        })) ?? [],
   });
 }

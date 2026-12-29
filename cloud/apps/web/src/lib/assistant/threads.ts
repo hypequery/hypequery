@@ -9,6 +9,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { BusinessProfile } from "@/lib/semantic-draft/draft/business-profile";
 import { db } from "@/db";
 import { assistantThreads, deploymentDrafts } from "@/db/schema";
+import { assertOpenHistory } from "@/lib/control-plane/member-history";
 import { claimIsLive, claimPredicates, retentionCutoff } from "@/lib/chat/thread-claims";
 import { threadTitle } from "./thread-groups";
 import { blankThreadFeedback, blankThreadsSql } from "@/lib/chat-record/feedback";
@@ -245,6 +246,8 @@ async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolea
   const [row] = await db
     .select({
       ...summaryColumns,
+      projectId: assistantThreads.projectId,
+      userId: assistantThreads.userId,
       kind: assistantThreads.kind,
       draftId: assistantThreads.draftId,
       messages: assistantThreads.messages,
@@ -258,6 +261,13 @@ async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolea
     .where(and(where, live(now)))
     .limit(1);
   if (!row) return null;
+  // A chat over data since closed to its member can't be opened, read or continued.
+  const messages = row.messages as BetaMessageParam[];
+  await assertOpenHistory(
+    row,
+    [messages, row.entries],
+    row.compactions > 0 ? JSON.stringify(messages[0]?.content ?? "") : "",
+  );
   // Opening a chat keeps it: retention counts from the last time it was used.
   if (touch)
     await db
@@ -272,7 +282,7 @@ async function readWhere(where: ReturnType<typeof and>, now: Date, touch: boolea
     lastActivityAt: touch ? now : row.lastActivityAt,
     kind: row.kind,
     draftId: row.draftId,
-    messages: row.messages as BetaMessageParam[],
+    messages,
     entries: settledEntries(row.entries as ThreadEntry[], running),
     contextTokens: row.contextTokens,
     compactions: row.compactions,

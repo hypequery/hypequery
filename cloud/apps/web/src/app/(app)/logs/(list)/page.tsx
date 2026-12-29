@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { RequestLogWorkspace } from "@/components/logs/request-log-workspace";
 import { TenantActivity } from "@/components/logs/tenant-activity";
+import { requestLogDatasetScope } from "@/lib/request-logs/dataset-scope";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { listProjectDrafts } from "@/lib/deployments/drafts";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
@@ -49,7 +50,14 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   const canViewBodies = canViewRequestLogBodies(context.membership.role);
   // A grant's email or name is shown where the grants themselves are.
   const canSeeEndUserLabels = can(context.membership.role, "embed:manage");
-  const drafts = await listProjectDrafts(target.project.id);
+  const [drafts, limited] = await Promise.all([
+    listProjectDrafts(target.project.id),
+    // A member with closed datasets sees only requests on the open ones.
+    requestLogDatasetScope(
+      { projectId: target.project.id, userId: context.session.user.id },
+      target.target,
+    ),
+  ]);
   const draftId = query.target.kind === "draft" ? query.target.draftId : null;
   const selectedDraft = draftId ? drafts.find((draft) => draft.id === draftId) : undefined;
   // The app and embedded chat turns are their own history, read under
@@ -74,6 +82,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
           ...query,
           includeRequestBodies: canViewBodies,
           includeEndUserLabels: canSeeEndUserLabels,
+          ...limited,
         }),
     assistantSurface
       ? getAssistantLogOverview(target.project.id, {
@@ -88,10 +97,10 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
         })
       : null,
     hasClickHouseConnection(target.project.id),
-    selectedDraft
+    selectedDraft && !limited
       ? readDraftBreakingWarning(target.project.id, target.target, selectedDraft)
       : undefined,
-    query.tenantId
+    query.tenantId && !limited
       ? getTenantActivity(target.project.id, query.tenantId, {
           since: query.since,
           includeEndUserLabels: canSeeEndUserLabels,
@@ -101,6 +110,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       ? getRequestLogEntry(target.project.id, linkedRequestId, {
           includeRequestBodies: canViewBodies,
           includeEndUserLabels: canSeeEndUserLabels,
+          ...limited,
         })
       : null,
   ]);

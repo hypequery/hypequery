@@ -11,7 +11,7 @@ export async function analystChat({
   beside,
 }: ChatPageInput & { readonly beside: ChatBeside }) {
   const [chat, myRequests] = await Promise.all([
-    loadPublishedChatProps(target, role),
+    loadPublishedChatProps(target, role, userId),
     // Their requests to the team, with its replies from the Inbox.
     listMyMetricRequests(target.project.id, userId).catch(() => []),
   ]);
