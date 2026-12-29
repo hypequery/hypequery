@@ -14,7 +14,7 @@ export const COMMANDS = [
   'generate:manifest', 'generate:client', 'export:client-contract', 'check', 'login', 'logout', 'deploy', 'deployment:build',
   'deployment:validate', 'deployment:release', 'deployment:submit', 'deployment:status',
   'pull', 'diff', 'help', 'version', 'telemetry', 'skill', 'examples', 'create', 'schema', 'onboard',
-  'mcp:install', 'start', 'doctor', 'next', 'cloud-operation', 'unknown',
+  'mcp:install', 'start', 'doctor', 'next', 'upgrade', 'cloud-operation', 'unknown',
 ] as const;
 export type TelemetryCommand = typeof COMMANDS[number];
 /**
@@ -51,6 +51,7 @@ export const COMMAND_FLAGS = {
   start: ['--hosted', '--agent', '--scope', '--no-mcp', '--no-skills', '--dry-run', '--tenant'],
   doctor: [],
   next: [],
+  upgrade: ['--write', '--check'],
   logout: [],
   deploy: ['--bundle-output', '--release-output', '--project', '--environment', '--no-source', '--endpoint', '--replace-restored', '--take-ownership', '--mcp-config', '--draft', '--client'],
   'deployment:build': ['--bundle-output', '--no-source'],
@@ -87,6 +88,7 @@ export const VALUE_FLAGS = {
   start: ['--agent', '--scope', '--tenant'],
   doctor: [],
   next: [],
+  upgrade: [],
   deploy: ['--bundle-output', '--release-output', '--project', '--environment', '--endpoint', '--draft', '--client'],
   'deployment:build': ['--bundle-output'],
   'deployment:validate': [],
