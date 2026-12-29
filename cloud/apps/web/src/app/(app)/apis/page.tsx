@@ -61,7 +61,7 @@ export default async function ApiExplorerPage({
       connectionConfigured={connectionConfigured}
       target={target.target}
       canConfigure={can(context.membership.role, "connection:manage")}
-      canDeploy={can(context.membership.role, "deployment:publish")}
+      canDeploy={!snapshot?.limitedForMember && can(context.membership.role, "deployment:publish")}
       canManageKeys={can(context.membership.role, "credentials:manage")}
       customerOrigin={customerEndpointOrigin(target.project.endpointSlug)}
     />

@@ -11,6 +11,7 @@ import {
 import { canAccessDeploymentTarget } from "@/lib/control-plane/policy";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
+import { NEEDS_EVERY_DATASET_TO_PUBLISH, seesEveryDataset } from "@/lib/dataset-access/member";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { activationErrorResponse, noStoreJson } from "@/lib/deployments/activation-response";
 import { markDeploymentOperationLive } from "@/lib/control-plane/deployment-operations";
@@ -53,6 +54,9 @@ export async function POST(request: Request) {
   const target = await getDefaultDeploymentTarget(context.organization.id, request.headers);
   if (!target) {
     return json({ error: "Deployment target not found." }, 404);
+  }
+  if (!(await seesEveryDataset(target.project.id, context.session.user.id))) {
+    return json({ error: NEEDS_EVERY_DATASET_TO_PUBLISH }, 403);
   }
 
   const parsed = activationSchema.safeParse(await readJson(request));

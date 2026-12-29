@@ -11,8 +11,8 @@ import {
   type OperationContext,
   type OperationDefinition,
 } from "./define";
-import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
-import { needsEveryDataset } from "./dataset-limits";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
+import { limitedRefusal, needsEveryDataset } from "./dataset-limits";
 import { OperationError, OPERATION_ERRORS, errorEnvelope, type ErrorEnvelope } from "./errors";
 import { jsonSafe } from "./utils/json-safe";
 import { validated } from "./utils/validate";
@@ -114,7 +114,7 @@ export async function runOperation(
     needsEveryDataset(operation) &&
     !(await seesEveryDataset(context.project.project.id, actor.userId))
   )
-    throw new OperationError("FORBIDDEN", NEEDS_EVERY_DATASET);
+    throw new OperationError("FORBIDDEN", limitedRefusal(operation));
   const result = await operation.handler(context as OperationContext<"project">, input);
   // Once for every operation: stored dates as ISO strings, usage counters as numbers.
   return operation.output.parse(jsonSafe(result));

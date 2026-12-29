@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 const bodySchema = z.object({ expectedRevision: z.string().regex(SHA256_HEX) }).strict();
 export async function POST(request: Request, { params }: VersionParams) {
-  const auth = await authorizeVersionRequest(request, true);
+  const auth = await authorizeVersionRequest(request, true, { wholeModel: "publish" });
   if (auth.response) return auth.response;
   const version = await findProjectVersion(auth.target, (await params).version);
   if (!version) return json({ error: "Production version not found." }, 404);

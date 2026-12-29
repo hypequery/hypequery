@@ -9,7 +9,7 @@ vi.mock("@/lib/billing/organization-entitlements", () => ({
 }));
 
 import { limitsAgainst } from "@/lib/dataset-access/limits-against";
-import { needsEveryDataset } from "./dataset-limits";
+import { limitedRefusal, needsEveryDataset } from "./dataset-limits";
 import type { OperationDefinition } from "./define";
 import { OPERATIONS } from "./registry";
 import { runOperation } from "./run";
@@ -51,12 +51,20 @@ describe("operations for a member some datasets are closed to", () => {
         "projects.connectInfo",
         "projects.get",
         "releases.list",
-        "releases.rollback",
         "releases.status",
         "signingKeys.list",
         "tenants.list",
       ]
     `);
+  });
+
+  it("says a publish or rollback was refused, rather than something opened", () => {
+    for (const name of ["drafts.promote", "releases.rollback"]) {
+      const operation = OPERATIONS.find((o) => o.name === name)!;
+      expect(needsEveryDataset(operation)).toBe(true);
+      expect(limitedRefusal(operation)).toContain("can't publish or roll back");
+    }
+    expect(limitedRefusal({ name: "drafts.get" })).toContain("can't open this");
   });
 
   it("refuses the rest before running them, naming no dataset", async () => {

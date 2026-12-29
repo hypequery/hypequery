@@ -12,6 +12,7 @@ import type {
   DeploymentReleaseSummary,
 } from "@/lib/deployments/overview";
 import { isDeploymentOperationInProgress } from "@/lib/control-plane/deployment-operation-status";
+import { NEEDS_EVERY_DATASET_TO_PUBLISH } from "@/lib/dataset-access/copy";
 import { releaseLabel } from "@/lib/deployments/release-summary";
 
 export type ReleaseView = "all" | "versions";
@@ -19,10 +20,13 @@ export type ReleaseView = "all" | "versions";
 export function DeploymentOverview({
   initialOverview,
   canManage,
+  limited = false,
   initialView = "all",
 }: {
   initialOverview: DeploymentOverviewData;
   canManage: boolean;
+  /** Dataset limits, not their role, are what stops them. */
+  limited?: boolean;
   /** `versions` shows only releases that were published (not only deployed). */
   initialView?: ReleaseView;
 }) {
@@ -99,7 +103,9 @@ export function DeploymentOverview({
       </Tabs>
       {!canManage ? (
         <p className="px-3 py-3 text-base text-text-dim">
-          Developers, admins and owners can make releases live.
+          {limited
+            ? NEEDS_EVERY_DATASET_TO_PUBLISH
+            : "Developers, admins and owners can make releases live."}
         </p>
       ) : null}
     </div>

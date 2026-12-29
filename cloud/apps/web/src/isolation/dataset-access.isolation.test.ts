@@ -34,6 +34,12 @@ import type { AnalysisDocument } from "@/lib/analyses/document";
 import { memberRunQuery } from "@/lib/analyses/member-query";
 import { claimTurn, createPublishedThread, finishTurn, readThread } from "@/lib/assistant/threads";
 import type { AnyDataset } from "@/lib/contracts";
+import {
+  cloudDeploymentAuthenticator,
+  cloudDeploymentControlAuthorizer,
+  cloudDeploymentSubmissionAuthorizer,
+  type CloudDeploymentPrincipal,
+} from "@/lib/control-plane/access";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
 import { deleteGroup, removeGroupMember } from "@/lib/dashboards/group-store";
 import { handleDashboardsRequest } from "@/lib/dashboards/handler";
@@ -52,6 +58,7 @@ import {
   revokeDatasetGrant,
 } from "@/lib/dataset-access/limit-store";
 import { datasetIdentity } from "@/lib/dataset-access/rules";
+import { createDeploymentCredential } from "@/lib/deployment-credentials/store";
 import { createGatewayCredential } from "@/lib/gateway-credentials/store";
 import { handleExecuteRequest } from "@/lib/gateway/execute-handler";
 import { requestLogDatasetScope } from "@/lib/request-logs/dataset-scope";
@@ -278,6 +285,86 @@ describe("a dataset renamed, replaced or rolled back", () => {
     const copy = release(PAYROLL, publicDataset("copy", "hr.payroll"));
     expect(await runs(dev, "copy", copy)).toBe(false);
     expect(await runs(finn, "copy", copy)).toBe(true);
+  });
+});
+
+describe("changing what the project publishes", () => {
+  type Principal = CloudDeploymentPrincipal;
+  const sessionOf = (userId: string): Principal => ({ kind: "session", userId });
+  const tokenOf = (userId: string): Principal => ({
+    kind: "management-token",
+    userId,
+    tokenId: "t",
+    organizationId: acme.organizationId,
+    projectId: null,
+    capabilities: null,
+  });
+  /** A real credential, read back as a request's would be. */
+  async function credentialOf(userId: string, kind: "cli" | "manual") {
+    const { token } = await createDeploymentCredential({
+      projectId: acme.production.id,
+      createdByUserId: userId,
+      label: kind,
+      kind,
+    });
+    return (await cloudDeploymentAuthenticator.authenticate({ token }))!;
+  }
+  const target = () => acme.production.target;
+  const submits = (principal: Principal) =>
+    cloudDeploymentSubmissionAuthorizer
+      .authorize({
+        principal,
+        target: target(),
+        releaseIdentity: "a".repeat(64),
+        bundleIdentity: "b".repeat(64),
+      })
+      .catch((error: Error) => error.message);
+  const controls = (principal: Principal, action: "activate" | "read-current-activation") =>
+    cloudDeploymentControlAuthorizer.authorize({ principal, action, target: target() });
+  /** Credentials, a CLI's or a deploy key, only upload; an upload goes live by itself. */
+  const activates = (principal: Principal) => principal.kind !== "credential";
+  const everyWay = async (userId: string) => [
+    sessionOf(userId),
+    tokenOf(userId),
+    await credentialOf(userId, "cli"),
+  ];
+
+  it("is as before in a project with groups but no limits", async () => {
+    for (const principal of await everyWay(dev)) {
+      expect(await submits(principal)).toBe(true);
+      expect(await controls(principal, "activate")).toBe(activates(principal));
+    }
+  });
+
+  it("is refused to a Developer outside the groups, however they sign in", async () => {
+    const limit = await limitPayroll();
+    for (const principal of await everyWay(dev)) {
+      expect(await submits(principal)).toMatch(/can't publish or roll back/);
+      expect(await controls(principal, "activate")).toBe(false);
+      // What is live can still be asked: it names no dataset.
+      expect(await controls(principal, "read-current-activation")).toBe(activates(principal));
+    }
+    for (const userId of [acme.ownerId, admin, finn])
+      for (const principal of await everyWay(userId)) {
+        expect(await submits(principal)).toBe(true);
+        expect(await controls(principal, "activate")).toBe(activates(principal));
+      }
+    // Another project of theirs has no limits, so nothing changes there.
+    expect(
+      await cloudDeploymentControlAuthorizer.authorize({
+        principal: sessionOf(dev),
+        action: "activate",
+        target: acme.staging.target,
+      }),
+    ).toBe(true);
+    await grantDataset(actor(), limit, await group(dev));
+    expect(await submits(sessionOf(dev))).toBe(true);
+  });
+
+  it("stays open to a deploy key, whoever made it", async () => {
+    await limitPayroll();
+    const key = await credentialOf(dev, "manual");
+    expect(await submits(key)).toBe(true);
   });
 });
 

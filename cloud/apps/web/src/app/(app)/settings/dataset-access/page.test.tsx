@@ -85,7 +85,8 @@ it("says who can use each dataset, and what a limit doesn't stop", async () => {
   await show();
   expect(screen.getByText("Finance")).toBeTruthy();
   expect(screen.getByText("Everyone in the project")).toBeTruthy();
-  expect(screen.getByText(/not a barrier to Developers/)).toBeTruthy();
+  expect(screen.getByText(/publish to it or roll it back/)).toBeTruthy();
+  expect(screen.getByText(/A deploy key still publishes/)).toBeTruthy();
   expect(screen.getByText(/API keys can still query limited datasets/)).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 });

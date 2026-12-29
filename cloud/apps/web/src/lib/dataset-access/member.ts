@@ -3,7 +3,7 @@ import type { AnyContract } from "@/lib/contracts";
 import { limitsAgainst } from "./limits-against";
 import { closedDatasets } from "./rules";
 
-export { NEEDS_EVERY_DATASET } from "./copy";
+export { NEEDS_EVERY_DATASET, NEEDS_EVERY_DATASET_TO_PUBLISH } from "./copy";
 import { openDatasetVisibility, withoutDatasets } from "./narrow";
 
 /**
@@ -49,7 +49,8 @@ export async function memberDatasetAccess(
  * Whether every dataset in the project is open to this member. What shows the
  * model whole, or data that isn't tied to one dataset (drafts and their
  * samples, an old release, other members' questions), asks for this instead of
- * narrowing.
+ * narrowing. So does changing what the project publishes: a new model could
+ * read a limited dataset's data another way.
  */
 export async function seesEveryDataset(projectId: string, userId: string): Promise<boolean> {
   return (await limitsAgainst(projectId, userId)).length === 0;

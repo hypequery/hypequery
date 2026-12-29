@@ -10,7 +10,7 @@ import {
 } from "@/lib/deployments/activation-response";
 import { promoteDraft } from "@/lib/deployments/promote-service";
 import { seesDraftDatasets } from "@/lib/deployments/draft-resource";
-import { NEEDS_EVERY_DATASET } from "@/lib/dataset-access/member";
+import { NEEDS_EVERY_DATASET_TO_PUBLISH } from "@/lib/dataset-access/member";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 
@@ -47,7 +47,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ dra
 
   const { draftId } = await params;
   if (!(await seesDraftDatasets(context.organization.id, draftId, context.session.user.id)))
-    return json({ error: NEEDS_EVERY_DATASET }, 403);
+    return json({ error: NEEDS_EVERY_DATASET_TO_PUBLISH }, 403);
   try {
     const outcome = await promoteDraft({
       organizationId: context.organization.id,

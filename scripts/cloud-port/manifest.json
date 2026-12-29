@@ -1367,8 +1367,10 @@
     "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, and a taken slug is refused instead of opening the project that has it. The project cookie is Secure only when the app is served over https. Limits the size of the request body.",
     "apps/web/src/app/api/deployment-targets/selection/route.test.ts": "Covers the cookie on an http instance.",
     "apps/web/src/app/api/deployment-targets/selection/route.ts": "The project cookie is Secure only when the app is served over https. Limits the size of the request body.",
+    "apps/web/src/app/api/deployments/activate/route.test.ts": "Tests that dataset limits refuse making a release live.",
     "apps/web/src/app/api/deployments/activate/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/deployments/dashboard-impact/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/deployments/versions/[version]/rollback/route.test.ts": "New in this repository: tests that dataset limits refuse a rollback.",
     "apps/web/src/app/api/deployments/versions/[version]/rollback/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/deployments/versions/[version]/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/drafts/[draftId]/checks/route.ts": "Limits the size of the request body.",
@@ -1533,6 +1535,7 @@
     "apps/web/src/components/deployments/code-draft-update.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson. Counts dashboards the reader can't open.",
     "apps/web/src/components/deployments/deploy-release-dialog.tsx": "Creates its key with DeployKeyCreator.",
+    "apps/web/src/components/deployments/deployment-overview.tsx": "Says when dataset limits, not a role, stop a member publishing.",
     "apps/web/src/components/deployments/draft-management-dialogs.test.tsx": "Covers the announcement and an unreachable server.",
     "apps/web/src/components/deployments/draft-management-dialogs.tsx": "Tells the header's draft list about a rename or delete; shared request helper.",
     "apps/web/src/components/deployments/drafts-table.tsx": "The columns and row actions have their own files.",
@@ -1707,6 +1710,7 @@
     "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/connector/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/control-plane/access.ts": "Refuses publishing from a sign-in or management token while a dataset is closed to its member.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
@@ -2814,10 +2818,6 @@
       "mode": "100644",
       "blob": "26f2e8f74ca72dd17cd4d22cd59ca6797b092c46"
     },
-    "apps/web/src/app/api/deployments/activate/route.test.ts": {
-      "mode": "100644",
-      "blob": "5a2f91c93e3f238e63ae8fee1b42fa8199f8ff54"
-    },
     "apps/web/src/app/api/deployments/dashboard-impact/route.test.ts": {
       "mode": "100644",
       "blob": "2bb1a5446fed296621b78dd8b1604f4fb42994e5"
@@ -3829,10 +3829,6 @@
     "apps/web/src/components/deployments/deployment-overview.test.tsx": {
       "mode": "100644",
       "blob": "628edb0ea9eac1aacc66c13153bed25c531985ac"
-    },
-    "apps/web/src/components/deployments/deployment-overview.tsx": {
-      "mode": "100644",
-      "blob": "e676da82169f64c745c7eb443f7fc3bbcc7d1851"
     },
     "apps/web/src/components/deployments/deployments-navigation.tsx": {
       "mode": "100644",
@@ -5973,10 +5969,6 @@
     "apps/web/src/lib/contracts/served-capabilities.ts": {
       "mode": "100644",
       "blob": "782a2c7f112c82ad58326ec45e7a8f3bb435550c"
-    },
-    "apps/web/src/lib/control-plane/access.ts": {
-      "mode": "100644",
-      "blob": "d8a1728cfea1e3124c11113e1189091a0edc9d47"
     },
     "apps/web/src/lib/control-plane/activation-record.test.ts": {
       "mode": "100644",

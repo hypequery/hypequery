@@ -48,6 +48,7 @@ export default async function DeploymentReleasesPage({
         <DeploymentOverview
           initialOverview={overview}
           canManage={page.canManage}
+          limited={page.limited}
           initialView={view === "versions" ? "versions" : "all"}
         />
       </PageSection>

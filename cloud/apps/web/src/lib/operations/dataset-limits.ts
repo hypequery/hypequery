@@ -1,3 +1,4 @@
+import { NEEDS_EVERY_DATASET, NEEDS_EVERY_DATASET_TO_PUBLISH } from "@/lib/dataset-access/copy";
 import type { OperationDefinition } from "./define";
 
 /**
@@ -17,8 +18,6 @@ const OPEN_TO_LIMITED_MEMBERS: ReadonlySet<string> = new Set([
   "projects.get",
   "releases.status",
   "releases.list",
-  // Makes a version live that already exists; it reads nothing back.
-  "releases.rollback",
   "drafts.list",
   "connections.get",
   "connections.test",
@@ -34,3 +33,8 @@ const OPEN_TO_LIMITED_MEMBERS: ReadonlySet<string> = new Set([
 
 export const needsEveryDataset = (operation: Pick<OperationDefinition, "name" | "scope">) =>
   operation.scope === "project" && !OPEN_TO_LIMITED_MEMBERS.has(operation.name);
+
+const PUBLISHES: ReadonlySet<string> = new Set(["drafts.promote", "releases.rollback"]);
+
+export const limitedRefusal = (operation: Pick<OperationDefinition, "name">) =>
+  PUBLISHES.has(operation.name) ? NEEDS_EVERY_DATASET_TO_PUBLISH : NEEDS_EVERY_DATASET;

@@ -43,7 +43,7 @@ const AddGroup: DatasetLimitControls["AddGroup"] = ({
             : {
                 title: `Limit “${dataset}” to ${picked.name}?`,
                 description:
-                  "Everyone else, except organisation Owners and Admins, loses it at once: in chat, on dashboards and in connected agents. Their old chats that used it won't open, and they can't open drafts or old versions of this project.",
+                  "Everyone else, except organisation Owners and Admins, loses it at once: in chat, on dashboards and in connected agents. Their old chats that used it won't open, and they can't open this project's drafts or old versions, publish to it or roll it back.",
                 confirmLabel: "Limit dataset",
               })}
           pendingLabel="Saving…"

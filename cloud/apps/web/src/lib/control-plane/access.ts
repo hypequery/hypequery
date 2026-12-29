@@ -1,7 +1,8 @@
-import type {
-  DeploymentControlPlaneAuthorizer,
-  DeploymentAuthenticator,
-  DeploymentAuthorizer,
+import {
+  DeploymentIntakeError,
+  type DeploymentControlPlaneAuthorizer,
+  type DeploymentAuthenticator,
+  type DeploymentAuthorizer,
 } from "@hypequery/deployment";
 import type { ProtocolDeploymentReleaseTarget } from "@hypequery/protocol";
 import { and, eq } from "drizzle-orm";
@@ -9,6 +10,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { member, projects } from "@/db/schema";
 import { protocolNameOfTarget } from "@/lib/projects/protocol-target";
+import { NEEDS_EVERY_DATASET_TO_PUBLISH, seesEveryDataset } from "@/lib/dataset-access/member";
 import { authenticateDeploymentCredential } from "@/lib/deployment-credentials/store";
 import { canDeploymentCredentialAccess } from "@/lib/deployment-credentials/token";
 import { authenticateManagementToken } from "@/lib/management-tokens/store";
@@ -131,6 +133,17 @@ export function memberMayAccess(
     : principal.capabilities.includes("deployment:publish");
 }
 
+/**
+ * Whether dataset limits let them change the project's model. A sign-in, a
+ * CLI's included, and a management token are their member, who needs every
+ * dataset open to them. A deploy key belongs to the project, so CI keeps
+ * publishing whoever made it.
+ */
+async function limitsAllowChange(principal: CloudDeploymentPrincipal, projectId: string) {
+  if (principal.kind === "credential" && !principal.cli) return true;
+  return seesEveryDataset(projectId, principal.userId);
+}
+
 export const cloudDeploymentAuthenticator: DeploymentAuthenticator<CloudDeploymentPrincipal> = {
   async authenticate({ token }) {
     if (looksLikeManagementToken(token)) {
@@ -171,9 +184,15 @@ export const cloudDeploymentSubmissionAuthorizer: DeploymentAuthorizer<CloudDepl
   async authorize({ principal, target }) {
     const access = await resolveDeploymentTargetAccess(principal, target);
     if (!access) return false;
-    return principal.kind === "credential"
-      ? canDeploymentCredentialAccess(principal.scope, "submit")
-      : memberMayAccess(principal, access.role ?? "", "submit");
+    const allowed =
+      principal.kind === "credential"
+        ? canDeploymentCredentialAccess(principal.scope, "submit")
+        : memberMayAccess(principal, access.role ?? "", "submit");
+    // Thrown so the CLI prints why, not only that it was refused.
+    if (allowed && !(await limitsAllowChange(principal, access.projectId))) {
+      throw new DeploymentIntakeError("HQ_INTAKE_FORBIDDEN", NEEDS_EVERY_DATASET_TO_PUBLISH);
+    }
+    return allowed;
   },
 };
 
@@ -186,6 +205,13 @@ export const cloudDeploymentControlAuthorizer: DeploymentControlPlaneAuthorizer<
         principal.kind === "credential"
           ? canDeploymentCredentialAccess(principal.scope, action)
           : memberMayAccess(principal, access.role ?? "", action);
+      if (
+        allowed &&
+        action === "activate" &&
+        !(await limitsAllowChange(principal, access.projectId))
+      ) {
+        return false;
+      }
       // Versions and activations record who published or rolled back.
       if (allowed && action === "activate") {
         recordProtocolActivationActor(activationActor(principal));

@@ -168,10 +168,10 @@ export function DatasetLimitSettings({
       ) : null}
       <Callout>
         <p>
-          A limit is not a barrier to Developers. A Developer outside the groups can&apos;t query a
-          limited dataset or open drafts and old versions here, but they can still publish a dataset
-          that reads the same data another way, and use any ClickHouse sign-in of their own. API
-          keys can still query limited datasets: only Owners and Admins create them.
+          A Developer outside the groups can&apos;t query a limited dataset, open this
+          project&apos;s drafts or old versions, publish to it or roll it back. A deploy key still
+          publishes whatever its pipeline sends, and API keys can still query limited datasets: only
+          Owners and Admins create either. Anyone&apos;s own ClickHouse sign-in works as before.
         </p>
       </Callout>
       {error && !asking ? <ErrorNotice message={error} /> : null}

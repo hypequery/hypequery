@@ -27,6 +27,7 @@ vi.mock("@/lib/projects/provisioning", () => ({
   getDefaultDeploymentTarget: mocks.getDefaultDeploymentTarget,
 }));
 
+import { limitsAgainst } from "@/lib/dataset-access/limits-against";
 import { POST } from "./route";
 
 const releaseIdentity = "a".repeat(64);
@@ -147,6 +148,19 @@ describe("deployment activation route", () => {
     expect(mocks.getDefaultDeploymentTarget).not.toHaveBeenCalled();
     expect(mocks.activate).not.toHaveBeenCalled();
     expect(mocks.markDeploymentOperationLive).not.toHaveBeenCalled();
+  });
+
+  it("refuses a member some datasets are closed to, naming none", async () => {
+    vi.mocked(limitsAgainst).mockResolvedValueOnce([
+      { id: "l1", name: "payroll", tables: [], known: [] },
+    ]);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toMatch(/^(?!.*payroll).*can't publish or roll back/);
+    expect(limitsAgainst).toHaveBeenCalledWith("project-id", "user-id");
+    expect(mocks.activate).not.toHaveBeenCalled();
   });
 
   it("rejects cross-origin mutations before reading the session", async () => {

@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { PageContent } from "@/components/ui/page-section";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { LimitedDataNotice } from "@/components/app/limited-data-notice";
-import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { PublishedVersionDetail } from "@/components/deployments/published-version-detail";
 import { loadDeploymentsPage } from "../../page-access";
 import {
@@ -21,8 +20,7 @@ export default async function PublishedVersionPage({
   const page = await loadDeploymentsPage();
   if (!page) return <WorkspaceAccessNotice />;
   const { target } = page;
-  if (!(await seesEveryDataset(target.project.id, page.context.session.user.id)))
-    return <LimitedDataNotice />;
+  if (page.limited) return <LimitedDataNotice />;
   const number = parseVersionLabel((await params).version);
   if (number === null) notFound();
   const [version, history] = await Promise.all([

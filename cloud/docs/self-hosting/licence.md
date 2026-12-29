@@ -66,6 +66,9 @@ groups, and Owners and Admins, can use it. To anyone else it doesn't exist:
 - They can't open drafts, old versions or the model's source in that project,
   and they aren't shown its business context, because those can describe any
   dataset.
+- They can't publish to that project or roll it back, in the app, from the CLI
+  or with a management token. Otherwise they could publish a dataset that reads
+  the same data another way.
 
 Roles, groups and limits are read on every request, so taking someone out of a
 group works at once, in chats already open too. Datasets without a limit are
@@ -73,13 +76,12 @@ used as before.
 
 ### What it doesn't do
 
-A limit keeps data out of the way of people who use hypequery. It is not a
-barrier to someone who can change the model:
+A limit covers what people do in hypequery with their own sign-in:
 
-- **Developers** outside the groups can still publish. They can deploy a new
-  dataset that reads the same data through another table or a view, and query
-  that. They can also roll back to an old version, though limits apply to it
-  too. Releases are in the audit log.
+- **Deploy keys** aren't members, so a pipeline keeps publishing whoever made
+  its key. Someone who can merge to the branch it deploys can still change the
+  model, so review those changes. Only Owners and Admins can create a deploy
+  key, and releases are in the audit log.
 - Anyone with their own ClickHouse sign-in, or the repository the model is
   kept in, has what those give them.
 - **API keys** aren't members, so a key can still query a limited dataset. Only
@@ -88,8 +90,8 @@ barrier to someone who can change the model:
 - A dashboard's title and text are its author's words, and are shown as
   written.
 
-If a Developer must not reach some data, use a ClickHouse user for this
-project that can't read it.
+If nobody using this project should reach some data, give it a ClickHouse user
+that can't read it.
 
 ### When a dataset is renamed or replaced
 
