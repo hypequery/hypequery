@@ -110,6 +110,15 @@ If the same numbers should be shared across APIs, dashboards and agents, start w
         password: process.env.CLICKHOUSE_PASSWORD,
         database: process.env.CLICKHOUSE_DATABASE,
       });
+      ```
+    </CodeBlock>
+
+    Save the query as `query.mts` in your project root. The `.mts` extension lets you use top-level `await` even if your project uses CommonJS.
+
+    <CodeBlock>
+      ```typescript
+      // query.mts
+      import { db } from './analytics/client.js';
 
       const users = await db
         .table('users')
@@ -118,14 +127,16 @@ If the same numbers should be shared across APIs, dashboards and agents, start w
         .orderBy('created_at', 'DESC')
         .limit(10)
         .execute();
+
+      console.log(users);
       ```
     </CodeBlock>
 
-    Your app doesn't load `.env` for you. If your framework doesn't either, load it when you run the file:
+    Unlike the CLI, your app doesn't load `.env` for you, so pass it when you run the file:
 
     <CodeBlock>
       ```bash
-      npx tsx --env-file=.env analytics/client.ts
+      npx tsx --env-file=.env query.mts
       ```
     </CodeBlock>
   </Step>
