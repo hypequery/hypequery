@@ -3,21 +3,29 @@ import type { QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder
 import type { RelationshipBuilderContext } from './relationship-builder-plan.js';
 import { sqlSourceRelation } from './sql-dataset-source.js';
 
+/** A builder on `source` for a planned query, whose columns may be SQL expressions. */
+export function startDatasetTable(
+  factory: Pick<QueryBuilderFactoryLike, 'table' | 'datasetTable'>,
+  source: string,
+): QueryBuilderLike {
+  return factory.datasetTable ? factory.datasetTable(source) : factory.table(source);
+}
+
 /**
  * The dataset's source table as a builder, read with `FINAL` when the dataset
  * declares `rowResolution`. Every builder-path read of a dataset source goes
  * through here so no query can skip row-version resolution.
  */
 export function datasetSourceBuilder(
-  builderFactory: Pick<QueryBuilderFactoryLike, 'table'>,
+  builderFactory: Pick<QueryBuilderFactoryLike, 'table' | 'datasetTable'>,
   ds: Pick<AnyDatasetInstance, 'name' | 'source' | 'rowResolution' | 'sqlSource'>,
 ): QueryBuilderLike {
   // RFC 0028: a SQL source is a derived table; FINAL, if any, is inside it.
   if (ds.sqlSource) {
-    const derived = builderFactory.table(sqlSourceRelation(ds));
+    const derived = startDatasetTable(builderFactory, sqlSourceRelation(ds));
     return ds.sqlSource.readsFinal && derived.settings ? derived.settings(FINAL_SAFETY_SETTINGS) : derived;
   }
-  const qb = builderFactory.table(ds.source);
+  const qb = startDatasetTable(builderFactory, ds.source);
   if (!ds.rowResolution) {
     return qb;
   }

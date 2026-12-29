@@ -194,6 +194,11 @@ export interface QueryBuilderFactoryLike {
    * 2.17.0, and drops the `raw*` methods in 3.0.
    */
   readonly datasetStatements?: DatasetStatementRunner;
+  /**
+   * Optional: used instead of `table()` for the queries datasets plans, by a
+   * factory whose `table()` rejects SQL expressions passed as column names.
+   */
+  readonly datasetTable?: ((name: string) => QueryBuilderLike) | undefined;
   table(name: string): QueryBuilderLike;
   rawQuery<T = Record<string, unknown>>(
     sql: string,
@@ -236,6 +241,7 @@ export interface QueryBuilderFactoryLike {
 export interface QueryBuilderFactoryCompatible {
   readonly datasetSqlDialect?: DatasetSqlDialect;
   table(name: never): unknown;
+  readonly datasetTable?: ((name: never) => unknown) | undefined;
   readonly datasetStatements?: DatasetStatementRunner;
   /** Needed only when the factory has no `datasetStatements`. */
   rawQuery?(sql: string, params?: never): Promise<unknown>;
