@@ -22,15 +22,31 @@ A dashboard is private to whoever made it until they share it with the project, 
 the dashboards list, and filter the list by them. Owners and Admins rename and delete tags under
 **Settings › Dashboard tags**.
 
-With an [enterprise licence](/docs/self-hosting/licence), Owners and Admins can also make groups of members and limit a
-tag to one or more of them:
+With an [enterprise licence](/docs/self-hosting/licence), Owners and Admins can also make groups of members, under
+**Settings › Groups**, and limit a tag to one or more of them:
 
 - Only those groups, whoever made the dashboard, and Owners and Admins see a shared dashboard with that tag.
 - If a dashboard has several limited tags, a person needs access to each one.
 - Only an Owner or Admin can take a limited tag off.
 
-This decides who sees a dashboard, not who can query the data: anyone who can use chat can still ask about the same
-datasets. Keeping one customer's data apart from another's is [separate](/docs/app/customer-access), and free.
+This decides who sees a dashboard, not who can query its data. For that, limit its datasets.
+
+## Datasets
+
+Everyone in the project can query every dataset, unless it is limited. With an
+[enterprise licence](/docs/self-hosting/licence#limit-datasets-to-groups), Owners and Admins can limit a dataset to one
+or more groups under **Settings › Dataset access**:
+
+- Only those groups, and Owners and Admins, can query it or find it in chat, dashboards, the API explorer and their MCP
+  connector. To anyone else it doesn't exist.
+- On a shared dashboard, a tile about it says they don't have access.
+- While a dataset is closed to a Developer, they can't open that project's drafts, old versions or source in the app or
+  CLI.
+
+A limit is not a barrier to Developers, who can still publish a dataset that reads the same data another way. An
+[API key](/docs/app/api-keys) can still query a limited dataset, and only Owners and Admins can create one.
+
+Keeping one customer's data apart from another's is [separate](/docs/app/customer-access), and free.
 
 ## Single sign-on
 

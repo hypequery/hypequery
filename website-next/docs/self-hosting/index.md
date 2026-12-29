@@ -182,10 +182,11 @@ permission sets, row policies, the tenant connector, API keys, request logs,
 organisations, roles and every sign-in provider. There are no usage limits.
 
 An [enterprise licence](/docs/self-hosting/licence) adds reading and exporting the audit log,
-and limiting dashboards to groups of members.
+and limiting dashboards and datasets to groups of members.
 Audit events are recorded on every instance, so a licence added later shows the
 whole history. When a licence ends those features turn off, after 14 days'
-grace, and nothing else changes: dashboards already limited stay limited.
+grace, and nothing else changes: dashboards and datasets already limited stay
+limited.
 
 Would you rather we ran it? [Tell us](https://hypequery.com/contact-us?topic=hosting).
 

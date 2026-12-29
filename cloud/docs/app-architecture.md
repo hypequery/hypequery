@@ -414,6 +414,7 @@ import neither surface.
 | `customer-context` | Notes for customers' assistants |
 | `customer-gateway` | The customer origin's request dispatcher, and Prove it's wiring to it |
 | `dashboards` | Dashboards: store, tiles, filters, export, tags, the dashboard tools. Who may open one is decided in `access.ts` alone |
+| `dataset-access` | Which datasets a member may use, decided in `member.ts` alone and required by every query's envelope; the limits' store |
 | `datasets` | Client view models for the Data Model page and canvas |
 | `db` | Database helpers (`atomically`, LIKE patterns); the schema is in `src/db` |
 | `deployment-credentials` | Deployment credential tokens and store |
