@@ -1,5 +1,5 @@
 ---
-title: Metrics
+title: Metrics (deprecated)
 description: 'Define named metrics on hypequery datasets: base and derived metrics, time grains, MCP metadata, and when to use a metric query instead of a dataset query.'
 ---
 
@@ -8,12 +8,55 @@ import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
 Metrics are named KPI handles attached to a dataset. They are the reusable values you expose to APIs, dashboards, agents, and MCP clients.
 
-<Callout type="warn" title="Soon to be deprecated for new definitions">
-  Prefer [dataset-owned measures](/docs/datasets/measures#derived-measures),
-  including `measure.derived(...)` in the same `measures` object, for new
-  calculations. Standalone metrics still work locally and with self-hosted
-  Serve. This page documents the existing API for applications that still use it.
+<Callout type="warn" title="Deprecated">
+  Standalone metrics are removed in `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures`
+  instead, as shown in [Move to dataset measures](#move-to-dataset-measures). Until then this API keeps working.
 </Callout>
+
+## Move to dataset measures
+
+A metric is a measure with a second name. Drop the metric and query the measure: hypequery sends ClickHouse the same SQL.
+
+| Metric API | Replacement |
+| --- | --- |
+| `Orders.metric('revenue', { measure: 'revenue' })` | The `revenue` measure itself |
+| `Orders.metric('aov', { uses, formula })` | `measure.derived({ uses, formula })` in the dataset's `measures` |
+| `label` and `description` on the metric | The same options on the measure |
+| `analytics.execute(revenue, query)` | `analytics.execute(Orders, { ...query, measures: ['revenue'] })` |
+| `revenue.by('month')` | `by: 'month'` in the query |
+| `createAPI({ metrics: { revenue } })`, `POST /metrics/revenue` | `createAPI({ datasets: { orders: Orders } })`, `POST /datasets/orders/query` |
+| `useMetric('revenue', input)` | `useDataset('orders', { ...input, measures: ['revenue'] })` |
+| `useInfiniteMetric` | `useInfiniteDataset` |
+| MCP `query_metric` | MCP `query_dataset` with `measures` |
+
+<CodeBlock>
+```typescript
+// Before
+const revenue = Orders.metric('revenue', { measure: 'revenue' });
+const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
+const averageOrderValue = Orders.metric('averageOrderValue', {
+  uses: { revenue, orderCount },
+  formula: ({ revenue, orderCount }) => divide(revenue, nullIfZero(orderCount)),
+});
+await analytics.execute(averageOrderValue.by('month'), { dimensions: ['country'] });
+
+// After
+const Orders = dataset('orders', {
+  // ...
+  measures: {
+    revenue: measure.sum('amount'),
+    orderCount: measure.count('id'),
+    averageOrderValue: measure.derived({
+      uses: { revenue: 'revenue', orderCount: 'orderCount' },
+      formula: ({ revenue, orderCount }) => divide(revenue, nullIfZero(orderCount)),
+    }),
+  },
+});
+await analytics.execute(Orders, { dimensions: ['country'], measures: ['averageOrderValue'], by: 'month' });
+```
+</CodeBlock>
+
+**Check access before you switch an endpoint.** A metric endpoint serves one measure, and a dataset endpoint serves every measure in the dataset. If a role may see `revenue` but not `margin`, serve that role a second dataset with only the measures it may see, and set `requiredRoles` or `requiredScopes` on each entry.
 
 Measures define raw aggregations inside a dataset. Metrics promote those measures into named business concepts.
 

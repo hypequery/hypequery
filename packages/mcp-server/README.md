@@ -17,7 +17,7 @@ npm install @hypequery/mcp @hypequery/datasets @hypequery/clickhouse
 import { publishDatasets } from '@hypequery/datasets';
 
 export const datasets = publishDatasets()
-  .publish(Orders, { metrics: { revenue } })
+  .publish(Orders)
   .build();
 
 export const analytics = createDatasetClient({ queryBuilder: db });

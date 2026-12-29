@@ -241,7 +241,7 @@ type BaseMeasures<TMeasures> = {
     [Name in keyof TMeasures as Extract<TMeasures[Name], MeasureDefinition> extends never ? never : Name]: Extract<TMeasures[Name], MeasureDefinition>;
 };
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface BaseMetricConfig<TMeasures extends Record<string, MeasureDefinition> = Record<string, MeasureDefinition>> extends SemanticMetadata {
     // (undocumented)
     description?: string;
@@ -251,7 +251,7 @@ export interface BaseMetricConfig<TMeasures extends Record<string, MeasureDefini
     measure: keyof TMeasures & string;
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export type BaseMetricRef<TDatasetName extends string = string, TMetricName extends string = string, TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>> = MetricRef<TDatasetName, TMetricName, AggregationSpec, TDataset>;
 
 // @public
@@ -316,13 +316,13 @@ export function buildDatasetQuerySignature(ds: AnyDatasetInstance, query: Datase
 // @public @deprecated (undocumented)
 export const buildMetricInputProtocolSchema: typeof schemas.buildMetricInputProtocolSchema;
 
-// @public
+// @public @deprecated
 function buildMetricInputProtocolSchema_2(dataset: SemanticQuerySchemaSource, metricName: string, options?: SemanticQuerySchemaOptions, metricContract?: SemanticMetricQueryContract, path?: string): ProtocolSchema;
 
 // @public @deprecated (undocumented)
 export const buildMetricInputSchema: typeof schemas.buildMetricInputSchema;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 function buildMetricInputSchema_2(dataset: SemanticQuerySchemaSource, metricName: string, options?: SemanticQuerySchemaOptions, metricContract?: SemanticMetricQueryContract): ZodTypeAny;
 
 // @public @deprecated (undocumented)
@@ -788,20 +788,20 @@ export interface DatasetClient {
     compileDataset<TDataset extends TypedDataset>(target: TDataset, query?: DatasetQueryFor<TDataset>, context?: ExecutionContext): DatasetCompilation;
     // (undocumented)
     execute<TDataset extends TypedDataset, const TQuery extends DatasetQueryFor<TDataset> = DatasetQueryFor<TDataset>>(target: TDataset, query?: TQuery, context?: ExecutionContext): Promise<DatasetQueryResultFor<TDataset, TQuery>>;
-    // (undocumented)
+    // @deprecated (undocumented)
     execute<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>, const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>>(target: TypedMetricRef<TDatasetName, TMetricName, TDataset>, query?: TQuery, context?: ExecutionContext): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-    // (undocumented)
+    // @deprecated (undocumented)
     execute<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>, const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>>(target: TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>, query?: TQuery, context?: ExecutionContext): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-    // (undocumented)
+    // @deprecated (undocumented)
     execute<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>, const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>>(target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>, query?: TQuery, context?: ExecutionContext): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
     execute<TRow = never, TTarget extends SemanticTarget = SemanticTarget>(target: [TRow] extends [never] ? never : TTarget, query?: SemanticQuery<TTarget>, context?: ExecutionContext): Promise<SemanticResult<TTarget, TRow>>;
     getCacheStats(): SemanticCacheStats;
     stream<TDataset extends TypedDataset, const TQuery extends DatasetQueryFor<TDataset> = DatasetQueryFor<TDataset>>(target: TDataset, query?: TQuery, context?: ExecutionContext): Promise<SemanticStreamResult<DatasetRowFor<TDataset, TQuery>>>;
-    // (undocumented)
+    // @deprecated (undocumented)
     stream<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>, const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>>(target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>, query?: TQuery, context?: ExecutionContext): Promise<SemanticStreamResult<MetricRowFor<TDataset, TMetricName, TQuery>>>;
     stream<TRow = never, TTarget extends SemanticTarget = SemanticTarget>(target: [TRow] extends [never] ? never : TTarget, query?: SemanticQuery<TTarget>, context?: ExecutionContext): Promise<SemanticStreamResult<TRow>>;
     streamArrow<TDataset extends TypedDataset>(target: TDataset, query?: DatasetQueryFor<TDataset>, context?: ExecutionContext): Promise<SemanticArrowStreamResult>;
-    // (undocumented)
+    // @deprecated (undocumented)
     streamArrow<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>>(target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>, query?: MetricQueryFor<TDataset, TMetricName>, context?: ExecutionContext): Promise<SemanticArrowStreamResult>;
     // (undocumented)
     toSQL<TTarget extends SemanticTarget>(target: TTarget, query?: SemanticQuery<TTarget>, context?: ExecutionContext): string;
@@ -1049,9 +1049,9 @@ export interface DatasetInstance<TDimensions extends Record<string, DimensionDef
     // (undocumented)
     limits?: DatasetLimits;
     measures: TMeasures;
-    // (undocumented)
+    // @deprecated (undocumented)
     metric<TName extends string>(metricName: TName, metricConfig: BaseMetricConfig<BaseMeasures<TMeasures>>): BaseMetricRef<TDatasetName, TName, DatasetInstance<TDimensions, TMeasures, TRelationships, TDatasetName, TDerivedMeasures, TSegments, TFilters, TTimeKey, TTimeKeys>>;
-    // (undocumented)
+    // @deprecated (undocumented)
     metric<TName extends string>(metricName: TName, metricConfig: DerivedMetricConfig<TDatasetName>): DerivedMetricRef<TDatasetName, TName, DatasetInstance<TDimensions, TMeasures, TRelationships, TDatasetName, TDerivedMeasures, TSegments, TFilters, TTimeKey, TTimeKeys>>;
     // (undocumented)
     name: TDatasetName;
@@ -1443,7 +1443,7 @@ type DerivedMeasures<TMeasures> = {
 // @public (undocumented)
 export type DerivedMeasureUses<TMeasureName extends string = string> = Readonly<Record<string, TMeasureName>>;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface DerivedMetricConfig<TDatasetName extends string = string> extends SemanticMetadata {
     // (undocumented)
     description?: string;
@@ -1455,10 +1455,10 @@ export interface DerivedMetricConfig<TDatasetName extends string = string> exten
     uses: Record<string, BaseMetricRef<TDatasetName>>;
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export type DerivedMetricRef<TDatasetName extends string = string, TMetricName extends string = string, TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>> = MetricRef<TDatasetName, TMetricName, DerivedMetricSpec<TDatasetName>, TDataset>;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface DerivedMetricSpec<TDatasetName extends string = string> {
     // (undocumented)
     __type: 'derived_metric_spec';
@@ -1714,7 +1714,7 @@ export function getQueryableRelationshipMeasures(catalog: DatasetCatalog): strin
 // @public @deprecated
 export const GRAIN_FUNCTIONS: Record<TimeGrain, string>;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface GrainedMetricRef<TDatasetName extends string = string, TMetricName extends string = string, TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>, TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>> {
     // (undocumented)
     __type: 'grained_metric_ref';
@@ -1995,7 +1995,7 @@ export interface MetricCatalogEntry extends SemanticMetadata {
     valueType: 'number';
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface MetricContract {
     // (undocumented)
     currency?: string;
@@ -2051,7 +2051,7 @@ export type MetricFilter<TField extends string = string, TValue = unknown, TOper
 // @public (undocumented)
 export type MetricFilterOperator = MetricValueFilterOperator | MetricNullCheckOperator;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export type MetricHandle<TDatasetName extends string = string, TMetricName extends string = string, TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>, TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>> = MetricRef<TDatasetName, TMetricName, TSpec, TDataset> | GrainedMetricRef<TDatasetName, TMetricName, TSpec, TDataset>;
 
 // @public
@@ -2065,7 +2065,7 @@ export interface MetricOrderBy<TField extends string = string> {
     field: TField;
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface MetricQuery {
     // (undocumented)
     by?: TimeGrain;
@@ -2083,7 +2083,7 @@ export interface MetricQuery {
     timezone?: string;
 }
 
-// @public
+// @public @deprecated
 export interface MetricQueryFor<TDataset extends DatasetInstance<any, any, any, any>, TMetricName extends string> {
     // (undocumented)
     by?: TimeGrain;
@@ -2104,7 +2104,7 @@ export interface MetricQueryFor<TDataset extends DatasetInstance<any, any, any, 
     timezone?: string;
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface MetricRef<TDatasetName extends string = string, TMetricName extends string = string, TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>, TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>> {
     // (undocumented)
     __type: 'metric_ref';
@@ -2146,7 +2146,7 @@ export interface MetricResult<T = Record<string, unknown>> {
     meta?: MetricResultMeta;
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface MetricResultFor<TDataset extends DatasetInstance<any, any, any, any>, TMetricName extends string, TQuery = MetricQueryFor<TDataset, TMetricName>> {
     // (undocumented)
     data: MetricRowFor<TDataset, TMetricName, TQuery>[];
@@ -2176,7 +2176,7 @@ export interface MetricResultMeta {
     timingMs?: number;
 }
 
-// @public
+// @public @deprecated
 export type MetricRow<TDataset extends DatasetInstance<any, any, any, any>, TMetricName extends string> = {
     [K in DatasetDimensionNames<TDataset>]?: DimensionResultValue<DatasetQueryableDimensions<TDataset>[K]>;
 } & {
@@ -2185,7 +2185,7 @@ export type MetricRow<TDataset extends DatasetInstance<any, any, any, any>, TMet
     period?: string | null;
 };
 
-// @public
+// @public @deprecated
 export type MetricRowFor<TDataset extends DatasetInstance<any, any, any, any>, TMetricName extends string, TQuery = MetricQueryFor<TDataset, TMetricName>> = {
     [K in SelectedDimensions<TDataset, TQuery>]?: DimensionResultValue<DatasetQueryableDimensions<TDataset>[K]>;
 } & {
@@ -3164,7 +3164,7 @@ export interface SemanticMetadata {
     unit?: string;
 }
 
-// @public
+// @public @deprecated
 export type SemanticMetricQueryContract = Pick<MetricCatalogEntry, 'dimensions' | 'filters' | 'grains' | 'grain'>;
 
 // @public (undocumented)

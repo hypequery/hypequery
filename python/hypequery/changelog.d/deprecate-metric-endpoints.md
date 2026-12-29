@@ -1,0 +1,1 @@
+- `create_metric_endpoint` and `add_metric_endpoint` are deprecated and warn with `DeprecationWarning`. A dataset endpoint answers the same query: serve the dataset and select the measure, `{"measures": ["revenue"]}`. A dataset endpoint serves every measure in the dataset, so check its policy before you switch.

@@ -35,11 +35,6 @@ export const Orders = dataset('orders', {
     latestStatus: measure.argMax('status', 'createdAt'),
   },
 });
-
-export const revenue = Orders.metric('revenue', {
-  measure: 'revenue',
-  label: 'Revenue',
-});
 ```
 
 The model is now the contract. Callers can only use the dimensions, measures, filters, and relationships you publish. A declared `tenantKey` requires trusted runtime scope and rejects unscoped execution.
@@ -48,9 +43,10 @@ The model is now the contract. Callers can only use the dimensions, measures, fi
 
 ```ts
 const result = await analytics.execute(
-  revenue,
+  Orders,
   {
     dimensions: ['region'],
+    measures: ['revenue'],
     orderBy: [{ field: 'revenue', direction: 'desc' }],
     limit: 10,
   },

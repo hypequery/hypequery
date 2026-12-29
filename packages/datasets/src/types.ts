@@ -336,6 +336,7 @@ export type FormulaExpr = {
   toSQL: () => string;
 };
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface DerivedMetricSpec<TDatasetName extends string = string> {
   __type: 'derived_metric_spec';
   uses: Record<string, BaseMetricRef<TDatasetName>>;
@@ -355,6 +356,7 @@ export type DefaultMetricDataset<TDatasetName extends string = string> =
     TDatasetName
   >;
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface MetricRef<
   TDatasetName extends string = string,
   TMetricName extends string = string,
@@ -378,18 +380,21 @@ export interface MetricRef<
   contract(): MetricContract;
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export type BaseMetricRef<
   TDatasetName extends string = string,
   TMetricName extends string = string,
   TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
 > = MetricRef<TDatasetName, TMetricName, AggregationSpec, TDataset>;
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export type DerivedMetricRef<
   TDatasetName extends string = string,
   TMetricName extends string = string,
   TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
 > = MetricRef<TDatasetName, TMetricName, DerivedMetricSpec<TDatasetName>, TDataset>;
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface GrainedMetricRef<
   TDatasetName extends string = string,
   TMetricName extends string = string,
@@ -402,6 +407,7 @@ export interface GrainedMetricRef<
   contract(): MetricContract;
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export type MetricHandle<
   TDatasetName extends string = string,
   TMetricName extends string = string,
@@ -411,6 +417,7 @@ export type MetricHandle<
 
 export type TimeGrain = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface MetricContract {
   kind: 'metric' | 'derived_metric' | 'grained_metric';
   name: string;
@@ -507,6 +514,7 @@ export interface SegmentDefinition {
   description?: string;
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface MetricQuery {
   dimensions?: string[];
   /** Comparisons and `and` / `or` / `not` groups, combined with AND. */
@@ -725,6 +733,7 @@ export interface DatasetCachePolicy {
   maxTtlMs?: number;
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface BaseMetricConfig<
   TMeasures extends Record<string, MeasureDefinition> = Record<string, MeasureDefinition>,
 > extends SemanticMetadata {
@@ -733,6 +742,7 @@ export interface BaseMetricConfig<
   description?: string;
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface DerivedMetricConfig<TDatasetName extends string = string> extends SemanticMetadata {
   uses: Record<string, BaseMetricRef<TDatasetName>>;
   formula: (inputs: Record<string, string>) => FormulaExpr;
@@ -912,10 +922,12 @@ export interface DatasetInstance<
   segments: TSegments;
   /** See `DatasetConfig.events`. */
   events?: DatasetEvents;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   metric<TName extends string>(
     metricName: TName,
     metricConfig: BaseMetricConfig<BaseMeasures<TMeasures>>,
   ): BaseMetricRef<TDatasetName, TName, DatasetInstance<TDimensions, TMeasures, TRelationships, TDatasetName, TDerivedMeasures, TSegments, TFilters, TTimeKey, TTimeKeys>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   metric<TName extends string>(
     metricName: TName,
     metricConfig: DerivedMetricConfig<TDatasetName>,
@@ -1127,7 +1139,11 @@ export interface DatasetQueryResultFor<
   meta?: MetricResultMeta;
 }
 
-/** A metric query whose fields are constrained to the metric's dataset + value column. */
+/**
+ * A metric query whose fields are constrained to the metric's dataset + value column.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
+ */
 export interface MetricQueryFor<
   TDataset extends DatasetInstance<any, any, any, any>,
   TMetricName extends string,
@@ -1150,7 +1166,11 @@ export interface MetricQueryFor<
   includeMeta?: boolean;
 }
 
-/** A best-effort typed result row for a metric query (dimensions + the metric value). */
+/**
+ * A best-effort typed result row for a metric query (dimensions + the metric value).
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
+ */
 export type MetricRow<
   TDataset extends DatasetInstance<any, any, any, any>,
   TMetricName extends string,
@@ -1159,7 +1179,11 @@ export type MetricRow<
   & { [K in TMetricName]?: string | null }
   & { period?: string | null };
 
-/** A projection-aware typed result row for a metric query. */
+/**
+ * A projection-aware typed result row for a metric query.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
+ */
 export type MetricRowFor<
   TDataset extends DatasetInstance<any, any, any, any>,
   TMetricName extends string,
@@ -1169,6 +1193,7 @@ export type MetricRowFor<
   & { [K in TMetricName]?: string | null }
   & PeriodSelection<TQuery>;
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
 export interface MetricResultFor<
   TDataset extends DatasetInstance<any, any, any, any>,
   TMetricName extends string,

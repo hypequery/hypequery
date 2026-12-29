@@ -20,6 +20,7 @@ import { createMCPToolResponse } from './utils/tool-response.js';
 import { tenantFieldFilterError } from './utils/tenant-filter.js';
 import { queryValidationError } from './utils/query-validation-error.js';
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use dataset measures and `query_dataset`. */
 export async function queryMetricTool(
   datasets: DatasetRegistry,
   analytics: DatasetClient,

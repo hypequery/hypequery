@@ -26,7 +26,8 @@ add_dataset_endpoint(api, "/v1/orders", dataset=orders, client=client, policy=po
 ```
 </CodeBlock>
 
-A metric endpoint fixes one measure: `create_metric_endpoint(dataset=orders, measure="revenue", client=client)`,
+Metric endpoints are deprecated and will be removed before 1.0: query the dataset with `measures=["revenue"]` instead. Until
+then, a metric endpoint fixes one measure: `create_metric_endpoint(dataset=orders, measure="revenue", client=client)`,
 served with `create_api(metrics={"revenue": ...})` at `POST /metrics/revenue`, or with `add_metric_endpoint(api, path,
 ...)`. In `metrics=`, the key names the metric: `metrics={"sales": ...}` serves `POST /metrics/sales`, and its rows and
 client contract call the measure `sales`.
