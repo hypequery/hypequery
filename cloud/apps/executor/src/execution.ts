@@ -332,8 +332,9 @@ type Served = CloudSemanticExecutionResponse | CloudSemanticCompileResponse;
  * The tenant the data plane scopes this request to: the customer the gateway
  * resolved, or every customer for a member's read in the app (decision 0022). The
  * envelope validator has already refused "all" from anything but the member
- * path or alongside a customer's tenant, field visibility or constraints; this
- * repeats the check rather than trusting that it ran. `@hypequery/datasets`
+ * path or alongside a customer's tenant or constraints; this repeats the check
+ * rather than trusting that it ran. A member's own field visibility may come
+ * with it: the datasets limited to groups they aren't in. `@hypequery/datasets`
  * then applies no tenant filter and matches joins on the tenant keys.
  */
 export function executionTenant(request: CloudSemanticExecutionRequest) {
@@ -341,7 +342,6 @@ export function executionTenant(request: CloudSemanticExecutionRequest) {
   if (
     request.caller !== "member" ||
     request.tenantId !== undefined ||
-    request.fieldVisibility !== undefined ||
     request.constraints !== undefined
   )
     throw new Error("Every customer is only for a member's request.");
