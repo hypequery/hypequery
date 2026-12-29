@@ -24,7 +24,6 @@ describe('package entry point imports', () => {
 
   it.each([
     ['@hypequery/clickhouse', () => import('./index.js')],
-    ['@hypequery/clickhouse/datasets', () => import('./datasets.js')],
     ['@hypequery/clickhouse/cli', () => import('./cli/index.js')],
   ])('importing %s does not load .env from the working directory', async (_name, load) => {
     await load();

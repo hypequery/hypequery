@@ -3,7 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { datasetCacheKey, resolveProtocolCacheKeySettings } from './cache/protocol-cache-keys.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 
@@ -87,12 +86,6 @@ describe('fill (RFC 0029)', () => {
   it('bounds the series by the effective row limit', () => {
     expect(client.validate(Orders, { measures: ['orders'], by: 'day', fill: true, filters: [january], limit: 10 }).errors)
       .toContain('Window series exceeds the effective result limit of 10 buckets.');
-  });
-
-  it('refuses fill on the deprecated backend path', async () => {
-    const memory = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    await expect(Promise.resolve().then(() => memory.execute(Orders, { measures: ['orders'], by: 'day', fill: true, filters: [january] })))
-      .rejects.toThrow('"fill" requires the queryBuilder execution path.');
   });
 
   it('fills a dimension-only query, scanning the exact range', () => {

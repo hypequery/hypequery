@@ -5,15 +5,14 @@ Complete user-facing guide to testing datasets, metrics, and semantic queries.
 ## Table of Contents
 
 1. [Quick Start](#quick-start)
-2. [Pattern A: Using queryBuilder (Recommended)](#pattern-a-using-querybuilder-recommended)
-3. [Pattern B: Using createBackend](#pattern-b-using-createbackend)
-4. [Testing Datasets](#testing-datasets)
-5. [Testing Metrics](#testing-metrics)
-6. [Testing Derived Metrics](#testing-derived-metrics)
-7. [Testing with Filters](#testing-with-filters)
-8. [Testing Time Graining](#testing-time-graining)
-9. [Testing Tenant Isolation](#testing-tenant-isolation)
-10. [Troubleshooting](#troubleshooting)
+2. [Create the client](#create-the-client)
+3. [Testing Datasets](#testing-datasets)
+4. [Testing Metrics](#testing-metrics)
+5. [Testing Derived Metrics](#testing-derived-metrics)
+6. [Testing with Filters](#testing-with-filters)
+7. [Testing Time Graining](#testing-time-graining)
+8. [Testing Tenant Isolation](#testing-tenant-isolation)
+9. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -29,7 +28,7 @@ npm install @clickhouse/client
 
 ---
 
-## Pattern A: Using queryBuilder (Recommended)
+## Create the client
 
 This is the **recommended pattern** for most use cases. The dataset client reuses the same query builder you use for hand-written queries, sharing one connection.
 
@@ -103,30 +102,6 @@ console.log('Metric result:', result);
 //   ]
 // }
 ```
-
----
-
-## Pattern B: Using createBackend
-
-This pattern uses the database-agnostic `SemanticBackend` protocol directly, building a standalone backend from connection config instead of sharing a query builder. Reach for it when you don't already have a query builder to pass.
-
-### Setup
-
-```typescript
-import { createDatasetClient } from '@hypequery/datasets';
-import { createBackend } from '@hypequery/clickhouse/datasets';
-
-const analytics = createDatasetClient({
-  backend: createBackend({
-    url: 'http://localhost:8123',
-    username: 'default',
-    password: '',
-    database: 'analytics',
-  }),
-});
-```
-
-The rest of the tests are the same as Pattern A!
 
 ---
 
@@ -596,23 +571,13 @@ await analytics.execute(monthlyRevenue, { by: 'week' });
 await analytics.execute(monthlyRevenue);
 ```
 
-### Issue: "Requires either queryBuilder or backend"
+### Issue: "createDatasetClient requires a queryBuilder"
 
-**Problem:**
-```
-Error: createDatasetClient requires either queryBuilder or backend.
-```
+Pass the query builder the rest of your application uses:
 
-**Solution:** Provide one of the two options:
 ```typescript
-// Option 1: Use queryBuilder (recommended)
 const analytics = createDatasetClient({
   queryBuilder: createQueryBuilder({ ... })
-});
-
-// Option 2: Use backend
-const analytics = createDatasetClient({
-  backend: createBackend({ ... })
 });
 ```
 

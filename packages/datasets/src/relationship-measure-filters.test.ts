@@ -15,8 +15,6 @@ import { add } from './formulas.js';
 import { eq } from './query-helpers.js';
 import { belongsTo, hasMany } from './relationships.js';
 import { validateDatasetQuery } from './dataset-query.js';
-import { buildDatasetPlan, buildMetricPlan } from './semantic-planner.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { buildProtocolDatasetContract } from './protocol-adapter.js';
 import { buildProtocolDeploymentContract, rehydrateProtocolDeploymentContract, rehydrateProtocolDatasets } from './index.js';
 
@@ -200,48 +198,6 @@ describe('measure filter relationship validation', () => {
     });
     const result = validateDatasetQuery(Threads, { measures: ['comment.realCommenters'] }, tenant);
     expect(result.errors.join('\n')).toMatch(/second hop/);
-  });
-});
-
-describe('measure filters through relationships (semantic backend plan)', () => {
-  const tables = {
-    comments: [
-      { comment_id: 'c1', response_id: 'r1', sentiment: 'negative', org_id: 'org-1' },
-      { comment_id: 'c2', response_id: 'r1', sentiment: 'positive', org_id: 'org-1' },
-      { comment_id: 'c3', response_id: 'r2', sentiment: 'negative', org_id: 'org-1' },
-      { comment_id: 'c4', response_id: 'r-missing', sentiment: 'negative', org_id: 'org-1' },
-    ],
-    responses: [
-      { response_id: 'r1', is_test: false, org_id: 'org-1' },
-      { response_id: 'r2', is_test: true, org_id: 'org-1' },
-    ],
-  };
-
-  it('plans the join a measure filter reads', () => {
-    const plan = buildDatasetPlan(Comments, { measures: ['realComments'] }, tenant);
-    expect(plan.kind === 'aggregate' && plan.joins).toEqual([
-      expect.objectContaining({ relationship: 'response', source: 'responses', from: 'response_id', to: 'response_id' }),
-    ]);
-    expect(plan.kind === 'aggregate' && plan.aggregations[0]?.filters).toEqual([
-      { field: 'response.is_test', operator: 'eq', value: false },
-    ]);
-  });
-
-  it('plans the join for a metric over a filtered measure', () => {
-    const plan = buildMetricPlan(realCommentsMetric, {}, tenant);
-    expect(plan.kind === 'aggregate' && plan.joins?.map(join => join.relationship)).toEqual(['response']);
-  });
-
-  it('counts the same rows as the equivalent query-level relationship filter', async () => {
-    const backend = createDatasetClient({ backend: createInMemoryBackend(tables) });
-    const viaMeasure = await backend.execute(Comments, { measures: ['realComments'] }, tenant);
-    const viaQuery = await backend.execute(Comments, {
-      measures: ['comments'],
-      filters: [{ field: 'response.isTest', operator: 'eq', value: false }],
-    }, tenant);
-    // c1 and c2 answer a real response; c3 a test one; c4 a missing one.
-    expect(viaMeasure.data).toEqual([{ realComments: '2' }]);
-    expect(viaQuery.data).toEqual([{ comments: '2' }]);
   });
 });
 

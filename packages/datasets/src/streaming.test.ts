@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import type { DatabaseAdapter } from '../../clickhouse/src/core/adapters/database-adapter.js';
 import { belongsTo, createDatasetClient, dataset, dimension, divide, measure, nullIfZero, subtract } from './index.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { buildProtocolDatasetContract } from './protocol-adapter.js';
 import type { DatasetQuery, ExecutionContext, MetricFilter } from './types.js';
 import type { QueryBuilderFactoryLike } from './query-builder-protocol.js';
@@ -187,12 +186,6 @@ describe('dataset client streaming', () => {
       await clientFor(adapter)[method](Orders, shapes.derived as never, { ...TENANT, abortSignal: controller.signal });
 
       expect(calls[method][0]!.options?.abortSignal).toBe(controller.signal);
-    });
-
-    it('requires the queryBuilder execution path', async () => {
-      const client = createDatasetClient({ backend: createInMemoryBackend({}) });
-      await expect(client[method](Orders, shapes.aggregate as never, TENANT))
-        .rejects.toThrow('Streaming requires the queryBuilder execution path.');
     });
   });
 

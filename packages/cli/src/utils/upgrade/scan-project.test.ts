@@ -203,7 +203,7 @@ export const bracket = db.table('orders').sum('amount', 'total').groupBy('countr
 
   it('still reports imports when the packages are not installed, and names what it could not read', () => {
     const root = project({ 'src/a.ts': "import { logger } from '@hypequery/clickhouse';\nlogger;\n" });
-    rmSync(path.join(root, 'node_modules'));
+    rmSync(path.join(root, 'node_modules'), { recursive: true });
     const result = scanProject(root, ts);
     expect(result.findings.map(finding => finding.api)).toEqual(['logger']);
     expect(result.unresolved).toEqual(['@hypequery/clickhouse']);

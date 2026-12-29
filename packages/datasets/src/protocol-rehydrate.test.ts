@@ -1,4 +1,3 @@
-import { buildMetricPlan } from './semantic-planner.js';
 import { createDatasetClient } from './executor.js';
 import type { MetricRef, MetricQuery } from './types.js';
 import { readFileSync } from 'node:fs';
@@ -322,13 +321,12 @@ describe('contract-to-catalog rehydration', () => {
       expect(client.validate(metric, query).errors.join('; ')).toContain('not published');
       expect(() => client.toSQL(metric, query)).toThrow('not published');
       await expect(client.execute(metric, query)).rejects.toThrow('not published');
-      expect(() => buildMetricPlan(metric, query)).toThrow('not published');
     }
     expect(() => client.toSQL(metric.by('day'), { dimensions: ['region'] })).toThrow('not published');
     const catalog = metric.contract();
     catalog.dimensions.push('region');
-    expect(() => buildMetricPlan(metric, { dimensions: ['region'] })).toThrow('not published');
-    expect(buildMetricPlan(metric, { dimensions: ['status'] }, { runtime: { tenant: 'acme' } })).toMatchObject({ kind: 'aggregate' });
+    expect(() => client.toSQL(metric, { dimensions: ['region'] })).toThrow('not published');
+    expect(client.validate(metric, { dimensions: ['status'] }, { runtime: { tenant: 'acme' } }).errors.join('; ')).not.toContain('not published');
   });
 
   it('round-trips an authored dataset through the contract unchanged', () => {

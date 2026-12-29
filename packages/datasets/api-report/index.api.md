@@ -647,11 +647,9 @@ export function createDatasetClient(options: CreateDatasetClientOptions): Datase
 
 // @public (undocumented)
 export interface CreateDatasetClientOptions {
-    // @deprecated
-    backend?: SemanticBackend;
     cache?: SemanticCacheOptions;
     now?: () => Date;
-    queryBuilder?: QueryBuilderFactoryInput;
+    queryBuilder: QueryBuilderFactoryInput;
     queryCost?: QueryCostSetting;
     timezone?: string;
 }
@@ -661,9 +659,6 @@ export function createDatasetRegistry(): DatasetRegistryInstance;
 
 // @public (undocumented)
 function createDerivedMeasure<const TUses extends DerivedMeasureUses>(options: DerivedMeasureOptions<TUses>): DerivedMeasureDefinition<TUses>;
-
-// @public @deprecated (undocumented)
-export function createInMemoryBackend(tables: InMemoryTables): SemanticBackend;
 
 // @public (undocumented)
 function createMedianMeasure<const TField extends string, const TOptions extends MeasureOptions = MeasureOptions>(field: TField, opts?: TOptions): MeasureDefinition & {
@@ -1767,12 +1762,6 @@ export type InferDimensionType<T extends DimensionDefinition> = T['fieldType'] e
 // @public (undocumented)
 export function inList<const TField extends string, const TValue>(field: TField, value: TValue[]): MetricFilter<TField, TValue[], 'in'>;
 
-// @public (undocumented)
-export type InMemoryTable = Array<Record<string, unknown>>;
-
-// @public (undocumented)
-export type InMemoryTables = Record<string, InMemoryTable>;
-
 // @public
 export function isNotNull<const TField extends string>(field: TField): MetricFilter<TField, never, 'isNotNull'>;
 
@@ -2310,31 +2299,6 @@ type PeriodSelection<TQuery> = TQuery extends {
 } ? {
     period?: string | null;
 } : {};
-
-// @public @deprecated (undocumented)
-export type PlanNode = {
-    kind: 'aggregate';
-    source: string;
-    dimensions: SemanticDimensionPlan[];
-    aggregations: SemanticAggregationPlan[];
-    filters: MetricFilter[];
-    grain?: SemanticGrainPlan;
-    orderBy?: MetricOrderBy[];
-    limit?: number;
-    offset?: number;
-    tenant?: SemanticTenantPredicate;
-    joins?: SemanticJoinPlan[];
-} | {
-    kind: 'derive';
-    input: PlanNode;
-    metrics: Array<{
-        name: string;
-        expression: SemanticExpression;
-    }>;
-    orderBy?: MetricOrderBy[];
-    limit?: number;
-    offset?: number;
-};
 
 // @public (undocumented)
 export interface PortableDatasetCompilation extends DatasetCompilation {
@@ -2974,50 +2938,12 @@ export const SEMANTIC_HAVING_OPERATORS: readonly ["eq", "neq", "gt", "gte", "lt"
 // @public
 export const SEMANTIC_NULL_CHECK_OPERATORS: readonly ["isNull", "isNotNull"];
 
-// @public @deprecated (undocumented)
-export interface SemanticAggregationPlan {
-    // (undocumented)
-    aggregation: AggregationType;
-    argField?: string;
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    filters?: MetricFilter[];
-    level?: number;
-    // (undocumented)
-    name: string;
-}
-
 // @public
 export interface SemanticArrowStreamResult {
     // (undocumented)
     data: ReadableStream<Uint8Array>;
     // (undocumented)
     meta: SemanticStreamMeta;
-}
-
-// @public @deprecated (undocumented)
-export interface SemanticBackend {
-    // (undocumented)
-    execute<T = Record<string, unknown>>(plan: PlanNode, options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<SemanticBackendResult<T>>;
-    // (undocumented)
-    explain?(plan: PlanNode): Promise<{
-        sql?: string;
-    }>;
-}
-
-// @public @deprecated (undocumented)
-export interface SemanticBackendResult<T = Record<string, unknown>> {
-    // (undocumented)
-    data: T[];
-    // (undocumented)
-    meta?: {
-        timingMs?: number;
-        sql?: string;
-        tenant?: string;
-    };
 }
 
 // @public (undocumented)
@@ -3095,16 +3021,6 @@ export interface SemanticContract {
 // @public (undocumented)
 type SemanticContractWithoutHash = Omit<SemanticContract, 'contentHash'>;
 
-// @public @deprecated (undocumented)
-export interface SemanticDimensionPlan {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    fieldType?: FieldType;
-    // (undocumented)
-    name: string;
-}
-
 // @public (undocumented)
 export interface SemanticExecutionRuntime {
     // (undocumented)
@@ -3114,8 +3030,8 @@ export interface SemanticExecutionRuntime {
     tenant?: SemanticTenantRuntime;
 }
 
-// @public @deprecated (undocumented)
-export type SemanticExpression = {
+// @public
+type SemanticExpression = {
     kind: 'ref';
     name: string;
 } | {
@@ -3151,34 +3067,6 @@ export type SemanticFiltersDefinition = Record<string, SemanticFilterDefinition>
 
 // @public (undocumented)
 type SemanticFunctionName = 'nullIfZero' | 'coalesce' | 'round' | 'floor' | 'ceil';
-
-// @public @deprecated (undocumented)
-export interface SemanticGrainPlan {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    output: 'period';
-    // (undocumented)
-    unit: TimeGrain;
-    // (undocumented)
-    weekStart?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-}
-
-// @public
-interface SemanticJoinPlan {
-    // (undocumented)
-    from: string;
-    // (undocumented)
-    relationship: string;
-    // (undocumented)
-    source: string;
-    // (undocumented)
-    tenant?: SemanticTenantPredicate;
-    // (undocumented)
-    to: string;
-    // (undocumented)
-    type: 'left';
-}
 
 // @public
 export interface SemanticMetadata {
@@ -3263,17 +3151,6 @@ export interface SemanticStreamResult<T = Record<string, unknown>> {
 
 // @public (undocumented)
 type SemanticTarget = MetricRef | GrainedMetricRef | AnyDatasetInstance;
-
-// @public (undocumented)
-type SemanticTenantPredicate = {
-    field: string;
-    operator: 'eq';
-    value: string;
-} | {
-    field: string;
-    operator: 'in';
-    value: string[];
-};
 
 // @public (undocumented)
 export type SemanticTenantRuntime = string | {

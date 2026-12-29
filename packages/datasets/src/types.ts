@@ -18,7 +18,7 @@ import type {
 import type { DatasetFilterFor } from './utils/dataset-filter-types.js';
 import type { QueryBuilderFactoryInput } from './query-builder-protocol.js';
 import type { SemanticCacheMetaInfo, SemanticCacheRuntime } from './cache/semantic-query-cache.js';
-import type { SemanticExpression } from './semantic-plan.js';
+import type { SemanticExpression } from './semantic-expression.js';
 import type { AggregateStateFunction } from './utils/aggregate-state-functions.js';
 
 export type FieldType = 'string' | 'number' | 'boolean' | 'timestamp';

@@ -4,7 +4,6 @@ import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { percentile, median, argMax as argMaxAgg, stddev as stddevAgg } from './aggregations.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend, type InMemoryTables } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from './query-builder-protocol.js';
@@ -35,16 +34,6 @@ const Orders = dataset('orders', {
     }),
   },
 });
-
-const rows = [
-  { id: 1, status: 'completed', amount: 10, created_at: '2024-01-01' },
-  { id: 2, status: 'completed', amount: 20, created_at: '2024-01-02' },
-  { id: 3, status: 'pending', amount: 30, created_at: '2024-01-03' },
-  { id: 4, status: 'completed', amount: 40, created_at: '2024-01-04' },
-  { id: 5, status: 'cancelled', amount: 50, created_at: '2024-01-05' },
-];
-
-const tables: InMemoryTables = { orders: rows };
 
 function createSqlCapturingFactory(): { factory: QueryBuilderFactoryLike; queries: string[] } {
   const queries: string[] = [];
@@ -164,105 +153,6 @@ describe('analytical metric validation', () => {
   it('rejects argMax metrics over non-numeric dimensions', () => {
     expect(() => Orders.metric('latestStatusMetric', { measure: 'latestStatus' }))
       .toThrow(/argMax\(\) requires a numeric dimension/);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// In-memory backend execution
-// ---------------------------------------------------------------------------
-
-describe('analytical measures on the in-memory backend', () => {
-  const client = createDatasetClient({ backend: createInMemoryBackend(tables) });
-
-  it('computes percentile and median', async () => {
-    const { data } = await client.execute(Orders, { measures: ['p95Amount', 'medianAmount'] });
-    // amounts [10,20,30,40,50]: p95 = 40 + 0.8*(50-40) = 48; median = 30
-    expect(data).toEqual([{ p95Amount: '48', medianAmount: '30' }]);
-  });
-
-  it('computes argMax/argMin including non-numeric fields', async () => {
-    const { data } = await client.execute(Orders, {
-      measures: ['latestAmount', 'firstAmount', 'latestStatus'],
-    });
-    expect(data).toEqual([{ latestAmount: '50', firstAmount: '10', latestStatus: 'cancelled' }]);
-  });
-
-  it('computes sample stddev and variance', async () => {
-    const { data } = await client.execute(Orders, { measures: ['amountStddev', 'amountVariance'] });
-    // sample variance of [10..50] = 250; stddev = sqrt(250)
-    expect(Number(data[0].amountVariance)).toBeCloseTo(250, 6);
-    expect(Number(data[0].amountStddev)).toBeCloseTo(Math.sqrt(250), 6);
-  });
-
-  it('applies measure filters to percentile', async () => {
-    const { data } = await client.execute(Orders, { measures: ['completedP95'] });
-    // completed amounts [10,20,40]: p95 = 20 + 0.9*(40-20) = 38
-    expect(Number(data[0].completedP95)).toBeCloseTo(38, 6);
-  });
-
-  it('groups analytical measures by dimension', async () => {
-    const { data } = await client.execute(Orders, {
-      dimensions: ['status'],
-      measures: ['latestAmount', 'medianAmount'],
-      orderBy: [{ field: 'status', direction: 'asc' }],
-    });
-    expect(data).toEqual([
-      { status: 'cancelled', latestAmount: '50', medianAmount: '50' },
-      { status: 'completed', latestAmount: '40', medianAmount: '20' },
-      { status: 'pending', latestAmount: '30', medianAmount: '30' },
-    ]);
-  });
-
-  it('returns null for stddev/variance over fewer than two values, like ClickHouse', async () => {
-    // ClickHouse varSamp/stddevSamp divide by n - 1, yielding nan for a
-    // single row, which its JSON output serializes as null.
-    const singleRowClient = createDatasetClient({
-      backend: createInMemoryBackend({ orders: rows.slice(0, 1) }),
-    });
-    const single = await singleRowClient.execute(Orders, {
-      measures: ['amountStddev', 'amountVariance'],
-    });
-    expect(single.data).toEqual([{ amountStddev: null, amountVariance: null }]);
-
-    const emptyClient = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    const empty = await emptyClient.execute(Orders, {
-      measures: ['amountStddev', 'amountVariance', 'medianAmount'],
-    });
-    expect(empty.data).toEqual([{ amountStddev: null, amountVariance: null, medianAmount: null }]);
-  });
-
-  it('returns null per group for single-row groups of stddev/variance', async () => {
-    const { data } = await client.execute(Orders, {
-      dimensions: ['status'],
-      measures: ['amountVariance'],
-      orderBy: [{ field: 'status', direction: 'asc' }],
-    });
-    // completed has 3 rows [10,20,40] → variance 233.33...; the single-row
-    // groups (cancelled, pending) are null as in ClickHouse.
-    expect(data[0]).toEqual({ status: 'cancelled', amountVariance: null });
-    expect(Number(data[1].amountVariance)).toBeCloseTo(233.333333, 4);
-    expect(data[2]).toEqual({ status: 'pending', amountVariance: null });
-  });
-
-  it('skips null arg/value rows and returns null for an empty arg aggregate', async () => {
-    const edgeClient = createDatasetClient({
-      backend: createInMemoryBackend({
-        orders: [
-          { id: 1, status: 'first', amount: 10, created_at: '2024-01-01' },
-          { id: 2, status: null, amount: 20, created_at: '2024-01-02' },
-          { id: 3, status: null, amount: null, created_at: '2024-01-03' },
-        ],
-      }),
-    });
-
-    const { data } = await edgeClient.execute(Orders, {
-      measures: ['latestAmount', 'latestStatus'],
-    });
-    expect(data).toEqual([{ latestAmount: '20', latestStatus: 'first' }]);
-
-    const emptyClient = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    const empty = await emptyClient.execute(Orders, { measures: ['latestAmount'] });
-    expect(empty.data).toEqual([{ latestAmount: null }]);
   });
 });
 

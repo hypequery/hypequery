@@ -16,7 +16,6 @@ import {
   eq,
   measure,
 } from '@hypequery/datasets';
-import { createBackend } from '../../datasets.js';
 
 describe('Public exports', () => {
   it('exports built-in ClickHouse start-of interval helpers from the package entrypoint', () => {
@@ -38,7 +37,7 @@ describe('Public exports', () => {
 
   it('exports a datasets client from the datasets package', () => {
     const client = createDatasetClient({
-      backend: createBackend({
+      queryBuilder: createQueryBuilder({
         adapter: {
           name: 'test',
           query: async () => [],
@@ -50,10 +49,10 @@ describe('Public exports', () => {
     expect(typeof client.toSQL).toBe('function');
   });
 
-  it('renders semantic dataset plans through the ClickHouse datasets backend', async () => {
+  it('renders semantic dataset plans through the query builder', async () => {
     const queries: string[] = [];
     const client = createDatasetClient({
-      backend: createBackend({
+      queryBuilder: createQueryBuilder({
         adapter: {
           name: 'test',
           query: async (sql) => {
@@ -84,14 +83,14 @@ describe('Public exports', () => {
 
     // Measures come back normalized to string | null by the semantic result contract.
     expect(result.data).toEqual([{ country: 'US', revenue: '100' }]);
-    expect(queries[0]).toContain('SELECT country, SUM(amount) AS revenue FROM orders');
-    expect(queries[0]).toContain('GROUP BY country');
+    expect(queries[0]).toContain('SELECT orders.country AS `country`, SUM(orders.amount) AS `revenue` FROM orders');
+    expect(queries[0]).toContain('GROUP BY `country`');
 
     await client.execute(Orders, {
       dimensions: ['country'],
       measures: ['completedRevenue'],
     });
 
-    expect(queries[1]).toContain("SUM(if((status = 'completed'), amount, 0)) AS completedRevenue");
+    expect(queries[1]).toContain("SUM(if((orders.status = 'completed'), orders.amount, 0)) AS `completedRevenue`");
   });
 });

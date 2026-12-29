@@ -3,7 +3,7 @@ import { dataset } from '../dataset.js';
 import { dimension } from '../field.js';
 import { measure } from '../measure.js';
 import { createDatasetClient } from '../executor.js';
-import { createInMemoryBackend } from '../in-memory-backend.js';
+import { createRowStoreFactory } from '../tests/support/row-store-builder.js';
 import type { ExecutionContext, SemanticTenantRuntime } from '../types.js';
 import type { SemanticCacheEntry, SemanticCacheStore } from './semantic-query-cache.js';
 
@@ -26,7 +26,7 @@ it.each([Sales, Revenue])('keeps async cache execution bound to its original ten
     delete: key => { entries.delete(key); },
   };
   const client = createDatasetClient({
-    backend: createInMemoryBackend({ sales: rows }), cache: { ttlMs: 60_000, store },
+    queryBuilder: createRowStoreFactory({ sales: rows }), cache: { ttlMs: 60_000, store },
   });
   const context: ExecutionContext = { runtime: { tenant: { in: ['A'] } }, cache: { ttlMs: 60_000 } };
   const query = { filters: [{ field: 'id', operator: 'in' as const, value: [1] }] };
@@ -52,7 +52,7 @@ it.each([
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const store: SemanticCacheStore = { get: async () => { await gate; return undefined; }, set: () => {}, delete: () => {} };
-  const client = createDatasetClient({ backend: createInMemoryBackend({ sales: rows }), cache: { ttlMs: 60_000, store } });
+  const client = createDatasetClient({ queryBuilder: createRowStoreFactory({ sales: rows }), cache: { ttlMs: 60_000, store } });
   const context: ExecutionContext = { runtime: { tenant } };
   const pending = client.execute(Sales, {}, context);
   context.runtime!.tenant = 'B';

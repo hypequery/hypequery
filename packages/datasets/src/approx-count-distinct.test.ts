@@ -5,7 +5,6 @@ import { measure } from './measure.js';
 import { divide } from './formulas.js';
 import { approxCountDistinct } from './aggregations.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { projectAgentSafeCatalog } from './agent-catalog.js';
@@ -70,41 +69,6 @@ describe('approxCountDistinct', () => {
     const client = createDatasetClient({ queryBuilder: sqlFactory({ approx: false }) });
     expect(() => client.toSQL(Events, { measures: ['visitors'] }))
       .toThrow('Query builder does not support approxCountDistinct aggregations.');
-  });
-
-  it('computes an exact distinct count in the in-memory backend', async () => {
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({
-        events: [
-          { id: 1, user_id: 'a', kind: 'view' },
-          { id: 2, user_id: 'a', kind: 'purchase' },
-          { id: 3, user_id: 'b', kind: 'view' },
-        ],
-      }),
-    });
-    const { data } = await client.execute(Events, { measures: ['visitors', 'events'] });
-    expect(data).toEqual([{ visitors: '2', events: '3' }]);
-  });
-
-  it('skips NULL values like ClickHouse uniq and countDistinct', async () => {
-    const NullableEvents = dataset('nullableEvents', {
-      source: 'nullable_events',
-      dimensions: { userId: dimension.string({ column: 'user_id' }) },
-      measures: {
-        estimated: measure.approxCountDistinct('user_id'),
-        exact: measure.countDistinct('user_id'),
-      },
-    });
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({
-        nullable_events: [
-          { user_id: 'a' }, { user_id: 'a' }, { user_id: 'b' },
-          { user_id: null }, { user_id: null },
-        ],
-      }),
-    });
-    expect((await client.execute(NullableEvents, { measures: ['estimated', 'exact'] })).data)
-      .toEqual([{ estimated: '2', exact: '2' }]);
   });
 
   it('is exported as an aggregation helper', () => {

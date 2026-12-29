@@ -5,7 +5,6 @@ import { buildDatasetQuerySignature } from './cache/query-signature.js';
 import { buildDatasetInputSchema, buildMetricInputSchema } from './semantic-query-schema.js';
 import { buildDatasetQueryBuilder } from './dataset-query.js';
 import { prepareDatasetQuery } from './utils/compile-dataset-query.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import type { DatasetHavingCondition, DatasetQuery } from './types.js';
 
@@ -197,13 +196,6 @@ describe('dataset having conditions', () => {
       const query = having({ measure: 'revenue', operator: 'inSubquery', value: 'SELECT 1' } as unknown as DatasetHavingCondition);
       await expect(Promise.resolve().then(() => client.execute(Orders, query, TENANT))).rejects.toThrow(/Unsupported having operator/);
       expect(calls).toEqual([]);
-    });
-
-    it('is refused on the deprecated semantic backend path', async () => {
-      const client = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-      await expect(Promise.resolve().then(() => client.execute(
-        Orders, having({ measure: 'revenue', operator: 'gt', value: 1 }), TENANT,
-      ))).rejects.toThrow('Dataset having conditions require the queryBuilder execution path.');
     });
   });
 

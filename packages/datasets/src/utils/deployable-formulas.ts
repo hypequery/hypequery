@@ -9,7 +9,7 @@
  * instead of a JSON path such as `$.datasets[2].measures[19].expression.right`.
  */
 
-import type { SemanticExpression } from '../semantic-plan.js';
+import type { SemanticExpression } from '../semantic-expression.js';
 import type { AnyDatasetInstance, DatasetMeasureDefinition, DerivedMeasureDefinition } from '../types.js';
 import { isDerivedMeasure, splitDatasetMeasures } from './dataset-measures.js';
 import { datasetFieldSqlError } from './field-sql-validation.js';

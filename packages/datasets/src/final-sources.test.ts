@@ -11,7 +11,6 @@ import {
   measure,
   nullIfZero,
 } from './index.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
@@ -138,26 +137,6 @@ describe('final: true datasets', () => {
       'Dataset "subscriptions" reads its source with FINAL, but the query builder does not implement final()',
     );
     expect(limited.toSQL(RawSubscriptions, { measures: ['mrr'] })).not.toContain('FINAL');
-  });
-
-  it('refuses semantic backends, which cannot apply FINAL', async () => {
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ 'hq_saas.subscriptions': [] }) });
-    await expect(async () => backend.execute(Subscriptions, { measures: ['mrr'] })).rejects.toThrow(
-      'Dataset "subscriptions" reads its source with FINAL, which requires the queryBuilder execution path.',
-    );
-  });
-
-  it('refuses joins to a final target on semantic backends', async () => {
-    const PlainSubscriptions = dataset('plain_subscriptions', {
-      source: 'hq_saas.subscriptions',
-      dimensions: { status: dimension.string() },
-      measures: { mrr: measure.sum('mrr') },
-      relationships: { tenant: belongsTo(() => Tenants, { from: 'tenant_id', to: 'tenant_id' }) },
-    });
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ 'hq_saas.subscriptions': [], 'hq_saas.tenants': [] }) });
-    await expect(async () => backend.execute(PlainSubscriptions, { dimensions: ['tenant.plan'], measures: ['mrr'] })).rejects.toThrow(
-      'Dataset "tenants" reads its source with FINAL',
-    );
   });
 
   it('checks relationship keys on the resolved target rows', async () => {

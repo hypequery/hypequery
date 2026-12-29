@@ -4,7 +4,7 @@ import type {
   DerivedMeasureDefinition,
   FormulaExpr,
 } from '../types.js';
-import type { SemanticExpression } from '../semantic-plan.js';
+import type { SemanticExpression } from '../semantic-expression.js';
 import { isSafeSQLIdentifier } from '../sql-utils.js';
 import { splitDatasetMeasures } from './dataset-measures.js';
 

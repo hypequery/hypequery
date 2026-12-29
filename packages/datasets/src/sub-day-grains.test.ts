@@ -3,7 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
 import { buildProtocolDatasetContract } from './protocol-adapter.js';
@@ -60,46 +59,6 @@ describe('sub-day grains', () => {
       .toBe("SELECT toStartOfHour(toDateTime64(events.created_at, 9, 'UTC')) AS `period`, COUNT(events.id) AS `events` FROM events GROUP BY `period`");
     const perMinute = Events.metric('eventsPerMinute', { measure: 'events' }).by('minute');
     expect(client.toSQL(perMinute)).toContain("toStartOfMinute(toDateTime64(events.created_at, 9, 'UTC')) AS `period`");
-  });
-
-  it('buckets sub-day periods with their time of day in the in-memory backend', async () => {
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({
-        events: [
-          { id: 1, kind: 'a', created_at: '2024-01-01T10:05:30Z' },
-          { id: 2, kind: 'a', created_at: '2024-01-01T10:55:00Z' },
-          { id: 3, kind: 'a', created_at: '2024-01-01T11:10:00Z' },
-        ],
-      }),
-    });
-    const hourly = await client.execute(Events, { measures: ['events'], by: 'hour' });
-    expect(hourly.data).toEqual(expect.arrayContaining([
-      { period: '2024-01-01 10:00:00', events: '2' },
-      { period: '2024-01-01 11:00:00', events: '1' },
-    ]));
-    const minutely = await client.execute(Events, { measures: ['events'], by: 'minute' });
-    expect(minutely.data.map(row => row.period)).toEqual(expect.arrayContaining([
-      '2024-01-01 10:05:00', '2024-01-01 10:55:00', '2024-01-01 11:10:00',
-    ]));
-  });
-
-  it('keeps offset-free ClickHouse timestamps in their wall-clock buckets', async () => {
-    const previousTimeZone = process.env.TZ;
-    process.env.TZ = 'Europe/Madrid';
-    try {
-      const client = createDatasetClient({
-        backend: createInMemoryBackend({
-          events: [{ id: 1, kind: 'a', created_at: '2024-07-01 10:05:30' }],
-        }),
-      });
-      const hourly = await client.execute(Events, { measures: ['events'], by: 'hour' });
-      const minutely = await client.execute(Events, { measures: ['events'], by: 'minute' });
-      expect(hourly.data[0]?.period).toBe('2024-07-01 10:00:00');
-      expect(minutely.data[0]?.period).toBe('2024-07-01 10:05:00');
-    } finally {
-      if (previousTimeZone === undefined) delete process.env.TZ;
-      else process.env.TZ = previousTimeZone;
-    }
   });
 
   it('advertises every grain by default', () => {

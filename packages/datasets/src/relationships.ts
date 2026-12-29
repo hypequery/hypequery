@@ -14,9 +14,9 @@
  * `LEFT ANY JOIN`), so a mis-declared to-one relationship cannot inflate an
  * aggregate, but it does make the join pick an arbitrary one of the matching
  * target rows. Builders without `leftAnyJoin` are refused rather than
- * downgraded to a fan-out `leftJoin`. The in-memory backend refuses duplicate
- * target keys outright, and `checkRelationships()` reports them against a live
- * database, so a wrong declaration can be caught before it skews results.
+ * downgraded to a fan-out `leftJoin`. `checkRelationships()` reports duplicate
+ * target keys against a live database, so a wrong declaration can be caught
+ * before it skews results.
  *
  * @example
  * ```ts

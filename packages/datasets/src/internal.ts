@@ -12,18 +12,6 @@
 export { createDatasetClient, DatasetClientImpl, MetricQueryEngine } from './executor.js';
 export { datasetForStream } from './utils/stream-ceiling.js';
 export type { DatasetClient, CreateDatasetClientOptions, MetricQueryEngineOptions } from './executor.js';
-export { createInMemoryBackend } from './in-memory-backend.js';
-export type { InMemoryTable, InMemoryTables } from './in-memory-backend.js';
-export type {
-  PlanNode,
-  SemanticBackend,
-  SemanticBackendResult,
-  SemanticExpression,
-  SemanticAggregationPlan,
-  SemanticDimensionPlan,
-  SemanticGrainPlan,
-} from './semantic-plan.js';
-
 // Query builder protocol - duck-typed interfaces for DB-agnostic execution
 export type { DatasetSqlDialect } from './dataset-sql-dialect.js';
 export { clickhouseDatasetSqlDialect } from './utils/clickhouse-dataset-sql-dialect.js';

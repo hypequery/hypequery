@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dataset, dimension, measure } from './index.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { datasetCacheKey } from './cache/protocol-cache-keys.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import type { DatasetQuery } from './types.js';
@@ -346,11 +345,9 @@ describe('RFC 0026 calculations in the dataset client', () => {
     }, TENANT)).toContain('OVER ()');
   });
 
-  it('runs uncached and refuses the backend path', async () => {
+  it('runs uncached', () => {
     const query: DatasetQuery = { measures: ['revenue'], calculations: [{ name: 'x', filter: { measure: 'revenue', where: WEB } }] };
     expect(datasetCacheKey({ secret: new Uint8Array(32), namespace: 'test' } as never, Orders, query, TENANT, undefined)).toBeUndefined();
-    const client = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    await expect(Promise.resolve().then(() => client.execute(Orders, query, TENANT))).rejects.toThrow(/queryBuilder execution path/);
   });
 
   describe('alongside RFC 0029 filters, fill and time keys', () => {

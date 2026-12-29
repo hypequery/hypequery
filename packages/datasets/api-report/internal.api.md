@@ -74,17 +74,12 @@ export function createDatasetClient(options: CreateDatasetClientOptions): Datase
 
 // @public (undocumented)
 export interface CreateDatasetClientOptions {
-    // @deprecated
-    backend?: SemanticBackend;
     cache?: SemanticCacheOptions;
     now?: () => Date;
-    queryBuilder?: QueryBuilderFactoryInput;
+    queryBuilder: QueryBuilderFactoryInput;
     queryCost?: QueryCostSetting;
     timezone?: string;
 }
-
-// @public @deprecated (undocumented)
-export function createInMemoryBackend(tables: InMemoryTables): SemanticBackend;
 
 // @public
 interface DatasetCachePolicy {
@@ -149,10 +144,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     execute<TDatasetName extends string, TMetricName extends string, TDataset extends TypedDataset<TDatasetName>, const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>>(target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>, query?: TQuery, context?: ExecutionContext): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
     // (undocumented)
     getCacheStats(): SemanticCacheStats;
-    // (undocumented)
-    planDataset(ds: AnyDatasetInstance, query?: DatasetQuery, context?: ExecutionContext): PlanNode;
-    // (undocumented)
-    planMetric(metric: MetricRef | GrainedMetricRef, query?: MetricQuery, context?: ExecutionContext): PlanNode;
     // (undocumented)
     stream<TRow = Record<string, unknown>, TTarget extends SemanticTarget = SemanticTarget>(target: TTarget, query?: SemanticQuery<TTarget>, context?: ExecutionContext): Promise<SemanticStreamResult<TRow>>;
     // (undocumented)
@@ -821,12 +812,6 @@ interface GrainedMetricRef<TDatasetName extends string = string, TMetricName ext
 // @public (undocumented)
 type InferDimensionType<T extends DimensionDefinition> = T['fieldType'] extends 'string' ? string : T['fieldType'] extends 'number' ? number : T['fieldType'] extends 'boolean' ? boolean : T['fieldType'] extends 'timestamp' ? string : never;
 
-// @public (undocumented)
-export type InMemoryTable = Array<Record<string, unknown>>;
-
-// @public (undocumented)
-export type InMemoryTables = Record<string, InMemoryTable>;
-
 // @public
 export function isSafeSQLIdentifier(identifier: string): boolean;
 
@@ -1142,31 +1127,6 @@ type PeriodSelection<TQuery> = TQuery extends {
     period?: string | null;
 } : {};
 
-// @public @deprecated (undocumented)
-export type PlanNode = {
-    kind: 'aggregate';
-    source: string;
-    dimensions: SemanticDimensionPlan[];
-    aggregations: SemanticAggregationPlan[];
-    filters: MetricFilter[];
-    grain?: SemanticGrainPlan;
-    orderBy?: MetricOrderBy[];
-    limit?: number;
-    offset?: number;
-    tenant?: SemanticTenantPredicate;
-    joins?: SemanticJoinPlan[];
-} | {
-    kind: 'derive';
-    input: PlanNode;
-    metrics: Array<{
-        name: string;
-        expression: SemanticExpression;
-    }>;
-    orderBy?: MetricOrderBy[];
-    limit?: number;
-    offset?: number;
-};
-
 // @public (undocumented)
 type QueryableRelationshipDimensionNames<TRelationships extends Record<string, RelationshipDefinition>> = {
     [TRelationshipName in KnownStringKeys<TRelationships>]: TRelationships[TRelationshipName] extends RelationshipDefinition<infer TTarget, infer TKind> ? TKind extends 'hasMany' ? never : TTarget extends DatasetInstance<infer TDimensions, any, any, any> ? `${TRelationshipName}.${NonSqlDimensionNames<TDimensions>}` : never : never;
@@ -1460,50 +1420,12 @@ type SelectedDimensions<TDataset extends DatasetInstance<any, any, any, any>, TQ
     dimensions: readonly (infer TName)[];
 } ? Extract<TName, DatasetDimensionNames<TDataset>> : never;
 
-// @public @deprecated (undocumented)
-export interface SemanticAggregationPlan {
-    // (undocumented)
-    aggregation: AggregationType;
-    argField?: string;
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    filters?: MetricFilter[];
-    level?: number;
-    // (undocumented)
-    name: string;
-}
-
 // @public
 interface SemanticArrowStreamResult {
     // (undocumented)
     data: ReadableStream<Uint8Array>;
     // (undocumented)
     meta: SemanticStreamMeta;
-}
-
-// @public @deprecated (undocumented)
-export interface SemanticBackend {
-    // (undocumented)
-    execute<T = Record<string, unknown>>(plan: PlanNode, options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<SemanticBackendResult<T>>;
-    // (undocumented)
-    explain?(plan: PlanNode): Promise<{
-        sql?: string;
-    }>;
-}
-
-// @public @deprecated (undocumented)
-export interface SemanticBackendResult<T = Record<string, unknown>> {
-    // (undocumented)
-    data: T[];
-    // (undocumented)
-    meta?: {
-        timingMs?: number;
-        sql?: string;
-        tenant?: string;
-    };
 }
 
 // @public (undocumented)
@@ -1568,16 +1490,6 @@ interface SemanticCacheStore {
     set(key: string, entry: SemanticCacheEntry): void | Promise<void>;
 }
 
-// @public @deprecated (undocumented)
-export interface SemanticDimensionPlan {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    fieldType?: FieldType;
-    // (undocumented)
-    name: string;
-}
-
 // @public (undocumented)
 interface SemanticExecutionRuntime {
     // (undocumented)
@@ -1587,8 +1499,8 @@ interface SemanticExecutionRuntime {
     tenant?: SemanticTenantRuntime;
 }
 
-// @public @deprecated (undocumented)
-export type SemanticExpression = {
+// @public
+type SemanticExpression = {
     kind: 'ref';
     name: string;
 } | {
@@ -1624,34 +1536,6 @@ type SemanticFiltersDefinition = Record<string, SemanticFilterDefinition>;
 
 // @public (undocumented)
 type SemanticFunctionName = 'nullIfZero' | 'coalesce' | 'round' | 'floor' | 'ceil';
-
-// @public @deprecated (undocumented)
-export interface SemanticGrainPlan {
-    // (undocumented)
-    field: string;
-    // (undocumented)
-    output: 'period';
-    // (undocumented)
-    unit: TimeGrain;
-    // (undocumented)
-    weekStart?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-}
-
-// @public
-interface SemanticJoinPlan {
-    // (undocumented)
-    from: string;
-    // (undocumented)
-    relationship: string;
-    // (undocumented)
-    source: string;
-    // (undocumented)
-    tenant?: SemanticTenantPredicate;
-    // (undocumented)
-    to: string;
-    // (undocumented)
-    type: 'left';
-}
 
 // @public
 interface SemanticMetadata {
@@ -1697,17 +1581,6 @@ interface SemanticStreamResult<T = Record<string, unknown>> {
 
 // @public (undocumented)
 type SemanticTarget = MetricRef | GrainedMetricRef | AnyDatasetInstance;
-
-// @public (undocumented)
-type SemanticTenantPredicate = {
-    field: string;
-    operator: 'eq';
-    value: string;
-} | {
-    field: string;
-    operator: 'in';
-    value: string[];
-};
 
 // @public (undocumented)
 type SemanticTenantRuntime = string | {

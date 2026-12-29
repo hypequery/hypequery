@@ -3,7 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { resolveRelativeDateRange } from './utils/relative-date-range.js';
 import { relativeDateFilterError, resolveRelativeDateFilters } from './utils/relative-date-filters.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
@@ -128,14 +127,6 @@ describe('inDateRange query filters (RFC 0029)', () => {
     expect(params()).toEqual(['2026-11-22', '2026-11-23']);
     now = new Date('2026-11-23T00:00:01Z');
     expect(params()).toEqual(['2026-11-23', '2026-11-24']);
-  });
-
-  it('keeps top-level bounds flat for the deprecated backend plan', () => {
-    const memory = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }), now: () => NOW });
-    const plan = memory.planDataset(Orders, {
-      measures: ['orders'], filters: [{ field: 'createdAt', operator: 'inDateRange', value: 'last 7 days' }],
-    }) as unknown as { filters: { operator: string; value: unknown }[] };
-    expect(plan.filters.map(filter => [filter.operator, filter.value])).toEqual([['gte', '2026-11-15'], ['lt', '2026-11-22']]);
   });
 
   it('refuses inDateRange in measure filters and segments', () => {

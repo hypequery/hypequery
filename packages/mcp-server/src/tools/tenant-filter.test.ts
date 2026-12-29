@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   createDatasetClient,
-  createInMemoryBackend,
   dataset,
   dimension,
   measure,
 } from '@hypequery/datasets';
+import type { QueryBuilderFactoryLike, QueryBuilderLike } from '@hypequery/datasets';
 import { classifyMCPToolError } from '../errors.js';
 import { HypequeryMCPExecutor } from '../executor.js';
 import { TENANT_FIELD_NOT_FILTERABLE, tenantFieldFilterError } from './utils/tenant-filter.js';
@@ -33,7 +33,31 @@ const rows = [
   { id: '5', tenant_id: 't-2', kind: 'click' },
 ];
 
-const analytics = createDatasetClient({ backend: createInMemoryBackend({ events: rows }) });
+/** Counts the rows left after the conditions the query carries, so a missing tenant filter shows. */
+const queryBuilder: QueryBuilderFactoryLike = {
+  table: () => {
+    let matching = rows;
+    const builder = {
+      select: () => builder,
+      count: () => builder,
+      groupBy: () => builder,
+      limit: () => builder,
+      where: (column: string, _operator: string, value: unknown) => {
+        const field = column.replace(/`/g, '').split('.').at(-1) as keyof (typeof rows)[number];
+        matching = matching.filter(row => row[field] === value);
+        return builder;
+      },
+      toSQLWithParams: () => ({ sql: 'SELECT 1', parameters: [] }),
+      execute: async () => [...new Set(matching.map(row => row.tenant_id))].map(tenantId => ({
+        tenantId, events: matching.filter(row => row.tenant_id === tenantId).length,
+      })),
+    } as unknown as QueryBuilderLike;
+    return builder;
+  },
+  rawQuery: async () => [],
+};
+
+const analytics = createDatasetClient({ queryBuilder });
 
 function executor() {
   return new HypequeryMCPExecutor({
