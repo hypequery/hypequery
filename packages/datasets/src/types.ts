@@ -606,7 +606,41 @@ export interface MetricResultMeta {
   cache?: SemanticCacheMetaInfo;
   /** The typed output columns a dataset query's calculations added (RFC 0026). */
   calculations?: DatasetCalculationColumn[];
+  /** What the query cost the database. Present when `queryCost` is on. */
+  cost?: QueryCost;
 }
+
+/**
+ * What one dataset query cost the database, for finding the dataset, chart or
+ * tenant behind an expensive workload.
+ */
+export interface QueryCost {
+  /** The queried dataset's name. */
+  dataset: string;
+  tenant?: string;
+  /**
+   * True when this call ran no query of its own: the rows came from the
+   * result cache or from an identical query already running. The counters are
+   * then absent, so adding costs up never counts a query twice.
+   */
+  cached: boolean;
+  /** Statements run, including checks before the query itself. */
+  statements?: number;
+  /** Rows read, summed over the statements. Absent when the database did not report it for each one. */
+  readRows?: number;
+  /** Uncompressed bytes read, summed the same way. */
+  readBytes?: number;
+  /** Server-side execution time, summed the same way. */
+  elapsedMs?: number;
+  /** The database's query ids, to look the statements up in its query log. */
+  queryIds?: string[];
+}
+
+/**
+ * `true` adds `meta.cost` to results. A function also receives each cost,
+ * including those of background cache refreshes, which have no caller.
+ */
+export type QueryCostSetting = boolean | ((cost: QueryCost) => void);
 
 export interface MetricResult<T = Record<string, unknown>> {
   data: T[];
@@ -680,6 +714,8 @@ export interface ExecutionContext {
    * `{ ttlMs }` opts this call into caching (or overrides the client default).
    */
   cache?: SemanticCacheRuntime | false;
+  /** Overrides the client's `queryCost` for this call. */
+  queryCost?: QueryCostSetting;
 }
 
 export interface SemanticFilterDefinition extends SemanticMetadata {

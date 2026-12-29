@@ -36,6 +36,7 @@ import { buildDocsHtml } from './docs-ui.js';
 import { ServeQueryLogger } from './query-logger.js';
 import { ServeHttpError } from './errors.js';
 import { checkClientSchema } from './utils/client-schema-precondition.js';
+import { attachQueryCostReporter } from './semantic/datasets/utils/query-cost-reporter.js';
 import { clientResponse } from './semantic/datasets/utils/client-response-meta.js';
 import {
   checkRoleAuthorization,
@@ -483,6 +484,18 @@ export const executeEndpoint = async <
     // The pipeline owns the authenticated principal: neither the context factory
     // nor caller-supplied context may replace it after authorization ran.
     context.auth = authContext;
+    if (hooks.onQueryCost) {
+      attachQueryCostReporter(context, cost => {
+        void safeInvokeHook('onQueryCost', hooks.onQueryCost, {
+          requestId,
+          queryKey: endpoint.key,
+          metadata: metadataWithAuth,
+          request,
+          auth: authContext,
+          cost,
+        });
+      });
+    }
 
     const activeTenantConfig = endpoint.tenantIndependent
       ? undefined

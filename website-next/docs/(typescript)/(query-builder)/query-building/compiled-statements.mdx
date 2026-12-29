@@ -174,11 +174,30 @@ db.table('events').orderBy(request.query.sort);
 
 SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`.
 
+## Read query statistics
+
+Pass `onStatistics` to see what ClickHouse read for one query. It works with `execute()`, `db.query()` and `db.rawQuery()`:
+
+<CodeBlock>
+```typescript
+await db.table('orders').sum('amount', 'revenue').execute({
+  onStatistics: ({ readRows, readBytes, elapsedMs, queryId }) => {
+    console.log(`${queryId}: ${readRows} rows, ${readBytes} bytes, ${elapsedMs} ms`);
+  },
+});
+```
+</CodeBlock>
+
+The rows are the same with or without it. ClickHouse finishes the query before it sends the first row when it is set,
+because its totals are only exact then. It is not called for cached rows, streams or failed queries.
+
 ## Custom adapters
 
 `DatabaseAdapter` gains optional compiled capabilities: `queryCompiled`, `streamCompiled`, `streamArrowCompiled` and `command`. Each takes a `CompiledStatement` and must send its `parameters` separately from `sql`, for example as ClickHouse `query_params` or through an embedded engine's binding API. When an adapter doesn't implement them, hypequery falls back to the positional `query(sql, params)` contract, which keeps working unchanged throughout 2.x.
 
 An adapter that only receives positional calls can still bind natively by converting them with `toCompiledStatement(sql, params)`.
+
+To support `onStatistics`, call `options.onStatistics` once after a query's rows have been read. An adapter without statistics can ignore it.
 
 ## Preparing for 3.0
 
