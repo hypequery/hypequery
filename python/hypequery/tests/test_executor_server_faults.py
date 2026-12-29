@@ -223,9 +223,7 @@ def test_a_wrong_server_password_is_a_503_with_the_reason_only_in_the_log(
         )
 
     assert response.status_code == 503
-    assert response.json() == {
-        "error": {"type": "CLICKHOUSE_UNREACHABLE", "message": FIXED_MESSAGE}
-    }
+    assert response.json() == {"error": {"type": "DATABASE_UNREACHABLE", "message": FIXED_MESSAGE}}
     assert "www-authenticate" not in response.headers
     for leaked in ("ClickHouse", "password", "credential", "WRONG_PASSWORD", "secret"):
         assert leaked not in response.text

@@ -211,6 +211,11 @@ Node adapter, a stream that sends nothing for `streamIdleTimeout` (default: the 
 `streamTimeout` (default: no limit) is stopped, which also stops its query; on fetch runtimes the platform bounds the
 response.
 
+## When the database is down
+
+If ClickHouse or Postgres can't be reached, dataset and metric endpoints answer `503` with the error type
+`DATABASE_UNREACHABLE`. The driver's message, which can name your host, goes to `onError` and not to the caller.
+
 For routing, auth, OpenAPI, and React hooks, see the [Serve docs](/docs/http-openapi) and [React docs](/docs/react/getting-started).
 
 

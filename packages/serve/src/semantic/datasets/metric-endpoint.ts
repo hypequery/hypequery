@@ -35,6 +35,7 @@ import {
 import { resolveLocalAuthRequirement } from '../../auth-requirement.js';
 import { endpointMaxLimit } from './utils/client-endpoint-profile.js';
 import { assertRelatedDatasetAccess, type RelatedDatasetPolicies } from './utils/related-dataset-policy.js';
+import { runDatabaseQuery } from '../../utils/database-connection-errors.js';
 
 // ---------------------------------------------------------------------------
 // Zod schemas for metric query input / output
@@ -212,7 +213,7 @@ export function createMetricEndpoint<TAuth extends AuthContext>(
     }
 
     // Execute with tenant context; per-entry cache TTL applies server-side.
-    const result = await analytics.execute(metricRef, query, {
+    const result = await runDatabaseQuery(() => analytics.execute(metricRef, query, {
       runtime: {
         ...runtime,
         builderFactory: runtimeBuilderFactory,
@@ -221,7 +222,7 @@ export function createMetricEndpoint<TAuth extends AuthContext>(
       cache: typeof resolved.cache === 'number' && resolved.cache > 0
         ? { ttlMs: resolved.cache }
         : undefined,
-    });
+    }));
 
     // Decide whether to include meta — `includeMeta` input field or x-include-meta header.
     const includeMeta = input.includeMeta === true
