@@ -7,6 +7,7 @@ import type {
   CacheStats
 } from './types.js';
 import { defaultSerialize, defaultDeserialize } from './serialization.js';
+import type { FullScanChecker } from '../utils/full-scan.js';
 import type { IdentifierChecker } from '../utils/identifier-policy.js';
 import type { MissingFinalChecker } from '../utils/missing-final.js';
 import type { SharedFetch } from './shared-fetch.js';
@@ -33,6 +34,8 @@ export interface QueryRuntimeContext {
   parsedValues: Map<string, ParsedValueEntry>;
   /** Development warning for reads that miss `FINAL`; see `createMissingFinalChecker`. */
   checkMissingFinal?: MissingFinalChecker;
+  /** Development warning for filters that can't use an index; see `createFullScanChecker`. */
+  checkFullScan?: FullScanChecker;
   /** Checks the names given to builder methods; see `createIdentifierChecker`. */
   checkIdentifiers?: IdentifierChecker;
 }

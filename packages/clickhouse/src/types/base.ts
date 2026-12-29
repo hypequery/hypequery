@@ -97,6 +97,8 @@ export interface TableSourceNode {
   final?: boolean;
   /** Set by `allowDuplicates()`: reading without `FINAL` is intended. Never rendered. */
   allowDuplicates?: boolean;
+  /** Set by `allowFullScan()`: filters that can't use the sorting key are intended. Never rendered. */
+  allowFullScan?: boolean;
   /**
    * The name resolves to a CTE declared on this query rather than to a table.
    * It renders identically, but table-only modifiers (`FINAL`, `PREWHERE`) do

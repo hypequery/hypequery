@@ -55,6 +55,7 @@ import { mergeCacheOptionsPartial, initializeCacheRuntime } from './cache/utils.
 import { InsertBuilder, type InsertQB } from './insert-builder.js';
 import type { ColumnDefaults } from '../types/insert.js';
 import type { TableMetadataMap } from '../types/table-metadata.js';
+import { createFullScanChecker } from './utils/full-scan.js';
 import { createIdentifierChecker, type IdentifierPolicy } from './utils/identifier-policy.js';
 import { createMissingFinalChecker } from './utils/missing-final.js';
 import { redactStatement } from './compiled/redact.js';
@@ -703,6 +704,24 @@ export class QueryBuilder<
     return this.updateQuery(query => (
       query.from?.kind === 'table'
         ? { ...query, from: { ...query.from, allowDuplicates: true } }
+        : query
+    ));
+  }
+
+  /**
+   * Marks filtering this table without its sorting key as intended, which
+   * silences the development warning. The SQL is unchanged.
+   *
+   * @example
+   * ```ts
+   * db.table('events').allowFullScan().where('status', 'eq', 'failed').count('id', 'failures');
+   * ```
+   */
+  allowFullScan(this: TableSourceMethodThis<State, this>): this;
+  allowFullScan(): this {
+    return this.updateQuery(query => (
+      query.from?.kind === 'table'
+        ? { ...query, from: { ...query.from, allowFullScan: true } }
         : query
     ));
   }
@@ -1651,7 +1670,9 @@ export type SelectQB<
 
 /**
  * Pass the generated `tables` to get a development warning when a query reads a
- * `ReplacingMergeTree` without `FINAL`. Set `identifierPolicy` to report or
+ * `ReplacingMergeTree` without `FINAL`, or filters a table by columns no index
+ * covers. `allowFullScan` turns the second one off, everywhere or for the
+ * tables you list. Set `identifierPolicy` to report or
  * reject table, column and alias names that are not valid identifiers.
  */
 export type CreateQueryBuilderConfig =
@@ -1661,6 +1682,7 @@ export type CreateQueryBuilderConfig =
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
     identifierPolicy?: IdentifierPolicy;
+    allowFullScan?: boolean | readonly string[];
   })
   | {
     adapter: DatabaseAdapter;
@@ -1668,6 +1690,7 @@ export type CreateQueryBuilderConfig =
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
     identifierPolicy?: IdentifierPolicy;
+    allowFullScan?: boolean | readonly string[];
   };
 
 export function createQueryBuilder<
@@ -1676,7 +1699,7 @@ export function createQueryBuilder<
 >(
   config: CreateQueryBuilderConfig
 ) {
-  const { tables, identifierPolicy, ...adapterConfig } = config;
+  const { tables, identifierPolicy, allowFullScan, ...adapterConfig } = config;
   const { cache: cacheConfig, adapter, dialect } = config as {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
@@ -1690,6 +1713,7 @@ export function createQueryBuilder<
     tables,
     'clickhouse_settings' in config ? config.clickhouse_settings : undefined,
   );
+  runtime.checkFullScan = createFullScanChecker(tables, allowFullScan);
   runtime.checkIdentifiers = createIdentifierChecker(identifierPolicy);
   const rootScope = new CteScope<Schema>({
     runtime,
