@@ -23,7 +23,7 @@ export const FORBIDDEN_MARKERS = Object.freeze([
   { surface: "ClickHouse client", marker: "X-ClickHouse-User" },
   { surface: "ClickHouse client", marker: "X-ClickHouse-Key" },
   { surface: "ClickHouse client", marker: "X-ClickHouse-Summary" },
-  { surface: "query builder or planner", marker: "toSQLWithParams" },
+  { surface: "query builder or planner", marker: "toSQLWithPlaceholders" },
   { surface: "query builder or planner", marker: "leftAnyJoin" },
   { surface: "portable semantic executor", marker: "PortableExecutionUnsupportedError" },
   { surface: "portable semantic executor", marker: "PortableExecutionBudgetError" },

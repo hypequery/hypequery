@@ -46,7 +46,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hypequery/protocol": "0.31.0"
+    "@hypequery/protocol": "0.32.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
