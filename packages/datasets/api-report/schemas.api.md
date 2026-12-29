@@ -427,6 +427,20 @@ interface DatasetSqlSource {
     sql: string;
 }
 
+// @public
+interface DatasetStatementRunner {
+    // (undocumented)
+    query<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<T[]>;
+    stream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<T[]>>;
+    streamArrow?(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<Uint8Array>>;
+}
+
 // @public (undocumented)
 export interface DatasetToolAnalytics {
     // (undocumented)
@@ -898,7 +912,8 @@ interface QueryBuilderFactoryCompatible {
     // (undocumented)
     readonly datasetSqlDialect?: DatasetSqlDialect;
     // (undocumented)
-    rawQuery(sql: string, params?: never): Promise<unknown>;
+    readonly datasetStatements?: DatasetStatementRunner;
+    rawQuery?(sql: string, params?: never): Promise<unknown>;
     // (undocumented)
     table(name: never): unknown;
 }
@@ -909,6 +924,7 @@ type QueryBuilderFactoryInput = QueryBuilderFactoryLike | QueryBuilderFactoryCom
 // @public
 interface QueryBuilderFactoryLike {
     readonly datasetSqlDialect?: DatasetSqlDialect;
+    readonly datasetStatements?: DatasetStatementRunner;
     rawArrowStream?(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<Uint8Array>>;

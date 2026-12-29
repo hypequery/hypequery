@@ -14,7 +14,7 @@ import {
 import { queryTimeFilter } from './query-timezone.js';
 import { applyFilterTree, applyWherePredicate } from './filter-predicate-tree.js';
 import { filterLeaves } from './filter-tree.js';
-import { StatementParameters, type PlannedStatement } from './statement-parameters.js';
+import { positionalBuilderStatement, StatementParameters, type PlannedStatement } from './statement-parameters.js';
 import { formulaExpressionSql } from './derived-measure-sql.js';
 import { isTenantScopedFilter } from './metric-handle.js';
 import { buildRelationshipBuilderContext } from './relationship-builder-plan.js';
@@ -98,7 +98,7 @@ export function buildDerivedMetricSql(
 
   // Check the builder's own SQL: embedded text may be an opaque block marker.
   // Replaced by a plan-level check in HQ-197.
-  const cteStatement = cteBuilder.toSQLWithParams();
+  const cteStatement = positionalBuilderStatement(cteBuilder);
   const groupingErrors = validateDerivedCteGrouping(cteStatement.sql, aggregateAliases, groupByParts, selectParts);
   if (groupingErrors.length > 0) {
     throw new Error(groupingErrors.join('; '));

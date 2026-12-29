@@ -17,8 +17,8 @@ export function isQueryBuilderFactoryLike(value: unknown): value is QueryBuilder
     value !== null &&
     'table' in value &&
     typeof value.table === 'function' &&
-    'rawQuery' in value &&
-    typeof value.rawQuery === 'function'
+    (('rawQuery' in value && typeof value.rawQuery === 'function') ||
+      ('datasetStatements' in value && typeof value.datasetStatements === 'object' && value.datasetStatements !== null))
   );
 }
 
