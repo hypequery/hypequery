@@ -39,11 +39,17 @@ export interface ServeResponse<TData = unknown> {
 
 export type ServeHandler = (request: ServeRequest) => Promise<ServeResponse<unknown>>;
 
+/**
+ * The `type` of an error response. `CLICKHOUSE_UNREACHABLE` is deprecated in
+ * favour of `DATABASE_UNREACHABLE`, which also covers Postgres. It stays valid
+ * for handlers that throw it, and is removed in 2.0.
+ */
 export type ServeErrorType =
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "QUERY_FAILURE"
+  | "DATABASE_UNREACHABLE"
   | "CLICKHOUSE_UNREACHABLE"
   | "RATE_LIMITED"
   | "NOT_FOUND"

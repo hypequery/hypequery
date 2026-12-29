@@ -25,7 +25,7 @@ ServeErrorType: TypeAlias = Literal[
     "UNAUTHORIZED",
     "FORBIDDEN",
     "QUERY_FAILURE",
-    "CLICKHOUSE_UNREACHABLE",
+    "DATABASE_UNREACHABLE",
     "RATE_LIMITED",
     "NOT_FOUND",
     "PAYLOAD_TOO_LARGE",
@@ -49,7 +49,7 @@ _CATEGORIES: Mapping[CompiledQueryErrorCategory, tuple[int, ServeErrorType]] = {
     "too-large": (413, "PAYLOAD_TOO_LARGE"),
     "aborted": (503, "SERVICE_UNAVAILABLE"),
     "deadline-exceeded": (504, "GATEWAY_TIMEOUT"),
-    "unavailable": (503, "CLICKHOUSE_UNREACHABLE"),
+    "unavailable": (503, "DATABASE_UNREACHABLE"),
     "internal": (500, "INTERNAL_SERVER_ERROR"),
 }
 

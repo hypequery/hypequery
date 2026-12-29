@@ -102,7 +102,7 @@ error. `type` is a `ServeErrorType`:
 | `PAYLOAD_TOO_LARGE` | The body exceeded the limit |
 | `RATE_LIMITED` | The rate limit was exceeded |
 | `QUERY_FAILURE` | The query failed |
-| `CLICKHOUSE_UNREACHABLE` | ClickHouse could not be reached |
+| `DATABASE_UNREACHABLE` | The database could not be reached, or rejected the server's own credentials |
 | `GATEWAY_TIMEOUT` | The query timed out |
 | `SERVICE_UNAVAILABLE` | The service cannot take the request |
 | `INTERNAL_SERVER_ERROR` | An unexpected failure |

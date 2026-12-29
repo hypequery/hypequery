@@ -641,7 +641,7 @@ def test_live_rotated_server_password_is_a_503_not_a_401(
     assert response.status_code == 503, response.text
     assert response.json() == {
         "error": {
-            "type": "CLICKHOUSE_UNREACHABLE",
+            "type": "DATABASE_UNREACHABLE",
             "message": "The query executor is unavailable.",
         }
     }
