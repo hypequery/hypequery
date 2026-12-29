@@ -1,4 +1,5 @@
 import type { DatasetStatementRunner, QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder-protocol.js';
+import type { StatementCostCollector } from './query-cost.js';
 
 type Rows = Record<string, unknown>[];
 
@@ -26,6 +27,8 @@ export interface StatementRunnerOptions {
   abortSignal?: AbortSignal;
   /** Raw statements that must succeed, in order, before the query runs. */
   preflight?: readonly RawStatement[];
+  /** Collects what each statement of `execute()` cost. */
+  costs?: StatementCostCollector;
 }
 
 /**
@@ -50,10 +53,11 @@ export function statementRunner(
   target: StatementTarget,
   options: StatementRunnerOptions = {},
 ): StatementRunner {
-  const { abortSignal, preflight = [] } = options;
+  const { abortSignal, preflight = [], costs } = options;
+  const statementOptions = () => (costs ? { abortSignal, onStatistics: costs.statement() } : { abortSignal });
   const run = async <T>(open: () => Promise<T>): Promise<T> => {
     for (const statement of preflight) {
-      await factoryStatements(factory).query(statement.sql, [...statement.parameters], { abortSignal });
+      await factoryStatements(factory).query(statement.sql, [...statement.parameters], statementOptions());
     }
     return open();
   };
@@ -61,7 +65,7 @@ export function statementRunner(
   if (target.kind === 'builder') {
     const { builder } = target;
     return {
-      execute: () => run(() => builder.execute({ abortSignal })),
+      execute: () => run(() => builder.execute(statementOptions())),
       stream: () => run(() => {
         if (!builder.stream) throw unsupported('stream()', 'query builder');
         return builder.stream({ abortSignal });
@@ -76,7 +80,7 @@ export function statementRunner(
   const { sql } = target.statement;
   const parameters = () => [...target.statement.parameters];
   return {
-    execute: () => run(() => factoryStatements(factory).query(sql, parameters(), { abortSignal })),
+    execute: () => run(() => factoryStatements(factory).query(sql, parameters(), statementOptions())),
     stream: () => run(() => {
       const statements = factoryStatements(factory);
       if (!statements.stream) throw unsupported('rawStream()', 'query builder factory');

@@ -212,6 +212,7 @@ export async function executeWithCache<
       const rows = await builder.getExecutor().execute({
         queryId: options?.queryId,
         abortSignal,
+        onStatistics: options?.onStatistics,
         logContext: { cacheStatus, cacheKey: key, cacheMode: mode }
       });
       throwIfAborted(abortSignal);
@@ -265,6 +266,7 @@ export async function executeWithCache<
     return builder.getExecutor().execute({
       queryId: options?.queryId,
       abortSignal: options?.abortSignal,
+      onStatistics: options?.onStatistics,
       logContext: { cacheStatus, cacheMode: mode }
     });
   }

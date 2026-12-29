@@ -1,4 +1,4 @@
-import type { DatabaseAdapter, QueryExecutionOptions } from './adapters/database-adapter.js';
+import type { DatabaseAdapter, QueryExecutionOptions, QueryStatistics } from './adapters/database-adapter.js';
 import { createClickHouseAdapter } from './adapters/clickhouse-adapter.js';
 import { ClickHouseDialect } from './dialects/clickhouse-dialect.js';
 import type { SqlDialect } from './dialects/sql-dialect.js';
@@ -161,6 +161,11 @@ export interface ExecuteOptions {
   queryId?: string;
   cache?: CacheOptions | false;
   abortSignal?: AbortSignal;
+  /**
+   * Receives the rows and bytes the server read for this query. Not called
+   * when the rows come from the cache or from another call's running query.
+   */
+  onStatistics?: (statistics: QueryStatistics) => void;
 }
 
 export interface StreamOptions {
