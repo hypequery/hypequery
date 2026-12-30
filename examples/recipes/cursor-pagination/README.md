@@ -105,4 +105,4 @@ src/pagination.ts  keysetPage(tenant, 50, cursor)
 - [multi-tenant-embedded-analytics](https://hypequery.com/examples/multi-tenant-embedded-analytics): per-tenant APIs where a feed like this lives.
 - [fastapi-analytics-api](https://hypequery.com/examples/fastapi-analytics-api): the HTTP side in Python.
 
-Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.17.
