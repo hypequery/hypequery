@@ -1,15 +1,12 @@
 import { PROTOCOL_IDENTIFIER_LIMITS } from "@hypequery/protocol";
-import {
-  createDatasetClient,
-  createInMemoryBackend,
-  rehydrateProtocolDeploymentContract,
-} from "@hypequery/datasets";
+import { createDatasetClient, rehydrateProtocolDeploymentContract } from "@hypequery/datasets";
 import { describe, expect, it } from "vitest";
 import type { DiscoveredColumn, DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import { measureEditOf } from "./measure-input";
 import { dimensionEditOf, type DimensionEdit } from "./dimension-input";
 import { tupleElementColumns } from "@hypequery/onboard-engine/tuple-elements";
 import { validateMeasureEdits } from "../edits/measure-edit";
+import { recordingQueryBuilder } from "../recording-query-builder";
 import { suggestDatasetFields, MAX_FIELD_SUGGESTIONS } from "./field-suggestions";
 import { prepareAuthoredContract } from "@/lib/contracts";
 const contract = prepareAuthoredContract({
@@ -144,26 +141,15 @@ describe("field suggestions from discovered columns", () => {
       const model = rehydrateProtocolDeploymentContract(
         prepareAuthoredContract(result.contract).contract,
       ).orders!;
-      const client = createDatasetClient({
-        backend: createInMemoryBackend({
-          orders: [
-            {
-              id: 1,
-              amount: 12,
-              customer_id: "a",
-              state: "paid",
-              created_at: "2026-10-17T00:00:00Z",
-              active: true,
-              country: "GB",
-            },
-          ],
-        }),
-      });
+      const { queryBuilder, queries } = recordingQueryBuilder([{ [suggestion.edit.name]: 1 }]);
+      const client = createDatasetClient({ queryBuilder });
       const response = await client.execute(model, {
         dimensions: suggestion.kind === "dimension" ? [suggestion.edit.name] : [],
         measures: suggestion.kind === "measure" ? [suggestion.edit.name] : ["count"],
       });
       expect(response.data).toHaveLength(1);
+      expect(queries[0]!.sql).toContain(suggestion.column);
+      expect(queries[0]!.sql).toMatch(new RegExp(`AS .?${suggestion.edit.name}\\b`));
     }
   });
   it("suggests categorical, time and boolean tuple elements as dimensions, never measures", () => {

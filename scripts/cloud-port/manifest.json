@@ -987,6 +987,8 @@
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
+    "apps/executor/src/network-guard.test.ts": "Runs a compiled statement; @hypequery/clickhouse 3.0 removes rawQuery.",
+    "apps/executor/src/published-filters.test.ts": "Names the connection option `url`; @hypequery/clickhouse 3.0 removes `host`.",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here. Uses the current published hypequery packages.",
@@ -1512,12 +1514,16 @@
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/semantic-draft/contract/field-filters.test.ts": "Imports the schema builder from @hypequery/datasets/schemas, its only entry point in 1.0.",
+    "apps/web/src/lib/semantic-draft/contract/field-suggestions.test.ts": "Uses the recording query builder; @hypequery/datasets 1.0 removes the in-memory backend.",
     "apps/web/src/lib/semantic-draft/contract/measure-input.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
+    "apps/web/src/lib/semantic-draft/edits/filter-edit.test.ts": "Uses the recording query builder; @hypequery/datasets 1.0 removes the in-memory backend.",
     "apps/web/src/lib/semantic-draft/edits/measure-edit.test.ts": "Tests nested and total measures.",
     "apps/web/src/lib/semantic-draft/edits/measure-edit.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/recording-query-builder.ts": "New in Core: a query builder for tests that records its queries.",
     "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
@@ -1815,10 +1821,6 @@
       "mode": "100644",
       "blob": "5abecd21aacadc58f9907ad212eaf00ee34131d6"
     },
-    "apps/executor/src/network-guard.test.ts": {
-      "mode": "100644",
-      "blob": "ca04711a5c3180116de197787b6ae5dac0969284"
-    },
     "apps/executor/src/network-guard.ts": {
       "mode": "100644",
       "blob": "2f116ebbeeb171d9b36b7a37d7e1edb222ce0142"
@@ -1834,10 +1836,6 @@
     "apps/executor/src/organisations.isolation.test.ts": {
       "mode": "100644",
       "blob": "06775814708016f4f54e1383c9007fe0bbbcfa68"
-    },
-    "apps/executor/src/published-filters.test.ts": {
-      "mode": "100644",
-      "blob": "1af55977dc18b0318997b1e860960589765a7920"
     },
     "apps/executor/src/query-limits.test.ts": {
       "mode": "100644",
@@ -8207,17 +8205,9 @@
       "mode": "100644",
       "blob": "bd448150c72c3a45b197f86a9a7fe7410eef8d16"
     },
-    "apps/web/src/lib/semantic-draft/contract/field-filters.test.ts": {
-      "mode": "100644",
-      "blob": "2a7024d7f1d778063a60fb25d7ec251a4a7139a3"
-    },
     "apps/web/src/lib/semantic-draft/contract/field-filters.ts": {
       "mode": "100644",
       "blob": "73f3df592d6226934ce08ec9f0444b696918cc50"
-    },
-    "apps/web/src/lib/semantic-draft/contract/field-suggestions.test.ts": {
-      "mode": "100644",
-      "blob": "7968771ef56186fcff9c558ae3cac920c4128bdd"
     },
     "apps/web/src/lib/semantic-draft/contract/field-suggestions.ts": {
       "mode": "100644",
@@ -8358,10 +8348,6 @@
     "apps/web/src/lib/semantic-draft/edits/dimension-field-errors.ts": {
       "mode": "100644",
       "blob": "c48e0e7a81c820740e9612abc0cafa1a8e8b37ae"
-    },
-    "apps/web/src/lib/semantic-draft/edits/filter-edit.test.ts": {
-      "mode": "100644",
-      "blob": "9afa3a54b481759ece0c93271596430531b4a1c5"
     },
     "apps/web/src/lib/semantic-draft/edits/filter-edit.ts": {
       "mode": "100644",
