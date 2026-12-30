@@ -94,4 +94,4 @@ src/table.ts ── system.parts (merges stopped) ──▶ output.json (parts a
 
 - [materialized-view-rollups](https://hypequery.com/examples/materialized-view-rollups): roll up rows as they land.
 
-Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.17.
