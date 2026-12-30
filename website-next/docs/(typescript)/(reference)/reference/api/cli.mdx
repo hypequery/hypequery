@@ -281,7 +281,7 @@ For the default `clickhouse` driver, the CLI validates the remote connection usi
 
 With a valid connection, interactive mode can generate a table-backed example after you select a table. Otherwise the query scaffold contains a database-independent `exampleMetric`. To skip the automatic dependency install (for example in CI), set `HYPEQUERY_SKIP_INSTALL=1` and install the packages yourself.
 
-The generated scaffold is written for modern ESM and NodeNext-style resolution, so local relative imports include the `.js` extension where needed.
+The generated scaffold is written for modern ESM and NodeNext-style resolution, so local relative imports include the `.js` extension where needed. In a Next.js project they leave it out, because Next.js can't resolve `./client.js` to `client.ts`.
 
 Use `init` when you want the CLI to create the starting files for you. If those files already exist and you only need to refresh `schema.ts`, use `generate` instead.
 

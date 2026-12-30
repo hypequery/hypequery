@@ -1,14 +1,10 @@
 import { ClickHouseConnection } from '../core/connection.js';
 import fs from 'fs/promises';
 import path from 'path';
-import dotenv from 'dotenv';
 import { describeRelation } from './describe-relation.js';
 import { clickhouseToTsType } from './type-parsing.js';
 
 export { clickhouseToTsType } from './type-parsing.js';
-
-// Load environment variables from the current directory
-dotenv.config({ quiet: true });
 
 /**
  * @typedef {Object} ColumnInfo
