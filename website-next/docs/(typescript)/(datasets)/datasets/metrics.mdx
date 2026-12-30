@@ -25,6 +25,8 @@ A metric is a measure with a second name. Drop the metric and query the measure.
 
 **Keep the name callers use.** A metric's result column, and any `orderBy` or `having` on it, carries the metric's name. If `Orders.metric('sales', { measure: 'revenue' })` gave the measure another name, declare the measure as `sales` too, or update the callers.
 
+**Check callers that leave out `measures`.** A dataset query without `measures` returns the dataset's base measures. If you add a second base measure, those callers get its column too. Have them name the measures they want.
+
 **Coming from `backend`?** 1.0 also removed `createDatasetClient({ backend })`, so build the client with `queryBuilder`. See [Custom backends](/docs/datasets/prepare-for-1-0#custom-backends).
 
 Before:

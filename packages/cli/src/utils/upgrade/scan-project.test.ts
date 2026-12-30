@@ -97,6 +97,22 @@ const cli = await import('@hypequery/clickhouse/cli');
     ]);
   });
 
+  it('reads a computed key by its value, not the variable name', () => {
+    expect(apis(`
+import * as datasets from '@hypequery/datasets';
+const sum = 'measure' as const;
+datasets[sum].sum('amount');
+const key = 'createInMemoryBackend';
+datasets[key]({});
+const rawQuery = 'table' as const;
+db[rawQuery]('orders');
+const method = 'rawQuery' as const;
+db[method]('SELECT 1');
+declare const unknown: string;
+(datasets as Record<string, unknown>)[unknown];
+`)).toEqual(['createInMemoryBackend', 'rawQuery']);
+  });
+
   it('reports metrics in datasets, serve and react, and the backend option', () => {
     expect(scan({
       'src/datasets.ts': `import { dataset, dimension, measure, createDatasetClient, createInMemoryBackend, publishDatasets } from '@hypequery/datasets';
