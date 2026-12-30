@@ -21,7 +21,7 @@ export async function run() {
 /** The SQL for page 2: the keyset condition built from page 1's last row. */
 export async function toSQL(): Promise<string> {
   const { cursor } = await run();
-  return keysetPageQuery(TENANT, PAGE_SIZE, decodeCursor(cursor!)).toSQLWithParams().sql;
+  return keysetPageQuery(TENANT, PAGE_SIZE, decodeCursor(cursor!)).compile().sql;
 }
 
 export async function cost() {

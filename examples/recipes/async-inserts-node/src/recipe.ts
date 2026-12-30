@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { CONCURRENCY, db } from './client.js';
 import { ASYNC, insertAsyncNoWait, insertAsyncWait, insertBatched, insertPerRow, makeRows } from './ingest.js';
 import { TABLE } from './schema.js';
@@ -60,9 +61,8 @@ export async function sentSQL(): Promise<{ query: string; asyncInsert: string; w
     const queryId = randomUUID();
     const result = await db.insert(TABLE).values(makeRows(1)).settings({ ...ASYNC, wait_for_async_insert: 1 }).execute({ queryId });
     await command('SYSTEM FLUSH LOGS');
-    const [row] = await db.rawQuery<{ query: string; async_insert: string }>(
-      `SELECT query, Settings['async_insert'] AS async_insert FROM system.query_log WHERE query_id = ? AND type = 'QueryFinish'`,
-      [queryId],
+    const [row] = await db.query<{ query: string; async_insert: string }>(
+      compiled`SELECT query, Settings['async_insert'] AS async_insert FROM system.query_log WHERE query_id = ${queryId} AND type = 'QueryFinish'`,
     );
     return { query: row.query.trim(), asyncInsert: row.async_insert, writtenRows: String(result.summary?.written_rows) };
   } finally {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { toCompiledStatement } from '@hypequery/clickhouse';
 import { createClient } from '@clickhouse/client';
 import { between, eq, type DatasetQueryFor } from '@hypequery/datasets';
 import { analytics, connection, db } from './client.js';
@@ -56,7 +57,7 @@ export interface Profile {
 export async function profile(q: DatasetQueryFor<typeof Events>, useProjections = true): Promise<Profile> {
   const { sql, parameters } = analytics.compileDataset(Events, q);
   const queryId = `projection-for-dataset-queries-${randomUUID()}`;
-  const rows = await db.rawQuery(sql, [...parameters], {
+  const rows = await db.query(toCompiledStatement(sql, parameters), {
     queryId,
     clickhouseSettings: { optimize_use_projections: useProjections ? 1 : 0 },
   });
@@ -76,10 +77,10 @@ export async function profile(q: DatasetQueryFor<typeof Events>, useProjections 
   }
 }
 
-/** EXPLAIN for the dataset's SQL with the parameters inlined: which part of the table is read. */
+/** EXPLAIN for the dataset's SQL as it runs: which part of the table is read. */
 export async function explain(q: DatasetQueryFor<typeof Events>): Promise<string> {
   const { sql, parameters } = analytics.compileDataset(Events, q);
-  const rows = await db.rawQuery<{ explain: string }>(`EXPLAIN projections = 1 ${sql}`, [...parameters]);
+  const rows = await db.query<{ explain: string }>(toCompiledStatement(`EXPLAIN projections = 1 ${sql}`, parameters));
   return rows.map((r) => r.explain).join('\n');
 }
 
