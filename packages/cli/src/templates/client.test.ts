@@ -17,13 +17,13 @@ describe('generateClientTemplate', () => {
     const older = generateClientTemplate({ database, columnDefaults: false });
     expect(older).toContain('createQueryBuilder<IntrospectedSchema>(');
     expect(older).not.toContain('IntrospectedColumnDefaults');
-    expect(older).not.toContain('tables');
   });
 
-  it.each(['clickhouse', 'chdb'] as const)('passes the table engines to the %s builder', (database) => {
+  it.each(['clickhouse', 'chdb'] as const)('imports only types from the schema file for the %s builder', (database) => {
     const result = generateClientTemplate({ database });
-    expect(result).toContain("import { tables } from './schema.js';");
-    expect(result).toContain('\n  tables,\n});');
+    expect(result).toContain("import type { IntrospectedColumnDefaults, IntrospectedSchema } from './schema.js';");
+    expect(result).not.toMatch(/import \{[^}]*\} from '\.\/schema\.js'/);
+    expect(result).not.toContain('tables');
   });
 
   it('scaffolds the embedded chDB adapter with an on-disk session path', () => {
