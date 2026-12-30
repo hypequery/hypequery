@@ -84,7 +84,7 @@ describe("measure row form interactions", { timeout: 20_000 }, () => {
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     expect(changed).toHaveBeenLastCalledWith({ name: "sales" }, undefined);
   });
-  it.each(["window", "shift"] as const)(
+  it.each(["window", "shift", "nested", "total"] as const)(
     "saves a new label for a %s, which has no column to choose",
     async (type) => {
       const user = setupUser();

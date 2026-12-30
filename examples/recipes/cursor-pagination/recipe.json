@@ -64,5 +64,5 @@
     "clickhouse pagination",
     "clickhouse limit offset performance"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }

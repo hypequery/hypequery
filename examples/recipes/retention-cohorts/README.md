@@ -73,4 +73,4 @@ events ─┘        │
 - [nextjs-dashboard](https://hypequery.com/examples/nextjs-dashboard): where a retention grid would live.
 - [materialized-view-rollups](https://hypequery.com/examples/materialized-view-rollups): make the view a refreshable table.
 
-Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.29 and `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.38 and `@hypequery/clickhouse` 2.17.

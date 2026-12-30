@@ -137,10 +137,19 @@ export function scanFile(source: ts.SourceFile, context: ScanContext): UpgradeFi
   const callOf = (node: ts.Expression): ts.CallExpression | undefined =>
     t.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : undefined;
 
+  /** The property read; for `value[key]`, the key's value rather than the variable's name. */
+  const memberName = (node: ts.PropertyAccessExpression | ts.ElementAccessExpression): string | undefined => {
+    if (t.isPropertyAccessExpression(node)) return node.name.text;
+    const key = node.argumentExpression;
+    if (t.isStringLiteralLike(key)) return key.text;
+    const type = checker.getTypeAtLocation(key);
+    return type.isStringLiteral() ? type.value : undefined;
+  };
+
   const visitMember = (node: ts.PropertyAccessExpression | ts.ElementAccessExpression) => {
     const nameNode = t.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
-    if (!t.isIdentifier(nameNode) && !t.isStringLiteralLike(nameNode)) return;
-    const name = nameNode.text;
+    const name = memberName(node);
+    if (name === undefined) return;
     const receiver = t.isIdentifier(node.expression) ? checker.getSymbolAtLocation(node.expression) : undefined;
     const namespaceImport = receiver?.declarations?.find(t.isNamespaceImport);
     if (namespaceImport) {
@@ -151,7 +160,8 @@ export function scanFile(source: ts.SourceFile, context: ScanContext): UpgradeFi
     }
     if (!names.has(name)) return;
     const type = checker.getTypeAtLocation(node.expression);
-    const symbol = checker.getSymbolAtLocation(nameNode) ?? checker.getPropertyOfType(type, name);
+    const symbol = checker.getPropertyOfType(checker.getApparentType(checker.getNonNullableType(type)), name)
+      ?? checker.getSymbolAtLocation(nameNode);
     const rule = memberRule(symbol, name, callOf(node));
     if (!rule) return;
     // Only a plain `value.method` whose installed type already has the new name.
