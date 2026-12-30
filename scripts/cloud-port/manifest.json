@@ -979,14 +979,20 @@
     ".dockerignore": "Keeps an instance's own keys (deploy/compose/*.env) out of the image build.",
     "README.md": "Describes what is here: no plans, no scripts that aren't ported, this repository's releases. Says the CLI, not a command that only works where it is installed. Points at docs/ and covers contributing.",
     "apps/executor/.env.ingest.example": "Uses the Postgres address the app's own compose file serves",
+    "apps/executor/package.json": "Uses the current published hypequery packages.",
+    "apps/executor/src/clickhouse-correlation.test.ts": "New in Core: tests for compiled statements through the wrapper.",
+    "apps/executor/src/clickhouse-correlation.ts": "Also wraps the adapter's compiled-statement methods.",
     "apps/executor/src/connection-queries.test.ts": "Covers the single request deadline added to connection-queries.ts.",
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
+    "apps/executor/src/network-guard.test.ts": "Runs a compiled statement; @hypequery/clickhouse 3.0 removes rawQuery.",
+    "apps/executor/src/published-filters.test.ts": "Names the connection option `url`; @hypequery/clickhouse 3.0 removes `host`.",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
-    "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
+    "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here. Uses the current published hypequery packages.",
+    "apps/web/scripts/check-web-bundle.mjs": "Looks for a builder method that @hypequery/clickhouse 3.0 keeps.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
@@ -1280,8 +1286,8 @@
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
-    "apps/web/src/components/semantic-draft/editor/measure-row-form.test.tsx": "Covers editing the label of a window and a shift.",
-    "apps/web/src/components/semantic-draft/editor/measure-row-form.tsx": "A window or shift isn't asked for a column.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.test.tsx": "Covers editing the label of a window, shift, nested and total measure.",
+    "apps/web/src/components/semantic-draft/editor/measure-row-form.tsx": "A window, shift, nested or total measure isn't asked for a column.",
     "apps/web/src/components/semantic-draft/editor/use-dataset-save.ts": "Announces draft changes through lib/client/drafts-refresh.ts.",
     "apps/web/src/components/semantic-draft/editor/use-dataset-validation.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
@@ -1339,6 +1345,7 @@
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
+    "apps/web/src/isolation/release-field-sql-check.isolation.test.ts": "Seeds the release's old SQL directly in the database, which Core's protocol now refuses to write.",
     "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": "Follows the split of the start-up lock from the migrations.",
     "apps/web/src/isolation/tenant-mcp-signin.isolation.test.ts": "A token that is no API key gets 401.",
     "apps/web/src/lib/agent-feedback/input.ts": "Comments cite only documents that are here.",
@@ -1364,6 +1371,8 @@
     "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": "Updated to the join sampling rules the engine follows; it had gone stale because it only runs with a ClickHouse binary.",
     "apps/web/src/lib/clickhouse/query-errors.test.ts": "Follows the helper.",
     "apps/web/src/lib/clickhouse/test-connection.ts": "Exports whether a host was refused before it was dialled.",
+    "apps/web/src/lib/client-contract/live-client-contract.test.ts": "Tests nested and total measures.",
+    "apps/web/src/lib/client-contract/live-client-contract.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/client/download-file.test.ts": "downloadFile is tested in lib/dashboards/download-result.test.ts.",
     "apps/web/src/lib/client/download-file.ts": "saveFile, for a file the browser already has. downloadFile is in lib/dashboards/download-result.ts.",
     "apps/web/src/lib/client/fetch.test.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
@@ -1381,6 +1390,9 @@
     "apps/web/src/lib/connector/prompts.test.ts": "Follows the prompt.",
     "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/contracts/accessors.ts": "Handles nested and total measures, which the current hypequery packages add.",
+    "apps/web/src/lib/contracts/authored.ts": "Handles nested and total measures, which the current hypequery packages add.",
+    "apps/web/src/lib/contracts/index.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
@@ -1397,6 +1409,7 @@
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's. Comments cite only documents that are here.",
+    "apps/web/src/lib/datasets/contract-features.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/deployments/cli-instructions.test.ts": "Follows the pinned CLI.",
     "apps/web/src/lib/deployments/cli-instructions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/client/draft-archive.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
@@ -1493,16 +1506,28 @@
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule. Tests the contract file shared with the receiver.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does. Reports go to the website's receiver, and its enums are constants the contract is tested against.",
     "apps/web/src/lib/semantic-draft/checks/gates.test.ts": "Check mismatched SQL dependencies are rejected by the pinned schema gate or earlier by the newer protocol.",
+    "apps/web/src/lib/semantic-draft/checks/gates.ts": "Handles nested and total measures, which the current hypequery packages add.",
+    "apps/web/src/lib/semantic-draft/checks/held-reasons.test.ts": "Tests nested and total measures.",
+    "apps/web/src/lib/semantic-draft/checks/held-reasons.ts": "Handles nested and total measures, which the current hypequery packages add.",
+    "apps/web/src/lib/semantic-draft/checks/measure-confirmations.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.test.ts": "Stubs the global fetch, as no fetcher is passed in.",
     "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
+    "apps/web/src/lib/semantic-draft/contract/field-filters.test.ts": "Imports the schema builder from @hypequery/datasets/schemas, its only entry point in 1.0.",
+    "apps/web/src/lib/semantic-draft/contract/field-suggestions.test.ts": "Uses the recording query builder; @hypequery/datasets 1.0 removes the in-memory backend.",
+    "apps/web/src/lib/semantic-draft/contract/measure-input.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
+    "apps/web/src/lib/semantic-draft/edits/filter-edit.test.ts": "Uses the recording query builder; @hypequery/datasets 1.0 removes the in-memory backend.",
+    "apps/web/src/lib/semantic-draft/edits/measure-edit.test.ts": "Tests nested and total measures.",
+    "apps/web/src/lib/semantic-draft/edits/measure-edit.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/recording-query-builder.ts": "New in Core: a query builder for tests that records its queries.",
     "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
+    "apps/web/src/lib/semantic-draft/tools/dataset-tool-edits.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "apps/web/src/lib/sign-in/oidc-provider.test.ts": "New in Core: OpenID Connect sign-in starts through the social endpoint the button calls.",
     "apps/web/src/lib/sign-in/refusals.test.ts": "New in Core: tests for signInRefusalMessage.",
     "apps/web/src/lib/sign-in/refusals.ts": "Adds signInRefusalMessage for the sign-in page.",
@@ -1559,7 +1584,7 @@
     "infra/upload-store/local/docker-compose.yml": "Pins the object store image",
     "infra/upload-store/sql/02-ingest-admin.sql": "Comments name only files that are here.",
     "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it. Lint checks documentation links.",
-    "packages/embed/package.json": "This repository's address.",
+    "packages/embed/package.json": "This repository's address. Uses the current published hypequery packages.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -1595,6 +1620,7 @@
     "packages/embed/src/ui/use-chat-thread.ts": "A failed turn can put back what the member typed, and the flag sent with it.",
     "packages/embed/src/ui/use-queued-query.ts": "Changed in Core after the port: identical queries in flight share one run (createInFlight).",
     "packages/embed/src/workspace.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/execution-contract/package.json": "Uses the current published hypequery packages.",
     "packages/execution-contract/src/compile.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/execution-contract/src/connection-query.ts": "Fixed in Core after the port: rejected keys and setting/parameter names no longer enter error paths, and project IDs use the shared check in project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/network.test.ts": "Covers the Alibaba Cloud metadata address added to network.ts.",
@@ -1604,9 +1630,10 @@
     "packages/execution-contract/src/rejected-keys.test.ts": "New in Core: no parser quotes a rejected key in its error.",
     "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
-    "packages/onboard-engine/package.json": "This repository's address.",
+    "packages/onboard-engine/package.json": "This repository's address. Uses the current published hypequery packages.",
     "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions and can read a MATERIALIZED column (on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
     "packages/onboard-engine/src/column-semantics-sql.ts": "Fixed in Core after the port: unit and status breakdowns of a current-rows dataset read FINAL rows with the deletion or sign filter, as the measure verifier does, in their own WHERE so ALIAS and MATERIALIZED columns stay readable (PR #1145 review).",
+    "packages/onboard-engine/src/contract-versions.ts": "Handles nested and total measures, which the current hypequery packages add.",
     "packages/onboard-engine/src/grain-checks.test.ts": "New in Core: grain checks run against a qualified table and still refuse an unsafe source.",
     "packages/onboard-engine/src/grain-checks.ts": "Fixed in Core after the port: G2, G3 and M6 accept a database-qualified table (isSafeSource) instead of skipping it (PR #1145 review).",
     "packages/onboard-engine/src/measure-check-composite.test.ts": "New in Core: J1 on a composite key, sampled and unsampled.",
@@ -1615,7 +1642,7 @@
     "packages/onboard-engine/src/query-history.test.ts": "Covers the composite-join rule added to query-history.ts.",
     "packages/onboard-engine/src/query-history.ts": "Fixed in Core after the port: a join is recorded only when its whole ON condition is one equality (PR #1145 review).",
     "packages/onboard-engine/src/relationship-keys.ts": "New in Core: the full equality key of a relationship, and the tuple form for IN.",
-    "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land. A newer hono.",
+    "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land. A newer hono. The current published hypequery packages.",
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land.",
@@ -1650,10 +1677,6 @@
       "mode": "100644",
       "blob": "3e08af97e28e487dd27f410e4541df79421b3c48"
     },
-    "apps/executor/package.json": {
-      "mode": "100644",
-      "blob": "8028f7b902f8c9f8d4b544e0492e0d4ba371084d"
-    },
     "apps/executor/src/admission.test.ts": {
       "mode": "100644",
       "blob": "c67df804547d4f6880e1895759ccc585a20c8680"
@@ -1669,10 +1692,6 @@
     "apps/executor/src/caches.ts": {
       "mode": "100644",
       "blob": "1beabdfa84976afa0570c8574b0b97b5ae4764da"
-    },
-    "apps/executor/src/clickhouse-correlation.ts": {
-      "mode": "100644",
-      "blob": "adccc6e6f356d8b005db590da017293136654c8a"
     },
     "apps/executor/src/clickhouse-retry.test.ts": {
       "mode": "100644",
@@ -1802,10 +1821,6 @@
       "mode": "100644",
       "blob": "5abecd21aacadc58f9907ad212eaf00ee34131d6"
     },
-    "apps/executor/src/network-guard.test.ts": {
-      "mode": "100644",
-      "blob": "ca04711a5c3180116de197787b6ae5dac0969284"
-    },
     "apps/executor/src/network-guard.ts": {
       "mode": "100644",
       "blob": "2f116ebbeeb171d9b36b7a37d7e1edb222ce0142"
@@ -1821,10 +1836,6 @@
     "apps/executor/src/organisations.isolation.test.ts": {
       "mode": "100644",
       "blob": "06775814708016f4f54e1383c9007fe0bbbcfa68"
-    },
-    "apps/executor/src/published-filters.test.ts": {
-      "mode": "100644",
-      "blob": "1af55977dc18b0318997b1e860960589765a7920"
     },
     "apps/executor/src/query-limits.test.ts": {
       "mode": "100644",
@@ -1993,10 +2004,6 @@
     "apps/web/scripts/check-release-field-sql.mjs": {
       "mode": "100644",
       "blob": "014da2f23b74b1a53848d6d9da0d42b9415fc2bf"
-    },
-    "apps/web/scripts/check-web-bundle.mjs": {
-      "mode": "100644",
-      "blob": "78b1f98832bec05d1ab97adb9a271292fedd8469"
     },
     "apps/web/scripts/check-web-bundle.test.ts": {
       "mode": "100644",
@@ -4730,10 +4737,6 @@
       "mode": "100644",
       "blob": "8b12d94f7868f94d1d78d8f6e75083543e59a8d2"
     },
-    "apps/web/src/isolation/release-field-sql-check.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "075adb6b15afe32c9381cd748f2070086d700744"
-    },
     "apps/web/src/isolation/request-log-explain.isolation.test.ts": {
       "mode": "100644",
       "blob": "dc4baca3c95f15a8b91b6d62951794ba031f34aa"
@@ -5554,14 +5557,6 @@
       "mode": "100644",
       "blob": "6b42331e4f2f30c5494573748f2ca506f41450ab"
     },
-    "apps/web/src/lib/client-contract/live-client-contract.test.ts": {
-      "mode": "100644",
-      "blob": "862abd7fc354456a9d59b3c9e3bed705a1cbc59c"
-    },
-    "apps/web/src/lib/client-contract/live-client-contract.ts": {
-      "mode": "100644",
-      "blob": "3e97963dd86654f2fc953ce35e0f9986d3ca442a"
-    },
     "apps/web/src/lib/client-contract/live-schema-hashes.test.ts": {
       "mode": "100644",
       "blob": "38c9c0ca821edc2eaf737bb04f1abeb4dd4812f4"
@@ -5722,14 +5717,6 @@
       "mode": "100644",
       "blob": "d987008cb786aa2a4c7b7ab2696e59efaa9550f8"
     },
-    "apps/web/src/lib/contracts/accessors.ts": {
-      "mode": "100644",
-      "blob": "0260cf86c0f5945e50a59cddca8d5e536f2567cb"
-    },
-    "apps/web/src/lib/contracts/authored.ts": {
-      "mode": "100644",
-      "blob": "b72f718226c1b15e1d3e130220c8229d4dd5b7e4"
-    },
     "apps/web/src/lib/contracts/contracts.fixtures.ts": {
       "mode": "100644",
       "blob": "af01d965e7fbcae44a5ff49cb0d66fca9b43b9d0"
@@ -5741,10 +5728,6 @@
     "apps/web/src/lib/contracts/fingerprint.ts": {
       "mode": "100644",
       "blob": "d5b5351c4ca8f2eacec2e2e85a032d84c0dbd81b"
-    },
-    "apps/web/src/lib/contracts/index.ts": {
-      "mode": "100644",
-      "blob": "04176de8ea10a54cc9f16e926530a86cf9d66fe8"
     },
     "apps/web/src/lib/contracts/relationship-measures.ts": {
       "mode": "100644",
@@ -6253,10 +6236,6 @@
     "apps/web/src/lib/datasets/contract-features.test.ts": {
       "mode": "100644",
       "blob": "e12040ff32330c8c7d298898e1ad2979b634ca9c"
-    },
-    "apps/web/src/lib/datasets/contract-features.ts": {
-      "mode": "100644",
-      "blob": "fc5463a15769e2d0572f3808f6b456e95aaf4a0a"
     },
     "apps/web/src/lib/datasets/contract-versions.fixtures.ts": {
       "mode": "100644",
@@ -8110,21 +8089,9 @@
       "mode": "100644",
       "blob": "a76f94baac39168e90fed7cf3dbc00f3982b034b"
     },
-    "apps/web/src/lib/semantic-draft/checks/gates.ts": {
-      "mode": "100644",
-      "blob": "f7fc48ed27c4c77cd0889e56ee06194f5e591360"
-    },
     "apps/web/src/lib/semantic-draft/checks/held-measure-issues.ts": {
       "mode": "100644",
       "blob": "6c45174ede1727c58682d9b838493db69469a320"
-    },
-    "apps/web/src/lib/semantic-draft/checks/held-reasons.test.ts": {
-      "mode": "100644",
-      "blob": "8b327566f6df98855b72bd4060e957401710f14e"
-    },
-    "apps/web/src/lib/semantic-draft/checks/held-reasons.ts": {
-      "mode": "100644",
-      "blob": "4cbfec01b0bdd56ec9708428b28c9c2d1d9edbb8"
     },
     "apps/web/src/lib/semantic-draft/checks/issue-path.test.ts": {
       "mode": "100644",
@@ -8149,10 +8116,6 @@
     "apps/web/src/lib/semantic-draft/checks/measure-confidence.ts": {
       "mode": "100644",
       "blob": "08ac188eca2311e5ac265fcaeee3cb18d202d867"
-    },
-    "apps/web/src/lib/semantic-draft/checks/measure-confirmations.ts": {
-      "mode": "100644",
-      "blob": "7536e60c107e07d628003b056531ba7679f895e4"
     },
     "apps/web/src/lib/semantic-draft/checks/number-checks.test.ts": {
       "mode": "100644",
@@ -8242,17 +8205,9 @@
       "mode": "100644",
       "blob": "bd448150c72c3a45b197f86a9a7fe7410eef8d16"
     },
-    "apps/web/src/lib/semantic-draft/contract/field-filters.test.ts": {
-      "mode": "100644",
-      "blob": "2a7024d7f1d778063a60fb25d7ec251a4a7139a3"
-    },
     "apps/web/src/lib/semantic-draft/contract/field-filters.ts": {
       "mode": "100644",
       "blob": "73f3df592d6226934ce08ec9f0444b696918cc50"
-    },
-    "apps/web/src/lib/semantic-draft/contract/field-suggestions.test.ts": {
-      "mode": "100644",
-      "blob": "7968771ef56186fcff9c558ae3cac920c4128bdd"
     },
     "apps/web/src/lib/semantic-draft/contract/field-suggestions.ts": {
       "mode": "100644",
@@ -8289,10 +8244,6 @@
     "apps/web/src/lib/semantic-draft/contract/measure-definition.ts": {
       "mode": "100644",
       "blob": "3a7427b27bfa52fee5c9d7feaa5538f19ec9c7f6"
-    },
-    "apps/web/src/lib/semantic-draft/contract/measure-input.ts": {
-      "mode": "100644",
-      "blob": "c54aec47d8db4c90af36387e5d2dc936a481c26c"
     },
     "apps/web/src/lib/semantic-draft/contract/relationship-keys.ts": {
       "mode": "100644",
@@ -8398,10 +8349,6 @@
       "mode": "100644",
       "blob": "c48e0e7a81c820740e9612abc0cafa1a8e8b37ae"
     },
-    "apps/web/src/lib/semantic-draft/edits/filter-edit.test.ts": {
-      "mode": "100644",
-      "blob": "9afa3a54b481759ece0c93271596430531b4a1c5"
-    },
     "apps/web/src/lib/semantic-draft/edits/filter-edit.ts": {
       "mode": "100644",
       "blob": "02b56a209306f9fbd9e4cf32a614469a23cc6fc3"
@@ -8417,14 +8364,6 @@
     "apps/web/src/lib/semantic-draft/edits/item-field-errors.ts": {
       "mode": "100644",
       "blob": "6433499d2cba5778769c0f8de8a980306c0ebde4"
-    },
-    "apps/web/src/lib/semantic-draft/edits/measure-edit.test.ts": {
-      "mode": "100644",
-      "blob": "433fde67b05ca2d09514dea2000b5bbeeab7ff39"
-    },
-    "apps/web/src/lib/semantic-draft/edits/measure-edit.ts": {
-      "mode": "100644",
-      "blob": "e81ff336b832f84a4babc3f64e9bac4543046d7b"
     },
     "apps/web/src/lib/semantic-draft/edits/measure-field-errors.test.ts": {
       "mode": "100644",
@@ -8761,10 +8700,6 @@
     "apps/web/src/lib/semantic-draft/tools/confirm-measures-tool.ts": {
       "mode": "100644",
       "blob": "f062a39ecc190a35581e0f4b999504207d54a7cc"
-    },
-    "apps/web/src/lib/semantic-draft/tools/dataset-tool-edits.ts": {
-      "mode": "100644",
-      "blob": "1f8585622d72fa46ff35c56a942689b907bfce97"
     },
     "apps/web/src/lib/semantic-draft/tools/edit-tools.test.ts": {
       "mode": "100644",
@@ -10146,10 +10081,6 @@
       "mode": "100644",
       "blob": "20cf895014636d3eb99a9f02447a6d5e8263e76e"
     },
-    "packages/execution-contract/package.json": {
-      "mode": "100644",
-      "blob": "a297159616a8a61713e3cc9a1da92cfba702a520"
-    },
     "packages/execution-contract/src/capabilities.test.ts": {
       "mode": "100644",
       "blob": "2d20dcad4d8b7e75ad83441fc96367f1f43ef165"
@@ -10353,10 +10284,6 @@
     "packages/onboard-engine/src/connection-input.ts": {
       "mode": "100644",
       "blob": "a9c23cb7b1a89269eb33f94f45a70777a2ead87c"
-    },
-    "packages/onboard-engine/src/contract-versions.ts": {
-      "mode": "100644",
-      "blob": "162472d21724e2f22f2f58798609aa25b4e81659"
     },
     "packages/onboard-engine/src/csv-header.ts": {
       "mode": "100644",

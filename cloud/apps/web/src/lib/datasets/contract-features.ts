@@ -76,12 +76,7 @@ export const TIME_MEASURE_NOTE = "Needs a time grain and a bounded time range on
 export const APPROXIMATE_NOTE =
   "Approximate: an estimate that can differ slightly from the exact count.";
 
-/** The measures a measure is computed from: a derived measure's inputs, or a time measure's base. */
-export function measureInputs(measure: AnyMeasure): readonly string[] {
-  if (isTimeMeasure(measure)) return [String(measure.measure)];
-  if ("uses" in measure) return measure.uses.map((use) => String(use.measure));
-  return [];
-}
+export { measureInputs } from "@/lib/contracts";
 
 /**
  * Every name an expression references, once each in document order, as Core's

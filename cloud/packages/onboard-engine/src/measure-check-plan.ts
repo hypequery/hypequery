@@ -17,6 +17,9 @@ import { mergeSourceRoute } from "./measure-check-merge";
 import { NoVerifierError, type MeasureCheck } from "./measure-check-types";
 import { relationshipKeys, tupleOf } from "./relationship-keys";
 
+/** Measures computed from another one (RFC 0015, RFC 0034), as a skipped check names them. */
+const KIND_LABELS = { window: "Window", shift: "Shift", nested: "Nested", total: "Total" } as const;
+
 /** One cell to run: its SQL and how to read the result, or why it can't run. */
 export type Job = {
   result: Omit<MeasureCheck, "outcome" | "reason" | "proof">;
@@ -83,8 +86,11 @@ export function planMeasureChecks(
             throw new NoVerifierError(
               candidate.kind === "derived"
                 ? "Derived measures need an independent formula verifier."
-                : // Contract 3 window and shift measures (RFC 0015) read their base measure over time.
-                  `${candidate.kind === "window" ? "Window" : "Shift"} measures need an independent time-series verifier.`,
+                : `${KIND_LABELS[candidate.kind]} measures need an independent ${
+                    candidate.kind === "window" || candidate.kind === "shift"
+                      ? "time-series"
+                      : "multi-stage"
+                  } verifier.`,
             );
           const table = schema.tables.find((item) => item.name === dataset.source);
           const states =

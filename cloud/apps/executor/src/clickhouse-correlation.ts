@@ -1,6 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
-import type { DatabaseAdapter, QueryExecutionOptions } from "@hypequery/clickhouse";
+import type {
+  CompiledStatement,
+  DatabaseAdapter,
+  QueryExecutionOptions,
+} from "@hypequery/clickhouse";
 import { failureCode, shouldRetry } from "./clickhouse-retry.js";
 import { writeOperationalLog } from "./operational-logs.js";
 import { TELEMETRY_ATTRIBUTES, executorInstruments, executorTracer } from "./telemetry.js";
@@ -155,14 +159,16 @@ async function sent<T>(
  * Wraps a query builder's adapter so each query is traced, timed, and tagged
  * with the invocation's query id, carries the invocation's time limit, and is
  * retried once if ClickHouse never answered it. This is the one point every
- * semantic and event query passes through. The SQL and its parameters pass
- * through untouched and are never recorded.
+ * semantic and event query passes through, as positional SQL or as a compiled
+ * statement whose values travel as query parameters. The SQL and its parameters
+ * pass through untouched and are never recorded.
  */
 export function correlateClickHouseQueries(
   adapter: DatabaseAdapter,
   correlationOptions: CorrelationOptions = {},
 ): DatabaseAdapter {
-  const { stream, close, render, insert } = adapter;
+  const { stream, queryCompiled, streamCompiled, streamArrowCompiled, close, render, insert } =
+    adapter;
   return Object.freeze({
     name: adapter.name,
     ...(adapter.namespace === undefined ? {} : { namespace: adapter.namespace }),
@@ -177,6 +183,36 @@ export function correlateClickHouseQueries(
               (correlated) => stream.call(adapter, sql, params, correlated),
               correlationOptions,
             ) as Promise<ReadableStream<T[]>>,
+        }
+      : {}),
+    ...(queryCompiled
+      ? {
+          queryCompiled: <T>(statement: CompiledStatement, options?: QueryExecutionOptions) =>
+            sent(
+              options,
+              (correlated) => queryCompiled.call(adapter, statement, correlated),
+              correlationOptions,
+            ) as Promise<T[]>,
+        }
+      : {}),
+    ...(streamCompiled
+      ? {
+          streamCompiled: <T>(statement: CompiledStatement, options?: QueryExecutionOptions) =>
+            sent(
+              options,
+              (correlated) => streamCompiled.call(adapter, statement, correlated),
+              correlationOptions,
+            ) as Promise<ReadableStream<T[]>>,
+        }
+      : {}),
+    ...(streamArrowCompiled
+      ? {
+          streamArrowCompiled: (statement: CompiledStatement, options?: QueryExecutionOptions) =>
+            sent(
+              options,
+              (correlated) => streamArrowCompiled.call(adapter, statement, correlated),
+              correlationOptions,
+            ),
         }
       : {}),
     ...(close ? { close: () => close.call(adapter) } : {}),
