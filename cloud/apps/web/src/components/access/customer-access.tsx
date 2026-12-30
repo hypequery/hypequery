@@ -173,10 +173,9 @@ export function CustomerAccess({
   const scopeKnown = view !== null && (view.release === null || scopeAnswer !== null);
   const scopeSettled = scopeAnswer === true;
   const done = customerAccessDone({ mode, scopeSettled });
-  // The step the "not set up yet" notice points to: the scope comes first, then the sign-in choice.
-  const firstIncomplete = scopeSettled ? 2 : 1;
   if (scopeKnown && arrivedDone === null) setArrivedDone(done);
-  const folded = arrivedDone === true && !reviewing;
+  // Only finished setup folds away, so a step left to do is always on the page.
+  const folded = arrivedDone === true && done && !reviewing;
   useEffect(() => {
     onDoneChange?.(done);
   }, [done, onDoneChange]);
@@ -276,26 +275,28 @@ export function CustomerAccess({
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <Callout variant="warning" className="min-w-0 flex-1">
-            Customers aren&apos;t set up yet: settle which data is per customer, then choose how
-            your app knows who&apos;s signed in.{" "}
-            <a
-              href={`#${stepId(firstIncomplete)}`}
-              className="font-medium underline underline-offset-2"
-              onClick={(event) => {
-                // Unfold the steps first if they were folded away, then go to the one to do.
-                event.preventDefault();
-                setReviewing(true);
-                window.setTimeout(() =>
-                  document
-                    .getElementById(stepId(firstIncomplete))
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                );
-              }}
-            >
-              {firstIncomplete === 1
-                ? "Go to which data is per customer"
-                : "Go to how your app knows who's signed in"}
-            </a>
+            Customers aren&apos;t set up yet.{" "}
+            {scopeSettled ? (
+              <>
+                Next, choose{" "}
+                <a
+                  href={`#${stepId(2)}`}
+                  className="font-medium underline underline-offset-2"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document
+                      .getElementById(stepId(2))
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  how your app knows who&apos;s signed in
+                </a>
+                .
+              </>
+            ) : (
+              // No link: the first step is right below this notice.
+              "Start with which data is per customer, below."
+            )}
           </Callout>
           {testButton}
         </div>

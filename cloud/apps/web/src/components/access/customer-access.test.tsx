@@ -94,7 +94,7 @@ describe("Customer access", () => {
     await waitFor(() =>
       expect(
         screen
-          .getByRole("link", { name: "Go to how your app knows who's signed in" })
+          .getByRole("link", { name: "how your app knows who's signed in" })
           .getAttribute("href"),
       ).toBe("#customer-access-step-2"),
     );
@@ -110,6 +110,46 @@ describe("Customer access", () => {
     });
     await waitFor(() => expect(done).toHaveBeenLastCalledWith(true));
     expect(screen.getByText("Nothing to test: internal only has no customers.")).toBeTruthy();
+  });
+
+  it("doesn't link to the first step, which is right below the notice", async () => {
+    server({
+      ...base(),
+      "GET /api/onboarding/customer-scope": {
+        live: true,
+        unsettled: 1,
+        datasets: [
+          {
+            dataset: "users",
+            scoped: false,
+            scopedBy: null,
+            candidate: "tenant_id",
+            shared: false,
+          },
+        ],
+      },
+    });
+    render(<CustomerAccess canManage layout="sections" />);
+    expect(
+      await screen.findByText(
+        "Customers aren't set up yet. Start with which data is per customer, below.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /per customer|signed in/ })).toBeNull();
+  });
+
+  it("once the data is settled, names only the sign-in choice and scrolls to it", async () => {
+    const user = userEvent.setup();
+    server(base());
+    render(<CustomerAccess canManage layout="sections" />);
+    const link = await screen.findByRole("link", {
+      name: "how your app knows who's signed in",
+    });
+    expect(screen.getByText(/Customers aren't set up yet/).textContent).not.toContain(
+      "which data is per customer",
+    );
+    await user.click(link);
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById("customer-access-step-2"));
   });
 
   it("fills a provider preset and saves it under a credential the app keeps", async () => {

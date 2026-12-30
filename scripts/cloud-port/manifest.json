@@ -1143,7 +1143,8 @@
     "apps/web/src/auth.ts": "Comments cite only documents that are here.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
     "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
-    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step.",
+    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
@@ -2983,10 +2984,6 @@
     "apps/web/src/components/access/customer-access-step.test.tsx": {
       "mode": "100644",
       "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
-    },
-    "apps/web/src/components/access/customer-access.test.tsx": {
-      "mode": "100644",
-      "blob": "1142a86fc19cc33a5f95a55c069690b5ad9745f5"
     },
     "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": {
       "mode": "100644",
