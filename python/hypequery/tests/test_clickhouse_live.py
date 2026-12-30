@@ -438,7 +438,7 @@ def test_live_repeated_fall_back_hours_order_by_instant() -> None:
     from hypequery.datasets.query_helpers import asc, desc
 
     # New York repeats 01:00 on 2025-11-02: 05:xx UTC is EDT, 06:xx UTC is EST.
-    # Both buckets print as "2025-11-02 01:00:00", so only the instant orders them.
+    # Both buckets read 01:00 local; the offset tells them apart, the instant orders them.
     database = f"hq_dst_{secrets.token_hex(6)}"
     connection = replace(_connection(), database=database)
     admin = clickhouse_connect.get_client(
@@ -486,10 +486,10 @@ def test_live_repeated_fall_back_hours_order_by_instant() -> None:
         admin.close()
 
     chronological = [
-        ("2025-11-02 00:00:00", 1),
-        ("2025-11-02 01:00:00", 1),
-        ("2025-11-02 01:00:00", 3),
-        ("2025-11-02 02:00:00", 2),
+        ("2025-11-02T00:00:00-04:00", 1),
+        ("2025-11-02T01:00:00-04:00", 1),
+        ("2025-11-02T01:00:00-05:00", 3),
+        ("2025-11-02T02:00:00-05:00", 2),
     ]
     assert rows["default"] == rows["asc"] == chronological
     assert rows["desc"] == chronological[::-1]
