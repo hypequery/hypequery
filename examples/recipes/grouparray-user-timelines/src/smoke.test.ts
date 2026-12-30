@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analytics, db } from './client.js';
 import { UserActivity } from './dataset.js';
@@ -24,9 +25,9 @@ describe('groupArray user timelines recipe', () => {
   });
 
   it('matches the events read back with ORDER BY occurred_at, event_id', async () => {
-    const events = await db.rawQuery<{ user_id: number; path: string }>(
-      `SELECT user_id, path FROM events
-       WHERE user_id IN (${USERS.join(', ')}) AND occurred_at BETWEEN '${DAY[0]}' AND '${DAY[1]}'
+    const events = await db.query<{ user_id: number; path: string }>(
+      compiled`SELECT user_id, path FROM events
+       WHERE user_id IN (${raw(USERS.join(', '))}) AND occurred_at BETWEEN ${DAY[0]} AND ${DAY[1]}
        ORDER BY user_id, occurred_at, event_id`,
     );
     for (const row of await run()) {
@@ -54,8 +55,8 @@ describe('groupArray user timelines recipe', () => {
   });
 
   it('pitfall: plain groupArray is not in time order for most users; arraySort always is', async () => {
-    const [counts] = await db.rawQuery<{ unsorted_raw: string; unsorted_sorted: string; users: string }>(
-      `SELECT countIf(raw != arraySort(raw)) AS unsorted_raw,
+    const [counts] = await db.query<{ unsorted_raw: string; unsorted_sorted: string; users: string }>(
+      compiled`SELECT countIf(raw != arraySort(raw)) AS unsorted_raw,
               countIf(fixed != arraySort(fixed)) AS unsorted_sorted,
               count() AS users
        FROM (SELECT user_id, groupArray(occurred_at) AS raw,
@@ -70,8 +71,8 @@ describe('groupArray user timelines recipe', () => {
   });
 
   it('pitfall: groupArray(3) is any three values, groupArraySorted(3) the three earliest', async () => {
-    const [row] = await db.rawQuery<{ differ: string }>(
-      `SELECT countIf(any3 != first3) AS differ FROM (
+    const [row] = await db.query<{ differ: string }>(
+      compiled`SELECT countIf(any3 != first3) AS differ FROM (
          SELECT user_id, groupArray(3)((occurred_at, event_id)) AS any3,
                 groupArraySorted(3)((occurred_at, event_id)) AS first3
          FROM events GROUP BY user_id)`,
@@ -80,8 +81,8 @@ describe('groupArray user timelines recipe', () => {
   });
 
   it('pitfall: same-second events exist, so the tuple needs event_id as a tiebreak', async () => {
-    const [row] = await db.rawQuery<{ pairs: string; users: string }>(
-      `SELECT count() AS pairs, uniqExact(user_id) AS users FROM (
+    const [row] = await db.query<{ pairs: string; users: string }>(
+      compiled`SELECT count() AS pairs, uniqExact(user_id) AS users FROM (
          SELECT user_id, occurred_at FROM events GROUP BY user_id, occurred_at HAVING count() > 1)`,
     );
     expect(row).toEqual({ pairs: '57', users: '51' });

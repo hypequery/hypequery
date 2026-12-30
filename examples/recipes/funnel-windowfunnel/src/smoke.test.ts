@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from './client.js';
 import { compareModes, MONTH, overall, run, toSQL } from './recipe.js';
@@ -50,7 +51,7 @@ describe('windowFunnel funnel recipe', () => {
   });
 
   it('matches a funnel computed by hand with arrays, per tenant and overall', async () => {
-    const truth = await db.rawQuery<{ tenant_id: number; s1: string; s2: string; s3: string }>(TRUTH_SQL);
+    const truth = await db.query<{ tenant_id: number; s1: string; s2: string; s3: string }>(compiled`${raw(TRUTH_SQL)}`);
     const byTenant = new Map(truth.map((t) => [Number(t.tenant_id), t]));
     for (const row of await run()) {
       const t = byTenant.get(Number(row.tenantId))!;
@@ -84,8 +85,8 @@ describe('windowFunnel funnel recipe', () => {
     // login, query_run 5 minutes later, export a day later (outside the 1 h
     // window), then a second query_run. Only steps 1 and 2 happen inside the
     // window, and the default mode says 2; strict_deduplication says 3.
-    const [row] = await db.rawQuery<{ dflt: number; dedup: number }>(
-      `SELECT windowFunnel(3600)(t, e = 'login', e = 'query_run', e = 'export') AS dflt,
+    const [row] = await db.query<{ dflt: number; dedup: number }>(
+      compiled`SELECT windowFunnel(3600)(t, e = 'login', e = 'query_run', e = 'export') AS dflt,
               windowFunnel(3600, 'strict_deduplication')(t, e = 'login', e = 'query_run', e = 'export') AS dedup
        FROM values('t DateTime, e String',
          ('2026-01-01 00:00:00', 'login'), ('2026-01-01 00:05:00', 'query_run'),

@@ -24,7 +24,7 @@ read afterwards (dataset definitions + a `sql/` dump + a vitest suite).
   - validation/sql utils: `validateFilterValue`, `matchesFieldType`, `validateSQLIdentifier`, `isSafeSQLIdentifier`, `quoteSQLIdentifier`, `GRAIN_FUNCTIONS`
 
 > **Ground-truth method.** For every value assertion, the test runs the equivalent
-> hand-written query through the query builder (`db.table(...)` / `db.rawQuery(...)`) and
+> hand-written query through the query builder (`db.table(...)` / `` db.query(compiled`...`) ``) and
 > compares it to the dataset result. The dataset layer is correct iff its output
 > matches the raw query over the **same** table. No magic numbers.
 
@@ -66,14 +66,14 @@ result so the choice is inspectable.
 
 ```typescript
 import 'dotenv/config';
+import { compiled } from '@hypequery/clickhouse';
 import { db } from './client.js';
 
 // List tables + columns from the connected database.
-const rows = await db.rawQuery<{ table: string; name: string; type: string }>(
-  `SELECT table, name, type FROM system.columns
-   WHERE database = {db:String} ORDER BY table, position`,
-  { db: process.env.CLICKHOUSE_DATABASE },
-);
+const rows = await db.query<{ table: string; name: string; type: string }>(compiled`
+  SELECT table, name, type FROM system.columns
+  WHERE database = ${process.env.CLICKHOUSE_DATABASE!} ORDER BY table, position
+`);
 console.table(rows);
 ```
 
@@ -142,7 +142,7 @@ export const Target = dataset('target', {
 ```
 
 ### 0.7 Ground-truth helpers (`src/truth.ts`)
-Compute expected values with the **builder** (or `db.rawQuery`) over the same table, so
+Compute expected values with the **builder** (or `` db.query(compiled`...`) ``) over the same table, so
 assertions are derived from live data, not hardcoded:
 ```typescript
 import { db } from './client.js';
