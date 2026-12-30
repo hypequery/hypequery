@@ -19,12 +19,12 @@ import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 | Standalone metrics are removed | Move the calculation to `measures` | Deprecated |
 | `backend`, `createBackend()` and `createInMemoryBackend()` are removed | Pass `queryBuilder` | Deprecated |
 | Weeks start on Monday | Check charts and stored results that use `by: 'week'` | Planned |
-| Hour and minute labels carry a UTC offset | Parse period labels as dates, not as fixed-width text | Planned |
+| Hour and minute labels carry a UTC offset, and day labels lose their time | Parse period labels as dates, not as fixed-width text | Planned |
 | `CLICKHOUSE_UNREACHABLE` is replaced by `DATABASE_UNREACHABLE` | Match the new code | In the next serve release |
 
 ## Metrics
 
-Query a dataset measure instead of a named metric. The SQL is the same. [Move to dataset measures](/docs/datasets/metrics#move-to-dataset-measures) has the replacement for each call, endpoint and hook.
+Query a dataset measure instead of a named metric. When the names match, the SQL is the same. [Move to dataset measures](/docs/datasets/metrics#move-to-dataset-measures) has the replacement for each call, endpoint and hook.
 
 ## Custom backends
 
@@ -32,11 +32,12 @@ Pass your query builder to the client:
 
 <CodeBlock>
 ```typescript
-// Before
-const analytics = createDatasetClient({ backend: createBackend(connection) });
+import { createQueryBuilder } from '@hypequery/clickhouse';
+import { createDatasetClient } from '@hypequery/datasets';
 
-// After
-const db = createQueryBuilder(connection);
+const db = createQueryBuilder({ url: process.env.CLICKHOUSE_URL! });
+
+// Was: createDatasetClient({ backend: createBackend({ ... }) })
 const analytics = createDatasetClient({ queryBuilder: db });
 ```
 </CodeBlock>
@@ -51,9 +52,9 @@ Weeks currently start on Sunday. They will start on Monday, as in ISO 8601. For 
 - week-to-date and previous-week comparisons cover different days;
 - results cached or stored before the upgrade do not line up with results from after it, so clear them when you upgrade.
 
-## Hour and minute labels carry an offset (planned)
+## Period labels change (planned)
 
-A sub-day period label is a local time without an offset today. When clocks go back, two different hours get the same label. Labels will be ISO 8601 with the offset of the query timezone, for example `2026-10-25T02:00:00+02:00`. Labels for days and longer periods stay `YYYY-MM-DD`.
+A period label is a local date and time without an offset today, such as `2026-10-25 02:00:00`. When clocks go back, two different hours get the same label. Hour and minute labels will be ISO 8601 with the offset of the query timezone, for example `2026-10-25T02:00:00+02:00`. Day labels will be plain dates, `YYYY-MM-DD`, without the `00:00:00` they carry today. Week and longer labels already are.
 
 ## Error codes
 
