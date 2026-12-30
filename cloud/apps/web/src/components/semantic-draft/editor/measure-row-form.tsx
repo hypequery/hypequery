@@ -39,6 +39,8 @@ const labels: Record<string, string> = {
   variance: "Variance (sample)",
   derived: "Derived",
 };
+/** Kinds that read another measure, so they have no column to choose. */
+const KEEPS_DEFINITION = new Set<string>(["window", "shift", "nested", "total"]);
 type Change = (patch: Partial<MeasureEdit>, expression?: FormulaNode) => void;
 type FieldProps = {
   name: FieldName;
@@ -260,8 +262,7 @@ export function MeasureRowForm({
             </FormItem>
           )}
         />
-      ) : value.type === "window" || value.type === "shift" ? null : (
-        // A window or shift keeps its definition: it has no column to choose.
+      ) : KEEPS_DEFINITION.has(value.type) ? null : (
         <SelectField
           {...shared}
           name="field"
