@@ -58,7 +58,7 @@ const Orders = dataset('orders', {
 });
 
 const totalRevenue = Orders.metric('revenue', { measure: 'revenue' });
-const analytics = createDatasetClient({ backend: {} as never });
+const analytics = createDatasetClient({ queryBuilder: {} as never });
 
 const wideDatasetQuery: DatasetQueryFor<AnyDatasetInstance> = {
   dimensions: ['any_dimension'],

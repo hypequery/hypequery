@@ -770,6 +770,21 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
+      before-majors-clickhouse:
+        specifier: npm:@hypequery/clickhouse@2.16.0
+        version: '@hypequery/clickhouse@2.16.0(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)'
+      before-majors-datasets:
+        specifier: npm:@hypequery/datasets@0.37.0
+        version: '@hypequery/datasets@0.37.0(@hypequery/clickhouse@packages+clickhouse)'
+      before-majors-mcp:
+        specifier: npm:@hypequery/mcp@0.18.0
+        version: '@hypequery/mcp@0.18.0(@hypequery/clickhouse@packages+clickhouse)'
+      before-majors-react:
+        specifier: npm:@hypequery/react@0.9.0
+        version: '@hypequery/react@0.9.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)'
+      before-majors-serve:
+        specifier: npm:@hypequery/serve@0.26.6
+        version: '@hypequery/serve@0.26.6(@hypequery/clickhouse@packages+clickhouse)(tsx@4.23.16)(typescript@6.0.3)(zod@4.6.7)'
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -1527,6 +1542,55 @@ packages:
   '@humanwhocodes/retry@0.4.3':
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
+
+  '@hypequery/clickhouse@2.16.0':
+    resolution: {integrity: sha512-fDS4FXxnS2edxiLvFwerl94iIuPVHSDaGSoJWz9XyLaanjrJhuFD4bi+rr6u3g2e/dMWAdUNdJkCYOiacUlV0A==}
+    hasBin: true
+    peerDependencies:
+      '@clickhouse/client-web': ^0.2.0 || ^1.0.0
+      '@hypequery/datasets': '>=0.1.0'
+    peerDependenciesMeta:
+      '@clickhouse/client-web':
+        optional: true
+      '@hypequery/datasets':
+        optional: true
+
+  '@hypequery/datasets@0.37.0':
+    resolution: {integrity: sha512-VJlneh2M6zbdhhM3x5yMxnmg6YUlR3Y0yfFQ9XGZdj7Xovpdz5heHc0IKwvAHk5sI1SCLcfrXSa3RF6w2xWQlA==}
+    peerDependencies:
+      '@hypequery/clickhouse': '>=2.13.0'
+    peerDependenciesMeta:
+      '@hypequery/clickhouse':
+        optional: true
+
+  '@hypequery/mcp@0.18.0':
+    resolution: {integrity: sha512-JeSC4HBILbe6fzA2KiBBP8OxtHrb7OOtsALJ53imFdBrwwhkhBORIlMLUIyOe7lmGvxS3+FaB2+IqEfZS1l1Ug==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  '@hypequery/protocol@0.32.0':
+    resolution: {integrity: sha512-LNM7S0tNS77FPR+yXg95/oSM+k5pXesYjcTu5oAlvhDnChNVgBPzKpKZnSJV9LQ7P0ujDY8XcnnqY4kvPirmaA==}
+
+  '@hypequery/protocol@0.32.1':
+    resolution: {integrity: sha512-FiaQE/j2lMwVjeEZGI5hc3DtBk+6psCNzphPcoz6tti7l2pcf3hznm4rjJXT5NiRm5DnZWDMDbT4GVWUOqxaUg==}
+
+  '@hypequery/react@0.9.0':
+    resolution: {integrity: sha512-3DVMSvawWjHD+R7XK24YfH5uLsUhvMKEGMMaeKqnWdOoJm9kmZQR8BG5O80PvPMpJcyF4LRIW3XEcyE8E3s9YQ==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.105.3
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+
+  '@hypequery/serve@0.26.6':
+    resolution: {integrity: sha512-lrBKGAw1luEXoKUNG5Kq6+UhdJ1u0mYKrOM7hqI1IkKTAV84H12ngRGJpw2LVKFEsILQQilClolwTtYaHQyfPA==}
+    peerDependencies:
+      tsx: ^4.0.0
+      zod: ^3.23.8 || ^4.0.0
+    peerDependenciesMeta:
+      tsx:
+        optional: true
+      zod:
+        optional: true
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4725,6 +4789,63 @@ snapshots:
   '@humanwhocodes/module-importer@1.0.1': {}
 
   '@humanwhocodes/retry@0.4.3': {}
+
+  '@hypequery/clickhouse@2.16.0(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)':
+    dependencies:
+      '@clickhouse/client': 1.26.0
+      '@clickhouse/client-common': 1.23.0
+      dotenv: 18.0.10
+    optionalDependencies:
+      '@clickhouse/client-web': 1.26.0
+      '@hypequery/datasets': link:packages/datasets
+
+  '@hypequery/datasets@0.37.0(@hypequery/clickhouse@packages+clickhouse)':
+    dependencies:
+      '@hypequery/protocol': 0.32.1
+      '@noble/hashes': 2.5.1
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
+    optionalDependencies:
+      '@hypequery/clickhouse': link:packages/clickhouse
+
+  '@hypequery/mcp@0.18.0(@hypequery/clickhouse@packages+clickhouse)':
+    dependencies:
+      '@hypequery/datasets': 0.37.0(@hypequery/clickhouse@packages+clickhouse)
+      '@hypequery/protocol': 0.32.0
+      '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@cfworker/json-schema'
+      - '@hypequery/clickhouse'
+      - supports-color
+
+  '@hypequery/protocol@0.32.0':
+    dependencies:
+      '@noble/hashes': 2.5.1
+
+  '@hypequery/protocol@0.32.1':
+    dependencies:
+      '@noble/hashes': 2.5.1
+
+  '@hypequery/react@0.9.0(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  '@hypequery/serve@0.26.6(@hypequery/clickhouse@packages+clickhouse)(tsx@4.23.16)(typescript@6.0.3)(zod@4.6.7)':
+    dependencies:
+      '@hypequery/datasets': 0.37.0(@hypequery/clickhouse@packages+clickhouse)
+      '@hypequery/protocol': 0.32.1
+      jose: 6.3.1
+      openapi-typescript: 7.13.0(typescript@6.0.3)
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
+    optionalDependencies:
+      tsx: 4.23.16
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@hypequery/clickhouse'
+      - typescript
 
   '@img/colour@1.1.0':
     optional: true

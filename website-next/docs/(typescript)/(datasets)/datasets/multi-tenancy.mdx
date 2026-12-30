@@ -158,7 +158,7 @@ Current limits:
 
 - The constraint field has to be a filter the caller could also use, so it appears in the dataset's catalog.
 - A constraint applies to the queried dataset only. Joined datasets are still scoped by their own `tenantKey`, but not by the constraint. To narrow by a joined value, constrain on the `relationship.field` itself.
-- Constraints are supported with `createDatasetClient`. Serve endpoints, the MCP server and the Python SDK don't set them yet, and the deprecated `createBackend` path refuses them.
+- Constraints are supported with `createDatasetClient`. Serve endpoints, the MCP server and the Python SDK don't set them yet.
 
 ### Composite tenant identity
 

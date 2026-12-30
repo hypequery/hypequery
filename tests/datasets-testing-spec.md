@@ -20,7 +20,7 @@ read afterwards (dataset definitions + a `sql/` dump + a vitest suite).
   - formula helpers: `divide`, `multiply`, `subtract`, `add`, `nullIfZero`, `coalesce`, `round`, `floor`, `ceil`
   - query helpers: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `inList`, `notInList`, `between`, `like`, `asc`, `desc`, `filter`, `order`
   - relationships: `belongsTo`, `hasMany`, `hasOne`
-  - clients/backends: `createDatasetClient`, `createInMemoryBackend`, `createDatasetRegistry`
+  - clients: `createDatasetClient`, `createDatasetRegistry`
   - validation/sql utils: `validateFilterValue`, `matchesFieldType`, `validateSQLIdentifier`, `isSafeSQLIdentifier`, `quoteSQLIdentifier`, `GRAIN_FUNCTIONS`
 
 > **Ground-truth method.** For every value assertion, the test runs the equivalent
@@ -57,7 +57,6 @@ hq-datasets-test/
     sql-dump.ts          # writes analytics.toSQL() for every scenario into sql/
   tests/
     clickhouse.test.ts   # behavioral assertions vs ground truth, run live
-    backend.test.ts      # optional in-memory cross-check (§12)
   sql/                   # generated .sql files you can read
 ```
 
@@ -174,8 +173,8 @@ const analytics = createDatasetClient({ queryBuilder: db });
 ### D1.1 — Build the dataset
 Import `Target`. **Pass:** loads without throw; `Target.name === 'target'`; `Target.metric` is a function.
 
-### D1.2 — `createDatasetClient` requires a backend
-- `createDatasetClient({})` → throws `createDatasetClient requires either queryBuilder or backend.`
+### D1.2 — `createDatasetClient` requires a query builder
+- `createDatasetClient({})` → throws `createDatasetClient requires a queryBuilder.`
 - `createDatasetClient({ queryBuilder: db })` → ok.
 
 ### D1.3 — Connectivity smoke
@@ -220,7 +219,7 @@ Each measure with no dimensions (one aggregate row), tenant `{ scope: 'all' }`, 
 `filteredTotal` == `sum(N1) WHERE C = 'V'` (ground truth with the same predicate).
 
 ### D3.3 — SQL-backed measure (builder path)
-`scaledTotal`: `toSQL` contains `sum(N1 * 1.2)`; result == raw `sum(N1*1.2)`. (Rejection on a generic semantic backend is cross-checked in §12.)
+`scaledTotal`: `toSQL` contains `sum(N1 * 1.2)`; result == raw `sum(N1*1.2)`.
 
 ### D3.4 — Measure field mapping through a dimension
 `distinctKeys` (= `countDistinct('key')`): `toSQL` counts distinct physical `K`; result == raw `count(distinct K)`.
@@ -364,29 +363,13 @@ Add a `relationships` block to a scratch dataset using `belongsTo`/`hasMany`/`ha
 
 ---
 
-## 12. Optional: in-memory backend cross-check
-
-Only to verify the one backend-specific behavior and offer a DB-free smoke path. Build
-`createInMemoryBackend(tables)` with a handful of rows you define inline (this is a unit
-fixture for the adapter, **not** a seed of your real DB):
-
-### D12.1 — SQL-backed measures rejected by generic semantic backend
-`execute(..., 'scaledTotal', ...)` on the **in-memory** client → **throws** (docs: generic semantic plans reject SQL-backed measures). Record the message. This is the one place backend choice changes behavior.
-
-### D12.2 — Backend/builder guard
-A backend-only client calling a builder-only path → throws `This dataset client was created with a semantic backend, not a query builder.`
-
----
-
-## 13. Reporting template
+## 12. Reporting template
 Record the chosen `T/Nᵢ/C/TS/K` first. Per scenario: target + query JSON, expected (ground-truth query + value/shape) vs actual, PASS/FAIL, notes. Attach the `sql/` dump and vitest output. Confirm/deny Appendix A.
 
 ---
 
 ## Appendix A — Things to confirm against docs
-- **CLI `generate:datasets` example (FIXED).** The CLI's success message previously printed `createDatasetClient({ backend: createBackend({...}) })` with `import { createBackend } from '@hypequery/clickhouse'` — but `createBackend` is only exported from the `@hypequery/clickhouse/datasets` **subpath**, not the root. The message now uses `createQueryBuilder` + `createDatasetClient({ queryBuilder: db })`.
 - **`groupable` enforcement:** docs say `groupable: false` "records intended behavior" rather than hard-blocking. Record actual enforcement (D2.4).
 - **Restricted-filter map scope:** docs imply adding a `filters` map makes the listed field the only exposed filter field. Confirm filters on other dimensions are then rejected (D5.4).
-- **SQL-backed measures on generic semantic backend:** confirm rejection on the in-memory backend but success on the ClickHouse builder (D3.3 vs D12.1).
 - **Pagination metadata:** confirm `meta.pagination` only appears when `limit` is set and that `hasMore` uses over-fetch, not a COUNT (D6.3–D6.4).
 - **Relationships:** confirm whether any execution path consumes `belongsTo`/`hasMany`/`hasOne` yet, or they're introspection-only for now (D10.1).

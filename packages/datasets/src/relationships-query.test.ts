@@ -5,7 +5,6 @@ import { measure } from './measure.js';
 import { belongsTo, hasMany, hasOne } from './relationships.js';
 import { createDatasetClient } from './executor.js';
 import { validateDatasetQuery } from './dataset-query.js';
-import { createInMemoryBackend, type InMemoryTables } from './in-memory-backend.js';
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from './query-builder-protocol.js';
 import type { ExecutionContext } from './types.js';
 
@@ -183,7 +182,6 @@ function createJoinMockBuilderFactory(options: { anyJoin?: boolean } = {}): Quer
 }
 
 const builderClient = () => createDatasetClient({ queryBuilder: createJoinMockBuilderFactory() });
-const backendClient = (tables: InMemoryTables) => createDatasetClient({ backend: createInMemoryBackend(tables) });
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -469,121 +467,6 @@ describe('relationship-qualified validation', () => {
       orderBy: [{ field: 'customer.country', direction: 'asc' }],
     });
     expect(result.valid).toBe(true);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Semantic-backend execution (in-memory hash join)
-// ---------------------------------------------------------------------------
-
-describe('relationship joins on the semantic backend', () => {
-  const tables: InMemoryTables = {
-    orders: [
-      { id: 1, status: 'paid', amount: 100, customer_id: 10, created_at: '2024-01-01' },
-      { id: 2, status: 'paid', amount: 50, customer_id: 11, created_at: '2024-01-02' },
-      { id: 3, status: 'open', amount: 70, customer_id: 99, created_at: '2024-01-03' },
-    ],
-    customers: [
-      { id: 10, country_code: 'US', tier: 'enterprise' },
-      { id: 11, country_code: 'DE', tier: 'free' },
-    ],
-  };
-
-  it('groups a base measure by a joined dimension', async () => {
-    const client = backendClient(tables);
-    const { data } = await client.execute(Orders, {
-      dimensions: ['customer.country'],
-      measures: ['revenue'],
-    });
-    expect(data).toContainEqual({ 'customer.country': 'US', revenue: '100' });
-    expect(data).toContainEqual({ 'customer.country': 'DE', revenue: '50' });
-  });
-
-  it('keeps base rows whose FK has no match (LEFT JOIN semantics)', async () => {
-    const client = backendClient(tables);
-    const { data } = await client.execute(Orders, {
-      dimensions: ['customer.country'],
-      measures: ['revenue'],
-    });
-    // Order 3 (customer_id 99) has no matching customer -> country is undefined but the row survives.
-    const unmatched = data.find((row) => row['customer.country'] === undefined);
-    expect(unmatched).toEqual({ 'customer.country': undefined, revenue: '70' });
-    const total = data.reduce((sum, row) => sum + Number(row.revenue), 0);
-    expect(total).toBe(220);
-  });
-
-  it('filters on a joined dimension', async () => {
-    const client = backendClient(tables);
-    const { data } = await client.execute(Orders, {
-      dimensions: ['status'],
-      measures: ['revenue'],
-      filters: [{ field: 'customer.tier', operator: 'eq', value: 'enterprise' }],
-    });
-    expect(data).toEqual([{ status: 'paid', revenue: '100' }]);
-  });
-
-  it('sorts by a selected joined dimension (orderBy on a joined field works end to end)', async () => {
-    const client = backendClient(tables);
-    const { data } = await client.execute(Orders, {
-      dimensions: ['customer.country'],
-      measures: ['revenue'],
-      orderBy: [{ field: 'customer.country', direction: 'desc' }],
-    });
-    // Descending by country_code, the matched rows sort US before DE.
-    const matched = data.map((row) => row['customer.country']).filter((c) => c !== undefined);
-    expect(matched).toEqual(['US', 'DE']);
-  });
-
-  it('refuses a to-one join whose target key is not unique', async () => {
-    const client = backendClient({
-      ...tables,
-      customers: [...tables.customers!, { id: 10, country_code: 'FR', tier: 'free' }],
-    });
-    await expect(client.execute(Orders, {
-      dimensions: ['customer.country'],
-      measures: ['revenue'],
-    })).rejects.toThrow(
-      /Relationship "customer" is declared to-one, but "customers.id" has more than one row with key "10"/,
-    );
-  });
-
-  it('never matches NULL join keys', async () => {
-    const client = backendClient({
-      orders: [{ id: 1, status: 'paid', amount: 100, customer_id: null, created_at: '2024-01-01' }],
-      customers: [
-        { id: null, country_code: 'US', tier: 'free' },
-        { id: null, country_code: 'DE', tier: 'free' },
-      ],
-    });
-    const { data } = await client.execute(Orders, {
-      dimensions: ['customer.country'],
-      measures: ['revenue'],
-    });
-    expect(data).toEqual([{ 'customer.country': undefined, revenue: '100' }]);
-  });
-
-  it('scopes joined targets by tenant (defense in depth)', async () => {
-    const tenantTables: InMemoryTables = {
-      tenant_orders: [
-        { id: 1, amount: 100, customer_id: 10, tenant_id: 't1' },
-        { id: 2, amount: 50, customer_id: 20, tenant_id: 't1' },
-      ],
-      tenant_customers: [
-        { id: 10, country: 'US', tenant_id: 't1' },
-        { id: 20, country: 'FR', tenant_id: 't2' },
-      ],
-    };
-    const client = backendClient(tenantTables);
-    const context: ExecutionContext = { runtime: { tenant: { id: 't1' } } };
-    const { data } = await client.execute(
-      TenantOrders,
-      { dimensions: ['customer.country'], measures: ['revenue'] },
-      context,
-    );
-    // Order 2's customer (id 20) belongs to tenant t2, so it must not leak across the join.
-    expect(data).toContainEqual({ 'customer.country': 'US', revenue: '100' });
-    expect(data).toContainEqual({ 'customer.country': undefined, revenue: '50' });
-    expect(data.find((row) => row['customer.country'] === 'FR')).toBeUndefined();
   });
 });
 

@@ -8,7 +8,6 @@ import { getDatasetCatalog } from './catalog.js';
 import { projectAgentSafeCatalog } from './agent-catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { createRenderingBuilderFactory } from './tests/support/sql-equality-harness.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
 import type { MeasureTimeInterval } from './types.js';
@@ -62,10 +61,8 @@ describe('shift measures', () => {
   it('does not apply the rolling fanout limit to large shifts', () => {
     expect(client.validate(withInterval({ amount: 1001, unit: 'day' }), { by: 'day', measures: ['prior'], filters }).valid).toBe(true);
   });
-  it('rejects relationship traversal and the frozen backend, and publishes as contract 3', () => {
+  it('rejects relationship traversal, and publishes as contract 3', () => {
     expect(client.validate(Events, { by: 'month', measures: ['customer.prior'], filters }).valid).toBe(false);
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ events: [] }) });
-    expect(() => backend.execute(Events, { by: 'month', measures: ['prior'], filters })).toThrow(/queryBuilder execution path/);
     const contract = buildProtocolDeploymentContract([Events]);
     expect(contract.version).toBe(3);
     expect(contract.datasets[0]!.measures.filter(item => 'kind' in item && item.kind === 'shift').length).toBeGreaterThan(0);

@@ -3,8 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { analyzeTimeMeasureAxis, intervalBuckets } from './utils/time-measure-axis.js';
-import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { projectAgentSafeCatalog } from './agent-catalog.js';
 import { getDatasetCatalog } from './catalog.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
@@ -78,10 +76,6 @@ describe('window time axes', () => {
     });
     expect(analyzeTimeMeasureAxis(ds, { by: 'day', measures: ['month', 'large'], filters }).errors).toHaveLength(2);
     expect(analyzeTimeMeasureAxis(ds, { by: 'week', measures: ['toMonth'], filters }).errors.join(' ')).toContain('strictly coarser');
-  });
-  it('rejects the frozen backend path explicitly', () => {
-    const client = createDatasetClient({ backend: createInMemoryBackend({ events: [] }) });
-    expect(() => client.execute(Events, { by: 'day', measures: ['running'], filters })).toThrow('Window dataset measures require the queryBuilder execution path.');
   });
   it('propagates approximation and window parameters to catalogs and agents', () => {
     const ds = dataset('approximateWindows', { source: 'events', timeKey: 'time', dimensions: Events.dimensions, filters: Events.filters,

@@ -7,15 +7,13 @@ import type {
 } from './types.js';
 import type { QueryBuilderFactoryInput } from './query-builder-protocol.js';
 import { toQueryBuilderFactory } from './query-builder-protocol.js';
-import type { PlanNode, SemanticBackend } from './semantic-plan.js';
 import type { ValidationResult } from './validation.js';
 import { MetricQueryEngine } from './metric-query-engine.js';
 import { runDatasetQuery, validateDatasetQuery, type DatasetQueryExecutionOptions } from './dataset-query.js';
-import { buildDatasetPlan, buildMetricPlan } from './semantic-planner.js';
 import { assertMetricHandle, getMetricRef } from './utils/metric-handle.js';
 import { validateMetricQueryInput } from './utils/metric-query-validation.js';
 import { prepareDatasetQuery } from './utils/compile-dataset-query.js';
-import { calculationColumns, hasQueryCalculations } from './utils/query-calculation-outputs.js';
+import { calculationColumns } from './utils/query-calculation-outputs.js';
 import { snapshotExecutionContext } from './utils/snapshot-execution-context.js';
 import type { DatasetCompilation } from './dataset-compilation.js';
 import { isDatasetInstance } from './utils/dataset-target.js';
@@ -23,10 +21,6 @@ import { withResolvedRelativeDates } from './utils/relative-date-filters.js';
 import { queryTimezoneErrors } from './utils/query-timezone.js';
 import { getRuntimeTenantId } from './utils/tenant-runtime.js';
 import { QueryCostTracker, type StatementCostCollector } from './utils/query-cost.js';
-import { rejectTimeMeasuresOnBackend } from './utils/time-query-measures.js';
-import { baseMeasureNames } from './utils/dataset-measures.js';
-import { hasSelectedDerivedMeasure } from './utils/dataset-derived-query.js';
-import { serializeSemanticMeasureValues } from './utils/semantic-result-serialization.js';
 import { resolveDatasetSqlDialect } from './utils/dataset-sql-dialect.js';
 import { resolveResultLimit, withResultLimit } from './utils/result-limits.js';
 import { semanticStreamMeta, serializeMeasureBatches } from './utils/semantic-stream.js';
@@ -58,15 +52,7 @@ export interface CreateDatasetClientOptions {
    */
   now?: () => Date;
   /** Query builder factory for executing semantic metric and dataset queries. */
-  queryBuilder?: QueryBuilderFactoryInput;
-  /**
-   * Semantic backend for executing neutral semantic plans.
-   *
-   * @deprecated Use `queryBuilder` instead — the query-builder path is
-   * canonical. The plan/backend path is frozen (bug fixes only) and will not
-   * gain new features.
-   */
-  backend?: SemanticBackend;
+  queryBuilder: QueryBuilderFactoryInput;
   /**
    * Result-cache defaults for this client. Results are keyed by the canonical
    * query signature (target, dimensions, measures, filters, ordering,
@@ -221,7 +207,7 @@ export interface DatasetClient {
   ): Promise<SemanticArrowStreamResult>;
   /** Compile the actual dataset execution SQL, including ceilings and pagination overfetch.
    * SQL and parameters are trusted-only; describe()/JSON serialization omit values.
-   * Frozen semantic backends and standalone metric handles are not supported.
+   * Standalone metric handles are not supported.
    */
   compileDataset<TDataset extends TypedDataset>(
     target: TDataset,
@@ -248,8 +234,7 @@ export interface DatasetClient {
 }
 
 export class DatasetClientImpl extends MetricQueryEngine implements DatasetClient {
-  private backend?: SemanticBackend;
-  private readonly defaultTimezone?: string;
+  private readonly defaultTimezone: string;
   private readonly now: () => Date;
   private readonly queryCache: SemanticQueryCache;
   private readonly cacheEnabledByDefault: boolean;
@@ -259,27 +244,14 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
   private readonly queryCost?: QueryCostSetting;
 
   constructor(options: CreateDatasetClientOptions) {
-    if (!options.queryBuilder && !options.backend) {
-      throw new Error('createDatasetClient requires either queryBuilder or backend.');
+    if (!options.queryBuilder) {
+      throw new Error('createDatasetClient requires a queryBuilder.');
     }
-    super({
-      builderFactory: options.queryBuilder ?? {
-        table() {
-          throw new Error('This dataset client was created with a semantic backend, not a query builder.');
-        },
-        async rawQuery() {
-          throw new Error('This dataset client was created with a semantic backend, not a query builder.');
-        },
-      },
-    });
+    super({ builderFactory: options.queryBuilder });
     const timezoneErrors = queryTimezoneErrors(options.timezone);
     if (timezoneErrors.length) throw new Error(timezoneErrors[0]);
-    if (options.backend && options.timezone !== undefined) {
-      throw new Error('Execution timezone requires the queryBuilder execution path.');
-    }
-    this.defaultTimezone = options.backend ? undefined : options.timezone ?? 'UTC';
+    this.defaultTimezone = options.timezone ?? 'UTC';
     this.now = options.now ?? (() => new Date());
-    this.backend = options.backend;
     this.queryCost = options.queryCost;
     this.queryCache = new SemanticQueryCache(options.cache);
     this.cacheKeySettings = resolveProtocolCacheKeySettings(
@@ -297,7 +269,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
   }
 
   private withTimezone<T extends DatasetQuery | MetricQuery>(query: T): T {
-    return query.timezone !== undefined || this.defaultTimezone === undefined
+    return query.timezone !== undefined
       ? query : { ...query, timezone: this.defaultTimezone };
   }
 
@@ -369,28 +341,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     return context?.cache?.scope ?? this.defaultCacheScope;
   }
 
-  planMetric(
-    metric: MetricRef | GrainedMetricRef,
-    query: MetricQuery = {},
-    context?: ExecutionContext,
-  ): PlanNode {
-    query = this.prepareQuery(metric, query);
-    assertMetricHandle(metric);
-    const validation = validateMetricQueryInput(metric, query, context);
-    if (!validation.valid) {
-      throw new Error(`Invalid metric query: ${validation.errors.join('; ')}`);
-    }
-    return buildMetricPlan(metric, query, context);
-  }
-
-  planDataset(
-    ds: AnyDatasetInstance,
-    query: DatasetQuery = {},
-    context?: ExecutionContext,
-  ): PlanNode {
-    return buildDatasetPlan(ds, this.prepareQuery(ds, query), context);
-  }
-
   /**
    * Execute a semantic target.
    */
@@ -444,9 +394,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     // tenant after its key has been derived.
     query = this.prepareQuery(target, structuredClone(query));
     context = snapshotExecutionContext(context);
-    if (this.backend && query.timezone !== undefined) {
-      throw new Error('Execution timezone requires the queryBuilder execution path.');
-    }
     if (isDatasetInstance(target)) {
       return this.executeDataset<TRow>(
         target,
@@ -489,9 +436,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     inputContext: ExecutionContext | undefined,
     format: 'rows' | 'arrow',
   ): Promise<SemanticStreamResult | SemanticArrowStreamResult> {
-    if (this.backend) {
-      throw new Error('Streaming requires the queryBuilder execution path.');
-    }
     const query = this.prepareQuery(requested, structuredClone(input));
     const context = snapshotExecutionContext(inputContext);
     // Streams answer to `limits.maxStreamRows` where the dataset declares one.
@@ -549,7 +493,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query: DatasetQueryFor<TDataset> = {},
     context?: ExecutionContext,
   ): DatasetCompilation {
-    if (this.backend) throw new Error('Dataset compilation requires the queryBuilder execution path.');
     if (!isDatasetInstance(target)) throw new Error('Dataset compilation requires a dataset target.');
     return prepareDatasetQuery(target, this.prepareQuery(target, query as DatasetQuery), {
       builderFactory: this.resolveBuilderFactory(context),
@@ -563,9 +506,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     context?: ExecutionContext,
   ): string {
     query = this.prepareQuery(target, query);
-    if (this.backend && query.timezone !== undefined) {
-      throw new Error('Execution timezone requires the queryBuilder execution path.');
-    }
     if (isDatasetInstance(target)) {
       return this.toDatasetSQL(target, query as DatasetQuery, context);
     }
@@ -579,9 +519,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     context?: ExecutionContext,
   ): ValidationResult {
     query = this.prepareQuery(target, query);
-    if (this.backend && query.timezone !== undefined) {
-      return { valid: false, errors: ['Execution timezone requires the queryBuilder execution path.'] };
-    }
     if (isDatasetInstance(target)) {
       return validateDatasetQuery(target, query as DatasetQuery, context);
     }
@@ -603,23 +540,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
       resultLimit.limit === query.limit ? query : { ...query, limit: resultLimit.limit };
     const cacheRuntime = this.datasetCacheContext(ds, context);
 
-    const run = (): Promise<MetricResult<TRow>> => {
-      if (this.backend) {
-        const validation = validateMetricQueryInput(metric, boundedQuery, context);
-        if (!validation.valid) {
-          throw new Error(`Invalid metric query: ${validation.errors.join('; ')}`);
-        }
-        return (this.backend.execute<TRow>(
-          this.planMetric(metric, boundedQuery, context),
-          { abortSignal: context?.abortSignal },
-        ) as Promise<MetricResult<TRow>>).then((result) => ({
-          ...result,
-          data: serializeSemanticMeasureValues(result.data, [getMetricRef(metric).name]),
-        }));
-      }
-
-      return this.run<TRow>(metric, boundedQuery, context);
-    };
+    const run = () => this.run<TRow>(metric, boundedQuery, context);
 
     if (!this.isCacheable(cacheRuntime)) {
       return withResultLimit(run(), resultLimit.meta);
@@ -627,8 +548,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
 
     // Validate semantic rules before cache lookup so invalid queries and
     // missing tenant runtime cannot be served from cache. Avoid this.validate()
-    // here because it dry-builds SQL, which is unnecessary on cache hits and
-    // invalid for backend-only clients.
+    // here because it dry-builds SQL, which is unnecessary on cache hits.
     const validation = validateMetricQueryInput(metric, boundedQuery, context);
     if (!validation.valid) {
       throw new Error(`Invalid metric query: ${validation.errors.join('; ')}`);
@@ -669,36 +589,11 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
       dataset: ds.name, tenant: getRuntimeTenantId(context),
     });
 
-    const execute = (costs?: StatementCostCollector): Promise<DatasetQueryResult<TRow>> => {
-      if (this.backend) {
-        rejectTimeMeasuresOnBackend(ds, boundedQuery);
-        if (hasSelectedDerivedMeasure(ds, boundedQuery)) {
-          throw new Error('Derived dataset measures require the queryBuilder execution path.');
-        }
-        if (boundedQuery.having?.length) {
-          throw new Error('Dataset having conditions require the queryBuilder execution path.');
-        }
-        if (hasQueryCalculations(boundedQuery)) {
-          throw new Error('Dataset query calculations require the queryBuilder execution path.');
-        }
-        return (this.backend.execute<TRow>(
-          this.planDataset(ds, boundedQuery, context),
-          { abortSignal: context?.abortSignal },
-        ) as Promise<DatasetQueryResult<TRow>>).then((result) => ({
-          ...result,
-          data: serializeSemanticMeasureValues(
-            result.data,
-            // Same measures either way; boundedQuery differs only in `limit`.
-            boundedQuery.measures ?? baseMeasureNames(ds.measures),
-          ),
-        }));
-      }
-      return runDatasetQuery(ds, boundedQuery, {
-        builderFactory: this.resolveBuilderFactory(context),
-        context,
-        costs,
-      }) as Promise<DatasetQueryResult<TRow>>;
-    };
+    const execute = (costs?: StatementCostCollector) => runDatasetQuery(ds, boundedQuery, {
+      builderFactory: this.resolveBuilderFactory(context),
+      context,
+      costs,
+    }) as Promise<DatasetQueryResult<TRow>>;
     const run = tracker ? () => tracker.measure(execute) : () => execute();
     const finish = (pending: Promise<DatasetQueryResult<TRow>>) =>
       withResultLimit(tracker ? tracker.attach(pending) : pending, resultLimit.meta);

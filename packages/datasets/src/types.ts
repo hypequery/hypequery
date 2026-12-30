@@ -18,7 +18,7 @@ import type {
 import type { DatasetFilterFor } from './utils/dataset-filter-types.js';
 import type { QueryBuilderFactoryInput } from './query-builder-protocol.js';
 import type { SemanticCacheMetaInfo, SemanticCacheRuntime } from './cache/semantic-query-cache.js';
-import type { SemanticExpression } from './semantic-plan.js';
+import type { SemanticExpression } from './semantic-expression.js';
 import type { AggregateStateFunction } from './utils/aggregate-state-functions.js';
 
 export type FieldType = 'string' | 'number' | 'boolean' | 'timestamp';
@@ -625,7 +625,7 @@ export interface QueryCost {
    * then absent, so adding costs up never counts a query twice.
    */
   cached: boolean;
-  /** Statements run, including checks before the query itself. Absent with `backend`, which doesn't count them. */
+  /** Statements run, including checks before the query itself. */
   statements?: number;
   /** Rows read, summed over the statements. Absent when the database did not report it for each one. */
   readRows?: number;

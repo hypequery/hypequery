@@ -3,7 +3,6 @@ import { dataset } from '../../dataset.js';
 import { dimension } from '../../field.js';
 import { measure } from '../../measure.js';
 import { createDatasetClient } from '../../executor.js';
-import { createInMemoryBackend } from '../../in-memory-backend.js';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import type { SemanticCacheEntry, SemanticCacheStore } from '../../cache/semantic-query-cache.js';
 import { TEST_CONNECTION_CONFIG, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
@@ -27,9 +26,8 @@ beforeAll(async () => {
 afterAll(async () => { await runSql(`DROP TABLE IF EXISTS ${TEST_CONNECTION_CONFIG.database}.${table}`); });
 
 it.each([
-  { target: Sales, path: 'backend' }, { target: Revenue, path: 'backend' },
-  { target: Sales, path: 'builder' }, { target: Revenue, path: 'builder' },
-])('preserves tenant isolation across deferred cache execution: $path $target.name', async ({ target, path }) => {
+  { target: Sales }, { target: Revenue },
+])('preserves tenant isolation across deferred cache execution: $target.name', async ({ target }) => {
   const entries = new Map<string, SemanticCacheEntry>();
   let resolveRead!: () => void;
   let first = true;
@@ -40,7 +38,7 @@ it.each([
     delete: key => { entries.delete(key); },
   };
   const cached = createDatasetClient({
-    ...(path === 'backend' ? { backend: createInMemoryBackend({ [table]: rows }) } : { queryBuilder: factory }),
+    queryBuilder: factory,
     cache: { ttlMs: 60000, store },
   });
   const context = { runtime: { tenant: 'A' } };

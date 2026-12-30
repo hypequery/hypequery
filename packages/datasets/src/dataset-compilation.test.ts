@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { add, between, createDatasetClient, createInMemoryBackend, createPortableSemanticRuntime, dataset, dimension, eq, measure, publishToCloud } from './index.js';
+import { add, between, createDatasetClient, createPortableSemanticRuntime, dataset, dimension, eq, measure, publishToCloud } from './index.js';
 import type { DatasetQuery } from './index.js';
 import { createRenderingBuilderFactory } from './tests/support/sql-equality-harness.js';
 
@@ -137,11 +137,6 @@ describe('shared dataset compilation', () => {
     expect(() => client.compileDataset(orders, { limit: 3 }, runtime)).toThrow('Too many results');
     expect(() => client.compileDataset(orders)).toThrow('tenant');
     expect(executed).toEqual([]);
-  });
-
-  it('refuses the frozen backend path', () => {
-    const client = createDatasetClient({ backend: createInMemoryBackend({}) });
-    expect(() => client.compileDataset(orders)).toThrow('queryBuilder execution path');
   });
 
   it('uses the same portable definition, budget and tenancy for Cloud preview and execution', async () => {

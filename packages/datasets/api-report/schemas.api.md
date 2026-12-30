@@ -1185,7 +1185,7 @@ interface SemanticExecutionRuntime {
     tenant?: SemanticTenantRuntime;
 }
 
-// @public @deprecated (undocumented)
+// @public
 type SemanticExpression = {
     kind: 'ref';
     name: string;

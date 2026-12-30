@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { dataset, dimension, measure } from '../index.js';
 import { belongsTo } from '../relationships.js';
 import { createDatasetClient } from '../executor.js';
+import { createRenderingBuilderFactory } from '../tests/support/sql-equality-harness.js';
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder-protocol.js';
 import {
   buildDatasetQuerySignature,
@@ -14,7 +15,6 @@ import {
   stableStringify,
 } from './query-signature.js';
 import { createMemoryCacheStore } from './semantic-query-cache.js';
-import { createInMemoryBackend } from '../in-memory-backend.js';
 
 function createCountingFactory(rows: Array<Record<string, unknown>> = [{ revenue: 100 }]) {
   const executions = vi.fn();
@@ -189,47 +189,9 @@ describe('DatasetClient result caching', () => {
     expect(executions).toHaveBeenCalledTimes(2);
   });
 
-  it('partitions tenant-scoped relationship results end to end', async () => {
-    const backend = createInMemoryBackend({
-      events: [
-        { id: 1, customer_id: 10 },
-        { id: 2, customer_id: 20 },
-      ],
-      tenant_customers: [
-        { id: 10, country: 'US', tenant_id: 'tenant_a' },
-        { id: 20, country: 'FR', tenant_id: 'tenant_b' },
-      ],
-    });
-    const analytics = createDatasetClient({ backend, cache: { ttlMs: 60_000 } });
-    const query = { dimensions: ['customer.country'], measures: ['total'] };
-
-    const tenantAFirst = await analytics.execute(
-      Events,
-      query,
-      { runtime: { tenant: 'tenant_a' } },
-    );
-    const tenantASecond = await analytics.execute(
-      Events,
-      query,
-      { runtime: { tenant: 'tenant_a' } },
-    );
-    const tenantBFirst = await analytics.execute(
-      Events,
-      query,
-      { runtime: { tenant: 'tenant_b' } },
-    );
-
-    expect(tenantAFirst.data).toContainEqual({ 'customer.country': 'US', total: '1' });
-    expect(tenantAFirst.data).not.toContainEqual({ 'customer.country': 'FR', total: '1' });
-    expect(tenantASecond.meta?.cache).toMatchObject({ hit: true });
-    expect(tenantBFirst.meta?.cache).toMatchObject({ hit: false });
-    expect(tenantBFirst.data).toContainEqual({ 'customer.country': 'FR', total: '1' });
-    expect(tenantBFirst.data).not.toContainEqual({ 'customer.country': 'US', total: '1' });
-  });
-
   it('requires an explicit tenant scope for tenant-scoped relationships', () => {
-    const backend = createInMemoryBackend({ events: [], tenant_customers: [] });
-    const analytics = createDatasetClient({ backend, cache: { ttlMs: 60_000 } });
+    const queryBuilder = createRenderingBuilderFactory();
+    const analytics = createDatasetClient({ queryBuilder, cache: { ttlMs: 60_000 } });
     const query = { dimensions: ['customer.country'], measures: ['total'] };
 
     expect(() => analytics.execute(Events, query))
@@ -309,28 +271,6 @@ describe('DatasetClient result caching', () => {
     expect(executionsA).toHaveBeenCalledTimes(1);
     expect(executionsB).toHaveBeenCalledTimes(1);
     expect(fromB.data).toEqual([{ revenue: '2' }]);
-  });
-
-  it('caches metric and dataset queries on backend-only clients', async () => {
-    // Regression: the pre-cache validation must not dry-build SQL through the
-    // throwing placeholder builder that backend clients are constructed with.
-    const backend = createInMemoryBackend({
-      orders: [
-        { country: 'ES', amount: 10 },
-        { country: 'DE', amount: 20 },
-      ],
-    });
-    const analytics = createDatasetClient({ backend, cache: { ttlMs: 60_000 } });
-
-    const metricFirst = await analytics.execute(revenue, { dimensions: ['country'] });
-    const metricSecond = await analytics.execute(revenue, { dimensions: ['country'] });
-    expect(metricFirst.data.length).toBeGreaterThan(0);
-    expect(metricSecond.meta?.cache).toMatchObject({ hit: true });
-
-    const datasetFirst = await analytics.execute(Orders, { measures: ['revenue'] });
-    const datasetSecond = await analytics.execute(Orders, { measures: ['revenue'] });
-    expect(datasetFirst.data.length).toBeGreaterThan(0);
-    expect(datasetSecond.meta?.cache).toMatchObject({ hit: true });
   });
 
   it('never caches invalid queries', () => {

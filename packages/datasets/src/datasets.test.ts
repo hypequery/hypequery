@@ -9,7 +9,6 @@ import { measure } from './measure.js';
 import { createDatasetRegistry } from './registry.js';
 import { buildDatasetQueryBuilder, runDatasetQuery, validateDatasetQuery } from './dataset-query.js';
 import { createDatasetClient, MetricQueryEngine } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { quoteSQLIdentifier } from './sql-utils.js';
 import { applyFilteredAggregationExpression } from './utils/filtered-aggregation-sql.js';
 import { clickhouseDatasetSqlDialect } from './utils/clickhouse-dataset-sql-dialect.js';
@@ -1091,101 +1090,6 @@ describe("MetricQueryEngine", () => {
   });
 
   describe("createDatasetClient()", () => {
-    it("forwards semantic cancellation to backend execution", async () => {
-      const execute = vi.fn().mockResolvedValue({ data: [] });
-      const analytics = createDatasetClient({ backend: { execute } });
-      const abortSignal = new AbortController().signal;
-
-      await analytics.execute(Orders, { measures: ["revenue"] }, {
-        ...TENANT_CONTEXT,
-        abortSignal,
-      });
-      await analytics.execute(avgOrderValue, {}, {
-        ...TENANT_CONTEXT,
-        abortSignal,
-      });
-
-      expect(execute).toHaveBeenNthCalledWith(
-        1,
-        expect.anything(),
-        { abortSignal },
-      );
-      expect(execute).toHaveBeenNthCalledWith(
-        2,
-        expect.anything(),
-        { abortSignal },
-      );
-    });
-
-    it("executes all-tenant dataset queries across tenants", async () => {
-      const analytics = createDatasetClient({
-        backend: createInMemoryBackend({
-          orders: [
-            { id: "1", tenant_id: "t1", country: "US", amount: 100 },
-            { id: "2", tenant_id: "t2", country: "DE", amount: 75 },
-          ],
-        }),
-      });
-
-      const result = await analytics.execute(Orders, {
-        dimensions: ["country"],
-        measures: ["revenue"],
-        orderBy: [{ field: "country", direction: "asc" }],
-      }, {
-        runtime: {
-          tenant: { scope: "all" },
-        },
-      });
-
-      expect(result.data).toEqual([
-        { country: "DE", revenue: "75" },
-        { country: "US", revenue: "100" },
-      ]);
-    });
-
-    it("can execute semantic plans against an in-memory backend without a query builder", async () => {
-      const analytics = createDatasetClient({
-        backend: createInMemoryBackend({
-          orders: [
-            { id: "1", tenant_id: "t1", country: "US", status: "completed", amount: 100, created_at: "2026-01-02" },
-            { id: "2", tenant_id: "t1", country: "US", status: "pending", amount: 50, created_at: "2026-01-03" },
-            { id: "3", tenant_id: "t1", country: "DE", status: "completed", amount: 75, created_at: "2026-01-04" },
-            { id: "4", tenant_id: "t2", country: "US", status: "completed", amount: 999, created_at: "2026-01-05" },
-          ],
-        }),
-      });
-
-      const result = await analytics.execute(avgOrderValue, {
-        dimensions: ["country"],
-        filters: [{ field: "status", operator: "eq", value: "completed" }],
-        orderBy: [{ field: "country", direction: "asc" }],
-      }, {
-        runtime: {
-          tenant: { id: "t1" },
-        },
-      });
-
-      expect(result.data).toEqual([
-        { country: "DE", avgOrderValue: "75" },
-        { country: "US", avgOrderValue: "100" },
-      ]);
-
-      const datasetResult = await analytics.execute(Orders, {
-        dimensions: ["country"],
-        measures: ["revenue", "orderCount"],
-        filters: [{ field: "status", operator: "eq", value: "completed" }],
-        orderBy: [{ field: "revenue", direction: "desc" }],
-      }, {
-        runtime: {
-          tenant: { id: "t1" },
-        },
-      });
-
-      expect(datasetResult.data).toEqual([
-        { country: "US", revenue: "100", orderCount: "1" },
-        { country: "DE", revenue: "75", orderCount: "1" },
-      ]);
-    });
 
     it("executes metric queries through the semantic analytics", async () => {
       const builderFactory = createMockBuilderFactory();
@@ -1659,29 +1563,6 @@ describe("dataset SQL generation matrix", () => {
     );
   });
 
-  it("rejects SQL-backed measures on the semantic backend rather than silently dropping them", async () => {
-    const analytics = createDatasetClient({
-      backend: createInMemoryBackend({ orders: [] }),
-    });
-
-    await expect((async () => analytics.execute(MatrixOrders, {
-      measures: ["taxedRevenue"],
-    }, TENANT_CONTEXT))()).rejects.toThrow(
-      'Semantic backend plans do not support SQL-backed measure "taxedRevenue".',
-    );
-  });
-
-  it("rejects SQL-backed metrics on the semantic backend", async () => {
-    const analytics = createDatasetClient({
-      backend: createInMemoryBackend({ orders: [] }),
-    });
-    const taxedRevenue = MatrixOrders.metric("taxedRevenue", { measure: "taxedRevenue" });
-
-    await expect((async () => analytics.execute(taxedRevenue, {}, TENANT_CONTEXT))()).rejects.toThrow(
-      'Semantic backend plans do not support SQL-backed metric "taxedRevenue".',
-    );
-  });
-
   it('projects derived measures after grouping, before ordering and pagination', () => {
     const analytics = createDatasetClient({ queryBuilder: createSqlBuilderFactory() });
     const sql = analytics.toSQL(DerivedOrders, {
@@ -1720,13 +1601,6 @@ describe("dataset SQL generation matrix", () => {
     expect(sql).not.toContain('LIMIT 2)');
     expect(result.data).toEqual([{ status: 'paid', averageOrderValue: '5' }]);
     expect(result.meta.pagination).toEqual({ limit: 1, offset: 0, hasMore: true });
-  });
-
-  it('rejects derived measures on the backend plan path', async () => {
-    const analytics = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    expect(() => analytics.execute(DerivedOrders, {
-      measures: ['averageOrderValue'],
-    }, TENANT_CONTEXT)).toThrow(/Derived dataset measures require the queryBuilder execution path/);
   });
 
   it('does not mistake a base measure named constructor for a derived measure', () => {

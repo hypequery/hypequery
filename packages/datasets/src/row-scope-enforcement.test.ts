@@ -16,7 +16,6 @@ import { dimension } from './field.js';
 import { divide, nullIfZero, subtract } from './formulas.js';
 import { measure } from './measure.js';
 import { belongsTo } from './relationships.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { datasetCacheKey, metricCacheKey } from './cache/protocol-cache-keys.js';
 import type { DatasetQuery, ExecutionContext, MetricFilter, MetricHandle, TimeGrain } from './types.js';
 
@@ -223,12 +222,6 @@ describe('enforced constraints fail closed', () => {
       .toThrow('Too many filters');
     expect(() => client.toSQL(Limited, { measures: ['orders'] } as never, { runtime: { constraints: [...constraints, ...constraints, ...constraints] } }))
       .toThrow('cannot enforce a runtime constraint');
-  });
-
-  it('refuses constraints on the deprecated backend path', async () => {
-    const backendClient = createDatasetClient({ backend: createInMemoryBackend({ tables: {} }) });
-    await expect(async () => backendClient.execute(Orders, query, { runtime: { tenant: 'acme', constraints: [CONSTRAINT] } }))
-      .rejects.toThrow('Enforced constraints require the queryBuilder execution path.');
   });
 });
 

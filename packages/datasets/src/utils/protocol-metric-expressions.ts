@@ -3,7 +3,7 @@ import {
   parseProtocolIdentifier, parseProtocolQualifiedIdentifier, validateCanonicalValue,
   type CanonicalValue, type ProtocolExpression, type ProtocolMetricDerivation,
 } from '@hypequery/protocol';
-import type { SemanticExpression } from '../semantic-plan.js';
+import type { SemanticExpression } from '../semantic-expression.js';
 import type { AggregationSpec, DerivedMeasureDefinition, DerivedMetricSpec, MeasureFilterNode, MetricFilter } from '../types.js';
 import { requirePortableAggregation } from './portable-aggregations.js';
 

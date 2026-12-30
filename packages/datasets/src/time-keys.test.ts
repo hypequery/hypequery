@@ -4,7 +4,6 @@ import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { add, divide, nullIfZero } from './formulas.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { buildDatasetInputSchema, buildMetricInputSchema } from './semantic-query-schema.js';
@@ -183,16 +182,6 @@ describe('multiple time keys', () => {
 
     it('refuses an alternate-axis query without the required tenant', () => {
       expect(client.validate(Scoped, { measures: ['revenue'], by: 'month', timeKey: 'shippedAt' }).valid).toBe(false);
-    });
-  });
-
-  describe('backend path', () => {
-    it('refuses an alternate axis but accepts the default by name', async () => {
-      const backend = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-      await expect(async () => backend.execute(Orders, { measures: ['revenue'], by: 'day', timeKey: 'shippedAt' }))
-        .rejects.toThrow(/Alternate time keys require the queryBuilder execution path/);
-      await expect(backend.execute(Orders, { measures: ['revenue'], by: 'day', timeKey: 'createdAt' }))
-        .resolves.toMatchObject({ data: [] });
     });
   });
 

@@ -26,11 +26,6 @@
       "import": "./dist/index.js",
       "require": "./dist/index.js"
     },
-    "./datasets": {
-      "types": "./dist/datasets.d.ts",
-      "import": "./dist/datasets.js",
-      "require": "./dist/datasets.js"
-    },
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js",
@@ -70,14 +65,10 @@
     "dotenv": "^18.0.10"
   },
   "peerDependencies": {
-    "@clickhouse/client-web": "^0.2.0 || ^1.0.0",
-    "@hypequery/datasets": ">=0.1.0"
+    "@clickhouse/client-web": "^0.2.0 || ^1.0.0"
   },
   "peerDependenciesMeta": {
     "@clickhouse/client-web": {
-      "optional": true
-    },
-    "@hypequery/datasets": {
       "optional": true
     }
   },

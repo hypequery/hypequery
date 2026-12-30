@@ -3,7 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { createRenderingBuilderFactory } from './tests/support/sql-equality-harness.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import type { DatasetFilterNode, DatasetQueryFor } from './types.js';
@@ -180,14 +179,6 @@ describe('filter groups (RFC 0029)', () => {
       measures: ['orders'],
       filters: [{ or: [{ field: 'country', operator: 'eq', value: 'US' }, { field: 'country', operator: 'eq', value: 'CA' }] }],
     })).toThrow(/need a query builder with whereGroup, orWhere and orWhereGroup/);
-  });
-
-  it('refuses groups on the deprecated backend path rather than flattening them', async () => {
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ orders: [] }) });
-    await expect(Promise.resolve().then(() => backend.execute(Orders, {
-      measures: ['orders'],
-      filters: [{ or: [{ field: 'country', operator: 'eq', value: 'US' }, { field: 'country', operator: 'eq', value: 'CA' }] }],
-    }))).rejects.toThrow('Filter groups (and/or/not) require the queryBuilder execution path.');
   });
 
   it('types groups over the dataset filter names', () => {

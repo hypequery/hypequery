@@ -1,5 +1,5 @@
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
-import type { SemanticExpression } from '../semantic-plan.js';
+import type { SemanticExpression } from '../semantic-expression.js';
 import type { DerivedMeasureDefinition } from '../types.js';
 
 /**

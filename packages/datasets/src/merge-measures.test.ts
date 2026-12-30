@@ -5,7 +5,6 @@ import { measure } from './measure.js';
 import { divide, nullIfZero } from './formulas.js';
 import { merge } from './aggregations.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
@@ -130,12 +129,6 @@ describe('merge measure validation', () => {
     });
     expect(() => client.toSQL(Tenants, { measures: ['activity.activeUsers'] }))
       .toThrow(/cannot merge aggregate states through a relationship/);
-  });
-
-  it('refuses semantic backends such as the in-memory backend', async () => {
-    const memory = createDatasetClient({ backend: createInMemoryBackend({ 'hq_saas.daily_active_users': [{ users: 'state' }] }) });
-    await expect(async () => memory.execute(DailyActiveUsers, { measures: ['activeUsers'] }))
-      .rejects.toThrow(/Semantic backend plans do not support merge measure "activeUsers"/);
   });
 });
 

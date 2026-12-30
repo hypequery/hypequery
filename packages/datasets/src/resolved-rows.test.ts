@@ -10,7 +10,6 @@ import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.j
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { serializeSemanticContract } from './contract.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
-import { buildDatasetPlan } from './semantic-planner.js';
 import { buildDatasetQueryBuilder } from './utils/build-dataset-query-builder.js';
 
 const policy = { kind: 'final', engine: 'replacing', deletedColumn: 'is_deleted' } as const;
@@ -57,9 +56,8 @@ describe('resolved row dataset sources', () => {
     expect(serializeSemanticContract({ users: Users }).contentHash).not.toBe(serializeSemanticContract({ users: raw }).contentHash);
     expect(buildDatasetQuerySignature(Users, {})).not.toBe(buildDatasetQuerySignature(raw, {}));
   });
-  it('rejects unsupported engines, dialects and frozen backend rather than counting raw rows', () => {
+  it('rejects unsupported engines rather than counting raw rows', () => {
     expect(() => dataset('bad', { source: 'bad', dimensions: {}, rowResolution: { kind: 'final', engine: 'aggregating' } as never })).toThrow();
-    expect(() => buildDatasetPlan(Users)).toThrow('queryBuilder');
   });
   it('resolves both base and derived metric scans', () => {
     const total = Users.metric('total', { measure: 'total' });

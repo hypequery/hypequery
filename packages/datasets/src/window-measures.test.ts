@@ -9,7 +9,6 @@ import { createRenderingBuilderFactory } from './tests/support/sql-equality-harn
 import { getDatasetCatalog } from './catalog.js';
 import { projectAgentSafeCatalog } from './agent-catalog.js';
 import { buildCanonicalSemanticQuerySchemas, buildDatasetInputSchema } from './semantic-query-schema.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 
 function orders(measures: Record<string, ReturnType<typeof measure.sum> | ReturnType<typeof measure.cumulative>>) {
   return dataset('orders', {
@@ -96,26 +95,6 @@ describe('RFC 0015 window measure authoring', () => {
     expect(() => ds.metric('invalid', { measure: 'runningRevenue' })).toThrow(/must be a base measure/);
     // @ts-expect-error Deliberately invalid input exercises JavaScript runtime validation.
     expect(() => ds.metric('invalid', { measure: 'revenueRatio' })).toThrow(/must be a base measure/);
-  });
-
-  it('executes only base measures by default on a semantic backend', async () => {
-    const ds = dataset('orders', {
-      source: 'orders', timeKey: 'createdAt',
-      dimensions: { createdAt: dimension.timestamp(), amount: dimension.number() },
-      measures: {
-        revenue: measure.sum('amount'),
-        runningRevenue: measure.cumulative('revenue'),
-        revenueRatio: measure.derived({
-          uses: { current: 'revenue' },
-          formula: ({ current }) => divide(current, nullIfZero(current)),
-        }),
-      },
-    });
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({ orders: [{ amount: 10 }, { amount: 20 }] }),
-    });
-    expect((await client.execute(ds)).data).toEqual([{ revenue: '30' }]);
-    expect(client.validate(ds, { measures: [] }).valid).toBe(false);
   });
 
   it('rejects invalid references, missing time keys, and unbounded cumulative aggregations', () => {

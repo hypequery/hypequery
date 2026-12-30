@@ -14,7 +14,7 @@
  */
 
 import type { FormulaExpr } from './types.js';
-import type { SemanticExpression } from './semantic-plan.js';
+import type { SemanticExpression } from './semantic-expression.js';
 
 function expr(expression: SemanticExpression, sqlFn: () => string): FormulaExpr {
   return { __type: 'formula_expr', expression, toSQL: sqlFn };

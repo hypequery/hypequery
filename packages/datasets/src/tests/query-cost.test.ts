@@ -177,11 +177,4 @@ describe('query cost', () => {
     });
     expect((await mixed.attach(partly) as { meta: { cost: QueryCost } }).meta.cost).toEqual(OWN);
   });
-
-  it('does not claim a statement count for a backend, which runs its own', async () => {
-    const backend = { name: 'test', execute: async () => ({ data: [], meta: {} }) };
-    const client = createDatasetClient({ backend: backend as never, queryCost: true });
-    const result = await client.execute(Orders, query, { runtime });
-    expect(result.meta?.cost).toEqual({ dataset: 'orders', tenant: 'acme', cached: false });
-  });
 });

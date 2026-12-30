@@ -4,7 +4,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { buildDatasetInputSchema } from './semantic-query-schema.js';
@@ -89,25 +88,6 @@ describe('null-check filters (RFC 0023)', () => {
       .toMatch(/does not allow operator "isNull"/);
     expect(client.validate(CustomerCount, { filters: [{ field: 'churnedAt', operator: 'isNotNull' } as never] }).errors)
       .toEqual([]);
-  });
-
-  it('evaluates null checks in the in-memory backend', async () => {
-    const memory = createDatasetClient({
-      backend: createInMemoryBackend({
-        customers: [
-          { id: 1, plan: 'pro', trial: false, seats: 3, signed_up_at: '2026-01-01', churned_at: null },
-          { id: 2, plan: 'pro', trial: null, seats: 3, signed_up_at: '2026-01-01', churned_at: '2026-03-01' },
-          { id: 3, plan: 'free', trial: true, seats: 1, signed_up_at: '2026-01-01', churned_at: '2026-04-01' },
-        ],
-      }),
-    });
-    const result = await memory.execute(Customers, {
-      dimensions: ['plan'],
-      measures: ['customers'],
-      filters: [isNotNull('churnedAt')],
-      orderBy: [{ field: 'plan', direction: 'asc' }],
-    });
-    expect(result.data.map(row => [row.plan, Number(row.customers)])).toEqual([['free', 1], ['pro', 1]]);
   });
 
   it('publishes a null check without a right operand and rehydrates it', () => {

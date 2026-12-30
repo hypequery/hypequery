@@ -8,7 +8,6 @@ import {
   dimension,
   measure,
 } from './index.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
@@ -258,13 +257,6 @@ describe('SQL-sourced datasets (RFC 0028)', () => {
       });
       expect(() => client.toSQL(Accounts, { dimensions: ['activity.step'], measures: ['accounts'] })).toThrow(
         'SQL-sourced datasets can\'t be relationship targets yet',
-      );
-    });
-
-    it('refuses semantic backends, which read sources by table name', async () => {
-      const backend = createDatasetClient({ backend: createInMemoryBackend({ activity: [] }) });
-      await expect(async () => backend.execute(Activity, { measures: ['users'] }, TENANT)).rejects.toThrow(
-        'Dataset "activity" reads a SQL source, which the semantic-backend execution path does not support',
       );
     });
 

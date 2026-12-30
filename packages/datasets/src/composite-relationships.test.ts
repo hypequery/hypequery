@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import { dataset, dimension, measure, belongsTo, hasOne, hasMany, createDatasetClient, getDatasetCatalog, serializeSemanticContract, buildProtocolDatasetContract, rehydrateProtocolDatasets } from './index.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import type { RelationshipJoin, RelationshipKey } from './types.js';
 
 const Customers = dataset('compositeCustomers', { source: 'customers', tenantKey: 'tenant', dimensions: { id: dimension.number(), name: dimension.string() }, measures: { minimum: measure.min('score') } });
@@ -95,10 +94,6 @@ describe('composite relationships', () => {
     const single = portable();
     single[1].relationships[0].keys = [keys[0]];
     expect(() => rehydrateProtocolDatasets(single)).toThrow(/at least two pairs/);
-  });
-  it('refuses composite traversal on the frozen backend', () => {
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ orders: [], customers: [] }) });
-    expect(() => backend.execute(Orders, { dimensions: ['customer.name'], measures: ['revenue'] }, context)).toThrow(/queryBuilder execution path/);
   });
   it('refuses composite traversal on builders without leftAnyJoin', () => {
     const db = createQueryBuilder<Record<string, Record<string, 'String'>>>({ host: 'http://localhost:8123' });

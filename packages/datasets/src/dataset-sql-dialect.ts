@@ -1,5 +1,5 @@
 import type { AggregationType, DimensionType, MeasureDefinition, TimeGrain } from './types.js';
-import type { SemanticBinaryOperator, SemanticFunctionName } from './semantic-plan.js';
+import type { SemanticBinaryOperator, SemanticFunctionName } from './semantic-expression.js';
 
 /**
  * SQL rendering owned by the semantic datasets layer, separate from a query

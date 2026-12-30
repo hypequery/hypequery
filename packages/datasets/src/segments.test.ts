@@ -5,7 +5,6 @@ import { measure } from './measure.js';
 import { divide } from './formulas.js';
 import { belongsTo } from './relationships.js';
 import { createDatasetClient } from './executor.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { projectAgentSafeCatalog } from './agent-catalog.js';
@@ -111,7 +110,7 @@ describe('segment definitions', () => {
     expect(client.validate(defined, { dimensions: ['tier'], segments: ['__proto__'] }, tenant).valid).toBe(true);
   });
 
-  it('snapshots array filter values when a segment is defined', async () => {
+  it('snapshots array filter values when a segment is defined', () => {
     const tiers = ['enterprise'];
     const defined = dataset('snapshotSegments', {
       source: 'accounts',
@@ -120,13 +119,10 @@ describe('segment definitions', () => {
       segments: { selected: { filters: [{ field: 'tier', operator: 'in', value: tiers }] } },
     });
     tiers.push('free');
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({ accounts: [
-        { id: 1, tier: 'enterprise' }, { id: 2, tier: 'free' },
-      ] }),
-    });
-    expect((await client.execute(defined, { measures: ['accounts'], segments: ['selected'] })).data)
-      .toEqual([{ accounts: '1' }]);
+    const sql = createDatasetClient({ queryBuilder: sqlFactory() })
+      .toSQL(defined, { measures: ['accounts'], segments: ['selected'] });
+    expect(sql).toContain('tier in ["enterprise"]');
+    expect(sql).not.toContain('free');
   });
 });
 
@@ -155,20 +151,6 @@ describe('segment queries', () => {
       .toContain('Segment "large" is selected more than once.');
     expect(client.validate(Accounts.metric('revenue', { measure: 'revenue' }), { segments: ['nope'] }, tenant).valid)
       .toBe(false);
-  });
-
-  it('filters rows in the in-memory backend', async () => {
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({
-        accounts: [
-          { id: 1, amount: 100, account_tier: 'enterprise', seats: 500, tenant_id: 't1' },
-          { id: 2, amount: 50, account_tier: 'enterprise', seats: 10, tenant_id: 't1' },
-          { id: 3, amount: 25, account_tier: 'free', seats: 900, tenant_id: 't1' },
-        ],
-      }),
-    });
-    const { data } = await client.execute(Accounts, { measures: ['revenue'], segments: ['enterprise', 'large'] }, tenant);
-    expect(data).toEqual([{ revenue: '100' }]);
   });
 });
 

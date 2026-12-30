@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { createBackend } from '../../../../clickhouse/src/datasets.js';
+import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient } from '../../executor.js';
 import { dataset } from '../../dataset.js';
 import { dimension } from '../../field.js';
@@ -8,7 +8,6 @@ import { divide, nullIfZero, round } from '../../formulas.js';
 import { measure } from '../../measure.js';
 import { belongsTo } from '../../relationships.js';
 import { eq, gt } from '../../query-helpers.js';
-import { createInMemoryBackend } from '../../in-memory-backend.js';
 import {
   TEST_CONNECTION_CONFIG,
   insertRows,
@@ -116,8 +115,8 @@ const OrdersWithTenantUser = dataset('ordersWithTenantUser', {
 
 function createClient() {
   return createDatasetClient({
-    backend: createBackend({
-      host: TEST_CONNECTION_CONFIG.host,
+    queryBuilder: createQueryBuilder({
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,
@@ -127,8 +126,8 @@ function createClient() {
 
 function createCachingClient() {
   return createDatasetClient({
-    backend: createBackend({
-      host: TEST_CONNECTION_CONFIG.host,
+    queryBuilder: createQueryBuilder({
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,
@@ -169,7 +168,7 @@ describe('datasets ClickHouse integration', () => {
     ]);
     expect(result.meta?.timingMs).toEqual(expect.any(Number));
     expect(result.meta?.sql).toContain('FROM orders');
-    expect(result.meta?.sql).toContain('GROUP BY status');
+    expect(result.meta?.sql).toContain('GROUP BY `status`');
   });
 
   it('executes filtered measures and time grains against real ClickHouse rows', async () => {
@@ -188,7 +187,7 @@ describe('datasets ClickHouse integration', () => {
       { period: '2023-01-13 00:00:00', revenue: '30', completedRevenue: '30', highValueRevenue: '30' },
       { period: '2023-01-14 00:00:00', revenue: '16.5', completedRevenue: '0', highValueRevenue: '0' },
     ]);
-    expect(result.meta?.sql).toContain('toStartOfDay(created_at) AS period');
+    expect(result.meta?.sql).toMatch(/toStartOfDay\(.*orders\.created_at.*\) AS `period`/);
   });
 
   it('executes minute and hour grains against a DateTime column', async () => {
@@ -276,7 +275,7 @@ describe('datasets ClickHouse integration', () => {
     const metricResult = await analytics.execute(metric, { segments: ['completed'] });
     expect(datasetResult.data).toEqual([{ revenue: '66', orderCount: '3' }]);
     expect(metricResult.data).toEqual([{ completedRevenue: '66' }]);
-    expect(datasetResult.meta?.sql).toContain('WHERE status = ?');
+    expect(datasetResult.meta?.sql).toContain('WHERE orders.status = ?');
   });
 
   it('executes base and derived metric queries through the public client', async () => {
@@ -309,7 +308,7 @@ describe('datasets ClickHouse integration', () => {
     expect(derivedResult.meta?.sql).toContain('WITH base AS');
   });
 
-  it('applies runtime tenant scoping in backend plans', async () => {
+  it('applies runtime tenant scoping', async () => {
     const analytics = createClient();
 
     const result = await analytics.execute(
@@ -330,7 +329,7 @@ describe('datasets ClickHouse integration', () => {
     expect(result.meta).toMatchObject({
       tenant: 'completed',
     });
-    expect(result.meta?.sql).toContain('WHERE status = ?');
+    expect(result.meta?.sql).toContain('WHERE orders.status = ?');
   });
 
   it('groups a base measure by a to-one joined dimension', async () => {
@@ -348,9 +347,9 @@ describe('datasets ClickHouse integration', () => {
       { 'user.userName': 'john_doe', revenue: '36' },
       { 'user.userName': 'bob_jones', revenue: '16.5' },
     ]);
-    expect(result.meta?.sql).toContain('LEFT ANY JOIN users AS user ON orders.user_id = user.id');
-    expect(result.meta?.sql).toContain('user.user_name AS `user.userName`');
-    expect(result.meta?.sql).toContain('SUM(orders.total) AS revenue');
+    expect(result.meta?.sql).toMatch(/LEFT ANY JOIN \(SELECT .* FROM `?users`?\) AS user ON orders\.user_id = user\.id/);
+    expect(result.meta?.sql).toContain('user.user_name, NULL) AS `user.userName`');
+    expect(result.meta?.sql).toContain('SUM(orders.total) AS `revenue`');
   });
 
   it('filters a base measure by a joined dimension', async () => {
@@ -368,7 +367,7 @@ describe('datasets ClickHouse integration', () => {
       { status: 'completed', revenue: '66' },
       { status: 'pending', revenue: '62.25' },
     ]);
-    expect(result.meta?.sql).toContain('user.status = ?');
+    expect(result.meta?.sql).toMatch(/user\.status.* = \?/);
   });
 
   it('scopes the joined target by tenant (defense in depth)', async () => {
@@ -392,8 +391,8 @@ describe('datasets ClickHouse integration', () => {
     expect(revenueByUser.get('john_doe')).toBe('36');
     expect(revenueByUser.has('bob_jones')).toBe(false);
     expect(result.data.reduce((total, row) => total + Number(row.revenue), 0)).toBe(144.75);
-    expect(result.meta?.sql).toContain(
-      'LEFT ANY JOIN users AS user ON orders.user_id = user.id AND user.status = ?',
+    expect(result.meta?.sql).toMatch(
+      /LEFT ANY JOIN \(SELECT .* FROM `?users`?\) AS user ON orders\.user_id = user\.id AND user\.status = \?/,
     );
     expect(result.meta?.sql).not.toContain('WHERE user.status = ?');
   });
@@ -446,8 +445,8 @@ describe('datasets ClickHouse integration', () => {
 
     // Latest order (2023-01-14) has total 16.5; earliest (2023-01-10) has 21.
     expect(result.data).toEqual([{ latestTotal: '16.5', firstTotal: '21' }]);
-    expect(result.meta?.sql).toContain('argMax(total, created_at) AS latestTotal');
-    expect(result.meta?.sql).toContain('argMin(total, created_at) AS firstTotal');
+    expect(result.meta?.sql).toContain('argMax(orders.total, orders.created_at) AS `latestTotal`');
+    expect(result.meta?.sql).toContain('argMin(orders.total, orders.created_at) AS `firstTotal`');
   });
 
   it('executes percentile, stddev, and variance measures against real ClickHouse rows', async () => {
@@ -463,8 +462,8 @@ describe('datasets ClickHouse integration', () => {
     expect(Number(row.p95Total)).toBeCloseTo(55.8, 2);
     expect(Number(row.totalVariance)).toBeCloseTo(380.7, 2);
     expect(Number(row.totalStddev)).toBeCloseTo(Math.sqrt(380.7), 2);
-    expect(result.meta?.sql).toContain('quantile(0.5)(total) AS medianTotal');
-    expect(result.meta?.sql).toContain('stddevSamp(total) AS totalStddev');
+    expect(result.meta?.sql).toContain('quantile(0.5)(orders.total) AS `medianTotal`');
+    expect(result.meta?.sql).toContain('stddevSamp(orders.total) AS `totalStddev`');
   });
 
   it('groups analytical measures by dimension against real ClickHouse rows', async () => {
@@ -483,7 +482,7 @@ describe('datasets ClickHouse integration', () => {
     ]);
   });
 
-  it('returns null variance/stddev for single-row groups, matching the in-memory backend', async () => {
+  it('returns null variance/stddev for single-row groups', async () => {
     const analytics = createClient();
 
     const result = await analytics.execute(AnalyticalOrders, {
@@ -503,7 +502,7 @@ describe('datasets ClickHouse integration', () => {
     expect(Number(completed.totalStddev)).toBeCloseTo(Math.sqrt(57), 6);
   });
 
-  describe('argMax NULL-value parity with the in-memory backend', () => {
+  describe('argMax over NULL values', () => {
     const nullableRows = [
       { id: 1, amount: null, created_at: '2024-01-05' },
       { id: 2, amount: 10, created_at: '2024-01-01' },
@@ -537,7 +536,7 @@ describe('datasets ClickHouse integration', () => {
       await insertRows('nullable_orders', nullableRows);
     });
 
-    it('skips rows whose value column is NULL on both backends', async () => {
+    it('skips rows whose value column is NULL', async () => {
       // The row with the greatest created_at has a NULL amount. ClickHouse
       // argMax skips rows where either the value or the arg is NULL, so it
       // returns the next-best row's amount rather than NULL.
@@ -546,11 +545,6 @@ describe('datasets ClickHouse integration', () => {
         measures: ['latestAmount'],
       });
       expect(clickhouse.data).toEqual([{ latestAmount: '10' }]);
-
-      const inMemory = await createDatasetClient({
-        backend: createInMemoryBackend({ nullable_orders: nullableRows }),
-      }).execute(NullableOrders, { measures: ['latestAmount'] });
-      expect(Number(inMemory.data[0].latestAmount)).toBe(10);
     });
   });
 });

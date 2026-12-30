@@ -65,8 +65,6 @@ rendering alone does not cover it.
 
 Keep the initial ClickHouse extraction byte-identical. Land intentional changes
 to quoting, week starts or other semantics separately with explicit tests.
-The `PlanNode` / `SemanticBackend` execution path in `src/semantic-plan.ts` is
-frozen and receives bug fixes only; new features use the query-builder path.
 
 ## Verification
 

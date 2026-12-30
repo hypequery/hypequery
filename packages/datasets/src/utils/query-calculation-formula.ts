@@ -6,7 +6,7 @@
  * the same dialect formula renderer model-level derived measures use.
  */
 
-import type { SemanticExpression } from '../semantic-plan.js';
+import type { SemanticExpression } from '../semantic-expression.js';
 import type { DerivedMeasureDefinition, FormulaExpr } from '../types.js';
 import type { QueryFormulaArgument, QueryFormulaNode } from './query-calculation-types.js';
 

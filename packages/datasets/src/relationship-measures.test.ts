@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
 import { dataset, dimension, measure, add, belongsTo, hasOne, hasMany, createDatasetClient, getDatasetCatalog, projectAgentSafeCatalog, buildDatasetInputSchema } from './index.js';
 import { validateDatasetQuery } from './dataset-query.js';
-import { createInMemoryBackend } from './in-memory-backend.js';
 
 const Targets = dataset('targets', {
   source: 'targets', timeKey: 'created_at',
@@ -104,9 +103,5 @@ describe('relationship measures', () => {
     expect(projectAgentSafeCatalog({ sources: Sources }).datasets[0].measures).toContainEqual({ name: 'target.estimated', approximate: true });
     expect(buildDatasetInputSchema(Sources).safeParse({ measures: ['target.unique'] }).success).toBe(true);
     expect(buildDatasetInputSchema(Sources).safeParse({ measures: ['target.total'] }).success).toBe(false);
-  });
-  it('reports an explicit unsupported error on the frozen backend path', async () => {
-    const backend = createDatasetClient({ backend: createInMemoryBackend({ sources: [], targets: [] }) });
-    expect(() => backend.execute(Sources, { measures: ['target.unique'] }, context)).toThrow(/queryBuilder execution path/);
   });
 });

@@ -1,6 +1,6 @@
 import { measureDependencyNames } from './measure-dependencies.js';
 import type { AnyDatasetInstance, DatasetQuery, ShiftMeasureDefinition, WindowMeasureDefinition, DerivedMeasureDefinition, DatasetMeasureDefinition } from '../types.js';
-import { isMultiStageMeasure, isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
+import { isShiftMeasure, isWindowMeasure } from './dataset-measures.js';
 
 export type TimeMeasureDefinition = WindowMeasureDefinition | ShiftMeasureDefinition;
 
@@ -24,19 +24,4 @@ export function usesTimeSeriesPlan(dataset: AnyDatasetInstance, query: DatasetQu
 
 export function usesTimeMeasure(definition: DerivedMeasureDefinition, measures: Readonly<Record<string, DatasetMeasureDefinition>>): boolean {
   return measureDependencyNames(measures, Object.values(definition.uses)).some(name => isWindowMeasure(measures[name]) || isShiftMeasure(measures[name]));
-}
-
-export function rejectTimeMeasuresOnBackend(dataset: AnyDatasetInstance, query: DatasetQuery): void {
-  // RFC 0034: nested and total measures are planned in grouped stages, never on a backend.
-  const multiStage = measureDependencyNames(dataset.measures, (query.measures ?? []).filter(name => !name.includes('.')))
-    .filter(name => isMultiStageMeasure(dataset.measures[name]));
-  if (multiStage.length > 0) {
-    throw new Error(`Nested and total dataset measures (${multiStage.map(name => `"${name}"`).join(', ')}) require the queryBuilder execution path.`);
-  }
-  const measures = [...selectedTimeMeasures(dataset, query).values()];
-  if (!measures.length) return;
-  const windows = measures.some(isWindowMeasure);
-  const shifts = measures.some(isShiftMeasure);
-  const subject = windows && shifts ? 'Window and shift' : shifts ? 'Shift' : 'Window';
-  throw new Error(`${subject} dataset measures require the queryBuilder execution path.`);
 }
