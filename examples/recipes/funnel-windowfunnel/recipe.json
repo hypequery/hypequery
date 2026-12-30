@@ -29,5 +29,5 @@
     "clickhouse funnel query",
     "clickhouse windowfunnel strict_order"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }

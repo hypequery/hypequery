@@ -28,5 +28,5 @@
     "clickhouse row level security tenant",
     "clickhouse saas analytics api"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }

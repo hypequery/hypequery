@@ -71,4 +71,4 @@ src/recipe.ts    analytics.toSQL(Events, query)  ──▶  expected.sql   (asse
 - [materialized-view-rollups](https://hypequery.com/examples/materialized-view-rollups): pre-aggregate the same events.
 - [nextjs-dashboard](https://hypequery.com/examples/nextjs-dashboard): the p95 tile on a dashboard.
 
-Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.29 and `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.38 and `@hypequery/clickhouse` 2.17.
