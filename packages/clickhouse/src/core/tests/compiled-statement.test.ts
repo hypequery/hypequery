@@ -488,6 +488,27 @@ describe('long IN lists', () => {
     expect((statement.parameters[0]!.value as unknown[])[1]).toEqual([1, 's1']);
   });
 
+  it('recognises lists written across lines or without a space after IN', () => {
+    const multiline = `x IN (\n  ${list(100)}\n) AND y IN(${list(100)})`;
+    expect(toCompiledStatement(multiline, [...numbers(100), ...numbers(100)]).sql)
+      .toBe('x IN {hq_p0:Array(UInt8)} AND y IN {hq_p1:Array(UInt8)}');
+    const tuples = `(a, b) IN((\n?, ?), ${list(99, '(?, ?)')}\n)`;
+    expect(toCompiledStatement(tuples, numbers(200)).sql)
+      .toBe('(a, b) IN {hq_p0:Array(Tuple(UInt8, UInt8))}');
+    expect(toCompiledStatement(`x IN(${list(20_000)})`, numbers(20_000)).sql).toMatch(/^x IN arrayConcat\(/);
+  });
+
+  it('binds a tuple too large for one HTTP field by column', () => {
+    const large = 'a'.repeat(70 * 1024);
+    const rows: unknown[] = numbers(100).flatMap(i => [`k${i}`, `s${i}`]);
+    rows.splice(100, 4, large, large, large, null);
+    const { sql, parameters } = toCompiledStatement(`(a, b) IN (${list(100, '(?, ?)')})`, rows);
+    const type = 'Array(Tuple(String, Nullable(String)))';
+    expect(sql).toBe(`(a, b) IN arrayConcat({hq_p0:${type}}, [({hq_p1:String}, {hq_p2:Nullable(String)})], `
+      + `[({hq_p3:String}, NULL)], {hq_p4:${type}})`);
+    expect(parameters.slice(1, 4).map(p => p.value)).toEqual([large, large, large]);
+  });
+
   it('leaves other long placeholder runs alone', () => {
     const values = numbers(120);
     for (const sql of [`SELECT [${list(120)}]`, `SELECT f(${list(120)})`, `x IN (${list(119)}, ? + 1)`]) {

@@ -19,8 +19,8 @@ export function generatedParameterName(index: number): string {
   return `hq_p${index}`;
 }
 
-const LIST_START = /\bIN\s*\($/i;
-const TUPLE_LIST_START = /\bIN\s*\(\s*\($/i;
+const LIST_START = /\bIN\s*\(\s*$/i;
+const TUPLE_LIST_START = /\bIN\s*\(\s*\(\s*$/i;
 const SEPARATOR = /^\s*,\s*$/;
 const ROW_SEPARATOR = /^\s*\)\s*,\s*\(\s*$/;
 const LIST_END = /^\s*\)/;
@@ -95,11 +95,13 @@ export function toCompiledStatement(
     const list = longListAt(parts, i);
     const chunks = list && listChunks(params.slice(i, i + list.count), list.width);
     if (list && chunks) {
-      const arrays = chunks.map(chunk => bind(chunk.type, chunk.value));
+      const arrays = chunks.map(chunk => 'cells' in chunk
+        ? `[(${chunk.cells.map(cell => (cell === null ? 'NULL' : bind(cell.type, cell.value))).join(', ')})]`
+        : bind(chunk.type, chunk.value));
       // The array replaces the parenthesised list: `IN (?, ?)` → `IN {p:Array(T)}`.
-      const opened = list.width === 1 ? /\($/ : /\(\s*\($/;
+      const opened = list.width === 1 ? /\s*\(\s*$/ : /\s*\(\s*\(\s*$/;
       const closed = list.width === 1 ? LIST_END : TUPLE_LIST_END;
-      compiledSql = compiledSql.replace(opened, '')
+      compiledSql = compiledSql.replace(opened, ' ')
         + (arrays.length === 1 ? arrays[0]! : `arrayConcat(${arrays.join(', ')})`)
         + parts[i + list.count]!.replace(closed, '');
       i += list.count - 1;

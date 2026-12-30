@@ -21,6 +21,11 @@ export interface ListChunk {
   value: unknown[];
 }
 
+/** A tuple too large for one HTTP field, bound as one parameter per column. */
+export interface SplitRow {
+  cells: InferredParameter[];
+}
+
 const utf8 = new TextEncoder();
 const INTEGER = /^U?Int\d+$/;
 
@@ -94,12 +99,13 @@ function chunked<T>(items: readonly T[], cost: (item: T) => number): T[][] {
 /**
  * The values of an `IN` list as array parameters, split so each fits in one
  * HTTP field. `width` is the number of columns: above 1, `values` holds the
- * rows of a tuple list back to back.
+ * rows of a tuple list back to back, and a row too large for one field comes
+ * back as a {@link SplitRow}.
  *
  * Returns `undefined` when the values have no common type that matches the same
  * rows as the individual literals would, so the caller binds them one by one.
  */
-export function listChunks(values: readonly unknown[], width: number): ListChunk[] | undefined {
+export function listChunks(values: readonly unknown[], width: number): Array<ListChunk | SplitRow> | undefined {
   const items = values.map(inferParameter);
 
   if (width === 1) {
@@ -117,6 +123,13 @@ export function listChunks(values: readonly unknown[], width: number): ListChunk
   const rows: InferredParameter[][] = [];
   for (let i = 0; i < items.length; i += width) rows.push(items.slice(i, i + width));
   const type = `Array(Tuple(${types.join(', ')}))`;
-  return chunked(rows, row => row.reduce((sum, item) => sum + elementCost(item), 9))
-    .map(chunk => ({ type, value: chunk.map(row => row.map(elementValue)) }));
+  const rowCost = (row: InferredParameter[]) => row.reduce((sum, item) => sum + elementCost(item), 9);
+  return chunked(rows, rowCost).map(chunk => {
+    // An oversized row is always alone in its chunk.
+    const row = chunk[0]!;
+    if (rowCost(row) > MAX_CHUNK_COST) {
+      return { cells: row.map((item, column) => item && { type: types[column]!, value: item.value }) };
+    }
+    return { type, value: chunk.map(cells => cells.map(elementValue)) };
+  });
 }
