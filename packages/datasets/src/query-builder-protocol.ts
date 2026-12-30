@@ -208,7 +208,7 @@ export interface QueryBuilderFactoryLike {
   /**
    * Optional: runs planner-written SQL on a factory without `rawQuery`,
    * `rawStream` and `rawArrowStream`. `@hypequery/clickhouse` provides it from
-   * 2.17.0, and drops the `raw*` methods in 3.0.
+   * 2.18.0, and drops the `raw*` methods in 3.0.
    */
   readonly datasetStatements?: DatasetStatementRunner;
   /**
