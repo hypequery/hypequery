@@ -38,31 +38,37 @@ const spoken = (field: { readonly name: string; readonly label?: string }) =>
  * The chat's suggestion chips on Production: questions about this model's
  * own measures, at most one per dataset (a trend when it has a time field,
  * else a breakdown, else the total). Each is sent as written, so it reads as
- * a question someone would ask. "What can I ask about?" is the data summary
- * card's (`publishedDataSummary`).
+ * a question someone would ask. Chips that would read the same name their
+ * dataset, so each asks about one thing. "What can I ask about?" is the data
+ * summary card's (`publishedDataSummary`).
  */
 export function publishedStarterChips(
   deployment: ProtocolDeploymentContractAnyVersion,
   role: string,
 ): { readonly label: string }[] {
-  const chips: { label: string }[] = [];
+  const chips: { label: string; labelInDataset: string }[] = [];
   for (const dataset of askable(deployment, role)) {
     const measure = dataset.measures[0];
     if (!measure) continue;
     const dimension = dataset.dimensions.find(
       (field) => field.groupable && field.type !== "timestamp",
     );
+    const question = (subject: string) =>
+      dataset.timeField
+        ? `${capitalised(subject)} over the last 12 months`
+        : dimension
+          ? `${capitalised(subject)} by ${spoken(dimension)}`
+          : `Total ${subject}`;
     const label = spoken(measure);
     chips.push({
-      label: dataset.timeField
-        ? `${capitalised(label)} over the last 12 months`
-        : dimension
-          ? `${capitalised(label)} by ${spoken(dimension)}`
-          : `Total ${label}`,
+      label: question(label),
+      labelInDataset: question(`${label} in ${String(dataset.name).replaceAll("_", " ")}`),
     });
     if (chips.length === 3) break;
   }
-  return chips;
+  return chips.map(({ label, labelInDataset }) => ({
+    label: chips.filter((chip) => chip.label === label).length > 1 ? labelInDataset : label,
+  }));
 }
 
 /** What the chat's "What's in your data" card says: how many measures, and a few by name. */

@@ -115,6 +115,34 @@ describe("the Production chat's suggestion chips", () => {
     ).toEqual(["MRR over the last 12 months", "Account count by plan", "Total sessions"]);
   });
 
+  it("names the dataset when two chips would otherwise read the same", () => {
+    const measures = [{ name: "row_count", label: "Row count", aggregation: "count" }];
+    const events = { ...dataset("events"), timeField: "created_at", measures };
+    const users = { ...dataset("user_accounts"), timeField: "created_at", measures };
+    const plans = { ...dataset("plans"), measures };
+    expect(
+      publishedStarterChips(model([events, users, plans]), "member").map((chip) => chip.label),
+    ).toEqual([
+      "Row count in events over the last 12 months",
+      "Row count in user accounts over the last 12 months",
+      "Row count by Status",
+    ]);
+  });
+
+  it("names the dataset in matching breakdowns and totals too", () => {
+    const labels = (datasets: unknown[]) =>
+      publishedStarterChips(model(datasets), "member").map((chip) => chip.label);
+    expect(labels([dataset("orders"), dataset("refunds")])).toEqual([
+      "Revenue in orders by Status",
+      "Revenue in refunds by Status",
+    ]);
+    const total = (name: string) => ({ ...dataset(name), dimensions: [] });
+    expect(labels([total("orders"), total("refunds")])).toEqual([
+      "Total Revenue in orders",
+      "Total Revenue in refunds",
+    ]);
+  });
+
   it("offers no chips when nothing can be asked yet", () => {
     expect(publishedStarterChips(model([]), "member")).toEqual([]);
   });
