@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { disableJsonOutput, enableJsonOutput, flushJsonOutput } from '../utils/machine-output.js';
@@ -50,7 +50,7 @@ describe('upgradeCommand', () => {
 
   it('fails --check when a package it needs is not installed', async () => {
     vi.spyOn(process, 'exit').mockImplementation((code) => { throw new Error(`exit ${code}`); });
-    unlinkSync(path.join(root, 'node_modules'));
+    rmSync(path.join(root, 'node_modules'), { recursive: true });
     writeFileSync(path.join(root, 'src/a.ts'), SOURCE.replace("host: 'http://localhost:8123'", ''));
     await expect(upgradeCommand(root, { check: true })).rejects.toThrow('exit 1');
     expect(await result()).toMatchObject({ ok: false, findings: [], unresolved: ['@hypequery/clickhouse'] });
