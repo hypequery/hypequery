@@ -1,5 +1,6 @@
 import type { ClickHouseSettings } from '../types/clickhouse-settings.js';
 import type { DatabaseAdapter, InsertResultSummary } from './adapters/database-adapter.js';
+import type { QueryEventHandler } from './utils/query-events.js';
 import type { InsertQueryNode } from '../types/index.js';
 import type {
   SchemaDefinition,
@@ -45,18 +46,21 @@ export class InsertBuilder<
   private state: State;
   private executor: InsertExecutorFeature<Schema, State>;
   private adapter: DatabaseAdapter;
+  private onQuery?: QueryEventHandler;
   private valuesProvided = false;
 
   constructor(
     tableName: string,
     state: State,
     adapter: DatabaseAdapter,
-    query?: InsertQueryNode
+    query?: InsertQueryNode,
+    onQuery?: QueryEventHandler
   ) {
     this.tableName = tableName;
     this.query = query ? cloneInsertQueryNode(query) : createInsertQueryNode();
     this.state = state;
     this.adapter = adapter;
+    this.onQuery = onQuery;
     this.executor = new InsertExecutorFeature(this);
   }
 
@@ -68,7 +72,8 @@ export class InsertBuilder<
       this.tableName,
       state,
       this.adapter,
-      query
+      query,
+      this.onQuery
     );
     builder.valuesProvided = this.valuesProvided;
     return builder;
@@ -136,6 +141,10 @@ export class InsertBuilder<
   // Make needed properties accessible to features
   getTableName() {
     return this.tableName;
+  }
+
+  getQueryEventHandler(): QueryEventHandler | undefined {
+    return this.onQuery;
   }
 
   getAdapter(): DatabaseAdapter {
