@@ -34,7 +34,8 @@ function aliasesOf(query: SelectQueryNode<any, any>): Set<string> {
 /**
  * The columns a query filters its table by, when none of them can use an
  * index. Undefined when one can, when there is no filter, or when that can't
- * be told from the query.
+ * be told from the query. Only names are returned: a filter's own text may
+ * hold values, which must not reach a log.
  */
 function unindexedFilters(
   query: SelectQueryNode<any, any>,
@@ -47,13 +48,14 @@ function unindexedFilters(
   if (query.joins?.length && filters.some(filter => filter.raw || !filter.sql.startsWith(own))) return undefined;
 
   const aliases = aliasesOf(query);
-  const names = new Set(filters.flatMap(filter => referencedNames(filter.sql)).filter(name => !SQL_WORDS.test(name)));
-  for (const qualifier of source.name.split('.')) names.delete(qualifier);
-  if (names.size === 0) return undefined;
+  const names = new Set(filters.flatMap(filter => referencedNames(filter.sql)));
+  // Checked before dropping qualifiers and keywords: a column can share their name.
   for (const name of names) {
     if (aliases.has(name) || indexColumns.includes(name)) return undefined;
   }
-  return filters.map(filter => filter.sql);
+  const qualifiers = source.name.split('.');
+  const columns = [...names].filter(name => !SQL_WORDS.test(name) && !qualifiers.includes(name));
+  return columns.length ? columns.sort() : undefined;
 }
 
 /** The table a query reads, unless filters outside it may be pushed down to it. */
@@ -90,7 +92,7 @@ export function createFullScanChecker(
 
     const filters = unindexedFilters(tableQuery, source, indexColumns);
     if (!filters) return;
-    const columns = [...new Set(filters)].sort().join(', ');
+    const columns = filters.join(', ');
     const key = `${name}: ${columns}`;
     if (warned.has(key) || warned.size >= MAX_WARNINGS) return;
     warned.add(key);

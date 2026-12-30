@@ -683,8 +683,7 @@ export class QueryBuilder<
     return this.updateQuery(query => ({
       ...query,
       from: {
-        kind: 'table',
-        name: query.from?.kind === 'table' ? query.from.name : this.tableName,
+        ...(query.from?.kind === 'table' ? query.from : { kind: 'table', name: this.tableName }),
         final: true,
       },
     }));

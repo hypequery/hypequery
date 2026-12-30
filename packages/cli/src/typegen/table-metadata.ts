@@ -35,7 +35,7 @@ export async function readTableInfo(client: TypeGenerationClickHouseClient): Pro
   }));
 }
 
-/** Skipping index expressions by table, or undefined when the user can't read them. */
+/** Skipping index expressions by table, sorted so the output is stable, or undefined when the user can't read them. */
 async function readSkippingIndexes(client: TypeGenerationClickHouseClient): Promise<Map<string, string[]> | undefined> {
   try {
     const result = await client.query({
@@ -44,7 +44,7 @@ async function readSkippingIndexes(client: TypeGenerationClickHouseClient): Prom
       format: 'JSONEachRow',
     });
     const rows = await result.json() as unknown as { table: string; expressions: string[] }[];
-    return new Map(rows.map(({ table, expressions }) => [table, expressions]));
+    return new Map(rows.map(({ table, expressions }) => [table, [...expressions].sort()]));
   } catch {
     return undefined;
   }
