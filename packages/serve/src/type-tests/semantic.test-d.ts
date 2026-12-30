@@ -1,4 +1,4 @@
-import { dataset, dimension, measure, divide, nullIfZero, belongsTo } from '../semantic/index.js';
+import { dataset, dimension, measure, belongsTo } from '../semantic/index.js';
 import { createAPI, initServe, type InferApiType } from '../index.js';
 import type { Equal, Expect } from '@type-challenges/utils';
 import type { QueryBuilderFactoryLike } from '@hypequery/datasets';
@@ -34,17 +34,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-const orderCountMetric = Orders.metric('orderCountMetric', { measure: 'orderCount' });
-const avgOrderValue = Orders.metric('avgOrderValue', {
-  uses: { revenue: totalRevenue, orders: orderCountMetric },
-  formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-});
-const monthlyRevenue = totalRevenue.by('month');
-
-monthlyRevenue.contract();
-avgOrderValue.contract();
-
 const queryBuilder: QueryBuilderFactoryLike = {
   table: (() => {
     throw new Error('type-only query builder');
@@ -53,13 +42,8 @@ const queryBuilder: QueryBuilderFactoryLike = {
 };
 
 const semanticApi = createAPI({
-  metrics: { totalRevenue },
   datasets: { orders: Orders },
   queryBuilder,
-});
-
-void semanticApi.execute('totalRevenue', {
-  input: { dimensions: ['status'] },
 });
 
 void semanticApi.execute('dataset:orders', {
@@ -85,11 +69,5 @@ void datasetsOnlyApi.execute('dataset:orders', {
 // @ts-expect-error only configured semantic keys are executable
 void datasetsOnlyApi.execute('dataset:customers', { input: {} });
 
-const metricsOnlyApi = semanticInit.define({
-  metrics: { totalRevenue },
-  queryBuilder,
-});
-type MetricsOnlyApi = InferApiType<typeof metricsOnlyApi>;
-type _metricsOnlyKeys = Expect<Equal<keyof MetricsOnlyApi, 'totalRevenue'>>;
-// @ts-expect-error only configured semantic keys are executable
-void metricsOnlyApi.execute('dataset:orders', { input: {} });
+// @ts-expect-error standalone metrics were removed with datasets 1.0
+createAPI({ metrics: {}, queryBuilder });

@@ -290,12 +290,12 @@ const guideLinks: HubLink[] = [
   {
     href: '/docs/datasets/overview',
     title: 'Datasets docs',
-    description: 'Define datasets, dimensions, measures and metrics in TypeScript, then execute and serve them.',
+    description: 'Define datasets, dimensions and measures in TypeScript, then execute and serve them.',
   },
   {
-    href: '/docs/datasets/metrics',
-    title: 'Metrics docs',
-    description: 'Attach named KPIs and derived calculations, such as average order value, to datasets.',
+    href: '/docs/datasets/measures',
+    title: 'Measures docs',
+    description: 'Define named KPIs and derived calculations, such as average order value, on a dataset.',
   },
   {
     href: '/docs/datasets/multi-tenancy',

@@ -9,7 +9,6 @@ import {
   type DatasetQueryFor,
   type DatasetDimensionNames,
   type DatasetRow,
-  type MetricRow,
 } from '../src/index.js';
 
 type Assert<T extends true> = T;
@@ -57,7 +56,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('revenue', { measure: 'revenue' });
 const analytics = createDatasetClient({ queryBuilder: {} as never });
 
 const wideDatasetQuery: DatasetQueryFor<AnyDatasetInstance> = {
@@ -159,33 +157,6 @@ async function assertPeriodProjection() {
   type _Period = Assert<Equal<typeof row.period, string | null | undefined>>;
 }
 
-async function assertMetricProjection() {
-  const result = await analytics.execute(totalRevenue, {
-    dimensions: ['country'] as const,
-  });
-  const row = result.data[0]!;
-  type _Country = Assert<Equal<typeof row.country, string | null | undefined>>;
-  type _Revenue = Assert<Equal<typeof row.revenue, string | null | undefined>>;
-
-  // @ts-expect-error metric values are strings, not numbers
-  const revenueAsNumber: number | undefined = row.revenue;
-  void revenueAsNumber;
-
-  // @ts-expect-error unselected dimensions are not exposed
-  void row.status;
-  // @ts-expect-error period is only exposed for grained queries
-  void row.period;
-}
-
-async function assertMetricPeriodProjection() {
-  const result = await analytics.execute(totalRevenue, {
-    dimensions: ['country'] as const,
-    by: 'month',
-  });
-  const row = result.data[0]!;
-  type _Period = Assert<Equal<typeof row.period, string | null | undefined>>;
-}
-
 // The projection-independent row types follow the same wire-value rules.
 function assertBroadRowTypes() {
   const datasetRow = {} as DatasetRow<typeof Orders>;
@@ -193,10 +164,6 @@ function assertBroadRowTypes() {
   type _Revenue = Assert<Equal<typeof datasetRow.revenue, string | null | undefined>>;
   type _OrderCount = Assert<Equal<typeof datasetRow.orderCount, string | null | undefined>>;
   type _Period = Assert<Equal<typeof datasetRow.period, string | null | undefined>>;
-
-  const metricRow = {} as MetricRow<typeof Orders, 'revenue'>;
-  type _MetricValue = Assert<Equal<typeof metricRow.revenue, string | null | undefined>>;
-  type _MetricCountry = Assert<Equal<typeof metricRow.country, string | null | undefined>>;
 }
 
 void assertDatasetProjection;
@@ -205,6 +172,4 @@ void assertEveryAggregationEmitsString;
 void assertMeasuresOnlyProjection;
 void assertOmittedMeasuresExposeAllMeasures;
 void assertPeriodProjection;
-void assertMetricProjection;
-void assertMetricPeriodProjection;
 void assertBroadRowTypes;

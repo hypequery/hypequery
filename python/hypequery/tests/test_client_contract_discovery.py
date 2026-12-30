@@ -25,7 +25,6 @@ from hypequery.serve import (
     Principal,
     add_client_contract_endpoint,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
     export_client_contract,
     to_asgi_app,
@@ -46,19 +45,18 @@ class Executor:
 def authenticate(credential: Credential) -> Principal | None:
     if credential.value == "reader":
         return Principal(subject="alice", scopes=frozenset({"dataset"}))
-    if credential.value == "metric":
-        return Principal(subject="bob", scopes=frozenset({"metric"}))
+    if credential.value == "sales":
+        return Principal(subject="bob", scopes=frozenset({"sales"}))
     if credential.value == "viewer":
         return Principal(subject="viewer")
     return None
 
 
-def setup(*, max_bytes: int = 256 * 1024, described: bool = False) -> tuple[AsgiApp, Executor]:
-    router = create_api(auth=authenticate, base_path="/api", security=SECURITY)
-    dataset = Dataset(
-        name="orders",
+def described_dataset(name: str, described: bool) -> Dataset:
+    return Dataset(
+        name=name,
         source="private_source_sentinel",
-        description="Customer orders." if described else None,
+        description=f"Customer {name}." if described else None,
         dimensions={
             "country": dimension.string(
                 column="private_column",
@@ -73,32 +71,27 @@ def setup(*, max_bytes: int = 256 * 1024, described: bool = False) -> tuple[Asgi
             ),
         },
     )
+
+
+def setup(*, max_bytes: int = 256 * 1024, described: bool = False) -> tuple[AsgiApp, Executor]:
+    router = create_api(auth=authenticate, base_path="/api", security=SECURITY)
     executor = Executor()
     client = create_dataset_client(executor=executor)
-    add_dataset_endpoint(
-        router,
-        "/orders",
-        dataset=dataset,
-        client=client,
-        policy=EndpointPolicy(required_scopes=frozenset({"dataset"})),
-        client_profile=ClientQueryProfile(),
-    )
-    add_metric_endpoint(
-        router,
-        "/sales",
-        dataset=dataset,
-        client=client,
-        measure="total",
-        name="sales",
-        policy=EndpointPolicy(required_scopes=frozenset({"metric"})),
-        client_profile=ClientQueryProfile(),
-    )
+    for name, scope in (("orders", "dataset"), ("sales", "sales")):
+        add_dataset_endpoint(
+            router,
+            f"/{name}",
+            dataset=described_dataset(name, described),
+            client=client,
+            policy=EndpointPolicy(required_scopes=frozenset({scope})),
+            client_profile=ClientQueryProfile(),
+        )
     add_client_contract_endpoint(router, max_bytes=max_bytes)
     return to_asgi_app(router), executor
 
 
 @pytest.mark.parametrize(
-    ("token", "expected"), [("reader", ["orders"]), ("metric", ["sales"]), ("viewer", [])]
+    ("token", "expected"), [("reader", ["orders"]), ("sales", ["sales"]), ("viewer", [])]
 )
 def test_policy_scoped_signed_views_and_no_shared_cache(token: str, expected: list[str]) -> None:
     app, executor = setup()
@@ -144,11 +137,11 @@ def test_authorized_view_carries_annotations_without_changing_the_pin() -> None:
     app, _ = setup(described=True)
     plain, _ = setup()
     with AsgiClient(app) as http:
-        visible = http.get("/api/client-contract", headers={"Authorization": "Bearer metric"})
+        visible = http.get("/api/client-contract", headers={"Authorization": "Bearer sales"})
     (endpoint,) = validate_protocol_client_contract(visible.json())["endpoints"]
     assert endpoint["annotations"] == {
-        "description": "Customer orders.",
-        "fields": {"sales": {"label": "Sales"}},
+        "description": "Customer sales.",
+        "fields": {"total": {"label": "Sales"}},
     }
     assert endpoint["schemaHash"] == next(
         item["schemaHash"]

@@ -6,11 +6,11 @@ export const TENANT_FIELD_NOT_FILTERABLE = 'MCP_TENANT_FIELD_NOT_FILTERABLE';
 /**
  * `@hypequery/datasets` refuses an explicit filter on a dataset's tenant field
  * while a runtime tenant is applied, by failing validation: a plain `Error`
- * whose message is `Invalid dataset query: …` or `Invalid metric query: …` and
- * names the field. Both prefixes are required, so only a validation failure
+ * whose message starts `Invalid dataset query: ` and names the field. The
+ * prefix is required, so only a validation failure
  * matches, never a driver error that happens to quote the same words.
  */
-const TENANT_FILTER_REFUSAL = /^Invalid (?:dataset|metric) query: (?:.*; )?Cannot filter on tenant field "([^"]+)"/s;
+const TENANT_FILTER_REFUSAL = /^Invalid dataset query: (?:.*; )?Cannot filter on tenant field "([^"]+)"/s;
 
 /**
  * The tool error for a tenant-scoped caller that filtered on the tenant field.

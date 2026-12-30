@@ -1,8 +1,8 @@
 /**
  * The serve→react seam for APIs built with `initServe(...).serve(...)` that
- * pass only `datasets` or only `metrics` (no `queries`). Omitting `queries`
+ * pass only `datasets` (no `queries`). Omitting `queries`
  * must not widen the inferred Api to a string index signature, which would
- * type `useDataset` / `useMetric` names as `never`. Compiled by `tsc` via
+ * type `useDataset` names as `never`. Compiled by `tsc` via
  * `tsconfig.type-tests.json`; `@ts-expect-error` lines must remain errors.
  */
 
@@ -15,8 +15,6 @@ const Orders = dataset('orders', {
   dimensions: { status: dimension.string() },
   measures: { revenue: measure.sum('amount') },
 });
-
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
 
 const { serve } = initServe({
   context: () => ({}),
@@ -52,29 +50,3 @@ void datasetRevenue;
 datasetHooks.useDataset('orders', { measures: ['revenu'] });
 // @ts-expect-error unknown datasets are rejected
 datasetHooks.useDataset('customers', { measures: ['revenue'] });
-
-// --- Metrics only -------------------------------------------------------------
-const metricsApi = serve({
-  queryBuilder: {} as never,
-  metrics: { totalRevenue },
-});
-
-type MetricsApi = InferApiType<typeof metricsApi>;
-const metricKeys: keyof MetricsApi = 'totalRevenue';
-void metricKeys;
-// @ts-expect-error only configured keys exist on the inferred Api
-const unknownMetricKey: keyof MetricsApi = 'anything';
-void unknownMetricKey;
-
-const metricHooks = createAnalyticsHooks<MetricsApi>({ baseUrl: '/api' });
-const metricResult = metricHooks.useMetric('totalRevenue', { dimensions: ['status'] });
-const metricRow = metricResult.data?.data[0];
-const metricStatus: string | null | undefined = metricRow?.status;
-const metricValue: string | null | undefined = metricRow?.totalRevenue;
-void metricStatus;
-void metricValue;
-
-// @ts-expect-error unknown metrics are rejected
-metricHooks.useMetric('totalRevenu', {});
-// @ts-expect-error unknown dimensions are rejected
-metricHooks.useMetric('totalRevenue', { dimensions: ['country'] });

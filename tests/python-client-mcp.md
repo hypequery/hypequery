@@ -9,8 +9,8 @@ ClickHouse peers, and compiles a strict public TypeScript consumer without
 A loopback backend starts on port 8792 using the installed wheel, under uvicorn,
 mounted as plain ASGI in a FastAPI host app (pinned in the script; hypequery
 itself needs no FastAPI). A real MCP SDK client connects through the in-memory
-MCP transport to the HTTP executor. The fixture checks four tools, a metric
-alias, nullable grouping, metadata, successive pagination offsets, distinct
+MCP transport to the HTTP executor. The fixture checks three tools, an ungrouped
+total, nullable grouping, metadata, successive pagination offsets, distinct
 principal/tenant results and refusal of SQL/context overrides. The script stops
 its server on success/failure and retains artifacts/logs for inspection.
 

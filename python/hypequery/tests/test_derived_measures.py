@@ -56,7 +56,6 @@ from hypequery.serve import (
     Principal,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
     to_asgi_app,
 )
@@ -179,14 +178,12 @@ def test_derived_http_and_discovery() -> None:
     )
     client = create_dataset_client(executor=Executor())
     add_dataset_endpoint(api, "/query", dataset=ds, client=client)
-    add_metric_endpoint(api, "/average", dataset=ds, client=client, measure="average")
     add_discovery_endpoint(api, registry=create_dataset_registry(ds))
     with AsgiClient(to_asgi_app(api)) as http:
         headers = {"Authorization": "Bearer test"}
         assert (
             http.post("/query", headers=headers, json={"measures": ["average"]}).status_code == 200
         )
-        assert http.post("/average", headers=headers, json={}).status_code == 200
         catalog = http.get("/discovery", headers=headers).json()["datasets"][0]
         assert "average" in {entry["name"] for entry in catalog["measures"]}
         assert "expression" not in json.dumps(catalog)

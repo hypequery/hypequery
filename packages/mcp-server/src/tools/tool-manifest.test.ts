@@ -91,7 +91,7 @@ describe('MCP tool manifest', () => {
     const manifest = buildMCPToolManifest(buildMCPQuerySchemas({}));
 
     expect(() => ListToolsResultSchema.parse(manifest)).not.toThrow();
-    expect(manifest.tools).toHaveLength(4);
+    expect(manifest.tools).toHaveLength(3);
     for (const tool of manifest.tools) {
       expect(tool.title).toEqual(expect.any(String));
       expect(tool.outputSchema).toMatchObject({ type: 'object' });

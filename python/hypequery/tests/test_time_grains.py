@@ -27,7 +27,6 @@ from hypequery.serve import (
     Principal,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
     to_asgi_app,
 )
@@ -113,14 +112,12 @@ def test_http_restrictions_and_openapi() -> None:
         security=HttpSecurity(allowed_hosts=("testserver",)),
     )
     add_dataset_endpoint(api, "/dataset", dataset=ds, client=client)
-    add_metric_endpoint(api, "/metric", dataset=ds, client=client, measure="rows")
     add_discovery_endpoint(api, registry=create_dataset_registry(ds))
     with AsgiClient(to_asgi_app(api)) as http:
         headers = {"Authorization": "Bearer test"}
-        for path in ("/dataset", "/metric"):
-            assert http.post(path, headers=headers, json={"by": "hour"}).status_code == 400
-            assert http.post(path, headers=headers, json={"by": "day"}).status_code == 200
-        assert executor.calls == 2
+        assert http.post("/dataset", headers=headers, json={"by": "hour"}).status_code == 400
+        assert http.post("/dataset", headers=headers, json={"by": "day"}).status_code == 200
+        assert executor.calls == 1
         rejected = http.post("/dataset", headers=headers, json={"by": "hour"})
         assert "Unsupported time grain" in rejected.text
         # Discovery is TypeScript's agent-safe projection, which has no dataset grains;
@@ -128,8 +125,8 @@ def test_http_restrictions_and_openapi() -> None:
         discovery = http.get("/discovery", headers=headers).json()
         assert "supportedGrains" not in discovery["datasets"][0]
         schemas = http.get("/openapi.json").json()["components"]["schemas"]
-        for name in ("DatasetQuery_events", "MetricQuery_events"):
-            assert schemas[name]["properties"]["by"]["enum"] == ["day", "month", None]
+        by = schemas["DatasetQuery_events"]["properties"]["by"]
+        assert by["enum"] == ["day", "month", None]
 
 
 def test_shared_grain_fixture() -> None:

@@ -8,10 +8,10 @@
  * DO NOT import from this file in user code!
  */
 
-// Dataset client internals - used by serve to create metric/dataset endpoints
-export { createDatasetClient, DatasetClientImpl, MetricQueryEngine } from './executor.js';
+// Dataset client internals - used by serve to create dataset endpoints
+export { createDatasetClient, DatasetClientImpl } from './executor.js';
 export { datasetForStream } from './utils/stream-ceiling.js';
-export type { DatasetClient, CreateDatasetClientOptions, MetricQueryEngineOptions } from './executor.js';
+export type { DatasetClient, CreateDatasetClientOptions } from './executor.js';
 // Query builder protocol - duck-typed interfaces for DB-agnostic execution
 export type { DatasetSqlDialect } from './dataset-sql-dialect.js';
 export { clickhouseDatasetSqlDialect } from './utils/clickhouse-dataset-sql-dialect.js';

@@ -32,8 +32,6 @@ describe('shift measures', () => {
     expect(Object.keys(Events.measures)).toEqual(['revenue', 'prior', 'ratio']);
     expect('shiftMeasures' in Events).toBe(false);
     expect(client.toSQL(Events)).toBe('SELECT SUM(events.value) AS `revenue` FROM events');
-    // @ts-expect-error Standalone metrics remain base-only.
-    expect(() => Events.metric('invalid', { measure: 'prior' })).toThrow(/must be a base measure/);
   });
   it.each([0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1])('rejects invalid interval amount %s', amount => {
     expect(() => withInterval({ amount, unit: 'day' })).toThrow(/positive safe integer/);

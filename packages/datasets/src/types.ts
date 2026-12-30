@@ -26,7 +26,7 @@ export type DimensionType = FieldType;
 
 export type SemanticSensitivity = 'public' | 'internal' | 'confidential' | 'restricted';
 
-/** Descriptive metadata shared by datasets, dimensions, measures, and metrics. */
+/** Descriptive metadata shared by datasets, dimensions and measures. */
 export interface SemanticMetadata {
   examples?: readonly string[];
   synonyms?: readonly string[];
@@ -298,7 +298,7 @@ export type DatasetMeasureDefinition =
   | NestedMeasureDefinition
   | TotalMeasureDefinition;
 
-/** Aggregate measures can back windows, shifts, and standalone metrics. */
+/** Aggregate measures can back windows and shifts. */
 export type BaseMeasureNames<TMeasures> = {
   [Name in keyof TMeasures]: Extract<TMeasures[Name], MeasureDefinition> extends never ? never : Name;
 }[keyof TMeasures] & string;
@@ -336,109 +336,7 @@ export type FormulaExpr = {
   toSQL: () => string;
 };
 
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface DerivedMetricSpec<TDatasetName extends string = string> {
-  __type: 'derived_metric_spec';
-  uses: Record<string, BaseMetricRef<TDatasetName>>;
-  formula: (inputs: Record<string, string>) => FormulaExpr;
-}
-
-/**
- * The wide dataset instance used as the default `TDataset` for a metric ref.
- * Refs created via `DatasetInstance.metric()` carry their dataset's concrete
- * dimension/measure types instead, enabling field-level typing downstream.
- */
-export type DefaultMetricDataset<TDatasetName extends string = string> =
-  DatasetInstance<
-    Record<string, DimensionDefinition>,
-    Record<string, DatasetMeasureDefinition>,
-    Record<string, RelationshipDefinition>,
-    TDatasetName
-  >;
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface MetricRef<
-  TDatasetName extends string = string,
-  TMetricName extends string = string,
-  TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>,
-  TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
-> {
-  __type: 'metric_ref';
-  datasetName: TDatasetName;
-  name: TMetricName;
-  spec: TSpec;
-  label?: string;
-  description?: string;
-  examples?: readonly string[];
-  synonyms?: readonly string[];
-  format?: string;
-  unit?: string;
-  currency?: string;
-  sensitivity?: SemanticSensitivity;
-  dataset: TDataset;
-  by(grain: TimeGrain): GrainedMetricRef<TDatasetName, TMetricName, TSpec, TDataset>;
-  contract(): MetricContract;
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export type BaseMetricRef<
-  TDatasetName extends string = string,
-  TMetricName extends string = string,
-  TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
-> = MetricRef<TDatasetName, TMetricName, AggregationSpec, TDataset>;
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export type DerivedMetricRef<
-  TDatasetName extends string = string,
-  TMetricName extends string = string,
-  TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
-> = MetricRef<TDatasetName, TMetricName, DerivedMetricSpec<TDatasetName>, TDataset>;
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface GrainedMetricRef<
-  TDatasetName extends string = string,
-  TMetricName extends string = string,
-  TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>,
-  TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
-> {
-  __type: 'grained_metric_ref';
-  metric: MetricRef<TDatasetName, TMetricName, TSpec, TDataset>;
-  grain: TimeGrain;
-  contract(): MetricContract;
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export type MetricHandle<
-  TDatasetName extends string = string,
-  TMetricName extends string = string,
-  TSpec extends AggregationSpec | DerivedMetricSpec<TDatasetName> = AggregationSpec | DerivedMetricSpec<TDatasetName>,
-  TDataset extends DatasetInstance<any, any, any, TDatasetName> = DefaultMetricDataset<TDatasetName>,
-> = MetricRef<TDatasetName, TMetricName, TSpec, TDataset> | GrainedMetricRef<TDatasetName, TMetricName, TSpec, TDataset>;
-
 export type TimeGrain = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface MetricContract {
-  kind: 'metric' | 'derived_metric' | 'grained_metric';
-  name: string;
-  dataset: string;
-  valueType: 'number';
-  label?: string;
-  description?: string;
-  examples?: readonly string[];
-  synonyms?: readonly string[];
-  format?: string;
-  unit?: string;
-  currency?: string;
-  sensitivity?: SemanticSensitivity;
-  dimensions: string[];
-  measures?: string[];
-  filters: string[];
-  grains: TimeGrain[];
-  grain?: TimeGrain;
-  requires?: string[];
-  tenantScoped: boolean;
-}
 
 /**
  * A comparison of `field` with `value`, or a null check on `field`.
@@ -512,26 +410,6 @@ export interface SegmentDefinition {
   filters: MetricFilter[];
   label?: string;
   description?: string;
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface MetricQuery {
-  dimensions?: string[];
-  /** Comparisons and `and` / `or` / `not` groups, combined with AND. */
-  filters?: DatasetFilterNode[];
-  /** Segment names declared on the dataset, combined with `filters` by AND. */
-  segments?: string[];
-  orderBy?: MetricOrderBy[];
-  limit?: number;
-  offset?: number;
-  by?: TimeGrain;
-  /**
-   * Time axis for `by` and for window and shift measures: the dataset's
-   * `timeKey` or one of its `timeKeys`. Defaults to `timeKey`.
-   */
-  timeKey?: string;
-  /** IANA timezone for buckets and local time-key bounds; overrides the client default. */
-  timezone?: string;
 }
 
 export interface DatasetQuery {
@@ -642,11 +520,6 @@ export interface QueryCost {
  * including those of background cache refreshes, which have no caller.
  */
 export type QueryCostSetting = boolean | ((cost: QueryCost) => void);
-
-export interface MetricResult<T = Record<string, unknown>> {
-  data: T[];
-  meta?: MetricResultMeta;
-}
 
 export interface DatasetQueryResult<T = Record<string, unknown>> {
   data: T[];
@@ -768,23 +641,6 @@ export interface DatasetCachePolicy {
    * stale-while-revalidate window layered on top of it.
    */
   maxTtlMs?: number;
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface BaseMetricConfig<
-  TMeasures extends Record<string, MeasureDefinition> = Record<string, MeasureDefinition>,
-> extends SemanticMetadata {
-  measure: keyof TMeasures & string;
-  label?: string;
-  description?: string;
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface DerivedMetricConfig<TDatasetName extends string = string> extends SemanticMetadata {
-  uses: Record<string, BaseMetricRef<TDatasetName>>;
-  formula: (inputs: Record<string, string>) => FormulaExpr;
-  label?: string;
-  description?: string;
 }
 
 /**
@@ -959,16 +815,6 @@ export interface DatasetInstance<
   segments: TSegments;
   /** See `DatasetConfig.events`. */
   events?: DatasetEvents;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  metric<TName extends string>(
-    metricName: TName,
-    metricConfig: BaseMetricConfig<BaseMeasures<TMeasures>>,
-  ): BaseMetricRef<TDatasetName, TName, DatasetInstance<TDimensions, TMeasures, TRelationships, TDatasetName, TDerivedMeasures, TSegments, TFilters, TTimeKey, TTimeKeys>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  metric<TName extends string>(
-    metricName: TName,
-    metricConfig: DerivedMetricConfig<TDatasetName>,
-  ): DerivedMetricRef<TDatasetName, TName, DatasetInstance<TDimensions, TMeasures, TRelationships, TDatasetName, TDerivedMeasures, TSegments, TFilters, TTimeKey, TTimeKeys>>;
 }
 
 export interface DatasetRegistryInstance {
@@ -1045,11 +891,11 @@ type DatasetDimensionDefinitionByName<
 // Typed query / result helpers for client codegen and React hooks
 //
 // These constrain a query's dimension/measure/orderBy fields to the names a
-// dataset or metric actually declares, and describe a best-effort typed result
+// dataset actually declares, and describe a best-effort typed result
 // row. Filter fields and operators follow the dataset's normalized allowlist,
 // including the allowlists of queryable one-hop relationship targets.
 //
-// Measure and metric values are `string | null`, not `number`: semantic query
+// Measure values are `string | null`, not `number`: semantic query
 // execution normalizes every non-null aggregate to a string while preserving
 // SQL NULL.
 // ---------------------------------------------------------------------------
@@ -1173,69 +1019,5 @@ export interface DatasetQueryResultFor<
   TQuery = DatasetQueryFor<TDataset>,
 > {
   data: DatasetRowFor<TDataset, TQuery>[];
-  meta?: MetricResultMeta;
-}
-
-/**
- * A metric query whose fields are constrained to the metric's dataset + value column.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
- */
-export interface MetricQueryFor<
-  TDataset extends DatasetInstance<any, any, any, any>,
-  TMetricName extends string,
-> {
-  dimensions?: readonly DatasetDimensionNames<TDataset>[];
-  filters?: readonly DatasetFilterNode<DatasetFilterFor<TDataset>>[];
-  /** Segment names declared on the dataset. */
-  segments?: readonly DatasetSegmentNames<TDataset>[];
-  orderBy?: readonly MetricOrderBy<DatasetDimensionNames<TDataset> | TMetricName | 'period'>[];
-  limit?: number;
-  offset?: number;
-  by?: TimeGrain;
-  /**
-   * Time axis for `by` and for window and shift measures: the dataset's
-   * `timeKey` or one of its `timeKeys`. Defaults to `timeKey`.
-   */
-  timeKey?: DatasetTimeKeyNames<TDataset>;
-  /** IANA timezone for buckets and local time-key bounds; overrides the client default. */
-  timezone?: string;
-  includeMeta?: boolean;
-}
-
-/**
- * A best-effort typed result row for a metric query (dimensions + the metric value).
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
- */
-export type MetricRow<
-  TDataset extends DatasetInstance<any, any, any, any>,
-  TMetricName extends string,
-> =
-  & { [K in DatasetDimensionNames<TDataset>]?: DimensionResultValue<DatasetQueryableDimensions<TDataset>[K]> }
-  & { [K in TMetricName]?: string | null }
-  & { period?: string | null };
-
-/**
- * A projection-aware typed result row for a metric query.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
- */
-export type MetricRowFor<
-  TDataset extends DatasetInstance<any, any, any, any>,
-  TMetricName extends string,
-  TQuery = MetricQueryFor<TDataset, TMetricName>,
-> =
-  & { [K in SelectedDimensions<TDataset, TQuery>]?: DimensionResultValue<DatasetQueryableDimensions<TDataset>[K]> }
-  & { [K in TMetricName]?: string | null }
-  & PeriodSelection<TQuery>;
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-export interface MetricResultFor<
-  TDataset extends DatasetInstance<any, any, any, any>,
-  TMetricName extends string,
-  TQuery = MetricQueryFor<TDataset, TMetricName>,
-> {
-  data: MetricRowFor<TDataset, TMetricName, TQuery>[];
   meta?: MetricResultMeta;
 }

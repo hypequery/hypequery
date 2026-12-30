@@ -38,11 +38,10 @@ function request(body: unknown, path = '/api/analytics/datasets/orders/query'): 
 }
 
 describe('dataset endpoint time keys', () => {
-  it('buckets dataset and metric queries on the selected time axis', async () => {
+  it('buckets dataset queries on the selected time axis', async () => {
     const factory = capturingFactory();
     const api = createAPI({
       datasets: { orders: Orders },
-      metrics: { revenue: Orders.metric('revenue', { measure: 'revenue' }) },
       queryBuilder: factory,
     });
 
@@ -55,11 +54,6 @@ describe('dataset endpoint time keys', () => {
     expect(shipped.status).toBe(200);
     expect(factory.selects.join(' ')).toContain('shipped_at');
     expect(factory.selects.join(' ')).not.toContain('created_at');
-    factory.selects.length = 0;
-
-    const metric = await api.handler(request({ by: 'day', timeKey: 'shippedAt' }, '/api/analytics/metrics/revenue'));
-    expect(metric.status).toBe(200);
-    expect(factory.selects.join(' ')).toContain('shipped_at');
   });
 
   it('rejects an undeclared time axis at the input schema', async () => {

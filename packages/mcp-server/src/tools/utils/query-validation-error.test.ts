@@ -12,8 +12,8 @@ describe('queryValidationError', () => {
       retryable: false,
       correctable: true,
     });
-    expect(queryValidationError(new Error('Invalid metric query: a; b'), 'query_metric')?.message)
-      .toBe('Invalid query_metric arguments: a; b');
+    expect(queryValidationError(new Error('Invalid dataset query: a; b'), 'query_dataset')?.message)
+      .toBe('Invalid query_dataset arguments: a; b');
   });
 
   it('leaves every other failure alone', () => {

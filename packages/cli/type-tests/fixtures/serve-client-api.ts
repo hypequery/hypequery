@@ -35,5 +35,4 @@ export const api = createAPI({
     rawQuery: async () => { throw new Error('Not connected.'); },
   },
   datasets: { orders: Orders },
-  metrics: { totalRevenue: Orders.metric('totalRevenue', { measure: 'revenue' }) },
 });

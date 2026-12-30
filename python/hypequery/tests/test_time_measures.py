@@ -12,18 +12,14 @@ import pytest
 from pydantic import ValidationError
 
 from hypequery.datasets import (
-    ClientEndpointDefinition,
-    ClientQueryProfile,
     Dataset,
     DatasetQuery,
     DerivedMeasure,
     FilterDefinition,
     Measure,
-    create_dataset_client,
     create_dataset_registry,
     dataset,
     dimension,
-    export_client_contract,
     filter,  # noqa: A004
     measure,
     serialize_semantic_contract,
@@ -283,29 +279,6 @@ def test_formulas_over_windows_and_shifts_need_numeric_inputs(wrapper: AnyMeasur
         )
 
 
-@pytest.mark.parametrize("metric", ["rolling7", "lastWeek", "weekOverWeek"])
-def test_client_metrics_never_wrap_a_time_measure(metric: str) -> None:
-    from hypequery.serve import add_metric_endpoint, create_api
-
-    with pytest.raises(ValueError, match="window or shift"):
-        export_client_contract(
-            [ClientEndpointDefinition(SALES, "/metric", ClientQueryProfile(), measure=metric)]
-        )
-    api = create_api(auth=lambda credential: None)
-    client = create_dataset_client(executor=_Executor())
-    with pytest.raises(ValueError, match="window or shift"):
-        add_metric_endpoint(
-            api,
-            "/metric",
-            dataset=SALES,
-            measure=metric,
-            client=client,
-            client_profile=ClientQueryProfile(),
-        )
-    # Without a client profile the request can carry the grain and range.
-    add_metric_endpoint(api, "/plain", dataset=SALES, measure=metric, client=client)
-
-
 # -- composite shifts: a shift over a window, a formula or another shift -------
 
 COMPOSITE = sales(
@@ -424,7 +397,7 @@ def test_the_semantic_contract_serializes_shifted_formulas() -> None:
         assert measures[name]["kind"] == "shift"
     assert contract["contentHash"] == (
         # The same dataset in TypeScript hashes identically.
-        "ff605810697619f5b9fd3085ddc4e4d3e5e9bd5fc738f2c68536dbc46cde6dfa"
+        "2e5c7f426643532d161a4fe3abe5f4e9ce3b6816ff6425f1f9a4a4b1aed8255b"
     )
 
 

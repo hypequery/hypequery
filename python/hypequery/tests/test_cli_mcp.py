@@ -96,8 +96,7 @@ def test_self_test_reads_the_contract_in_process(
     assert main(["mcp", target, "--self-test"]) == 0
     captured = capsys.readouterr()
     assert captured.out == ""
-    # No metric endpoint, so query_metric is not listed.
-    assert "3 tools over 1 authorized endpoints (1 dataset, 0 metric)" in captured.err
+    assert "3 tools over 1 authorized datasets" in captured.err
     assert "import chatter" in captured.err
 
 

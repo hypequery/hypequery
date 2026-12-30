@@ -1,4 +1,4 @@
-import type { AnyDatasetInstance, MetricHandle } from '../types.js';
+import type { AnyDatasetInstance } from '../types.js';
 import {
   publishedAliasesByName,
   rewirePublishedRelationships,
@@ -7,7 +7,6 @@ import {
 export interface DatasetPublicationEntry {
   readonly alias: string;
   readonly dataset: AnyDatasetInstance;
-  readonly metrics: Readonly<Record<string, MetricHandle>>;
 }
 
 export interface DatasetPublisherNode {
@@ -23,7 +22,6 @@ export function createDatasetPublisherNode(
     entries: entries.map(entry => ({
       alias: entry.alias,
       dataset: entry.dataset,
-      metrics: { ...entry.metrics },
     })),
   };
 }
@@ -34,9 +32,7 @@ export function cloneDatasetPublisherNode(node: DatasetPublisherNode): DatasetPu
 
 export function materializeDatasetPublisherNode(
   node: DatasetPublisherNode,
-): Readonly<Record<string, AnyDatasetInstance & {
-  readonly metrics: Readonly<Record<string, MetricHandle>>;
-}>> {
+): Readonly<Record<string, AnyDatasetInstance>> {
   const aliasesByName = publishedAliasesByName(node.entries);
   const registry = new Map<string, AnyDatasetInstance>();
   // Relationships resolve their target through this map rather than capturing
@@ -55,7 +51,6 @@ export function materializeDatasetPublisherNode(
           aliasesByName,
           lookup,
         ),
-        metrics: Object.freeze({ ...entry.metrics }),
       });
       registry.set(entry.alias, published);
       return [entry.alias, published] as const;

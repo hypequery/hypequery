@@ -68,19 +68,16 @@ class ClientQueryProfile:
 class ClientEndpointDefinition:
     """One logical endpoint to export, with an explicit trusted client profile.
 
-    No route is registered and no client/executor is constructed. For metrics,
-    measure names the local measure and name is the public metric/output alias.
-    The host owns the final route and must enforce the advertised strict profile.
-    *related* names the relationships whose fields the endpoint exposes, as
-    Serve's include_related does; by default it exposes none, so an export
-    matches the live contract of an endpoint installed with the same arguments.
+    No route is registered and no client/executor is constructed. The host owns
+    the final route and must enforce the advertised strict profile. *related*
+    names the relationships whose fields the endpoint exposes, as Serve's
+    include_related does; by default it exposes none, so an export matches the
+    live contract of an endpoint installed with the same arguments.
     """
 
     dataset: Dataset
     path: str
     profile: ClientQueryProfile
-    measure: str | None = None
-    name: str | None = None
     related: Iterable[str] = ()
 
     def __post_init__(self) -> None:

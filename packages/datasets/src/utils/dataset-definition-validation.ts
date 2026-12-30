@@ -285,9 +285,9 @@ function validateMeasures(
     }
 
     // `field` and `argField` name either a declared dimension or a physical
-    // column that the model deliberately does not expose (the `allowHiddenField`
-    // case in metric validation). Either way the value reaches SQL, so a name
-    // that is not a declared dimension must at least be a safe identifier.
+    // column that the model deliberately does not expose. Either way the value
+    // reaches SQL, so a name that is not a declared dimension must at least be
+    // a safe identifier.
     for (const [label, value] of [
       ['field', definition.field],
       ['argField', definition.argField],

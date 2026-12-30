@@ -9,6 +9,8 @@
   ([decision](../decisions/0018-client-contract-annotations.md))
 - Amended 2026-11-05: negotiated field metadata in annotations
   ([decision](../decisions/0018-client-contract-field-metadata.md))
+- Amended 2026-12-30: metric endpoints are read-only history; see
+  [Metric endpoints](#metric-endpoints)
 
 ## Status and purpose
 
@@ -535,6 +537,19 @@ Unsigned preparation refuses supplied identities. Signed validation returns a
 detached snapshot: recursively frozen in TypeScript, ordinary typed built-ins in
 Python. Query validation revalidates its supplied contract including hashes;
 mutating a Python result does not create a trusted validation bypass.
+
+## Metric endpoints
+
+A dataset endpoint serves any one of its measures, so the TypeScript and Python
+packages stop producing metric endpoints with `@hypequery/datasets` 1.0 and the
+matching Python release. The artifact version does not change:
+
+- Readers keep accepting `kind: "metric"` endpoints, so a client built from a
+  1.0 package still validates and calls a server on an earlier release over HTTP.
+- Producers publish dataset endpoints only.
+- MCP servers from those releases do not offer `query_metric`, and skip metric
+  endpoints in a contract they read. The rules for `query_metric` below apply to
+  earlier servers.
 
 ## MCP projection and lifecycle
 

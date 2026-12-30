@@ -8,19 +8,19 @@ React and audits the browser bundle for backend imports.
 
 Start the Python API and React server, then in a real browser:
 
-1. Connect as A. All four concurrent hook requests must succeed. Sales totals
+1. Connect as A. All three concurrent hook requests must succeed. Revenue totals
    60 as a decimal string, and grouping includes a null country.
-2. Page both dataset and metric queries to three pages. Both next buttons must
+2. Page the dataset to three pages. The next button must
    disable at termination; totals stay 60.
-3. Connect as B. Sales becomes 1000; neither finite results nor pages retain A
-   data. Page both queries to two pages and verify termination.
+3. Connect as B. Revenue becomes 1000; neither finite results nor pages retain A
+   data. Page to two pages and verify termination.
 4. Reconnect as A. Its data returns and the new cache starts with one page.
 5. Verify requests carry schema pins, CORS preflights permit them, and the console
    has no request errors. Do not persist real user credentials in evidence.
 
 Run `npm run check:mcp` in the prepared frontend with both tutorial token
 variables. It launches actual installed CLI stdio children through the MCP SDK,
-queries both principals, pages nullable data, verifies metric aliases/public
+queries both principals, pages nullable data, verifies totals/public
 metadata, rejects SQL/context inputs and checks child shutdown.
 
 Executed on 16 October 2026: installed Python 0.1.0.dev0, packed CLI 1.24.1,

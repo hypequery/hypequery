@@ -1,4 +1,4 @@
-import { buildDatasetClientContract, type DatasetClientEndpoint } from '@hypequery/datasets';
+import { buildDatasetClientContract } from '@hypequery/datasets';
 import type { PreparedProtocolClientContract } from '@hypequery/protocol';
 import type { ClientEndpointBinding } from '../semantic/datasets/utils/client-endpoint-binding.js';
 
@@ -16,8 +16,5 @@ export function exportClientContract(
   bindings: readonly ClientEndpointBinding[],
   mountPath: string,
 ): PreparedProtocolClientContract {
-  const definitions = bindings
-    .map(binding => binding.definition())
-    .filter((definition): definition is DatasetClientEndpoint => definition !== undefined);
-  return buildDatasetClientContract(definitions, { mountPath });
+  return buildDatasetClientContract(bindings.map(binding => binding.definition()), { mountPath });
 }

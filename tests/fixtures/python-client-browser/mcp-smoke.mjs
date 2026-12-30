@@ -46,7 +46,7 @@ const connection = async token => {
 const alice = await connection('browser-a');
 const bob = await connection('browser-b');
 try {
-  assert.equal((await alice.client.listTools()).tools.length, 4);
+  assert.equal((await alice.client.listTools()).tools.length, 3);
   const query = { name: 'query_dataset', arguments: { dataset: 'orders', dimensions: ['country'], measures: ['revenue'], orderBy: [{ field: 'country', direction: 'asc' }], includeMeta: true, limit: 1 } };
   const first = (await alice.client.callTool(query)).structuredContent;
   assert.deepEqual(first.data, [{ country: null, revenue: '30' }]);
@@ -54,14 +54,15 @@ try {
   assert.equal(first.meta.cache.hit, false);
   const next = (await alice.client.callTool({ ...query, arguments: { ...query.arguments, offset: 1 } })).structuredContent;
   assert.deepEqual(next.data, [{ country: 'UK', revenue: '10' }]);
-  const aMetric = (await alice.client.callTool({ name: 'query_metric', arguments: { dataset: 'orders', metric: 'sales' } })).structuredContent;
-  const bMetric = (await bob.client.callTool({ name: 'query_metric', arguments: { dataset: 'orders', metric: 'sales' } })).structuredContent;
-  assert.deepEqual(aMetric.data, [{ sales: '60' }]);
-  assert.deepEqual(bMetric.data, [{ sales: '1000' }]);
+  const total = { name: 'query_dataset', arguments: { dataset: 'orders', measures: ['revenue'] } };
+  const aTotal = (await alice.client.callTool(total)).structuredContent;
+  const bTotal = (await bob.client.callTool(total)).structuredContent;
+  assert.deepEqual(aTotal.data, [{ revenue: '60' }]);
+  assert.deepEqual(bTotal.data, [{ revenue: '1000' }]);
   const invalid = await alice.client.callTool({ name: 'query_dataset', arguments: { ...query.arguments, tenant: 'b', sql: 'PRIVATE_SQL' } });
   assert.equal(invalid.structuredContent.error.code, 'MCP_INVALID_ARGUMENTS');
   assert(!JSON.stringify(invalid).includes('PRIVATE_SQL'));
-  console.log(`${cli ? 'Packed CLI stdio' : 'Packed MCP'} → installed Python HTTP smoke passed: tools, metric alias, nulls, paging, metadata, two principals and rejected context/SQL.`);
+  console.log(`${cli ? 'Packed CLI stdio' : 'Packed MCP'} → installed Python HTTP smoke passed: tools, totals, nulls, paging, metadata, two principals and rejected context/SQL.`);
 } finally {
   await alice.client.close(); await alice.server.close();
   await bob.client.close(); await bob.server.close();

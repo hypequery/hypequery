@@ -1,6 +1,6 @@
 import type { DatasetEvents, DatasetSqlSource, RowResolution } from './types.js';
 import type { ProtocolExpression } from '@hypequery/protocol';
-import { derivedMeasureCatalogExpression } from './utils/protocol-metric-expressions.js';
+import { derivedMeasureCatalogExpression } from './utils/protocol-expressions.js';
 import type { RelationshipKey } from './types.js';
 import { listRelationshipMeasures } from './utils/relationship-measures.js';
 import { inheritedBaseMeasure } from './utils/measure-dependencies.js';
@@ -10,7 +10,6 @@ import type {
   AnyDatasetInstance,
   DimensionDefinition,
   MeasureDefinition,
-  MetricHandle,
   RelationshipDefinition,
   SemanticFilterDefinition,
   DatasetLimits,
@@ -81,20 +80,6 @@ export interface FilterCatalogEntry extends SemanticMetadata {
   valueType?: DimensionDefinition['fieldType'];
 }
 
-export interface MetricCatalogEntry extends SemanticMetadata {
-  kind: ReturnType<MetricHandle['contract']>['kind'];
-  dataset: string;
-  valueType: 'number';
-  label?: string;
-  description?: string;
-  dimensions: string[];
-  measures?: string[];
-  filters: string[];
-  grains: string[];
-  grain?: string;
-  requires?: string[];
-}
-
 export interface RelationshipCatalogEntry {
   kind: RelationshipDefinition['kind'];
   target: string;
@@ -132,7 +117,6 @@ export interface DatasetCatalog extends SemanticMetadata {
   measures: Record<string, MeasureCatalogEntry>;
   /** Dataset-owned post-aggregation measures; absent in older hosted catalogs. */
   derivedMeasures?: Record<string, DerivedMeasureCatalogEntry>;
-  metrics: Record<string, MetricCatalogEntry>;
   filters: Record<string, FilterCatalogEntry>;
   /** Named segments; absent when the dataset declares none. */
   segments?: Record<string, SegmentCatalogEntry>;
@@ -145,9 +129,7 @@ export interface DatasetCatalog extends SemanticMetadata {
 }
 
 export type DatasetCatalogMap = Record<string, DatasetCatalog>;
-export type DatasetCatalogSource = AnyDatasetInstance & {
-  metrics?: Record<string, MetricHandle>;
-};
+export type DatasetCatalogSource = AnyDatasetInstance;
 
 function dimensionToCatalog(dimension: DimensionDefinition): DimensionCatalogEntry {
   return {
@@ -189,24 +171,6 @@ function filterToCatalog(
     ...snapshotSemanticMetadata(filter),
     operators: filter.operators ? [...filter.operators] : [...SEMANTIC_FILTER_OPERATORS],
     valueType: dimensions[filter.field]?.fieldType,
-  };
-}
-
-function metricToCatalog(metric: MetricHandle): MetricCatalogEntry {
-  const contract = metric.contract();
-  return {
-    kind: contract.kind,
-    dataset: contract.dataset,
-    valueType: contract.valueType,
-    label: contract.label,
-    description: contract.description,
-    ...snapshotSemanticMetadata(contract),
-    dimensions: contract.dimensions,
-    measures: contract.measures,
-    filters: contract.filters,
-    grains: contract.grains,
-    grain: contract.grain,
-    requires: contract.requires,
   };
 }
 
@@ -255,7 +219,6 @@ export function getDatasetCatalog(dataset: DatasetCatalogSource): DatasetCatalog
   const measureNames = [...Object.keys(baseMeasures), ...Object.keys(windows), ...Object.keys(shifts), ...Object.keys(multiStage)];
   const derivedMeasures = Object.entries(derived);
   const derivedMeasureNames = derivedMeasures.map(([name]) => name);
-  const metricNames = Object.keys(dataset.metrics ?? {});
   const supportedGrains = [...datasetTimeGrains(dataset)];
   const maxLimit = dataset.limits?.maxResultSize;
   const relationships = Object.fromEntries(
@@ -334,12 +297,6 @@ export function getDatasetCatalog(dataset: DatasetCatalogSource): DatasetCatalog
         ]),
       ),
     } : {}),
-    metrics: Object.fromEntries(
-      Object.entries(dataset.metrics ?? {}).map(([name, metric]) => [
-        name,
-        metricToCatalog(metric),
-      ]),
-    ),
     ...(Object.keys(dataset.segments ?? {}).length > 0 ? {
       segments: Object.fromEntries(
         Object.entries(dataset.segments).map(([name, segment]) => [name, {
@@ -362,7 +319,6 @@ export function getDatasetCatalog(dataset: DatasetCatalogSource): DatasetCatalog
       ...dimensionNames,
       ...measureNames,
       ...derivedMeasureNames,
-      ...metricNames,
       ...Object.values(relationships).flatMap(relationship => [...relationship.fields, ...Object.keys(relationship.measures ?? {})]),
       ...(dataset.timeKey ? ['period'] : []),
     ],

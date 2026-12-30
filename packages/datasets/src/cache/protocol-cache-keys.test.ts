@@ -240,27 +240,6 @@ describe('protocol cache keys', () => {
     expect(executions).toHaveBeenCalledTimes(2);
   });
 
-  it('separates derived metrics whose formulas differ only in captured values', async () => {
-    const Orders = dataset('orders', {
-      source: 'analytics.orders',
-      dimensions: { vendor: dimension.string() },
-      measures: { revenue: measure.sum('amount') },
-    });
-    const revenue = Orders.metric('revenue', { measure: 'revenue' });
-    const make = (digits: number) => Orders.metric('rounded', {
-      uses: { r: revenue },
-      formula: ({ r }) => round(r, digits),
-    });
-    const { factory, executions } = countingFactory();
-    const client = createDatasetClient({ queryBuilder: factory, cache: { ttlMs: 60_000 } });
-
-    await client.execute(make(2), {});
-    await client.execute(make(3), {});
-    await client.execute(make(3), {});
-
-    expect(executions).toHaveBeenCalledTimes(2);
-  });
-
   it('has no key for a definition holding a function it cannot describe', () => {
     const settings = resolveProtocolCacheKeySettings({ secret: SECRET }, false);
     const withCallback = { ...Trips, custom: () => 'anything' } as unknown as typeof Trips;

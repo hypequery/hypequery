@@ -28,11 +28,11 @@ def _contract(label: str) -> dict[str, object]:
     ("label", "typescript_hash"),
     [
         # Hashes from @hypequery/datasets serializeSemanticContract for the same model.
-        ("plain", "65520d1ddf440d2ed1065daf4bc2db092fb627bd034dd6903d80ed24c65e5a6a"),
-        ("Bad \ud800 lone", "e2d8874d603fa54364253f08039c034231ee254f61b3c825a9641fc9dafdd3e3"),
+        ("plain", "8444ce453ba6df174a5aba47094d7d0b05bddbb0341a14464fa1561fdf1bb129"),
+        ("Bad \ud800 lone", "8f53e96303fc76af62f3e2799e608b6a8a30372e1eb3943a5525633076887114"),
         (
             "Bad \ud800 lone, pair 😀, tab\t, nul\u0000,   end",
-            "a8f2bc9c3f774b8a034b685bce73467cb5f428c2a8ad32807b58e71ce729e4e3",
+            "ebb5958979312dfcd1b31a9892cac45aa7a9c622ed5f420ad0b0d457c70e19ea",
         ),
     ],
 )

@@ -28,11 +28,8 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-
 const api = createAPI({
   datasets: { orders: Orders },
-  metrics: { totalRevenue },
   // The query builder is irrelevant to the type-level assertions below.
   queryBuilder: {} as never,
 });
@@ -44,11 +41,8 @@ const hooks = createAnalyticsHooks<Api>({
 });
 
 hooks.useDataset('orders', { measures: ['revenue'], segments: ['paid'] });
-hooks.useMetric('totalRevenue', { segments: ['paid'] });
 // @ts-expect-error dataset queries only accept declared segment names
 hooks.useDataset('orders', { measures: ['revenue'], segments: ['paidd'] });
-// @ts-expect-error metric queries only accept declared segment names
-hooks.useMetric('totalRevenue', { segments: ['paidd'] });
 
 // --- Dataset rows follow the literal projection -------------------------------
 const datasetResult = hooks.useDataset('orders', {
@@ -81,19 +75,6 @@ const grainedResult = hooks.useDataset('orders', {
 const grainedPeriod: string | null | undefined = grainedResult.data?.data[0]?.period;
 void grainedPeriod;
 
-// --- Metric rows carry the metric value plus selected dimensions ---------------
-const metricResult = hooks.useMetric('totalRevenue', {
-  dimensions: ['country'] as const,
-});
-const metricRow = metricResult.data?.data[0];
-const metricValue: string | null | undefined = metricRow?.totalRevenue;
-const metricCountry: string | null | undefined = metricRow?.country;
-void metricValue;
-void metricCountry;
-
-// @ts-expect-error unselected dimensions are not exposed
-void metricRow?.status;
-
 // --- Infinite hooks follow the same projection ---------------------------------
 const infiniteDatasetResult = hooks.useInfiniteDataset('orders', {
   dimensions: ['country'] as const,
@@ -120,36 +101,17 @@ const infiniteGrainedPeriod: string | null | undefined =
   infiniteGrainedResult.data?.pages[0]?.data[0]?.period;
 void infiniteGrainedPeriod;
 
-const infiniteMetricResult = hooks.useInfiniteMetric('totalRevenue', {
-  dimensions: ['country'] as const,
-  limit: 50,
-});
-const infiniteMetricRow = infiniteMetricResult.data?.pages[0]?.data[0];
-const infiniteMetricValue: string | null | undefined = infiniteMetricRow?.totalRevenue;
-const infiniteMetricCountry: string | null | undefined = infiniteMetricRow?.country;
-void infiniteMetricValue;
-void infiniteMetricCountry;
-
-// @ts-expect-error unselected dimensions are not exposed on infinite metric pages
-void infiniteMetricRow?.status;
-
 // @ts-expect-error unknown infinite dataset dimensions should be rejected
 hooks.useInfiniteDataset('orders', { dimensions: ['missing'] as const });
 
-// @ts-expect-error unknown infinite metric names should be rejected
-hooks.useInfiniteMetric('missing', {});
+// @ts-expect-error unknown infinite dataset names should be rejected
+hooks.useInfiniteDataset('missing', {});
 
 // --- Unknown names and fields are rejected -------------------------------------
-// @ts-expect-error unknown metric names should be rejected
-hooks.useMetric('missing');
-
 // @ts-expect-error unknown dataset names should be rejected
 hooks.useDataset('missing', {});
 
 // @ts-expect-error unknown dataset dimensions should be rejected
 hooks.useDataset('orders', { dimensions: ['missing'] as const });
-
-// @ts-expect-error unknown metric dimensions should be rejected
-hooks.useMetric('totalRevenue', { dimensions: ['missing'] as const });
 
 export {};

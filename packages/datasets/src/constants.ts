@@ -25,7 +25,7 @@ export const GRAIN_FUNCTIONS: Record<TimeGrain, string> = {
 export const SUPPORTED_TIME_GRAINS: TimeGrain[] = ['minute', 'hour', 'day', 'week', 'month', 'quarter', 'year'];
 
 /**
- * The filter operators accepted by semantic dataset and metric inputs, and the
+ * The filter operators accepted by semantic dataset inputs, and the
  * operators a filter allows when its definition lists none. The null checks in
  * {@link SEMANTIC_NULL_CHECK_OPERATORS} are accepted too, but a caller filter
  * may use one only when its definition lists it (RFC 0023).

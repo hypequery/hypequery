@@ -5,7 +5,7 @@ import type { DerivedMeasureDefinition } from '../types.js';
 /**
  * Render a formula through the dialect. `resolveRef` maps each formula input
  * to the SQL that reads it, and rejects inputs the formula did not declare.
- * The one formula renderer for derived measures and derived metrics.
+ * The one formula renderer for derived measures.
  */
 export function formulaExpressionSql(
   dialect: DatasetSqlDialectRules,

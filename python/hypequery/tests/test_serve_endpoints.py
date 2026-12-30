@@ -40,10 +40,8 @@ from hypequery.serve import (
     QueryEvents,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
     create_dataset_endpoint,
-    create_metric_endpoint,
     to_asgi_app,
 )
 
@@ -135,9 +133,6 @@ def app(
         policy=policy,
         diagnostics=diagnostics,
         events=events,
-    )
-    add_metric_endpoint(
-        router, "/metrics/total", dataset=model, measure="total", client=client, policy=policy
     )
     add_discovery_endpoint(router, registry=create_dataset_registry(model))
     return AsgiClient(to_asgi_app(router), raise_server_exceptions=False), executor
@@ -314,8 +309,8 @@ def test_dimension_integers_a_javascript_reader_would_round_travel_as_strings(
     assert all(row["active"] is True and row["total"] == "1" for row in data)
 
 
-@pytest.mark.parametrize("path", ["/datasets/orders/query", "/metrics/total"])
-def test_cross_origin_pagination_metadata_header_is_allowed(path: str) -> None:
+def test_cross_origin_pagination_metadata_header_is_allowed() -> None:
+    path = "/datasets/orders/query"
     client, _ = app(cors=CorsPolicy(origins=("https://app.test",)))
     preflight_headers = {
         "Origin": "https://app.test",
@@ -463,21 +458,6 @@ def test_tenant_required_and_filter_values_are_bound() -> None:
     assert "x'y" not in compiled.sql
     assert set(compiled.parameter_values().values()) == {"TENANT_SECRET", "x'y"}
     assert "meta" not in response.json()
-
-
-def test_metric_fixes_measure_and_rejects_overrides() -> None:
-    client, executor = app()
-    response = client.post("/metrics/total", json={}, headers={"Authorization": "Bearer reader"})
-    assert response.status_code == 200
-    assert set(response.json()["data"][0]) == {"total"}
-    for measures in (["total"], [], None):
-        response = client.post(
-            "/metrics/total",
-            json={"measures": measures},
-            headers={"Authorization": "Bearer reader"},
-        )
-        assert response.status_code == 400
-    assert len(executor.seen) == 1
 
 
 def test_diagnostics_require_host_permission_and_successful_audit() -> None:
@@ -742,46 +722,17 @@ def test_handler_cancellation_reaches_executor_and_emits_aborted_event() -> None
     asyncio.run(check())
 
 
-def test_named_metric_aliases_output_and_ordering() -> None:
-    router = create_api(auth=authenticate, security=SECURITY)
-    executor = Executor()
-    add_metric_endpoint(
-        router,
-        "/metrics/orders",
-        name="orders",
-        measure="total",
-        dataset=dataset(),
-        client=create_dataset_client(executor=executor),
-    )
-    client = AsgiClient(to_asgi_app(router))
-    response = client.post(
-        "/metrics/orders",
-        json={"orderBy": [{"field": "orders", "direction": "desc"}]},
-        headers={"Authorization": "Bearer reader"},
-    )
-    assert response.status_code == 200, response.text
-    assert response.json()["data"][0] == {"orders": "10"}
-    assert "ORDER BY `total` DESC" in executor.seen[0].sql
-
-
-@pytest.mark.parametrize("metric", [False, True])
-def test_created_endpoints_install_with_the_same_auth_policy(metric: bool) -> None:
+def test_created_endpoints_install_with_the_same_auth_policy() -> None:
     api = create_api(auth=authenticate, security=SECURITY)
     model = dataset()
     client = create_dataset_client(executor=Executor())
     policy = EndpointPolicy(required_scopes=frozenset({"read"}))
-    endpoint = (
-        create_metric_endpoint(dataset=model, measure="total", client=client, policy=policy)
-        if metric
-        else create_dataset_endpoint(dataset=model, client=client, policy=policy)
-    )
+    endpoint = create_dataset_endpoint(dataset=model, client=client, policy=policy)
     assert api.routes == ()
     endpoint.install(api, "/query")
     app = to_asgi_app(api)
     with AsgiClient(app) as http:
-        payload = {"dimensions": ["country"]}
-        if not metric:
-            payload["measures"] = ["total"]
+        payload = {"dimensions": ["country"], "measures": ["total"]}
         assert http.post("/query", json=payload).status_code == 401
         assert (
             http.post(
@@ -936,26 +887,15 @@ def test_offline_export_matches_the_live_contract_for_a_dataset_with_relationshi
         client_profile=profile,
         include_related=related,
     )
-    add_metric_endpoint(
-        router,
-        "/total",
-        dataset=orders,
-        measure="total",
-        client=client,
-        client_profile=profile,
-        include_related=related,
-    )
     app_ = to_asgi_app(router)
     # Leave the offline default in place when the endpoint uses Serve's default.
     if related:
         definitions = [
             ClientEndpointDefinition(orders, "/orders", profile, related=related),
-            ClientEndpointDefinition(orders, "/total", profile, measure="total", related=related),
         ]
     else:
         definitions = [
             ClientEndpointDefinition(orders, "/orders", profile),
-            ClientEndpointDefinition(orders, "/total", profile, measure="total"),
         ]
     offline = export_offline(definitions, registry=registry)["contract"]
     live = export_client_contract(app_.api)["contract"]
@@ -966,26 +906,6 @@ def test_offline_export_matches_the_live_contract_for_a_dataset_with_relationshi
     advertised = offline["endpoints"][0]
     assert ("shipment.carrier" in advertised["dimensions"]) is bool(related)
     assert ("ups_orders" in advertised["defaultMeasures"]) is bool(related)
-
-
-def test_offline_export_refuses_a_metric_serve_would_refuse() -> None:
-    from hypequery.datasets import ClientEndpointDefinition, ClientQueryProfile
-    from hypequery.datasets import export_client_contract as export_offline
-
-    orders, shipments = _orders_with_a_ups_measure()
-    registry = create_dataset_registry(orders, shipments)
-    client = create_dataset_client(executor=Executor(), registry=registry)
-    with pytest.raises(ValueError, match="include_related"):
-        create_metric_endpoint(dataset=orders, measure="ups_orders", client=client)
-    definition = ClientEndpointDefinition(
-        orders, "/ups", ClientQueryProfile(), measure="ups_orders"
-    )
-    with pytest.raises(ValueError, match="missing from related"):
-        export_offline([definition], registry=registry)
-    included = ClientEndpointDefinition(
-        orders, "/ups", ClientQueryProfile(), measure="ups_orders", related={"shipment"}
-    )
-    assert export_offline([included], registry=registry)["contract"]["endpoints"]
 
 
 def test_offline_related_must_name_declared_relationships() -> None:
@@ -1058,18 +978,6 @@ def test_an_omitted_measure_list_selects_only_the_measures_the_endpoint_serves()
     assert "private_shipments" in opened.sql
 
 
-def test_a_metric_endpoint_refuses_a_measure_it_cannot_serve() -> None:
-    orders, shipments = _orders_with_a_ups_measure()
-    client = create_dataset_client(
-        executor=Executor(), registry=create_dataset_registry(orders, shipments)
-    )
-    with pytest.raises(ValueError, match="include_related"):
-        create_metric_endpoint(dataset=orders, client=client, measure="ups_share")
-    create_metric_endpoint(
-        dataset=orders, client=client, measure="ups_share", include_related={"shipment"}
-    )
-
-
 def test_the_client_contract_omits_measures_filtering_on_excluded_relationships() -> None:
     from hypequery.datasets import ClientQueryProfile
     from hypequery.serve import export_client_contract
@@ -1095,14 +1003,3 @@ def test_the_client_contract_omits_measures_filtering_on_excluded_relationships(
         )
     assert measures[()] == {"total"}
     assert {"total", "ups_orders", "ups_share", "shipment.shipped"} <= measures[("shipment",)]
-
-
-def test_metric_endpoints_warn_once_from_the_callers_line() -> None:
-    model = dataset()
-    client = create_dataset_client(executor=Executor())
-    api = create_api(auth=authenticate, security=SECURITY)
-    with pytest.warns(DeprecationWarning, match="create_metric_endpoint is deprecated") as created:
-        create_metric_endpoint(dataset=model, measure="total", client=client)
-    with pytest.warns(DeprecationWarning, match="add_metric_endpoint is deprecated") as added:
-        add_metric_endpoint(api, "/v1/m", dataset=model, measure="total", client=client)
-    assert [warning.filename for warning in [*created, *added]] == [__file__, __file__]

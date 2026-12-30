@@ -21,8 +21,9 @@ export type _DefaultKeys = Expect<Equal<keyof Defaults, 'revenue' | 'orderCount'
 export type _DefaultValue = Expect<Equal<Defaults['revenue'], string | null>>;
 const dimensionsOnly = hooks.useDataset('orders', { dimensions: ['country'], measures: [] });
 export type _NoMeasures = Expect<Equal<keyof NonNullable<typeof dimensionsOnly.data>['data'][number], 'country'>>;
-const metric = hooks.useMetric('ordersRevenue', { dimensions: ['customer.tier'] });
-type Metric = NonNullable<typeof metric.data>['data'][number];
+// A contract exported before metrics were removed still types its metric endpoints.
+hooks.useQuery('ordersRevenue', { dimensions: ['customer.tier'] });
+type Metric = QueryOutputForInput<ClientApi, 'ordersRevenue', { dimensions: ['customer.tier'] }>['data'][number];
 export type _MetricKeys = Expect<Equal<keyof Metric, 'revenue' | 'customer.tier'>>;
 export type _MetricAlias = Expect<Equal<Metric['revenue'], string | null>>;
 const infinite = hooks.useInfiniteDataset('orders', { dimensions: ['amount'], measures: ['averageRevenue'], limit: 10 });
@@ -36,12 +37,8 @@ export type _RequestedMeta = Expect<Equal<NonNullable<typeof withMeta.data>['met
 export type _RequestedMetaRows = Expect<Equal<keyof NonNullable<typeof withMeta.data>['data'][number], 'revenue'>>;
 const withoutMeta = hooks.useDataset('orders', { measures: ['revenue'] });
 export type _OptionalMeta = Expect<Equal<NonNullable<typeof withoutMeta.data>['meta'], ClientResponseMeta | null | undefined>>;
-const metricMeta = hooks.useMetric('ordersRevenue', { includeMeta: true });
-export type _MetricMeta = Expect<Equal<NonNullable<typeof metricMeta.data>['meta']['pagination']['hasMore'], boolean>>;
 // Infinite queries always request metadata, so each page carries it.
 export type _InfiniteMeta = Expect<Equal<NonNullable<typeof infinite.data>['pages'][number]['meta'], ClientResponseMeta>>;
-const infiniteMetric = hooks.useInfiniteMetric('ordersRevenue', { limit: 5 });
-export type _InfiniteMetricMeta = Expect<Equal<NonNullable<typeof infiniteMetric.data>['pages'][number]['meta'], ClientResponseMeta>>;
 
 // select receives the projected response and decides the result type.
 const selectedMeta = hooks.useDataset('orders', { measures: ['revenue'], includeMeta: true }, {
@@ -53,8 +50,6 @@ const selectedMeta = hooks.useDataset('orders', { measures: ['revenue'], include
 export type _SelectedResult = Expect<Equal<keyof NonNullable<typeof selectedMeta.data>, 'rows'>>;
 // @ts-expect-error a select result without meta has no meta to read
 selectedMeta.data?.meta;
-const selectedMetric = hooks.useMetric('ordersRevenue', { includeMeta: true }, { select: (response) => response.meta.rowCount });
-export type _SelectedMetric = Expect<Equal<typeof selectedMetric.data, number | undefined>>;
 
 // Union outputs keep each variant's fields when meta is narrowed.
 type VariantMeta = { requestId: string };
@@ -104,7 +99,7 @@ export type _ArrayNotTuple = Expect<Equal<NonNullable<typeof array.data>['data']
 type Ordinary = { plain: { input: { region: string }; output: { data: { original: number }[]; trace: string } } };
 export type _OrdinaryFallback = Expect<Equal<QueryOutputForInput<Ordinary, 'plain', { region: 'UK' }>, Ordinary['plain']['output']>>;
 const ordinary = createAnalyticsHooks<Ordinary>({ baseUrl: '/api' });
-const ordinaryResult = ordinary.useMetric('plain', { region: 'UK' });
+const ordinaryResult = ordinary.useQuery('plain', { region: 'UK' });
 const original: number | undefined = ordinaryResult.data?.data[0]?.original;
 void original;
 
@@ -115,7 +110,7 @@ createHypequeryClient<ClientApi>({ baseUrl: '/api', manifest: clientManifest });
 // @ts-expect-error Generator filter value constraints survive the hooks.
 hooks.useDataset('orders', { filters: [{ field: 'amount', operator: 'eq', value: '1' }] });
 // @ts-expect-error Metric has no measure-selection override.
-hooks.useMetric('ordersRevenue', { measures: ['revenue'] });
+hooks.useQuery('ordersRevenue', { measures: ['revenue'] });
 
 // Stale generated clients get a typed error that existing HttpError handlers still catch.
 const stale = new ClientSchemaChangedError('changed', {});

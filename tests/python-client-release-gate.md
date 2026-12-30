@@ -19,8 +19,8 @@ The gate runs:
 - Offline Python export, generated TypeScript drift check, strict frontend build,
   clean npm tarball audit and backend-free browser bundle audit.
 - Actual SDK stdio → installed CLI → Python → ClickHouse queries for two tenants,
-  nullable decimal values, fixed metric aliases, pagination and rejected SQL/context.
-- Headless Chromium with all four hooks concurrently, both pagination terminations,
+  nullable decimal values, ungrouped totals, pagination and rejected SQL/context.
+- Headless Chromium with three hooks concurrently, pagination termination,
   A→B→A isolation, actual schema headers and no browser console/request errors.
 - Generated, strictly compiled React hooks, direct HTTP and actual MCP stdio
   compared with independent raw SQL for related dimensions/measures, missing

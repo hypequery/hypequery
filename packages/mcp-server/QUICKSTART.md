@@ -71,7 +71,7 @@ You should see:
     {
       "name": "one",
       "dimensionCount": 1,
-      "metricCount": 1
+      "measureCount": 1
     }
   ]
 }

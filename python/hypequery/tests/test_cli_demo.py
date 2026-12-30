@@ -189,7 +189,6 @@ def test_the_self_test_answers_match_hand_written_sql(
             daily[d] for d in days[position - 6 : position + 1]
         )
 
-    # The demo defines no named metric, so query_metric is not listed.
     assert (answers["tools"], answers["datasets"]) == (3, 3)
 
 

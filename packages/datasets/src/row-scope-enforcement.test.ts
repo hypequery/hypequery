@@ -16,8 +16,8 @@ import { dimension } from './field.js';
 import { divide, nullIfZero, subtract } from './formulas.js';
 import { measure } from './measure.js';
 import { belongsTo } from './relationships.js';
-import { datasetCacheKey, metricCacheKey } from './cache/protocol-cache-keys.js';
-import type { DatasetQuery, ExecutionContext, MetricFilter, MetricHandle, TimeGrain } from './types.js';
+import { datasetCacheKey } from './cache/protocol-cache-keys.js';
+import type { DatasetQuery, ExecutionContext, MetricFilter } from './types.js';
 
 const Customers = dataset('customers', {
   source: 'analytics.customers',
@@ -66,18 +66,7 @@ const Orders = dataset('orders', {
   },
 });
 
-const revenueInput = Orders.metric('revenue', { measure: 'revenue' });
-const ordersInput = Orders.metric('orders', { measure: 'orders' });
-const metrics: Record<string, MetricHandle> = {
-  'metric': Orders.metric('totalRevenue', { measure: 'revenue' }) as MetricHandle,
-  'metric by grain': (Orders.metric('monthlyRevenue', { measure: 'revenue' }) as unknown as {
-    by(grain: TimeGrain): MetricHandle;
-  }).by('month'),
-  'derived metric': Orders.metric('aov', {
-    uses: { revenue: revenueInput, orders: ordersInput },
-    formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-  }) as MetricHandle,
-};
+
 
 const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
 const CONSTRAINT: MetricFilter = { field: 'channel', operator: 'eq', value: '__constrained__' };
@@ -124,11 +113,6 @@ describe('row scope: every query shape applies the tenant and enforced constrain
   it('covers every emission plan', () => {
     const plans = new Set(Object.values(shapes).map(query => client.compileDataset(Orders, query as never, SCOPED).describe().plan));
     expect([...plans].sort()).toEqual(['aggregate', 'derived', 'time']);
-  });
-
-  it.each(Object.entries(metrics))('%s', (_name, metric) => {
-    expectScoped(client.toSQL(metric as never, { dimensions: ['status'] } as never, SCOPED));
-    expectScoped(client.toSQL(metric as never, { dimensions: ['customer.country'] } as never, SCOPED));
   });
 
   it('applies a relationship-field constraint through a join the query did not ask for', () => {
@@ -246,13 +230,6 @@ describe('enforced constraints enter the cache key', () => {
   it('shares an entry with an identical caller filter, which yields the same rows', () => {
     const filter: MetricFilter = { field: 'channel', operator: 'eq', value: 'web' };
     expect(key([filter])).toBe(key(undefined, [filter]));
-  });
-
-  it('partitions metric entries by constraint value', () => {
-    const metric = metrics.metric;
-    const metricKey = (value: string) =>
-      metricCacheKey(settings, metric as never, {}, { runtime: { tenant: 'acme', constraints: [{ field: 'channel', operator: 'eq', value }] } }, undefined);
-    expect(metricKey('web')).not.toBe(metricKey('store'));
   });
 
   it('cannot be changed by mutating the context after execute is called', async () => {

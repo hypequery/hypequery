@@ -368,7 +368,7 @@ def test_an_installed_api_is_recognized_and_exported_in_process(
     assert installed_api(to_asgi_app(api)) is api
     assert installed_api(to_wsgi_app(api)) is api
     assert installed_api({"contract": {}}) is None
-    with pytest.raises(CliError, match="no dataset or metric endpoints"):
+    with pytest.raises(CliError, match="no dataset endpoints"):
         export_installed_contract(api)
 
     # A contract the installed endpoints cannot form is one line, no traceback,

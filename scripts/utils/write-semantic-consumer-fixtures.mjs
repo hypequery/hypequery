@@ -21,7 +21,7 @@ const files = {
 }
 `,
   'valid-root-imports.ts': `import { createDatasetClient, dataset, dimension, measure } from '@hypequery/datasets';
-import type { DatasetClient, MetricQuery } from '@hypequery/datasets';
+import type { DatasetClient, DatasetQuery } from '@hypequery/datasets';
 import { createAPI } from '@hypequery/serve';
 
 const Orders = dataset('orders', {
@@ -44,9 +44,7 @@ const Orders = dataset('orders', {
   },
 });
 
-const revenue = Orders.metric('revenue', { measure: 'revenue' });
-const latestAmount = Orders.metric('latestAmount', { measure: 'latestAmount' });
-const query: MetricQuery = { dimensions: ['status'] };
+const query: DatasetQuery = { dimensions: ['status'], measures: ['revenue', 'latestAmount'] };
 
 const api = createAPI({});
 const analytics = createDatasetClient({
@@ -61,8 +59,7 @@ const analytics = createDatasetClient({
 });
 const explicitAnalytics: DatasetClient = analytics;
 
-void revenue;
-void latestAmount;
+void Orders;
 void query;
 void explicitAnalytics;
 void api;
@@ -79,10 +76,10 @@ void query;
 
 void runDatasetQuery;
 `,
-  'invalid-root-executor.ts': `import { createExecutor, MetricExecutor, SemanticExecutor } from '@hypequery/datasets';
+  'invalid-root-executor.ts': `import { createExecutor, DatasetExecutor, SemanticExecutor } from '@hypequery/datasets';
 
 void createExecutor;
-void MetricExecutor;
+void DatasetExecutor;
 void SemanticExecutor;
 `,
   'invalid-deep-import.ts': `import { createAPI } from '@hypequery/serve/dist/server/create-api.js';

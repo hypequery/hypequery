@@ -7,7 +7,6 @@ import {
   type DatasetCatalog,
   type DatasetTimeKeyNames,
   type DatasetQuery,
-  type MetricQuery,
   type QueryBuilderFactoryLike,
 } from '../src/index.js';
 
@@ -25,7 +24,6 @@ const Orders = dataset('orders', {
 const client = createDatasetClient({ queryBuilder });
 
 client.execute(Orders, { measures: ['revenue'], by: 'day', timeKey: 'shippedAt' });
-client.execute(Orders.metric('totalRevenue', { measure: 'revenue' }), { by: 'week', timeKey: 'shippedAt' });
 client.compileDataset(Orders, { measures: ['revenue'], timeKey: 'delivered_at' });
 
 const timeKeys: readonly string[] | undefined = Orders.timeKeys;
@@ -33,9 +31,7 @@ void timeKeys;
 const catalogTimeKeys: string[] | undefined = ({} as DatasetCatalog).timeKeys;
 void catalogTimeKeys;
 const datasetQuery: DatasetQuery = { timeKey: 'shippedAt' };
-const metricQuery: MetricQuery = { timeKey: 'shippedAt' };
 void datasetQuery;
-void metricQuery;
 
 // @ts-expect-error a time key is a dimension name or column, not a list.
 client.execute(Orders, { measures: ['revenue'], timeKey: ['shippedAt'] });
@@ -52,11 +48,6 @@ dataset('bad', {
 // dimensions, measures and segments are.
 // @ts-expect-error not a declared time axis.
 client.execute(Orders, { measures: ['revenue'], by: 'day', timeKey: 'shipedAt' });
-// @ts-expect-error not a declared time axis on the metric's dataset either.
-client.execute(Orders.metric('totalRevenue', { measure: 'revenue' }), { by: 'week', timeKey: 'shipedAt' });
-// @ts-expect-error a metric pinned to a grain still checks the axis.
-client.execute(Orders.metric('totalRevenue', { measure: 'revenue' }).by('week'), { timeKey: 'shipedAt' });
-client.execute(Orders.metric('totalRevenue', { measure: 'revenue' }).by('week'), { timeKey: 'delivered_at' });
 // @ts-expect-error compileDataset checks the axis too.
 client.compileDataset(Orders, { measures: ['revenue'], timeKey: 'shipedAt' });
 

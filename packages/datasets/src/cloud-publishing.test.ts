@@ -3,8 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { belongsTo } from './relationships.js';
 import { publishToCloud } from './cloud-publishing.js';
-import { measure } from './measure.js';
-import { publishDatasets } from './publishing/publisher.js';
 
 const access = { roles: [], scopes: [] };
 
@@ -64,18 +62,6 @@ describe('publishToCloud', () => {
     });
     expect(() => publishToCloud({ access, datasets: { orders: Orders, otherOrders: OtherOrders } }))
       .toThrow('Multiple Dataset definitions');
-  });
-
-  it('rejects named metrics rather than silently dropping them', () => {
-    const Orders = dataset('orders', {
-      source: 'orders',
-      dimensions: { id: dimension.string() },
-      measures: { orderCount: measure.count('id') },
-    });
-    const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
-    const published = publishDatasets().publish(Orders, { metrics: { orderCount } }).build();
-
-    expect(() => publishToCloud({ access, datasets: published })).toThrow('does not support named metrics');
   });
 
   it('requires explicit access and supports a per-dataset role policy', () => {

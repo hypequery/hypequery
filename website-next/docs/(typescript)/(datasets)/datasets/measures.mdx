@@ -6,7 +6,7 @@ description: Define aggregations such as revenue, counts, averages, minimums, an
 import { Callout } from 'fumadocs-ui/components/callout';
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
-Measures are aggregations over fields in a dataset. Callers can request values such as revenue, order count, average order amount, minimum value, or maximum value. Measure and metric result columns are returned as `string | null`: every non-null aggregate is normalized to a string across ClickHouse result types and execution backends, while SQL `NULL` remains `null`. Convert numeric values at the application boundary when needed.
+Measures are aggregations over fields in a dataset. Callers can request values such as revenue, order count, average order amount, minimum value, or maximum value. Measure result columns are returned as `string | null`: every non-null aggregate is normalized to a string across ClickHouse result types and execution backends, while SQL `NULL` remains `null`. Convert numeric values at the application boundary when needed.
 
 The object key is the semantic API name. The first argument is the backing field to aggregate. If that field is a dimension, hypequery uses the dimension mapping to resolve the ClickHouse column.
 
@@ -70,9 +70,8 @@ The query aggregates `revenue` and `orderCount` first, computes
 unless explicitly selected. A zero order count produces `null`.
 
 Derived measures are included in dataset contracts and survive deployment
-rehydration. Existing standalone metrics remain available for local and
-self-hosted use; for new dataset-owned calculations, prefer this API. See
-[Metrics](/docs/datasets/metrics) for the older named-metric API.
+rehydration. They replace the standalone metrics of releases before 1.0: see
+[Move from metrics](/docs/datasets/metrics).
 
 ### Deployable formulas
 
@@ -117,8 +116,8 @@ All declared measure kinds are available on the returned dataset's `measures`
 registry, including `Orders.measures.averageOrderValue`. The older
 `Orders.derivedMeasures` property remains as a deprecated compatibility alias.
 Queries that omit `measures` still select only base aggregations; select derived
-and window measures explicitly. Standalone `dataset.metric()` definitions are
-[deprecated](/docs/datasets/metrics#move-to-dataset-measures).
+and window measures explicitly. `dataset.metric()` was
+[removed in 1.0](/docs/datasets/metrics#move-to-dataset-measures).
 
 ## Window measures
 
@@ -254,7 +253,7 @@ Minute and hour grains require a timestamp column.
 Shifts can wrap base measures, windows, formulas, or other shifts on the same
 dataset. `priorYearYtd` above recalculates YTD in the prior year. Shifted formulas
 recalculate their inputs before applying the formula. Dependencies cannot form
-cycles. Standalone comparison metrics are not supported yet.
+cycles.
 
 ## Nested and total measures
 
@@ -498,8 +497,7 @@ or `sql`. It can't be selected through a relationship or accumulated with
 `measure.cumulative`.
 
 Merge measures publish to the deployment contract with their state function
-(RFC 0022), so a deployment built from the contract can serve them. A
-metric over a merge measure can't be published yet: query the measure itself.
+(RFC 0022), so a deployment built from the contract can serve them.
 
 ## Options
 
@@ -520,8 +518,8 @@ type MeasureOptions = {
 | Option | Use it for |
 | --- | --- |
 | `sql` | Aggregating a SQL expression instead of a simple field |
-| `label` | Human-readable display text for docs, UIs, metrics, and agents |
-| `description` | Longer metadata for generated docs, UIs, metrics, and agents |
+| `label` | Human-readable display text for docs, UIs, and agents |
+| `description` | Longer metadata for generated docs, UIs, and agents |
 | `filters` | Applying measure-local filters before the aggregation is computed |
 
 ## Field mapping

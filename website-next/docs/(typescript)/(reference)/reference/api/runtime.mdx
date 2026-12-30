@@ -29,21 +29,17 @@ export const api = serve({
       type: 'Record<string, QueryDefinition>',
       description: 'Map of named query definitions created with `query({ ... })`.',
     },
-    metrics: {
-      type: 'Record<string, MetricEntry>',
-      description: 'Named metrics. Each generates `POST /metrics/:name`. Entry is a metric ref or `{ metric, auth, requiredRoles, requiredScopes, cache, maxLimit, middlewares, tenant }`.',
-    },
     datasets: {
       type: 'Record<string, DatasetEntry>',
       description: 'Semantic datasets. Each generates `POST /datasets/:name/query`. Entry is a dataset instance or `{ dataset, auth, requiredRoles, requiredScopes, cache, maxLimit, stream, middlewares, tenant }`. `stream: true | { maxRows }` lets the endpoint stream NDJSON or Arrow when a request asks with `Accept`.',
     },
     queryBuilder: {
       type: 'QueryBuilderFactoryLike',
-      description: 'Query builder used to execute metric/dataset endpoints. Required when `metrics` or `datasets` are provided (or supply it via `context`).',
+      description: 'Query builder used to execute dataset endpoints. Required when `datasets` are provided (or supply it via `context`).',
     },
     semanticPaths: {
-      type: "{ metrics?: string; datasets?: string }",
-      description: "Override the path prefixes for semantic endpoints. Defaults to `{ metrics: '/metrics', datasets: '/datasets' }`.",
+      type: "{ discovery?: string; datasets?: string; contract?: string }",
+      description: "Override the paths of the semantic endpoints. Datasets default to `/datasets` and the contract to `/contract`.",
     },
     basePath: {
       type: 'string',
@@ -59,7 +55,7 @@ export const api = serve({
     },
     tenant: {
       type: 'TenantConfig (@hypequery/serve)',
-      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset and metric endpoints use each dataset `tenantKey`.',
+      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset endpoints use each dataset `tenantKey`.',
     },
     middlewares: {
       type: 'ServeMiddleware[]',
@@ -207,16 +203,15 @@ Returns a serializable `RouteManifest` mapping every query/metric/dataset key to
 ```typescript
 const manifest = api.manifest();
 // { weeklyRevenue: { method: 'GET', path: '/api/analytics/queries/weeklyRevenue' },
-//   revenue: { method: 'POST', path: '/api/analytics/metrics/revenue' },
 //   'dataset:orders': { method: 'POST', path: '/api/analytics/datasets/orders/query' }, ... }
 ```
 </CodeBlock>
 
 ### `api.clientContract()`
 
-Returns the build view of the API's semantic client contract (RFC 0018) as `{ contract, canonical, contentHash }`: every dataset and measure-backed metric endpoint, with typed fields, full paths and schema hashes. Write `canonical` to a file, or use `hypequery export:client-contract`, and run `hypequery generate:client` on it to type React hooks in a frontend that can't import the API. Paths are `clientContract.mountPath` (set it in `createAPI` when the API is mounted below a prefix), then `basePath`, then the route. Each `datasets` and `metrics` key must be its dataset's or metric's own name, which is the endpoint's contract ID and React hook key; the export refuses one that isn't. Window and shift measures, relationship fields and fixed-grain metrics are not advertised yet.
+Returns the build view of the API's semantic client contract (RFC 0018) as `{ contract, canonical, contentHash }`: every dataset endpoint, with typed fields, full paths and schema hashes. Write `canonical` to a file, or use `hypequery export:client-contract`, and run `hypequery generate:client` on it to type React hooks in a frontend that can't import the API. Paths are `clientContract.mountPath` (set it in `createAPI` when the API is mounted below a prefix), then `basePath`, then the route. Each `datasets` key must be its dataset's own name, which is the endpoint's contract ID and React hook key; the export refuses one that isn't. Window and shift measures and relationship fields are not advertised yet.
 
-Requests to a dataset or metric endpoint that send its schema hash in `X-Hypequery-Client-Schema`, as generated clients do, are checked after authentication and before input validation. A stale hash, or any hash for an endpoint the contract cannot describe (such as a grained metric), gets `409 VALIDATION_ERROR` with `details.code: 'CLIENT_SCHEMA_CHANGED'`. A matching one runs under the contract's strict query profile. Requests without the header are served as before, and other routes, such as named queries, ignore the header, as Python serve does.
+Requests to a dataset endpoint that send its schema hash in `X-Hypequery-Client-Schema`, as generated clients do, are checked after authentication and before input validation. A stale hash, or any hash for an endpoint the contract cannot describe, gets `409 VALIDATION_ERROR` with `details.code: 'CLIENT_SCHEMA_CHANGED'`. A matching one runs under the contract's strict query profile. Requests without the header are served as before, and other routes, such as named queries, ignore the header, as Python serve does.
 
 ## `api.queries`
 

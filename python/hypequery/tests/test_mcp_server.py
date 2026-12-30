@@ -34,7 +34,6 @@ def test_a_client_sees_the_tools_and_calls_them() -> None:
             assert [tool.name for tool in tools.tools] == [
                 "list_datasets",
                 "get_dataset_schema",
-                "query_metric",
                 "query_dataset",
             ]
             query = next(tool for tool in tools.tools if tool.name == "query_dataset")

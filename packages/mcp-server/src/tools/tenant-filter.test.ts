@@ -23,8 +23,6 @@ const Events = dataset('events', {
   },
 });
 
-const eventCount = Events.metric('eventCount', { measure: 'events' });
-
 const rows = [
   { id: '1', tenant_id: 't-1', kind: 'view' },
   { id: '2', tenant_id: 't-1', kind: 'click' },
@@ -61,7 +59,7 @@ const analytics = createDatasetClient({ queryBuilder });
 
 function executor() {
   return new HypequeryMCPExecutor({
-    datasets: { events: Object.assign(Events, { eventCount }) as any },
+    datasets: { events: Events },
     analytics,
     tenantId: 't-1',
   });
@@ -124,16 +122,6 @@ describe('a tenant-scoped caller filtering on the tenant field', () => {
         { field: 'kind', operator: 'eq', value: 'view' },
         { field: 'tenantId', operator: 'in', value: ['t-1', 't-2'] },
       ],
-    });
-
-    expect(structured(result)).toEqual({ error: tenantFieldError });
-  });
-
-  it('query_metric returns the same error', async () => {
-    const result = await executor().callTool('query_metric', {
-      dataset: 'events',
-      metric: 'eventCount',
-      filters: [{ field: 'tenantId', operator: 'eq', value: 't-2' }],
     });
 
     expect(structured(result)).toEqual({ error: tenantFieldError });

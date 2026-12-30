@@ -14,7 +14,7 @@ contract**: a JSON description of each endpoint's fields, operators, limits and 
 | Step | Where | Command or API |
 | --- | --- | --- |
 | [1. Declare datasets](#1-declare-datasets) | Python | Datasets and a `ClientQueryProfile` |
-| [2. Install the endpoints](#2-install-the-endpoints) | Python | `create_api(..., client_profile=...)`, or `add_dataset_endpoint(..., client_profile=...)` and `add_metric_endpoint` |
+| [2. Install the endpoints](#2-install-the-endpoints) | Python | `create_api(..., client_profile=...)` or `add_dataset_endpoint(..., client_profile=...)` |
 | [3. Export the contract](#3-export-the-contract) | Python, then frontend | `python -m hypequery export client-contract --factory analytics.api:api`, then `npx hypequery generate:client` |
 | [4. Connect MCP](#4-connect-mcp) | Python | `hypequery mcp app:api` (or `--client-contract-url https://…/v1/client-contract`) |
 
@@ -70,7 +70,7 @@ profile = ClientQueryProfile(default_limit=50, max_limit=500)
 ## 2. Install the endpoints
 
 An endpoint is in the client contract when it is installed with a client profile. `create_api(client_profile=...)`
-applies one to every `Dataset` in `datasets=`; an endpoint from `create_dataset_endpoint` or `create_metric_endpoint`
+applies one to every `Dataset` in `datasets=`; an endpoint from `create_dataset_endpoint`
 takes its own `client_profile=`. Add `add_client_contract_endpoint` for live discovery, and allow your frontend's origin
 with `CorsPolicy`:
 
@@ -114,16 +114,13 @@ app = to_asgi_app(api)
 ```
 </CodeBlock>
 
-- Metric endpoints are deprecated. While you still have them, a metric's key in `metrics=` is its name: its ID in the
-  contract (and so its React hook key), the output alias of its measure, and its path. `create_metric_endpoint(..., name=...)` may only repeat the key.
 - Every route here takes the same `policy`, so a caller needs the `analytics:read` scope for the orders query and
   the contract alike. When the default policy is enough, a bare `Dataset` is shorter:
   `datasets={"orders": orders}` with `create_api(..., client=client, client_profile=profile)` serves it under the
   default policy and puts it in the contract.
 - Related fields (`customer.country`, related measures) are left out unless the endpoint names the relationship:
   `create_dataset_endpoint(..., include_related={"customer"})`.
-- To choose your own paths, install endpoints with `add_dataset_endpoint(api, "/v1/orders", ..., client_profile=...)`
-  and `add_metric_endpoint(api, "/v1/revenue", ..., name="revenue", client_profile=...)`.
+- To choose your own paths, install endpoints with `add_dataset_endpoint(api, "/v1/orders", ..., client_profile=...)`.
 
 `CorsPolicy` already allows the `X-Hypequery-Client-Schema` header that generated clients send. The same API can be
 served from [Django](/docs/python/django#serve-hypequerys-endpoints) with `urls(api)` or
@@ -151,14 +148,14 @@ Run it from the directory that makes `analytics` importable. Use `--check` in CI
 committed contract did not, and `--force` to replace an existing file. See [Python CLI](/docs/python/cli). In code,
 `hypequery.serve.export_client_contract(api)` returns the same contract.
 
-An export that would contain no endpoints fails, naming every dataset and metric route installed without a client
+An export that would contain no endpoints fails, naming every dataset route installed without a client
 profile:
 
 <CodeBlock>
 ```text
 hypequery: The client contract has no endpoints: POST /datasets/orders/query has no client_profile. Pass
-client_profile= to create_api for Dataset entries, or to create_dataset_endpoint, create_metric_endpoint or the add_*
-functions.
+client_profile= to create_api for Dataset entries, or to create_dataset_endpoint or
+add_dataset_endpoint.
 ```
 </CodeBlock>
 
@@ -186,7 +183,6 @@ def build():
     return export_client_contract(
         [
             ClientEndpointDefinition(orders, "/datasets/orders/query", profile),
-            ClientEndpointDefinition(orders, "/metrics/revenue", profile, measure="revenue", name="revenue"),
         ],
         registry=registry,
     )
@@ -242,7 +238,7 @@ Generated hooks are checked against the contract at compile time:
 - Only declared endpoints, dimensions, measures and `orderBy` fields are accepted. Related fields appear only on
   endpoints that opted in, and there is no tenant input at all.
 - Filter values follow each field's type and operator; `between` takes exactly two values and `in` at least one.
-- Metric endpoints take no `measures`; dataset endpoints accept `having` on their measures.
+- `having` accepts the endpoint's numeric measures.
 - Rows contain exactly the selected fields: omitted `measures` select the endpoint's defaults, and `measures: []`
   selects none. Fields named in a literal selection are always present; fields picked from a runtime `string[]` are
   optional.

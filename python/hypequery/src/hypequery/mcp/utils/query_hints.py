@@ -20,20 +20,11 @@ _FIELD_POINTER = re.compile(
 )
 
 
-def client_query_target_hint(contract: ProtocolClientContract, tool: str) -> str:
-    """The datasets (or metrics) a query tool offers, for an unknown target."""
+def client_query_target_hint(contract: ProtocolClientContract) -> str:
+    """The datasets `query_dataset` offers, for an unknown target."""
 
-    if tool == "query_dataset":
-        return _offered(
-            "Datasets", [_quote(e["id"]) for e in contract["endpoints"] if e["kind"] == "dataset"]
-        )
     return _offered(
-        "Metrics",
-        [
-            f"{_quote(e['id'])} on {_quote(e['dataset'])}"
-            for e in contract["endpoints"]
-            if e["kind"] == "metric"
-        ],
+        "Datasets", [_quote(e["id"]) for e in contract["endpoints"] if e["kind"] == "dataset"]
     )
 
 

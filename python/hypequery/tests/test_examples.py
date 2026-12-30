@@ -109,12 +109,12 @@ def test_live_examples_seed_and_http_journeys(monkeypatch: pytest.MonkeyPatch) -
                     assert discovery.status_code == 200
                     for marker in ("example_orders", "org_id", "sql", "parameters"):
                         assert marker not in discovery.text
-                    # Requests the agent could plausibly send with real names are
-                    # still refused: the endpoint fixes its measure, refuses
-                    # aggregate conditions, and never lets a filter choose a tenant.
+                    # The dataset declares one measure, and that is all the agent can
+                    # reach: undeclared fields, the tenant column and SQL are refused.
                     for payload in (
-                        {"measures": ["revenue"]},
-                        {"having": [{"measure": "revenue", "operator": "gt", "value": 0}]},
+                        {"measures": ["orders"]},
+                        {"dimensions": ["org_id"]},
+                        {"having": [{"measure": "orders", "operator": "gt", "value": 0}]},
                         {"filters": [{"field": "org_id", "operator": "eq", "value": "b"}]},
                         {"sql": "SELECT * FROM example_orders"},
                     ):

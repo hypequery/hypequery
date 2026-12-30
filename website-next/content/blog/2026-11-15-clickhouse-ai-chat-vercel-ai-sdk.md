@@ -238,8 +238,7 @@ The model works through the tools in order. `list_datasets` returns the catalog:
       "name": "flights",
       "description": "US domestic flights, one row per flight.",
       "dimensionCount": 4,
-      "measureCount": 2,
-      "metricCount": 0
+      "measureCount": 2
     }
   ],
   "total": 1

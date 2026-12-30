@@ -23,8 +23,6 @@ type AgentKind = Assert<Equal<AgentCatalogMeasure['kind'], 'window' | 'shift' | 
 
 // @ts-expect-error There is one public measure registry.
 void Events.shiftMeasures;
-// @ts-expect-error Standalone metrics remain base-only.
-Events.metric('invalid', { measure: 'prior' });
 // @ts-expect-error Intervals require an amount and a unit.
 measure.shift('revenue', { amount: 1 });
 // @ts-expect-error Interval units come from the supported grain registry.

@@ -15,7 +15,7 @@ const Events = dataset('events', {
   measures: { events: measure.count('id') },
 });
 
-Events.metric('hourly', { measure: 'events' }).by('hour');
+void Events;
 
 dataset('bad', {
   source: 'events',

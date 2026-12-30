@@ -57,8 +57,7 @@ describe('sub-day grains', () => {
     const client = createDatasetClient({ queryBuilder: sqlFactory() });
     expect(client.toSQL(Events, { measures: ['events'], by: 'hour' }))
       .toBe("SELECT toStartOfHour(toDateTime64(events.created_at, 9, 'UTC')) AS `period`, COUNT(events.id) AS `events` FROM events GROUP BY `period`");
-    const perMinute = Events.metric('eventsPerMinute', { measure: 'events' }).by('minute');
-    expect(client.toSQL(perMinute)).toContain("toStartOfMinute(toDateTime64(events.created_at, 9, 'UTC')) AS `period`");
+    expect(client.toSQL(Events, { measures: ['events'], by: 'minute' })).toContain("toStartOfMinute(toDateTime64(events.created_at, 9, 'UTC')) AS `period`");
   });
 
   it('advertises every grain by default', () => {
@@ -68,16 +67,14 @@ describe('sub-day grains', () => {
 });
 
 describe('dataset timeGrains', () => {
-  it('restricts the catalog, queries, and pinned metrics', () => {
+  it('restricts the catalog and queries', () => {
     expect(getDatasetCatalog(DailyOnly).supportedGrains).toEqual(['day', 'month']);
     const client = createDatasetClient({ queryBuilder: sqlFactory() });
     expect(client.validate(DailyOnly, { measures: ['total'], by: 'hour' }).errors)
       .toContain('Unsupported time grain "hour". Supported: day, month');
     expect(client.validate(DailyOnly, { measures: ['total'], by: 'month' }).valid).toBe(true);
-    const metric = DailyOnly.metric('dailyTotal', { measure: 'total' });
-    expect(client.validate(metric, { by: 'week' }).errors)
+    expect(client.validate(DailyOnly, { measures: ['total'], by: 'week' }).errors)
       .toContain('Unsupported time grain "week". Supported: day, month');
-    expect(() => metric.by('hour')).toThrow(/Cannot apply \.by\("hour"\) to metric "dailyTotal": Unsupported time grain "hour"/);
   });
 
   it('is validated when the dataset is defined', () => {
@@ -132,20 +129,6 @@ describe('publishing sub-day grains', () => {
     // The contract 2 dataset snapshot still cannot carry it.
     expect(() => buildProtocolDatasetContract(HourlyDefault))
       .toThrow(/Dataset "hourly" defaults\.timeGrain uses the "hour" time grain, which cannot be published here/);
-  });
-
-  it('refuses a metric pinned to a sub-day grain and advertises only portable grains', () => {
-    const endpoint = { access: { kind: 'public' }, tenant: { kind: 'not-required' } } as const;
-    expect(() => buildProtocolDatasetContract(Events, {
-      metrics: { perMinute: Events.metric('perMinute', { measure: 'events' }).by('minute') },
-      metricEndpoints: { perMinute: endpoint },
-    })).toThrow(/Metric "perMinute" uses the "minute" time grain/);
-
-    const contract = buildProtocolDatasetContract(Events, {
-      metrics: { total: Events.metric('total', { measure: 'events' }) },
-      metricEndpoints: { total: endpoint },
-    });
-    expect(contract.metrics[0]!.grains).toEqual(['day', 'month', 'quarter', 'week', 'year']);
   });
 
   it('lets rehydrated datasets bucket by every grain, sub-day included', () => {

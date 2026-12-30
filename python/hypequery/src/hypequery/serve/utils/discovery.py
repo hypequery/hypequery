@@ -41,7 +41,6 @@ def _dataset(catalog: DatasetCatalog) -> dict[str, object]:
                 ]
             )
         ],
-        "metrics": [],
         "filters": [
             {
                 "name": name,

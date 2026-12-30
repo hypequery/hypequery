@@ -11,7 +11,6 @@ import { createRenderingBuilderFactory } from '../tests/support/sql-equality-har
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder-protocol.js';
 import {
   buildDatasetQuerySignature,
-  buildMetricQuerySignature,
   stableStringify,
 } from './query-signature.js';
 import { createMemoryCacheStore } from './semantic-query-cache.js';
@@ -100,9 +99,6 @@ const Events = dataset('events', {
   },
 });
 
-const revenue = Orders.metric('revenue', { measure: 'revenue' });
-const eventTotal = Events.metric('total', { measure: 'total' });
-
 describe('DatasetClient result caching', () => {
   it('caches identical dataset queries within the client TTL', async () => {
     const { factory, executions } = createCountingFactory();
@@ -116,18 +112,6 @@ describe('DatasetClient result caching', () => {
     expect(first.meta?.cache).toEqual({ hit: false });
     expect(second.meta?.cache).toMatchObject({ hit: true });
     expect(second.data).toEqual(first.data);
-  });
-
-  it('caches identical metric queries and separates different queries', async () => {
-    const { factory, executions } = createCountingFactory();
-    const analytics = createDatasetClient({ queryBuilder: factory, cache: { ttlMs: 60_000 } });
-
-    await analytics.execute(revenue, { dimensions: ['country'] });
-    await analytics.execute(revenue, { dimensions: ['country'] });
-    expect(executions).toHaveBeenCalledTimes(1);
-
-    await analytics.execute(revenue, { dimensions: ['status'] });
-    expect(executions).toHaveBeenCalledTimes(2);
   });
 
   it('does not cache when the client has no cache config', async () => {
@@ -200,7 +184,7 @@ describe('DatasetClient result caching', () => {
       measures: ['total'],
       filters: [{ field: 'customer.country', operator: 'eq', value: 'US' }],
     })).toThrow(/relationship "customer" targets a tenant-scoped dataset/);
-    expect(() => analytics.execute(eventTotal, { dimensions: ['customer.country'] }))
+    expect(() => analytics.execute(Events, { measures: ['total'], dimensions: ['customer.country'] }))
       .toThrow(/relationship "customer" targets a tenant-scoped dataset/);
     expect(() => analytics.execute(Events, query, { runtime: { tenant: { scope: 'all' } } }))
       .not.toThrow();
@@ -288,12 +272,6 @@ describe('query signatures', () => {
     expect(stableStringify({ a: 1, b: [{ y: 2, x: 1 }] }))
       .toBe(stableStringify({ b: [{ x: 1, y: 2 }], a: 1 }));
     expect(stableStringify({ a: 1 })).not.toBe(stableStringify({ a: 2 }));
-  });
-
-  it('separates dataset and metric signatures for the same shape', () => {
-    const datasetSig = buildDatasetQuerySignature(Orders, {});
-    const metricSig = buildMetricQuerySignature(revenue, {});
-    expect(datasetSig).not.toBe(metricSig);
   });
 
   it('distinguishes filters, pagination, and grain', () => {

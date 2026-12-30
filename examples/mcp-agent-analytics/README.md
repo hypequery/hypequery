@@ -7,7 +7,7 @@ Give Claude Code, Cursor or any MCP client ClickHouse analytics through four gov
 `pnpm agent` runs a scripted agent (the exact tool calls an LLM client makes, minus the model) against the server, started for tenant 153:
 
 ```text
-tools:    get_dataset_schema, list_datasets, query_dataset, query_metric
+tools:    get_dataset_schema, list_datasets, query_dataset
 datasets: events (9 dimensions, 4 measures), subscriptions (6 dimensions, 3 measures)
 
 "How many events by type did we have in October, and the error rate?"
@@ -105,7 +105,7 @@ Ask any of them "what was our error rate by event type last month?" and watch it
 
 ## What it shows
 
-- **A fixed set of tools, nothing else** (`src/server.ts`): `createMCPServer` exposes `list_datasets`, `get_dataset_schema` and `query_dataset`, plus `query_metric` once a dataset defines a named metric (this seed defines none). There is no `run_sql`; the agent composes dimensions and measures, hypequery writes the SQL.
+- **A fixed set of tools, nothing else** (`src/server.ts`): `createMCPServer` exposes `list_datasets`, `get_dataset_schema` and `query_dataset`. There is no `run_sql`; the agent composes dimensions and measures, hypequery writes the SQL.
 - **Only what you publish** (`src/server.ts`): `publishDatasets().publish(Events).publish(Subscriptions)` is the allowlist. The seed's `tenants` table exists, but the agent cannot see it.
 - **Tenant from the launch, not the prompt** (`analytics/datasets.ts`, `src/server.ts`): both datasets have `tenantKey`, so the server refuses to start without `TENANT_ID`, injects the tenant predicate on every query, and rejects a prompt-injected `tenantId` filter.
 - **Descriptions are the agent's documentation** (`analytics/datasets.ts`): `label` and `description` on dimensions and measures are what `get_dataset_schema` returns, so the agent picks `errorRate` instead of guessing a formula.
@@ -140,7 +140,7 @@ await createMCPServer({
 MCP client (Claude Code, Cursor, src/agent.ts)        this process (stdio)                     ClickHouse
 ──────────────────────────────────────────────         ─────────────────────────────────────    ──────────
 launches: node dist/src/server.js  TENANT_ID=153  ──▶  createMCPServer({ datasets, tenantId })
-tools/list                         ◀────────────────── list_datasets · get_dataset_schema · query_dataset · query_metric
+tools/list                         ◀────────────────── list_datasets · get_dataset_schema · query_dataset
 query_dataset { dataset, dimensions, measures } ────▶  publishDatasets allowlist ─▶ dataset(tenantKey) ─▶ planner
                                    ◀── { data, meta }  (no sql)                    SELECT ... WHERE tenant_id = 153 ─▶
 ```
@@ -149,7 +149,7 @@ query_dataset { dataset, dimensions, measures } ────▶  publishDatasets
 
 - **One server per tenant is the simple model.** The MCP client's launch config carries `TENANT_ID`, so a per-user Claude Code or Cursor setup is already tenant-safe. For a shared, remote server, put `createMCPServer` behind your own auth and pass the authenticated tenant as `tenantId`.
 - **Internal, cross-tenant analytics.** Publish datasets without `tenantKey`, or scope with `runtime: { tenant: { scope: 'all' } }` on a server only your team can launch. Never hand that server to a customer-facing agent.
-- **Metrics.** Define `Events.metric('errorRate', { ... })` style metrics and `query_metric` serves them by name, so the agent asks for "error rate" rather than composing it.
+- **Derived measures.** Define `errorRate: measure.derived({ ... })` and the agent asks for "error rate" by name in `query_dataset` rather than composing it.
 - **Budgets.** `createMCPServer` takes `queryLimits` and `executionBudget` to cap rows, time and response size per tool call.
 - **Debugging.** `HYPEQUERY_MCP_INCLUDE_SQL=1` puts the generated SQL in tool results so you can see what the agent's request compiled to. Leave it off for real agents.
 - **Python.** The same server in Python, launched with `uv run`: see the mcp-agent-analytics-python example.

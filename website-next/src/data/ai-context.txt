@@ -62,12 +62,11 @@ const Orders = dataset('orders', {
   },
 });
 
-const revenue = Orders.metric('revenue', { measure: 'revenue' });
 const analytics = createDatasetClient({ queryBuilder: db });
 
 const result = await analytics.execute(
-  revenue,
-  { dimensions: ['region'], limit: 10 },
+  Orders,
+  { dimensions: ['region'], measures: ['revenue'], limit: 10 },
   { runtime: { tenant: { id: tenantId } } },
 );
 ```

@@ -28,16 +28,13 @@ export type {
 // Canonical semantic query schemas shared by Serve, MCP, and agent adapters.
 export {
   buildDatasetInputSchema,
-  buildMetricInputSchema,
   buildCanonicalSemanticQuerySchemas,
   toSemanticJsonSchema,
   DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS,
   buildDatasetInputProtocolSchema,
-  buildMetricInputProtocolSchema,
 } from './semantic-query-schema.js';
 export type {
   CanonicalSemanticQuerySchemas,
-  SemanticMetricQueryContract,
   SemanticQuerySchemaLimits,
   SemanticQuerySchemaOptions,
   SemanticQuerySchemaSource,

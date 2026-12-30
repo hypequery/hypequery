@@ -51,14 +51,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-const revenueInput = Orders.metric('revenue', { measure: 'revenue' });
-const ordersInput = Orders.metric('orders', { measure: 'orders' });
-const aov = Orders.metric('aov', {
-  uses: { revenue: revenueInput, orders: ordersInput },
-  formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-});
-
 const TENANT: ExecutionContext = { runtime: { tenant: 'acme' } };
 const RANGE: MetricFilter[] = [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-04-01'] }];
 
@@ -166,20 +158,6 @@ describe('dataset client streaming', () => {
       expect(calls[method]).toHaveLength(0);
     });
 
-    it('streams metrics, base and derived', async () => {
-      const { adapter, calls } = fakeAdapter([[{ status: 'paid', totalRevenue: 5 }]]);
-      const client = clientFor(adapter);
-
-      const base = await client[method](totalRevenue, { dimensions: ['status'], limit: 3 }, TENANT);
-      await client[method](aov, { dimensions: ['status'] }, TENANT);
-
-      expect(calls[method]).toHaveLength(2);
-      expect(calls[method][0]!.sql).toMatch(/LIMIT 3\b/);
-      expect(calls[method][0]!.sql).not.toMatch(/LIMIT 4\b/);
-      expect(calls[method][1]!.sql).toMatch(/LIMIT 500\b/);
-      expect(base.meta.sql).toBe(calls[method][0]!.sql);
-    });
-
     it('forwards the abort signal', async () => {
       const { adapter, calls } = fakeAdapter();
       const controller = new AbortController();
@@ -200,13 +178,6 @@ describe('dataset client streaming', () => {
       [{ status: 'paid', revenue: '12.5' }, { status: 'open', revenue: null }],
       [{ status: 'void', revenue: null }],
     ]);
-  });
-
-  it('serializes the metric value in metric batches', async () => {
-    const { adapter } = fakeAdapter([[{ status: 'paid', totalRevenue: 7 }]]);
-    const result = await clientFor(adapter).stream(totalRevenue, { dimensions: ['status'] }, TENANT);
-
-    expect(await readAll(result.data)).toEqual([[{ status: 'paid', totalRevenue: '7' }]]);
   });
 
   it('hands Arrow bytes through untouched', async () => {
@@ -250,7 +221,6 @@ describe('dataset client streaming', () => {
       measures: { revenue: measure.sum('amount_cents') },
       limits: { maxResultSize: 500, maxStreamRows: 5000 },
     });
-    const exportRevenue = Exports.metric('exportRevenue', { measure: 'revenue' });
     const grouped = { dimensions: ['customerId'], measures: ['revenue'] } as const;
 
     it('raises the ceiling for streams alone, and reports it', async () => {
@@ -266,12 +236,6 @@ describe('dataset client streaming', () => {
       // Pages keep the dataset's own ceiling.
       await expect(async () => client.execute(Exports, { ...grouped, limit: 2000 })).rejects.toThrow(/Too many results/);
       await expect(client.stream(Exports, { ...grouped, limit: 5001 })).rejects.toThrow(/Too many results/);
-    });
-
-    it('applies to metric streams too', async () => {
-      const { adapter, calls } = fakeAdapter([[{ customerId: 1, exportRevenue: 2 }]]);
-      await clientFor(adapter).stream(exportRevenue, { dimensions: ['customerId'], limit: 2000 });
-      expect(calls.stream[0]!.sql).toMatch(/LIMIT 2000\b/);
     });
 
     it('defaults to maxResultSize', async () => {

@@ -29,7 +29,6 @@ def test_tool_schemas_match_the_typescript_fixture(case: dict[str, object]) -> N
     actual = {
         "manifestHash": schemas["manifest_hash"],
         "query_dataset": schemas["query_dataset"],
-        "query_metric": schemas["query_metric"],
     }
     # Key order too: clients that hash or diff the advertised schema see the same bytes.
     assert json.dumps(actual) == json.dumps(EXPECTED[cast(str, case["id"])])
@@ -54,7 +53,6 @@ def test_empty_views_keep_uncallable_tools() -> None:
         "required": ["dataset"],
         "additionalProperties": False,
     }
-    assert schemas["query_metric"]["required"] == ["dataset", "metric"]
 
 
 def test_mcp_limits_advertise_the_endpoint_ceiling() -> None:

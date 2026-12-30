@@ -30,13 +30,11 @@ class QueryRequest(BaseModel):
     offset: StrictInt | None = Field(default=None, ge=0, le=1_000_000)
     include_meta: StrictBool = Field(default=False, alias="includeMeta")
 
-    def semantic(self, limit: int, measures: tuple[str, ...] | None = None) -> DatasetQuery:
+    def semantic(self, limit: int) -> DatasetQuery:
         return DatasetQuery(
             timezone=self.timezone,
             dimensions=tuple(self.dimensions),
-            measures=measures
-            if measures is not None
-            else (tuple(self.measures) if self.measures is not None else None),
+            measures=tuple(self.measures) if self.measures is not None else None,
             filters=decode_filters(self.filters),
             having=decode_having(self.having),
             segments=tuple(self.segments),
@@ -45,13 +43,6 @@ class QueryRequest(BaseModel):
             limit=limit,
             offset=self.offset,
         )
-
-
-class MetricRequest(QueryRequest):
-    # A metric fixes its measure server-side. Even an empty override is refused.
-    measures: None = None
-    # Metric queries do not accept having conditions, matching TypeScript.
-    having: None = None  # type: ignore[assignment]
 
 
 class WireModel(BaseModel):

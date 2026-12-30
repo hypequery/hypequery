@@ -56,17 +56,14 @@ function endpointSchema(contract: ProtocolClientContract, endpoint: ProtocolClie
     offset: z.number().int().min(0).max(caps.maxOffset).optional(),
     includeMeta: (endpoint.metadata ? z.boolean() : z.literal(false)).optional(),
   };
-  if (endpoint.kind === 'dataset') {
-    fields.measures = z.array(enumeration(Object.keys(endpoint.measures))).max(caps.maxMeasures).optional();
-    fields.having = z.array(predicates(endpoint, true)).max(caps.maxPredicates).optional();
-  }
+  fields.measures = z.array(enumeration(Object.keys(endpoint.measures))).max(caps.maxMeasures).optional();
+  fields.having = z.array(predicates(endpoint, true)).max(caps.maxPredicates).optional();
   if (endpoint.time) {
     fields[transport === 'http' ? 'by' : 'grain'] = enumeration(endpoint.time.grains).optional();
     if (endpoint.time.timezone) fields.timezone = z.string().optional();
   }
   if (transport === 'mcp') {
     fields.dataset = z.literal(endpoint.dataset);
-    if (endpoint.kind === 'metric') fields.metric = z.literal(endpoint.id);
   }
   // Validate before zod reads properties: the runtime validator snapshots input
   // without invoking accessors, so a hostile getter cannot escape safeParse.
@@ -87,16 +84,17 @@ function endpointSchema(contract: ProtocolClientContract, endpoint: ProtocolClie
 export function buildClientContractQuerySchemas(input: unknown): ClientContractQuerySchemas {
   const contract = validateProtocolClientContract(input);
   const endpoints = new Map<string, ClientEndpointQuerySchema>();
-  const datasets: ZodTypeAny[] = [], metrics: ZodTypeAny[] = [];
+  const datasets: ZodTypeAny[] = [];
   for (const endpoint of contract.endpoints) {
+    // RFC 0018 contracts from older servers may list metric endpoints; no client here calls them.
+    if (endpoint.kind !== 'dataset') continue;
     const http = endpointSchema(contract, endpoint, 'http');
     endpoints.set(endpoint.id, { endpoint, http, httpJsonSchema: toSemanticJsonSchema(http) });
-    (endpoint.kind === 'dataset' ? datasets : metrics).push(endpointSchema(contract, endpoint, 'mcp'));
+    datasets.push(endpointSchema(contract, endpoint, 'mcp'));
   }
-  // Preserve the existing fixed MCP tool names while making empty views uncallable.
+  // An empty view is uncallable.
   const queryDataset = datasets.length ? union(datasets) : z.object({ dataset: z.never() }).strict();
-  const queryMetric = metrics.length ? union(metrics) : z.object({ dataset: z.never(), metric: z.never() }).strict();
-  return { contract, endpoints, queryDataset, queryMetric,
+  return { contract, endpoints, queryDataset,
     queryDatasetJsonSchema: toSemanticJsonSchema(queryDataset),
-    queryMetricJsonSchema: toSemanticJsonSchema(queryMetric), manifestHash: contract.contentHash };
+    manifestHash: contract.contentHash };
 }

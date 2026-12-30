@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
-import { buildDatasetInputSchema, buildMetricInputSchema } from './semantic-query-schema.js';
+import { buildDatasetInputSchema } from './semantic-query-schema.js';
 
 const Orders = dataset('orders', {
   source: 'orders',
@@ -25,10 +25,6 @@ describe('segment input schemas', () => {
     const schema = buildDatasetInputSchema(Orders);
     expect(schema.safeParse({ measures: ['revenue'], segments: ['paid', 'open'] }).success).toBe(true);
     expect(schema.safeParse({ measures: ['revenue'], segments: ['refunded'] }).success).toBe(false);
-
-    const metric = Orders.metric('revenue', { measure: 'revenue' });
-    const metricSchema = buildMetricInputSchema({ ...Orders, metrics: { revenue: metric } }, 'revenue');
-    expect(metricSchema.safeParse({ segments: ['paid'] }).success).toBe(true);
   });
 
   it('leaves the schema of a dataset without segments unchanged', () => {

@@ -109,7 +109,7 @@ describe('hypequery mcp --http', () => {
       strategies: [async () => ({ userId: 'u1' })],
     }, [
       { kind: 'dataset', name: 'finance', rules: ['requiredRoles', 'requiredScopes'] },
-      { kind: 'metric', name: 'revenue', rules: ['auth'] },
+      { kind: 'dataset', name: 'refunds', rules: ['auth'] },
     ]);
     const serveHttp = vi.fn(async (_input: RunMcpHttpServerInput) => undefined);
     await expect(mcpCommand(await entrypointFile(), { http: true }, {
@@ -117,7 +117,7 @@ describe('hypequery mcp --http', () => {
     })).rejects.toThrow('process.exit:1');
     expect(serveHttp).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith(
-      '--http cannot apply the access rules these entries declare: finance (requiredRoles, requiredScopes), metric revenue (auth)',
+      '--http cannot apply the access rules these entries declare: finance (requiredRoles, requiredScopes), refunds (auth)',
     );
     expect(logger.indent).toHaveBeenCalledWith(expect.stringContaining('HYPEQUERY_MCP_KEY'));
   });

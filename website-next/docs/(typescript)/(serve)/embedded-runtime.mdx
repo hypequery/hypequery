@@ -85,19 +85,14 @@ describe('activeUsers metric', () => {
 
 Embedding metrics directly makes automated tests trivial: no HTTP servers to spin up, yet you still exercise the entire hypequery stack.
 
-## Semantic datasets and metrics
+## Semantic datasets
 
-Auto-generated `metrics` and `datasets` endpoints are part of the same runtime, so they run embedded too. Reference them by key with `api.run(...)`: a metric uses its name, and a dataset uses the `dataset:<name>` key.
+Auto-generated `datasets` endpoints are part of the same runtime, so they run embedded too. Reference them with `api.run(...)` by the `dataset:<name>` key.
 
 <CodeBlock>
 <Pre>
 ```typescript
 import { api } from '../analytics/queries';
-
-// Metric endpoint, keyed by metric name.
-const revenueByCountry = await api.run('revenue', {
-  input: { dimensions: ['country'], limit: 10 },
-});
 
 // Dataset endpoint, keyed as `dataset:<name>`.
 const ordersRollup = await api.run('dataset:orders', {

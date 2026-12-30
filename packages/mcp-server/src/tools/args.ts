@@ -42,11 +42,6 @@ const baseQuerySchema = z.object({
   offset: z.number().int().nonnegative().max(MAX_QUERY_OFFSET).optional(),
 }).strict();
 
-export const queryMetricArgsSchema = baseQuerySchema.extend({
-  dataset: z.string().min(1).optional(),
-  metric: z.string().min(1).optional(),
-});
-
 export const queryDatasetArgsSchema = baseQuerySchema.extend({
   dataset: z.string().min(1).optional(),
   measures: z.array(z.string().min(1)).max(MAX_QUERY_MEASURES).optional(),
@@ -81,7 +76,7 @@ type ToolFilterNode = ToolFilter | { and: ToolFilterNode[] } | { or: ToolFilterN
  * Parsed tool filters as dataset client filters, groups included (RFC 0029).
  * A null check (RFC 0023) carries no value, so none is copied onto it.
  */
-export function toMetricFilters(filters: ToolFilterNode[] = []): DatasetFilterNode[] {
+export function toDatasetFilters(filters: ToolFilterNode[] = []): DatasetFilterNode[] {
   return filters.map(toFilterNode);
 }
 

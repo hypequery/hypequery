@@ -2,7 +2,7 @@
 
 A self-contained test plan for `@hypequery/react`, written so it can be handed to an
 agent/model and executed end-to-end. It builds **one real, inspectable web app** under
-`hq-react-test/` (Vite + React) that renders live query/metric/dataset results in the
+`hq-react-test/` (Vite + React) that renders live query and dataset results in the
 browser, backed by a running `@hypequery/serve` API. An optional Next.js variant covers
 the "share the server module" path.
 
@@ -12,8 +12,8 @@ the "share the server module" path.
 - **Public API (verified against `src/index.ts`):** `createHooks`, `createAnalyticsHooks`, `queryOptions`, `HttpError`; types `CreateHooksConfig`, `CreateAnalyticsHooksConfig`, `QueryMethodConfig`, `QueryInput`, `QueryOutput`, `HttpMethod`.
 
 > The hooks talk HTTP to a serve API. Stand up the backend from
-> **`serve-testing-spec.md`** (`hq-serve-test/`, exporting `api` with `queries`,
-> `metrics: { total, avgPerRow }`, `datasets: { target: TargetPublic }`). Run it on
+> **`serve-testing-spec.md`** (`hq-serve-test/`, exporting `api` with `queries`
+> and `datasets: { target: TargetPublic }`). Run it on
 > `http://localhost:4000` with `basePath: '/api/analytics'` and **`cors: true`** (browser
 > calls a different origin), or use the Vite proxy in §0.4.
 
@@ -50,7 +50,7 @@ hq-react-test/
     components/
       RecentRows.tsx     # useQuery('recentRows')
       RebuildButton.tsx   # useMutation(...)
-      TotalMetric.tsx     # useMetric('total')
+      TotalRevenue.tsx    # useDataset('target'), one measure
       TargetDataset.tsx   # useDataset('target')
       InfiniteTarget.tsx  # useInfiniteDataset('target')
     App.tsx              # renders all components
@@ -92,13 +92,13 @@ A hand-written `type Api = { ... }` also produces working hooks. **Pass:** compi
 
 ### R1.3 — `createAnalyticsHooks` + manifest
 ```ts
-export const { useQuery, useMutation, useMetric, useDataset, useInfiniteMetric, useInfiniteDataset } =
+export const { useQuery, useMutation, useDataset, useInfiniteDataset } =
   createAnalyticsHooks<Api>({ baseUrl: '/api/analytics', manifest /* from manifest.json */ });
 ```
-**Pass:** all six hooks returned.
+**Pass:** all four hooks returned.
 
 ### R1.4 — Missing manifest throws (not wrong URL)
-Build analytics hooks **without** `manifest` and without a matching `config` entry; call `useMetric('total')`. **Pass:** it throws a clear error rather than requesting a wrong URL. (Docs guarantee.)
+Build analytics hooks **without** `manifest` and without a matching `config` entry; call `useDataset('target')`. **Pass:** it throws a clear error rather than requesting a wrong URL. (Docs guarantee.)
 
 ---
 
@@ -130,17 +130,17 @@ Trigger a validation error (bad input) → `m.error` is populated; structured JS
 
 ## 4. Semantic hooks (`createAnalyticsHooks`)
 
-### R4.1 — `useMetric`
-`TotalMetric.tsx`: `const { data } = useMetric('total', { dimensions:['category'], limit:10 })`. **Pass:** rows render; result is `{ data, meta }` so read rows from `result.data`.
+### R4.1 — One measure
+`TotalRevenue.tsx`: `const { data } = useDataset('target', { dimensions:['category'], measures:['total'], limit:10 })`. **Pass:** rows render; result is `{ data, meta }` so read rows from `result.data`.
 
 ### R4.2 — `useDataset`
 `TargetDataset.tsx`: `useDataset('target', { dimensions:['category'], measures:['total','rows'] })` → maps to `POST /datasets/target/query` via manifest. **Pass:** rows render.
 
-### R4.3 — `useInfiniteMetric` / `useInfiniteDataset`
+### R4.3 — `useInfiniteDataset`
 `InfiniteTarget.tsx`: `useInfiniteDataset('target', { dimensions:['category'], measures:['total'], limit:2 })`. **Pass:** first page renders; `fetchNextPage()` advances using `meta.pagination` (requested via `x-include-meta`); `hasNextPage` reflects `hasMore`. Click "Load more" and confirm new rows append.
 
-### R4.4 — `metrics` key narrowing
-`createAnalyticsHooks<Api>({ ..., metrics: ['total','avgPerRow'] as const })` — `useMetric('notAMetric')` becomes a type error. Verify in `typecheck.ts`.
+### R4.4 — Dataset name narrowing
+`useDataset('notADataset')` is a type error with `InferApiType<typeof api>`. Verify in `typecheck.ts`.
 
 ### R4.5 — Wrong-route guard
 With manifest present, `useDataset('ghost')` (unknown) → throws clear error, not a malformed request.
@@ -206,7 +206,7 @@ Per scenario: hook + args, baseUrl/method actually used (from network tab), expe
 
 ## Appendix A — Things to confirm against docs
 - **Default method is GET:** docs say hooks issue GET by default. Since serve auto-routes queries as POST (`/queries/<key>`) and semantic endpoints are POST, confirm whether plain `useQuery` needs a `config`/`manifest` method override for POST-only routes, or whether `api`/`manifest` auto-resolves the method (R2.4, R5.6). This is the most likely real-world snag — record exactly what's required.
-- **Manifest requirement for semantic hooks:** confirm `useMetric`/`useDataset` throw without `manifest`/`config` (R1.4, R4.5) rather than calling a wrong URL.
-- **Semantic response shape:** `useMetric`/`useDataset` return `{ data, meta }`; rows are under `.data`. Confirm the infinite hooks read `meta.pagination` and send `x-include-meta` automatically (R4.3).
+- **Manifest requirement for semantic hooks:** confirm `useDataset` throws without `manifest`/`config` (R1.4, R4.5) rather than calling a wrong URL.
+- **Semantic response shape:** `useDataset` returns `{ data, meta }`; rows are under `.data`. Confirm the infinite hook reads `meta.pagination` and sends `x-include-meta` automatically (R4.3).
 - **`onUnauthorized` single retry:** confirm exactly one retry after the handler resolves (R5.4).
 - **`baseUrl` composition:** document how `baseUrl` + serve `basePath` compose (e.g. `/api` proxy + `/api/analytics`), since a mismatch is a common 404 source.

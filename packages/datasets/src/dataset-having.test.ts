@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dataset, dimension, measure, divide, nullIfZero } from './index.js';
 import { createDatasetClient } from './executor.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
-import { buildDatasetInputSchema, buildMetricInputSchema } from './semantic-query-schema.js';
+import { buildDatasetInputSchema } from './semantic-query-schema.js';
 import { buildDatasetQueryBuilder } from './dataset-query.js';
 import { prepareDatasetQuery } from './utils/compile-dataset-query.js';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
@@ -234,12 +234,6 @@ describe('dataset having conditions', () => {
       expect(parse({ measure: 'revenue', operator: 'in', value: [] })).toBe(false);
       expect(parse({ measure: 'revenue', operator: 'gt', value: 1, extra: true })).toBe(false);
       expect(parse({ measure: 'averageOrderValue', operator: 'lte', value: 9.5 })).toBe(true);
-    });
-
-    it('is never offered on metric queries', () => {
-      const metric = Orders.metric('totalRevenue', { measure: 'revenue' });
-      const schema = buildMetricInputSchema(Orders, metric.name, { having: true });
-      expect(schema.safeParse({ having: [{ measure: 'revenue', operator: 'gt', value: 1 }] }).success).toBe(false);
     });
   });
 });

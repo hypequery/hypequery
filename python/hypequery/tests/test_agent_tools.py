@@ -25,7 +25,7 @@ from hypequery.agent.utils.results import error_from_result, to_tool_result
 from hypequery.mcp import ApiContractBackend, ClientContractExecutor
 from mcp_support import READER, build_api
 
-TOOLS = ["list_datasets", "get_dataset_schema", "query_metric", "query_dataset"]
+TOOLS = ["list_datasets", "get_dataset_schema", "query_dataset"]
 
 
 async def reader_executor() -> tuple[ClientContractExecutor, Any]:
@@ -79,7 +79,7 @@ def test_an_allowlist_hides_and_refuses_other_tools() -> None:
             "list_datasets",
             "query_dataset",
         ]
-        refused = await client.call_tool("query_metric", {"metric": "ordersTotal"})
+        refused = await client.call_tool("get_dataset_schema", {"dataset": "orders"})
         assert isinstance(refused, ToolFailure)
         assert refused.error.code == "MCP_UNKNOWN_TOOL"
         assert refused.error.correctable

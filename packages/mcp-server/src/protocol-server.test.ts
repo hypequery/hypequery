@@ -92,7 +92,6 @@ describe('HypequeryMCPProtocolServer', () => {
         orders: {
           dimensions: { region: {} },
           measures: { revenue: {} },
-          metrics: {},
         },
       },
       analytics,

@@ -68,7 +68,6 @@ CREATED_CONTRACT_REUSE_SECONDS = 1.0
 
 QUERY_ARGUMENTS = (
     "dataset",
-    "metric",
     "dimensions",
     "measures",
     "filters",
@@ -82,11 +81,10 @@ QUERY_ARGUMENTS = (
 )
 
 GUIDE_TEXT = (
-    "Use only the authorized endpoints and tool schemas. A metric-only dataset group is "
-    "not a query_dataset target. Each endpoint retains its own fields, defaults and "
-    "limits. For pagination, request includeMeta=true when metadata is available and "
-    "follow pagination.hasMore and offset + limit. Tenant and credentials belong to the "
-    "backend host. After a stale-contract error, list tools again.\n"
+    "Use only the authorized endpoints and tool schemas. Each endpoint retains its own "
+    "fields, defaults and limits. For pagination, request includeMeta=true when metadata is "
+    "available and follow pagination.hasMore and offset + limit. Tenant and credentials belong "
+    "to the backend host. After a stale-contract error, list tools again.\n"
 )
 
 
@@ -264,24 +262,18 @@ class ClientContractExecutor:
         await within_budget(self._current, self._budget)
         return copy.deepcopy(self._manifest)
 
-    def _plan(self, name: str, arguments: Mapping[str, object] | None) -> ClientQueryPlan:
+    def _plan(self, arguments: Mapping[str, object] | None) -> ClientQueryPlan:
         query = tool_arguments(arguments, QUERY_ARGUMENTS)
         endpoint = next(
             (
                 e
                 for e in self.contract["endpoints"]
-                if (
-                    e["kind"] == "dataset" and e["id"] == query.get("dataset")
-                    if name == "query_dataset"
-                    else e["kind"] == "metric"
-                    and e["dataset"] == query.get("dataset")
-                    and e["id"] == query.get("metric")
-                )
+                if e["kind"] == "dataset" and e["id"] == query.get("dataset")
             ),
             None,
         )
         if endpoint is None:
-            hint = client_query_target_hint(self.contract, name)
+            hint = client_query_target_hint(self.contract)
             raise McpToolError("MCP_INVALID_ARGUMENTS", f"Invalid client query target.{hint}")
         try:
             return validate_protocol_client_query(self.contract, endpoint["id"], query, "mcp")
@@ -307,8 +299,8 @@ class ClientContractExecutor:
     ) -> tuple[ClientQueryPlan | None, str | None, bool]:
         """Validate a call against the contract held now; nothing is fetched."""
 
-        if name in ("query_dataset", "query_metric"):
-            return self._plan(name, arguments), None, False
+        if name == "query_dataset":
+            return self._plan(arguments), None, False
         if name == "list_datasets":
             tool_arguments(arguments, ())
             return None, None, False

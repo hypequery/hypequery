@@ -1,36 +1,30 @@
 import { sqlSourceToContract } from './utils/sql-dataset-source.js';
 import { byName } from './utils/by-name.js';
 import { splitDatasetMeasures } from './utils/dataset-measures.js';
-import { measureFilterExpression, metricExpression, metricDerivation } from './utils/protocol-metric-expressions.js';
+import { measureFilterExpression } from './utils/protocol-expressions.js';
 import {
   parseProtocolIdentifier,
   parseProtocolQualifiedIdentifier,
   validateProtocolDatasetContract,
   type ProtocolDatasetContract,
-  type ProtocolDatasetMetric,
   type ProtocolEndpointPolicy,
   type ProtocolSchema,
   type ProtocolSqlExpression,
-  type ProtocolTimeGrain,
 } from '@hypequery/protocol';
 import { SEMANTIC_FILTER_OPERATORS } from './constants.js';
 import type {
   AnyDatasetInstance,
   FieldType,
-  MetricHandle,
-  MetricRef,
 } from './types.js';
 import { toProtocolSemanticMetadata } from './utils/protocol-semantic-metadata.js';
-import { assertPublishableTimeGrains, isPortableTimeGrain, requirePortableTimeGrain } from './utils/portable-grains.js';
+import { assertPublishableTimeGrains, requirePortableTimeGrain } from './utils/portable-grains.js';
 import { requirePublishableMeasureAggregation } from './utils/portable-aggregations.js';
 import { isApproximateBaseMeasure } from './utils/approximate-measures.js';
 import { assertNoPublishedSegments } from './utils/segments.js';
 import { selectedMeasureFilterErrors } from './utils/measure-filter-relationships.js';
 
 export interface BuildProtocolDatasetContractOptions {
-  readonly metrics?: Readonly<Record<string, MetricHandle>>;
   readonly endpoint?: ProtocolEndpointPolicy;
-  readonly metricEndpoints?: Readonly<Record<string, ProtocolEndpointPolicy>>;
 }
 
 function fieldSchema(type: FieldType | undefined): ProtocolSchema {
@@ -45,46 +39,6 @@ function fieldSchema(type: FieldType | undefined): ProtocolSchema {
     default:
       return { kind: 'any' };
   }
-}
-
-function unwrapMetric(metric: MetricHandle, exposedName: string): {
-  readonly ref: MetricRef;
-  readonly grain?: ProtocolTimeGrain;
-} {
-  return metric.__type === 'grained_metric_ref'
-    ? { ref: metric.metric, grain: requirePortableTimeGrain(metric.grain, `Metric "${exposedName}"`) }
-    : { ref: metric };
-}
-
-function metricContract(
-  exposedName: string,
-  metric: MetricHandle,
-  endpoint: ProtocolEndpointPolicy,
-): ProtocolDatasetMetric {
-  const { ref, grain } = unwrapMetric(metric, exposedName);
-  const contract = metric.contract();
-  const result: ProtocolDatasetMetric = {
-    name: parseProtocolIdentifier(exposedName),
-    kind: grain
-      ? 'grained-metric'
-      : ref.spec.__type === 'derived_metric_spec'
-        ? 'derived-metric'
-        : 'metric',
-    expression: metricExpression(ref.spec),
-    ...(ref.spec.__type === 'derived_metric_spec'
-      ? { derivation: metricDerivation(ref.spec) }
-      : {}),
-    dimensions: [...contract.dimensions].sort().map(parseProtocolQualifiedIdentifier),
-    filters: [...contract.filters].sort().map(parseProtocolIdentifier),
-    // Only grains the published contract can carry are advertised there.
-    grains: contract.grains.filter(isPortableTimeGrain).sort(),
-    ...(grain !== undefined ? { grain } : {}),
-    ...(ref.label !== undefined ? { label: ref.label } : {}),
-    ...(ref.description !== undefined ? { description: ref.description } : {}),
-    ...toProtocolSemanticMetadata(ref),
-    endpoint,
-  };
-  return result;
 }
 
 function sqlExpression(
@@ -170,19 +124,6 @@ export function protocolDatasetRecord(
       + 'publish the dataset without it.',
     );
   }
-  const metrics = Object.entries(options.metrics ?? {})
-    .filter(([, metric]) => (
-      metric.__type === 'grained_metric_ref' ? metric.metric : metric
-    ).datasetName === dataset.name)
-    .map(([name, metric]) => {
-      const endpoint = options.metricEndpoints?.[name];
-      if (!endpoint) {
-        throw new Error(`Missing protocol endpoint policy for metric "${name}".`);
-      }
-      return metricContract(name, metric, endpoint);
-    })
-    .sort(byName);
-
   const contract = {
     name: dataset.name,
     ...(dataset.description !== undefined ? { description: dataset.description } : {}),
@@ -266,7 +207,8 @@ export function protocolDatasetRecord(
       ...(filter.description !== undefined ? { description: filter.description } : {}),
       ...toProtocolSemanticMetadata(filter),
     })).sort(byName),
-    metrics,
+    // The local snapshot format still has the field; standalone metrics no longer exist.
+    metrics: [],
     relationships: Object.entries(dataset.relationships).map(([name, relationship]) => ({
       name,
       kind: relationship.kind,

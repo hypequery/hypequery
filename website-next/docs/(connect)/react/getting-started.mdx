@@ -6,7 +6,7 @@ description: 'Install @hypequery/react and set up typed TanStack Query hooks for
 import { Callout } from 'fumadocs-ui/components/callout';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 
-Use `@hypequery/react` for type-safe hooks (`useQuery`, `useMutation`, `useDataset`, `useMetric`) backed by TanStack Query. The hooks need two things from your backend: the **types** of each endpoint's input and output, and the **routes** (method and path) they are served on.
+Use `@hypequery/react` for type-safe hooks (`useQuery`, `useMutation`, `useDataset`) backed by TanStack Query. The hooks need two things from your backend: the **types** of each endpoint's input and output, and the **routes** (method and path) they are served on.
 
 ## Choose how your hooks get their types
 
@@ -67,7 +67,6 @@ type Api = InferApiType<typeof api>;
 export const {
   useQuery,
   useMutation,
-  useMetric,
   useDataset,
   useInfiniteDataset,
 } = createAnalyticsHooks<Api>({
@@ -78,7 +77,7 @@ export const {
 </Pre>
 </CodeBlock>
 
-The manifest maps every query, metric and dataset key to its method and full path. Serve mounts
+The manifest maps every query and dataset key to its method and full path. Serve mounts
 named queries at `/api/analytics/queries/<name>` and datasets at `/api/analytics/datasets/<name>/query`
 by default, so the hooks need it to call the right URL. Re-run `generate:manifest` whenever you add or
 re-route an endpoint, and wire it into your build (`"prebuild": "hypequery generate:manifest …"`) so it
@@ -184,7 +183,7 @@ function App() {
 
 When the frontend can't import the API module, `InferApiType` has nothing to infer
 from. Export the API's **client contract** instead: a JSON description of each
-dataset and metric endpoint's fields, limits, full path and schema hash.
+dataset endpoint's fields, limits, full path and schema hash.
 
 **1. Export the contract** in the backend repo and commit it, or publish it as a
 build artifact:
@@ -204,9 +203,8 @@ export. `api.clientContract()` returns the same contract in code. Paths include
 in `createAPI` so the contract names the paths browsers call. Run the command with
 `--check` in CI to fail when the committed contract is stale.
 
-The contract advertises dataset fields, base and derived measures, and metrics.
-Window and shift measures, relationship fields and metrics with a fixed grain
-(`metric.by('month')`) are not in it yet. Query those through the other paths above.
+The contract advertises dataset fields, and base and derived measures.
+Window and shift measures and relationship fields are not in it yet. Query those through the other paths above.
 
 **2. Generate the client and create the hooks** in the React app, exactly as for
 Python below: `npx hypequery generate:client client-contract.json --output src/hypequery-client.ts`,
@@ -261,7 +259,7 @@ paths already include the server's mount prefix:
 import { createAnalyticsHooks } from '@hypequery/react';
 import { clientManifest, type ClientApi } from '@/hypequery-client';
 
-export const { useDataset, useMetric, useInfiniteDataset, useInfiniteMetric } =
+export const { useDataset, useInfiniteDataset } =
   createAnalyticsHooks<ClientApi>({
     baseUrl: 'https://analytics.example.com',
     manifest: clientManifest,

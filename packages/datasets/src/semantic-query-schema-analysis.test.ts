@@ -11,8 +11,6 @@ import {
   buildCanonicalSemanticQuerySchemas,
   buildDatasetInputProtocolSchema,
   buildDatasetInputSchema,
-  buildMetricInputProtocolSchema,
-  buildMetricInputSchema,
   type SemanticQuerySchemaOptions,
 } from './semantic-query-schema.js';
 import { RELATIVE_DATE_RANGES } from './utils/query-schema-filters.js';
@@ -136,17 +134,11 @@ describe('canonical query schema analysis features', () => {
       expect(accepts({ fill: 'true' })).toBe(false);
     });
 
-    it('is absent without a time axis, on metric queries, and while off', () => {
+    it('is absent without a time axis and while off', () => {
       const shape = (options: SemanticQuerySchemaOptions, source = Orders) =>
         (buildDatasetInputSchema(source, { ...options, requireSelection: false }) as unknown as { shape: Record<string, unknown> }).shape;
       expect(shape(ALL, Flat)).not.toHaveProperty('fill');
       expect(shape({ ...ALL, fill: false })).not.toHaveProperty('fill');
-      const total = Orders.metric('total', { measure: 'revenue' });
-      const metric = buildMetricInputSchema({ ...Orders, metrics: { total } }, 'total', ALL, total.contract());
-      expect(metric.safeParse({ grain: 'day', fill: true }).success).toBe(false);
-      // Groups reach metric queries too, over the metric's own filter list.
-      expect(metric.safeParse({ filters: [{ or: [{ field: 'status', operator: 'eq', value: 'paid' }, { field: 'status', operator: 'isNull' }] }] }).success).toBe(true);
-      expect(metric.safeParse({ calculations: [] }).success).toBe(false);
     });
   });
 
@@ -246,7 +238,7 @@ describe('canonical query schema analysis features', () => {
 
   it('refuses to describe recursive or patterned features as protocol schemas', () => {
     expect(() => buildDatasetInputProtocolSchema(Orders, { filterGroups: true })).toThrow(/cannot describe filterGroups/);
-    expect(() => buildMetricInputProtocolSchema(Orders, 'x', { relativeDates: true, calculations: true }))
+    expect(() => buildDatasetInputProtocolSchema(Orders, { relativeDates: true, calculations: true }))
       .toThrow(/cannot describe relativeDates, calculations/);
     expect(buildDatasetInputProtocolSchema(Orders, { fill: true })).toBeDefined();
   });

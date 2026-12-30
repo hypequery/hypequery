@@ -153,8 +153,6 @@ const UsersFixture = datasetHelper('users', {
   },
 });
 
-const revenueFixture = OrdersFixture.metric('revenue', { measure: 'revenue' });
-const orderCountFixture = OrdersFixture.metric('orderCount', { measure: 'orderCount' });
 
 const toolsFixture = generateDatasetTools({
   datasets: { orders: OrdersFixture },
@@ -172,8 +170,6 @@ declare global {
   const Orders: typeof OrdersFixture;
   const Customers: typeof CustomersFixture;
   const Users: typeof UsersFixture;
-  const revenue: typeof revenueFixture;
-  const orderCount: typeof orderCountFixture;
   const tools: typeof toolsFixture;
   const serve: typeof initServeFixture.serve;
   const query: typeof initServeFixture.query;
@@ -203,7 +199,6 @@ declare global {
   const nullIfZero: typeof hq.nullIfZero;
   const coalesce: typeof hq.coalesce;
   const round: typeof hq.round;
-  type BaseMetricRef = hq.BaseMetricRef;
   type FormulaExpr = hq.FormulaExpr;
   type MetricFilter = hq.MetricFilter;
 }
@@ -252,11 +247,10 @@ export const Orders = dataset('orders', {
   },
 });
 
-export const revenue = Orders.metric('revenue', { measure: 'revenue' });
 `,
   'snippets/datasets/index.ts': `import { dataset, dimension, measure } from '@hypequery/datasets';
 
-export { Orders, revenue } from './orders.js';
+export { Orders } from './orders.js';
 
 export const Customers = dataset('customers', {
   source: 'customers',

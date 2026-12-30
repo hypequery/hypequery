@@ -95,7 +95,7 @@ describe('generated client routes', () => {
   it('keeps a drift failure available through analytics hooks', async () => {
     const fetchFn = vi.fn().mockResolvedValue(response({}, 409));
     const hooks = createAnalyticsHooks<{ ordersRevenue: { input: {}; output: { data: [] } } }>({ baseUrl: '/api', manifest, fetchFn });
-    const { result } = renderHook(() => hooks.useMetric('ordersRevenue', {}), { wrapper });
+    const { result } = renderHook(() => hooks.useQuery('ordersRevenue', {}), { wrapper });
     await waitFor(() => expect(result.current.error).toBeInstanceOf(HttpError));
     expect(result.current.error?.status).toBe(409);
   });

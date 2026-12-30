@@ -28,7 +28,7 @@ import { isApproximateBaseMeasure, isApproximateMeasure } from './approximate-me
 import { byName } from './by-name.js';
 import { isNestedMeasure, isTotalMeasure, splitDatasetMeasures } from './dataset-measures.js';
 import { isSubDayTimeGrain } from './portable-grains.js';
-import { filterExpression } from './protocol-metric-expressions.js';
+import { filterExpression } from './protocol-expressions.js';
 import { toProtocolSemanticMetadata } from './protocol-semantic-metadata.js';
 
 /** The contract 3 features `dataset` uses, by name, in a fixed order. */

@@ -81,24 +81,15 @@ def endpoint_annotations(
     registry: DatasetRegistry | None,
     dimensions: Iterable[str],
     measures: Iterable[str],
-    metric: str | None = None,
 ) -> ClientEndpointAnnotations | None:
-    """Group text from the dataset; field text for each advertised dimension/measure key.
-
-    A metric endpoint's sole measure key is its public alias, so its text comes
-    from *metric*, the local measure it serves.
-    """
+    """Group text from the dataset; field text for each advertised dimension/measure key."""
     fields: dict[str, ClientFieldAnnotation] = {}
     for key in dimensions:
         definition = _definition(dataset, registry, key, measure=False)
         if definition is not None and (node := field_annotation(definition)) is not None:
             fields[key] = node
     for key in measures:
-        definition = (
-            dataset.measures.get(metric)
-            if metric is not None
-            else _definition(dataset, registry, key, measure=True)
-        )
+        definition = _definition(dataset, registry, key, measure=True)
         if definition is not None and (node := field_annotation(definition)) is not None:
             fields[key] = node
     result: ClientEndpointAnnotations = {}

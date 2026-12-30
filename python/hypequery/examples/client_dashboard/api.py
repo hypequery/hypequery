@@ -8,7 +8,6 @@ from hypequery.serve import (
     Principal,
     add_client_contract_endpoint,
     add_dataset_endpoint,
-    add_metric_endpoint,
 )
 
 from ..utils.config import required_environment
@@ -22,16 +21,6 @@ def install(api: Api, client: DatasetClient) -> None:
     policy = EndpointPolicy(tenant="required", required_scopes=frozenset({"analytics:read"}))
     add_dataset_endpoint(
         api, "/v1/orders", dataset=orders, client=client, policy=policy, client_profile=profile
-    )
-    add_metric_endpoint(
-        api,
-        "/v1/sales",
-        dataset=orders,
-        client=client,
-        policy=policy,
-        measure="revenue",
-        name="sales",
-        client_profile=profile,
     )
     add_client_contract_endpoint(api, "/v1/client-contract", policy=policy)
 

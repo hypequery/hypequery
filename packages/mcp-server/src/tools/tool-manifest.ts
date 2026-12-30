@@ -72,9 +72,8 @@ export const DATASET_LIST_OUTPUT_SCHEMA = resultSchema({
           description: { type: 'string' },
           dimensionCount: { type: 'integer', minimum: 0 },
           measureCount: { type: 'integer', minimum: 0 },
-          metricCount: { type: 'integer', minimum: 0 },
         },
-        required: ['name', 'description', 'dimensionCount', 'metricCount'],
+        required: ['name', 'description', 'dimensionCount'],
       },
     },
     total: { type: 'integer', minimum: 0 },
@@ -162,24 +161,6 @@ export const DATASET_SCHEMA_OUTPUT_SCHEMA = resultSchema({
         required: ['name'],
       },
     },
-    metrics: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          name: { type: 'string' },
-          label: { type: 'string' },
-          description: { type: 'string' },
-          ...semanticMetadataProperties,
-          dimensions: { type: 'array', items: { type: 'string' } },
-          filters: { type: 'array', items: { type: 'string' } },
-          grains: { type: 'array', items: { type: 'string' } },
-          grain: { type: 'string' },
-        },
-        required: ['name', 'dimensions', 'filters', 'grains'],
-      },
-    },
     filters: {
       type: 'array',
       items: {
@@ -239,7 +220,6 @@ export const DATASET_SCHEMA_OUTPUT_SCHEMA = resultSchema({
     'timeDimension',
     'dimensions',
     'measures',
-    'metrics',
     'filters',
     'relationships',
   ],
@@ -346,7 +326,7 @@ export function buildMCPToolManifest(
       {
         name: 'get_dataset_schema',
         title: 'Inspect dataset schema',
-        description: 'Get the schema (dimensions, measures, named metrics, filters, relationships) for a specific dataset',
+        description: 'Get the schema (dimensions, measures, filters, relationships) for a specific dataset',
         inputSchema: {
           type: 'object',
           properties: {
@@ -360,11 +340,6 @@ export function buildMCPToolManifest(
         outputSchema: DATASET_SCHEMA_OUTPUT_SCHEMA,
         annotations: annotations('Inspect dataset schema'),
       },
-      ...queryTool(querySchemas.queryMetricJsonSchema, {
-        name: 'query_metric',
-        title: 'Query named metric',
-        description: 'Execute a metric query with optional dimensions, filters, time grain, and sorting',
-      }),
       ...queryTool(querySchemas.queryDatasetJsonSchema, {
         name: 'query_dataset',
         title: 'Query dataset',

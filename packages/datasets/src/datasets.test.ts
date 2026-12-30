@@ -2,13 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { belongsTo, hasMany, hasOne } from './relationships.js';
-import { sum, count, countDistinct, avg, min, max } from './aggregations.js';
 import { divide, multiply, subtract, add, nullIfZero, coalesce, round, floor, ceil } from './formulas.js';
 import { eq, neq, gt, gte, lt, lte, inList, notInList, between, like, desc } from './query-helpers.js';
 import { measure } from './measure.js';
 import { createDatasetRegistry } from './registry.js';
 import { buildDatasetQueryBuilder, runDatasetQuery, validateDatasetQuery } from './dataset-query.js';
-import { createDatasetClient, MetricQueryEngine } from './executor.js';
+import { createDatasetClient } from './executor.js';
 import { quoteSQLIdentifier } from './sql-utils.js';
 import { applyFilteredAggregationExpression } from './utils/filtered-aggregation-sql.js';
 import { clickhouseDatasetSqlDialect } from './utils/clickhouse-dataset-sql-dialect.js';
@@ -169,113 +168,6 @@ describe("relationship helpers", () => {
   it("hasOne", () => {
     const rel = hasOne(() => Orders, { from: "id", to: "customerId" });
     expect(rel.kind).toBe("hasOne");
-  });
-});
-
-// =============================================================================
-// AGGREGATION TESTS
-// =============================================================================
-
-describe("aggregation helpers", () => {
-  it("sum", () => {
-    const s = sum("amount");
-    expect(s.__type).toBe("aggregation_spec");
-    expect(s.aggregation).toBe("sum");
-    expect(s.field).toBe("amount");
-  });
-
-  it("count", () => {
-    expect(count("id").aggregation).toBe("count");
-  });
-
-  it("countDistinct", () => {
-    expect(countDistinct("customerId").aggregation).toBe("countDistinct");
-  });
-
-  it("avg", () => {
-    expect(avg("amount").aggregation).toBe("avg");
-  });
-
-  it("min", () => {
-    expect(min("amount").aggregation).toBe("min");
-  });
-
-  it("max", () => {
-    expect(max("amount").aggregation).toBe("max");
-  });
-});
-
-// =============================================================================
-// METRIC DEFINITION TESTS
-// =============================================================================
-
-describe("Dataset.metric()", () => {
-  it("creates a base metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", {
-      measure: "revenue",
-      label: "Total Revenue",
-      description: "Sum of all order amounts",
-    });
-
-    expect(totalRevenue.__type).toBe("metric_ref");
-    expect(totalRevenue.name).toBe("totalRevenue");
-    expect(totalRevenue.datasetName).toBe("orders");
-    expect(totalRevenue.label).toBe("Total Revenue");
-    expect(totalRevenue.spec.__type).toBe("aggregation_spec");
-  });
-
-  it("creates a derived metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", { measure: "revenue" });
-    const orderCount = Orders.metric("orderCount", { measure: "orderCount" });
-
-    const avgOrderValue = Orders.metric("avgOrderValue", {
-      uses: { revenue: totalRevenue, orders: orderCount },
-      formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-      label: "Average Order Value",
-    });
-
-    expect(avgOrderValue.__type).toBe("metric_ref");
-    expect(avgOrderValue.spec.__type).toBe("derived_metric_spec");
-  });
-
-  it("rejects base metrics that reference unknown measures", () => {
-    expect(() =>
-      Orders.metric("badRevenue", { measure: "nonexistentMeasure" })
-    ).toThrow('measure "nonexistentMeasure" does not exist on dataset "orders"');
-  });
-
-  it("measure validation happens at dataset definition time", () => {
-    // This test verifies that measure validation (like numeric checks)
-    // happens when the measure is defined, not when the metric is created
-    // Since Orders.measures.revenue is already validated, creating a metric from it is safe
-    expect(() => Orders.metric("validRevenue", { measure: "revenue" })).not.toThrow();
-  });
-
-  it("rejects derived metrics that reference another dataset", () => {
-    const totalRevenue = Orders.metric("totalRevenue", { measure: "revenue" });
-    const customerCount = Customers.metric("customerCount", { measure: "customerCount" });
-
-    expect(() =>
-      Orders.metric("invalidCrossDataset", {
-        uses: { totalRevenue, customerCount },
-        formula: ({ totalRevenue: revenue, customerCount: customers }) =>
-          divide(revenue, nullIfZero(customers)),
-      })
-    ).toThrow('belongs to dataset "customers"');
-  });
-
-  it(".by() creates a grained metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", { measure: "revenue" });
-    const monthly = totalRevenue.by("month");
-
-    expect(monthly.__type).toBe("grained_metric_ref");
-    expect(monthly.grain).toBe("month");
-    expect(monthly.metric).toBe(totalRevenue);
-  });
-
-  it(".by() throws if dataset has no timeKey", () => {
-    const m = Customers.metric("count", { measure: "customerCount" });
-    expect(() => m.by("month")).toThrow("no timeKey");
   });
 });
 
@@ -538,50 +430,6 @@ describe("dataset query helpers", () => {
 });
 
 // =============================================================================
-// CONTRACT TESTS
-// =============================================================================
-
-describe("metric.contract()", () => {
-  it("returns contract for a base metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", {
-      measure: "revenue",
-      label: "Total Revenue",
-    });
-
-    const contract = totalRevenue.contract();
-    expect(contract.kind).toBe("metric");
-    expect(contract.name).toBe("totalRevenue");
-    expect(contract.dataset).toBe("orders");
-    expect(contract.valueType).toBe("number");
-    expect(contract.tenantScoped).toBe(true);
-    expect(contract.dimensions).toContain("country");
-    expect(contract.grains).toEqual(["minute", "hour", "day", "week", "month", "quarter", "year"]);
-  });
-
-  it("returns contract for a derived metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", { measure: "revenue" });
-    const orderCount = Orders.metric("orderCount", { measure: "orderCount" });
-    const avgOV = Orders.metric("avgOrderValue", {
-      uses: { revenue: totalRevenue, orders: orderCount },
-      formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-    });
-
-    const contract = avgOV.contract();
-    expect(contract.kind).toBe("derived_metric");
-    expect(contract.requires).toEqual(["revenue", "orders"]);
-  });
-
-  it("returns contract for a grained metric", () => {
-    const totalRevenue = Orders.metric("totalRevenue", { measure: "revenue" });
-    const monthly = totalRevenue.by("month");
-
-    const contract = monthly.contract();
-    expect(contract.kind).toBe("grained_metric");
-    expect(contract.grain).toBe("month");
-  });
-});
-
-// =============================================================================
 // FORMULA TESTS
 // =============================================================================
 
@@ -652,10 +500,10 @@ describe("DatasetRegistry", () => {
 });
 
 // =============================================================================
-// METRIC QUERY ENGINE TESTS
+// DATASET CLIENT TESTS
 // =============================================================================
 
-describe("MetricQueryEngine", () => {
+describe("dataset client", () => {
   type BuilderColumnsInput = string[] | string;
 
   function createMockBuilderFactory(): QueryBuilderFactoryLike {
@@ -763,348 +611,19 @@ describe("MetricQueryEngine", () => {
     };
   }
 
-  function createBrokenDerivedGroupingBuilderFactory(): QueryBuilderFactoryLike {
-    function createBrokenBuilder(): QueryBuilderLike {
-      const state = {
-        select: [] as string[],
-        where: [] as string[],
-        groupBy: [] as string[],
-      };
-
-      const maybeInferBrokenGroupBy = () => {
-        if (state.select.length > 0 && state.groupBy.length === 0) {
-          // Planner aliases are quoted; infer from either spelling.
-          const aliasMatch = state.select[0].match(/\s+AS\s+(`?[A-Za-z_][A-Za-z0-9_]*`?)$/i);
-          if (aliasMatch) {
-            state.groupBy.push(aliasMatch[1]);
-          }
-        }
-      };
-
-      const builder: QueryBuilderLike = {
-        select: (args: BuilderColumnsInput) => {
-          state.select.push(...(Array.isArray(args) ? args : [args]));
-          return builder;
-        },
-        sum: (column: string, alias?: string) => {
-          state.select.push(`SUM(${column}) AS ${alias ?? `${column}_sum`}`);
-          return builder;
-        },
-        count: (column: string, alias?: string) => {
-          maybeInferBrokenGroupBy();
-          state.select.push(`COUNT(${column}) AS ${alias ?? `${column}_count`}`);
-          return builder;
-        },
-        countDistinct: (column: string, alias?: string) => {
-          maybeInferBrokenGroupBy();
-          state.select.push(`COUNT(DISTINCT ${column}) AS ${alias ?? `${column}_countDistinct`}`);
-          return builder;
-        },
-        avg: (column: string, alias?: string) => {
-          maybeInferBrokenGroupBy();
-          state.select.push(`AVG(${column}) AS ${alias ?? `${column}_avg`}`);
-          return builder;
-        },
-        min: (column: string, alias?: string) => {
-          maybeInferBrokenGroupBy();
-          state.select.push(`MIN(${column}) AS ${alias ?? `${column}_min`}`);
-          return builder;
-        },
-        max: (column: string, alias?: string) => {
-          maybeInferBrokenGroupBy();
-          state.select.push(`MAX(${column}) AS ${alias ?? `${column}_max`}`);
-          return builder;
-        },
-        ...mockAnalyticalAggregations(state.select, () => builder),
-        where: (column: string, operator: string, _value: unknown) => {
-          const op = operator === 'eq' ? '=' : operator;
-          state.where.push(`${column} ${op} ?`);
-          return builder;
-        },
-        groupBy: (args: BuilderColumnsInput) => {
-          state.groupBy.push(...(Array.isArray(args) ? args : [args]));
-          return builder;
-        },
-        orderBy: () => builder,
-        limit: () => builder,
-        offset: () => builder,
-        toSQLWithParams: () => ({
-          sql: [
-            `SELECT ${state.select.join(', ')} FROM orders`,
-            state.where.length > 0 ? `WHERE ${state.where.join(' AND ')}` : '',
-            state.groupBy.length > 0 ? `GROUP BY ${state.groupBy.join(', ')}` : '',
-          ].filter(Boolean).join(' '),
-          parameters: [],
-        }),
-        execute: vi.fn().mockResolvedValue([]),
-      };
-
-      return builder;
-    }
-
-    return {
-      table: () => createBrokenBuilder(),
-      rawQuery: vi.fn().mockResolvedValue([]),
-    };
-  }
-
-  const totalRevenue = Orders.metric("totalRevenue", {
-    measure: "revenue",
-    label: "Total Revenue",
-  });
-  const orderCount = Orders.metric("orderCount", { measure: "orderCount" });
-  const uniqueCustomers = Orders.metric("uniqueCustomers", {
-    measure: "uniqueCustomers",
-  });
-  const completedRevenue = Orders.metric("completedRevenue", {
-    measure: "completedRevenue",
-  });
-  const avgOrderValue = Orders.metric("avgOrderValue", {
-    uses: { totalRevenue, orderCount },
-    formula: ({ totalRevenue, orderCount }) =>
-      divide(totalRevenue, nullIfZero(orderCount)),
-  });
-
-  describe("toSQL() — base metrics", () => {
-    it("generates simple aggregate SQL", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(totalRevenue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("SELECT orders.country AS `country`, SUM(orders.amount) AS `totalRevenue` FROM orders");
-      expect(sql).toContain("GROUP BY `country`");
-    });
-
-    it("injects tenant WHERE clause", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(totalRevenue, {
-        dimensions: ["country"],
-      }, {
-        runtime: {
-          tenant: { id: "t1" },
-        },
-      });
-
-      expect(sql).toContain("WHERE orders.tenant_id = ?");
-    });
-
-    it("applies user filters", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(totalRevenue, {
-        dimensions: ["country"],
-        filters: [{ field: "status", operator: "eq", value: "completed" }],
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("status = ?");
-    });
-
-    it("applies ORDER BY `and` LIMIT", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(totalRevenue, {
-        dimensions: ["country"],
-        orderBy: [{ field: "totalRevenue", direction: "desc" }],
-        limit: 100,
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("ORDER BY `totalRevenue` DESC");
-      expect(sql).toContain("LIMIT 100");
-    });
-
-    it("compiles filtered measures into aggregation expressions", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(completedRevenue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("SUM(if((orders.status = 'completed'), orders.amount, 0)) AS `completedRevenue`");
-      expect(sql).toContain("GROUP BY `country`");
-    });
+  describe("filtered aggregation literals", () => {
 
     it("keeps backslashes and quotes inside filtered measure literals", () => {
       const expression = applyFilteredAggregationExpression(Orders, {
-        ...sum('amount'),
+        ...measure.sum('amount'),
         filters: [eq('status', "x\\' OR 1=1 --")],
       }, 'amount', undefined, clickhouseDatasetSqlDialect);
 
       expect(expression).toBe("if((orders.status = 'x\\\\'' OR 1=1 --'), amount, 0)");
     });
-
-    it("resolves column aliases for countDistinct metrics", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(uniqueCustomers, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("COUNT(DISTINCT orders.customer_id) AS `uniqueCustomers`");
-      expect(sql).not.toContain("COUNT(DISTINCT customerId)");
-    });
-  });
-
-  describe("toSQL() — grained metrics", () => {
-    it("generates time-grained SQL with .by()", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const monthly = totalRevenue.by("month");
-      const sql = analytics.toSQL(monthly, {}, TENANT_CONTEXT);
-
-      expect(sql).toContain("toStartOfMonth(toDateTime64(orders.created_at, 9, 'UTC')) AS `period`");
-      expect(sql).toContain("GROUP BY `period`");
-      expect(sql).toContain("ORDER BY `period`");
-    });
-
-    it("supports grain via query.by", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(totalRevenue, { by: "week" }, TENANT_CONTEXT);
-
-      expect(sql).toContain("toMonday(toDateTime64(orders.created_at, 9, 'UTC')) AS `period`");
-    });
-
-    it("rejects conflicting query.by on grained metrics", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const monthly = totalRevenue.by("month");
-      const result = analytics.validate(monthly, { by: "week" }, TENANT_CONTEXT);
-
-      expect(result.valid).toBe(false);
-      expect(result.errors[0]).toContain('already grained by "month"');
-    });
-  });
-
-  describe("toSQL() — derived metrics", () => {
-    it("generates CTE-based SQL", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(avgOrderValue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(sql).toContain("WITH base AS");
-      expect(sql).toContain("SUM(orders.amount) AS `totalRevenue`");
-      expect(sql).toContain("COUNT(orders.id) AS `orderCount`");
-      expect(sql).toContain("FROM base");
-      expect(sql).toContain("(toFloat64(`totalRevenue`) / NULLIF(`orderCount`, 0)) AS `avgOrderValue`");
-      expect(sql).not.toContain("SELECT `country`, (toFloat64(`totalRevenue`) / NULLIF(`orderCount`, 0)) AS `avgOrderValue`, `totalRevenue`, `orderCount` FROM base");
-    });
-
-    it("does not emit GROUP BY for ungrouped derived metrics", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const sql = analytics.toSQL(avgOrderValue, {}, TENANT_CONTEXT);
-
-      expect(sql).toContain("WITH base AS");
-      expect(sql).not.toContain("GROUP BY totalRevenue");
-      expect(sql).not.toContain("GROUP BY orderCount");
-    });
-
-    it("rejects derived plans that introduce aggregate aliases into GROUP BY", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createBrokenDerivedGroupingBuilderFactory() });
-      const result = analytics.validate(avgOrderValue, {}, TENANT_CONTEXT);
-
-      expect(result.valid).toBe(false);
-      expect(result.errors[0]).toContain("GROUP BY");
-    });
-  });
-
-  describe("run()", () => {
-    it("executes SQL and returns MetricResult", async () => {
-      const builderFactory = createMockBuilderFactory();
-      const analytics = new MetricQueryEngine({ builderFactory });
-      const result = await analytics.run(totalRevenue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(result.data).toEqual([
-        { country: "US", totalRevenue: "5000" },
-        { country: "DE", totalRevenue: "3000" },
-      ]);
-      expect(result.meta.sql).toBeDefined();
-      expect(result.meta.timingMs).toBeGreaterThanOrEqual(0);
-    });
-
-    it("reports hasMore via over-fetch and trims to the limit", async () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = await analytics.run(totalRevenue, {
-        dimensions: ["country"],
-        limit: 1,
-      }, TENANT_CONTEXT);
-
-      // The mock returns 2 rows; an over-fetch of LIMIT 2 trims to 1 + hasMore.
-      expect(result.data).toHaveLength(1);
-      expect(result.meta.pagination).toEqual({ limit: 1, offset: 0, hasMore: true });
-    });
-
-    it("reports hasMore=false when results fit within the limit", async () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = await analytics.run(totalRevenue, {
-        dimensions: ["country"],
-        limit: 5,
-      }, TENANT_CONTEXT);
-
-      expect(result.data).toHaveLength(2);
-      expect(result.meta.pagination).toEqual({ limit: 5, offset: 0, hasMore: false });
-    });
-
-    it("omits pagination when no limit is set", async () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = await analytics.run(totalRevenue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(result.meta.pagination).toBeUndefined();
-    });
-
-    it("passes tenant context to SQL", async () => {
-      const builderFactory = createMockBuilderFactory();
-      const analytics = new MetricQueryEngine({ builderFactory });
-
-      await analytics.run(totalRevenue, {}, {
-        runtime: {
-          tenant: "t1",
-        },
-      });
-
-      // Verify the SQL was generated (toSQL includes tenant filter)
-      const sql = analytics.toSQL(totalRevenue, {}, {
-        runtime: {
-          tenant: "t1",
-        },
-      });
-      expect(sql).toContain("tenant_id");
-    });
-
-    it("executes cross-tenant metrics and omits tenant predicates", async () => {
-      const analytics = new MetricQueryEngine({
-        builderFactory: createMockBuilderFactory(),
-      });
-
-      const result = await analytics.run(totalRevenue, {}, {
-        runtime: {
-          tenant: { scope: "all" },
-        },
-      });
-
-      expect(result.meta.tenant).toBeUndefined();
-      expect(analytics.toSQL(totalRevenue, {}, {
-        runtime: {
-          tenant: { scope: "all" },
-        },
-      })).not.toContain("tenant_id");
-    });
   });
 
   describe("createDatasetClient()", () => {
-
-    it("executes metric queries through the semantic analytics", async () => {
-      const builderFactory = createMockBuilderFactory();
-      const analytics = createDatasetClient({ queryBuilder: builderFactory });
-
-      const result = await analytics.execute(totalRevenue, {
-        dimensions: ["country"],
-      }, TENANT_CONTEXT);
-
-      expect(result.data).toEqual([
-        { country: "US", totalRevenue: "5000" },
-        { country: "DE", totalRevenue: "3000" },
-      ]);
-      expect(result.meta.sql).toContain("SUM(orders.amount) AS `totalRevenue`");
-    });
 
     it("executes dataset queries through the semantic analytics", async () => {
       const builderFactory = createMockBuilderFactory();
@@ -1141,7 +660,7 @@ describe("MetricQueryEngine", () => {
   });
 
   describe("validate()", () => {
-    it("rejects hidden base filters for dataset and metric queries", () => {
+    it("rejects hidden base filters for dataset queries", () => {
       const Hidden = dataset('hiddenFilters', {
         source: 'orders',
         dimensions: { secret: dimension.string({ filterable: false }) },
@@ -1154,17 +673,18 @@ describe("MetricQueryEngine", () => {
         filters: { secret: { __type: 'filter_definition', field: 'secret' } },
       });
       const filter = [eq('secret', 'known')];
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
 
       expect(validateDatasetQuery(Hidden, { measures: ['rows'], filters: filter }).valid).toBe(false);
-      expect(analytics.validate(Hidden.metric('rows', { measure: 'rows' }), { filters: filter }).valid).toBe(false);
+      expect(analytics.validate(Hidden, { measures: ['rows'], filters: filter }).valid).toBe(false);
       expect(validateDatasetQuery(ExposedExplicitly, { measures: ['rows'], filters: filter }).valid).toBe(true);
-      expect(analytics.validate(ExposedExplicitly.metric('rows', { measure: 'rows' }), { filters: filter }).valid).toBe(true);
+      expect(analytics.validate(ExposedExplicitly, { measures: ['rows'], filters: filter }).valid).toBe(true);
     });
 
-    it("rejects tenant-keyed metric queries without runtime tenant scoping", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+    it("rejects tenant-keyed queries without runtime tenant scoping", () => {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         dimensions: ["country"],
       });
 
@@ -1172,17 +692,10 @@ describe("MetricQueryEngine", () => {
       expect(result.errors[0]).toContain('Dataset "orders" requires runtime tenant scoping.');
     });
 
-    it("accepts valid queries", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
-        dimensions: ["country", "status"],
-      }, TENANT_CONTEXT);
-      expect(result.valid).toBe(true);
-    });
-
     it("rejects unknown dimensions", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         dimensions: ["nonexistent"],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1190,16 +703,18 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects unknown filter fields", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "nonexistent", operator: "eq", value: "x" }],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
     });
 
     it("rejects incompatible filter values", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "amount", operator: "eq", value: "not-a-number" }],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1207,8 +722,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects empty arrays for in/notIn filters", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "status", operator: "in", value: [] }],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1216,8 +732,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects malformed between filters", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "amount", operator: "between", value: [1] }],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1225,8 +742,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects like on numeric fields", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "amount", operator: "like", value: "%100%" }],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1234,8 +752,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects unknown orderBy fields", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         dimensions: ["country"],
         orderBy: [{ field: "amount", direction: "desc" }],
       }, TENANT_CONTEXT);
@@ -1244,8 +763,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects exceeding dimension limits", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         dimensions: ["id", "customerId", "country", "status", "amount", "createdAt"],
       }, TENANT_CONTEXT);
       expect(result.valid).toBe(false);
@@ -1253,8 +773,9 @@ describe("MetricQueryEngine", () => {
     });
 
     it("rejects explicit tenant filters when runtime tenancy is active", () => {
-      const analytics = new MetricQueryEngine({ builderFactory: createMockBuilderFactory() });
-      const result = analytics.validate(totalRevenue, {
+      const analytics = createDatasetClient({ queryBuilder: createMockBuilderFactory() });
+      const result = analytics.validate(Orders, {
+        measures: ["revenue"],
         filters: [{ field: "tenantId", operator: "eq", value: "t1" }],
       }, {
         runtime: {
@@ -1524,15 +1045,6 @@ describe("dataset SQL generation matrix", () => {
       measures: ["revenue"],
       limit: 501,
     }).errors).toContain("Too many results requested: 501 (max 500)");
-  });
-
-  it("carries a SQL-backed measure override through the metric (builder) path", () => {
-    const analytics = createDatasetClient({ queryBuilder: createSqlBuilderFactory() });
-    const taxedRevenue = MatrixOrders.metric("taxedRevenue", { measure: "taxedRevenue" });
-
-    const sql = analytics.toSQL(taxedRevenue, { dimensions: ["country"] }, TENANT_CONTEXT);
-
-    expect(sql).toContain("SUM(amount * 1.2) AS `taxedRevenue`");
   });
 
   it("rejects an unsupported time grain before SQL generation", () => {

@@ -198,9 +198,7 @@ export type InferApiType<T> = T;
         '.': './index.d.ts',
       },
     }, null, 2));
-    await writeFile(path.join(projectDir, 'node_modules/@hypequery/datasets/index.d.ts'), `type DatasetDefinition = {
-  metric(name: string, config: unknown): unknown;
-};
+    await writeFile(path.join(projectDir, 'node_modules/@hypequery/datasets/index.d.ts'), `type DatasetDefinition = Record<string, unknown>;
 export declare function dataset(name: string, config: unknown): DatasetDefinition;
 export declare function publishToCloud(options: {
   datasets: Record<string, DatasetDefinition>;

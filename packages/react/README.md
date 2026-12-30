@@ -2,9 +2,9 @@
 
 Build ClickHouse analytics dashboards with [hypequery](https://hypequery.com) and typed React hooks powered by TanStack Query.
 
-`@hypequery/react` carries `@hypequery/serve` contracts into React and Next.js. Query names, inputs, metrics, dataset fields, and response rows stay inferred from the server, so frontend analytics do not drift into a second set of hand-written types.
+`@hypequery/react` carries `@hypequery/serve` contracts into React and Next.js. Query names, inputs, dataset fields, and response rows stay inferred from the server, so frontend analytics do not drift into a second set of hand-written types.
 
-Use it for product dashboards, embedded analytics, customer reporting, and multi-tenant SaaS metrics.
+Use it for product dashboards, embedded analytics, customer reporting, and multi-tenant SaaS.
 
 ## Install
 
@@ -29,7 +29,7 @@ browser bundle:
 // server/api.ts
 import type { InferApiType } from '@hypequery/serve';
 
-export const api = serve({ /* queries, metrics, datasets */ });
+export const api = serve({ /* queries, datasets */ });
 export type AnalyticsApi = InferApiType<typeof api>;
 ```
 
@@ -163,7 +163,7 @@ Change the server contract and TypeScript points to the components that need upd
 
 ## Why it matters
 
-The ClickHouse query, semantic metric, HTTP schema, and React component share one contract. That means fewer casts, fewer mismatched route types, and no frontend rewrite when a dashboard graduates from a prototype into a governed multi-tenant product surface.
+The ClickHouse query, semantic dataset, HTTP schema, and React component share one contract. That means fewer casts, fewer mismatched route types, and no frontend rewrite when a dashboard graduates from a prototype into a governed multi-tenant product surface.
 
 ## Learn more
 

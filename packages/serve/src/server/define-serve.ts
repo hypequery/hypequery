@@ -6,7 +6,6 @@ import type {
   ServeSemanticEndpointMap,
   ServeQueriesMap,
   StartServerOptions,
-  MetricsConfig,
   DatasetsConfig,
 } from "../types.js";
 import { createAPI } from "./create-api.js";
@@ -34,17 +33,16 @@ export const defineServe = <
   TContext extends Record<string, unknown> = Record<string, unknown>,
   TAuth extends AuthContext = AuthContext,
   TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-  TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
   TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
 >(
-  config: ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>
+  config: ServeConfig<TContext, TAuth, TQueries, TDatasets>
 ): ServeBuilder<
   ServeEndpointMap<TQueries, TContext, TAuth>
-    & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+    & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
   TContext,
   TAuth
 > => {
-  const api = createAPI<TContext, TAuth, TQueries, TMetrics, TDatasets>(config);
+  const api = createAPI<TContext, TAuth, TQueries, TDatasets>(config);
 
   const loadNodeAdapter = async () => {
     if (typeof require !== "undefined") {
@@ -56,7 +54,7 @@ export const defineServe = <
   // Extend the API with backwards-compatible ServeBuilder methods
   const builder = api as unknown as ServeBuilder<
     ServeEndpointMap<TQueries, TContext, TAuth>
-      & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+      & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
     TContext,
     TAuth
   >;

@@ -246,7 +246,7 @@ describe('compiled CLI telemetry regression', () => {
   it('keeps MCP stdio unchanged while aggregating tool kinds at shutdown', async () => {
     const file = path.join(directory, 'PRIVATE_MCP_API.mjs');
     await writeFile(file, `
-const datasets = { PRIVATE_DATASET: { description: 'PRIVATE_DESCRIPTION', dimensions: { PRIVATE_DIMENSION: { type: 'string' } }, measures: { PRIVATE_MEASURE: { type: 'number' } }, metrics: {} } };
+const datasets = { PRIVATE_DATASET: { description: 'PRIVATE_DESCRIPTION', dimensions: { PRIVATE_DIMENSION: { type: 'string' } }, measures: { PRIVATE_MEASURE: { type: 'number' } } } };
 const analytics = { execute: async () => ({ data: [{ PRIVATE_MEASURE: 3 }], meta: { rowCount: 1, executionTimeMs: 0 } }) };
 export const api = { handler: () => new Response('ok'), [Symbol.for('hypequery.mcp-source.v1')]: { version: 1, datasets, resolveAnalytics: () => analytics } };
 `);

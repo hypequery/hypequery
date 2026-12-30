@@ -4,16 +4,16 @@ import { buildMCPToolManifest } from '../../tools/tool-manifest.js';
 import { resultSchema } from '../../tools/utils/result-schema.js';
 
 const profileOutput = resultSchema({
-  type: 'object', additionalProperties: false, required: ['name', 'queryable', 'endpoints'],
-  properties: { name: { type: 'string' }, label: { type: 'string' }, description: { type: 'string' }, queryable: { type: 'boolean' }, endpoints: { type: 'array', items: { type: 'object' } } },
+  type: 'object', additionalProperties: false, required: ['name', 'endpoints'],
+  properties: { name: { type: 'string' }, label: { type: 'string' }, description: { type: 'string' }, endpoints: { type: 'array', items: { type: 'object' } } },
 });
 const listOutput = resultSchema({
   type: 'object', additionalProperties: false, required: ['datasets', 'total'],
   properties: {
     datasets: { type: 'array', items: { type: 'object', additionalProperties: false,
-      required: ['name', 'description', 'queryable', 'dimensionCount', 'measureCount', 'metricCount'],
-      properties: { name: { type: 'string' }, label: { type: 'string' }, description: { type: 'string' }, queryable: { type: 'boolean' },
-        dimensionCount: { type: 'integer', minimum: 0 }, measureCount: { type: 'integer', minimum: 0 }, metricCount: { type: 'integer', minimum: 0 } },
+      required: ['name', 'description', 'dimensionCount', 'measureCount'],
+      properties: { name: { type: 'string' }, label: { type: 'string' }, description: { type: 'string' },
+        dimensionCount: { type: 'integer', minimum: 0 }, measureCount: { type: 'integer', minimum: 0 } },
     } }, total: { type: 'integer', minimum: 0 },
   },
 });
@@ -42,7 +42,7 @@ export function clientHttpManifest(schemas: ClientContractQuerySchemas, authoriz
       tool.inputSchema = { type: 'object', additionalProperties: false, properties: { dataset: { type: 'string' } }, required: ['dataset'] };
       tool.outputSchema = profileOutput;
     } else if (tool.name === 'list_datasets') {
-      tool.description = 'List authorized dataset groups with their descriptions, including metric-only groups whose queryable flag is false.';
+      tool.description = 'List authorized dataset groups with their descriptions.';
       tool.inputSchema = { type: 'object', additionalProperties: false, properties: {} };
       tool.outputSchema = listOutput;
     } else tool.outputSchema = queryOutput;

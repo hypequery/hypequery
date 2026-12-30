@@ -1,13 +1,11 @@
-import { windowCatalogMetadata, type WindowCatalogMetadata } from './window-catalog-metadata.js';
 /**
  * Per-source projections behind `projectAgentSafeCatalog()`.
  *
  * Each function maps one dataset representation onto the logical shape an agent
  * may see. They all apply the same rules — drop dimensions that are neither
  * filterable nor groupable, keep only filters whose field survived that drop,
- * keep only metric references that resolve, snapshot semantic metadata, and
- * sort every collection by name — so the projection is deterministic regardless
- * of which source produced it.
+ * snapshot semantic metadata, and sort every collection by name — so the
+ * projection is deterministic regardless of which source produced it.
  */
 
 import { datasetAllowedFilters, datasetRelationshipMeasures, datasetSegments } from '@hypequery/protocol';
@@ -16,6 +14,7 @@ import type {
   ProtocolDatasetFilter,
   ProtocolDeploymentDatasetAnyVersion,
 } from '@hypequery/protocol';
+import { windowCatalogMetadata, type WindowCatalogMetadata } from './window-catalog-metadata.js';
 import type {
   AgentCatalogDataset,
   AgentCatalogDimension,
@@ -63,14 +62,6 @@ export interface RecordShapedDataset extends SemanticMetadata {
     readonly label?: string;
     readonly description?: string;
     readonly approximate?: true;
-  }>>;
-  readonly metrics: Readonly<Record<string, SemanticMetadata & {
-    readonly label?: string;
-    readonly description?: string;
-    readonly dimensions: readonly string[];
-    readonly filters: readonly string[];
-    readonly grains: readonly string[];
-    readonly grain?: string;
   }>>;
   readonly filters: Readonly<Record<string, SemanticMetadata & {
     readonly field: string;
@@ -200,17 +191,6 @@ export function recordDatasetToAgentDataset(dataset: RecordShapedDataset): Agent
         ...(measure.approximate ? { approximate: true as const } : {}),
       })),
     ),
-    metrics: sortedByName(
-      Object.entries(dataset.metrics).map(([name, metric]) => ({
-        name,
-        ...optionalText(metric),
-        ...snapshotSemanticMetadata(metric),
-        dimensions: uniqueSorted(metric.dimensions.filter(item => dimensionNames.has(item))),
-        filters: uniqueSorted(metric.filters.filter(item => filterNames.has(item))),
-        grains: uniqueSorted(metric.grains),
-        ...(metric.grain !== undefined ? { grain: metric.grain } : {}),
-      })),
-    ),
     filters: sortedByName(
       Object.entries(dataset.filters)
         .filter(([name]) => filterNames.has(name))
@@ -322,17 +302,6 @@ export function protocolDatasetToAgentDataset(
           ...('approximate' in measure && measure.approximate ? { approximate: true as const } : {}),
         })),
       ),
-    ),
-    metrics: sortedByName(
-      (dataset.metrics ?? []).map(metric => ({
-        name: metric.name,
-        ...optionalText(metric),
-        ...snapshotSemanticMetadata(metric),
-        dimensions: uniqueSorted(metric.dimensions.filter(name => dimensionNames.has(String(name)))),
-        filters: uniqueSorted(metric.filters.filter(name => filterNames.has(String(name)))),
-        grains: uniqueSorted(metric.grains),
-        ...(metric.grain !== undefined ? { grain: metric.grain } : {}),
-      })),
     ),
     filters: sortedByName(
       allowedFilters

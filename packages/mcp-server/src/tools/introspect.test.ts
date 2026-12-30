@@ -47,11 +47,8 @@ describe('dataset introspection', () => {
         customer: belongsTo(() => Customers, { from: 'customerId', to: 'id' }),
       },
     });
-    const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
 
-    const response = await getDatasetSchemaTool({
-      orders: { ...Orders, metrics: { totalRevenue } },
-    }, { dataset: 'orders' });
+    const response = await getDatasetSchemaTool({ orders: Orders }, { dataset: 'orders' });
     const schema = JSON.parse(response.content[0].text);
 
     expect(response.structuredContent).toEqual(schema);
@@ -63,7 +60,6 @@ describe('dataset introspection', () => {
         { name: 'customerId', type: 'number' },
       ],
       measures: [{ name: 'revenue', label: 'Revenue' }],
-      metrics: [{ name: 'totalRevenue' }],
       relationships: [{
         name: 'customer',
         target: 'customers',
@@ -120,7 +116,6 @@ describe('dataset introspection', () => {
           hidden: { type: 'number', column: 'secret', filterable: false, groupable: false },
         },
         measures: { revenue: { field: 'amount', aggregation: 'sum' } },
-        metrics: { totalRevenue: { dimensions: ['region'], grains: [] } },
       },
     }, { dataset: 'orders' });
     const schema = JSON.parse(response.content[0].text);
@@ -130,7 +125,6 @@ describe('dataset introspection', () => {
       description: 'Orders',
       dimensions: [{ name: 'region', type: 'string', label: 'Region' }],
       measures: [{ name: 'revenue' }],
-      metrics: [{ name: 'totalRevenue', dimensions: ['region'] }],
     });
     expect(JSON.stringify(schema)).not.toMatch(/private\.orders|tenant_id|region_code|secret|amount/);
   });
@@ -140,25 +134,17 @@ describe('dataset introspection', () => {
       orders: {
         dimensions: { region: { type: 'string', column: 'region_code' } },
         filters: { region: { field: 'region', operators: ['eq'] } },
-        metrics: {
-          totalRevenue: {
-            // Only `region` is a published dimension and only `region` is a
-            // published filter; the rest are physical or internal names.
-            dimensions: ['region', 'tenant_id', 'internal_cost_centre'],
-            filters: ['region', 'tenant_id'],
-            grains: ['day', 'toStartOfHour(created_at)'],
-          },
+        // Only `region` is a published dimension, and that is not a grain;
+        // the rest are physical or internal names.
+        defaults: {
+          dimensions: ['region', 'tenant_id', 'internal_cost_centre'],
+          timeGrain: 'toStartOfHour(created_at)',
         },
       },
     }, { dataset: 'orders' });
     const schema = JSON.parse(response.content[0].text);
 
-    expect(schema.metrics).toEqual([{
-      name: 'totalRevenue',
-      dimensions: ['region'],
-      filters: ['region'],
-      grains: ['day'],
-    }]);
+    expect(schema.defaults).toEqual({ dimensions: ['region'] });
     expect(JSON.stringify(schema)).not.toMatch(
       /tenant_id|internal_cost_centre|toStartOfHour|region_code/,
     );

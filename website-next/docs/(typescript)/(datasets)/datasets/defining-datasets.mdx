@@ -50,7 +50,7 @@ export const Subscriptions = dataset('subscriptions', {
 
 With `rowResolution`:
 
-- Every query on the dataset reads `FROM saas.subscriptions FINAL`, including metric, derived and window queries.
+- Every query on the dataset reads `FROM saas.subscriptions FINAL`, including derived and window queries.
 - Joins that target the dataset read it with `FINAL` too, so a versioned dimension table can't fan out or pick a stale row.
 - `checkRelationships` counts keys on the resolved rows.
 - For `ReplacingMergeTree(ver, is_deleted)`, rows whose latest version is deleted disappear. A plain `WHERE is_deleted = 0` can't do this, because it keeps a deleted key's earlier versions.
@@ -156,4 +156,4 @@ A dataset can include:
 - `relationships`
 - `limits`
 
-See [Dimensions](/docs/datasets/dimensions), [Measures](/docs/datasets/measures), [Metrics](/docs/datasets/metrics), and [Relationships](/docs/datasets/relationships) for the main building blocks.
+See [Dimensions](/docs/datasets/dimensions), [Measures](/docs/datasets/measures), and [Relationships](/docs/datasets/relationships) for the main building blocks.

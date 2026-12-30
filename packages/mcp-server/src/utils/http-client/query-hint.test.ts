@@ -9,7 +9,6 @@ const contract = validateProtocolClientContract(success.find(item => item.id ===
 // Kept identical to python/hypequery/tests/test_mcp_query_hints.py.
 const expected: [string, string, string][] = [
   ["target", "query_dataset", " Datasets: \"countries\", \"orders\"."],
-  ["target", "query_metric", " Metrics: \"ordersRevenue\" on \"orders\"."],
   ["orders", "/dimensions/0", " Offered by \"orders\": \"amount\", \"country\", \"customer.tier\"."],
   ["orders", "/measures/2", " Offered by \"orders\": \"averageRevenue\", \"customer.unique\", \"latestLabel\", \"orderCount\", \"revenue\"."],
   ["orders", "/filters/0/field", " Offered by \"orders\": \"amount\", \"country\", \"customer.active\", \"customer.tier\", \"paidStatus\"."],
@@ -23,7 +22,7 @@ const expected: [string, string, string][] = [
 
 describe('client query hints', () => {
   it.each(expected)('%s %s', (target, argument, hint) => {
-    if (target === 'target') expect(clientQueryTargetHint(contract, argument)).toBe(hint);
+    if (target === 'target') expect(clientQueryTargetHint(contract)).toBe(hint);
     else expect(clientQueryFieldHint(contract.endpoints.find(endpoint => endpoint.id === target)!, argument)).toBe(hint);
   });
 });

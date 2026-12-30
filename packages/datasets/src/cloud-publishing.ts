@@ -61,17 +61,6 @@ export function publishToCloud(options: CloudPublishingOptions): ProtocolDeploym
       throw new Error(`Cloud endpoint policy names an unpublished dataset: "${name}".`);
     }
   }
-  for (const dataset of datasets.values()) {
-    const namedMetrics = (dataset as AnyDatasetInstance & {
-      readonly metrics?: Readonly<Record<string, unknown>>;
-    }).metrics;
-    if (namedMetrics && Object.keys(namedMetrics).length > 0) {
-      throw new Error(
-        `Cloud dataset "${dataset.name}" contains named metrics. `
-        + 'The dataset-only Cloud publisher does not support named metrics yet.',
-      );
-    }
-  }
   for (const name of Object.keys(options.datasetAccess ?? {})) {
     if (!exposed.has(name)) {
       throw new Error(`Cloud access policy names an unpublished dataset: "${name}".`);

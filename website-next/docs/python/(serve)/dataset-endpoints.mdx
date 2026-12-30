@@ -26,12 +26,6 @@ add_dataset_endpoint(api, "/v1/orders", dataset=orders, client=client, policy=po
 ```
 </CodeBlock>
 
-Metric endpoints are deprecated and will be removed before 1.0: query the dataset with `measures=["revenue"]` instead. Until
-then, a metric endpoint fixes one measure: `create_metric_endpoint(dataset=orders, measure="revenue", client=client)`,
-served with `create_api(metrics={"revenue": ...})` at `POST /metrics/revenue`, or with `add_metric_endpoint(api, path,
-...)`. In `metrics=`, the key names the metric: `metrics={"sales": ...}` serves `POST /metrics/sales`, and its rows and
-client contract call the measure `sales`.
-
 ## Request body
 
 <CodeBlock>
@@ -125,12 +119,12 @@ Streaming needs a host that writes a response as it is produced: `to_asgi_app` (
 Django's ASGI handler). Under WSGI, the Django views and Flask, a stream request gets the usual JSON page. With a
 `ProductionProfile`, a stream holds its admission slot until it ends, its whole run counts against `timeout_seconds`,
 `max_result_rows` caps its rows, and `max_result_bytes` caps what it writes: an NDJSON stream that would pass it ends
-with a `PAYLOAD_TOO_LARGE` error frame, and an Arrow stream is broken off before its end-of-stream marker. Metric
-endpoints and strict client endpoints answer with pages.
+with a `PAYLOAD_TOO_LARGE` error frame, and an Arrow stream is broken off before its end-of-stream marker. Strict
+client endpoints answer with pages.
 
 ## Discovery
 
-`create_api` serves `GET /discovery` whenever it serves `datasets=` or `metrics=`: a logical catalog of their
+`create_api` serves `GET /discovery` whenever it serves `datasets=`: a logical catalog of their
 datasets. Pass `discovery=EndpointPolicy(...)` to change who may read it, or `discovery=False` to leave it out. To
 publish a registry's catalog at another path, use `add_discovery_endpoint`:
 

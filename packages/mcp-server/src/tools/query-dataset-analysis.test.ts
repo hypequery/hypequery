@@ -265,11 +265,10 @@ describe('query_dataset analysis features', () => {
       expect(refusal({ orderBy: [{ field: 'nope', direction: 'desc' }] })).not.toContain('nope');
     });
 
-    it('counts comparisons inside groups against the host filter budget, for both tools', async () => {
-      const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
+    it('counts comparisons inside groups against the host filter budget', async () => {
       const { db, sql } = recording();
       const executor = new HypequeryMCPExecutor({
-        datasets: { orders: { ...Orders, metrics: { totalRevenue } } },
+        datasets: { orders: Orders },
         analytics: createDatasetClient({ queryBuilder: db, now: () => NOW }),
         queryLimits: { maxFilters: 2 },
       });
@@ -280,8 +279,6 @@ describe('query_dataset analysis features', () => {
       ] };
       const dataset = errorOf(await executor.callTool('query_dataset', { dataset: 'orders', measures: ['revenue'], filters: [three] }));
       expect(dataset).toMatchObject({ code: 'MCP_INVALID_ARGUMENTS', message: 'Invalid filters: 3 comparisons, maximum 2' });
-      const metric = errorOf(await executor.callTool('query_metric', { dataset: 'orders', metric: 'totalRevenue', filters: [three] }));
-      expect(metric.code).toBe('MCP_INVALID_ARGUMENTS');
       // With calculations, having and filter-calculation conditions share the budget.
       const calculated = errorOf(await executor.callTool('query_dataset', {
         dataset: 'orders', measures: ['revenue'],
@@ -429,26 +426,19 @@ describe('query_dataset analysis features', () => {
     });
   });
 
-  describe('query_metric', () => {
-    it('carries filter groups, a relative range and timeKey to a metric query', async () => {
-      const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-      const { db, sql } = recording();
-      const executor = new HypequeryMCPExecutor({
-        datasets: { orders: { ...Orders, metrics: { totalRevenue } } },
-        analytics: createDatasetClient({ queryBuilder: db, now: () => NOW }),
-      });
-      const result = await executor.callTool('query_metric', {
-        dataset: 'orders', metric: 'totalRevenue', grain: 'month', timeKey: 'shippedAt',
-        filters: [US_OR_CA, { field: 'shippedAt', operator: 'inDateRange', value: 'this year' }],
-      });
-      expect(result.isError).toBeFalsy();
-      expect(sql[0]).toContain('(orders.country = ? OR orders.country = ?)');
-      expect(sql[0]).toContain('shipped_at');
-      expect(sql[0]).toContain('"2026-01-01","2027-01-01"');
-      const refused = errorOf(await executor.callTool('query_metric', {
-        dataset: 'orders', metric: 'totalRevenue', fill: true,
-      }));
-      expect(refused.code).toBe('MCP_INVALID_ARGUMENTS');
+  it('carries filter groups, a relative range and timeKey to one query', async () => {
+    const { db, sql } = recording();
+    const executor = new HypequeryMCPExecutor({
+      datasets: { orders: Orders },
+      analytics: createDatasetClient({ queryBuilder: db, now: () => NOW }),
     });
+    const result = await executor.callTool('query_dataset', {
+      dataset: 'orders', measures: ['revenue'], grain: 'month', timeKey: 'shippedAt',
+      filters: [US_OR_CA, { field: 'shippedAt', operator: 'inDateRange', value: 'this year' }],
+    });
+    expect(result.isError).toBeFalsy();
+    expect(sql[0]).toContain('(orders.country = ? OR orders.country = ?)');
+    expect(sql[0]).toContain('shipped_at');
+    expect(sql[0]).toContain('"2026-01-01","2027-01-01"');
   });
 });

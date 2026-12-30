@@ -8,12 +8,8 @@ import type {
   AnyDatasetInstance,
   DatasetQuery,
   ExecutionContext,
-  GrainedMetricRef,
-  MetricQuery,
-  MetricRef,
 } from '../types.js';
 import { protocolFilterNode } from '../utils/protocol-filter-nodes.js';
-import { getMetricGrain, getMetricRef, type MetricHandle } from '../utils/metric-handle.js';
 import { runtimeConstraints } from '../utils/row-scope.js';
 import { localDefinitionIdentity, scopedDefinitionIdentity } from './definition-identity.js';
 import { selectsAlternateTimeKey } from '../utils/dataset-time-keys.js';
@@ -101,13 +97,13 @@ export function resolveProtocolCacheKeySettings(
  * change the key; the preimage sorts and dedupes filters, so a constraint and
  * an identical caller filter (which yield the same rows) share an entry.
  */
-function effectiveFilters(query: DatasetQuery | MetricQuery, context: ExecutionContext | undefined) {
+function effectiveFilters(query: DatasetQuery, context: ExecutionContext | undefined) {
   const constraints = runtimeConstraints(context);
   if (constraints.length === 0) return query.filters;
   return [...(query.filters ?? []), ...constraints];
 }
 
-function sharedQueryFields(query: DatasetQuery | MetricQuery, context: ExecutionContext | undefined): Record<string, unknown> {
+function sharedQueryFields(query: DatasetQuery, context: ExecutionContext | undefined): Record<string, unknown> {
   const filters = effectiveFilters(query, context);
   return {
     ...(query.dimensions !== undefined ? { dimensions: [...query.dimensions] } : {}),
@@ -161,7 +157,7 @@ function deriveKey(
  * `scope` is. UTC, the client default, folds in nothing, so default queries
  * keep the keys other runtimes derive for the same release.
  */
-function partitionTimezone(query: DatasetQuery | MetricQuery): string | undefined {
+function partitionTimezone(query: DatasetQuery): string | undefined {
   return query.timezone === 'UTC' ? undefined : query.timezone;
 }
 
@@ -169,7 +165,7 @@ function partitionTimezone(query: DatasetQuery | MetricQuery): string | undefine
  * RFC 0009's normalized query has no time axis either. An alternate axis is
  * folded in like the timezone; the default, named or omitted, folds in nothing.
  */
-function partitionTimeKey(root: AnyDatasetInstance, query: DatasetQuery | MetricQuery): string | undefined {
+function partitionTimeKey(root: AnyDatasetInstance, query: DatasetQuery): string | undefined {
   return selectsAlternateTimeKey(root, query.timeKey) ? query.timeKey : undefined;
 }
 
@@ -182,8 +178,7 @@ function definitionFor(
   settings: ProtocolCacheKeySettings,
   root: AnyDatasetInstance,
   scope: string | undefined,
-  query: DatasetQuery | MetricQuery,
-  metric?: unknown,
+  query: DatasetQuery,
   engine?: string,
 ): string {
   const timezone = partitionTimezone(query);
@@ -191,7 +186,7 @@ function definitionFor(
   const partition = partitionEngine(engine);
   return settings.definitionIdentity !== undefined
     ? scopedDefinitionIdentity(settings.definitionIdentity, scope, timezone, timeKey, partition)
-    : localDefinitionIdentity(root, { metric, scope, timezone, timeKey, ...(partition ? { engine: partition } : {}) });
+    : localDefinitionIdentity(root, { scope, timezone, timeKey, ...(partition ? { engine: partition } : {}) });
 }
 
 /**
@@ -228,35 +223,9 @@ export function datasetCacheKey(
       // refuses it and the call runs uncached rather than sharing a key.
       ...(query.fill === true ? { fill: true } : {}),
     };
-    return deriveKey(settings, wire, definitionFor(settings, ds, scope, query, undefined, engine), context, query.limit);
+    return deriveKey(settings, wire, definitionFor(settings, ds, scope, query, engine), context, query.limit);
   } catch {
     // A cache failure never fails a query: run uncached.
-    return undefined;
-  }
-}
-
-/** The RFC 0013 store key for a metric query; see `datasetCacheKey`. */
-export function metricCacheKey(
-  settings: ProtocolCacheKeySettings,
-  metric: MetricRef | GrainedMetricRef,
-  query: MetricQuery,
-  context: ExecutionContext | undefined,
-  scope: string | undefined,
-  engine?: string,
-): string | undefined {
-  try {
-    const ref = getMetricRef(metric as MetricHandle);
-    const grain = getMetricGrain(metric as MetricHandle, query);
-    const wire = {
-      kind: 'metric',
-      dataset: ref.dataset.name,
-      metric: ref.name,
-      ...sharedQueryFields(query, context),
-      ...(grain !== undefined ? { by: grain } : {}),
-    };
-    const definition = definitionFor(settings, ref.dataset, scope, query, ref.spec, engine);
-    return deriveKey(settings, wire, definition, context, query.limit);
-  } catch {
     return undefined;
   }
 }

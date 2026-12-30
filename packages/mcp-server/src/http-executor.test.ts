@@ -59,14 +59,13 @@ describe('authorized HTTP MCP executor', () => {
     expect(JSON.stringify(result)).not.toContain('PRIVATE_TOKEN');
   });
 
-  it('preserves default measures and translates grain to by with metric routing removed', async () => {
+  it('preserves default measures and translates grain to by', async () => {
     const fetchFn = backend(() => json({ data: [{ revenue: '12', period: '2026-01-01 00:00:00' }] }));
     const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
-    const metric = await executor.callTool('query_metric', { dataset: 'orders', metric: 'ordersRevenue', grain: 'day' });
-    expect(metric.isError).toBeUndefined();
+    const grained = await executor.callTool('query_dataset', { dataset: 'orders', measures: ['revenue'], grain: 'day' });
+    expect(grained.isError).toBeUndefined();
     const post = fetchFn.mock.calls.find(call => call[1]?.method === 'POST')!;
-    expect(JSON.parse(post[1]?.body as string)).toEqual({ dimensions: [], filters: [], orderBy: [], limit: 20, offset: 0, includeMeta: false, by: 'day' });
-    expect(post[0]).toBe('https://python.example.test/api/v1/metrics/revenue');
+    expect(JSON.parse(post[1]?.body as string)).toEqual({ dimensions: [], measures: ['revenue'], filters: [], having: [], orderBy: [], limit: 100, offset: 0, includeMeta: false, by: 'day' });
     const defaults = backend(() => json({ data: [{ revenue: '12', orderCount: '2', latestLabel: null }] }));
     const other = await createMCPHttpExecutor({ url, fetchFn: defaults as typeof fetch });
     expect((await other.callTool('query_dataset', { dataset: 'orders' })).isError).toBeUndefined();
@@ -139,18 +138,15 @@ describe('authorized HTTP MCP executor', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
-  it('does not synthesize a dataset target from a metric-only view', async () => {
+  it('offers nothing from the metric endpoints of an older backend', async () => {
     const onlyMetric = authorized(source.endpoints.filter((endpoint: any) => endpoint.kind === 'metric'));
-    const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => init?.method === 'POST' ? json({ data: [{ revenue: '12' }] }) : json(onlyMetric));
+    const fetchFn = vi.fn(async () => json(onlyMetric));
     const executor = await createMCPHttpExecutor({ url, fetchFn: fetchFn as typeof fetch });
     expect(code(await executor.callTool('query_dataset', args))).toBe('MCP_INVALID_ARGUMENTS');
     const list = (await executor.callTool('list_datasets')).structuredContent as any;
-    expect(list.datasets).toMatchObject([{ name: 'orders', queryable: false, metricCount: 1 }]);
-    const profile = (await executor.callTool('get_dataset_schema', { dataset: 'orders' })).structuredContent as any;
-    expect(profile.endpoints).toHaveLength(1);
-    expect(profile.endpoints[0].kind).toBe('metric');
-    expect(profile.endpoints[0]).not.toHaveProperty('path');
-    expect((await executor.callTool('query_metric', { dataset: 'orders', metric: 'ordersRevenue' })).isError).toBeUndefined();
+    expect(list).toEqual({ datasets: [], total: 0 });
+    expect((await executor.listTools()).tools.map(tool => tool.name)).toEqual(['list_datasets', 'get_dataset_schema']);
+    expect(code(await executor.callTool('query_metric', { dataset: 'orders', metric: 'ordersRevenue' }))).toBe('MCP_UNKNOWN_TOOL');
   });
 
   it('asks discovery for field metadata and returns it with each endpoint profile', async () => {
@@ -183,17 +179,12 @@ describe('authorized HTTP MCP executor', () => {
     ]);
     const profile = (await executor.callTool('get_dataset_schema', { dataset: 'orders' })).structuredContent as any;
     expect(profile).toMatchObject({ name: 'orders', label: 'Orders', description: 'One row per customer order.' });
-    expect(profile.endpoints.find((endpoint: any) => endpoint.id === 'ordersRevenue').annotations.fields.revenue)
-      .toEqual({ label: 'Revenue', description: 'Gross order value in €, before refunds.' });
+    expect(profile.endpoints.find((endpoint: any) => endpoint.id === 'orders').annotations.fields.revenue)
+      .toMatchObject({ label: 'Revenue', description: 'Gross order value in €, before refunds.' });
     // Annotations are outside schemaHash, so the execution pin is unchanged.
     expect((await executor.callTool('query_dataset', args)).structuredContent).toEqual(rows);
     const post = fetchFn.mock.calls.find(call => call[1]?.method === 'POST')!;
     expect(new Headers(post[1]?.headers).get('x-hypequery-client-schema')).toBe(source.endpoints.find((endpoint: any) => endpoint.id === 'orders').schemaHash);
-
-    const metricOnly = authorized(annotated.endpoints.filter((endpoint: any) => endpoint.kind === 'metric'));
-    const metricExecutor = await createMCPHttpExecutor({ url, fetchFn: vi.fn(async () => json(metricOnly)) as typeof fetch });
-    expect(((await metricExecutor.callTool('list_datasets')).structuredContent as any).datasets[0])
-      .toMatchObject({ name: 'orders', description: 'One row per customer order.', queryable: false });
 
     const plain = await createMCPHttpExecutor({ url, fetchFn: backend() as typeof fetch });
     const plainList = (await plain.callTool('list_datasets')).structuredContent as any;
@@ -442,14 +433,14 @@ describe('authorized HTTP MCP executor', () => {
     try {
       await server.connect(serverTransport);
       await client.connect(clientTransport);
-      expect((await client.listTools()).tools).toHaveLength(4);
-      const result = await client.callTool({ name: 'query_metric', arguments: { dataset: 'orders', metric: 'ordersRevenue' } });
+      expect((await client.listTools()).tools).toHaveLength(3);
+      const result = await client.callTool({ name: 'query_dataset', arguments: { dataset: 'orders', measures: ['revenue'] } });
       expect(result.structuredContent).toEqual({ data: [{ revenue: '12' }] });
       expect(posts).toHaveLength(1);
-      expect(posts[0].path).toBe('/api/v1/metrics/revenue');
-      expect(posts[0].pin).toBe(contract.endpoints.find((endpoint: any) => endpoint.id === 'ordersRevenue').schemaHash);
-      expect(posts[0].body).not.toHaveProperty('metric');
-      const withMeta = await client.callTool({ name: 'query_metric', arguments: { dataset: 'orders', metric: 'ordersRevenue', includeMeta: true } });
+      expect(posts[0].path).toBe('/api/v1/datasets/orders/query');
+      expect(posts[0].pin).toBe(contract.endpoints.find((endpoint: any) => endpoint.id === 'orders').schemaHash);
+      expect(posts[0].body).not.toHaveProperty('dataset');
+      const withMeta = await client.callTool({ name: 'query_dataset', arguments: { dataset: 'orders', measures: ['revenue'], includeMeta: true } });
       expect(withMeta.structuredContent).toMatchObject({ meta: { rowCount: 1, cache: { hit: true } } });
     } finally { await client.close(); await server.close(); await close(backendServer); }
   });
@@ -464,7 +455,6 @@ describe('authorized HTTP MCP executor', () => {
     expect(profile.endpoints[0].limits).toMatchObject({ maxLimit: 2, defaultLimit: 2, maxOffset: 5 });
     // An agent is refused a limit above the ceiling rather than handed a shortened page.
     expect(code(await executor.callTool('query_dataset', { ...args, limit: 999 }))).toBe('MCP_INVALID_ARGUMENTS');
-    expect(code(await executor.callTool('query_metric', { dataset: 'orders', metric: 'ordersRevenue', limit: 3 }))).toBe('MCP_INVALID_ARGUMENTS');
     expect(fetchFn.mock.calls.some(call => call[1]?.method === 'POST')).toBe(false);
     await executor.callTool('query_dataset', { ...args, limit: 2 });
     const post = fetchFn.mock.calls.find(call => call[1]?.method === 'POST')!;

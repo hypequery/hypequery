@@ -145,14 +145,13 @@ describe('inDateRange query filters (RFC 0029)', () => {
     })).toThrow(/inDateRange/);
   });
 
-  it('resolves ranges inside and/or/not groups and in metric queries', () => {
+  it('resolves ranges inside and/or/not groups', () => {
     const nested = compile([{ or: [
       { and: [{ field: 'createdAt', operator: 'inDateRange', value: 'yesterday' }, { field: 'country', operator: 'eq', value: 'US' }] },
       { not: { field: 'shippedAt', operator: 'inDateRange', value: 'today' } },
     ] }]);
     expect(nested.parameters).toEqual(['2026-11-21', '2026-11-22', 'US', '2026-11-22', '2026-11-23']);
-    const metric = Orders.metric('orders', { measure: 'orders' });
-    expect(client.toSQL(metric, { filters: [{ field: 'createdAt', operator: 'inDateRange', value: 'last month' }] }))
+    expect(client.toSQL(Orders, { measures: ['orders'], filters: [{ field: 'createdAt', operator: 'inDateRange', value: 'last month' }] }))
       .toContain("toDateTime64(orders.created_at, 9, 'Europe/Berlin') >= ?");
   });
 });

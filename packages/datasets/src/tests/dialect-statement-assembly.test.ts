@@ -1,5 +1,5 @@
 /**
- * Planner-assembled statements (derived datasets, derived metrics, time
+ * Planner-assembled statements (derived datasets, time
  * measures) take ordering and pagination from the datasets dialect, so an
  * engine can normalize NULL placement and its OFFSET rules.
  */
@@ -12,7 +12,6 @@ import { divide, nullIfZero } from '../formulas.js';
 import { measure } from '../measure.js';
 import { belongsTo } from '../relationships.js';
 import type { QueryBuilderFactoryLike } from '../query-builder-protocol.js';
-import type { MetricHandle } from '../types.js';
 import { clickhouseDatasetSqlDialect } from '../utils/clickhouse-dataset-sql-dialect.js';
 import { completeDatasetSqlDialect, defineDatasetSqlDialectRules } from '../utils/dataset-sql-dialect.js';
 import { createRenderingBuilderFactory } from './support/sql-equality-harness.js';
@@ -43,10 +42,7 @@ const Orders = dataset('orders', {
     rolling: measure.trailing('revenue', { amount: 7, unit: 'day' }),
   },
 });
-const Aov = (Orders.metric('aovMetric', {
-  uses: { revenue: Orders.metric('r', { measure: 'revenue' }), orders: Orders.metric('o', { measure: 'orders' }) },
-  formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-}) as unknown as { by(grain: 'day'): MetricHandle }).by('day');
+
 
 const factory: QueryBuilderFactoryLike = { ...createRenderingBuilderFactory(), datasetSqlDialect: strictRules };
 const client = createDatasetClient({ queryBuilder: factory });
@@ -140,25 +136,8 @@ describe('dialect ordering and pagination', () => {
     expect(sql).toMatch(/ORDER BY `period` ASC NULLS LAST LIMIT 9223372036854775807 OFFSET 3$/);
   });
 
-  it('derived metric statements', () => {
-    expect(client.toSQL(Aov as never, { limit: 5 } as never)).toMatch(/ORDER BY `period` ASC NULLS LAST LIMIT 5$/);
-    expect(client.toSQL(Aov as never, { orderBy: [{ field: 'aovMetric', direction: 'desc' }], offset: 2 } as never))
-      .toMatch(/ORDER BY `aovMetric` DESC NULLS LAST LIMIT 9223372036854775807 OFFSET 2$/);
-  });
-
-  it('renders derived measure and derived metric formulas through the same dialect rules', () => {
+  it('renders derived measure formulas through the same dialect rules', () => {
     expect(client.toSQL(Orders, { dimensions: ['status'], measures: ['aov'] }))
       .toContain('(CAST(`revenue` AS DOUBLE) / NULLIF(`orders`, 0)) AS `aov`');
-    expect(client.toSQL(Aov as never, {} as never))
-      .toContain('(CAST(`revenue` AS DOUBLE) / NULLIF(`orders`, 0)) AS `aovMetric`');
-  });
-
-  it('rejects a derived metric formula input that was not declared', () => {
-    const Broken = Orders.metric('broken', {
-      uses: { revenue: Orders.metric('r2', { measure: 'revenue' }) },
-      formula: (() => ({ __type: 'formula_expr', expression: { kind: 'ref', name: 'revenue; DROP TABLE x' }, toSQL: () => '' })) as never,
-    }) as MetricHandle;
-    expect(() => createDatasetClient({ queryBuilder: createRenderingBuilderFactory() }).toSQL(Broken as never, {} as never))
-      .toThrow(/formula references undeclared input "revenue; DROP TABLE x"/);
   });
 });

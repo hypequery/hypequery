@@ -221,6 +221,6 @@ Only trust tenant headers at a boundary you control, such as a server-to-server 
 
 ## MCP tenant context
 
-For MCP, run tenant-scoped servers with a trusted `tenantId`. The MCP server forwards that value as dataset runtime tenant context for `query_dataset` and `query_metric`.
+For MCP, run tenant-scoped servers with a trusted `tenantId`. The MCP server forwards that value as dataset runtime tenant context for `query_dataset`.
 
 If registered datasets have `tenantKey`, the MCP server requires tenant scope at startup. This keeps agent calls inside the governed tenant boundary.

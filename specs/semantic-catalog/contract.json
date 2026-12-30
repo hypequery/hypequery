@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "datasets": {
     "customers": {
       "name": "customers",
@@ -38,7 +38,6 @@
           "field": "id"
         }
       },
-      "metrics": {},
       "filters": {
         "country": {
           "field": "country",
@@ -282,7 +281,6 @@
           ]
         }
       },
-      "metrics": {},
       "filters": {
         "status": {
           "field": "status",
@@ -339,5 +337,5 @@
       }
     }
   },
-  "contentHash": "3143beb0c104a7858f913de7a04595d778244a20855c9a089d96e1c8e9eb5974"
+  "contentHash": "49b4d04f116a18896ad822bfb3c2aae92357e92a737ee49297ff17e828bf623a"
 }

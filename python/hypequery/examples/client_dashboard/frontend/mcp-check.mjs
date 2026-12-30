@@ -19,10 +19,10 @@ for (const [index, token] of tokens.entries()) {
   try {
     await client.connect(transport);
     pid = transport.pid;
-    assert.equal((await client.listTools()).tools.length, 4);
-    const metric = await client.callTool({ name: 'query_metric', arguments: { dataset: 'orders', metric: 'sales' } });
-    assert(!metric.isError);
-    assert.match(metric.structuredContent.data[0].sales, index === 0 ? /^60(?:\.0+)?$/ : /^1000(?:\.0+)?$/);
+    assert.equal((await client.listTools()).tools.length, 3);
+    const total = await client.callTool({ name: 'query_dataset', arguments: { dataset: 'orders', measures: ['revenue'] } });
+    assert(!total.isError);
+    assert.match(total.structuredContent.data[0].revenue, index === 0 ? /^60(?:\.0+)?$/ : /^1000(?:\.0+)?$/);
     const rows = [];
     for (let offset = 0; offset < (index === 0 ? 3 : 2); offset++) {
       const result = await client.callTool({ name: 'query_dataset', arguments: {
@@ -43,4 +43,4 @@ for (const [index, token] of tokens.entries()) {
     assert(tokens.every(value => !stderr.includes(value)));
   }
 }
-console.log('Installed CLI → Python → ClickHouse passed: both principals, metric, nullable pages, metadata, rejected context/SQL and child shutdown.');
+console.log('Installed CLI → Python → ClickHouse passed: both principals, totals, nullable pages, metadata, rejected context/SQL and child shutdown.');

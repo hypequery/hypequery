@@ -15,7 +15,6 @@ from hypequery.serve import (
     Principal,
     add_client_contract_endpoint,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
 )
 from sqlite_executor import BrowserFixtureExecutor
@@ -51,16 +50,6 @@ def installed(executor: BrowserFixtureExecutor) -> Api:
         dataset=orders,
         client=client,
         policy=policy,
-        client_profile=profile,
-    )
-    add_metric_endpoint(
-        api,
-        "/sales",
-        dataset=orders,
-        client=client,
-        policy=policy,
-        measure="revenue",
-        name="sales",
         client_profile=profile,
     )
     add_client_contract_endpoint(api)

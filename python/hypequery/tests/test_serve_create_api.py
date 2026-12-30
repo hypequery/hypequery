@@ -1,4 +1,4 @@
-"""`create_api`: declared datasets, metrics and discovery, and the development docs."""
+"""`create_api`: declared datasets and discovery, and the development docs."""
 
 from __future__ import annotations
 
@@ -34,7 +34,6 @@ from hypequery.serve import (
     api_key,
     create_api,
     create_dataset_endpoint,
-    create_metric_endpoint,
     openapi_document,
     to_asgi_app,
 )
@@ -77,7 +76,7 @@ def _client(api: Api) -> AsgiClient:
 # --- declared endpoints ---------------------------------------------------
 
 
-def test_datasets_and_metrics_are_served_at_their_typescript_paths() -> None:
+def test_datasets_are_served_at_their_typescript_paths() -> None:
     executor = Executor()
     client = create_dataset_client(executor=executor)
     orders, invoices = _orders(), _orders("invoices")
@@ -91,9 +90,6 @@ def test_datasets_and_metrics_are_served_at_their_typescript_paths() -> None:
                 dataset=invoices, client=client, policy=EndpointPolicy(public=True)
             ),
         },
-        metrics={
-            "orderCount": create_metric_endpoint(dataset=orders, measure="total", client=client)
-        },
     )
     http = _client(api)
     query = {"measures": ["total"]}
@@ -102,9 +98,6 @@ def test_datasets_and_metrics_are_served_at_their_typescript_paths() -> None:
         "data": [{"total": "7"}]
     }
     assert http.post("/analytics/datasets/bills/query", json=query).status_code == 200
-    metric = http.post("/analytics/metrics/orderCount", json={}, headers=AUTH)
-    # The key names the metric, as in TypeScript: its output alias is orderCount.
-    assert metric.json() == {"data": [{"orderCount": "7"}]}
     assert http.get("/analytics/discovery").status_code == 401
     discovery = http.get("/analytics/discovery", headers=AUTH).json()
     assert [entry["name"] for entry in discovery["datasets"]] == ["invoices", "orders"]
@@ -133,7 +126,6 @@ def test_discovery_follows_its_policy_or_is_left_out() -> None:
     [
         ({"datasets": {"orders": _orders()}}, ValueError, "client"),
         ({"datasets": {"orders": "orders"}}, TypeError, "datasets entry"),
-        ({"metrics": {"total": _orders()}}, TypeError, "create_metric_endpoint"),
         ({"datasets": {"not a name": _orders()}, "client": True}, ProtocolIdentifierError, None),
         ({"datasets": {"orders": _orders()}, "client": True, "discovery": "yes"}, TypeError, None),
         ({"events": object()}, TypeError, "events"),
@@ -150,13 +142,11 @@ def test_declared_endpoints_are_checked(
         create_api(auth=_authenticate, **options)
 
 
-def test_a_metric_is_not_a_dataset_entry() -> None:
+def test_an_endpoint_is_installed_on_an_api() -> None:
     client = create_dataset_client(executor=Executor())
-    metric = create_metric_endpoint(dataset=_orders(), measure="total", client=client)
-    with pytest.raises(TypeError, match="datasets entry"):
-        create_api(auth=_authenticate, datasets={"orders": metric})
+    endpoint = create_dataset_endpoint(dataset=_orders(), client=client)
     with pytest.raises(TypeError, match="installed on an Api"):
-        metric.install(object(), "/x")  # type: ignore[arg-type]
+        endpoint.install(object(), "/x")  # type: ignore[arg-type]
 
 
 def test_api_events_report_for_endpoints_without_their_own() -> None:

@@ -1,19 +1,19 @@
 ---
 title: Tools
-description: 'The four tools the hypequery MCP server gives agents (list_datasets, get_dataset_schema, query_metric, query_dataset), their arguments, pagination and errors.'
+description: 'The three tools the hypequery MCP server gives agents (list_datasets, get_dataset_schema, query_dataset), their arguments, pagination and errors.'
 ---
 
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
 The MCP server exposes semantic tools over your dataset registry. Agents do not receive a SQL tool.
 
-`list_datasets` and `get_dataset_schema` are always listed. `query_metric` is listed once a dataset defines a named metric, and `query_dataset` once a dataset can be queried directly; a query tool with nothing under it is left out, so an agent never spends a call on it.
+`list_datasets` and `get_dataset_schema` are always listed. `query_dataset` is listed once there is a dataset to query, so an agent never spends a call on a tool with nothing under it. (The `query_metric` tool was removed with standalone metrics in `@hypequery/datasets` 1.0; [query a measure instead](/docs/datasets/metrics#move-to-dataset-measures).)
 
-Each query tool's input schema lists every dataset's dimensions, measures and filters in one object, which is the shape Claude, OpenAI and other model APIs accept. Each option is labelled with the datasets it belongs to (for example `For dataset "orders" only.`), but the schema cannot enforce that, so the server checks every call against that dataset's own fields and returns an `MCP_INVALID_ARGUMENTS` error the agent can correct from.
+Its input schema lists every dataset's dimensions, measures and filters in one object, which is the shape Claude, OpenAI and other model APIs accept. Each option is labelled with the datasets it belongs to (for example `For dataset "orders" only.`), but the schema cannot enforce that, so the server checks every call against that dataset's own fields and returns an `MCP_INVALID_ARGUMENTS` error the agent can correct from.
 
 ## `list_datasets`
 
-Lists registered datasets with description, dimension count, measure count, and metric count. Each entry also has `queryable`, which is `false` when the dataset can only be reached through named metrics.
+Lists registered datasets with description, dimension count and measure count.
 
 When bridging a Python backend (`--client-contract-url`), each `description` is the fixed text `Authorized client endpoints.`, and the counts cover every endpoint the principal may call for that dataset.
 
@@ -35,8 +35,7 @@ Example response:
       "name": "orders",
       "description": "Customer orders and revenue data",
       "dimensionCount": 5,
-      "measureCount": 4,
-      "metricCount": 2
+      "measureCount": 4
     }
   ],
   "total": 1
@@ -46,9 +45,9 @@ Example response:
 
 ## `get_dataset_schema`
 
-Returns metadata for one dataset, including dimensions, measures, named metrics, filters, tenant key, time key, limits, and relationship metadata when present. A measure computed from another one carries its `kind` and parameters: `window` or `shift` (with `requiresTimeRange`), `nested` (`grain`, `timeGrain`, `then`) or `total` (`keep` or `exclude`), so an agent can say what the number means.
+Returns metadata for one dataset, including dimensions, measures, filters, tenant key, time key, limits, and relationship metadata when present. A measure computed from another one carries its `kind` and parameters: `window` or `shift` (with `requiresTimeRange`), `nested` (`grain`, `timeGrain`, `then`) or `total` (`keep` or `exclude`), so an agent can say what the number means.
 
-When bridging a Python backend, the response is `{ name, queryable, endpoints: [...] }` instead. Each endpoint carries its own dimensions, measures, filters (with the operators each one allows), limits and time settings. Tenant keys, time-key columns and relationship metadata stay on the server. Relationship entries include `queryable` and `fields`, so agents can discover which related fields (for example `customer.country`) a query may reference. See [Relationships](/docs/datasets/relationships).
+When bridging a Python backend, the response is `{ name, endpoints: [...] }` instead. Each endpoint carries its own dimensions, measures, filters (with the operators each one allows), limits and time settings. Tenant keys, time-key columns and relationship metadata stay on the server. Relationship entries include `queryable` and `fields`, so agents can discover which related fields (for example `customer.country`) a query may reference. See [Relationships](/docs/datasets/relationships).
 
 <CodeBlock>
 ```json
@@ -63,35 +62,9 @@ When bridging a Python backend, the response is `{ name, queryable, endpoints: [
 
 Labels and descriptions from your dataset definitions are included here, so they matter for agent behavior. Synonyms, example values, formats, units and currencies are included too: in local mode on each field, and when bridging a backend in each endpoint's `annotations.fields`.
 
-## `query_metric`
-
-Runs one named metric handle attached to a dataset. Listed only when at least one dataset defines a metric.
-
-<CodeBlock>
-```json
-{
-  "name": "query_metric",
-  "arguments": {
-    "dataset": "orders",
-    "metric": "revenue",
-    "dimensions": ["country"],
-    "filters": [
-      { "field": "status", "operator": "eq", "value": "completed" }
-    ],
-    "orderBy": [
-      { "field": "revenue", "direction": "desc" }
-    ],
-    "limit": 10
-  }
-}
-```
-</CodeBlock>
-
-Use `query_metric` when the agent should ask for a stable KPI such as `revenue`, `averageOrderValue`, or `monthlyRevenue`.
-
 ## `query_dataset`
 
-Runs an ad hoc dataset query with selected dimensions and measures.
+Queries one dataset with selected dimensions and measures.
 
 <CodeBlock>
 ```json
@@ -111,15 +84,15 @@ Runs an ad hoc dataset query with selected dimensions and measures.
 ```
 </CodeBlock>
 
-The MCP argument is called `measures`, matching dataset queries in `@hypequery/datasets`. Derived or named metrics such as `averageOrderValue` are not measures and can only be queried through `query_metric`.
+The MCP argument is called `measures`, matching dataset queries in `@hypequery/datasets`. Derived measures such as `averageOrderValue` are selected the same way.
 
 At least one dimension or measure must be specified, otherwise the query is rejected.
 
 ## Other query arguments
 
-Besides `dimensions`, `measures`, `filters`, `orderBy`, `grain`, `limit` and `offset`, the query tools accept:
+Besides `dimensions`, `measures`, `filters`, `orderBy`, `grain`, `limit` and `offset`, `query_dataset` accepts:
 
-- `having`: conditions on aggregated measure values (`query_dataset`);
+- `having`: conditions on aggregated measure values;
 - `timezone`: an IANA zone for time buckets and offset-free timestamps;
 - `orderBy` on `period` when `grain` sets a time grain.
 
@@ -134,15 +107,15 @@ Two arguments depend on how the server runs:
 
 A server over datasets, local or hosted, also offers the analysis features of the semantic query protocol. Each one is in the tool's input schema only when the server can run it, so an agent never sees an option every call would fail.
 
-| Argument | Tools | What it does |
-| --- | --- | --- |
-| `filters` groups | both | `{ "and": [...] }`, `{ "or": [...] }` and `{ "not": ... }` beside flat filters, nested freely. Each filter inside keeps its field's operators. |
-| `inDateRange` | both | A relative range on a time field, resolved by the server in the query `timezone`. |
-| `timeKey` | both | The time axis for `grain`, on a dataset with more than one. |
-| `fill` | `query_dataset` | Every `grain` period of the filtered time range, empty ones included. |
-| `calculations` | `query_dataset` | Query-scoped variants of measures: `filter`, `shift`, `window`, `formula`, `compare`, `rank`, `share`, `total` (a measure at a coarser grain on every row) and `nested` (a measure per dimensions plus a finer grain, then averaged, summed, or the min or max taken). |
-| `limitBy` | `query_dataset` | The first `n` rows of each group, in `orderBy` order. |
-| `other` | `query_dataset` | The top `n` values of a dimension, with the rest grouped under one label. |
+| Argument | What it does |
+| --- | --- |
+| `filters` groups | `{ "and": [...] }`, `{ "or": [...] }` and `{ "not": ... }` beside flat filters, nested freely. Each filter inside keeps its field's operators. |
+| `inDateRange` | A relative range on a time field, resolved by the server in the query `timezone`. |
+| `timeKey` | The time axis for `grain`, on a dataset with more than one. |
+| `fill` | Every `grain` period of the filtered time range, empty ones included. |
+| `calculations` | Query-scoped variants of measures: `filter`, `shift`, `window`, `formula`, `compare`, `rank`, `share`, `total` (a measure at a coarser grain on every row) and `nested` (a measure per dimensions plus a finer grain, then averaged, summed, or the min or max taken). |
+| `limitBy` | The first `n` rows of each group, in `orderBy` order. |
+| `other` | The top `n` values of a dimension, with the rest grouped under one label. |
 
 The flat filter list still works and still means AND, so existing calls are unchanged.
 
@@ -193,7 +166,7 @@ When bridging a backend (`--client-contract-url`), none of these are offered: a 
 
 ## Pagination
 
-`query_metric` and `query_dataset` both accept `limit` and `offset` for paging through large result sets. `offset` skips the given number of rows before returning results.
+`query_dataset` accepts `limit` and `offset` for paging through large result sets. `offset` skips the given number of rows before returning results.
 
 - `limit` defaults to 100. `offset` may not exceed 10,000.
 - A dataset's own limits, and when bridging, each endpoint's `maxLimit`, can lower both caps.
@@ -212,7 +185,7 @@ A failed tool call returns `isError: true`, a text line such as `Error [MCP_INVA
 | Code | Category | Retry? | Meaning |
 | --- | --- | --- | --- |
 | `MCP_INVALID_ARGUMENTS` | `correctable_input` | fix the call | An argument is unknown, the wrong type, or outside a limit |
-| `MCP_NOT_FOUND` | `correctable_input` | fix the call | The dataset or metric doesn't exist |
+| `MCP_NOT_FOUND` | `correctable_input` | fix the call | The dataset doesn't exist |
 | `MCP_UNKNOWN_TOOL` | `correctable_input` | fix the call | The tool name is not one the server exposes |
 | `MCP_UNAUTHORIZED` | `unauthorized` | no | The backend refused the credentials |
 | `MCP_STALE_CONTRACT` | `stale_contract` | yes, after listing tools again (a local server: after a restart) | Definitions changed under the call |

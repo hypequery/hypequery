@@ -10,7 +10,6 @@ import {
   type DimensionCatalogEntry,
   type MeasureCatalogEntry,
   type SegmentCatalogEntry,
-  type MetricCatalogEntry,
   type FilterCatalogEntry,
   type RelationshipCatalogEntry,
 } from './catalog.js';
@@ -27,7 +26,7 @@ import { snapshotSemanticMetadata } from './utils/semantic-metadata.js';
  * Version of the semantic contract format. Bump when the serialized shape
  * changes in a way that snapshot consumers must account for.
  */
-export const SEMANTIC_CONTRACT_VERSION = 3;
+export const SEMANTIC_CONTRACT_VERSION = 4;
 
 export interface ContractDimension extends SemanticMetadata {
   type: DimensionCatalogEntry['type'];
@@ -53,19 +52,6 @@ export interface ContractMeasure extends SemanticMetadata, WindowCatalogMetadata
   description?: string;
   /** Present, as `true`, when the measure returns an estimate. */
   approximate?: true;
-}
-
-export interface ContractMetric extends SemanticMetadata {
-  kind: MetricCatalogEntry['kind'];
-  valueType: MetricCatalogEntry['valueType'];
-  label?: string;
-  description?: string;
-  dimensions: string[];
-  measures?: string[];
-  filters: string[];
-  grains: string[];
-  grain?: string;
-  requires?: string[];
 }
 
 export interface ContractFilter extends SemanticMetadata {
@@ -106,7 +92,6 @@ export interface ContractDataset extends SemanticMetadata {
   dimensions: Record<string, ContractDimension>;
   measures: Record<string, ContractMeasure>;
   derivedMeasures?: DatasetCatalog['derivedMeasures'];
-  metrics: Record<string, ContractMetric>;
   filters: Record<string, ContractFilter>;
   /** Named segments (label and description only); absent when none are declared. */
   segments?: Record<string, SegmentCatalogEntry>;
@@ -206,9 +191,6 @@ function datasetToContract(catalog: DatasetCatalog, includeSql: boolean): Contra
     ...(catalog.derivedMeasures !== undefined ? {
       derivedMeasures: sortedRecord(Object.entries(catalog.derivedMeasures)),
     } : {}),
-    metrics: sortedRecord(
-      Object.entries(catalog.metrics).map(([name, entry]) => [name, metricToContract(entry)]),
-    ),
     filters: sortedRecord(
       Object.entries(catalog.filters).map(([name, entry]) => [name, filterToContract(entry)]),
     ),
@@ -267,22 +249,6 @@ function measureToContract(entry: MeasureCatalogEntry, includeSql: boolean): Con
     ...(entry.description !== undefined ? { description: entry.description } : {}),
     ...snapshotSemanticMetadata(entry),
     ...(entry.approximate ? { approximate: true as const } : {}),
-  };
-}
-
-function metricToContract(entry: MetricCatalogEntry): ContractMetric {
-  return {
-    kind: entry.kind,
-    valueType: entry.valueType,
-    ...(entry.label !== undefined ? { label: entry.label } : {}),
-    ...(entry.description !== undefined ? { description: entry.description } : {}),
-    ...snapshotSemanticMetadata(entry),
-    dimensions: uniqueSorted(entry.dimensions),
-    ...(entry.measures !== undefined ? { measures: uniqueSorted(entry.measures) } : {}),
-    filters: uniqueSorted(entry.filters),
-    grains: uniqueSorted(entry.grains),
-    ...(entry.grain !== undefined ? { grain: entry.grain } : {}),
-    ...(entry.requires !== undefined ? { requires: uniqueSorted(entry.requires) } : {}),
   };
 }
 

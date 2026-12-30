@@ -13,7 +13,6 @@ import type {
   ServeQueriesMap,
   ServeRequest,
   StandaloneQueryDefinition,
-  MetricsConfig,
   DatasetsConfig,
   ServeSchema,
 } from "./types.js";
@@ -151,15 +150,14 @@ export function serve<
   TContext extends Record<string, unknown> = Record<string, unknown>,
   TAuth extends AuthContext = AuthContext,
   TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-  TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
   TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
 >(
-  config: ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>
+  config: ServeConfig<TContext, TAuth, TQueries, TDatasets>
 ): ServeBuilder<
   ServeEndpointMap<TQueries, TContext, TAuth>
-    & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+    & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
   TContext,
   TAuth
 > {
-  return defineServe<TContext, TAuth, TQueries, TMetrics, TDatasets>(config);
+  return defineServe<TContext, TAuth, TQueries, TDatasets>(config);
 }

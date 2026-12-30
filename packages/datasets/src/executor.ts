@@ -1,22 +1,18 @@
 /** Dataset client orchestration: runtime defaults, caching, limits and target dispatch. */
 import type {
-  MetricRef, GrainedMetricRef, MetricQuery, MetricQueryFor, MetricResult, MetricResultFor,
   DatasetQuery, DatasetQueryFor, DatasetQueryResult, DatasetQueryResultFor,
   ExecutionContext, AnyDatasetInstance, DatasetInstance,
-  DatasetRowFor, MetricRowFor, SemanticStreamResult, SemanticArrowStreamResult, QueryCostSetting,
+  DatasetRowFor, SemanticStreamResult, SemanticArrowStreamResult, QueryCostSetting,
 } from './types.js';
-import type { QueryBuilderFactoryInput } from './query-builder-protocol.js';
+import type { QueryBuilderFactoryInput, QueryBuilderFactoryLike } from './query-builder-protocol.js';
 import { toQueryBuilderFactory } from './query-builder-protocol.js';
 import type { ValidationResult } from './validation.js';
-import { MetricQueryEngine } from './metric-query-engine.js';
 import { runDatasetQuery, validateDatasetQuery, type DatasetQueryExecutionOptions } from './dataset-query.js';
-import { assertMetricHandle, getMetricRef } from './utils/metric-handle.js';
-import { validateMetricQueryInput } from './utils/metric-query-validation.js';
 import { prepareDatasetQuery } from './utils/compile-dataset-query.js';
 import { calculationColumns } from './utils/query-calculation-outputs.js';
 import { snapshotExecutionContext } from './utils/snapshot-execution-context.js';
 import type { DatasetCompilation } from './dataset-compilation.js';
-import { isDatasetInstance } from './utils/dataset-target.js';
+import { assertDatasetTarget } from './utils/dataset-target.js';
 import { withResolvedRelativeDates } from './utils/relative-date-filters.js';
 import { queryTimezoneErrors } from './utils/query-timezone.js';
 import { getRuntimeTenantId } from './utils/tenant-runtime.js';
@@ -24,7 +20,7 @@ import { QueryCostTracker, type StatementCostCollector } from './utils/query-cos
 import { resolveDatasetSqlDialect } from './utils/dataset-sql-dialect.js';
 import { resolveResultLimit, withResultLimit } from './utils/result-limits.js';
 import { semanticStreamMeta, serializeMeasureBatches } from './utils/semantic-stream.js';
-import { datasetForStream, metricForStream } from './utils/stream-ceiling.js';
+import { datasetForStream } from './utils/stream-ceiling.js';
 import { resolveDatasetCacheRuntime, type ClientCacheDefaults } from './utils/dataset-cache-policy.js';
 import {
   SemanticQueryCache,
@@ -33,14 +29,9 @@ import {
 } from './cache/semantic-query-cache.js';
 import {
   datasetCacheKey,
-  metricCacheKey,
   resolveProtocolCacheKeySettings,
   type ProtocolCacheKeySettings,
 } from './cache/protocol-cache-keys.js';
-
-// Preserve the existing module surface for internal consumers.
-export { MetricQueryEngine } from './metric-query-engine.js';
-export type { MetricQueryEngineOptions } from './metric-query-engine.js';
 
 export interface CreateDatasetClientOptions {
   /** Default IANA timezone for buckets and local time-key bounds. Queries can override it. */
@@ -51,7 +42,7 @@ export interface CreateDatasetClientOptions {
    * tests and replays.
    */
   now?: () => Date;
-  /** Query builder factory for executing semantic metric and dataset queries. */
+  /** Query builder factory for executing dataset queries. */
   queryBuilder: QueryBuilderFactoryInput;
   /**
    * Result-cache defaults for this client. Results are keyed by the canonical
@@ -64,40 +55,16 @@ export interface CreateDatasetClientOptions {
   /**
    * Reports the rows and bytes the database read for each `execute()` of a
    * dataset, with the dataset and tenant. Off by default: measuring makes
-   * ClickHouse finish a query before it sends the first row. Streams and
-   * standalone metrics are not measured. Needs `@hypequery/clickhouse` 2.18.0
-   * for the counters; other engines report only the dataset, tenant and
-   * whether the result was cached.
+   * ClickHouse finish a query before it sends the first row. Streams
+   * are not measured. Needs `@hypequery/clickhouse` 2.18.0 for the counters;
+   * other engines report only the dataset, tenant and whether the result was
+   * cached.
    */
   queryCost?: QueryCostSetting;
 }
 
-export type SemanticTarget = MetricRef | GrainedMetricRef | AnyDatasetInstance;
-
-export type SemanticQuery<TTarget extends SemanticTarget> =
-  TTarget extends AnyDatasetInstance ? DatasetQuery : MetricQuery;
-
-export type SemanticResult<
-  TTarget extends SemanticTarget,
-  TRow = Record<string, unknown>,
-> = TTarget extends AnyDatasetInstance
-  ? DatasetQueryResult<TRow>
-  : MetricResult<TRow>;
-
 type TypedDataset<TDatasetName extends string = string> =
   DatasetInstance<any, any, any, TDatasetName>;
-
-type TypedMetricRef<
-  TDatasetName extends string,
-  TMetricName extends string,
-  TDataset extends TypedDataset<TDatasetName>,
-> = MetricRef<TDatasetName, TMetricName, any, TDataset>;
-
-type TypedGrainedMetricRef<
-  TDatasetName extends string,
-  TMetricName extends string,
-  TDataset extends TypedDataset<TDatasetName>,
-> = GrainedMetricRef<TDatasetName, TMetricName, any, TDataset>;
 
 export interface DatasetClient {
   execute<
@@ -108,47 +75,14 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<DatasetQueryResultFor<TDataset, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: TypedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: TQuery,
-    context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: TQuery,
-    context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: TQuery,
-    context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
   /** Explicit row types opt into the legacy dynamic query contract. */
-  execute<TRow = never, TTarget extends SemanticTarget = SemanticTarget>(
+  execute<TRow = never, TTarget extends AnyDatasetInstance = AnyDatasetInstance>(
     target: [TRow] extends [never] ? never : TTarget,
-    query?: SemanticQuery<TTarget>,
+    query?: DatasetQuery,
     context?: ExecutionContext,
-  ): Promise<SemanticResult<TTarget, TRow>>;
+  ): Promise<DatasetQueryResult<TRow>>;
   /**
-   * Stream a semantic target's rows in batches, with the same validation,
+   * Stream a dataset's rows in batches, with the same validation,
    * tenant scoping, `maxResultSize` ceiling and row types as `execute()`. Rows
    * flow as ClickHouse sends them, so memory stays flat however many there
    * are. Streams never use the result cache and report no pagination.
@@ -161,25 +95,14 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<SemanticStreamResult<DatasetRowFor<TDataset, TQuery>>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  stream<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: TQuery,
-    context?: ExecutionContext,
-  ): Promise<SemanticStreamResult<MetricRowFor<TDataset, TMetricName, TQuery>>>;
   /** Explicit row types opt into the legacy dynamic query contract. */
-  stream<TRow = never, TTarget extends SemanticTarget = SemanticTarget>(
+  stream<TRow = never, TTarget extends AnyDatasetInstance = AnyDatasetInstance>(
     target: [TRow] extends [never] ? never : TTarget,
-    query?: SemanticQuery<TTarget>,
+    query?: DatasetQuery,
     context?: ExecutionContext,
   ): Promise<SemanticStreamResult<TRow>>;
   /**
-   * Stream a semantic target's result as Arrow IPC stream bytes, under the
+   * Stream a dataset query's result as Arrow IPC stream bytes, under the
    * same validation, tenant scoping and `maxResultSize` ceiling as `execute()`.
    * Columns keep their native database types. Decode with any Arrow reader:
    *
@@ -195,33 +118,22 @@ export interface DatasetClient {
     query?: DatasetQueryFor<TDataset>,
     context?: ExecutionContext,
   ): Promise<SemanticArrowStreamResult>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  streamArrow<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-  >(
-    target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: MetricQueryFor<TDataset, TMetricName>,
-    context?: ExecutionContext,
-  ): Promise<SemanticArrowStreamResult>;
   /** Compile the actual dataset execution SQL, including ceilings and pagination overfetch.
    * SQL and parameters are trusted-only; describe()/JSON serialization omit values.
-   * Standalone metric handles are not supported.
    */
   compileDataset<TDataset extends TypedDataset>(
     target: TDataset,
     query?: DatasetQueryFor<TDataset>,
     context?: ExecutionContext,
   ): DatasetCompilation;
-  toSQL<TTarget extends SemanticTarget>(
+  toSQL<TTarget extends AnyDatasetInstance>(
     target: TTarget,
-    query?: SemanticQuery<TTarget>,
+    query?: DatasetQuery,
     context?: ExecutionContext,
   ): string;
-  validate<TTarget extends SemanticTarget>(
+  validate<TTarget extends AnyDatasetInstance>(
     target: TTarget,
-    query?: SemanticQuery<TTarget>,
+    query?: DatasetQuery,
     context?: ExecutionContext,
   ): ValidationResult;
   /** Lookup counters for this client's semantic result cache. */
@@ -233,7 +145,8 @@ export interface DatasetClient {
   clearCache(): Promise<boolean>;
 }
 
-export class DatasetClientImpl extends MetricQueryEngine implements DatasetClient {
+export class DatasetClientImpl implements DatasetClient {
+  private readonly builderFactory: QueryBuilderFactoryLike;
   private readonly defaultTimezone: string;
   private readonly now: () => Date;
   private readonly queryCache: SemanticQueryCache;
@@ -247,7 +160,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     if (!options.queryBuilder) {
       throw new Error('createDatasetClient requires a queryBuilder.');
     }
-    super({ builderFactory: options.queryBuilder });
+    this.builderFactory = toQueryBuilderFactory(options.queryBuilder);
     const timezoneErrors = queryTimezoneErrors(options.timezone);
     if (timezoneErrors.length) throw new Error(timezoneErrors[0]);
     this.defaultTimezone = options.timezone ?? 'UTC';
@@ -268,7 +181,13 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     };
   }
 
-  private withTimezone<T extends DatasetQuery | MetricQuery>(query: T): T {
+  /** The call's builder override, else the client's own factory. */
+  private resolveBuilderFactory(context?: ExecutionContext): QueryBuilderFactoryLike {
+    const override = context?.runtime?.builderFactory;
+    return override ? toQueryBuilderFactory(override) : this.builderFactory;
+  }
+
+  private withTimezone(query: DatasetQuery): DatasetQuery {
     return query.timezone !== undefined
       ? query : { ...query, timezone: this.defaultTimezone };
   }
@@ -278,17 +197,12 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
    * date range resolved at one reading of the clock (RFC 0029), so the cache
    * key, validation and SQL all use the same absolute bounds.
    */
-  private prepareQuery<T extends DatasetQuery | MetricQuery>(target: unknown, input: T): T {
+  private prepareQuery(ds: AnyDatasetInstance, input: DatasetQuery): DatasetQuery {
     const query = this.withTimezone(input);
     // A bad zone is left as written for validation to report, so `validate()`
     // returns it as an error instead of throwing here.
     if (!Array.isArray(query.filters)) return query;
-    let ds: AnyDatasetInstance | undefined;
-    if (isDatasetInstance(target)) ds = target;
-    else {
-      try { ds = getMetricRef(target as MetricRef).dataset; } catch { ds = undefined; }
-    }
-    return ds ? withResolvedRelativeDates(ds, query, this.now()) : query;
+    return withResolvedRelativeDates(ds, query, this.now());
   }
 
   getCacheStats(): SemanticCacheStats {
@@ -311,7 +225,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     const builderOverride = context?.runtime?.builderFactory;
     if (
       builderOverride &&
-      toQueryBuilderFactory(builderOverride) !== this.getBuilderFactory() &&
+      toQueryBuilderFactory(builderOverride) !== this.builderFactory &&
       context.cache?.scope == null
     ) {
       // A per-call builder override can point at a different data source; the
@@ -342,7 +256,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
   }
 
   /**
-   * Execute a semantic target.
+   * Execute a dataset query.
    */
   execute<
     TDataset extends DatasetInstance<any, any, any, any>,
@@ -352,77 +266,40 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<DatasetQueryResultFor<TDataset, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends DatasetInstance<any, any, any, TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: MetricRef<TDatasetName, TMetricName, any, TDataset>,
-    query?: TQuery,
+  execute<TRow = never, TTarget extends AnyDatasetInstance = AnyDatasetInstance>(
+    target: [TRow] extends [never] ? never : TTarget,
+    query?: DatasetQuery,
     context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends DatasetInstance<any, any, any, TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: GrainedMetricRef<TDatasetName, TMetricName, any, TDataset>,
-    query?: TQuery,
+  ): Promise<DatasetQueryResult<TRow>>;
+  execute<TRow = Record<string, unknown>>(
+    target: AnyDatasetInstance,
+    query: DatasetQuery = {},
     context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
-  execute<
-    TDatasetName extends string,
-    TMetricName extends string,
-    TDataset extends TypedDataset<TDatasetName>,
-    const TQuery extends MetricQueryFor<TDataset, TMetricName> = MetricQueryFor<TDataset, TMetricName>,
-  >(
-    target: TypedMetricRef<TDatasetName, TMetricName, TDataset> | TypedGrainedMetricRef<TDatasetName, TMetricName, TDataset>,
-    query?: TQuery,
-    context?: ExecutionContext,
-  ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
-  execute<TRow = Record<string, unknown>, TTarget extends SemanticTarget = SemanticTarget>(
-    target: TTarget,
-    query: SemanticQuery<TTarget> = {} as SemanticQuery<TTarget>,
-    context?: ExecutionContext,
-  ): Promise<SemanticResult<TTarget, TRow>> {
+  ): Promise<DatasetQueryResult<TRow>> {
+    assertDatasetTarget(target);
     // An async cache read must not let caller mutations change the query or
     // tenant after its key has been derived.
-    query = this.prepareQuery(target, structuredClone(query));
-    context = snapshotExecutionContext(context);
-    if (isDatasetInstance(target)) {
-      return this.executeDataset<TRow>(
-        target,
-        query as DatasetQuery,
-        context,
-      ) as Promise<SemanticResult<TTarget, TRow>>;
-    }
-
-    return this.executeMetric<TRow>(
+    return this.executeDataset<TRow>(
       target,
-      query as MetricQuery,
-      context,
-    ) as Promise<SemanticResult<TTarget, TRow>>;
+      this.prepareQuery(target, structuredClone(query)),
+      snapshotExecutionContext(context),
+    );
   }
 
-  stream<TRow = Record<string, unknown>, TTarget extends SemanticTarget = SemanticTarget>(
-    target: TTarget,
-    query: SemanticQuery<TTarget> = {} as SemanticQuery<TTarget>,
+  stream<TRow = Record<string, unknown>>(
+    target: AnyDatasetInstance,
+    query: DatasetQuery = {},
     context?: ExecutionContext,
   ): Promise<SemanticStreamResult<TRow>> {
     return this.openStream(target, query, context, 'rows') as Promise<SemanticStreamResult<TRow>>;
   }
 
-  streamArrow<TTarget extends SemanticTarget>(
-    target: TTarget,
-    query: SemanticQuery<TTarget> = {} as SemanticQuery<TTarget>,
+  streamArrow<TDataset extends TypedDataset>(
+    target: TDataset,
+    query: DatasetQueryFor<TDataset> = {},
     context?: ExecutionContext,
   ): Promise<SemanticArrowStreamResult> {
-    return this.openStream(target, query, context, 'arrow') as Promise<SemanticArrowStreamResult>;
+    return this.openStream(target, query as DatasetQuery, context, 'arrow') as Promise<SemanticArrowStreamResult>;
   }
 
   /**
@@ -431,61 +308,37 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
    * rejects rather than producing a stream that fails on its first read.
    */
   private async openStream(
-    requested: SemanticTarget,
-    input: DatasetQuery | MetricQuery,
+    requested: AnyDatasetInstance,
+    input: DatasetQuery,
     inputContext: ExecutionContext | undefined,
     format: 'rows' | 'arrow',
   ): Promise<SemanticStreamResult | SemanticArrowStreamResult> {
+    assertDatasetTarget(requested);
     const query = this.prepareQuery(requested, structuredClone(input));
     const context = snapshotExecutionContext(inputContext);
     // Streams answer to `limits.maxStreamRows` where the dataset declares one.
-    let target: SemanticTarget;
-    if (isDatasetInstance(requested)) {
-      target = datasetForStream(requested);
-    } else {
-      assertMetricHandle(requested);
-      target = metricForStream(requested);
-    }
-
-    if (isDatasetInstance(target)) {
-      const validation = this.validate(target, query as DatasetQuery, context);
-      if (!validation.valid) {
-        throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
-      }
-      const prepared = prepareDatasetQuery(target, query as DatasetQuery, {
-        builderFactory: this.resolveBuilderFactory(context),
-        context,
-      }, 'stream');
-      const meta = semanticStreamMeta(
-        prepared.compilation.sql,
-        context,
-        resolveResultLimit(query.limit, target.limits).meta,
-      );
-      if (format === 'arrow') {
-        return { data: await prepared.streamArrow(), meta };
-      }
-      const measures = [
-        ...(prepared.compilation.query.measures ?? []),
-        ...calculationColumns(query as DatasetQuery).map(column => column.name),
-      ];
-      return { data: serializeMeasureBatches(await prepared.stream(), measures), meta };
-    }
-
-    assertMetricHandle(target);
-    const ref = getMetricRef(target);
-    const resultLimit = resolveResultLimit(query.limit, (ref.dataset as AnyDatasetInstance).limits);
-    const bounded: MetricQuery =
-      resultLimit.limit === query.limit ? query : { ...query, limit: resultLimit.limit };
-    const validation = this.validate(target, bounded, context);
+    const target = datasetForStream(requested);
+    const validation = this.validate(target, query, context);
     if (!validation.valid) {
-      throw new Error(`Invalid metric query: ${validation.errors.join('; ')}`);
+      throw new Error(`Invalid dataset query: ${validation.errors.join('; ')}`);
     }
-    const prepared = this.prepareMetricStatement(target, bounded, context, 'stream');
-    const meta = semanticStreamMeta(prepared.sql, context, resultLimit.meta);
+    const prepared = prepareDatasetQuery(target, query, {
+      builderFactory: this.resolveBuilderFactory(context),
+      context,
+    }, 'stream');
+    const meta = semanticStreamMeta(
+      prepared.compilation.sql,
+      context,
+      resolveResultLimit(query.limit, target.limits).meta,
+    );
     if (format === 'arrow') {
       return { data: await prepared.streamArrow(), meta };
     }
-    return { data: serializeMeasureBatches(await prepared.stream(), [ref.name]), meta };
+    const measures = [
+      ...(prepared.compilation.query.measures ?? []),
+      ...calculationColumns(query).map(column => column.name),
+    ];
+    return { data: serializeMeasureBatches(await prepared.stream(), measures), meta };
   }
 
   compileDataset<TDataset extends TypedDataset>(
@@ -493,79 +346,32 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query: DatasetQueryFor<TDataset> = {},
     context?: ExecutionContext,
   ): DatasetCompilation {
-    if (!isDatasetInstance(target)) throw new Error('Dataset compilation requires a dataset target.');
+    assertDatasetTarget(target);
     return prepareDatasetQuery(target, this.prepareQuery(target, query as DatasetQuery), {
       builderFactory: this.resolveBuilderFactory(context),
       context,
     }).compilation;
   }
 
-  toSQL<TTarget extends SemanticTarget>(
-    target: TTarget,
-    query: SemanticQuery<TTarget> = {} as SemanticQuery<TTarget>,
+  toSQL(
+    target: AnyDatasetInstance,
+    query: DatasetQuery = {},
     context?: ExecutionContext,
   ): string {
-    query = this.prepareQuery(target, query);
-    if (isDatasetInstance(target)) {
-      return this.toDatasetSQL(target, query as DatasetQuery, context);
-    }
-
-    return super.toSQL(target, query as MetricQuery, context);
+    assertDatasetTarget(target);
+    return prepareDatasetQuery(target, this.prepareQuery(target, query), {
+      builderFactory: this.resolveBuilderFactory(context),
+      context,
+    }, 'logical').compilation.sql;
   }
 
-  validate<TTarget extends SemanticTarget>(
-    target: TTarget,
-    query: SemanticQuery<TTarget> = {} as SemanticQuery<TTarget>,
+  validate(
+    target: AnyDatasetInstance,
+    query: DatasetQuery = {},
     context?: ExecutionContext,
   ): ValidationResult {
-    query = this.prepareQuery(target, query);
-    if (isDatasetInstance(target)) {
-      return validateDatasetQuery(target, query as DatasetQuery, context);
-    }
-
-    return super.validate(target, query as MetricQuery, context);
-  }
-
-  private executeMetric<TRow>(
-    metric: MetricRef | GrainedMetricRef,
-    query: MetricQuery,
-    context?: ExecutionContext,
-  ): Promise<MetricResult<TRow>> {
-    const ds = getMetricRef(metric).dataset as AnyDatasetInstance;
-
-    // Same ceiling and same cache policy as a dataset query: a metric is a
-    // named query over the dataset, not a way around what it declared.
-    const resultLimit = resolveResultLimit(query.limit, ds.limits);
-    const boundedQuery: MetricQuery =
-      resultLimit.limit === query.limit ? query : { ...query, limit: resultLimit.limit };
-    const cacheRuntime = this.datasetCacheContext(ds, context);
-
-    const run = () => this.run<TRow>(metric, boundedQuery, context);
-
-    if (!this.isCacheable(cacheRuntime)) {
-      return withResultLimit(run(), resultLimit.meta);
-    }
-
-    // Validate semantic rules before cache lookup so invalid queries and
-    // missing tenant runtime cannot be served from cache. Avoid this.validate()
-    // here because it dry-builds SQL, which is unnecessary on cache hits.
-    const validation = validateMetricQueryInput(metric, boundedQuery, context);
-    if (!validation.valid) {
-      throw new Error(`Invalid metric query: ${validation.errors.join('; ')}`);
-    }
-
-    const key = metricCacheKey(
-      this.cacheKeySettings, metric, boundedQuery, cacheRuntime, this.cacheScope(cacheRuntime),
-      this.cacheEngine(cacheRuntime),
-    );
-    if (key === undefined) {
-      // No portable key for this call (see metricCacheKey): run uncached.
-      return withResultLimit(run(), resultLimit.meta);
-    }
-    return withResultLimit(
-      this.queryCache.through(key, run, cacheRuntime?.cache),
-      resultLimit.meta,
-    );
+    assertDatasetTarget(target);
+    return validateDatasetQuery(target, this.prepareQuery(target, query), context);
   }
 
   private executeDataset<TRow>(
@@ -628,17 +434,6 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
       return context;
     }
     return { ...context, cache };
-  }
-
-  private toDatasetSQL(
-    ds: AnyDatasetInstance,
-    query: DatasetQuery,
-    context?: ExecutionContext,
-  ): string {
-    return prepareDatasetQuery(ds, query, {
-      builderFactory: this.resolveBuilderFactory(context),
-      context,
-    }, 'logical').compilation.sql;
   }
 }
 

@@ -58,7 +58,7 @@ type WithTypedData<TOutput, TRow> = Omit<TOutput, 'data'> & {
   data: TRow[];
 };
 
-// Measure/metric values are `string | null`: @hypequery/datasets normalizes
+// Measure values are `string | null`: @hypequery/datasets normalizes
 // every non-null aggregate to a string while preserving SQL NULL.
 type DatasetOutputForInput<TInfo, TInput, TFallback> =
   TInfo extends { kind: 'dataset'; dimensions: infer TDimensions; measures: infer TMeasures }
@@ -66,20 +66,6 @@ type DatasetOutputForInput<TInfo, TInput, TFallback> =
         TFallback,
         & { [K in SelectedDimensions<TDimensions, TInput>]?: DimensionValue<TDimensions[K]> }
         & { [K in SelectedMeasures<TMeasures, TInput>]?: string | null }
-        & PeriodSelection<TInput>
-      >
-    : TFallback;
-
-type MetricOutputForInput<TInfo, TInput, TFallback> =
-  TInfo extends {
-    kind: 'metric';
-    dimensions: infer TDimensions;
-    metricName: infer TMetricName extends string;
-  }
-    ? WithTypedData<
-        TFallback,
-        & { [K in SelectedDimensions<TDimensions, TInput>]?: DimensionValue<TDimensions[K]> }
-        & { [K in TMetricName]?: string | null }
         & PeriodSelection<TInput>
       >
     : TFallback;
@@ -93,9 +79,7 @@ type LegacyOutputForInput<
   : SemanticInfo<Api, Name> extends infer Info
   ? Info extends { kind: 'dataset' }
     ? DatasetOutputForInput<Info, TInput, QueryOutput<Api, Name>>
-    : Info extends { kind: 'metric' }
-      ? MetricOutputForInput<Info, TInput, QueryOutput<Api, Name>>
-      : QueryOutput<Api, Name>
+    : QueryOutput<Api, Name>
   : QueryOutput<Api, Name>;
 
 /** Narrow generated client rows while retaining the legacy semantic and ordinary API contracts. */

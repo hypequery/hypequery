@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
-import { percentile, median, argMax as argMaxAgg, stddev as stddevAgg } from './aggregations.js';
+
 import { createDatasetClient } from './executor.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
@@ -111,48 +111,25 @@ function createLegacyFactory(): QueryBuilderFactoryLike {
 describe('analytical measure helpers', () => {
   it('normalizes median to percentile 0.5', () => {
     expect(measure.median('amount')).toMatchObject({ aggregation: 'percentile', level: 0.5 });
-    expect(median('amount')).toMatchObject({ aggregation: 'percentile', level: 0.5 });
   });
 
   it('rejects percentile levels outside [0, 1]', () => {
     expect(() => measure.percentile('amount', 1.5)).toThrow('between 0 and 1');
     expect(() => measure.percentile('amount', -0.1)).toThrow('between 0 and 1');
     expect(() => measure.percentile('amount', Number.NaN)).toThrow('between 0 and 1');
-    expect(() => percentile('amount', 2)).toThrow('between 0 and 1');
   });
 
   it('rejects empty argMax/argMin by-fields', () => {
     expect(() => measure.argMax('status', ' ')).toThrow('requires a "by" field');
-    expect(() => argMaxAgg('status', '')).toThrow('requires a "by" field');
+    expect(() => measure.argMax('status', '')).toThrow('requires a "by" field');
   });
 
   it('captures the by-field on argMax/argMin', () => {
     expect(measure.argMax('status', 'createdAt')).toMatchObject({ aggregation: 'argMax', field: 'status', argField: 'createdAt' });
-    expect(argMaxAgg('status', 'createdAt')).toMatchObject({ aggregation: 'argMax', argField: 'createdAt' });
   });
 
   it('creates stddev/variance specs', () => {
     expect(measure.stddev('amount')).toMatchObject({ aggregation: 'stddev' });
-    expect(stddevAgg('amount')).toMatchObject({ aggregation: 'stddev' });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Metric validation
-// ---------------------------------------------------------------------------
-
-describe('analytical metric validation', () => {
-  it('allows percentile metrics over numeric dimensions', () => {
-    expect(() => Orders.metric('p95', { measure: 'p95Amount' })).not.toThrow();
-  });
-
-  it('allows argMax metrics over numeric dimensions', () => {
-    expect(() => Orders.metric('latest', { measure: 'latestAmount' })).not.toThrow();
-  });
-
-  it('rejects argMax metrics over non-numeric dimensions', () => {
-    expect(() => Orders.metric('latestStatusMetric', { measure: 'latestStatus' }))
-      .toThrow(/argMax\(\) requires a numeric dimension/);
   });
 });
 

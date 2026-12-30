@@ -8,7 +8,7 @@ that calls every tool and writes each response to `out/` for inspection.
 - **Package under test:** `@hypequery/mcp` (`v0.1.0`, bin `hypequery-mcp`)
 - **Companions:** `@hypequery/datasets`, `@hypequery/clickhouse`
 - **Docs covered:** `mcp/overview`, `mcp/configuration`, `mcp/tools`, `mcp/programmatic`, `mcp/clients`, `mcp/safety`
-- **Public API (verified):** CLI `hypequery-mcp --config <path>`; programmatic `createMCPServer({ datasets, analytics, name?, version?, tenantId? })`, `HypequeryMCPServer`; tools `list_datasets`, `get_dataset_schema`, `query_metric`, `query_dataset`; prompt `dataset_guide`; constants `MAX_QUERY_LIMIT`, `DEFAULT_QUERY_LIMIT`.
+- **Public API (verified):** CLI `hypequery-mcp --config <path>`; programmatic `createMCPServer({ datasets, analytics, name?, version?, tenantId? })`, `HypequeryMCPServer`; tools `list_datasets`, `get_dataset_schema`, `query_dataset`; prompt `dataset_guide`; constants `MAX_QUERY_LIMIT`, `DEFAULT_QUERY_LIMIT`.
 
 > Transport is **stdio**: the server speaks MCP protocol on stdout and routes
 > `console.log/info/debug` to **stderr** so logs don't corrupt the stream. The driver
@@ -67,20 +67,15 @@ const Target = dataset('target', {
   measures: {
     total: measure.sum('N1', { label: 'Total', description: 'Sum of N1.' }),
     rows: measure.count('N1'),
+    avgPerRow: measure.derived({
+      uses: { total: 'total', rows: 'rows' },
+      formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
+      label: 'Average per row',
+    }),
   },
 });
 
-const total = Target.metric('total', { measure: 'total', label: 'Total', description: 'Sum of N1.' });
-const rows = Target.metric('rows', { measure: 'rows' });
-const avgPerRow = Target.metric('avgPerRow', {
-  uses: { total, rows },
-  formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
-  label: 'Average per row',
-});
-
-export const datasets = {
-  target: { ...Target, metrics: { total, rows, avgPerRow } },
-};
+export const datasets = { target: Target };
 export const analytics = createDatasetClient({ queryBuilder: db });
 ```
 
@@ -118,7 +113,7 @@ Both `npx hypequery-mcp --config ...` and `npx @hypequery/mcp --config ...` star
 ## 2. Tool discovery
 
 ### M2.1 — `listTools`
-Driver asserts exactly: `list_datasets`, `get_dataset_schema`, `query_metric`, `query_dataset`. **No `run_sql`/raw-SQL tool exists** (safety boundary).
+Driver asserts exactly: `list_datasets`, `get_dataset_schema`, `query_dataset`. **No `run_sql`/raw-SQL tool exists** (safety boundary).
 
 ### M2.2 — `listPrompts`
 Includes `dataset_guide`. `getPrompt('dataset_guide')` returns guidance text. Save to `out/prompt-dataset_guide.json`.
@@ -128,7 +123,7 @@ Includes `dataset_guide`. `getPrompt('dataset_guide')` returns guidance text. Sa
 ## 3. `list_datasets`
 
 ### M3.1 — Lists registry
-`callTool({ name:'list_datasets' })` → `{ datasets:[{ name:'target', description, dimensionCount, metricCount }], total:1 }`. **Pass:** `metricCount` = 3 (attached metrics); `dimensionCount` = 2 (matches your dataset definition).
+`callTool({ name:'list_datasets' })` → `{ datasets:[{ name:'target', description, dimensionCount, measureCount }], total:1 }`. **Pass:** `measureCount` = 3; `dimensionCount` = 2 (matches your dataset definition).
 
 ### M3.2 — Registry boundary
 Remove `target` from the registry → `list_datasets` returns `total:0`. (A dataset not in the export cannot be listed/queried.)
@@ -138,60 +133,57 @@ Remove `target` from the registry → `list_datasets` returns `total:0`. (A data
 ## 4. `get_dataset_schema`
 
 ### M4.1 — Schema for a dataset
-`callTool({ name:'get_dataset_schema', arguments:{ dataset:'target' } })` → dimensions (with labels/descriptions), named metrics, `timeKey`, and `tenantKey`/relationships when present. **Pass:** `category` dimension shows `label:'Category'` and its description; metrics include `total`, `rows`, `avgPerRow`. Save to `out/schema-target.json` — these labels/descriptions are the agent-facing metadata.
+`callTool({ name:'get_dataset_schema', arguments:{ dataset:'target' } })` → dimensions (with labels/descriptions), measures, `timeKey`, and `tenantKey`/relationships when present. **Pass:** `category` dimension shows `label:'Category'` and its description; measures include `total`, `rows`, `avgPerRow`. Save to `out/schema-target.json` — these labels/descriptions are the agent-facing metadata.
 
 ### M4.2 — Unknown dataset
 `dataset:'ghost'` → error response (not a crash). Record message.
 
 ---
 
-## 5. `query_metric`
+## 5. `query_dataset` with one measure
 
-### M5.1 — Named metric
+### M5.1 — Single measure
 ```json
-{ "name":"query_metric","arguments":{ "dataset":"target","metric":"total",
+{ "name":"query_dataset","arguments":{ "dataset":"target","measures":["total"],
   "dimensions":["category"],
   "filters":[{"field":"category","operator":"eq","value":"V"}],
   "orderBy":[{"field":"total","direction":"desc"}],"limit":10 }}
 ```
-**Pass:** rows of `{category, total}` returned; ordered desc. Save `out/query_metric-total.json`.
+**Pass:** rows of `{category, total}` returned; ordered desc. Save `out/query_dataset-total.json`.
 
-### M5.2 — Derived metric
-`metric:'avgPerRow'` with `dimensions:['category']` → returns `total/rows` per category, matching the raw `sum(N1)/count(N1)` ground truth. (Derived/named metrics are only reachable here, **not** via `query_dataset` — see M6.4.)
+### M5.2 — Derived measure
+`measures:['avgPerRow']` with `dimensions:['category']` → returns `total/rows` per category, matching the raw `sum(N1)/count(N1)` ground truth.
 
 ### M5.3 — Time grain
-`metric:'total', grain:'month', dimensions:['category']` → monthly buckets on `TS`.
+`measures:['total'], grain:'month', dimensions:['category']` → monthly buckets on `TS`.
 
-### M5.4 — Unknown metric
-`metric:'nope'` → error response. Record.
+### M5.4 — Unknown measure
+`measures:['nope']` → error response. Record.
 
 ---
 
-## 6. `query_dataset`
+## 6. `query_dataset` rollups
 
-### M6.1 — Ad hoc rollup
+### M6.1 — Several measures
 ```json
 { "name":"query_dataset","arguments":{ "dataset":"target",
-  "dimensions":["category"],"metrics":["total","rows"],
+  "dimensions":["category"],"measures":["total","rows"],
   "filters":[{"field":"category","operator":"eq","value":"V"}],"limit":100 }}
 ```
-**Pass:** combined rows; note the arg is `metrics` but maps to dataset **measures**.
+**Pass:** combined rows.
 
 ### M6.2 — Grain on dataset query
 Add `"grain":"month"` → monthly buckets.
 
-### M6.3 — At least one dimension or metric required
+### M6.3 — At least one dimension or measure required
 `{ dataset:'target' }` with neither → rejected. Record the error.
-
-### M6.4 — Derived metric NOT allowed as a measure
-`metrics:['avgPerRow']` in `query_dataset` → rejected/empty (it's not a measure). Confirm it only works through `query_metric` (M5.2).
 
 ---
 
 ## 7. Operators, grains, pagination (`tools.mdx`)
 
 ### M7.1 — All operators
-Through `query_metric`/`query_dataset` filters, exercise each: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `between`, `like`. Confirm valid ops accepted, an invalid op (e.g. `regex`) rejected.
+Through `query_dataset` filters, exercise each: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `between`, `like`. Confirm valid ops accepted, an invalid op (e.g. `regex`) rejected.
 
 ### M7.2 — All grains
 `grain` ∈ `{day, week, month, quarter, year}` accepted; an unsupported grain rejected.
@@ -210,10 +202,10 @@ Through `query_metric`/`query_dataset` filters, exercise each: `eq`, `neq`, `gt`
 Point the CLI at `mcp-config-tenant.mjs` (registry whose `target` has `tenantKey:'K'`). **Pass:** startup **fails** with `MCP server tenantId is required for tenant-scoped datasets`. (The CLI accepts no `tenantId`.)
 
 ### M8.3 — Tenant-scoped programmatic server
-`createMCPServer({ datasets: tenantRegistry, analytics, tenantId:'K0' })` starts successfully; `query_metric`/`query_dataset` results are scoped to `K0` (tenant predicate injected from the dataset `tenantKey`) and match the raw `... WHERE K='K0'` ground truth. A second process with `tenantId:'K1'` sees disjoint rows. Agents cannot pick a tenant via filters.
+`createMCPServer({ datasets: tenantRegistry, analytics, tenantId:'K0' })` starts successfully; `query_dataset` results are scoped to `K0` (tenant predicate injected from the dataset `tenantKey`) and match the raw `... WHERE K='K0'` ground truth. A second process with `tenantId:'K1'` sees disjoint rows. Agents cannot pick a tenant via filters.
 
 ### M8.4 — Safety: no raw SQL
-Re-confirm M2.1 — no `run_sql`; the capability boundary is the exported `datasets` registry + attached metrics.
+Re-confirm M2.1 — no `run_sql`; the capability boundary is the exported `datasets` registry.
 
 ---
 
@@ -234,7 +226,6 @@ Per scenario: tool + arguments, expected vs actual (rows/shape/error), PASS/FAIL
 
 ## Appendix A — Things to confirm against docs
 - **Bin invocation:** docs show both `npx @hypequery/mcp --config` and `npx hypequery-mcp --config`. Confirm both resolve to the single `hypequery-mcp` bin (M1.6).
-- **`query_dataset.metrics` naming:** the arg is `metrics` but maps to **measures**; derived/named metrics are rejected here (M6.1, M6.4). Confirm the rejection is graceful, not a crash.
 - **Tenant CLI limitation:** confirm the exact startup error string `MCP server tenantId is required for tenant-scoped datasets` when a tenant-keyed dataset is loaded via the CLI (M8.2).
 - **`createMCPServer` return/version:** docs say it returns the started instance; the CLI hardcodes `name:'hypequery-mcp-server'`, `version:'0.1.0'`. Note the programmatic `name`/`version` are caller-supplied.
 - **stdout purity:** verify config-time `console.log` truly lands on stderr (M1.5) — a regression here breaks every client.

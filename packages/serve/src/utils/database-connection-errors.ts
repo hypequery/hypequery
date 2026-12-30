@@ -25,7 +25,7 @@ const CONNECTION_MESSAGES = new Set([
   'timeout exceeded when trying to connect',
 ]);
 
-/** Errors that came from running a dataset or metric query. */
+/** Errors that came from running a dataset query. */
 const connectionErrors = new WeakSet<object>();
 
 function isConnectionFailure(error: unknown): error is object {

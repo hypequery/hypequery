@@ -12,7 +12,6 @@ import type {
   ServeMiddleware,
   ServeQueriesMap,
   ServeConfig,
-  MetricsConfig,
   DatasetsConfig,
   ServeSemanticEndpointMap,
 } from "../types.js";
@@ -28,7 +27,6 @@ import { createAPImethods } from "./api-builder.js";
 import { createCacheObservability, detectBuilderCache } from "../cache-observability.js";
 import { assertDatasetsSupported, createDatasetClient, serializeSemanticContract, toQueryBuilderFactory } from "@hypequery/datasets";
 import {
-  createMetricEndpoint,
   createDatasetEndpoint,
   createSemanticContractEndpoint,
   buildSemanticContractSource,
@@ -39,7 +37,6 @@ import { exportClientContract, resolveClientMountPath } from "./client-contract.
 import { createClientEndpointBinding, type ClientEndpointBinding } from "../semantic/datasets/utils/client-endpoint-binding.js";
 import { endpointClientProfile } from "../semantic/datasets/utils/client-endpoint-profile.js";
 import { resolveDatasetEntry } from "../semantic/datasets/utils/dataset-entry.js";
-import { resolveMetricEntry } from "../semantic/datasets/metric-endpoint.js";
 import { effectiveEntryTenant, semanticTenantConfigWarnings, type ServedTenantDataset } from "../semantic/datasets/utils/tenant-column-warnings.js";
 import { attachSemanticQueryBuilder, extractQueryBuilderFromContext } from "../semantic/query-builder-context.js";
 import { createContextQueryBuilder, type ContextQueryBuilder } from "./context-query-builder.js";
@@ -47,12 +44,11 @@ import { createContextQueryBuilder, type ContextQueryBuilder } from "./context-q
 const assertSemanticKeyAvailable = (
   queryEntries: Record<string, unknown>,
   key: string,
-  kind: "metric" | "dataset",
 ) => {
   if (key in queryEntries) {
     throw new Error(
-      `createAPI: ${kind} "${key}" collides with an existing query key. ` +
-      `Rename the ${kind} or the query to keep api.queries and api.execute() unambiguous.`,
+      `createAPI: dataset "${key}" collides with an existing query key. ` +
+      `Rename the dataset or the query to keep api.queries and api.execute() unambiguous.`,
     );
   }
 };
@@ -90,20 +86,25 @@ export const createAPI = <
   TContext extends Record<string, unknown> = Record<string, unknown>,
   TAuth extends AuthContext = AuthContext,
   TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-  TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
   TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
 >(
-  config: ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>
+  config: ServeConfig<TContext, TAuth, TQueries, TDatasets>
 ): HypeQueryAPI<
   ServeEndpointMap<TQueries, TContext, TAuth>
-    & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+    & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
   TContext,
   TAuth
 > => {
+  if ('metrics' in config && config.metrics !== undefined) {
+    throw new Error(
+      'createAPI: `metrics` was removed with `@hypequery/datasets` 1.0. Put each calculation in its dataset\'s '
+      + '`measures` and register the dataset under `datasets`.',
+    );
+  }
   const basePath = config.basePath ?? "/api/analytics";
   const router = new ServeRouter(basePath);
   const clientMountPath = resolveClientMountPath(config.clientContract?.mountPath);
-  // Dataset and metric endpoints in registration order; each is exported at the
+  // Dataset endpoints in registration order; each is exported at the
   // path the manifest names, so it resolves through `api` once that exists.
   const clientBindings: ClientEndpointBinding[] = [];
   // Client contract routes are POST. An `api.route()` override with another
@@ -131,7 +132,7 @@ export const createAPI = <
   // endpoints wire up against a stand-in bound to the first request's `ctx.db`.
   let contextQueryBuilder: ContextQueryBuilder | undefined;
 
-  if (!resolvedQueryBuilder && baseContextFactory && (config.metrics || config.datasets)) {
+  if (!resolvedQueryBuilder && baseContextFactory && config.datasets) {
     // If context is a static object (not a function), we can extract queryBuilder synchronously
     if (typeof baseContextFactory !== "function") {
       resolvedQueryBuilder = extractQueryBuilderFromContext(baseContextFactory as Record<string, unknown>);
@@ -239,71 +240,17 @@ export const createAPI = <
     router.register(registeredEndpoint);
   }
 
-  // Shared dataset client for all semantic endpoints, so metric and dataset
-  // entries share one result cache.
+  // One dataset client for all semantic endpoints, so entries share one result cache.
   let sharedAnalytics: ReturnType<typeof createDatasetClient> | undefined;
   const getAnalytics = (builderFactory: NonNullable<typeof resolvedQueryBuilder>) => {
     sharedAnalytics ??= createDatasetClient({ queryBuilder: builderFactory });
     return sharedAnalytics;
   };
 
-  // Process metrics — auto-generate POST endpoints
   // Related fields must satisfy the policy of the related dataset's own entry.
   const relatedPolicies = config.datasets
     ? collectRelatedDatasetPolicies(config.datasets, authStrategies.length > 0)
     : undefined;
-
-  if (config.metrics) {
-    const metricsEntries = config.metrics;
-    const builderFactory = resolvedQueryBuilder;
-
-    if (!builderFactory) {
-      throw new Error(
-        'createAPI: `queryBuilder` is required when `metrics` is provided. ' +
-        'Pass the createQueryBuilder(config) return value as `queryBuilder`, ' +
-        'or provide it via context as `context: () => ({ db: queryBuilder })`.',
-      );
-    }
-
-    const analytics = getAnalytics(builderFactory);
-
-    for (const [name, entry] of Object.entries(metricsEntries)) {
-      assertSemanticKeyAvailable(queryEntries as Record<string, unknown>, name, "metric");
-      const metricEndpoint = createMetricEndpoint(name, entry, analytics, builderFactory, relatedPolicies);
-      const metricsPath = config.semanticPaths?.metrics ?? '/metrics';
-      const routePath = normalizeRoutePath(`${metricsPath}/${name}`);
-      const { metric, maxLimit } = resolveMetricEntry(entry);
-      const clientEndpoint = createClientEndpointBinding(clientMountPath, () => {
-        // A fixed grain always returns a period, which the contract cannot say.
-        if (metric.__type === 'grained_metric_ref') return undefined;
-        // Rows carry the value under the metric's name and React keys the hook
-        // by the entry's key; as in Python's create_api, the two are one name.
-        if (metric.name !== name) {
-          throw new Error(
-            `Client export: metrics entry "${name}" serves metric "${metric.name}". `
-            + `Register it under its own name to export a client contract.`,
-          );
-        }
-        return {
-          dataset: metric.dataset,
-          metric,
-          name,
-          path: clientPath(name, routePath),
-          profile: endpointClientProfile(metric.dataset, maxLimit),
-        };
-      });
-      clientBindings.push(clientEndpoint);
-
-      const registeredEndpoint = {
-        ...metricEndpoint,
-        metadata: { ...metricEndpoint.metadata, path: routePath },
-        clientEndpoint,
-      };
-
-      (queryEntries as Record<string, any>)[name] = registeredEndpoint;
-      router.register(registeredEndpoint);
-    }
-  }
 
   // Process datasets — auto-generate POST endpoints for semantic dataset queries
   if (config.datasets) {
@@ -325,7 +272,7 @@ export const createAPI = <
     );
 
     for (const [name, entry] of Object.entries(datasetEntries)) {
-      assertSemanticKeyAvailable(queryEntries as Record<string, unknown>, `dataset:${name}`, "dataset");
+      assertSemanticKeyAvailable(queryEntries as Record<string, unknown>, `dataset:${name}`);
       const datasetEndpoint = createDatasetEndpoint(
         name,
         entry,
@@ -366,27 +313,20 @@ export const createAPI = <
 
   // Tenant config that semantic endpoints cannot honour is easy to miss: warn
   // once, using each entry's merged settings as its requests will.
-  if (config.metrics || config.datasets) {
-    const served: ServedTenantDataset[] = [
-      ...Object.entries(config.metrics ?? {}).map(([entry, value]) => {
-        const { metric, tenant } = resolveMetricEntry(value);
-        const dataset = metric.__type === 'metric_ref' ? metric.dataset : metric.metric.dataset;
-        return { entry, kind: 'metric' as const, dataset, tenant: effectiveEntryTenant(globalTenantConfig, tenant) };
-      }),
-      ...Object.entries(config.datasets ?? {}).map(([entry, value]) => {
-        const { dataset, tenant } = resolveDatasetEntry(value);
-        return { entry, kind: 'dataset' as const, dataset, tenant: effectiveEntryTenant(globalTenantConfig, tenant) };
-      }),
-    ];
+  if (config.datasets) {
+    const served: ServedTenantDataset[] = Object.entries(config.datasets).map(([entry, value]) => {
+      const { dataset, tenant } = resolveDatasetEntry(value);
+      return { entry, dataset, tenant: effectiveEntryTenant(globalTenantConfig, tenant) };
+    });
     for (const warning of semanticTenantConfigWarnings(served)) {
       console.warn(warning);
     }
   }
 
   // Process semantic contract — expose a stable, hashed JSON contract for the
-  // registered datasets (with named metrics grouped onto their datasets).
+  // registered datasets.
   if (config.datasets) {
-    const contractSource = buildSemanticContractSource(config.datasets, config.metrics);
+    const contractSource = buildSemanticContractSource(config.datasets);
     const routePath = normalizeRoutePath(config.semanticPaths?.contract ?? '/contract');
     const contractEndpoint = createSemanticContractEndpoint(
       routePath,
@@ -452,7 +392,7 @@ export const createAPI = <
     () => exportClientContract(clientBindings, clientMountPath),
   ) as HypeQueryAPI<
     ServeEndpointMap<TQueries, TContext, TAuth>
-      & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+      & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
     TContext,
     TAuth
   >;
@@ -460,8 +400,8 @@ export const createAPI = <
   // Expose the registered datasets to `hypequery mcp`, so the CLI serves the
   // same semantic model as this entrypoint rather than a second MCP config.
   if (config.datasets) {
-    const mcpDatasets = buildSemanticContractSource(config.datasets, config.metrics);
-    const restricted = collectMcpRestrictions(config.datasets, config.metrics);
+    const mcpDatasets = buildSemanticContractSource(config.datasets);
+    const restricted = collectMcpRestrictions(config.datasets);
     attachServeMcpSource(api, {
       datasets: mcpDatasets,
       ...(restricted.length > 0 ? { restricted } : {}),

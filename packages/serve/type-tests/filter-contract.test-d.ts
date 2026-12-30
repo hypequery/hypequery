@@ -29,24 +29,22 @@ const orders = dataset('orders', {
     items: hasMany(() => customers, { from: 'id', to: 'order_id' }),
   },
 });
-const revenue = orders.metric('revenue', { measure: 'revenue' });
 
-const api = createAPI({ datasets: { orders }, metrics: { revenue }, queryBuilder: {} as never });
+const api = createAPI({ datasets: { orders }, queryBuilder: {} as never });
 type Api = InferApiType<typeof api>;
 const goodDataset: Api['dataset:orders']['input'] = { filters: [eq('state', 'paid'), eq('customer.country', 'US')] };
-const goodMetric: Api['revenue']['input'] = { filters: [eq('profile.tier', 'enterprise')] };
-void [goodDataset, goodMetric];
+const goodRelated: Api['dataset:orders']['input'] = { filters: [eq('profile.tier', 'enterprise')] };
+void [goodDataset, goodRelated];
 // Filterable dimensions stay filterable alongside declared filters.
 const backingDataset: Api['dataset:orders']['input'] = { filters: [eq('status', 'paid'), eq('customer.hidden', 'x')] };
 void backingDataset;
 // @ts-expect-error InferApiType keeps the operators declared on a dimension's field
 const badDataset: Api['dataset:orders']['input'] = { filters: [like('status', '%paid%')] };
 // @ts-expect-error InferApiType retains per-field operator restrictions
-const badMetric: Api['revenue']['input'] = { filters: [like('state', '%paid%')] };
-void [badDataset, badMetric];
+const badOperator: Api['dataset:orders']['input'] = { filters: [like('state', '%paid%')] };
+void [badDataset, badOperator];
 api.run('dataset:orders', { input: goodDataset });
-api.run('revenue', { input: goodMetric });
 // @ts-expect-error API execution retains relationship filter policy
 api.run('dataset:orders', { input: { filters: [eq('customer.computed', 'x')] } });
-// @ts-expect-error API execution retains metric filter policy
-api.run('revenue', { input: { filters: [eq('amount', 1)] } });
+// @ts-expect-error API execution retains local filter policy
+api.run('dataset:orders', { input: { filters: [eq('amount', 1)] } });

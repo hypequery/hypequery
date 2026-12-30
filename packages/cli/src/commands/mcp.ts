@@ -137,7 +137,7 @@ function entrypointNotFound(): never {
 function noDatasets(file: string): never {
   logger.error(`${path.relative(process.cwd(), file)} does not register any datasets`);
   logger.newline();
-  logger.info('MCP exposes datasets and named metrics, so add them to defineServe:');
+  logger.info('MCP exposes datasets, so add them to defineServe:');
   logger.indent('defineServe({ queryBuilder: db, datasets: { orders: Orders } })');
   logger.newline();
   exitWith(1, 'failure', 'no_datasets');
@@ -210,7 +210,7 @@ export async function mcpCommand(
     if (tenantFromCredential && (source.restricted?.length ?? 0) > 0) {
       // Callers are told apart by their credentials, so a rule that decides who may query a
       // dataset must hold here too. This path applies only the global auth and tenant.
-      const listed = source.restricted!.map(entry => `${entry.kind === 'metric' ? 'metric ' : ''}${entry.name} (${entry.rules.join(', ')})`);
+      const listed = source.restricted!.map(entry => `${entry.name} (${entry.rules.join(', ')})`);
       fail(`--http cannot apply the access rules these entries declare: ${listed.join(', ')}`, [
         'Callers are verified by defineServe auth, but each entry\'s own auth, roles, scopes,',
         'middlewares and tenant override are not applied, so a caller could query data REST would refuse them.',
@@ -279,7 +279,7 @@ export async function mcpCommand(
         : requireTenantFor(scoped, mcp, createServeAuthenticator(mcp, source.auth!, http.oauth?.resource));
       if (http.staticKey && (source.restricted?.length ?? 0) > 0) {
         // One shared key is one principal, so a rule that tells callers apart cannot apply.
-        const names = source.restricted!.map(entry => `${entry.kind === 'metric' ? 'metric ' : ''}${entry.name}`).join(', ');
+        const names = source.restricted!.map(entry => entry.name).join(', ');
         process.stderr.write(
           `hypequery MCP: every holder of ${MCP_SERVER_KEY_VARIABLE} can query ${names}, whatever their own `
           + 'access rules (auth, roles, scopes, middlewares, tenant) say; those are not applied over MCP.\n',

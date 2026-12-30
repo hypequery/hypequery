@@ -24,11 +24,10 @@
 
 import { dataset } from '../../../dataset.js';
 import { dimension } from '../../../field.js';
-import { divide, nullIfZero, round } from '../../../formulas.js';
+import { divide, nullIfZero } from '../../../formulas.js';
 import { measure } from '../../../measure.js';
 import { eq } from '../../../query-helpers.js';
 import { belongsTo } from '../../../relationships.js';
-import type { MetricHandle, TimeGrain } from '../../../types.js';
 
 export const Accounts = dataset('accounts', {
   source: 'product.accounts',
@@ -88,36 +87,3 @@ export const Events = dataset('events', {
   },
   limits: { maxDimensions: 5, maxMeasures: 6, maxFilters: 4, maxResultSize: 10_000 },
 });
-
-const signupsInput = Events.metric('signups', { measure: 'signups' });
-const activationsInput = Events.metric('activations', { measure: 'activations' });
-const durationInput = Events.metric('duration', { measure: 'totalDuration' });
-const sessionsInput = Events.metric('sessions', { measure: 'sessions' });
-const usersInput = Events.metric('users', { measure: 'activeUsers' });
-const revenueInput = Events.metric('revenue', { measure: 'revenue' });
-
-function grained(handle: unknown, grain: TimeGrain): MetricHandle {
-  return (handle as { by(grain: TimeGrain): MetricHandle }).by(grain);
-}
-
-export const productMetrics: Record<string, MetricHandle> = {
-  dailyActiveUsers: grained(Events.metric('dailyActiveUsers', { measure: 'activeUsers' }), 'day'),
-  weeklyActiveUsers: grained(Events.metric('weeklyActiveUsers', { measure: 'activeUsers' }), 'week'),
-  signups: Events.metric('signups', { measure: 'signups' }) as MetricHandle,
-  activationRate: Events.metric('activationRate', {
-    uses: { activations: activationsInput, signups: signupsInput },
-    formula: ({ activations, signups }) => round(divide(activations, nullIfZero(signups)), 4),
-  }) as MetricHandle,
-  avgSessionLength: Events.metric('avgSessionLength', {
-    uses: { duration: durationInput, sessions: sessionsInput },
-    formula: ({ duration, sessions }) => divide(duration, nullIfZero(sessions)),
-  }) as MetricHandle,
-  arpu: Events.metric('arpu', {
-    uses: { revenue: revenueInput, users: usersInput },
-    formula: ({ revenue, users }) => divide(revenue, nullIfZero(users)),
-  }) as MetricHandle,
-  monthlyActivationRate: grained(Events.metric('monthlyActivationRate', {
-    uses: { activations: activationsInput, signups: signupsInput },
-    formula: ({ activations, signups }) => divide(activations, nullIfZero(signups)),
-  }), 'month'),
-};

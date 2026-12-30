@@ -31,7 +31,7 @@ describe('hoistDefinitions', () => {
       dimensions: { device: dimension.string() },
       measures: { events: measure.count() },
     });
-    const schemas = buildMCPQuerySchemas({ events: Events, legacy: { dimensions: { kind: {} }, metrics: {} }, orders: Orders });
+    const schemas = buildMCPQuerySchemas({ events: Events, legacy: { dimensions: { kind: {} } }, orders: Orders });
     const exact = schemas.queryDatasetJsonSchema as Record<string, any>;
     const names = Object.keys(exact.definitions);
     expect(names.length).toBeGreaterThanOrEqual(4);

@@ -626,7 +626,7 @@ npx hypequery export:client-contract analytics/api.ts --output client-contract.j
 ```
 </CodeBlock>
 
-Writes the build view of a TypeScript serve API's [client contract](/docs/react/getting-started#datasets-served-from-typescript-in-another-repo): every dataset endpoint and measure-backed metric endpoint, with typed fields, full paths and schema hashes. A React app in another repository turns it into typed hooks with `hypequery generate:client`. The module must export the value `createAPI()` returns, as `api` or as the default export; the command calls its `api.clientContract()`, checks the result's identities, and connects to no database.
+Writes the build view of a TypeScript serve API's [client contract](/docs/react/getting-started#datasets-served-from-typescript-in-another-repo): every dataset endpoint, with typed fields, full paths and schema hashes. A React app in another repository turns it into typed hooks with `hypequery generate:client`. The module must export the value `createAPI()` returns, as `api` or as the default export; the command calls its `api.clientContract()`, checks the result's identities, and connects to no database.
 
 **Options:**
 - **`-o, --output <file>`** – Where to write the contract. Defaults to `client-contract.json`
@@ -634,7 +634,7 @@ Writes the build view of a TypeScript serve API's [client contract](/docs/react/
 - **`--check`** – Do not write; exit non-zero when the file is missing or out of date
 - **`--force`** – Atomically replace an existing contract file
 
-It refuses to overwrite an existing file without `--force`, and refuses an API with no dataset or metric endpoints, since named queries are not part of a client contract. The output is the same canonical JSON Python's `hypequery export client-contract` writes for an equivalent definition.
+It refuses to overwrite an existing file without `--force`, and refuses an API with no dataset endpoints, since named queries are not part of a client contract. The output is the same canonical JSON Python's `hypequery export client-contract` writes for an equivalent definition.
 
 ## `hypequery login`
 

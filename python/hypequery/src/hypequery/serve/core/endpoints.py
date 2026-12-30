@@ -1,4 +1,4 @@
-"""Dataset and measure-backed metric endpoints over the shared client."""
+"""Dataset endpoints over the shared client."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import time
 from collections.abc import AsyncGenerator, Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from importlib.util import find_spec
-from typing import Self, cast
+from typing import cast
 
 from pydantic import BaseModel, TypeAdapter
 
@@ -16,20 +16,13 @@ from ...datasets import ClientQueryProfile, Dataset
 from ...datasets.client import AsyncDatasetClient, DatasetClient, DatasetQueryResult
 from ...datasets.planner import CompiledQueryError, DatasetQuery, Deadline, ExecutionContext
 from ...datasets.planner.resolution import selected_measure_names
-from ...datasets.utils.time_measure_catalog import (
-    CLIENT_TIME_MEASURE_REFUSAL,
-    uses_time_measure,
-)
-from ...datasets.validation import validate_identifier
 from ..events import QueryEvents
 from ..models import (
     DiagnosticQueryResponse,
-    MetricRequest,
     QueryDiagnostics,
     QueryRequest,
     QueryResponse,
 )
-from ..utils.metric_alias import MetricAlias
 from ..utils.prefixed_stream import Prefixed
 from ..utils.query_response import public_response, public_rows
 from ..utils.query_schema import endpoint_query_model
@@ -37,7 +30,6 @@ from ..utils.related_fields import (
     checked_related,
     default_measures,
     refuse_unlisted_related,
-    refuse_unservable_metric,
 )
 from ..utils.stream_batches import client_batches
 from ..utils.stream_format import (
@@ -50,7 +42,6 @@ from ..utils.stream_frames import QUERY_FAILED, ArrowIpcEncoder, error_frame, fr
 from .api import Api, Call, Handler, Route
 from .auth import Principal, RequestAuth
 from .client_contract import ClientEndpointBinding
-from .errors import serve_error
 from .lifetime import RequestLifetime
 from .messages import ServeRequest, ServeResponse
 from .policy import DEFAULT_ENDPOINT_POLICY, EndpointPolicy
@@ -82,7 +73,7 @@ class DiagnosticAccess:
 
 
 class DatasetEndpointCore:
-    """A served dataset or metric query, independent of how it is mounted."""
+    """A served dataset query, independent of how it is mounted."""
 
     def __init__(
         self,
@@ -90,8 +81,6 @@ class DatasetEndpointCore:
         dataset: Dataset,
         client: DatasetClient | AsyncDatasetClient,
         policy: EndpointPolicy = DEFAULT_ENDPOINT_POLICY,
-        measure: str | None = None,
-        name: str | None = None,
         diagnostics: DiagnosticAccess | None = None,
         events: QueryEvents | None = None,
         client_profile: ClientQueryProfile | None = None,
@@ -101,8 +90,6 @@ class DatasetEndpointCore:
             raise ValueError("tenant-keyed datasets cannot be public or forbid tenants")
         if dataset.limits and dataset.limits.max_result_size == 0:
             raise ValueError("served datasets must allow at least one result")
-        if measure is not None and measure not in dataset.measures:
-            raise ValueError("metric measure must exist on the dataset")
         if client_profile is not None and type(client_profile) is not ClientQueryProfile:
             raise TypeError("client_profile must be a ClientQueryProfile")
         if client_profile is not None and diagnostics is not None:
@@ -111,23 +98,12 @@ class DatasetEndpointCore:
         self.dataset = dataset
         self.client = client
         self.policy = policy
-        self.measure = measure
-        self.name = validate_identifier(name if name is not None else measure or dataset.name)
-        #: Whether the caller chose the name rather than defaulting to the measure's.
-        self.named = name is not None
-        if measure is not None and self.name != measure and self.name in dataset.dimensions:
-            raise ValueError("metric name must not shadow a dataset dimension")
+        self.name = dataset.name
         self.diagnostics = diagnostics
         self.events = events
-        self.alias = MetricAlias(measure, self.name) if measure is not None else None
         # Related fields are opt-in per endpoint: this endpoint's policy says
         # nothing about who may read the datasets a relationship reaches.
         self.include_related = checked_related(dataset, include_related)
-        if measure is not None:
-            refuse_unservable_metric(dataset, measure, self.include_related)
-            if client_profile is not None and uses_time_measure(dataset.measures, measure):
-                # Its client contract could not express the time range it needs.
-                raise ValueError(f"metric measure {measure!r}: {CLIENT_TIME_MEASURE_REFUSAL}")
         self._default_measures = default_measures(dataset, self.include_related)
         limits = dataset.limits
         ceiling_name = "max_stream_rows"
@@ -145,21 +121,6 @@ class DatasetEndpointCore:
                 f"{ceiling_name} ({ceiling})"
             )
 
-    def renamed(self, name: str) -> Self:
-        """This metric endpoint under *name*, its client ID and output alias."""
-
-        return type(self)(
-            dataset=self.dataset,
-            client=self.client,
-            policy=self.policy,
-            measure=self.measure,
-            name=name,
-            diagnostics=self.diagnostics,
-            events=self.events,
-            client_profile=self.client_profile,
-            include_related=self.include_related,
-        )
-
     async def query(
         self,
         request: ServeRequest,
@@ -171,11 +132,7 @@ class DatasetEndpointCore:
 
         self.policy.authorize(auth)
         profile = state.production
-        query = payload.semantic(
-            self._effective_limit(payload, profile), (self.measure,) if self.measure else None
-        )
-        if self.alias is not None:
-            query = self.alias.query(query)
+        query = payload.semantic(self._effective_limit(payload, profile))
         if query.measures is None and self._default_measures is not None:
             query = query.model_copy(update={"measures": self._default_measures})
         refuse_unlisted_related(self.dataset, query, self.include_related)
@@ -187,8 +144,6 @@ class DatasetEndpointCore:
             include_meta,
             selected_measure_names(self.dataset, query),
         )
-        if self.alias is not None:
-            response.data = self.alias.rows(response.data)
         if include_meta and self.diagnostics and auth:
             return await self._with_diagnostics(state, response, query, auth, self.diagnostics)
         return response
@@ -204,14 +159,13 @@ class DatasetEndpointCore:
     def _stream_format(self, request: ServeRequest) -> StreamFormat | None:
         """The stream *request* asks for, when this endpoint and its host can send one.
 
-        Metric and strict client endpoints answer with pages; so does every
-        endpoint for a host that cannot write a stream, and an Arrow request
-        when pyarrow is not installed.
+        A strict client endpoint answers with pages; so does every endpoint
+        for a host that cannot write a stream, and an Arrow request when
+        pyarrow is not installed.
         """
 
         if (
             self.policy.stream_max_rows is None
-            or self.measure is not None
             or self.client_profile is not None
             or not request.streaming
         ):
@@ -504,7 +458,7 @@ def add_dataset_route(
     if endpoint.events is None and api.events is not None:
         endpoint = copy.copy(endpoint)
         endpoint.events = api.events
-    tags = ("metrics" if endpoint.measure else "datasets",)
+    tags = ("datasets",)
     if endpoint.client_profile is None:
         route = api.add_route(
             "POST",
@@ -513,10 +467,7 @@ def add_dataset_route(
             public=endpoint.policy.public,
             input=cast(
                 TypeAdapter[object],
-                TypeAdapter(
-                    input_model
-                    or endpoint_query_model(endpoint.dataset, metric=endpoint.measure is not None)
-                ),
+                TypeAdapter(input_model or endpoint_query_model(endpoint.dataset)),
             ),
             limits=limits,
             output=cast(TypeAdapter[object], _RESPONSE),
@@ -533,19 +484,16 @@ def add_dataset_route(
         policy=target.policy,
         profile=endpoint.client_profile,
         path=served_at,
-        measure=target.measure,
-        name=target.name,
         related=target.include_related,
     )
     api.client_endpoints.check(binding)
     if any(route.path == served_at and route.method == "POST" for route in api.routes):
         raise ValueError("client endpoint path is already registered")
-    model = MetricRequest if target.measure is not None else QueryRequest
 
     async def client_query(call: Call) -> ServeResponse:
         target.policy.authorize(call.auth)
         body = installed.validate(call, call.input)
-        return await target.respond(call, model.model_validate(body))
+        return await target.respond(call, QueryRequest.model_validate(body))
 
     route = api.add_route(
         "POST",
@@ -563,17 +511,7 @@ def add_dataset_route(
 
 
 def _query_handler(endpoint: DatasetEndpointCore) -> Handler:
-    if endpoint.measure is None:
+    async def dataset_query(call: Call) -> ServeResponse:
+        return await endpoint.respond(call, cast(QueryRequest, call.input))
 
-        async def dataset_query(call: Call) -> ServeResponse:
-            return await endpoint.respond(call, cast(QueryRequest, call.input))
-
-        return dataset_query
-
-    async def metric_query(call: Call) -> ServeResponse:
-        payload = cast(MetricRequest, call.input)
-        if "measures" in payload.model_fields_set:
-            raise serve_error(400, "VALIDATION_ERROR", "A metric fixes its measure.")
-        return await endpoint.respond(call, payload)
-
-    return metric_query
+    return dataset_query

@@ -52,9 +52,7 @@ from .endpoints import (
     DatasetEndpoint,
     DiagnosticAccess,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_dataset_endpoint,
-    create_metric_endpoint,
 )
 from .events import QueryEvents
 from .policy import EndpointPolicy
@@ -105,13 +103,11 @@ __all__ = [
     "add_client_contract_endpoint",
     "add_dataset_endpoint",
     "add_discovery_endpoint",
-    "add_metric_endpoint",
     "analytics_token_issuer",
     "api_key",
     "bearer_token",
     "create_api",
     "create_dataset_endpoint",
-    "create_metric_endpoint",
     "default_tenant_resolver",
     "export_client_contract",
     "from_context",

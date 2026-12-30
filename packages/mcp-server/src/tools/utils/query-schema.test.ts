@@ -17,7 +17,7 @@ const querySchema: JsonObject = {
 
 describe('dataset query limit schema', () => {
   it('preserves the generic schema when no datasets are registered', () => {
-    expect(advertiseDatasetQueryLimits(querySchema, {}, undefined, true))
+    expect(advertiseDatasetQueryLimits(querySchema, {}, undefined))
       .toBe(querySchema);
   });
 
@@ -37,7 +37,6 @@ describe('dataset query limit schema', () => {
         maxFilters: 6,
         maxOrderBy: 7,
       },
-      true,
     ) as { anyOf: Array<{ properties: Record<string, JsonObject> }> };
 
     expect(result.anyOf).toHaveLength(2);
@@ -57,16 +56,5 @@ describe('dataset query limit schema', () => {
       filters: { maxItems: 6 },
       limit: { maximum: 50, default: 30 },
     });
-  });
-
-  it('does not add a measures constraint to metric query schemas', () => {
-    const result = advertiseDatasetQueryLimits(
-      querySchema,
-      { orders: { limits: { maxMeasures: 1 } } },
-      undefined,
-      false,
-    ) as { anyOf: Array<{ properties: Record<string, JsonObject> }> };
-
-    expect(result.anyOf[0].properties.measures).toEqual({ type: 'array' });
   });
 });

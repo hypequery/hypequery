@@ -26,11 +26,8 @@ const Events = dataset('events', {
   },
 });
 
-const eventCount = Events.metric('eventCount', { measure: 'eventCount' });
-
 const api = createAPI({
   datasets: { events: Events },
-  metrics: { eventCount },
   queryBuilder: {} as never,
 });
 
@@ -58,12 +55,6 @@ void userIdAsNumber;
 const countryWithoutNull: string | undefined = datasetRow.country;
 void countryWithoutNull;
 
-// --- Metric rows -----------------------------------------------------------------
-const metric = hooks.useMetric('eventCount', { dimensions: ['userId'] as const });
-type MetricRow = NonNullable<typeof metric.data>['data'][number];
-type _MetricUserId = Expect<Equal<MetricRow['userId'], number | string | null | undefined>>;
-type _MetricValue = Expect<Equal<MetricRow['eventCount'], string | null | undefined>>;
-
 // --- Infinite pages follow the same projection ----------------------------------
 const infinite = hooks.useInfiniteDataset('events', {
   dimensions: ['userId'] as const,
@@ -72,12 +63,5 @@ const infinite = hooks.useInfiniteDataset('events', {
 });
 type InfiniteRow = NonNullable<typeof infinite.data>['pages'][number]['data'][number];
 type _InfiniteUserId = Expect<Equal<InfiniteRow['userId'], number | string | null | undefined>>;
-
-const infiniteMetric = hooks.useInfiniteMetric('eventCount', {
-  dimensions: ['userId'] as const,
-  limit: 50,
-});
-type InfiniteMetricRow = NonNullable<typeof infiniteMetric.data>['pages'][number]['data'][number];
-type _InfiniteMetricUserId = Expect<Equal<InfiniteMetricRow['userId'], number | string | null | undefined>>;
 
 export {};

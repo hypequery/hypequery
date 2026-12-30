@@ -40,10 +40,10 @@ export function checkClientSchema(
   const pin = headers[CLIENT_SCHEMA_HEADER];
   if (binding === undefined || pin === undefined) return { kind: 'unpinned' };
   let endpoint: ProtocolClientEndpoint | undefined;
-  let contract: ReturnType<ClientEndpointBinding['contract']> = undefined;
+  let contract: ReturnType<ClientEndpointBinding['contract']> | undefined;
   try {
     contract = binding.contract();
-    endpoint = contract?.endpoints[0];
+    endpoint = contract.endpoints[0];
   } catch {
     // An endpoint the contract cannot describe matches no pin a client holds.
     endpoint = undefined;

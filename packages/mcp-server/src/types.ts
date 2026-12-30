@@ -7,7 +7,6 @@ import type {
   AgentCatalogDimension,
   AgentCatalogFilter,
   AgentCatalogMeasure,
-  AgentCatalogMetric,
   AgentCatalogRelationship,
   AnyDatasetInstance,
   DatasetCalculationColumn,
@@ -26,28 +25,6 @@ import type { ZodTypeAny } from 'zod';
  * Registry of datasets - maps dataset names to dataset instances
  */
 export type DatasetRegistry = Record<string, AnyDatasetInstance | Record<string, unknown>>;
-
-/**
- * Arguments for query_metric tool. Supply a dataset type to restrict the
- * dataset and segment names; the default supports dynamic registries.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use dataset measures and `query_dataset`.
- */
-export interface QueryMetricArgs<TDataset extends AnyDatasetInstance = AnyDatasetInstance> {
-  dataset: TDataset['name'];
-  metric: string;
-  dimensions?: string[];
-  /** Comparisons and `and` / `or` / `not` groups, combined with AND. */
-  filters?: DatasetFilterNode[];
-  segments?: DatasetSegmentNames<TDataset>[];
-  grain?: TimeGrain;
-  /** Time axis for `grain`, on a dataset with alternate time keys. */
-  timeKey?: string;
-  timezone?: string;
-  orderBy?: MetricOrderBy[];
-  limit?: number;
-  offset?: number;
-}
 
 /**
  * Arguments for query_dataset tool. Supply a dataset type to restrict the
@@ -98,7 +75,7 @@ export interface MCPExecutionBudget {
  * Ceilings on the tool manifest itself, rather than on any one call.
  *
  * Every other budget here bounds a query. This one bounds what a client is
- * handed before it makes one: `query_dataset` and `query_metric` carry exact
+ * handed before it makes one: `query_dataset` carries exact
  * enums of every published dataset, dimension, measure, and filter field, so a
  * large catalog produces a large manifest — paid by every client on every
  * connection, and spent out of the model's context before a question is asked.
@@ -112,7 +89,7 @@ export interface MCPCatalogBudget {
    * Maximum tools a manifest may advertise. Defaults to 64, ceiling 256.
    *
    * The local server publishes at most four. This exists for the hosted tool
-   * modes that publish one tool per dataset or per verified metric, where the
+   * modes that publish one tool per dataset, where the
    * count follows the catalog and needs a stop.
    */
   maxTools?: number;
@@ -142,8 +119,7 @@ export interface MCPQueryLimits {
 }
 
 /**
- * Which analysis features `query_dataset` (and, for filters and `timeKey`,
- * `query_metric`) advertise and accept. Every feature defaults to on: the
+ * Which analysis features `query_dataset` advertises and accepts. Every feature defaults to on: the
  * local executor runs them all through the dataset client.
  *
  * A host whose executor cannot run a feature turns it off, so the tool never
@@ -213,13 +189,6 @@ export type MeasureSchema = AgentCatalogMeasure;
 export type FilterSchema = AgentCatalogFilter;
 
 /**
- * Metric schema in response
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use dataset measures and `query_dataset`.
- */
-export type MetricSchema = AgentCatalogMetric;
-
-/**
  * Relationship schema in response
  */
 export type RelationshipSchema = AgentCatalogRelationship;
@@ -232,7 +201,6 @@ export interface DatasetListItem {
   description: string;
   dimensionCount: number;
   measureCount?: number;
-  metricCount: number;
 }
 
 /**

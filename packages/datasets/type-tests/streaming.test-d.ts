@@ -31,7 +31,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
 const analytics = createDatasetClient({ queryBuilder: {} as never });
 
 async function assertDatasetStreamRows() {
@@ -62,24 +61,12 @@ async function assertDatasetStreamRows() {
   await analytics.stream(Orders, { measures: ['missing'] });
 }
 
-async function assertMetricStreamRows() {
-  const result = await analytics.stream(totalRevenue, { dimensions: ['status'] as const });
-  const reader = result.data.getReader();
-  const { value } = await reader.read();
-  const row = value![0]!;
-
-  type _Status = Assert<Equal<typeof row.status, string | null | undefined>>;
-  type _Value = Assert<Equal<typeof row.totalRevenue, string | null | undefined>>;
-  // @ts-expect-error metric streams expose only the metric value
-  void row.orderCount;
-}
-
 async function assertArrowStream() {
   const result = await analytics.streamArrow(Orders, { dimensions: ['country'], measures: ['revenue'] });
   type _Arrow = Assert<Equal<typeof result, SemanticArrowStreamResult>>;
   type _Bytes = Assert<Equal<typeof result.data, ReadableStream<Uint8Array>>>;
 
-  await analytics.streamArrow(totalRevenue, { dimensions: ['status'] });
+  await analytics.streamArrow(Orders, { dimensions: ['status'] });
   // @ts-expect-error unknown dimensions are rejected
   await analytics.streamArrow(Orders, { dimensions: ['missing'] });
 }
@@ -96,7 +83,6 @@ async function assertLegacyExplicitRow() {
 }
 
 void assertDatasetStreamRows;
-void assertMetricStreamRows;
 void assertArrowStream;
 void assertLegacyExplicitRow;
 void assertDynamicTargets;

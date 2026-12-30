@@ -42,14 +42,7 @@ describe('agent-oriented semantic metadata', () => {
       }),
     },
   });
-  const totalRevenue = Orders.metric('totalRevenue', {
-    measure: 'revenue',
-    examples: ['Total revenue this week'],
-    synonyms: ['sales'],
-    format: 'currency',
-    currency: 'USD',
-  });
-  const registry = { orders: { ...Orders, metrics: { totalRevenue } } };
+  const registry = { orders: Orders };
 
   it('snapshots caller-owned defaults and freshness', () => {
     const defaults = { dimensions: ['region'] };
@@ -65,8 +58,6 @@ describe('agent-oriented semantic metadata', () => {
     const semanticContract = serializeSemanticContract(registry);
     const protocolContract = buildProtocolDatasetContract(Orders, {
       endpoint: publicEndpoint,
-      metrics: { totalRevenue },
-      metricEndpoints: { totalRevenue: publicEndpoint },
     });
     const local = projectAgentSafeCatalog(registry).datasets[0];
     const fromSemanticContract = projectAgentSafeCatalog(semanticContract).datasets[0];
@@ -94,9 +85,6 @@ describe('agent-oriented semantic metadata', () => {
         measures: [expect.objectContaining({
           name: 'revenue', format: 'currency', unit: 'dollars', currency: 'USD',
         })],
-        metrics: [expect.objectContaining({
-          name: 'totalRevenue', examples: ['Total revenue this week'], currency: 'USD',
-        })],
       });
     }
   });
@@ -108,16 +96,17 @@ describe('agent-oriented semantic metadata', () => {
       .toThrow('maxCatalogBytes must be a positive safe integer');
   });
 
-  it('rejects invalid metadata when the dataset or metric is defined', () => {
+  it('rejects invalid metadata when the dataset is defined', () => {
     expect(() => dataset('invalid_currency', {
       source: 'orders',
       currency: 'usd',
       dimensions: { id: dimension.number() },
     })).toThrow('currency');
 
-    expect(() => Orders.metric('badMetric', {
-      measure: 'revenue',
-      synonyms: ['sales', 'sales'],
-    })).toThrow('must not contain duplicates');
+    expect(() => dataset('invalid_measure', {
+      source: 'orders',
+      dimensions: { id: dimension.number() },
+      measures: { orders: measure.count('id', { currency: 'usd' }) },
+    })).toThrow('measures.orders.currency');
   });
 });

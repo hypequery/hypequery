@@ -13,7 +13,6 @@ const Sales = dataset('tenantCacheIsolation', {
   dimensions: { tenant: dimension.string(), amount: dimension.number({ column: 'AMOUNT' }), id: dimension.number() },
   measures: { revenue: measure.sum('amount'), count: measure.count('id') },
 });
-const Revenue = Sales.metric('revenue', { measure: 'revenue' });
 const rows = [{ tenant: 'A', AMOUNT: 10, id: 1 }, { tenant: 'B', AMOUNT: 900, id: 2 }];
 const factory = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host,
   username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password,
@@ -25,9 +24,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await runSql(`DROP TABLE IF EXISTS ${TEST_CONNECTION_CONFIG.database}.${table}`); });
 
-it.each([
-  { target: Sales }, { target: Revenue },
-])('preserves tenant isolation across deferred cache execution: $target.name', async ({ target }) => {
+it('preserves tenant isolation across deferred cache execution', async () => {
   const entries = new Map<string, SemanticCacheEntry>();
   let resolveRead!: () => void;
   let first = true;
@@ -42,15 +39,15 @@ it.each([
     cache: { ttlMs: 60000, store },
   });
   const context = { runtime: { tenant: 'A' } };
-  const pending = cached.execute(target, {}, context);
+  const pending = cached.execute(Sales, {}, context);
   context.runtime.tenant = 'B';
   resolveRead();
   const result = await pending;
   expect(Number(result.data[0]?.revenue)).toBe(10);
-  const hit = await cached.execute(target, {}, { runtime: { tenant: 'A' } });
+  const hit = await cached.execute(Sales, {}, { runtime: { tenant: 'A' } });
   expect(hit.meta.cache?.hit).toBe(true);
   expect(Number(hit.data[0]?.revenue)).toBe(10);
-  const other = await cached.execute(target, {}, { runtime: { tenant: 'B' } });
+  const other = await cached.execute(Sales, {}, { runtime: { tenant: 'B' } });
   expect(other.meta.cache?.hit).toBe(false);
   expect(Number(other.data[0]?.revenue)).toBe(900);
 });

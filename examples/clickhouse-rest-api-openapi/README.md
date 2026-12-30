@@ -95,7 +95,7 @@ GET /healthz                        ──▶  your own Hono routes, side by sid
 
 ## Adapt it
 
-- **Generate a typed client from the spec.** `npx openapi-typescript http://localhost:3000/openapi.json -o api-types.ts` gives you path and parameter types for `openapi-fetch`; any OpenAPI generator (Python, Go, Java) works the same way. `hypequery generate:client` is the hypequery-native route for dataset and metric endpoints: it reads the client contract that `hypequery export:client-contract` writes, not this query-based spec.
+- **Generate a typed client from the spec.** `npx openapi-typescript http://localhost:3000/openapi.json -o api-types.ts` gives you path and parameter types for `openapi-fetch`; any OpenAPI generator (Python, Go, Java) works the same way. `hypequery generate:client` is the hypequery-native route for dataset endpoints: it reads the client contract that `hypequery export:client-contract` writes, not this query-based spec.
 - **Real API keys.** Replace `analytics/keys.ts` with a lookup by key hash in your database, and return `tenantId`, `roles` and `scopes` for the caller. Add `requiredScopes: ['read:metrics']` to a query to gate it.
 - **Tenant-scoped keys.** Return `tenantId` from `validate` and add `tenant: { extract: (auth) => auth.tenantId, required: true }` to `serve(...)`, then read the tenant from `ctx` instead of the `tenantId` parameter.
 - **Shared limits and cache.** Both stores are in memory, so each replica counts on its own. Pass a Redis-backed `RateLimitStore` to `rateLimit({ store })` and a shared `CacheProvider` to `createQueryBuilder({ cache })` when you run more than one instance.

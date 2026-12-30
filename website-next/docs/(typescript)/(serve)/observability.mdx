@@ -102,7 +102,7 @@ set `trustedDiagnostics: true` on the endpoint and the caller asks for `meta`.
 
 - Setting the hook makes ClickHouse finish each query before it sends the first row, because its totals are only exact
   then. Leave the hook out if time to first byte matters more.
-- Streamed responses, metric endpoints and plain `queries` are not measured. Neither are failed queries.
+- Streamed responses and plain `queries` are not measured. Neither are failed queries.
 - To look a query up in `system.query_log`, use `queryIds`. hypequery does not write the dataset or tenant into
   `log_comment`: users with `readonly = 1` can't set it, and it would put tenant ids in the server's logs.
 
@@ -122,7 +122,7 @@ stream opened.
 The query log entry follows the same rule: one `completed` or `error` event once the stream ends, with
 `responseStatus: 200` (the status the client got) and the same `stream` field.
 
-Hooks and query logging fire for auto-generated `metrics` and `datasets` endpoints too, since they share the runtime with queries. In hook events, `event.queryKey` carries the endpoint key: the metric name for metric endpoints, and `dataset:<name>` for dataset endpoints. That makes it easy to attribute timing, auth failures, and errors back to a specific semantic endpoint.
+Hooks and query logging fire for auto-generated `datasets` endpoints too, since they share the runtime with queries. In hook events, `event.queryKey` carries the endpoint key: the query name for queries, and `dataset:<name>` for dataset endpoints. That makes it easy to attribute timing, auth failures, and errors back to a specific semantic endpoint.
 
 ## Builder-level query logging
 

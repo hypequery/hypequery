@@ -63,7 +63,7 @@ def accepts_no_input(schema: Mapping[str, object]) -> bool:
     """Whether no input can satisfy `schema`: it requires a property whose schema is `{"not": {}}`.
 
     A query tool compiles to that when nothing is offered under it (no queryable
-    dataset, no metric); such a tool is left out of `tools/list`. Checked on the
+    dataset); such a tool is left out of `tools/list`. Checked on the
     model-ready form, so constraint-only combinators beside the requirement are
     already gone and cannot hide it.
     """
@@ -94,23 +94,23 @@ def _union(variants: Sequence[JsonObject]) -> JsonObject:
 
     properties: JsonObject = {}
     for name in dict.fromkeys(name for variant in variants for name in _properties_of(variant)):
-        # Each distinct schema this property takes, with the targets that offer it.
-        options: dict[str, tuple[object, list[tuple[str, str]], list[int]]] = {}
+        # Each distinct schema this property takes, with the datasets that offer it.
+        options: dict[str, tuple[object, list[str], list[int]]] = {}
         for variant in variants:
             if name not in _properties_of(variant):
                 continue
             prop = _properties_of(variant)[name]
-            _, targets, count = options.setdefault(_key(prop), (prop, [], [0]))
-            target = _target_of(variant)
-            if target is not None and all(other[1] != target[1] for other in targets):
-                targets.append(target)
+            _, datasets, count = options.setdefault(_key(prop), (prop, [], [0]))
+            dataset = _dataset_of(variant)
+            if dataset is not None and dataset not in datasets:
+                datasets.append(dataset)
             count[0] += 1
         offered = list(options.values())
-        # A property that is the same for every variant needs no label, nor do the
-        # properties that pick the variant.
-        label = name not in _TARGET_KEYS and (len(offered) > 1 or offered[0][2][0] < len(variants))
+        # A property that is the same for every variant needs no label, nor does the
+        # `dataset` property that picks the variant.
+        label = name != "dataset" and (len(offered) > 1 or offered[0][2][0] < len(variants))
         schemas = [
-            _labelled(schema, targets) if label else schema for schema, targets, _ in offered
+            _labelled(schema, datasets) if label else schema for schema, datasets, _ in offered
         ]
         properties[name] = schemas[0] if len(schemas) == 1 else {"anyOf": schemas}
     shared = [
@@ -126,38 +126,25 @@ def _union(variants: Sequence[JsonObject]) -> JsonObject:
     return accepted
 
 
-#: The properties whose `const` picks a variant: `dataset`, and `metric` for `query_metric`.
-_TARGET_KEYS = frozenset(("dataset", "metric"))
+def _dataset_of(variant: Mapping[str, object]) -> str | None:
+    """The dataset a variant is for."""
 
-
-def _target_of(variant: Mapping[str, object]) -> tuple[str, str] | None:
-    """What a variant is for, as (kind, quoted name): its metric on its dataset, or its dataset."""
-
-    dataset = _const_of(_properties_of(variant).get("dataset"))
-    metric = _const_of(_properties_of(variant).get("metric"))
-    if metric is not None:
-        name = _quote(metric) if dataset is None else f"{_quote(metric)} on {_quote(dataset)}"
-        return ("metric", name)
-    return None if dataset is None else ("dataset", _quote(dataset))
-
-
-def _const_of(schema: object) -> str | None:
+    schema = _properties_of(variant).get("dataset")
     if isinstance(schema, Mapping) and isinstance(schema.get("const"), str):
         return cast(str, schema["const"])
     return None
 
 
-def _labelled(schema: object, targets: list[tuple[str, str]]) -> object:
-    """Says which datasets (or metrics) an option is for, which the flat schema cannot enforce.
+def _labelled(schema: object, datasets: list[str]) -> object:
+    """Says which datasets an option is for, which the flat schema cannot enforce.
 
     The server still does; the label lets the model get it right first.
     """
 
-    if not isinstance(schema, Mapping) or not targets:
+    if not isinstance(schema, Mapping) or not datasets:
         return schema
-    kind = targets[0][0]
-    names = ", ".join(name for _, name in targets)
-    which = f"{kind if len(targets) == 1 else kind + 's'} {names}"
+    names = ", ".join(json.dumps(name, ensure_ascii=False) for name in datasets)
+    which = f"dataset{'' if len(datasets) == 1 else 's'} {names}"
     label = f"None for {which}." if schema.get("maxItems") == 0 else f"For {which} only."
     existing = schema.get("description")
     return {**schema, "description": f"{label} {existing}" if isinstance(existing, str) else label}
@@ -233,7 +220,3 @@ def _integral(value: object) -> object:
     if isinstance(value, list):
         return [_integral(item) for item in value]
     return value
-
-
-def _quote(name: str) -> str:
-    return json.dumps(name, ensure_ascii=False)

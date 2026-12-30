@@ -131,10 +131,6 @@ await analytics.execute(Orders, {
   by: 'month',
   timeKey: 'shippedAt',
 });
-
-// Metrics take the same option, including pinned grains.
-const revenue = Orders.metric('revenue', { measure: 'revenue' });
-await analytics.execute(revenue.by('week'), { timeKey: 'shippedAt' });
 ```
 </CodeBlock>
 

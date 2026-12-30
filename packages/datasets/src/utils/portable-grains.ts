@@ -3,7 +3,7 @@
  *
  * Contract 2 carries `day` through `year`. Contract 3 (RFC 0015) adds `minute`
  * and `hour`, and the portable runtime accepts them in a query's `by` through
- * semantic invocation 2. Metrics and the standalone dataset contract stay on
+ * semantic invocation 2. The standalone dataset contract stays on
  * the contract 2 registry.
  */
 

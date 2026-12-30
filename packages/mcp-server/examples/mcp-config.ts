@@ -85,13 +85,9 @@ export const CustomersDataset = dataset('customers', {
  * Export all datasets as a registry
  * The MCP server will expose these to AI agents
  */
-const totalRevenue = OrdersDataset.metric('totalRevenue', { measure: 'totalRevenue' });
-const totalOrders = OrdersDataset.metric('totalOrders', { measure: 'totalOrders' });
-const totalCustomers = CustomersDataset.metric('totalCustomers', { measure: 'totalCustomers' });
-
 export const datasets = publishDatasets()
-  .publish(OrdersDataset, { metrics: { totalRevenue, totalOrders } })
-  .publish(CustomersDataset, { metrics: { totalCustomers } })
+  .publish(OrdersDataset)
+  .publish(CustomersDataset)
   .build();
 
 /**
@@ -144,11 +140,11 @@ export { analytics };
  *    → Uses get_dataset_schema tool
  *
  * 3. "What was the total revenue by region last month?"
- *    → Uses query_metric tool with filters and dimensions
+ *    → Uses query_dataset tool with filters and dimensions
  *
  * 4. "Show me top 10 customers by order count"
  *    → Uses query_dataset tool with sorting and limits
  *
  * 5. "Compare revenue month-over-month for Q1"
- *    → Uses query_metric with time grain
+ *    → Uses query_dataset with a time grain
  */

@@ -2,9 +2,8 @@ import type { AnyDatasetInstance } from '@hypequery/datasets';
 
 /** A served dataset, named by the entry that registers it. */
 export interface ServedTenantDataset {
-  /** The `datasets` or `metrics` entry name, for the message. */
+  /** The `datasets` entry name, for the message. */
   readonly entry: string;
-  readonly kind: 'dataset' | 'metric';
   readonly dataset: Pick<AnyDatasetInstance, 'name' | 'tenantKey'>;
   /** The entry's tenant settings: global config merged with its own override. */
   readonly tenant?: { readonly column?: string };
@@ -21,7 +20,7 @@ export function effectiveEntryTenant<T extends object>(
 
 /**
  * Startup warnings for Serve tenant config that cannot do what it appears to
- * on semantic endpoints. Dataset and metric endpoints filter on each dataset's
+ * on semantic endpoints. Dataset endpoints filter on each dataset's
  * own `tenantKey`; Serve's `tenant.column` scopes only hand-written builder
  * queries. So a `column` that differs from a dataset's `tenantKey` is silently
  * unused there, and a dataset with no `tenantKey` refuses every request that
@@ -34,9 +33,9 @@ export function semanticTenantConfigWarnings(
   served: readonly ServedTenantDataset[],
 ): string[] {
   const warnings: string[] = [];
-  for (const { entry, kind, dataset, tenant } of served) {
+  for (const { entry, dataset, tenant } of served) {
     if (!tenant) continue;
-    const label = `${kind} "${entry}" (dataset "${dataset.name}")`;
+    const label = `dataset "${entry}" (dataset "${dataset.name}")`;
     if (!dataset.tenantKey) {
       warnings.push(
         `[hypequery/serve] Tenant isolation is configured, but ${label} has no tenantKey. `

@@ -7,14 +7,12 @@ import {
   createDatasetClient,
   dataset,
   dimension,
-  divide,
   measure,
-  nullIfZero,
 } from './index.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { buildDatasetQuerySignature } from './cache/query-signature.js';
-import { datasetCacheKey, metricCacheKey, resolveProtocolCacheKeySettings } from './cache/protocol-cache-keys.js';
+import { datasetCacheKey, resolveProtocolCacheKeySettings } from './cache/protocol-cache-keys.js';
 import type { QueryBuilderFactoryLike, QueryBuilderLike } from './query-builder-protocol.js';
 
 // A ReplacingMergeTree dimension table: one row per tenant version.
@@ -68,24 +66,6 @@ describe('final: true datasets', () => {
     const sql = client.toSQL(RawSubscriptions, { dimensions: ['status'], measures: ['mrr'] });
     expect(sql).toContain('FROM hq_saas.subscriptions');
     expect(sql).not.toContain('FINAL');
-  });
-
-  it('reads the source with FINAL in metric queries', () => {
-    const mrr = Subscriptions.metric('mrr', { measure: 'mrr' });
-    const sql = client.toSQL(mrr, { dimensions: ['status'] });
-    expect(sql).toContain('FROM hq_saas.subscriptions FINAL');
-  });
-
-  it('reads the source with FINAL inside derived metric CTEs', () => {
-    const mrr = Subscriptions.metric('mrr', { measure: 'mrr' });
-    const count = Subscriptions.metric('subscriptionCount', { measure: 'subscriptionCount' });
-    const arpa = Subscriptions.metric('arpa', {
-      uses: { mrr, count },
-      formula: ({ mrr: m, count: c }) => divide(m, nullIfZero(c)),
-    });
-    const sql = client.toSQL(arpa, { dimensions: ['status'] });
-    expect(sql.match(/FROM hq_saas\.subscriptions FINAL/g)?.length).toBeGreaterThanOrEqual(1);
-    expect(sql).not.toMatch(/FROM hq_saas\.subscriptions(?! FINAL)/);
   });
 
   it('reads the source with FINAL in time-window measures', () => {
@@ -231,17 +211,12 @@ describe('final: true datasets', () => {
     const query = { dimensions: ['tenant.plan'], measures: ['mrr'], limit: 100 };
     const datasetKey = (final: boolean, targetFinal: boolean) =>
       datasetCacheKey(settings, subscriptions(final, targetFinal), query, undefined, undefined);
-    const metricKey = (final: boolean, targetFinal: boolean) =>
-      metricCacheKey(settings, subscriptions(final, targetFinal).metric('mrr', { measure: 'mrr' }), query, undefined, undefined);
-
-    for (const key of [datasetKey, metricKey]) {
-      const raw = key(false, false);
-      expect(raw).toBeDefined();
-      expect(key(false, false)).toBe(raw);
-      expect(key(true, false)).not.toBe(raw);
-      expect(key(false, true)).not.toBe(raw);
-      expect(key(true, true)).not.toBe(key(true, false));
-    }
+    const raw = datasetKey(false, false);
+    expect(raw).toBeDefined();
+    expect(datasetKey(false, false)).toBe(raw);
+    expect(datasetKey(true, false)).not.toBe(raw);
+    expect(datasetKey(false, true)).not.toBe(raw);
+    expect(datasetKey(true, true)).not.toBe(datasetKey(true, false));
   });
 
   it('separates the exported query signature by final and keeps existing signatures unchanged', () => {

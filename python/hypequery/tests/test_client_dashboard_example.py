@@ -31,12 +31,11 @@ def test_contract_factory_is_offline_and_framework_free() -> None:
     contract = export_client_contract(api.contract())["contract"]
     assert [(item["id"], item["path"]) for item in contract["endpoints"]] == [
         ("orders", "/v1/orders"),
-        ("sales", "/v1/sales"),
     ]
     assert "client_orders" not in json.dumps(contract)
     assert "org_id" not in json.dumps(contract)
-    plan = validate_protocol_client_query(contract, "sales", {}, transport="http")
-    assert plan["selectedMeasures"] == ["sales"]
+    plan = validate_protocol_client_query(contract, "orders", {}, transport="http")
+    assert plan["selectedMeasures"] == ["revenue", "orderCount"]
 
 
 def test_tutorial_served_contract_matches_the_export(

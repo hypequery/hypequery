@@ -14,6 +14,8 @@ tags:
   - Migration
 ---
 
+> **Update:** `@hypequery/datasets` 1.0 removes `.metric()`. Query the measures below by name instead, with `analytics.execute(Dataset, { measures: [...] })`, and serve the dataset rather than each metric. [Prepare for 1.0](/docs/datasets/prepare-for-1-0) shows the before and after.
+
 MooseStack’s maintainers have announced that **MooseStack has reached end of life and is no longer actively maintained**. Read the [official EOL statement on GitHub](https://github.com/514-labs/moosestack#readme).
 
 If you run MooseStack today, the important first move is not swapping one npm package for another. Moose covered several jobs—ClickHouse schema, streaming, workflows, query APIs, and a development harness—while hypequery deliberately focuses on the application-facing analytics layer.

@@ -11,11 +11,10 @@ import type {
   AnyDatasetPublisherState,
   DatasetPublisherState,
   PublishedAlias,
-  PublishedMetricMap,
   PublishDatasetOptions,
 } from './types.js';
 
-/** Immutable builder for publishing datasets and named metrics to consumers. */
+/** Immutable builder for publishing datasets to consumers. */
 export class DatasetPublisher<
   TState extends AnyDatasetPublisherState = DatasetPublisherState,
 > {
@@ -42,23 +41,20 @@ export class DatasetPublisher<
   publish<
     TDataset extends AnyDatasetInstance,
     const TAlias extends string | undefined = undefined,
-    const TMetrics extends PublishedMetricMap<TDataset> = Record<string, never>,
   >(
     dataset: TDataset,
-    options: PublishDatasetOptions<TDataset, TAlias, TMetrics> = {},
+    options: PublishDatasetOptions<TAlias> = {},
   ): DatasetPublisher<AddPublishedDataset<
     TState,
     TDataset,
-    PublishedAlias<TDataset, TAlias>,
-    TMetrics
+    PublishedAlias<TDataset, TAlias>
   >> {
     const alias = options.alias ?? dataset.name;
-    const node = this.publication.add(dataset, alias, options.metrics ?? {});
+    const node = this.publication.add(dataset, alias);
     type NextState = AddPublishedDataset<
       TState,
       TDataset,
-      PublishedAlias<TDataset, TAlias>,
-      TMetrics
+      PublishedAlias<TDataset, TAlias>
     >;
     const state = { registry: materializeDatasetPublisherNode(node) } as unknown as NextState;
     return this.transition(state, node);

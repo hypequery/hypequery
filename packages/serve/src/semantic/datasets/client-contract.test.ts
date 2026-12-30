@@ -15,13 +15,11 @@ const Orders = dataset('orders', {
   },
   measures: { revenue: measure.sum('amount'), orders: measure.count('country') },
 });
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-const rows = [{ country: 'US', revenue: 10, orders: 1, totalRevenue: 10 }];
+const rows = [{ country: 'US', revenue: 10, orders: 1 }];
 
 function api(options: Partial<Parameters<typeof createAPI>[0]> = {}) {
   return createAPI({
     datasets: { orders: Orders },
-    metrics: { totalRevenue, monthlyRevenue: totalRevenue.by('month') },
     queryBuilder: semanticFixtureBuilder(rows),
     ...options,
   });
@@ -36,19 +34,15 @@ function pinOf(target: ReturnType<typeof api>, id: string): string {
 }
 
 describe('api.clientContract()', () => {
-  it('exports datasets and metrics at their full paths, as the dataset builder does', () => {
+  it('exports datasets at their full paths, as the dataset builder does', () => {
     const target = api({ clientContract: { mountPath: '/edge' } });
     const prepared = target.clientContract();
     expect(prepared.contract.view).toBe('build');
     expect(prepared.contract.endpoints.map(endpoint => [endpoint.id, endpoint.kind, endpoint.path])).toEqual([
       ['orders', 'dataset', '/edge/api/analytics/datasets/orders/query'],
-      ['totalRevenue', 'metric', '/edge/api/analytics/metrics/totalRevenue'],
     ]);
-    // A metric with a fixed grain always returns a period, which the contract can't say.
-    expect(prepared.contract.endpoints.some(endpoint => endpoint.id === 'monthlyRevenue')).toBe(false);
     const expected = buildDatasetClientContract([
       { dataset: Orders, path: '/api/analytics/datasets/orders/query', profile: { maxLimit: 1000, defaultLimit: 1000 } },
-      { dataset: Orders, path: '/api/analytics/metrics/totalRevenue', metric: totalRevenue, name: 'totalRevenue', profile: { maxLimit: 1000, defaultLimit: 1000 } },
     ], { mountPath: '/edge' });
     expect(prepared.canonical).toBe(expected.canonical);
     expect(decodeProtocolClientContract(prepared.canonical)).toEqual(prepared.contract);
@@ -73,7 +67,6 @@ describe('api.clientContract()', () => {
 
   it('refuses a dataset registered under another name, and a malformed mount path', () => {
     expect(() => api({ datasets: { sales: Orders } }).clientContract()).toThrow(/datasets entry "sales" serves dataset "orders"/);
-    expect(() => api({ metrics: { revenue: totalRevenue } }).clientContract()).toThrow(/metrics entry "revenue" serves metric "totalRevenue"/);
     expect(() => api({ clientContract: { mountPath: 'edge/' } })).toThrow(/mountPath/);
   });
 
@@ -108,10 +101,6 @@ describe('X-Hypequery-Client-Schema', () => {
   });
 
   it('refuses any pin on an endpoint the contract cannot describe', async () => {
-    const grained = api();
-    const metric = await grained.handler(request('/api/analytics/metrics/monthlyRevenue',
-      { 'x-hypequery-client-schema': pinOf(grained, 'totalRevenue') }));
-    expect(metric.status).toBe(409);
     const misnamed = api({ datasets: { sales: Orders } });
     const dataset = await misnamed.handler(request('/api/analytics/datasets/sales/query',
       { 'x-hypequery-client-schema': pinOf(api(), 'orders') }));

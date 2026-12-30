@@ -14,10 +14,8 @@ import { measureDependencyNames } from './measure-dependencies.js';
 import { isQualifiedField, resolveQualifiedField } from './relationship-fields.js';
 import { resolveMeasureFilterField } from './measure-filter-field.js';
 import type {
-  AggregationSpec,
   AnyDatasetInstance,
   DatasetQuery,
-  DerivedMetricSpec,
   MeasureFilterNode,
 } from '../types.js';
 
@@ -64,19 +62,6 @@ export function datasetQueryMeasureFilterFields(
   return selectedMeasureFilterFields(ds, query.measures ?? baseMeasureNames(ds.measures));
 }
 
-/** Relationship-qualified fields read by a metric's aggregate (or a derived metric's inputs). */
-export function metricMeasureFilterFields(
-  ds: AnyDatasetInstance,
-  spec: AggregationSpec | DerivedMetricSpec,
-): string[] {
-  const filters = spec.__type === 'aggregation_spec'
-    ? spec.filters ?? []
-    : Object.values(spec.uses).flatMap(input => (
-      input.spec.__type === 'aggregation_spec' ? input.spec.filters ?? [] : []
-    ));
-  return qualifiedMeasureFilterFields(ds, filters);
-}
-
 function filterFieldErrors(ds: AnyDatasetInstance, owner: string, fields: readonly string[]): string[] {
   return fields.flatMap((field) => {
     const resolution = resolveQualifiedField(ds, field);
@@ -93,21 +78,5 @@ function filterFieldErrors(ds: AnyDatasetInstance, owner: string, fields: readon
 export function selectedMeasureFilterErrors(ds: AnyDatasetInstance, selected: readonly string[]): string[] {
   return computedBaseMeasures(ds, selected).flatMap(({ name, definition }) => (
     filterFieldErrors(ds, `Measure "${name}"`, qualifiedMeasureFilterFields(ds, definition.filters))
-  ));
-}
-
-/** {@link selectedMeasureFilterErrors} for a metric's aggregate or its derived inputs. */
-export function metricMeasureFilterErrors(
-  ds: AnyDatasetInstance,
-  name: string,
-  spec: AggregationSpec | DerivedMetricSpec,
-): string[] {
-  if (spec.__type === 'aggregation_spec') {
-    return filterFieldErrors(ds, `Metric "${name}"`, qualifiedMeasureFilterFields(ds, spec.filters));
-  }
-  return Object.entries(spec.uses).flatMap(([alias, input]) => (
-    input.spec.__type === 'aggregation_spec'
-      ? filterFieldErrors(ds, `Metric "${name}" input "${alias}"`, qualifiedMeasureFilterFields(ds, input.spec.filters))
-      : []
   ));
 }

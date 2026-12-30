@@ -12,10 +12,9 @@ const Sales = dataset('sales', {
   dimensions: { tenant: dimension.string(), amount: dimension.number(), id: dimension.number() },
   measures: { revenue: measure.sum('amount') },
 });
-const Revenue = Sales.metric('revenue', { measure: 'revenue' });
 const rows = [{ tenant: 'A', amount: 10, id: 1 }, { tenant: 'B', amount: 900, id: 2 }];
 
-it.each([Sales, Revenue])('keeps async cache execution bound to its original tenant: $name', async target => {
+it('keeps async cache execution bound to its original tenant', async () => {
   const entries = new Map<string, SemanticCacheEntry>();
   let release!: () => void;
   let first = true;
@@ -30,18 +29,18 @@ it.each([Sales, Revenue])('keeps async cache execution bound to its original ten
   });
   const context: ExecutionContext = { runtime: { tenant: { in: ['A'] } }, cache: { ttlMs: 60_000 } };
   const query = { filters: [{ field: 'id', operator: 'in' as const, value: [1] }] };
-  const pending = client.execute(target, query, context);
+  const pending = client.execute(Sales, query, context);
   (context.runtime!.tenant as { in: string[] }).in[0] = 'B';
   query.filters[0]!.value[0] = 2;
   release();
   expect(Number((await pending).data[0]?.revenue)).toBe(10);
 
-  const hit = await client.execute(target, {
+  const hit = await client.execute(Sales, {
     filters: [{ field: 'id', operator: 'in', value: [1] }],
   }, { runtime: { tenant: { in: ['A'] } } });
   expect(hit.meta?.cache?.hit).toBe(true);
   expect(Number(hit.data[0]?.revenue)).toBe(10);
-  const other = await client.execute(target, {}, { runtime: { tenant: 'B' } });
+  const other = await client.execute(Sales, {}, { runtime: { tenant: 'B' } });
   expect(other.meta?.cache?.hit).toBe(false);
   expect(Number(other.data[0]?.revenue)).toBe(900);
 });

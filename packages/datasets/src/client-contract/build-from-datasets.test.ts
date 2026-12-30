@@ -40,7 +40,7 @@ const Orders = dataset('orders', {
   relationships: { customer: belongsTo(() => Customers, { from: 'customer_id', to: 'id' }) },
   limits: { maxResultSize: 500, maxMeasures: 10 },
 });
-const revenueMetric = Orders.metric('totalRevenue', { measure: 'revenue', label: 'Total revenue' });
+
 
 describe('buildDatasetClientContract', () => {
   it('advertises a dataset endpoint with typed fields, its route and hashes', () => {
@@ -73,16 +73,6 @@ describe('buildDatasetClientContract', () => {
       paid: { type: 'boolean', operators: ['eq', 'isNull'] },
       amount: { type: 'number', operators: ['gte'] },
     });
-  });
-
-  it('describes a metric by its export ID, with its value under the metric name', () => {
-    const [metric] = buildDatasetClientContract([
-      { dataset: Orders, path: '/metrics/revenue', metric: revenueMetric, name: 'revenue' },
-    ]).contract.endpoints;
-    expect(metric).toMatchObject({ id: 'revenue', kind: 'metric', dataset: 'orders' });
-    expect(metric.measures).toEqual({ totalRevenue: { wireType: 'string', nullable: true, having: false } });
-    expect('defaultMeasures' in metric).toBe(false);
-    expect(metric.annotations?.fields?.totalRevenue).toEqual({ label: 'Total revenue', description: 'Gross revenue' });
   });
 
   it('advertises a formula that uses another formula more than once', () => {
@@ -127,10 +117,8 @@ describe('buildDatasetClientContract', () => {
     expect(decodeProtocolClientContract(prepared.canonical)).toEqual(prepared.contract);
   });
 
-  it('refuses unsafe mounts, relative paths and a metric named like its dataset', () => {
+  it('refuses unsafe mounts, and relative paths', () => {
     expect(() => buildDatasetClientContract([], { mountPath: '/api/' })).toThrow(/mountPath/);
     expect(() => buildDatasetClientContract([{ dataset: Orders, path: 'orders' }])).toThrow(/absolute path/);
-    expect(() => buildDatasetClientContract([{ dataset: Orders, path: '/m', metric: revenueMetric, name: 'orders' }]))
-      .toThrow(/export ID other than/);
   });
 });

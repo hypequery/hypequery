@@ -21,13 +21,9 @@ COMBINATORS = ("anyOf", "oneOf", "allOf")
 
 @pytest.mark.parametrize("name", sorted(FIXTURES))
 def test_every_fixture_becomes_a_provider_ready_object_schema(name: str) -> None:
-    for tool in ("query_dataset", "query_metric"):
-        schema = FIXTURES[name].get(tool)
-        if schema is None:
-            continue
-        model = to_model_input_schema(schema)
-        assert model["type"] == "object"
-        assert [key for key in COMBINATORS if key in model] == []
+    model = to_model_input_schema(FIXTURES[name]["query_dataset"])
+    assert model["type"] == "object"
+    assert [key for key in COMBINATORS if key in model] == []
 
 
 def test_every_dataset_and_its_fields_are_still_offered() -> None:

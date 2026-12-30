@@ -36,7 +36,6 @@ from hypequery.serve import (
     ProductionProfile,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
     to_asgi_app,
 )
@@ -131,9 +130,6 @@ def test_live_tenant_http_joins_cache_and_denials(asynchronous: bool) -> None:
                     policy=policy,
                     include_related={"customer"},
                 )
-                add_metric_endpoint(
-                    router, "/metric", dataset=orders, measure="total", client=client, policy=policy
-                )
                 add_discovery_endpoint(router, registry=registry, policy=policy)
                 payload = {
                     "dimensions": ["customer.label"],
@@ -151,8 +147,6 @@ def test_live_tenant_http_joins_cache_and_denials(asynchronous: bool) -> None:
                     again = http.post("/query", json=payload, headers=headers)
                     assert again.json()["data"] == first.json()["data"]
                     assert again.json()["meta"]["cache"] == {"hit": True}
-                    metric = http.post("/metric", json={}, headers=headers)
-                    assert metric.json()["data"] == [{"total": total}]
                     discovery = http.get("/discovery", headers=headers)
                     assert discovery.status_code == 200
                     for marker in ("org_id", "beta_http", "tenantKey", "parameters", "sql"):
@@ -169,13 +163,11 @@ def test_live_tenant_http_joins_cache_and_denials(asynchronous: bool) -> None:
                 # warmed cache entries must never make either request authorized.
                 for token, status in (("tenantless", 403), ("unprivileged", 403), ("invalid", 401)):
                     headers = {"Authorization": "Bearer " + token}
-                    for path in ("/query", "/metric", "/discovery"):
+                    for path in ("/query", "/discovery"):
                         response = (
                             http.get(path, headers=headers)
                             if path == "/discovery"
-                            else http.post(
-                                path, json=payload if path == "/query" else {}, headers=headers
-                            )
+                            else http.post(path, json=payload, headers=headers)
                         )
                         assert response.status_code == status, response.text
                         assert response.headers["cache-control"] == "no-store"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
-import { createDatasetClient, dataset, dimension, measure, buildDatasetInputSchema, buildMetricInputSchema } from './index.js';
+import { createDatasetClient, dataset, dimension, measure, buildDatasetInputSchema } from './index.js';
 
 const Events = dataset('events', {
   source: 'events', timeKey: 'time',
@@ -19,7 +19,7 @@ describe('public execution timezone', () => {
     expect(tokyo.toSQL(Events, query)).toContain("toDateTime64(events.event_at, 9, 'Asia/Tokyo')");
     expect(tokyo.toSQL(Events, { ...query, timezone: 'America/New_York' }))
       .toContain("toDateTime64(events.event_at, 9, 'America/New_York')");
-    expect(tokyo.toSQL(Events.metric('revenue', { measure: 'revenue' }).by('day'), { timezone: 'UTC' }))
+    expect(tokyo.toSQL(Events, { measures: ['revenue'], by: 'day', timezone: 'UTC' }))
       .toContain("toDateTime64(events.event_at, 9, 'UTC')");
     expect(tokyo.validate(Events, { ...query, timezone: 'Bad/Zone' }).valid).toBe(false);
     expect(query).not.toHaveProperty('timezone');
@@ -32,7 +32,6 @@ describe('public execution timezone', () => {
       expect(client.validate(Events, { timezone }).valid).toBe(false);
       expect(() => client.toSQL(Events, { timezone })).toThrow(/IANA/);
       expect(buildDatasetInputSchema(Events).safeParse({ measures: ['revenue'], timezone }).success).toBe(false);
-      expect(buildMetricInputSchema(Events, 'revenue').safeParse({ timezone }).success).toBe(false);
     },
   );
 

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "datasets": {
     "orders": {
       "name": "orders",
@@ -132,7 +132,6 @@
           }
         }
       },
-      "metrics": {},
       "filters": {
         "amount": {
           "field": "amount",
@@ -186,5 +185,5 @@
       "relationships": {}
     }
   },
-  "contentHash": "7d9f78c75b8f80db5f4d43c6438f111e0037788cdd77cd95ec23dd58a875d091"
+  "contentHash": "66ae0b7126c470a95a4d27ff3204105f85896d7b222e95c9af99dc8d7c6060f9"
 }

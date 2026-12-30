@@ -9,9 +9,6 @@ import type {
   DatasetQueryFor,
   DatasetQueryResultFor,
   KnownStringKeys,
-  MetricHandle,
-  MetricQueryFor,
-  MetricResultFor,
   QueryBuilderFactoryInput,
   QueryCost,
 } from "@hypequery/datasets";
@@ -176,8 +173,8 @@ export interface TenantConfig<TAuth extends AuthContext = AuthContext> {
    * Query builders in context are scoped to it under mode='auto-inject', which
    * is the default whenever a column is set.
    *
-   * This applies only to hand-written builder queries. Generated dataset and
-   * metric endpoints ignore it and filter on each dataset's own `tenantKey`;
+   * This applies only to hand-written builder queries. Generated dataset
+   * endpoints ignore it and filter on each dataset's own `tenantKey`;
    * `createAPI` warns at startup when the two disagree.
    * @example
    * column: 'organization_id'
@@ -301,24 +298,9 @@ type InferApiEntry<TEndpoint> = TEndpoint extends ServeEndpoint<
 
 /**
  * Phantom compile-time markers attached to semantic endpoint types by
- * `SemanticMetricEndpointMap` / `SemanticDatasetEndpointMap` so clients such
- * as `@hypequery/react` can recover dataset/metric shapes structurally.
- * Matching on the marker (rather than on the Zod input schema) is what keeps
- * metric and dataset endpoints distinguishable: their query shapes are
- * all-optional and mutually assignable. The property never exists at runtime.
+ * `SemanticDatasetEndpointMap` so clients such as `@hypequery/react` can
+ * recover dataset shapes structurally. The property never exists at runtime.
  */
-interface MetricEndpointSemantic<
-  TDataset extends DatasetInstance<any, any, any, any>,
-  TMetricName extends string,
-> {
-  readonly __hypequerySemantic?: {
-    kind: 'metric';
-    dimensions: DatasetQueryableDimensions<TDataset>;
-    measures: DatasetQueryableMeasures<TDataset>;
-    metricName: TMetricName;
-  };
-}
-
 interface DatasetEndpointSemantic<TDataset extends DatasetInstance<any, any, any, any>> {
   readonly __hypequerySemantic?: {
     kind: 'dataset';
@@ -329,7 +311,7 @@ interface DatasetEndpointSemantic<TDataset extends DatasetInstance<any, any, any
 
 type InferSemanticMetadata<TEndpoint> =
   TEndpoint extends { readonly __hypequerySemantic?: infer TInfo }
-    ? NonNullable<TInfo> extends { kind: 'metric' } | { kind: 'dataset' }
+    ? NonNullable<TInfo> extends { kind: 'dataset' }
       ? { readonly __hypequerySemantic?: NonNullable<TInfo> }
       : {}
     : {};
@@ -499,7 +481,7 @@ export interface ServeEndpoint<
   /** Scopes required to access this endpoint. Checked after authentication. */
   requiredScopes?: string[];
   /**
-   * The client-contract descriptor of a dataset or metric endpoint. A request
+   * The client-contract descriptor of a dataset endpoint. A request
    * carrying `X-Hypequery-Client-Schema` is checked against it before input
    * validation. Set by `createAPI`; not for hand-written endpoints.
    */
@@ -671,46 +653,6 @@ export interface OpenApiDocument {
 }
 
 // ---------------------------------------------------------------------------
-// Metric serve config types
-// ---------------------------------------------------------------------------
-
-/**
- * Per-metric entry: shorthand (just the ref) or with overrides.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`.
- */
-export type MetricEntry<TAuth extends AuthContext = AuthContext> =
-  | MetricHandle<any, any>
-  | {
-      metric: MetricHandle<any, any>;
-      /** Local auth strategy. `null` omits it while still inheriting global auth. */
-      auth?: AuthStrategy<TAuth> | null;
-      /** Set to `false` for public access. Required roles or scopes take precedence. */
-      requiresAuth?: boolean;
-      tenant?: TenantConfigOverride<TAuth>;
-      cache?: number | null;
-      requiredRoles?: string[];
-      requiredScopes?: string[];
-      /** Middleware applied to this metric endpoint. */
-      middlewares?: ServeMiddleware<any, any, any, TAuth>[];
-      /**
-       * Caps the page size for this metric. Requests above it are clamped (not
-       * rejected). Defaults to the dataset's `limits.maxResultSize`, else 1000.
-       */
-      maxLimit?: number;
-      /** Enable SQL and internal tenant IDs in opt-in metadata only on trusted endpoints. */
-      trustedDiagnostics?: boolean;
-    };
-
-/**
- * Map of metric names to entries.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`.
- */
-export type MetricsConfig<TAuth extends AuthContext = AuthContext> =
-  Record<string, MetricEntry<TAuth>>;
-
-// ---------------------------------------------------------------------------
 // Dataset serve config types
 // ---------------------------------------------------------------------------
 
@@ -722,10 +664,10 @@ export type DatasetsConfig<TAuth extends AuthContext = AuthContext> =
   Record<string, DatasetEntry<TAuth>>;
 
 // ---------------------------------------------------------------------------
-// Extract the concrete dataset instance / metric name from a config entry so
+// Extract the concrete dataset instance from a config entry so
 // the generated endpoint map carries field-level types. When an entry has been
-// widened (e.g. annotated as `AnyDatasetInstance` / `MetricHandle<any, any>`),
-// these resolve to the wide instance and the maps degrade gracefully to loose
+// widened (e.g. annotated as `AnyDatasetInstance`), this
+// resolves to the wide instance and the map degrades gracefully to loose
 // `string` fields.
 // ---------------------------------------------------------------------------
 
@@ -737,50 +679,9 @@ type DatasetInstanceOfEntry<TEntry> =
       ? (TDataset extends DatasetInstance<any, any, any, any> ? TDataset : never)
       : never;
 
-/** The `MetricHandle` behind a `MetricEntry` (bare handle or `{ metric }`). */
-type MetricHandleOfEntry<TEntry> =
-  TEntry extends { __type: 'metric_ref' | 'grained_metric_ref' }
-    ? TEntry
-    : TEntry extends { metric: infer THandle }
-      ? THandle
-      : never;
-
-/** Unwrap a grained metric ref to its underlying base ref. */
-type BaseMetricRefOf<THandle> =
-  THandle extends { __type: 'grained_metric_ref'; metric: infer TRef }
-    ? TRef
-    : THandle;
-
-/** The concrete dataset instance a metric is defined on. */
-type MetricDatasetOfEntry<TEntry> =
-  BaseMetricRefOf<MetricHandleOfEntry<TEntry>> extends { dataset: infer TDataset }
-    ? (TDataset extends DatasetInstance<any, any, any, any> ? TDataset : never)
-    : never;
-
-/** The metric's output column name (used for typed rows and orderBy). */
-type MetricNameOfEntry<TEntry> =
-  BaseMetricRefOf<MetricHandleOfEntry<TEntry>> extends { name: infer TName }
-    ? (TName extends string ? TName : string)
-    : string;
-
 type InferKnownStringKeys<T> = [KnownStringKeys<T>] extends [never]
   ? Extract<keyof T, string>
   : KnownStringKeys<T>;
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Serve the dataset instead, with `datasets`. */
-export type SemanticMetricEndpointMap<
-  TMetrics extends MetricsConfig<TAuth>,
-  TContext extends Record<string, unknown>,
-  TAuth extends AuthContext,
-> = {
-  [TKey in keyof TMetrics & string]: ServeEndpoint<
-    ServeSchema<MetricQueryFor<MetricDatasetOfEntry<TMetrics[TKey]>, MetricNameOfEntry<TMetrics[TKey]>>>,
-    ServeSchema<MetricResultFor<MetricDatasetOfEntry<TMetrics[TKey]>, MetricNameOfEntry<TMetrics[TKey]>>>,
-    TContext,
-    TAuth,
-    MetricResultFor<MetricDatasetOfEntry<TMetrics[TKey]>, MetricNameOfEntry<TMetrics[TKey]>>
-  > & MetricEndpointSemantic<MetricDatasetOfEntry<TMetrics[TKey]>, MetricNameOfEntry<TMetrics[TKey]>>;
-};
 
 export type SemanticDatasetEndpointMap<
   TDatasets extends DatasetsConfig<TAuth>,
@@ -797,12 +698,10 @@ export type SemanticDatasetEndpointMap<
 };
 
 export type ServeSemanticEndpointMap<
-  TMetrics extends MetricsConfig<TAuth>,
   TDatasets extends DatasetsConfig<TAuth>,
   TContext extends Record<string, unknown>,
   TAuth extends AuthContext,
-> = SemanticMetricEndpointMap<TMetrics, TContext, TAuth>
-  & SemanticDatasetEndpointMap<TDatasets, TContext, TAuth>;
+> = SemanticDatasetEndpointMap<TDatasets, TContext, TAuth>;
 
 // ---------------------------------------------------------------------------
 // ServeConfig
@@ -823,34 +722,9 @@ export interface ServeConfig<
   TContext extends Record<string, unknown> = Record<string, unknown>,
   TAuth extends AuthContext = AuthContext,
   TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-  TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
   TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
 > {
   queries?: TQueries;
-  /**
-   * Metrics: auto-generated POST endpoints for each metric.
-   * Each metric gets a `POST /api/analytics/metrics/:name` endpoint
-   * that validates dimensions/filters against the metric's contract.
-   *
-   * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in
-   * the dataset's `measures` and serve the dataset with `datasets`. See
-   * https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures
-   *
-   * @example
-   * ```ts
-   * const api = createAPI({
-   *   metrics: {
-   *     totalRevenue,           // shorthand
-   *     profitMargin: {         // with overrides
-   *       metric: profitMargin,
-   *       auth: requireRole('finance'),
-   *       cache: 300_000,
-   *     },
-   *   },
-   * });
-   * ```
-   */
-  metrics?: TMetrics;
   /**
    * Semantic dataset endpoints — auto-generated POST endpoints for each dataset.
    * Each dataset gets a `POST /api/analytics/datasets/:name/query` endpoint
@@ -872,15 +746,15 @@ export interface ServeConfig<
    */
   datasets?: TDatasets;
   /**
-   * Query builder instance for metric/dataset execution.
-   * Required when `metrics` or `datasets` are provided.
+   * Query builder instance for dataset execution.
+   * Required when `datasets` is provided.
    * Pass the return value of `createQueryBuilder(config)` directly.
    *
    * @example
    * ```ts
    * const qb = createQueryBuilder<Schema>(config);
    * const api = createAPI({
-   *   metrics: { totalRevenue },
+   *   datasets: { orders },
    *   queryBuilder: qb,
    * });
    * ```
@@ -947,20 +821,17 @@ export interface ServeConfig<
    * Customize path prefixes for auto-generated semantic layer endpoints.
    * Useful for avoiding route collisions or organizing API structure.
    *
-   * @default { metrics: '/metrics', datasets: '/datasets' }
+   * @default { datasets: '/datasets' }
    *
    * @example
    * ```ts
    * const api = createAPI({
-   *   metrics: { totalRevenue },
    *   datasets: { orders: Orders },
    *   semanticPaths: {
-   *     metrics: '/api/metrics',
    *     datasets: '/api/data',
    *   },
    * });
    * // Generates:
-   * // POST /api/metrics/totalRevenue
    * // POST /api/data/orders/query
    * ```
    */
@@ -969,8 +840,6 @@ export interface ServeConfig<
   semanticPaths?: {
     /** Public logical discovery; excludes physical execution fields. */
     discovery?: string;
-    /** @deprecated Metric endpoints are removed with `@hypequery/datasets` 1.0. */
-    metrics?: string;
     datasets?: string;
     /** Path for the GET semantic-contract endpoint. Defaults to `/contract`. */
     contract?: string;
@@ -1131,7 +1000,7 @@ export interface RouteManifestEntry {
 }
 
 /**
- * Serializable map of query/metric/dataset keys to their HTTP method and full
+ * Serializable map of query/dataset keys to their HTTP method and full
  * path. Keys match {@link HypeQueryAPI.queries} (including `dataset:<name>`
  * keys for datasets), so it can be paired with `InferAPIType` and handed to
  * `@hypequery/react`'s `createHooks({ manifest })` to resolve client routes
@@ -1159,18 +1028,17 @@ export interface HypeQueryAPI<
    */
   readonly cacheObservability: CacheObservability;
   /**
-   * Build a serializable {@link RouteManifest} of every query/metric/dataset
+   * Build a serializable {@link RouteManifest} of every query/dataset
    * route (method + full path). Safe to JSON-serialize and ship to the client.
    */
   manifest(): RouteManifest;
   /**
    * The build view of this API's semantic client contract (RFC 0018): every
-   * dataset endpoint and measure-backed metric endpoint, with typed fields,
+   * dataset endpoint, with typed fields,
    * full paths and schema hashes. Write `canonical` to a file and run
    * `hypequery generate:client` on it to type React hooks in another repo, or
    * use `hypequery export:client-contract`. Throws when a registered endpoint
-   * cannot be described; metrics with a fixed grain (`metric.by(grain)`) are
-   * not advertised.
+   * cannot be described.
    */
   clientContract(): PreparedProtocolClientContract;
   route<Path extends string, TKey extends keyof TQueries>(
@@ -1255,7 +1123,7 @@ export interface ServeBuilder<
   /** Internal route configuration mapping query names to their HTTP methods */
   readonly _routeConfig?: Record<string, { method: HttpMethod }>;
   /**
-   * Build a serializable {@link RouteManifest} of every query/metric/dataset
+   * Build a serializable {@link RouteManifest} of every query/dataset
    * route (method + full path). Safe to JSON-serialize and ship to the client.
    */
   manifest(): RouteManifest;
@@ -1307,25 +1175,23 @@ export interface ServeInitializer<
   queries<TQueries extends ServeQueriesMap<TContext, TAuth>>(queries: TQueries): TQueries;
   serve<
     TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-    TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
     TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
   >(
-    config: Omit<ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>, "context">
+    config: Omit<ServeConfig<TContext, TAuth, TQueries, TDatasets>, "context">
   ): ServeBuilder<
     ServeEndpointMap<TQueries, TContext, TAuth>
-      & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+      & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
     TContext,
     TAuth
   >;
   define<
     TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-    TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
     TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
   >(
-    config: Omit<ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>, "context">
+    config: Omit<ServeConfig<TContext, TAuth, TQueries, TDatasets>, "context">
   ): ServeBuilder<
     ServeEndpointMap<TQueries, TContext, TAuth>
-      & ServeSemanticEndpointMap<TMetrics, TDatasets, TContext, TAuth>,
+      & ServeSemanticEndpointMap<TDatasets, TContext, TAuth>,
     TContext,
     TAuth
   >;
@@ -1501,8 +1367,8 @@ export interface ServeLifecycleHooks<TAuth extends AuthContext = AuthContext> {
   /**
    * Reports the rows and bytes read by each dataset endpoint query, with its
    * dataset and tenant. Never sent to the caller. A cache hit reports
-   * `cost.cached: true` without counters. Not called for streamed responses,
-   * metric endpoints or `queries`, or when a query fails.
+   * `cost.cached: true` without counters. Not called for streamed responses
+   * or `queries`, or when a query fails.
    */
   onQueryCost?: (event: QueryCostEvent<TAuth>) => MaybePromise<void>;
 }

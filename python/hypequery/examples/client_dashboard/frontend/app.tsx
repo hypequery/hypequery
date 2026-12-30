@@ -7,23 +7,18 @@ import { clientContractHash, clientManifest, type ClientApi } from './client.gen
 const hooks = createAnalyticsHooks<ClientApi>();
 function Results() {
   const dataset = hooks.useDataset('orders', { dimensions: ['country'], measures: ['revenue'] });
-  const metric = hooks.useMetric('sales', {});
+  const total = hooks.useDataset('orders', { measures: ['revenue'] });
   const pages = hooks.useInfiniteDataset('orders', {
     dimensions: ['country'], measures: ['revenue'],
     orderBy: [{ field: 'country', direction: 'asc' }], limit: 1,
   });
-  const metricPages = hooks.useInfiniteMetric('sales', {
-    dimensions: ['country'], orderBy: [{ field: 'country', direction: 'asc' }], limit: 1,
-  });
-  const error = dataset.error ?? metric.error ?? pages.error ?? metricPages.error;
+  const error = dataset.error ?? total.error ?? pages.error;
   return <section>
-    <p role="status">{error ? `HTTP ${error.status}: ${error.message}` : dataset.data && metric.data && pages.data && metricPages.data ? 'Ready' : 'Loading'}</p>
+    <p role="status">{error ? `HTTP ${error.status}: ${error.message}` : dataset.data && total.data && pages.data ? 'Ready' : 'Loading'}</p>
     <h2>Revenue by country</h2><pre>{JSON.stringify(dataset.data?.data, null, 2)}</pre>
-    <h2>Sales metric</h2><pre>{JSON.stringify(metric.data?.data, null, 2)}</pre>
+    <h2>Total revenue</h2><pre>{JSON.stringify(total.data?.data, null, 2)}</pre>
     <h2>Dataset pages</h2><pre>{JSON.stringify(pages.data?.pages.map(page => page.data), null, 2)}</pre>
     <button disabled={!pages.hasNextPage || pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()}>Next dataset page</button>
-    <h2>Metric pages</h2><pre>{JSON.stringify(metricPages.data?.pages.map(page => page.data), null, 2)}</pre>
-    <button disabled={!metricPages.hasNextPage || metricPages.isFetchingNextPage} onClick={() => void metricPages.fetchNextPage()}>Next metric page</button>
   </section>;
 }
 function App() {

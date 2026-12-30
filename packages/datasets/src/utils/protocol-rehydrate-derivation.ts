@@ -1,5 +1,5 @@
 /**
- * Rebuilds a derived metric's formula from the contract's authored form.
+ * Rebuilds a derived measure's formula from the contract's authored form.
  *
  * The formula is reconstructed by calling the same helpers in `formulas.ts`
  * that authored it, rather than by compiling the expression to SQL here. That
@@ -9,7 +9,7 @@
  * live, and the two would drift the first time either changed.
  */
 
-import type { ProtocolExpression, ProtocolMetricDerivation } from '@hypequery/protocol';
+import type { ProtocolExpression } from '@hypequery/protocol';
 import {
   add,
   ceil,
@@ -125,13 +125,13 @@ function operand(
 }
 
 function buildFormula(
-  derivation: ProtocolMetricDerivation,
+  expression: ProtocolExpression,
   resolve: ResolveName,
   unsupported: Unsupported,
 ): FormulaExpr {
-  const built = operand(derivation.expression, resolve, unsupported);
+  const built = operand(expression, resolve, unsupported);
   if (typeof built === 'string') {
-    // `spec.formula(...)` must return a `FormulaExpr`. A formula that is a bare
+    // A measure's `formula(...)` must return a `FormulaExpr`. A formula that is a bare
     // reference names one of its inputs instead of combining them, which the
     // authoring API cannot produce.
     throw unsupported('a formula must combine its inputs rather than name one');
@@ -140,7 +140,7 @@ function buildFormula(
 }
 
 /**
- * The formula function a derived metric spec expects.
+ * The formula function a derived measure definition expects.
  *
  * The returned function maps each declared alias through the caller-supplied
  * `inputs` record, exactly as an authored formula does — both the plan builder
@@ -148,12 +148,12 @@ function buildFormula(
  * are the ones the contract declared.
  *
  * The formula is built once here as well, so a malformed one is refused when
- * the metric is rebuilt rather than on the first query that reaches it.
+ * the measure is rebuilt rather than on the first query that reaches it.
  */
 export function rehydrateDerivedFormula(
-  derivation: ProtocolMetricDerivation,
+  expression: ProtocolExpression,
   unsupported: Unsupported,
 ): (inputs: Record<string, string>) => FormulaExpr {
-  buildFormula(derivation, name => name, unsupported);
-  return inputs => buildFormula(derivation, name => inputs[name] ?? name, unsupported);
+  buildFormula(expression, name => name, unsupported);
+  return inputs => buildFormula(expression, name => inputs[name] ?? name, unsupported);
 }

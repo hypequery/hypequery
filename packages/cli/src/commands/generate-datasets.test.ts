@@ -188,7 +188,7 @@ describe('generate datasets command', () => {
       "import { datasets } from './src/analytics/datasets';",
     );
     expect(mockLogger.indent).toHaveBeenCalledWith(
-      "const rowCount = datasets['trips'].metric('rowCount', { measure: 'totalCount' });",
+      "const result = await analytics.execute(datasets['trips'], { measures: ['totalCount'] });",
     );
   });
 

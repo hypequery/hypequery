@@ -5,7 +5,6 @@ import type {
   ServeInitializer,
   ServeQueriesMap,
   ServeConfig,
-  MetricsConfig,
   DatasetsConfig,
 } from "../types.js";
 import { createProcedureBuilder } from "../builder.js";
@@ -25,7 +24,6 @@ type ServeInitializerOptions<
     InferInitializerContext<TFactory, TAuth>,
     TAuth,
     ServeQueriesMap<InferInitializerContext<TFactory, TAuth>, TAuth>,
-    Record<never, never>,
     Record<never, never>
   >,
   "queries" | "context"
@@ -35,9 +33,8 @@ type ServeInitializerDefinition<
   TContext extends Record<string, unknown>,
   TAuth extends AuthContext,
   TQueries extends ServeQueriesMap<TContext, TAuth>,
-  TMetrics extends MetricsConfig<TAuth>,
   TDatasets extends DatasetsConfig<TAuth>
-> = Omit<ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>, "context">;
+> = Omit<ServeConfig<TContext, TAuth, TQueries, TDatasets>, "context">;
 
 export const initServe = <
   TFactory extends ServeContextFactory<any, TAuth> = ServeContextFactory<Record<string, unknown>, any>,
@@ -51,16 +48,15 @@ export const initServe = <
   const procedure = createProcedureBuilder<TContext, TAuth>();
   const define = <
     TQueries extends ServeQueriesMap<TContext, TAuth> = Record<never, never>,
-    TMetrics extends MetricsConfig<TAuth> = Record<never, never>,
     TDatasets extends DatasetsConfig<TAuth> = Record<never, never>
   >(
-    config: ServeInitializerDefinition<TContext, TAuth, TQueries, TMetrics, TDatasets>
+    config: ServeInitializerDefinition<TContext, TAuth, TQueries, TDatasets>
   ) => {
-    // Auto-extract queryBuilder from context.db if metrics/datasets are used
+    // Auto-extract queryBuilder from context.db if datasets are used
     // This is handled in createAPI since it needs to support both sync and async contexts
     const finalConfig = {
       ...(staticOptions as Omit<
-        ServeConfig<TContext, TAuth, TQueries, TMetrics, TDatasets>,
+        ServeConfig<TContext, TAuth, TQueries, TDatasets>,
         "queries" | "context"
       >),
       ...config,
@@ -69,7 +65,7 @@ export const initServe = <
 
     // Note: defineServe is deprecated for public use, but initServe uses it internally
     // to provide the .start() method on the returned builder. This is intentional.
-    return defineServe<TContext, TAuth, TQueries, TMetrics, TDatasets>(finalConfig);
+    return defineServe<TContext, TAuth, TQueries, TDatasets>(finalConfig);
   };
   const queryFactory = createQueryFactory<TContext, TAuth>((context ?? {}) as ServeContextFactory<TContext, TAuth>);
   const query = new Proxy(queryFactory as QueryFactory<TContext, TAuth>, {

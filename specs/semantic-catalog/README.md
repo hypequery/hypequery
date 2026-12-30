@@ -56,10 +56,3 @@ These fixture hashes describe the local serializer projections. Serve's legacy
 HTTP `/contract` endpoint applies a narrower logical projection and retains the
 original definition's `contentHash` as an opaque identity. It is not a digest
 of the HTTP response; hashing that response cannot verify it.
-
-## Known gap
-
-`metrics` is empty for both datasets. The Python definition surface has no
-metric handles yet, so the model deliberately declares none; the key stays in
-the catalog so the shape matches. Extend this fixture with metrics once Python
-grows them.

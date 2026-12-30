@@ -19,11 +19,6 @@ export type {
   RelationshipKeyIssue,
 } from './relationship-check.js';
 
-// Aggregation helpers
-export {
-  sum, count, countDistinct, approxCountDistinct, avg, min, max,
-  percentile, median, argMax, argMin, stddev, variance, merge,
-} from './aggregations.js';
 export { AGGREGATE_STATE_FUNCTIONS, type AggregateStateFunction } from './utils/aggregate-state-functions.js';
 
 // Formula helpers
@@ -49,10 +44,6 @@ export { createDatasetRegistry } from './registry.js';
 export { publishDatasets } from './publishing/publisher.js';
 export type { DatasetPublisher } from './publishing/publisher.js';
 export type {
-  PublishableMetric,
-  PublishedMetricHandle,
-  PublishedMetricMap,
-  PublishedMetrics,
   PublishedDataset,
   PublishedDatasetRegistry,
   PublishDatasetOptions,
@@ -68,7 +59,6 @@ export type {
   DimensionCatalogEntry,
   MeasureCatalogEntry,
   SegmentCatalogEntry,
-  MetricCatalogEntry,
   FilterCatalogEntry,
   RelationshipCatalogEntry,
 } from './catalog.js';
@@ -88,7 +78,6 @@ export type {
   AgentCatalogFilter,
   AgentCatalogMeasure,
   AgentCatalogSegment,
-  AgentCatalogMetric,
   AgentCatalogRelationship,
   AgentCatalogSource,
   AgentSafeCatalog,
@@ -198,7 +187,6 @@ export type {
   ContractDataset,
   ContractDimension,
   ContractMeasure,
-  ContractMetric,
   ContractFilter,
   ContractRelationship,
 } from './contract.js';
@@ -217,8 +205,6 @@ export const toMcpTools = schemas.toMcpTools;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
 export const buildDatasetInputSchema = schemas.buildDatasetInputSchema;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildMetricInputSchema = schemas.buildMetricInputSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
 export const buildCanonicalSemanticQuerySchemas = schemas.buildCanonicalSemanticQuerySchemas;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
 export const toSemanticJsonSchema = schemas.toSemanticJsonSchema;
@@ -226,8 +212,6 @@ export const toSemanticJsonSchema = schemas.toSemanticJsonSchema;
 export const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS = schemas.DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
 export const buildDatasetInputProtocolSchema = schemas.buildDatasetInputProtocolSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildMetricInputProtocolSchema = schemas.buildMetricInputProtocolSchema;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
 export const zodToProtocolSchema = schemas.zodToProtocolSchema;
 /** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
@@ -246,7 +230,6 @@ export type ClientEndpointQuerySchema = schemas.ClientEndpointQuerySchema;
 // Schema options and tool shapes are plain types with no Zod in them, so they
 // stay available from the root entry too.
 export type {
-  SemanticMetricQueryContract,
   SemanticQuerySchemaLimits,
   SemanticQuerySchemaOptions,
   SemanticQuerySchemaSource,
@@ -280,7 +263,6 @@ export type {
 } from './cache/semantic-query-cache.js';
 export {
   buildDatasetQuerySignature,
-  buildMetricQuerySignature,
 } from './cache/query-signature.js';
 // Validation
 export type { ValidationResult } from './validation.js';
@@ -335,13 +317,7 @@ export type {
   MeasureAggregation,
   AggregationSpec,
   FormulaExpr,
-  DerivedMetricSpec,
   TimeGrain,
-  MetricRef,
-  BaseMetricRef,
-  DerivedMetricRef,
-  GrainedMetricRef,
-  MetricContract,
   MetricFilter,
   DatasetFilterGroup,
   DatasetFilterNode,
@@ -350,15 +326,12 @@ export type {
   MetricNullCheckOperator,
   MetricValueFilterOperator,
   MetricOrderBy,
-  MetricQuery,
   DatasetQuery,
   MetricResultMeta,
-  MetricResult,
   DatasetQueryResult,
   SemanticStreamMeta,
   SemanticStreamResult,
   SemanticArrowStreamResult,
-  MetricHandle,
   ExecutionContext,
   QueryCost,
   QueryCostSetting,
@@ -380,8 +353,6 @@ export type {
   SemanticSensitivity,
   DatasetInstance,
   AnyDatasetInstance,
-  BaseMetricConfig,
-  DerivedMetricConfig,
   DatasetRegistryInstance,
   DatasetFieldNames,
   DatasetDimensionNames,
@@ -398,10 +369,6 @@ export type {
   DatasetRow,
   DatasetRowFor,
   DatasetQueryResultFor,
-  MetricQueryFor,
-  MetricRow,
-  MetricRowFor,
-  MetricResultFor,
   KnownStringKeys,
 } from './types.js';
 

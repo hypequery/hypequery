@@ -44,10 +44,6 @@ export const Orders = dataset('orders', {
     p95OrderValue: measure.percentile('amount', 0.95),
   },
 });
-
-export const revenue = Orders.metric('revenue', {
-  measure: 'revenue',
-});
 ```
 
 Use the same revenue calculation in a React dashboard, an authenticated HTTP endpoint or an MCP tool for an AI agent. Pass the tenant ID from your backend so each customer sees only their own orders.
@@ -111,7 +107,7 @@ See the [Python docs](https://hypequery.com/docs/python) and [`python/hypequery`
 
 ## ClickHouse MCP server
 
-[`@hypequery/mcp`](./packages/mcp-server) is a governed ClickHouse MCP server for Claude Code, Cursor, Codex and other agents. Agents call `list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset` against the datasets and metrics you define; there is no raw SQL tool. To try it against the public ClickHouse playground in five minutes, install the packages, save the `mcp-config.mjs` from the [Claude Code guide](https://hypequery.com/blog/clickhouse-mcp-claude-code), and add the server to your agent:
+[`@hypequery/mcp`](./packages/mcp-server) is a governed ClickHouse MCP server for Claude Code, Cursor, Codex and other agents. Agents call `list_datasets`, `get_dataset_schema` and `query_dataset` against the datasets and measures you define; there is no raw SQL tool. To try it against the public ClickHouse playground in five minutes, install the packages, save the `mcp-config.mjs` from the [Claude Code guide](https://hypequery.com/blog/clickhouse-mcp-claude-code), and add the server to your agent:
 
 ```bash
 npm install @hypequery/mcp @hypequery/datasets @hypequery/clickhouse

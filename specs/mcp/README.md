@@ -8,9 +8,9 @@ contracts (and the business context snapshot from
 and live here, outside those conformance families, because they are snapshots
 rather than case arrays.
 
-- `tool-schemas-v1.json`: per success contract, the `query_dataset` and
-  `query_metric` MCP input JSON Schemas and manifest hash (RFC 0018 MCP
-  projection). TypeScript generates it (`vitest -u` in `packages/datasets`);
+- `tool-schemas-v1.json`: per success contract, the `query_dataset`
+  MCP input JSON Schema, any metric endpoints' input JSON Schemas, and the
+  manifest hash (RFC 0018 MCP projection). TypeScript generates it (`vitest -u` in `packages/datasets`);
   Python asserts the same bytes.
 - `bridge-manifests-v1.json`: per success contract, the HTTP bridge's
   `tools/list` result at default host limits, query input schemas elided (they

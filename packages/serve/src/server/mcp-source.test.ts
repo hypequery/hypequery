@@ -29,7 +29,7 @@ describe('ServeMcpSource', () => {
     expect(Object.isFrozen(source?.auth)).toBe(true);
   });
 
-  it('lists the datasets and metrics whose own rules the MCP transport would skip', () => {
+  it('lists the datasets whose own rules the MCP transport would skip', () => {
     const middleware = async (_ctx: unknown, next: () => Promise<unknown>) => next();
     const api = createAPI({
       datasets: {
@@ -42,10 +42,6 @@ describe('ServeMcpSource', () => {
         // Not access rules: a cache TTL, a result ceiling and `requiresAuth: false`.
         tuned: { dataset: Orders, cache: 60, maxLimit: 10, requiresAuth: false },
       },
-      metrics: {
-        revenue: { metric: Orders.metric('revenue', { measure: 'revenue' }), requiredRoles: ['finance'] },
-        plain: Orders.metric('plain', { measure: 'revenue' }),
-      },
       queryBuilder,
     });
     const restricted = readServeMcpSource(api)?.restricted;
@@ -55,7 +51,6 @@ describe('ServeMcpSource', () => {
       { kind: 'dataset', name: 'local', rules: ['auth'] },
       { kind: 'dataset', name: 'guarded', rules: ['middlewares'] },
       { kind: 'dataset', name: 'retenanted', rules: ['tenant'] },
-      { kind: 'metric', name: 'revenue', rules: ['requiredRoles'] },
     ]);
     expect(Object.isFrozen(restricted)).toBe(true);
   });

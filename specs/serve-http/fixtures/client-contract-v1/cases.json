@@ -91,37 +91,30 @@
         "maxMeasures": 10
       }
     },
-    "metric": {
-      "name": "totalRevenue",
-      "measure": "revenue"
-    },
     "rows": [
       {
         "country": "US",
         "revenue": 10,
         "orders": 1,
-        "latestCountry": "US",
-        "totalRevenue": 10
+        "latestCountry": "US"
       },
       {
         "country": "DE",
         "revenue": 20,
         "orders": 2,
-        "latestCountry": "DE",
-        "totalRevenue": 20
+        "latestCountry": "DE"
       },
       {
         "country": "FR",
         "revenue": 30,
         "orders": 3,
-        "latestCountry": "FR",
-        "totalRevenue": 30
+        "latestCountry": "FR"
       }
     ]
   },
   "contract": {
-    "contentHash": "6e2f34ef98129a2f8d8437be8d4105b200cc7de09d563b25a28f44aa35977d99",
-    "canonical": "{\"contentHash\":\"6e2f34ef98129a2f8d8437be8d4105b200cc7de09d563b25a28f44aa35977d99\",\"endpoints\":[{\"annotations\":{\"description\":\"One row per order.\",\"fields\":{\"country\":{\"label\":\"Country\"},\"revenue\":{\"description\":\"Gross revenue\"}}},\"dataset\":\"orders\",\"defaultMeasures\":[\"revenue\",\"orders\",\"latestCountry\"],\"dimensions\":{\"amount\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"number\",\"wireType\":\"number-or-string\"},\"country\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"string\",\"wireType\":\"string\"},\"createdAt\":{\"groupable\":false,\"nullable\":\"unknown\",\"orderable\":false,\"type\":\"timestamp\",\"wireType\":\"string\"},\"paid\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"boolean\",\"wireType\":\"boolean\"}},\"filters\":{\"country\":{\"operators\":[\"eq\",\"in\",\"like\"],\"type\":\"string\"},\"minimumAmount\":{\"operators\":[\"gte\"],\"type\":\"number\"},\"paid\":{\"operators\":[\"eq\",\"in\",\"neq\",\"notIn\"],\"type\":\"boolean\"},\"paidKnown\":{\"operators\":[\"isNotNull\",\"isNull\"],\"type\":\"boolean\"}},\"id\":\"orders\",\"kind\":\"dataset\",\"limits\":{\"defaultLimit\":500,\"maxDimensions\":100,\"maxFilterValues\":10000,\"maxLimit\":500,\"maxMeasures\":10,\"maxOffset\":1000000,\"maxOrderBy\":100,\"maxPredicates\":100},\"measures\":{\"average\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"},\"latestCountry\":{\"having\":false,\"nullable\":true,\"wireType\":\"string\"},\"orders\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"},\"revenue\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"}},\"metadata\":true,\"path\":\"/edge/api/datasets/orders/query\",\"schemaHash\":\"90cb59183b1bcaf882c0572f732e6c4911e3faf961f2409aa67c4b074e3a1815\",\"time\":{\"defaultTimezone\":\"UTC\",\"grains\":[\"day\",\"month\"],\"periodFormat\":\"calendar-date-or-local-datetime-v1\",\"timezone\":true}},{\"annotations\":{\"description\":\"One row per order.\",\"fields\":{\"country\":{\"label\":\"Country\"},\"totalRevenue\":{\"description\":\"Gross revenue\"}}},\"dataset\":\"orders\",\"dimensions\":{\"amount\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"number\",\"wireType\":\"number-or-string\"},\"country\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"string\",\"wireType\":\"string\"},\"createdAt\":{\"groupable\":false,\"nullable\":\"unknown\",\"orderable\":false,\"type\":\"timestamp\",\"wireType\":\"string\"},\"paid\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"boolean\",\"wireType\":\"boolean\"}},\"filters\":{\"country\":{\"operators\":[\"eq\",\"in\",\"like\"],\"type\":\"string\"},\"minimumAmount\":{\"operators\":[\"gte\"],\"type\":\"number\"},\"paid\":{\"operators\":[\"eq\",\"in\",\"neq\",\"notIn\"],\"type\":\"boolean\"},\"paidKnown\":{\"operators\":[\"isNotNull\",\"isNull\"],\"type\":\"boolean\"}},\"id\":\"totalRevenue\",\"kind\":\"metric\",\"limits\":{\"defaultLimit\":500,\"maxDimensions\":100,\"maxFilterValues\":10000,\"maxLimit\":500,\"maxMeasures\":10,\"maxOffset\":1000000,\"maxOrderBy\":100,\"maxPredicates\":100},\"measures\":{\"totalRevenue\":{\"having\":false,\"nullable\":true,\"wireType\":\"string\"}},\"metadata\":true,\"path\":\"/edge/api/metrics/totalRevenue\",\"schemaHash\":\"f3d7b685b3310d9e172c1105ec67b79bd71cf2d4f2056da5d6b9d5ad96675be0\",\"time\":{\"defaultTimezone\":\"UTC\",\"grains\":[\"day\",\"month\"],\"periodFormat\":\"calendar-date-or-local-datetime-v1\",\"timezone\":true}}],\"kind\":\"hypequery-client-contract\",\"version\":1,\"view\":\"build\"}"
+    "contentHash": "40e1a9b0811309e95266838207e6a55e32e800981efcac5dceafd3f8d3e3246d",
+    "canonical": "{\"contentHash\":\"40e1a9b0811309e95266838207e6a55e32e800981efcac5dceafd3f8d3e3246d\",\"endpoints\":[{\"annotations\":{\"description\":\"One row per order.\",\"fields\":{\"country\":{\"label\":\"Country\"},\"revenue\":{\"description\":\"Gross revenue\"}}},\"dataset\":\"orders\",\"defaultMeasures\":[\"revenue\",\"orders\",\"latestCountry\"],\"dimensions\":{\"amount\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"number\",\"wireType\":\"number-or-string\"},\"country\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"string\",\"wireType\":\"string\"},\"createdAt\":{\"groupable\":false,\"nullable\":\"unknown\",\"orderable\":false,\"type\":\"timestamp\",\"wireType\":\"string\"},\"paid\":{\"groupable\":true,\"nullable\":\"unknown\",\"orderable\":true,\"type\":\"boolean\",\"wireType\":\"boolean\"}},\"filters\":{\"country\":{\"operators\":[\"eq\",\"in\",\"like\"],\"type\":\"string\"},\"minimumAmount\":{\"operators\":[\"gte\"],\"type\":\"number\"},\"paid\":{\"operators\":[\"eq\",\"in\",\"neq\",\"notIn\"],\"type\":\"boolean\"},\"paidKnown\":{\"operators\":[\"isNotNull\",\"isNull\"],\"type\":\"boolean\"}},\"id\":\"orders\",\"kind\":\"dataset\",\"limits\":{\"defaultLimit\":500,\"maxDimensions\":100,\"maxFilterValues\":10000,\"maxLimit\":500,\"maxMeasures\":10,\"maxOffset\":1000000,\"maxOrderBy\":100,\"maxPredicates\":100},\"measures\":{\"average\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"},\"latestCountry\":{\"having\":false,\"nullable\":true,\"wireType\":\"string\"},\"orders\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"},\"revenue\":{\"having\":true,\"nullable\":true,\"wireType\":\"string\"}},\"metadata\":true,\"path\":\"/edge/api/datasets/orders/query\",\"schemaHash\":\"90cb59183b1bcaf882c0572f732e6c4911e3faf961f2409aa67c4b074e3a1815\",\"time\":{\"defaultTimezone\":\"UTC\",\"grains\":[\"day\",\"month\"],\"periodFormat\":\"calendar-date-or-local-datetime-v1\",\"timezone\":true}}],\"kind\":\"hypequery-client-contract\",\"version\":1,\"view\":\"build\"}"
   },
   "cases": [
     {
@@ -180,28 +173,6 @@
             "revenue": "10",
             "orders": "1",
             "latestCountry": "US"
-          }
-        ],
-        "meta": false
-      }
-    },
-    {
-      "id": "pinned-metric-query",
-      "path": "/api/metrics/totalRevenue",
-      "credential": "valid",
-      "pin": "current",
-      "json": {
-        "dimensions": [
-          "country"
-        ],
-        "limit": 1
-      },
-      "expect": {
-        "status": 200,
-        "data": [
-          {
-            "country": "US",
-            "totalRevenue": "10"
           }
         ],
         "meta": false
@@ -293,23 +264,6 @@
           "removedField"
         ]
       },
-      "expect": {
-        "status": 409,
-        "error": {
-          "type": "VALIDATION_ERROR",
-          "message": "Client endpoint schema changed.",
-          "details": {
-            "code": "CLIENT_SCHEMA_CHANGED"
-          }
-        }
-      }
-    },
-    {
-      "id": "stale-metric-pin",
-      "path": "/api/metrics/totalRevenue",
-      "credential": "valid",
-      "pin": "0000000000000000000000000000000000000000000000000000000000000000",
-      "json": {},
       "expect": {
         "status": 409,
         "error": {

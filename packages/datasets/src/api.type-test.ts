@@ -1,4 +1,4 @@
-import { measure as mergeMeasureHelpers, merge as mergeAggregation, type AggregateStateFunction } from './index.js';
+import { measure as mergeMeasureHelpers, type AggregateStateFunction } from './index.js';
 import {
   add,
   assertDeployable,
@@ -17,7 +17,6 @@ import {
   rehydrateProtocolDeploymentContract,
 } from './index.js';
 import type {
-  BaseMetricRef,
   DatasetClient,
   DatasetQuery,
   DatasetQueryResult,
@@ -25,14 +24,11 @@ import type {
   DatasetQueryFor,
   DatasetRowFor,
   DatasetSegmentNames,
-  DerivedMetricConfig,
-  DerivedMetricRef,
   ExecutionContext,
   MeasureOptions,
   MeasureFilterNode,
   DatasetFilterNode,
   MetricFilter,
-  MetricQueryFor,
   QueryBuilderFactoryLike,
   SemanticCacheOptions,
   SemanticCacheRuntime,
@@ -89,20 +85,15 @@ const _SegmentedOrders = dataset('segmentedOrders', {
 });
 type _SegmentNamesRemainTyped = Assert<Equal<DatasetSegmentNames<typeof _SegmentedOrders>, 'paid'>>;
 const validDatasetSegments: DatasetQueryFor<typeof _SegmentedOrders> = { segments: ['paid'] };
-const validMetricSegments: MetricQueryFor<typeof _SegmentedOrders, 'revenue'> = { segments: ['paid'] };
 void validDatasetSegments;
-void validMetricSegments;
 // @ts-expect-error only declared segment names are accepted.
 const invalidDatasetSegments: DatasetQueryFor<typeof _SegmentedOrders> = { segments: ['paidd'] };
-// @ts-expect-error only declared segment names are accepted on metric queries.
-const invalidMetricSegments: MetricQueryFor<typeof _SegmentedOrders, 'revenue'> = { segments: ['paidd'] };
 // @ts-expect-error a dataset without segments has no selectable segment names.
 const invalidPlainSegments: DatasetQueryFor<typeof Orders> = { segments: ['paid'] };
 void invalidDatasetSegments;
-void invalidMetricSegments;
 void invalidPlainSegments;
-// @ts-expect-error standalone metrics may only target base measures.
-Orders.metric('invalidDerivedMetric', { measure: 'doubledRevenue' });
+// @ts-expect-error standalone metrics were removed in 1.0.
+void Orders.metric;
 
 dataset('derivedDependency', {
   source: 'orders',
@@ -146,8 +137,6 @@ type _UnselectedWindowFormulaIsNotInDefaultResult = Assert<
 type _ExplicitlySelectedWindowIsInResult = Assert<
   Equal<HasKey<DatasetRowFor<typeof _WindowOrders, { measures: readonly ['runningRevenue'] }>, 'runningRevenue'>, true>
 >;
-// @ts-expect-error standalone metrics may only target base measures, even in the unified registry.
-_WindowOrders.metric('invalidWindowMetric', { measure: 'runningRevenue' });
 
 // RFC 0034: nested and total measures read another measure of the dataset by name.
 const _StagedOrders = dataset('stagedOrders', {
@@ -237,19 +226,10 @@ const Customers = dataset('customers', {
   },
 });
 
-const revenueMetric = Orders.metric('revenueMetric', { measure: 'revenue' });
-const completedRevenueMetric = Orders.metric('completedRevenueMetric', { measure: 'completedRevenue' });
-const averageRevenueMetric = Orders.metric('averageRevenueMetric', {
-  uses: { revenue: revenueMetric, completedRevenue: completedRevenueMetric },
-  formula: ({ revenue, completedRevenue }) => add(revenue, completedRevenue),
-});
-const customerCountMetric = Customers.metric('customerCountMetric', { measure: 'customerCount' });
-
 const _publishedDatasets = publishDatasets()
-  .publish(Orders, { metrics: { revenue: revenueMetric } })
+  .publish(Orders)
   .publish(Customers, {
     alias: 'accounts',
-    metrics: { customers: customerCountMetric },
   })
   .build();
 
@@ -280,30 +260,20 @@ buildClientContract(_cloudPublication, { capabilities: { segments: true } });
 type _PublishedDatasetAliasesAreLiteral = Assert<
   Equal<keyof typeof _publishedDatasets, 'orders' | 'accounts'>
 >;
-type _PublishedMetricAliasesAreLiteral = Assert<
-  Equal<keyof typeof _publishedDatasets.orders.metrics, 'revenue'>
->;
-type _PublishedMetricNameMatchesAlias = Assert<
-  Equal<typeof _publishedDatasets.orders.metrics.revenue.name, 'revenue'>
->;
 type _PublishedDatasetNameMatchesAlias = Assert<
   Equal<typeof _publishedDatasets.accounts.name, 'accounts'>
 >;
-type _PublishedMetricDatasetNameMatchesAlias = Assert<
-  Equal<typeof _publishedDatasets.accounts.metrics.customers.datasetName, 'accounts'>
->;
-
-// @ts-expect-error published metrics must belong to the dataset being published.
-publishDatasets().publish(Orders, { metrics: { customerCountMetric } });
+// @ts-expect-error metrics are no longer publishable.
+publishDatasets().publish(Orders, { metrics: {} });
 
 const canonicalSchemas = buildCanonicalSemanticQuerySchemas({
-  orders: { ...Orders, metrics: { revenueMetric } },
+  orders: Orders,
 });
 canonicalSchemas.queryDataset.parse({ dataset: 'orders', measures: ['revenue'] });
 const _manifestHash: string = canonicalSchemas.manifestHash;
 const _statusFilter = eq('status', 'completed');
 const _createdAtRange = between('createdAt', '2025-01-01', '2025-01-31');
-const _revenueSort = desc('revenueMetric');
+const _revenueSort = desc('revenue');
 
 type _MeasureOptionsIncludeFilters = Assert<
   Equal<HasKey<MeasureOptions, 'filters'>, true>
@@ -363,21 +333,6 @@ type _RootExportOmitsPlannerHelper = Assert<
 type _DatasetNameLiteralIsPreserved = Assert<
   Equal<typeof Orders.name, 'orders'>
 >;
-type _BaseMetricDatasetNameLiteral = Assert<
-  Equal<typeof revenueMetric['datasetName'], 'orders'>
->;
-type _BaseMetricRefKind = Assert<
-  Equal<typeof revenueMetric, BaseMetricRef<'orders', 'revenueMetric', typeof Orders>>
->;
-type _DerivedMetricRefKind = Assert<
-  Equal<typeof averageRevenueMetric, DerivedMetricRef<'orders', 'averageRevenueMetric', typeof Orders>>
->;
-type _DerivedUsesRequireBaseMetricsFromSameDataset = Assert<
-  Equal<DerivedMetricConfig<'orders'>['uses'], Record<string, BaseMetricRef<'orders'>>>
->;
-type _OtherDatasetBaseMetricDatasetName = Assert<
-  Equal<typeof customerCountMetric['datasetName'], 'customers'>
->;
 type _EqPreservesFieldLiteral = Assert<
   Equal<typeof _statusFilter['field'], 'status'>
 >;
@@ -388,25 +343,8 @@ type _BetweenPreservesTupleValue = Assert<
   Equal<typeof _createdAtRange['value'], ['2025-01-01', '2025-01-31']>
 >;
 type _DescPreservesFieldLiteral = Assert<
-  Equal<typeof _revenueSort['field'], 'revenueMetric'>
+  Equal<typeof _revenueSort['field'], 'revenue'>
 >;
-
-Orders.metric('validDerivedMetric', {
-  uses: { revenue: revenueMetric },
-  formula: ({ revenue }) => add(revenue, revenue),
-});
-
-// @ts-expect-error derived metrics can only use base metrics from the same dataset.
-Orders.metric('invalidCrossDatasetDerivedMetric', {
-  uses: { customerCount: customerCountMetric },
-  formula: () => add('customerCount', 'customerCount'),
-});
-
-// @ts-expect-error derived metrics can only use base metrics, not derived metric refs.
-Orders.metric('invalidDerivedFromDerivedMetric', {
-  uses: { averageRevenue: averageRevenueMetric },
-  formula: () => add('averageRevenue', 'averageRevenue'),
-});
 
 const runtimeContext: ExecutionContext = {
   runtime: {
@@ -475,9 +413,6 @@ analytics.compileDataset(Orders.metric('revenue', { measure: 'revenue' }));
 const explicitAnalytics: DatasetClient = analytics;
 const datasetQuery: DatasetQuery = { dimensions: ['status'], measures: ['revenue'] };
 
-analytics.validate(revenueMetric, { dimensions: ['status'] }, runtimeContext);
-analytics.toSQL(completedRevenueMetric, { dimensions: ['status'] }, runtimeContext);
-analytics.toSQL(revenueMetric, { orderBy: [desc('revenueMetric')] }, runtimeContext);
 analytics.validate(Orders, datasetQuery, runtimeContext);
 analytics.toSQL(Orders, datasetQuery, runtimeContext);
 void analytics.execute<DatasetQueryResult['data'][number]>(Orders, datasetQuery, runtimeContext);
@@ -551,7 +486,7 @@ import {
   type UnsupportedContractReason as ContractReason,
 } from './index.js';
 
-const namedReason: ContractReason = REASONS.ambiguousMeasureSql;
+const namedReason: ContractReason = REASONS.unsupportedFormula;
 const literalReason: ContractReason = 'HQ_PORTABLE_DATASET_NOT_ACTIVATED';
 // @ts-expect-error an unnamed reason is not an exclusion
 const unnamedReason: ContractReason = 'HQ_PORTABLE_SOMETHING_ELSE';
@@ -593,15 +528,12 @@ mergeMeasureHelpers.merge('quantile', 'latency');
 mergeMeasureHelpers.merge('uniq', 'users', { filters: [{ field: 'kind', operator: 'eq', value: 'x' }] });
 // @ts-expect-error a merge measure reads a stored state column, never raw sql.
 mergeMeasureHelpers.merge('sum', 'total', { sql: 'total * 2' });
-const mergedSpec = mergeAggregation('uniqExact', 'users');
-// @ts-expect-error metric configs use the same allowlist.
-mergeAggregation('groupArray', 'users');
 
 void mergedAggregation;
 void mergedStateFunction;
 void mergedField;
 void allowlisted;
-void mergedSpec;
+
 
 // RFC 0028: a source may be a SQL query with declared dependencies and columns.
 const sqlSourced = dataset('activity_types', {

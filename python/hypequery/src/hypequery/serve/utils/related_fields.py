@@ -40,16 +40,6 @@ def default_measures(dataset: Dataset, include_related: frozenset[str]) -> tuple
     return None if served == names else served
 
 
-def refuse_unservable_metric(
-    dataset: Dataset, measure: str, include_related: frozenset[str]
-) -> None:
-    if not measure_stays_within(dataset, measure, include_related):
-        raise ValueError(
-            f"metric measure {measure!r} filters through a relationship missing from "
-            "include_related"
-        )
-
-
 def _refused(dataset: Dataset, name: str, include_related: frozenset[str]) -> bool:
     if not is_qualified(name):
         return False
