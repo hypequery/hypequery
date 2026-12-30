@@ -4,7 +4,6 @@ import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { belongsTo } from './relationships.js';
 import {
-  divide,
   serializeSemanticContract,
   contractToStableJson,
   hashContract,
@@ -354,14 +353,6 @@ describe('semantic contract — breaking-change sensitivity', () => {
     expect(hashOf({ orders: next })).not.toBe(baseline);
   });
 
-  it('changes when a named metric is added', () => {
-    const withMetric: DatasetCatalogSource = {
-      ...Orders,
-      metrics: { revenueKpi: Orders.metric('revenueKpi', { measure: 'revenue' }) },
-    };
-    expect(hashOf({ orders: withMetric })).not.toBe(baseline);
-  });
-
   function makeOrdersWith(opts: { revenueAgg: 'sum' | 'avg' }) {
     return dataset('orders', {
       source: 'orders',
@@ -383,36 +374,6 @@ describe('semantic contract — breaking-change sensitivity', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Metrics
-// ---------------------------------------------------------------------------
-
-describe('semantic contract — metrics', () => {
-  it('captures base and derived metric kinds with sorted field lists', () => {
-    const revenueKpi = Orders.metric('revenueKpi', { measure: 'revenue', label: 'Revenue KPI' });
-    const avgOrder = Orders.metric('avgOrder', {
-      uses: { revenue: revenueKpi },
-      formula: ({ revenue }) => divide(revenue, revenue),
-    });
-
-    const withMetrics: DatasetCatalogSource = {
-      ...Orders,
-      metrics: { revenueKpi, avgOrder },
-    };
-
-    const contract = serializeSemanticContract({ orders: withMetrics });
-    expect(contract.datasets.orders.metrics.revenueKpi).toMatchObject({
-      kind: 'metric',
-      valueType: 'number',
-      label: 'Revenue KPI',
-    });
-    expect(contract.datasets.orders.metrics.avgOrder.kind).toBe('derived_metric');
-    // Dimension list is sorted.
-    const dims = contract.datasets.orders.metrics.revenueKpi.dimensions;
-    expect([...dims].sort()).toEqual(dims);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Empty / edge inputs
 // ---------------------------------------------------------------------------
 
@@ -423,7 +384,7 @@ describe('semantic contract — edge inputs', () => {
     expect(contract.contentHash).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it('serializes a minimal dataset with empty relationships/metrics', () => {
+  it('serializes a minimal dataset with empty relationships', () => {
     const Empty = dataset('empty', {
       source: 'empty',
       dimensions: { id: dimension.string() },
@@ -432,7 +393,6 @@ describe('semantic contract — edge inputs', () => {
     const contract = serializeSemanticContract({ empty: Empty });
 
     expect(contract.datasets.empty.relationships).toEqual({});
-    expect(contract.datasets.empty.metrics).toEqual({});
   });
 
   it('captures filters auto-derived from filterable dimensions (default operators)', () => {

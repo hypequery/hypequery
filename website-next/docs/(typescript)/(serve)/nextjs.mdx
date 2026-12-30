@@ -92,7 +92,7 @@ import manifest from '@/analytics/hypequery-manifest.json';
 
 type Api = InferApiType<typeof api>;
 
-export const { useQuery, useMetric, useDataset } = createAnalyticsHooks<Api>({
+export const { useQuery, useDataset } = createAnalyticsHooks<Api>({
   baseUrl: '/api/analytics',
   manifest,
 });

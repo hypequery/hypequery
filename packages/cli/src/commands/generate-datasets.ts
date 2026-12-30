@@ -232,9 +232,8 @@ export async function generateDatasetsCommand(options: GenerateDatasetsOptions =
       }
       logger.indent('const analytics = createDatasetClient({ queryBuilder: db });');
       logger.indent(
-        `const rowCount = datasets['${firstTable}'].metric('rowCount', { measure: 'totalCount' });`,
+        `const result = await analytics.execute(datasets['${firstTable}'], { measures: ['totalCount'] });`,
       );
-      logger.indent('const result = await analytics.execute(rowCount);');
       logger.newline();
       report(contentsMatch ? 'unchanged' : currentContents === undefined ? 'created' : 'updated');
     });

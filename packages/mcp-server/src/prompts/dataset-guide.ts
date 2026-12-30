@@ -22,7 +22,6 @@ export function datasetGuidePrompt(datasets: DatasetRegistry, datasetName?: stri
     const measures = catalog
       ? [...Object.keys(catalog.measures), ...Object.keys(catalog.derivedMeasures ?? {})]
       : datasetAny.measures ? Object.keys(datasetAny.measures) : [];
-    const metrics = datasetAny.metrics ? Object.keys(datasetAny.metrics) : [];
 
     const guide = `# Querying the ${datasetName} dataset
 
@@ -37,35 +36,32 @@ ${measures.map((m) => {
   return `- ${m}${range}${grains}${multiStageNote(definition)}`;
 }).join('\n')}
 
-## Available Metrics
-${metrics.map((m) => `- ${m}`).join('\n')}
-
 ## Example Queries
 
-### Simple metric query
+### One measure
 \`\`\`
-Query the "${metrics[0] || 'revenue'}" metric
+Query "${measures[0] || 'revenue'}"
 \`\`\`
 
 ### Grouped by dimension
 \`\`\`
-Show "${metrics[0] || 'revenue'}" by "${dimensions[0] || 'region'}"
+Show "${measures[0] || 'revenue'}" by "${dimensions[0] || 'region'}"
 \`\`\`
 
 ### With filters
 \`\`\`
-Show "${metrics[0] || 'revenue'}" by "${dimensions[0] || 'region'}" where ${dimensions[1] || 'status'} = 'active'
+Show "${measures[0] || 'revenue'}" by "${dimensions[0] || 'region'}" where ${dimensions[1] || 'status'} = 'active'
 \`\`\`
 
 ### Time-series
 \`\`\`
-Show "${metrics[0] || 'revenue'}" by month for the last year
+Show "${measures[0] || 'revenue'}" by month for the last year
 \`\`\`
 
 ## Tips
 - Use natural language to describe what you want to see
 - The system will translate your query into the appropriate dataset query
-- You can filter, group, and aggregate data using the available dimensions, measures, and metrics
+- You can filter, group, and aggregate data using the available dimensions and measures
 `;
 
     return {
@@ -92,9 +88,8 @@ ${datasetList.map((name) => `- ${name}`).join('\n')}
 ## How to Query
 
 1. **List datasets**: Use the \`list_datasets\` tool to see all available datasets
-2. **Get schema**: Use the \`get_dataset_schema\` tool to see dimensions, measures, and metrics for a dataset
-3. **Query metric**: Use the \`query_metric\` tool to execute a pre-defined metric
-4. **Query dataset**: Use the \`query_dataset\` tool for ad-hoc queries with custom dimensions and measures
+2. **Get schema**: Use the \`get_dataset_schema\` tool to see dimensions, measures, and filters for a dataset
+3. **Query dataset**: Use the \`query_dataset\` tool with the measures and dimensions you need
 
 ## Example Workflow
 
@@ -108,11 +103,11 @@ ${datasetList.map((name) => `- ${name}`).join('\n')}
    get_dataset_schema({ dataset: "orders" })
    \`\`\`
 
-3. Query a metric:
+3. Query it:
    \`\`\`
-   query_metric({
+   query_dataset({
      dataset: "orders",
-     metric: "revenue",
+     measures: ["revenue"],
      dimensions: ["region"],
      filters: [{ field: "status", operator: "eq", value: "completed" }],
      grain: "month"

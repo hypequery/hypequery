@@ -1,7 +1,7 @@
 # Client contract HTTP fixtures v1
 
 `cases.json` runs against TypeScript `createAPI` and Python's `create_api`.
-Both fixture apps author the dataset and metric in `app` the same way, serve them
+Both fixture apps author the dataset in `app` the same way, serve them
 under `basePath`, and are mounted at `mountPath`. `contract` is the build view
 each must export, byte for byte: TypeScript's `api.clientContract()` and Python's
 `export_client_contract(api)` ([RFC 0018](../../../security-protocol/rfc/0018-semantic-client-contract.md)).

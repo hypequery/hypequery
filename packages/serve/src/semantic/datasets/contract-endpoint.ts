@@ -1,9 +1,9 @@
 /**
  * Serve integration for the semantic contract: assembles the contract source
- * from registered datasets/metrics and exposes it as a cached GET endpoint.
+ * from registered datasets and exposes it as a cached GET endpoint.
  *
  * The public contract is an allowlisted logical projection of the semantic layer
- * (dimensions, measures, metrics, filters, relationships, tenant/time policy).
+ * (dimensions, measures, filters, relationships, tenant/time policy).
  * It is the shared source consumed by snapshots, CI validation, docs, and
  * codegen. The serialized document is cached after the first request since the
  * registered datasets do not change at runtime.
@@ -11,31 +11,21 @@
 
 import { z } from 'zod';
 import type { DatasetCatalogSource, SemanticContract } from '@hypequery/datasets';
-import type { AuthContext, DatasetsConfig, MetricsConfig, ServeEndpoint } from '../../types.js';
+import type { AuthContext, DatasetsConfig, ServeEndpoint } from '../../types.js';
 import { resolveDatasetEntry } from './utils/dataset-entry.js';
-import { resolveMetricEntry } from './metric-endpoint.js';
 import { publicSemanticContract } from './utils/public-contract.js';
 
 /**
- * Builds the `serializeSemanticContract` input from the registered datasets and
- * metrics, grouping each named metric onto its dataset by dataset name.
+ * Builds the `serializeSemanticContract` input from the registered datasets.
  */
 export function buildSemanticContractSource(
   datasets: DatasetsConfig<any>,
-  metrics?: MetricsConfig<any>,
 ): Record<string, DatasetCatalogSource> {
-  const metricsByDatasetName: Record<string, NonNullable<DatasetCatalogSource['metrics']>> = {};
-  for (const [metricName, entry] of Object.entries(metrics ?? {})) {
-    const metric = resolveMetricEntry(entry).metric;
-    const datasetName = metric.contract().dataset;
-    (metricsByDatasetName[datasetName] ??= {})[metricName] = metric;
-  }
-
   const source: Record<string, DatasetCatalogSource> = {};
   for (const [name, entry] of Object.entries(datasets)) {
     const ds = resolveDatasetEntry(entry).dataset;
     // The registration name is the addressable dataset name on this transport.
-    source[name] = { ...ds, name, metrics: metricsByDatasetName[ds.name] };
+    source[name] = { ...ds, name };
   }
   return source;
 }
@@ -66,7 +56,7 @@ export function createSemanticContractEndpoint(
       name: 'Semantic contract',
       summary: 'Semantic contract',
       description:
-        'Stable, hashed JSON contract for the registered semantic datasets and metrics. ' +
+        'Stable, hashed JSON contract for the registered semantic datasets. ' +
         'Use it for snapshots, CI validation, docs, and codegen.',
       tags: ['datasets'],
       requiresAuth: false,

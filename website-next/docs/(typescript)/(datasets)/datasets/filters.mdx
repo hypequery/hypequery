@@ -206,9 +206,9 @@ const Orders = dataset('orders', {
 ```
 </CodeBlock>
 
-With this contract, `status` allows only the listed operators, and `country` is still filterable with the default operators. Declared filters add to the dimensions marked `filterable`; they do not replace them. TypeScript checks these names and operators in dataset and metric execution, Serve API inputs, and React hooks, including infinite-query hooks. The filter helpers preserve their operator literals, so `eq('status', 'completed')` works with an `eq`-only policy.
+With this contract, `status` allows only the listed operators, and `country` is still filterable with the default operators. Declared filters add to the dimensions marked `filterable`; they do not replace them. TypeScript checks these names and operators in dataset execution, Serve API inputs, and React hooks, including infinite-query hooks. The filter helpers preserve their operator literals, so `eq('status', 'completed')` works with an `eq`-only policy.
 
-Use `DatasetQueryFor<typeof Orders>` or `MetricQueryFor<typeof Orders, 'revenue'>` when storing query inputs in variables. `DatasetFilterNames<typeof Orders>` describes the exposed names, and `DatasetFilterFor<typeof Orders>` describes the field/operator pairs. A declared filter's name is its key in `filters`, which may differ from its backing dimension. A dimension named directly takes the operators of the filters declared on it, so declaring `planFilter` on `plan` with `operators: ['eq']` also limits `plan` to `eq`.
+Use `DatasetQueryFor<typeof Orders>` when storing query inputs in variables. `DatasetFilterNames<typeof Orders>` describes the exposed names, and `DatasetFilterFor<typeof Orders>` describes the field/operator pairs. A declared filter's name is its key in `filters`, which may differ from its backing dimension. A dimension named directly takes the operators of the filters declared on it, so declaring `planFilter` on `plan` with `operators: ['eq']` also limits `plan` to `eq`.
 
 `isNull` and `isNotNull` are opt-in for query filters: a filter allows them only when its `operators` list names them, as in `operators: ['gte', 'isNull', 'isNotNull']`. Measure filters and segments can use them without a list.
 

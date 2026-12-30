@@ -266,7 +266,7 @@ def test_the_content_hash_covers_the_contract_without_itself(
 
     assert contract["contentHash"] == hash_contract(unhashed)
     assert list(contract) == ["version", "datasets", "contentHash"]
-    assert contract_to_stable_json(unhashed).startswith('{\n  "version": 3,')
+    assert contract_to_stable_json(unhashed).startswith('{\n  "version": 4,')
 
 
 def test_the_hash_is_stable_across_authored_ordering() -> None:
@@ -301,8 +301,8 @@ def test_sql_whitespace_is_normalized_before_hashing(raw: str, expected: str) ->
 @pytest.mark.parametrize(
     ("level", "spelling", "expected_hash"),
     [
-        (1e-7, "1e-7", "749d2185f800ce778969017a8dbc7a2d8ee5876f9e05413d8b1de71763a3e6c7"),
-        (1e-6, "0.000001", "cd655fa62d61de02c865fda6a05ee955d0432f0e51b0b06faa3ee3f0a1741b72"),
+        (1e-7, "1e-7", "e952fbb7458d9418be501f611c1b228cd6e45998939177cd643d566b490b88ff"),
+        (1e-6, "0.000001", "7b279f79bd1aef9db61a1bc680a46e8e4ae2d3e9a48d520cbac843d1a6d7e72a"),
     ],
 )
 def test_contract_numbers_match_ecmascript_json(

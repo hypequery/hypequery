@@ -9,6 +9,6 @@ describe('example configurations', () => {
       source: 'system.one',
       limits: { maxResultSize: 1 },
     });
-    expect(datasets.one.metrics).toHaveProperty('rowCount');
+    expect(datasets.one.measures).toHaveProperty('rowCount');
   });
 });

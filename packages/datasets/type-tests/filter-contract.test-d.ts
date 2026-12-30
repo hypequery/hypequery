@@ -1,7 +1,7 @@
 import {
   dataset, dimension, measure, belongsTo, hasOne, hasMany, eq, gte, like,
   createDatasetClient, type DatasetFilterNames, type DatasetFilterFor,
-  type DatasetQueryFor, type MetricQueryFor, type DatasetInstance,
+  type DatasetQueryFor, type DatasetInstance,
   type DatasetConfig, type MetricFilter, type SemanticFiltersDefinition,
 } from '../src/index.js';
 
@@ -33,7 +33,6 @@ const orders = dataset('orders', {
     items: hasMany(() => customers, { from: 'id', to: 'order_id' }),
   },
 });
-const revenue = orders.metric('revenue', { measure: 'revenue' });
 
 type Assert<T extends true> = T;
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -47,8 +46,6 @@ const good: DatasetQueryFor<typeof orders> = { filters: [eq('state', 'paid'), gt
 // Filterable dimensions stay filterable alongside declared filters.
 const backing: DatasetQueryFor<typeof orders> = { filters: [eq('status', 'paid'), eq('customer.hidden', 'x')] };
 void backing;
-const metricGood: MetricQueryFor<typeof orders, 'revenue'> = good;
-void metricGood;
 // @ts-expect-error a dimension's own filter keeps the operators declared on its field
 const hidden: DatasetFilterFor<typeof orders> = like('status', '%paid%');
 // @ts-expect-error restricted operators survive helper inference
@@ -124,19 +121,14 @@ void legacy;
 
 const client = createDatasetClient({ queryBuilder: {} as never });
 client.execute(orders, good);
-client.execute(revenue, { filters: [eq('profile.country', 'US')] });
+client.execute(orders, { filters: [eq('profile.country', 'US')] });
 // @ts-expect-error dataset execution rejects unknown names
 client.execute(orders, { filters: [eq('runtime_field', 'paid')] });
-// @ts-expect-error metric execution rejects disallowed operators
-client.execute(revenue, { filters: [like('state', '%paid%')] });
+// @ts-expect-error dataset execution rejects disallowed operators
+client.execute(orders, { filters: [like('state', '%paid%')] });
 // Explicit result-row calls retain the shipped dynamic-query escape hatch.
 client.execute<Record<string, unknown>>(orders, { filters: [eq('runtime_field', 'x')] });
 client.validate(orders, { filters: [eq('runtime_field', 'x')] });
-
-declare const metricHandle: typeof revenue | ReturnType<typeof revenue.by>;
-client.execute(metricHandle, { filters: [eq('state', 'paid')] });
-// @ts-expect-error a union metric handle preserves its filter policies too
-client.execute(metricHandle, { filters: [like('status', '%paid%')] });
 
 // Existing partially explicit generic calls may still author filter policies.
 dataset<'explicit', { status: ReturnType<typeof dimension.string> }>('explicit', {

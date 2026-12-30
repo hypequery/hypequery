@@ -1,6 +1,6 @@
 import type { DatasetQuery } from '@hypequery/datasets';
 import type { QueryDatasetArgs } from '../../types.js';
-import { toMetricFilters } from '../args.js';
+import { toDatasetFilters } from '../args.js';
 
 /**
  * Validated `query_dataset` arguments as the dataset client query they ask
@@ -14,7 +14,7 @@ export function datasetQueryFromArgs(
   const query: DatasetQuery = {
     dimensions: args.dimensions || [],
     measures: args.measures || [],
-    filters: toMetricFilters(args.filters as Parameters<typeof toMetricFilters>[0]),
+    filters: toDatasetFilters(args.filters as Parameters<typeof toDatasetFilters>[0]),
     orderBy: args.orderBy || [],
     limit: pagination.limit,
   };

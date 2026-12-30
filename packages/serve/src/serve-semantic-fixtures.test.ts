@@ -59,13 +59,11 @@ describe('shared semantic HTTP fixtures (semantic-v1)', () => {
         if (token !== config.credential) throw new AuthError('INVALID', 'Invalid token');
         return { userId: 'alice', ...fixture.principal };
       } }),
-      ...(fixture.path.startsWith('/metrics')
-        ? { metrics: { [config.measure]: { metric: orders.metric(config.measure, { measure: config.measure }), requiredRoles: fixture.requiredRoles, requiredScopes: fixture.requiredScopes } } }
-        : { datasets: { [config.dataset]: {
-          dataset: orders,
-          requiredRoles: fixture.requiredRoles,
-          requiredScopes: fixture.requiredScopes,
-        } } }),
+      datasets: { [config.dataset]: {
+        dataset: orders,
+        requiredRoles: fixture.requiredRoles,
+        requiredScopes: fixture.requiredScopes,
+      } },
       ...(fixture.tenantRequired ? { tenant: { extract: auth => auth.tenantId, required: true } } : {}),
       discovery: { requiredRoles: fixture.requiredRoles, requiredScopes: fixture.requiredScopes },
       queryBuilder: semanticFixtureBuilder(config.rows),

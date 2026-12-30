@@ -7,28 +7,31 @@ const queries = [...JSON.parse(readFileSync(new URL('queries.json', directory), 
   id: string; contract: string; endpoint: string; input: Record<string, unknown>; error?: string; path?: string; transport?: string;
 }[];
 const compiled = Object.fromEntries(success.map(item => [item.id, buildClientContractQuerySchemas(item.value)]));
+const metricEndpoints = new Set(success.flatMap(item => (item.value as { endpoints: { id: string; kind: string }[] }).endpoints
+  .filter(endpoint => endpoint.kind === 'metric').map(endpoint => `${item.id}/${endpoint.id}`)));
+const datasetQueries = queries.filter(test => !metricEndpoints.has(`${test.contract}/${test.endpoint}`));
 describe('client descriptor query compiler', () => {
-  it.each(queries)('agrees with the strict shared query profile: $id', test => {
+  it('reads metric endpoints but builds no schema for them', () => {
+    expect(metricEndpoints.size).toBeGreaterThan(0);
+    for (const key of metricEndpoints) {
+      const [contract, endpoint] = key.split('/');
+      expect(compiled[contract].endpoints.has(endpoint)).toBe(false);
+    }
+  });
+  it.each(datasetQueries)('agrees with the strict shared query profile: $id', test => {
     const schemas = compiled[test.contract];
     const schema = test.transport === 'mcp' ? schemas.queryDataset : schemas.endpoints.get(test.endpoint)?.http;
     expect(schema?.safeParse(test.input).success ?? false).toBe(!test.error);
   });
-  it.each(queries.filter(test => test.error && test.transport !== 'mcp' && compiled[test.contract].endpoints.has(test.endpoint)))('reports where $id failed', test => {
+  it.each(datasetQueries.filter(test => test.error && test.transport !== 'mcp' && compiled[test.contract].endpoints.has(test.endpoint)))('reports where $id failed', test => {
     const result = compiled[test.contract].endpoints.get(test.endpoint)?.http.safeParse(test.input);
     const expected = test.path!.split('/').slice(1).map(part => /^\d+$/.test(part) ? Number(part) : part);
     expect(result?.error?.issues.map(issue => issue.path)).toEqual([expected]);
   });
-  it('keeps metric-only groups uncallable as datasets', () => {
-    const schemas = compiled['metric-only'];
-    expect(schemas.queryDataset.safeParse({ dataset: 'orders' }).success).toBe(false);
-    expect(schemas.queryMetric.safeParse({ dataset: 'orders', metric: 'ordersRevenue' }).success).toBe(true);
-    expect(schemas.queryMetric.safeParse({ dataset: 'orders', metric: 'revenue' }).success).toBe(false);
-  });
-  it('keeps fixed empty tool schemas uncallable', () => {
+  it('keeps an empty tool schema uncallable', () => {
     const schemas = compiled.empty;
     for (const value of [{}, { dataset: 'orders' }, { dataset: 'orders', metric: 'ordersRevenue' }]) {
       expect(schemas.queryDataset.safeParse(value).success).toBe(false);
-      expect(schemas.queryMetric.safeParse(value).success).toBe(false);
     }
     expect(schemas.queryDatasetJsonSchema).toMatchObject({ type: 'object', required: ['dataset'], properties: { dataset: { not: {} } } });
   });
@@ -85,7 +88,6 @@ describe('shared MCP tool schema fixture', () => {
     const manifest = Object.fromEntries(success.map(item => [item.id, {
       manifestHash: compiled[item.id].manifestHash,
       query_dataset: compiled[item.id].queryDatasetJsonSchema,
-      query_metric: compiled[item.id].queryMetricJsonSchema,
     }]));
     await expect(`${JSON.stringify(manifest, null, 2)}\n`)
       .toMatchFileSnapshot(new URL('../../../../specs/mcp/tool-schemas-v1.json', import.meta.url).pathname);

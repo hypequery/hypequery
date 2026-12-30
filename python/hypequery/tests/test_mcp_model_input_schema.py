@@ -19,13 +19,9 @@ COMBINATORS = ("anyOf", "oneOf", "allOf")
 
 @pytest.mark.parametrize("name", sorted(FIXTURES))
 def test_every_fixture_becomes_a_provider_ready_object_schema(name: str) -> None:
-    for tool in ("query_dataset", "query_metric"):
-        schema = FIXTURES[name].get(tool)
-        if schema is None:
-            continue
-        model = to_model_input_schema(schema)
-        assert model["type"] == "object"
-        assert [key for key in COMBINATORS if key in model] == []
+    model = to_model_input_schema(FIXTURES[name]["query_dataset"])
+    assert model["type"] == "object"
+    assert [key for key in COMBINATORS if key in model] == []
 
 
 def test_every_dataset_and_its_fields_are_still_offered() -> None:
@@ -105,9 +101,7 @@ def test_definitions_a_ref_points_at_are_kept() -> None:
 
 def test_a_tool_with_nothing_offered_accepts_no_input() -> None:
     assert accepts_no_input(FIXTURES["empty"]["query_dataset"])
-    assert accepts_no_input(FIXTURES["empty"]["query_metric"])
     assert accepts_no_input(FIXTURES["metric-only"]["query_dataset"])
-    assert not accepts_no_input(FIXTURES["metric-only"]["query_metric"])
     assert not accepts_no_input(FIXTURES["build"]["query_dataset"])
 
 
@@ -212,37 +206,6 @@ def test_a_shared_option_names_every_dataset() -> None:
     )
     properties: Any = model["properties"]
     assert properties["dimensions"]["anyOf"][0]["description"] == 'For datasets "a", "b" only.'
-
-
-def test_query_metric_options_are_labelled_by_metric_once_each() -> None:
-    def variant(dataset: str, metric: str, order_by: list[str]) -> dict[str, object]:
-        return {
-            "type": "object",
-            "properties": {
-                "dataset": {"const": dataset},
-                "metric": {"const": metric},
-                "dimensions": {"items": {"enum": ["region"]}},
-                "orderBy": {"items": {"enum": order_by}},
-            },
-        }
-
-    model = to_model_input_schema(
-        {
-            "anyOf": [
-                variant("orders", "a", ["a", "region"]),
-                variant("orders", "b", ["b", "region"]),
-                variant("events", "c", ["c"]),
-            ]
-        }
-    )
-    properties: Any = model["properties"]
-    assert [option["description"] for option in properties["orderBy"]["anyOf"]] == [
-        'For metric "a" on "orders" only.',
-        'For metric "b" on "orders" only.',
-        'For metric "c" on "events" only.',
-    ]
-    assert properties["dimensions"] == {"items": {"enum": ["region"]}}
-    assert properties["metric"]["anyOf"] == [{"const": "a"}, {"const": "b"}, {"const": "c"}]
 
 
 def test_options_compare_as_typescript_does() -> None:

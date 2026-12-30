@@ -50,8 +50,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const revenueMetric = Orders.metric('revenue', { measure: 'revenue' });
-
 // Dataset with SQL-backed fields, to exercise the "raw SQL under joins" guard.
 const SqlOrders = dataset('orders', {
   source: 'orders',
@@ -423,13 +421,6 @@ describe('relationship-qualified validation', () => {
     expect(result.errors.join(' ')).toMatch(/tenant field "customer.tenantId"/);
   });
 
-  it('validates qualified dimensions for metric queries too', () => {
-    const client = builderClient();
-    const result = client.validate(revenueMetric, { dimensions: ['items.sku'] });
-    expect(result.valid).toBe(false);
-    expect(result.errors.join(' ')).toMatch(/hasMany|not queryable/i);
-  });
-
   it('rejects a hasMany qualified orderBy field with an actionable message', () => {
     const result = validateDatasetQuery(Orders, {
       dimensions: ['status'],
@@ -542,10 +533,6 @@ describe('relationship joins on the query-builder path', () => {
     );
     await expect(client.execute(Orders, query)).rejects.toThrow(/would fan out duplicate target keys/);
 
-    // Metric validation dry-builds SQL, so the refusal is reported there too.
-    const validation = client.validate(revenueMetric, { dimensions: ['customer.country'] });
-    expect(validation.valid).toBe(false);
-    expect(validation.errors.join(' ')).toMatch(/does not implement leftAnyJoin/);
   });
 
   it('still runs non-relationship queries on a builder without leftAnyJoin', () => {

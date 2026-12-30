@@ -8,7 +8,6 @@ import {
 } from '@hypequery/datasets';
 import {
   buildDatasetInputSchema,
-  buildMetricInputSchema,
 } from './semantic-input-schema.js';
 
 const Customers = dataset('customers', {
@@ -59,16 +58,6 @@ describe('relationship-aware semantic input schemas', () => {
 
     expect(schema.safeParse({ dimensions: ['items.sku'] }).success).toBe(false);
     expect(schema.safeParse({ dimensions: ['customer.computed'] }).success).toBe(false);
-  });
-
-  it('accepts queryable relationship fields for metric queries', () => {
-    const result = buildMetricInputSchema(Orders, 'revenue').safeParse({
-      dimensions: ['customer.country'],
-      filters: [{ field: 'customer.country', operator: 'eq', value: 'US' }],
-      orderBy: [{ field: 'customer.country', direction: 'asc' }],
-    });
-
-    expect(result.success).toBe(true);
   });
 
   it('advertises filterable dimensions when a dataset has no declared filters', () => {

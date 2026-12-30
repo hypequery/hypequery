@@ -31,11 +31,10 @@
 
 import { dataset } from '../../../dataset.js';
 import { dimension } from '../../../field.js';
-import { coalesce, divide, nullIfZero, round, subtract } from '../../../formulas.js';
+import { divide, nullIfZero } from '../../../formulas.js';
 import { measure } from '../../../measure.js';
 import { eq } from '../../../query-helpers.js';
 import { belongsTo } from '../../../relationships.js';
-import type { MetricHandle, TimeGrain } from '../../../types.js';
 
 export const Buyers = dataset('buyers', {
   source: 'shop.buyers',
@@ -106,33 +105,3 @@ export const LineItems = dataset('lineItems', {
   },
   limits: { maxDimensions: 6, maxMeasures: 6, maxFilters: 5, maxResultSize: 5_000 },
 });
-
-const gmvInput = LineItems.metric('gmv', { measure: 'gmv' });
-const ordersInput = LineItems.metric('orders', { measure: 'orders' });
-const discountsInput = LineItems.metric('discounts', { measure: 'discounts' });
-const refundedInput = LineItems.metric('refunded', { measure: 'refundedGmv' });
-
-function grained(handle: unknown, grain: TimeGrain): MetricHandle {
-  return (handle as { by(grain: TimeGrain): MetricHandle }).by(grain);
-}
-
-export const marketplaceMetrics: Record<string, MetricHandle> = {
-  gmv: LineItems.metric('gmv', { measure: 'gmv' }) as MetricHandle,
-  monthlyGmv: grained(LineItems.metric('monthlyGmv', { measure: 'gmv' }), 'month'),
-  averageOrderValue: LineItems.metric('averageOrderValue', {
-    uses: { gmv: gmvInput, orders: ordersInput },
-    formula: ({ gmv, orders }) => round(divide(gmv, nullIfZero(orders)), 2),
-  }) as MetricHandle,
-  discountRate: LineItems.metric('discountRate', {
-    uses: { discounts: discountsInput, gmv: gmvInput },
-    formula: ({ discounts, gmv }) => coalesce(divide(discounts, nullIfZero(gmv)), 0),
-  }) as MetricHandle,
-  netGmv: LineItems.metric('netGmv', {
-    uses: { gmv: gmvInput, refunded: refundedInput },
-    formula: ({ gmv, refunded }) => subtract(gmv, refunded),
-  }) as MetricHandle,
-  weeklyNetGmv: grained(LineItems.metric('weeklyNetGmv', {
-    uses: { gmv: gmvInput, refunded: refundedInput },
-    formula: ({ gmv, refunded }) => subtract(gmv, refunded),
-  }), 'week'),
-};

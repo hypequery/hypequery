@@ -127,13 +127,13 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     return structuredClone(this.manifest);
   }
 
-  private plan(name: string, args: unknown): ClientQueryPlan {
-    const input = httpToolArguments(args, ['dataset', 'metric', 'dimensions', 'measures', 'filters', 'having', 'grain', 'timezone', 'orderBy', 'limit', 'offset', 'includeMeta']);
-    const endpoint = this.schemas.contract.endpoints.find((item: ProtocolClientEndpoint) => name === 'query_dataset'
-      ? item.kind === 'dataset' && item.id === input.dataset
-      : item.kind === 'metric' && item.dataset === input.dataset && item.id === input.metric);
+  private plan(args: unknown): ClientQueryPlan {
+    const input = httpToolArguments(args, ['dataset', 'dimensions', 'measures', 'filters', 'having', 'grain', 'timezone', 'orderBy', 'limit', 'offset', 'includeMeta']);
+    const endpoint = this.schemas.contract.endpoints.find((item: ProtocolClientEndpoint) => (
+      item.kind === 'dataset' && item.id === input.dataset
+    ));
     if (!endpoint) {
-      throw new MCPToolError('MCP_INVALID_ARGUMENTS', `Invalid client query target.${clientQueryTargetHint(this.schemas.contract, name)}`);
+      throw new MCPToolError('MCP_INVALID_ARGUMENTS', `Invalid client query target.${clientQueryTargetHint(this.schemas.contract)}`);
     }
     try {
       return validateProtocolClientQuery(this.schemas.contract, endpoint.id, input, 'mcp');
@@ -148,7 +148,7 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
 
   /** Validate a call against the contract held now; nothing is fetched. */
   private prepare(name: string, args: unknown): PreparedCall {
-    if (name === 'query_dataset' || name === 'query_metric') return { plan: this.plan(name, args) };
+    if (name === 'query_dataset') return { plan: this.plan(args) };
     if (name === 'list_datasets') {
       httpToolArguments(args, []);
       return {};
@@ -204,7 +204,7 @@ export class HypequeryMCPHttpExecutor implements MCPToolExecutor {
     await executeWithinBudget(requestSignal => this.current(requestSignal), this.budget, signal);
     if (!known()) throw new MCPToolError('MCP_NOT_FOUND', 'Client guide not found.');
     const profiles = input.dataset === undefined ? clientDatasetList(this.schemas.contract) : clientDatasetProfile(this.schemas.contract, input.dataset as string);
-    const result: GetPromptResult = { messages: [{ role: 'user', content: { type: 'text', text: 'Use only the authorized endpoints and tool schemas. A metric-only dataset group is not a query_dataset target. Each endpoint retains its own fields, defaults and limits. For pagination, request includeMeta=true when metadata is available and follow pagination.hasMore and offset + limit. Tenant and credentials belong to the backend host. After a stale-contract error, list tools again.\n' + JSON.stringify(profiles) } }] };
+    const result: GetPromptResult = { messages: [{ role: 'user', content: { type: 'text', text: 'Use only the authorized endpoints and tool schemas. Each endpoint retains its own fields, defaults and limits. For pagination, request includeMeta=true when metadata is available and follow pagination.hasMore and offset + limit. Tenant and credentials belong to the backend host. After a stale-contract error, list tools again.\n' + JSON.stringify(profiles) } }] };
     assertWithinBudget(result, this.budget);
     return result;
   }

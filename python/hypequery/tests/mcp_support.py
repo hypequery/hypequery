@@ -22,7 +22,6 @@ from hypequery.serve import (
     Principal,
     add_client_contract_endpoint,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
 )
 
@@ -58,9 +57,9 @@ def authenticate(credential: Credential) -> Principal | None:
     return None
 
 
-def orders() -> Dataset:
+def orders(name: str = "orders") -> Dataset:
     return Dataset(
-        name="orders",
+        name=name,
         source="private_orders",
         tenant_key="tenant_id",
         description="Customer orders.",
@@ -88,16 +87,6 @@ def build_api(
         "/orders",
         dataset=orders(),
         client=client,
-        policy=policy,
-        client_profile=ClientQueryProfile(),
-    )
-    add_metric_endpoint(
-        api,
-        "/orders-total",
-        dataset=orders(),
-        client=client,
-        measure="total",
-        name="ordersTotal",
         policy=policy,
         client_profile=ClientQueryProfile(),
     )

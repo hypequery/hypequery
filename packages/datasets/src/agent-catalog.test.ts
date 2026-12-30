@@ -9,7 +9,7 @@ import { add } from './formulas.js';
 import { belongsTo } from './relationships.js';
 
 describe('agent-safe catalog projection', () => {
-  it('projects a deployment contract without local metrics', () => {
+  it('projects a deployment contract ', () => {
     const deployment = validateProtocolDeploymentContract({
       kind: 'hypequery-deployment', version: 2,
       datasets: [{
@@ -20,7 +20,7 @@ describe('agent-safe catalog projection', () => {
     });
 
     expect(projectAgentSafeCatalog(deployment).datasets[0]).toMatchObject({
-      name: 'orders', measures: [{ name: 'revenue' }], metrics: [],
+      name: 'orders', measures: [{ name: 'revenue' }],
     });
   });
 
@@ -54,11 +54,8 @@ describe('agent-safe catalog projection', () => {
         }),
       },
     });
-    const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
 
-    const catalog = projectAgentSafeCatalog({
-      orders: { ...Orders, metrics: { totalRevenue } },
-    });
+    const catalog = projectAgentSafeCatalog({ orders: Orders });
     const serialized = JSON.stringify(catalog);
 
     expect(catalog.datasets[0]).toMatchObject({
@@ -69,7 +66,6 @@ describe('agent-safe catalog projection', () => {
         { name: 'region' },
       ],
       measures: [{ name: 'doubledRevenue', label: 'Double revenue' }, { name: 'revenue', label: 'Revenue' }],
-      metrics: [{ name: 'totalRevenue' }],
     });
     for (const forbidden of [
       'analytics.private_orders',
@@ -110,7 +106,7 @@ describe('agent-safe catalog projection', () => {
     });
     const registry = {
       customers: Customers,
-      orders: { ...Orders, metrics: { totalRevenue: Orders.metric('totalRevenue', { measure: 'revenue' }) } },
+      orders: Orders,
     };
 
     expect(projectAgentSafeCatalog(serializeSemanticContract(registry)))

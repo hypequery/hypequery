@@ -29,14 +29,12 @@ export async function listDatasetsTool(
 
     const dimensionCount = datasetAny.dimensions ? Object.keys(datasetAny.dimensions).length : 0;
     const measureCount = datasetAny.measures ? Object.keys(datasetAny.measures).length : 0;
-    const metricCount = datasetAny.metrics ? Object.keys(datasetAny.metrics).length : 0;
 
     return {
       name,
       description,
       dimensionCount,
       measureCount,
-      metricCount,
     };
   });
 

@@ -138,7 +138,6 @@ def test_get_business_context_is_listed_last_and_only_with_context() -> None:
     assert list(tools(without)) == [
         "list_datasets",
         "get_dataset_schema",
-        "query_metric",
         "query_dataset",
     ]
     assert list(tools(with_context)) == [*tools(without), "get_business_context"]
@@ -150,10 +149,7 @@ def test_get_business_context_is_listed_last_and_only_with_context() -> None:
 
 def test_without_context_list_datasets_is_unchanged() -> None:
     advertised = tools(connect())["list_datasets"]
-    assert advertised["description"] == (
-        "List authorized dataset groups with their descriptions, including "
-        "metric-only groups whose queryable flag is false."
-    )
+    assert advertised["description"] == ("List authorized dataset groups with their descriptions.")
     assert "businessContext" not in advertised["outputSchema"]["oneOf"][0]["properties"]
 
 

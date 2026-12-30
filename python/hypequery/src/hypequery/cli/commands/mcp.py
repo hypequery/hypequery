@@ -104,8 +104,7 @@ def run(options: McpOptions) -> None:
             tools = cast(list[object], executor.manifest["tools"])
             print(
                 f"hypequery MCP is ready: {len(tools)} tools over "
-                f"{len(endpoints)} authorized endpoints "
-                f"({queryable} dataset, {len(endpoints) - queryable} metric). "
+                f"{queryable} authorized datasets. "
                 "No query tool was called.",
                 file=sys.stderr,
             )

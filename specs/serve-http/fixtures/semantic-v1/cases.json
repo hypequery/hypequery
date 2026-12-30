@@ -173,25 +173,6 @@
       }
     },
     {
-      "id": "metric-fixed-measure",
-      "method": "POST",
-      "path": "/metrics/total",
-      "credential": "valid",
-      "json": {},
-      "expect": {
-        "status": 200,
-        "data": [
-          {
-            "total": "10"
-          },
-          {
-            "total": "20"
-          }
-        ],
-        "meta": false
-      }
-    },
-    {
       "id": "missing-credentials",
       "method": "POST",
       "path": "/datasets/orders/query",
@@ -280,7 +261,6 @@
                   "name": "total"
                 }
               ],
-              "metrics": [],
               "filters": [
                 {
                   "name": "country",

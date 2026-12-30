@@ -4,8 +4,8 @@ import { filterAllowsOperator } from './filter-operator-policy.js';
 import { effectiveFilters } from './effective-filters.js';
 import { datasetQueryMeasureFilterFields } from './measure-filter-relationships.js';
 /**
- * Shared validation for relationship-qualified filters, used by both the
- * dataset-query and metric-query validators.
+ * Shared validation for relationship-qualified filters, used by the
+ * dataset-query validators.
  */
 
 import type {
@@ -13,7 +13,6 @@ import type {
   DatasetQuery,
   ExecutionContext,
   MetricFilter,
-  MetricQuery,
 } from '../types.js';
 import { validateFilterValue } from '../validation.js';
 import {
@@ -27,7 +26,7 @@ import {
 } from './relationship-fields.js';
 
 type RelationshipQuery = Pick<
-  DatasetQuery & MetricQuery,
+  DatasetQuery,
   'dimensions' | 'filters' | 'orderBy'
 > & Pick<DatasetQuery, 'measures'>;
 

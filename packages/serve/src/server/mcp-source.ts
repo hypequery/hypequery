@@ -15,7 +15,7 @@ const mcpSourceSymbol = Symbol.for('hypequery.mcp-source.v1');
 
 export interface ServeMcpSource {
   readonly version: 1;
-  /** Datasets keyed as registered, with named metrics grouped onto each. */
+  /** Datasets keyed as registered. */
   readonly datasets: Readonly<Record<string, DatasetCatalogSource>>;
   /**
    * Resolves the shared semantic client. Deferred because the client is only
@@ -30,7 +30,7 @@ export interface ServeMcpSource {
    */
   readonly auth?: ServeMcpAuth;
   /**
-   * Datasets and metrics whose own entry options (auth, roles, scopes, middlewares,
+   * Datasets whose own entry options (auth, roles, scopes, middlewares,
    * tenant override) decide who may query them over REST. The MCP transport does not
    * apply those, so a server that verifies callers must refuse to serve them.
    */

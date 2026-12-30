@@ -15,7 +15,6 @@ import { getBusinessContextTool } from './tools/get-business-context.js';
 import { getDatasetSchemaTool } from './tools/introspect.js';
 import { listDatasetsTool } from './tools/list-datasets.js';
 import { queryDatasetTool } from './tools/query-dataset.js';
-import { queryMetricTool } from './tools/query-metric.js';
 import { buildMCPToolManifest } from './tools/tool-manifest.js';
 import { buildMCPQuerySchemas } from './tools/utils/canonical-query-schemas.js';
 import {
@@ -46,7 +45,7 @@ import {
 export interface MCPExecutorConfig {
   /** Dataset registry - map of dataset names to instances. */
   datasets: DatasetRegistry;
-  /** Semantic analytics client for running metric and dataset queries. */
+  /** Semantic analytics client for running dataset queries. */
   analytics: DatasetClient;
   /** Trusted tenant id used to scope tenant-keyed datasets. */
   tenantId?: string;
@@ -62,7 +61,7 @@ export interface MCPExecutorConfig {
   /** Server-side query ceilings applied in addition to Dataset limits. */
   queryLimits?: MCPQueryLimits;
   /**
-   * Analysis features `query_dataset` and `query_metric` advertise and accept.
+   * Analysis features `query_dataset` advertises and accepts.
    * All on by default; the dataset client runs every one of them.
    */
   queryFeatures?: MCPQueryFeatures;
@@ -146,21 +145,6 @@ export class HypequeryMCPExecutor implements MCPToolExecutor {
           return await getDatasetSchemaTool(
             this.config.datasets,
             args,
-          );
-
-        case 'query_metric':
-          return await queryMetricTool(
-            this.config.datasets,
-            this.config.analytics,
-            args,
-            {
-              tenantId: this.config.tenantId,
-              includeSql: this.config.includeSql,
-              limits: this.config.queryLimits,
-              executionBudget: this.config.executionBudget,
-              signal,
-              inputSchema: this.querySchemas.queryMetric,
-            },
           );
 
         case 'query_dataset':

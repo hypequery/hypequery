@@ -1,28 +1,6 @@
 import { createAnalyticsHooks } from '../src/index.js';
 
 type Api = {
-  revenue: {
-    input: {
-      dimensions?: readonly ('country' | 'status' | 'customer.country')[];
-      by?: 'month';
-    };
-    output: {
-      data: Array<{ revenue?: string }>;
-    };
-    readonly __hypequerySemantic?: {
-      kind: 'metric';
-      dimensions: {
-        country: { fieldType: 'string' };
-        status: { fieldType: 'string' };
-        'customer.country': { fieldType: 'string' };
-      };
-      measures: {
-        revenue: { aggregation: 'sum' };
-        orderCount: { aggregation: 'count' };
-      };
-      metricName: 'revenue';
-    };
-  };
   'dataset:orders': {
     input: {
       dimensions?: readonly ('country' | 'status' | 'customer.country')[];
@@ -95,36 +73,10 @@ void relatedCountry;
 // @ts-expect-error unselected dimensions are not exposed
 void groupedDatasetRow?.status;
 
-const metricResult = hooks.useMetric('revenue', {
-  dimensions: ['country'] as const,
-});
-const metricRow = metricResult.data?.data[0];
-const metricRevenue: string | null | undefined = metricRow?.revenue;
-const metricCountry: string | null | undefined = metricRow?.country;
-
-// @ts-expect-error metric values are strings, not numbers
-const metricRevenueAsNumber: number | undefined = metricRow?.revenue;
-void metricRevenueAsNumber;
-void metricRevenue;
-void metricCountry;
-
-const relatedMetricResult = hooks.useMetric('revenue', {
-  dimensions: ['customer.country'] as const,
-});
-const relatedMetricCountry: string | null | undefined =
-  relatedMetricResult.data?.data[0]?.['customer.country'];
-void relatedMetricCountry;
-
-// @ts-expect-error unknown metric names should be rejected
-hooks.useMetric('missing');
-
 // @ts-expect-error unknown dataset names should be rejected
 hooks.useDataset('missing', {});
 
 // @ts-expect-error unknown dataset dimensions should be rejected
 hooks.useDataset('orders', { dimensions: ['missing'] as const });
-
-// @ts-expect-error unknown metric dimensions should be rejected
-hooks.useMetric('revenue', { dimensions: ['missing'] as const });
 
 export {};

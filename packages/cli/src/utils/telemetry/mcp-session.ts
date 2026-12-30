@@ -3,7 +3,7 @@ import { countBucket } from './buckets.js';
 import { startCommandSession, type SessionStart, type SessionEnd } from './command-context.js';
 
 const toolKinds: Readonly<Record<string, 'list' | 'describe' | 'query'>> = {
-  list_datasets: 'list', get_dataset_schema: 'describe', query_dataset: 'query', query_metric: 'query',
+  list_datasets: 'list', get_dataset_schema: 'describe', query_dataset: 'query',
 };
 
 export class McpSession {

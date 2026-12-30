@@ -1,19 +1,19 @@
 ---
 title: Overview
 seoTitle: 'MCP server for ClickHouse datasets'
-description: Expose hypequery datasets and metrics to AI agents through the Model Context Protocol.
+description: Expose hypequery datasets to AI agents through the Model Context Protocol.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
 hypequery exposes your semantic layer through the Model Context Protocol. Agents can discover datasets, inspect schema
-metadata, query named metrics, and run governed dataset queries without receiving raw SQL access.
+metadata, and run governed dataset queries without receiving raw SQL access.
 
 Use MCP when you want an agent to work inside a constrained analytics vocabulary:
 
 - expose only the datasets you register
-- expose only named metrics you attach to those datasets
+- expose only the measures and dimensions those datasets declare
 - let agents inspect dimensions, labels, descriptions, filters, tenant keys, and time keys
 - execute through the same dataset client the rest of your app uses, in TypeScript or Python
 - avoid handing an LLM a direct SQL console

@@ -10,7 +10,6 @@ import {
   type QueryBuilderLike,
 } from '@hypequery/datasets';
 import { queryDatasetTool } from './query-dataset.js';
-import { queryMetricTool } from './query-metric.js';
 
 type BuilderColumnsInput = string[] | string;
 
@@ -34,8 +33,6 @@ const Orders = dataset('orders', {
     }),
   },
 });
-
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
 
 function createSqlBuilderFactory(mockData: Record<string, unknown>[] = []): QueryBuilderFactoryLike {
   function createBuilder(source: string): QueryBuilderLike {
@@ -156,17 +153,14 @@ describe('MCP query tools SQL integration', () => {
     expect(response.meta.rowCount).toBe(1);
   });
 
-  it('returns metric SQL with server-provided tenant scoping', async () => {
+  it('returns grouped measure SQL with server-provided tenant scoping', async () => {
     const analytics = createDatasetClient({
-      queryBuilder: createSqlBuilderFactory([{ country: 'US', totalRevenue: 100 }]),
+      queryBuilder: createSqlBuilderFactory([{ country: 'US', revenue: 100 }]),
     });
-    const registry = {
-      orders: Object.assign(Orders, { totalRevenue }) as any,
-    };
 
-    const result = await queryMetricTool(registry, analytics, {
+    const result = await queryDatasetTool({ orders: Orders as any }, analytics, {
       dataset: 'orders',
-      metric: 'totalRevenue',
+      measures: ['revenue'],
       dimensions: ['country'],
     }, {
       tenantId: 'tenant-1',
@@ -176,7 +170,7 @@ describe('MCP query tools SQL integration', () => {
     const response = JSON.parse(result.content[0].text) as {
       meta: { sql?: string; rowCount: number };
     };
-    expect(response.meta.sql).toContain('SELECT orders.country_code AS `country`, SUM(orders.amount) AS `totalRevenue` FROM orders');
+    expect(response.meta.sql).toContain('SELECT orders.country_code AS `country`, SUM(orders.amount) AS `revenue` FROM orders');
     expect(response.meta.sql).toContain('WHERE orders.tenant_id = ?');
     expect(response.meta.sql).toContain('GROUP BY `country`');
   });
@@ -195,18 +189,10 @@ describe('MCP query tools SQL integration', () => {
 
   it('rejects tenant-keyed MCP queries without tenant scoping', async () => {
     const analytics = createDatasetClient({ queryBuilder: createSqlBuilderFactory() });
-    const registry = {
-      orders: Object.assign(Orders, { totalRevenue }) as any,
-    };
 
-    await expect(queryDatasetTool(registry, analytics, {
+    await expect(queryDatasetTool({ orders: Orders as any }, analytics, {
       dataset: 'orders',
       measures: ['revenue'],
-    })).rejects.toThrow('requires runtime tenant scoping');
-
-    await expect(queryMetricTool(registry, analytics, {
-      dataset: 'orders',
-      metric: 'totalRevenue',
     })).rejects.toThrow('requires runtime tenant scoping');
   });
 
@@ -218,11 +204,11 @@ describe('MCP query tools SQL integration', () => {
       dimensions: 'country',
     })).rejects.toThrow('Invalid query_dataset arguments');
 
-    await expect(queryMetricTool({ orders: Object.assign(Orders, { totalRevenue }) as any }, analytics, {
+    await expect(queryDatasetTool({ orders: Orders as any }, analytics, {
       dataset: 'orders',
-      metric: 'totalRevenue',
+      measures: ['revenue'],
       limit: -1,
-    })).rejects.toThrow('Invalid query_metric arguments');
+    })).rejects.toThrow('Invalid query_dataset arguments');
 
     await expect(queryDatasetTool({ orders: Orders as any }, analytics, {
       dataset: 'orders',

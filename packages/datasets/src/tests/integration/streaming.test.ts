@@ -29,7 +29,6 @@ const definition = {
 };
 const Sales = dataset('sales', { ...definition, limits: { maxResultSize: 10_000 } });
 const Capped = dataset('capped_sales', { ...definition, limits: { maxResultSize: 100 } });
-const totalRevenue = Sales.metric('totalRevenue', { measure: 'revenue' });
 
 const A = { runtime: { tenant: 'a' } };
 const B = { runtime: { tenant: 'b' } };
@@ -90,14 +89,6 @@ describe('dataset streams on ClickHouse', () => {
     const query = { dimensions: ['status'], measures: ['aov'], orderBy: [{ field: 'status', direction: 'asc' }] } as const;
     const executed = await client.execute(Sales, query, A);
     const { rows } = await rowsOf((await client.stream(Sales, query, A)).data);
-
-    expect(rows).toEqual(executed.data);
-  });
-
-  it('streams metrics', async () => {
-    const query = { dimensions: ['status'], orderBy: [{ field: 'status', direction: 'asc' }] } as const;
-    const executed = await client.execute(totalRevenue, query, A);
-    const { rows } = await rowsOf((await client.stream(totalRevenue, query, A)).data);
 
     expect(rows).toEqual(executed.data);
   });

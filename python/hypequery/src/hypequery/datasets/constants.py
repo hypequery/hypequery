@@ -26,7 +26,7 @@ GRAIN_FUNCTIONS: Final[dict[str, str]] = {
 #: two never drift apart.
 SUPPORTED_TIME_GRAINS: Final[tuple[str, ...]] = tuple(GRAIN_FUNCTIONS)
 
-#: The filter operators accepted by semantic dataset and metric inputs.
+#: The filter operators accepted by dataset query inputs.
 SEMANTIC_FILTER_OPERATORS: Final[tuple[FilterOperator, ...]] = (
     "eq",
     "neq",

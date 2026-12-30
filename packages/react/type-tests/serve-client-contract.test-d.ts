@@ -19,10 +19,10 @@ export type _Revenue = Expect<Equal<Selected['revenue'], string | null>>;
 const defaults = hooks.useDataset('orders', {});
 export type _DefaultKeys = Expect<Equal<keyof NonNullable<typeof defaults.data>['data'][number], 'revenue' | 'orders' | 'latestCountry'>>;
 
-const metric = hooks.useMetric('totalRevenue', { dimensions: ['paid'], includeMeta: true });
-type Metric = NonNullable<typeof metric.data>;
-export type _MetricKeys = Expect<Equal<keyof Metric['data'][number], 'paid' | 'totalRevenue'>>;
-export type _MetricMeta = Expect<Equal<Metric['meta'], ClientResponseMeta>>;
+const withMeta = hooks.useDataset('orders', { dimensions: ['paid'], measures: ['revenue'], includeMeta: true });
+type WithMeta = NonNullable<typeof withMeta.data>;
+export type _MetaKeys = Expect<Equal<keyof WithMeta['data'][number], 'paid' | 'revenue'>>;
+export type _Meta = Expect<Equal<WithMeta['meta'], ClientResponseMeta>>;
 
 // @ts-expect-error A filter-only timestamp is not groupable.
 hooks.useDataset('orders', { dimensions: ['createdAt'] });
@@ -30,7 +30,5 @@ hooks.useDataset('orders', { dimensions: ['createdAt'] });
 hooks.useDataset('orders', { filters: [{ field: 'minimumAmount', operator: 'lt', value: 5 }] });
 // @ts-expect-error HAVING excludes non-numeric aggregates.
 hooks.useDataset('orders', { measures: ['latestCountry'], having: [{ measure: 'latestCountry', operator: 'eq', value: 1 }] });
-// @ts-expect-error Metrics serve their one value.
-hooks.useMetric('totalRevenue', { measures: ['revenue'] });
 
 export const pinned: string = clientManifest['dataset:orders'].schemaHash;

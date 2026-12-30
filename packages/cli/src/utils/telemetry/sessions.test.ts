@@ -58,7 +58,7 @@ describe('aggregate CLI session telemetry', () => {
     expect(await wrapped.callTool('list_datasets', { PRIVATE_NAME: 'PRIVATE_ARGUMENT' }, signal)).toBe(result);
     expect(call).toHaveBeenCalledWith('list_datasets', { PRIVATE_NAME: 'PRIVATE_ARGUMENT' }, signal);
     await wrapped.callTool('get_dataset_schema', { dataset: 'PRIVATE_DATASET' });
-    await wrapped.callTool('query_metric', {});
+    await wrapped.callTool('query_dataset', {});
     call.mockResolvedValueOnce({ content: [], isError: true });
     await wrapped.callTool('query_dataset', {});
     const error = new Error('PRIVATE_ERROR');

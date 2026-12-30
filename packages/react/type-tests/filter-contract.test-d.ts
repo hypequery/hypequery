@@ -30,23 +30,22 @@ const orders = dataset('orders', {
     items: hasMany(() => customers, { from: 'id', to: 'order_id' }),
   },
 });
-const revenue = orders.metric('revenue', { measure: 'revenue' });
 
-const api = createAPI({ datasets: { orders }, metrics: { revenue }, queryBuilder: {} as never });
+const api = createAPI({ datasets: { orders }, queryBuilder: {} as never });
 const hooks = createAnalyticsHooks<InferApiType<typeof api>>({ baseUrl: '/analytics' });
 hooks.useDataset('orders', { filters: [eq('state', 'paid'), eq('customer.country', 'US')] });
-hooks.useMetric('revenue', { filters: [eq('profile.tier', 'enterprise')] });
+hooks.useDataset('orders', { filters: [eq('profile.tier', 'enterprise')] });
 hooks.useInfiniteDataset('orders', { filters: [eq('state', 'paid')], limit: 10 });
-hooks.useInfiniteMetric('revenue', { filters: [eq('customer.country', 'US')], limit: 10 });
+hooks.useInfiniteDataset('orders', { filters: [eq('customer.country', 'US')], limit: 10 });
 hooks.useQuery('dataset:orders', { filters: [eq('state', 'paid')] });
 hooks.useDataset('orders', { filters: [eq('status', 'paid'), eq('customer.hidden', 'x')] });
 // @ts-expect-error hook generic inference must not widen declared operators
 hooks.useDataset('orders', { filters: [like('status', '%paid%')] });
-// @ts-expect-error metric hooks retain operator restrictions
-hooks.useMetric('revenue', { filters: [like('state', '%paid%')] });
+// @ts-expect-error named filters retain operator restrictions
+hooks.useDataset('orders', { filters: [like('state', '%paid%')] });
 // @ts-expect-error infinite dataset hooks reject SQL relationship fields
 hooks.useInfiniteDataset('orders', { filters: [eq('customer.computed', 'x')] });
-// @ts-expect-error infinite metric hooks reject hasMany traversal
-hooks.useInfiniteMetric('revenue', { filters: [eq('items.country', 'US')] });
+// @ts-expect-error infinite dataset hooks reject hasMany traversal
+hooks.useInfiniteDataset('orders', { filters: [eq('items.country', 'US')] });
 // @ts-expect-error ordinary query hooks retain semantic filter contracts
 hooks.useQuery('dataset:orders', { filters: [eq('amount', 1)] });

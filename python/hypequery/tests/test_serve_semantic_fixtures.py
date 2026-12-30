@@ -35,7 +35,6 @@ from hypequery.serve import (
     ProductionProfile,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
 )
 from serve_transports import TRANSPORTS as SERVED_BY
@@ -103,14 +102,6 @@ def app(case: dict[str, Any], transport: str = "core") -> Any:
     )
     add_dataset_endpoint(
         api, f"/datasets/{config['dataset']}/query", dataset=dataset, client=client, policy=policy
-    )
-    add_metric_endpoint(
-        api,
-        f"/metrics/{config['measure']}",
-        dataset=dataset,
-        measure=config["measure"],
-        client=client,
-        policy=policy,
     )
     add_discovery_endpoint(api, registry=create_dataset_registry(dataset), policy=policy)
     return serve_client(transport.removesuffix("-production"), api)

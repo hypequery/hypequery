@@ -76,15 +76,14 @@ describe('protocol name order', () => {
 });
 
 describe('groupable: false on metric queries', () => {
-  const revenue = Orders.metric('orderRevenue', { measure: 'revenue' });
 
   it('refuses a non-groupable dimension, locally and through a relationship', () => {
-    expect(client.validate(revenue, { dimensions: ['ip'] }).errors.join(' ')).toMatch(/"ip" is not groupable/);
-    expect(client.validate(revenue, { dimensions: ['customer.email'] }).errors.join(' '))
+    expect(client.validate(Orders, { measures: ['revenue'], dimensions: ['ip'] }).errors.join(' ')).toMatch(/"ip" is not groupable/);
+    expect(client.validate(Orders, { measures: ['revenue'], dimensions: ['customer.email'] }).errors.join(' '))
       .toMatch(/"customer.email" is not groupable/);
   });
 
   it('still filters on it', () => {
-    expect(client.validate(revenue, { filters: [{ field: 'ip', operator: 'eq', value: '10.0.0.1' }] }).valid).toBe(true);
+    expect(client.validate(Orders, { measures: ['revenue'], filters: [{ field: 'ip', operator: 'eq', value: '10.0.0.1' }] }).valid).toBe(true);
   });
 });

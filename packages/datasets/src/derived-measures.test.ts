@@ -24,7 +24,7 @@ function defineOrders(derivedMeasures: Record<string, DerivedMeasureDefinition>)
 }
 
 describe('dataset-owned derived measures', () => {
-  it('keeps a typed formula and base measures on the dataset without creating a standalone metric', () => {
+  it('keeps a typed formula and base measures on the dataset', () => {
     const orders = defineOrders({
       averageOrderValue: measure.derived({
         uses: { revenue: 'revenue', orders: 'orders' },
@@ -37,7 +37,6 @@ describe('dataset-owned derived measures', () => {
       revenue: 'revenue', orders: 'orders',
     });
     expect(orders.derivedMeasures.averageOrderValue.label).toBe('Average order value');
-    expect(orders.metric('totalRevenue', { measure: 'revenue' }).contract().kind).toBe('metric');
   });
 
   it('rejects missing and cross-dataset dependencies', () => {

@@ -14,7 +14,6 @@ Catalog metadata includes:
 - tenant and time keys
 - dimensions and their labels, descriptions, columns, SQL expressions, and filter/group flags
 - measures and their aggregation metadata
-- attached named metrics
 - filters, allowed operators, and filter value types
 - relationship metadata, including whether each relationship is queryable and the qualified field names it contributes
 - dataset limits, maximum result limit, supported time grains, and orderable fields
@@ -59,7 +58,6 @@ The returned object is plain JSON-compatible metadata.
       "filterCount": 0
     }
   },
-  "metrics": {},
   "filters": {
     "status": {
       "field": "status",
@@ -104,7 +102,7 @@ as an agent-facing MCP tool.
 
 ## Agent metadata
 
-Datasets, dimensions, measures, filters, and metrics accept optional `examples`,
+Datasets, dimensions, measures, and filters accept optional `examples`,
 `synonyms`, `format`, `unit`, `currency`, and `sensitivity` metadata.
 Datasets also accept a description, freshness expectation, owner, and safe query
 defaults:

@@ -7,9 +7,8 @@ const orders = dataset('orders', {
   dimensions: { customerId: dimension.string(), amount: dimension.number() },
   measures: { revenue: measure.sum('amount'), orderCount: measure.count('customerId') },
 });
-const revenue = orders.metric('revenue', { measure: 'revenue' });
 
-const api = createAPI({ datasets: { orders }, metrics: { revenue }, queryBuilder: {} as never });
+const api = createAPI({ datasets: { orders }, queryBuilder: {} as never });
 const hooks = createAnalyticsHooks<InferApiType<typeof api>>({ baseUrl: '/analytics' });
 
 const result = hooks.useDataset('orders', {
@@ -37,5 +36,3 @@ hooks.useDataset('orders', { measures: ['revenue'], having: [{ measure: 'custome
 hooks.useDataset('orders', { measures: ['revenue'], having: [{ measure: 'revenue', operator: 'like', value: 1 }] });
 // @ts-expect-error having values are numeric
 hooks.useInfiniteDataset('orders', { measures: ['revenue'], having: [{ measure: 'revenue', operator: 'gt', value: '1' }], limit: 10 });
-// @ts-expect-error metric hooks do not accept having
-hooks.useMetric('revenue', { having: [{ measure: 'revenue', operator: 'gt', value: 1 }] });

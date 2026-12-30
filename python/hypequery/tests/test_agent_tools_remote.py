@@ -60,7 +60,7 @@ def test_the_remote_client_calls_the_endpoint_as_the_token_holder() -> None:
         async with listening(app) as url:
             client = RemoteToolsClient(url, token)
             names = [tool.name for tool in await client.list_tools()]
-            assert names == ["list_datasets", "get_dataset_schema", "query_metric", "query_dataset"]
+            assert names == ["list_datasets", "get_dataset_schema", "query_dataset"]
 
             result = await client.call_tool(
                 "query_dataset",
@@ -94,7 +94,6 @@ def test_langchain_tools_call_the_endpoint_as_the_token_holder() -> None:
             assert [tool.name for tool in tools] == [
                 "list_datasets",
                 "get_dataset_schema",
-                "query_metric",
                 "query_dataset",
             ]
             query = next(tool for tool in tools if tool.name == "query_dataset")

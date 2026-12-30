@@ -1,7 +1,7 @@
 {
   "name": "@hypequery/react",
   "version": "0.9.1",
-  "description": "Type-safe React and TanStack Query hooks for ClickHouse analytics, metrics, and datasets",
+  "description": "Type-safe React and TanStack Query hooks for ClickHouse analytics and datasets",
   "keywords": [
     "react",
     "tanstack-query",

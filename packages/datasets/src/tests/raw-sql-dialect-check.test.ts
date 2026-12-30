@@ -11,7 +11,6 @@ import { createDatasetClient } from '../executor.js';
 import { dimension } from '../field.js';
 import { measure } from '../measure.js';
 import type { QueryBuilderFactoryLike } from '../query-builder-protocol.js';
-import type { MetricHandle } from '../types.js';
 import { clickhouseDatasetSqlDialect } from '../utils/clickhouse-dataset-sql-dialect.js';
 import { defineDatasetSqlDialectRules } from '../utils/dataset-sql-dialect.js';
 import { createRenderingBuilderFactory } from './support/sql-equality-harness.js';
@@ -89,7 +88,6 @@ describe('raw sql is re-checked under the active engine', () => {
       by: 'day', measures: ['rolling'],
       filters: [{ field: 'time', operator: 'between', value: ['2026-01-01', '2026-02-01'] }],
     })).toThrow(REJECTION);
-    expect(() => strict.toSQL(Orders.metric('m', { measure: 'revenue' }) as MetricHandle as never, {} as never)).toThrow(REJECTION);
   });
 
   it('checks each dataset once per engine and skips ClickHouse-rule dialects', () => {

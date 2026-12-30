@@ -37,16 +37,6 @@ export interface AgentCatalogMeasure extends SemanticMetadata, WindowCatalogMeta
   approximate?: true;
 }
 
-export interface AgentCatalogMetric extends SemanticMetadata {
-  name: string;
-  label?: string;
-  description?: string;
-  dimensions: string[];
-  filters: string[];
-  grains: string[];
-  grain?: string;
-}
-
 export interface AgentCatalogFilter extends SemanticMetadata {
   name: string;
   type: FieldType;
@@ -70,7 +60,6 @@ export interface AgentCatalogDataset extends SemanticMetadata {
   timeDimension: string | null;
   dimensions: AgentCatalogDimension[];
   measures: AgentCatalogMeasure[];
-  metrics: AgentCatalogMetric[];
   filters: AgentCatalogFilter[];
   /** Named segments an agent can select; their conditions are never shown. */
   segments?: AgentCatalogSegment[];

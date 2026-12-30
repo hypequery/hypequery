@@ -2,8 +2,8 @@
 
 Seed examples/seed.sql, set CLICKHOUSE_* and HYPEQUERY_AGENT_TOKEN. A trusted
 agent gateway holds the token, GETs /discovery and POSTs /agent/revenue with
-{"dimensions":["country"]}. Expose those HTTP calls as tools in your agent host.
-The agent receives aggregate results and logical schema, with no SQL execution tool.
+{"measures":["revenue"],"dimensions":["country"]}. Expose those HTTP calls as
+tools in your agent host. The agent receives aggregate results and logical schema, with no SQL execution tool.
 """
 
 from hypequery.datasets import DatasetClient, create_dataset_registry, dataset, dimension, measure
@@ -12,8 +12,8 @@ from hypequery.serve import (
     AsgiApp,
     EndpointPolicy,
     Principal,
+    add_dataset_endpoint,
     add_discovery_endpoint,
-    create_metric_endpoint,
     start_server,
 )
 
@@ -35,9 +35,7 @@ policy = EndpointPolicy(
 
 
 def install(api: Api, client: DatasetClient) -> None:
-    create_metric_endpoint(
-        dataset=analytics, measure="revenue", client=client, policy=policy
-    ).install(api, "/agent/revenue")
+    add_dataset_endpoint(api, "/agent/revenue", dataset=analytics, client=client, policy=policy)
     add_discovery_endpoint(api, registry=create_dataset_registry(analytics), policy=policy)
 
 

@@ -17,18 +17,16 @@ function fieldAnnotation(definition: Described | undefined): ClientFieldAnnotati
 
 /**
  * Group text from the dataset; field text for each advertised dimension and
- * measure. A metric endpoint's sole measure key is its public alias, so its
- * text comes from `metric`, the handle it serves.
+ * measure.
  */
 export function datasetEndpointAnnotations(
   dataset: AnyDatasetInstance,
   dimensions: readonly string[],
   measures: readonly string[],
-  metric?: Described,
 ): ClientEndpointAnnotations | undefined {
   const fields: Record<string, ClientFieldAnnotation> = Object.fromEntries([
     ...dimensions.map(key => [key, fieldAnnotation(dataset.dimensions[key])] as const),
-    ...measures.map(key => [key, fieldAnnotation(metric ?? dataset.measures[key])] as const),
+    ...measures.map(key => [key, fieldAnnotation(dataset.measures[key])] as const),
   ].filter((entry): entry is readonly [string, ClientFieldAnnotation] => entry[1] !== undefined));
   const description = annotationText(dataset.description);
   const result: ClientEndpointAnnotations = {

@@ -1,6 +1,6 @@
 /**
  * Compile-time checks that `InferAPIType` carries field-level types through the
- * semantic endpoint map: dataset/metric inputs constrain dimension/measure/
+ * semantic endpoint map: dataset inputs constrain dimension/measure/
  * orderBy fields, and result rows are typed. Compiled by `tsc` via
  * `tsconfig.type-tests.json`; `@ts-expect-error` lines must remain errors.
  */
@@ -34,8 +34,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-
 const Countries = dataset('countries', {
   source: 'countries',
   dimensions: {
@@ -45,7 +43,6 @@ const Countries = dataset('countries', {
 
 const api = createAPI({
   datasets: { orders: Orders, countries: Countries },
-  metrics: { totalRevenue },
   // The query builder is irrelevant to the type-level assertions below.
   queryBuilder: {} as never,
 });
@@ -60,24 +57,11 @@ void knownDatasetKey;
 const unknownKey: ApiKeys = 'dataset:missing';
 void unknownKey;
 
-// --- Semantic metadata keeps dataset and metric endpoints distinguishable -----
-// Metric and dataset query shapes are all-optional and mutually assignable, so
-// these literals guard against one branch shadowing the other.
+// --- Semantic metadata marks dataset endpoints ------------------------------
 type OrdersSemantic = NonNullable<Api['dataset:orders']['__hypequerySemantic']>;
-type TotalRevenueSemantic = NonNullable<Api['totalRevenue']['__hypequerySemantic']>;
 
 const ordersKind: OrdersSemantic['kind'] = 'dataset';
-const totalRevenueKind: TotalRevenueSemantic['kind'] = 'metric';
-const totalRevenueName: TotalRevenueSemantic extends { metricName: infer TName }
-  ? TName
-  : never = 'totalRevenue';
 void ordersKind;
-void totalRevenueKind;
-void totalRevenueName;
-
-// @ts-expect-error dataset endpoints must not be classified as metrics
-const ordersMisclassified: OrdersSemantic['kind'] = 'metric';
-void ordersMisclassified;
 
 // --- Dataset input: dimensions/measures narrowed to the dataset's fields -----
 type OrdersInput = Api['dataset:orders']['input'];
@@ -148,43 +132,15 @@ void countriesRow.country;
 // @ts-expect-error - no broad measure index should be present
 void countriesRow.revenue;
 
-// --- Metric input: dimensions narrowed; orderBy accepts the metric column -----
-type MetricInput = Api['totalRevenue']['input'];
-
-const okMetricInput: MetricInput = {
-  dimensions: ['country', 'status'],
-  orderBy: [{ field: 'totalRevenue', direction: 'desc' }],
-  by: 'month',
-};
-void okMetricInput;
-
-// @ts-expect-error - unknown dimension name
-const badMetricDim: MetricInput = { dimensions: ['nope'] };
-void badMetricDim;
-
-// --- Metric output row carries dimensions + the metric value column -----------
-type MetricRowT = Api['totalRevenue']['output']['data'][number];
-const metricRow: MetricRowT = {};
-const metricValue: string | null | undefined = metricRow.totalRevenue;
-void metricValue;
-
-// @ts-expect-error - metric values are strings, not numbers
-const metricValueAsNumber: number | undefined = metricRow.totalRevenue;
-void metricValueAsNumber;
-
-// @ts-expect-error - dimensions are projection-dependent and omitted by default
-void metricRow.country;
-
 export {};
 
 // Trusted diagnostics is a server endpoint option, never a query input.
 createAPI({
   datasets: { orders: { dataset: Orders, trustedDiagnostics: true } },
-  metrics: { revenue: { metric: totalRevenue, trustedDiagnostics: false } },
   queryBuilder: {} as Parameters<typeof createAPI>[0]['queryBuilder'],
 });
 // @ts-expect-error Query inputs cannot grant diagnostic access.
-const requestDiagnostics: MetricInput = { trustedDiagnostics: true };
+const requestDiagnostics: OrdersInput = { trustedDiagnostics: true };
 void requestDiagnostics;
 
 // --- Serve re-exports the dimension wire-value type from @hypequery/datasets ----

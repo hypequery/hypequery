@@ -2,7 +2,7 @@
 
 Admission and contract checks run before SQL compilation. A per-query compiler
 owns SQL state; this entry point attaches settings, deadlines and correlation
-metadata. Metrics and named queries are absent from Python's definition surface.
+metadata. Named queries are absent from Python's definition surface.
 """
 
 from __future__ import annotations

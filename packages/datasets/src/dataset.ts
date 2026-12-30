@@ -40,36 +40,20 @@ import type {
   DatasetConfig,
   DatasetInstance,
   DatasetMeasureDefinition,
-  BaseMeasures,
   DerivedMeasures,
   DimensionDefinition,
   RelationshipDefinition,
-  BaseMetricRef,
-  DerivedMetricRef,
-  BaseMetricConfig,
-  DerivedMetricConfig,
   SegmentDefinition,
   SemanticFiltersDefinition,
 } from './types.js';
 import {
-  createDerivedMetricSpec,
-  createMetricRef,
-  isDerivedMetricConfig,
-} from './utils/dataset-metric-ref.js';
-import {
-  measureToAggregationSpec,
   normalizeDimensions,
   normalizeFilters,
   normalizeRelationships,
 } from './utils/dataset-normalization.js';
-import {
-  validateBaseMetric,
-  validateDerivedMetric,
-} from './utils/dataset-validation.js';
 import { validateDatasetDefinition } from './utils/dataset-definition-validation.js';
 import { snapshotSemanticMetadata } from './utils/semantic-metadata.js';
-import { validateSemanticMetadata } from './utils/semantic-metadata-validation.js';
-import { derivedMeasuresView, getBaseMeasure } from './utils/dataset-measures.js';
+import { derivedMeasuresView } from './utils/dataset-measures.js';
 import { normalizeSegments } from './utils/segments.js';
 import { datasetEventsErrors, snapshotDatasetEvents } from './utils/dataset-events.js';
 
@@ -134,51 +118,7 @@ export function dataset<
   const source = sqlSource ? sqlSource.alias : config.source as string;
   const relationships = normalizeRelationships(config.relationships, source);
 
-  type TMeasures = BaseMeasures<TDefinitions>;
-  type ThisDataset = DatasetInstance<TDimensions, TDefinitions, TRelationships, TDatasetName, DerivedMeasures<TDefinitions>, TSegments, NormalizedDatasetFilters<TDimensions, TFilters>, TTimeKey, TTimeKeys[number]>;
-  function metric<TName extends string>(
-    metricName: TName,
-    metricConfig: BaseMetricConfig<TMeasures>,
-  ): BaseMetricRef<TDatasetName, TName, ThisDataset>;
-  function metric<TName extends string>(
-    metricName: TName,
-    metricConfig: DerivedMetricConfig<TDatasetName>,
-  ): DerivedMetricRef<TDatasetName, TName, ThisDataset>;
-  function metric<TName extends string>(
-    metricName: TName,
-    metricConfig: BaseMetricConfig<TMeasures> | DerivedMetricConfig<TDatasetName>,
-  ): BaseMetricRef<TDatasetName, TName, ThisDataset> | DerivedMetricRef<TDatasetName, TName, ThisDataset> {
-    validateSemanticMetadata(ds.name, `metrics.${metricName}`, metricConfig);
-    if (isDerivedMetricConfig(metricConfig)) {
-      validateDerivedMetric(ds, metricName, metricConfig);
-      const derivedSpec = createDerivedMetricSpec(metricConfig);
-      return createMetricRef(
-        ds, metricName, derivedSpec,
-        metricConfig.label, metricConfig.description, metricConfig,
-      );
-    }
-
-    const measureName = metricConfig.measure;
-    const measure = getBaseMeasure(ds.measures, measureName);
-    if (!measure) {
-      if (Object.hasOwn(ds.measures, measureName)) {
-        throw new Error(`Invalid metric "${metricName}": measure "${measureName}" must be a base measure.`);
-      }
-      throw new Error(
-        `Invalid metric "${metricName}": measure "${measureName}" does not exist on dataset "${ds.name}".`,
-      );
-    }
-    const spec = measureToAggregationSpec(measureName, measure);
-    validateBaseMetric(ds, metricName, spec, { allowHiddenField: true });
-    return createMetricRef(
-      ds, metricName, spec,
-      metricConfig.label ?? measure.label,
-      metricConfig.description ?? measure.description,
-      { ...measure, ...metricConfig },
-    );
-  }
-
-  const ds: ThisDataset = {
+  return {
     __type: 'dataset',
     name,
     source,
@@ -207,10 +147,7 @@ export function dataset<
     cache: config.cache,
     segments: normalizeSegments(name, { tenantKey: config.tenantKey, dimensions }, config.segments) as TSegments,
     ...snapshotDatasetEvents(config.events),
-    metric,
   };
-
-  return ds;
 }
 
 let warnedFinalDeprecated = false;

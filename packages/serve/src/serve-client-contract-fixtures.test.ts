@@ -37,7 +37,6 @@ const fixtures = JSON.parse(readFileSync(new URL(
       filters: Record<string, { field: string; operators?: SemanticFilterDefinition['operators'] }>;
       limits: { maxResultSize: number; maxMeasures: number };
     };
-    metric: { name: string; measure: string };
     rows: Array<Record<string, unknown>>;
   };
   contract: { canonical: string; contentHash: string } | null;
@@ -82,7 +81,6 @@ function fixtureApi() {
       return { userId: 'alice' };
     } }),
     datasets: { [source.name]: orders },
-    metrics: { [config.metric.name]: orders.metric(config.metric.name, { measure: config.metric.measure }) },
     queryBuilder: semanticFixtureBuilder(config.rows),
   });
 }

@@ -39,7 +39,6 @@ describe('export:client-contract', () => {
     expect(decoded.view).toBe('build');
     expect(decoded.endpoints.map(endpoint => endpoint.path)).toEqual([
       '/api/analytics/datasets/orders/query',
-      '/api/analytics/metrics/totalRevenue',
     ]);
     const { api } = await import('../../type-tests/fixtures/serve-client-api.js');
     expect(text).toBe(api.clientContract().canonical);

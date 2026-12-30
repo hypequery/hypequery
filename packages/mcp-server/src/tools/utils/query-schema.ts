@@ -11,7 +11,6 @@ export function advertiseDatasetQueryLimits(
   schema: JsonObject,
   datasets: DatasetRegistry,
   configured: MCPQueryLimits | undefined,
-  includeMeasures: boolean,
 ): JsonObject {
   const entries = Object.entries(datasets);
   if (entries.length === 0) return schema;
@@ -27,9 +26,7 @@ export function advertiseDatasetQueryLimits(
           ...properties,
           dataset: { ...properties.dataset, enum: [name] },
           dimensions: { ...properties.dimensions, maxItems: limits.maxDimensions },
-          ...(includeMeasures ? {
-            measures: { ...properties.measures, maxItems: limits.maxMeasures },
-          } : {}),
+          measures: { ...properties.measures, maxItems: limits.maxMeasures },
           filters: { ...properties.filters, maxItems: limits.maxFilters },
           orderBy: { ...properties.orderBy, maxItems: limits.maxOrderBy },
           limit: {

@@ -10,7 +10,7 @@ import { createDatasetClient } from '../executor.js';
 import { dimension } from '../field.js';
 import { divide, nullIfZero } from '../formulas.js';
 import { measure } from '../measure.js';
-import type { DatasetQuery, MetricHandle } from '../types.js';
+import type { DatasetQuery } from '../types.js';
 import { clickhouseDatasetSqlDialect } from '../utils/clickhouse-dataset-sql-dialect.js';
 import { StatementParameters } from '../utils/statement-parameters.js';
 
@@ -33,10 +33,6 @@ const Orders = dataset('orders', {
     prior: measure.shift('aov', { amount: 1, unit: 'month' }),
   },
 });
-const Aov = Orders.metric('aovMetric', {
-  uses: { revenue: Orders.metric('r', { measure: 'revenue' }), orders: Orders.metric('o', { measure: 'orders' }) },
-  formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-}) as MetricHandle;
 
 const TENANT = { runtime: { tenant: { id: 'acme' } } } as const;
 const RANGE = [{ field: 'createdAt', operator: 'between' as const, value: ['2026-01-01', '2026-02-01'] }];
@@ -82,15 +78,6 @@ describe('statement markers never escape compilation', () => {
     expect(calls.length).toBeGreaterThan(0);
     for (const surface of surfaces) expect(surface).not.toMatch(MARKER);
     expect(compilation.parameters).toContain('acme');
-  });
-
-  it('derived metrics: toSQL and execution', async () => {
-    const { calls, client } = recordingClient();
-    const sql = client.toSQL(Aov as never, { dimensions: ['status'] } as never, TENANT);
-    const result = await client.execute(Aov as never, { dimensions: ['status'] } as never, TENANT);
-    expect(sql).toContain('WITH base AS (');
-    for (const surface of [sql, result.meta.sql ?? '', ...calls.map(call => call.sql)]) expect(surface).not.toMatch(MARKER);
-    expect(calls[0].params).toEqual(['acme']);
   });
 
   it('embeds an already-compiled positional statement without recompiling', () => {

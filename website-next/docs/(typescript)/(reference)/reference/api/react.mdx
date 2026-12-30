@@ -90,14 +90,12 @@ const { useQuery, useMutation } = createHooks<Api>({
 
 ## `createAnalyticsHooks` API
 
-When your API registers `metrics` or `datasets`, use `createAnalyticsHooks`. It returns everything `createHooks` returns, plus four semantic hooks:
+When your API registers `datasets`, use `createAnalyticsHooks`. It returns everything `createHooks` returns, plus two semantic hooks:
 
-- `useMetric(name, input?, options?)` — query a named metric
 - `useDataset(name, input?, options?)` — query a dataset (maps to the `dataset:<name>` route)
-- `useInfiniteMetric(name, input, options?)` — offset-paginated metric query
 - `useInfiniteDataset(name, input, options?)` — offset-paginated dataset query
 
-`CreateAnalyticsHooksConfig` extends `CreateHooksConfig` with an optional `metrics` array that narrows the keys accepted by `useMetric`.
+It takes the same config as `createHooks`.
 
 <CodeBlock>
 ```ts
@@ -112,13 +110,11 @@ type Api = InferApiType<typeof api>;
 export const {
   useQuery,
   useMutation,
-  useMetric,
   useDataset,
-  useInfiniteMetric,
   useInfiniteDataset,
 } = createAnalyticsHooks<Api>({
   baseUrl: '/api/analytics',
-  manifest, // resolves query, metric and dataset routes
+  manifest, // resolves query and dataset routes
 });
 ```
 </CodeBlock>
@@ -140,7 +136,7 @@ Both hooks accept the underlying TanStack options, so you can control `staleTime
 | Export | Purpose |
 | --- | --- |
 | `createHooks<Api>(config?)` | `useQuery`, `useMutation` and `useInfiniteQuery` for an API type |
-| `createAnalyticsHooks<Api>(config?)` | Everything `createHooks` returns, plus `useDataset`, `useMetric`, `useInfiniteDataset` and `useInfiniteMetric` |
+| `createAnalyticsHooks<Api>(config?)` | Everything `createHooks` returns, plus `useDataset` and `useInfiniteDataset` |
 | `createHypequeryClient<Api>(config)` | A request client with its own `baseUrl`, `manifest`, `token`, headers and `cacheKey` |
 | `HypequeryProvider` | Provides a client (and optionally a `QueryClient`) to hooks created without a config |
 | `useHypequeryClient()` | Reads the provided client, for example its `cacheKey` |

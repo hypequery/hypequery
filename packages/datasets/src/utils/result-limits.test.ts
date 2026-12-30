@@ -65,8 +65,6 @@ const Unbounded = dataset('unbounded_orders', {
   measures: { revenue: measure.sum('amount') },
 });
 
-const boundedRevenue = Bounded.metric('revenue', { measure: 'revenue' });
-
 describe('declared result ceiling', () => {
   it('bounds a query that set no limit of its own', async () => {
     const { factory, limits } = createRecordingFactory();
@@ -106,16 +104,6 @@ describe('declared result ceiling', () => {
 
     expect(limits).toEqual([undefined]);
     expect(result.meta?.resultLimit).toBeUndefined();
-  });
-
-  it('applies the dataset ceiling to metric queries too', async () => {
-    const { factory, limits } = createRecordingFactory();
-    const analytics = createDatasetClient({ queryBuilder: factory });
-
-    const result = await analytics.execute(boundedRevenue, {});
-
-    expect(limits).toEqual([51]);
-    expect(result.meta?.resultLimit).toEqual({ maxResultSize: 50, applied: 50 });
   });
 
   it('shares one cache entry between an unbounded call and one at the ceiling', async () => {

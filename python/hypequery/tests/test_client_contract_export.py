@@ -91,24 +91,6 @@ def test_safe_projection_defaults_and_types() -> None:
         definition.path = "/other"  # type: ignore[misc]
 
 
-def test_metric_only_export_uses_public_output_alias() -> None:
-    metric = ClientEndpointDefinition(
-        orders(), "/metrics/revenue", ClientQueryProfile(), measure="revenue", name="sales"
-    )
-    result = export_client_contract([metric])
-    endpoint = result["contract"]["endpoints"][0]
-    assert endpoint["id"] == "sales"
-    assert endpoint["dataset"] == "orders"
-    assert endpoint["measures"] == {
-        "sales": {"wireType": "string", "nullable": True, "having": False}
-    }
-    assert "defaultMeasures" not in endpoint
-    plan = validate_protocol_client_query(
-        result["contract"], "sales", {"dataset": "orders", "metric": "sales"}, "mcp"
-    )
-    assert plan["selectedMeasures"] == ["sales"]
-
-
 def test_effective_limits_are_intersected_and_empty_defaults_refused() -> None:
     dataset = orders(
         limits=DatasetLimits(max_dimensions=2, max_measures=3, max_filters=4, max_result_size=5)
@@ -217,24 +199,8 @@ assert "fastapi" not in sys.modules and "clickhouse_connect" not in sys.modules
     assert json.loads(result.stdout)["kind"] == "hypequery-client-contract"
 
 
-@pytest.mark.parametrize("name", ["orders", "country", "bad.name"])
-def test_metric_id_and_alias_collisions_fail(name: str) -> None:
-    with pytest.raises((ValueError, ProtocolClientContractError)):
-        export_client_contract(
-            [
-                ClientEndpointDefinition(
-                    orders(), "/metric", ClientQueryProfile(), measure="revenue", name=name
-                )
-            ]
-        )
-
-
-def test_unknown_measure_conflicting_registry_and_invalid_profile_fail() -> None:
+def test_conflicting_registry_and_invalid_profile_fail() -> None:
     dataset = orders()
-    with pytest.raises(ValueError, match="local"):
-        export_client_contract(
-            [ClientEndpointDefinition(dataset, "/metric", ClientQueryProfile(), measure="missing")]
-        )
     other = Dataset(name="orders", source="different", dimensions={"country": dimension.string()})
     with pytest.raises(ValueError, match="registered"):
         export_client_contract(
@@ -247,10 +213,6 @@ def test_unknown_measure_conflicting_registry_and_invalid_profile_fail() -> None
         )
     with pytest.raises(ValueError, match="mount_path"):
         export_client_contract([], mount_path="/")
-    with pytest.raises(ValueError, match="export ID"):
-        export_client_contract(
-            [ClientEndpointDefinition(dataset, "/orders", ClientQueryProfile(), name="wrong")]
-        )
 
 
 def described_registry(*, text: bool) -> tuple[Dataset, DatasetRegistry]:
@@ -290,29 +252,22 @@ def described_contract(*, text: bool) -> ProtocolClientContract:
     dataset, registry = described_registry(text=text)
     endpoints = [
         ClientEndpointDefinition(dataset, "/orders", ClientQueryProfile(), related={"customer"}),
-        ClientEndpointDefinition(
-            dataset, "/metrics/total", ClientQueryProfile(), measure="total", name="placed"
-        ),
     ]
     return export_client_contract(endpoints, registry=registry)["contract"]
 
 
 def test_annotations_flow_from_definitions_outside_the_schema_hash() -> None:
     contract = described_contract(text=True)
-    table, metric = sorted(contract["endpoints"], key=lambda e: e["kind"])
-    group = {"label": "Orders", "description": "One row per order. Refunds are separate rows."}
+    (table,) = contract["endpoints"]
     assert table["annotations"] == {
-        **group,
+        "label": "Orders",
+        "description": "One row per order. Refunds are separate rows.",
         "fields": {
             "country": {"label": "Country"},
             "customer.tier": {"description": "Plan tier."},
             "customer.unique": {"label": "Customers"},
             "total": {"description": "Orders placed."},
         },
-    }
-    assert metric["annotations"] == {
-        **group,
-        "fields": {"country": {"label": "Country"}, "placed": {"description": "Orders placed."}},
     }
     plain = described_contract(text=False)
     assert all("annotations" not in endpoint for endpoint in plain["endpoints"])

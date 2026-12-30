@@ -27,11 +27,6 @@ const Orders = dataset('orders', {
   },
   relationships: { customer: belongsTo(() => Customers, { from: 'customer_id', to: 'id' }) },
 });
-const Revenue = Orders.metric('revenueMetric', { measure: 'revenue' });
-const Average = Orders.metric('averageMetric', {
-  uses: { revenue: Revenue, orders: Orders.metric('ordersMetric', { measure: 'orders' }) },
-  formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-});
 
 function trackedFactory() {
   const quoteIdentifier = vi.fn(clickhouseDatasetSqlDialect.quoteIdentifier);
@@ -134,24 +129,6 @@ describe('datasets SQL dialect seam', () => {
     expect(sql).not.toContain('`');
   });
 
-  it('keeps legacy SQL identical across datasets, base metrics and derived metrics', () => {
-    const legacy = createDatasetClient({ queryBuilder: createRenderingBuilderFactory() });
-    const { factory, quoteIdentifier } = trackedFactory();
-    const explicit = createDatasetClient({ queryBuilder: factory });
-    const dimensions = ['customer.country'];
-    const orderBy = [{ field: 'customer.country', direction: 'asc' as const }];
-
-    expect(explicit.toSQL(Orders, { measures: ['average'], dimensions, orderBy }))
-      .toBe(legacy.toSQL(Orders, { measures: ['average'], dimensions, orderBy }));
-    expect(explicit.toSQL(Revenue, { dimensions, orderBy }))
-      .toBe(legacy.toSQL(Revenue, { dimensions, orderBy }));
-    expect(explicit.toSQL(Average, { dimensions, orderBy }))
-      .toBe(legacy.toSQL(Average, { dimensions, orderBy }));
-    expect(quoteIdentifier).toHaveBeenCalledWith('customer.country');
-    expect(quoteIdentifier).toHaveBeenCalledWith('revenue');
-    expect(quoteIdentifier).toHaveBeenCalledWith('average');
-  });
-
   it.each(['revenue', 'average'])('uses the runtime dialect in compilation previews and execution: %s', async selected => {
     const factory: QueryBuilderFactoryLike = {
       ...createRenderingBuilderFactory(),
@@ -181,7 +158,7 @@ describe('datasets SQL dialect seam', () => {
     expect(client.compileDataset(Orders, query).sql).toContain('`customer.country`');
   });
 
-  it.each([Revenue, Average])('preserves custom quoted SQL through metric execution: $name', async target => {
+  it.each(['revenue', 'average'])('preserves custom quoted SQL through execution: %s', async selected => {
     const factory: QueryBuilderFactoryLike = {
       ...createRenderingBuilderFactory(),
       datasetSqlDialect: {
@@ -192,19 +169,20 @@ describe('datasets SQL dialect seam', () => {
     const client = createDatasetClient({ queryBuilder: createRenderingBuilderFactory() });
     const context = { runtime: { builderFactory: factory } };
     const query = {
+      measures: [selected],
       dimensions: ['customer.country'],
       orderBy: [{ field: 'customer.country', direction: 'asc' as const }],
     };
-    const sql = client.toSQL(target, query, context);
+    const sql = client.toSQL(Orders, query, context);
 
     expect(sql).toContain('AS "customer.country"');
     expect(sql).toContain('GROUP BY if(isNotNull(customer._hq_match), customer.country, NULL)');
     const orderKey = sql.includes('FROM base') ? '"customer.country"' : 'if(isNotNull(customer._hq_match), customer.country, NULL)';
     expect(sql).toContain(`ORDER BY ${orderKey} ASC`);
     expect(sql).not.toContain('`');
-    expect((await client.execute(target, query, context)).meta.sql).toBe(sql);
+    expect((await client.execute(Orders, query, context)).meta.sql).toBe(sql);
 
-    const defaultSql = client.toSQL(target, query);
+    const defaultSql = client.toSQL(Orders, query);
     expect(defaultSql).toContain('`customer.country`');
     expect(defaultSql).not.toBe(sql);
   });
@@ -219,14 +197,12 @@ describe('datasets SQL dialect seam', () => {
 
     client.toSQL(Orders, query, context);
     await client.execute(Orders, query, context);
-    client.toSQL(Revenue, { dimensions: query.dimensions }, context);
-    await client.execute(Revenue, { dimensions: query.dimensions }, context);
-    client.toSQL(Average, { dimensions: query.dimensions }, context);
-    await client.execute(Average, { dimensions: query.dimensions }, context);
+    client.toSQL(Orders, { measures: ['revenue'], dimensions: query.dimensions }, context);
+    await client.execute(Orders, { measures: ['revenue'], dimensions: query.dimensions }, context);
 
     expect(defaults.quoteIdentifier).not.toHaveBeenCalled();
     expect(override.quoteIdentifier).toHaveBeenCalledWith('customer.country');
-    expect(rawQuery).toHaveBeenCalledTimes(2);
+    expect(rawQuery).toHaveBeenCalledTimes(1);
 
     override.quoteIdentifier.mockClear();
     client.toSQL(Orders, query);

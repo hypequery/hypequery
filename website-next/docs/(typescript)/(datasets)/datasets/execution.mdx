@@ -39,7 +39,7 @@ The dataset client exposes these methods:
 | `analytics.stream(target, query, context?)` | Execute and receive rows in batches as ClickHouse sends them |
 | `analytics.streamArrow(target, query, context?)` | Execute and receive the result as an Arrow IPC stream |
 
-The `target` is a dataset. Handles from the older [Metrics](/docs/datasets/metrics) API are also accepted. `compileDataset` accepts datasets only and requires the query-builder execution path.
+The `target` is a dataset.
 
 ## Validate
 
@@ -206,7 +206,7 @@ from the cache have `cached: true` and no counters. Set `queryCost` in the execu
 one call.
 
 It is off by default, because ClickHouse then has to finish the query before it sends the first row. The counters need
-`@hypequery/clickhouse` 2.17.0. Streams and standalone metrics are not measured. In an API, use the
+`@hypequery/clickhouse` 2.17.0. Streams are not measured. In an API, use the
 [`onQueryCost` hook](/docs/observability#query-cost).
 
 ## Stream large results

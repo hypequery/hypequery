@@ -86,15 +86,9 @@ describe('RFC 0015 window measure authoring', () => {
     expect(ds.measures.trailingRevenue.trailing).toEqual({ amount: 7, unit: 'day' });
     expect(Object.keys(ds.derivedMeasures)).toEqual(['revenueRatio']);
     expect(ds.derivedMeasures.revenueRatio).toBe(ds.measures.revenueRatio);
-    expect(ds.metric('totalRevenue', { measure: 'revenue' }).contract().measures).toEqual(['revenue']);
     const client = createDatasetClient({ queryBuilder: createRenderingBuilderFactory() });
     expect(client.toSQL(ds, {})).toBe('SELECT SUM(orders.amount) AS `revenue` FROM orders');
     expect(client.toSQL(ds, { measures: ['revenueRatio'] })).toContain('NULLIF');
-    // JavaScript callers cannot turn a non-aggregate definition into a metric.
-    // @ts-expect-error Deliberately invalid input exercises JavaScript runtime validation.
-    expect(() => ds.metric('invalid', { measure: 'runningRevenue' })).toThrow(/must be a base measure/);
-    // @ts-expect-error Deliberately invalid input exercises JavaScript runtime validation.
-    expect(() => ds.metric('invalid', { measure: 'revenueRatio' })).toThrow(/must be a base measure/);
   });
 
   it('rejects invalid references, missing time keys, and unbounded cumulative aggregations', () => {

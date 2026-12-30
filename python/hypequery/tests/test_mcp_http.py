@@ -212,7 +212,6 @@ def test_an_api_is_served_over_http_with_its_own_auth_and_tenancy() -> None:
                 assert [tool.name for tool in tools.tools] == [
                     "list_datasets",
                     "get_dataset_schema",
-                    "query_metric",
                     "query_dataset",
                 ]
                 result = await client.call_tool(

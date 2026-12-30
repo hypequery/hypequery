@@ -41,7 +41,6 @@ from hypequery.serve import (
     HttpSecurity,
     Principal,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
     to_asgi_app,
 )
@@ -201,11 +200,10 @@ def _app(executor: Executor) -> AsgiClient:
     client = create_dataset_client(executor=executor)
     api = create_api(auth=authenticate, security=HttpSecurity(allowed_hosts=("testserver",)))
     add_dataset_endpoint(api, "/orders", dataset=Orders, client=client)
-    add_metric_endpoint(api, "/revenue", dataset=Orders, measure="revenue", client=client)
     return AsgiClient(to_asgi_app(api), headers={"Authorization": "Bearer token"})
 
 
-def test_dataset_endpoints_forward_conditions_and_metric_endpoints_refuse_them() -> None:
+def test_dataset_endpoints_forward_conditions() -> None:
     executor = Executor()
     http = _app(executor)
     body = {
@@ -227,8 +225,6 @@ def test_dataset_endpoints_forward_conditions_and_metric_endpoints_refuse_them()
     malformed = http.post("/orders", json={"having": [{"measure": "revenue"}]})
     assert malformed.status_code == 400
 
-    metric = http.post("/revenue", json={"having": body["having"]})
-    assert metric.status_code == 400
     assert len(executor.seen) == 1
 
 

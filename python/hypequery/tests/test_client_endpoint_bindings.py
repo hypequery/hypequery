@@ -29,7 +29,6 @@ from hypequery.serve import (
     ProductionProfile,
     ServeResponse,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
     create_dataset_endpoint,
     export_client_contract,
@@ -144,40 +143,6 @@ def test_strict_input_rejected_before_planning(
     assert executor.seen == []
 
 
-def test_metric_alias_under_the_base_path() -> None:
-    dataset = Dataset(
-        name="orders",
-        source="private_orders",
-        dimensions={"country": dimension.string()},
-        measures={"total": measure.count("country")},
-    )
-    api = create_api(auth=authenticate, base_path="/v2/api")
-    add_metric_endpoint(
-        api,
-        "/sales",
-        dataset=dataset,
-        client=create_dataset_client(executor=Executor()),
-        measure="total",
-        name="sales",
-        client_profile=ClientQueryProfile(),
-    )
-    artifact = export_client_contract(api)
-    endpoint = artifact["contract"]["endpoints"][0]
-    assert endpoint["path"] == "/v2/api/sales"
-    assert list(endpoint["measures"]) == ["sales"]
-    with AsgiClient(to_asgi_app(api)) as http:
-        response = http.post(
-            "/v2/api/sales",
-            json={},
-            headers={
-                "Authorization": "Bearer reader",
-                "X-Hypequery-Client-Schema": endpoint["schemaHash"],
-            },
-        )
-    assert response.status_code == 200
-    assert response.json()["data"][0]["sales"] == "12"
-
-
 def test_separate_clients_keep_their_own_relationship_targets() -> None:
     router = create_api(auth=authenticate)
     for name, attribute in (("orders", "tier"), ("invoices", "region")):
@@ -279,7 +244,7 @@ def test_installation_snapshots_endpoint_and_mount_configuration() -> None:
         export_client_contract(router, production=ProductionProfile())
 
 
-def test_metric_override_and_integer_valued_json_limits() -> None:
+def test_integer_valued_json_limits() -> None:
     app, executor = setup()
     with AsgiClient(app) as http:
         response = http.post(

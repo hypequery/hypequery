@@ -5,7 +5,7 @@ description: Model links between datasets and query to-one related fields one ho
 
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
-Relationships model how one dataset links to another. To-one relationships (`belongsTo`, `hasOne`) are queryable: dataset and metric queries can select, filter, and order by fields on the related dataset one hop deep, and hypequery executes the join for you. To-many relationships (`hasMany`) are metadata only.
+Relationships model how one dataset links to another. To-one relationships (`belongsTo`, `hasOne`) are queryable: dataset queries can select, filter, and order by fields on the related dataset one hop deep, and hypequery executes the join for you. To-many relationships (`hasMany`) are metadata only.
 
 ## Defining relationships
 
@@ -89,7 +89,7 @@ Composite relationships require `@hypequery/clickhouse` 2.13.0 or later; custom 
 
 ## Querying related fields
 
-Reference to-one related dimensions as `<relationship>.<dimension>` anywhere a dimension name is accepted: `dimensions`, `filters`, and `orderBy`, in both dataset and metric queries.
+Reference to-one related dimensions as `<relationship>.<dimension>` anywhere a dimension name is accepted: `dimensions`, `filters`, and `orderBy`.
 
 <CodeBlock>
 ```typescript
@@ -144,7 +144,7 @@ await analytics.execute(Orders, { dimensions: ['status'], measures: ['revenue', 
 ```
 </CodeBlock>
 
-Selecting the measure plans the same join as a query filter on `customer.tier`. This also applies when you select the measure through a derived, window or shift measure, through a metric, or by omitting `measures`. Only that measure is narrowed: `revenue` above still sums every order. An order with no matching customer, or one outside the customer dataset's row scope, fails the filter. The usual rules apply. The filter must name one hop over a `belongsTo` or `hasOne` relationship and a column-backed dimension of its target. A query that breaks these rules fails validation and names the measure, and publishing refuses the measure. The filter publishes as a qualified reference, so a deployed contract keeps it.
+Selecting the measure plans the same join as a query filter on `customer.tier`. This also applies when you select the measure through a derived, window or shift measure, or by omitting `measures`. Only that measure is narrowed: `revenue` above still sums every order. An order with no matching customer, or one outside the customer dataset's row scope, fails the filter. The usual rules apply. The filter must name one hop over a `belongsTo` or `hasOne` relationship and a column-backed dimension of its target. A query that breaks these rules fails validation and names the measure, and publishing refuses the measure. The filter publishes as a qualified reference, so a deployed contract keeps it.
 
 ## Querying related measures
 

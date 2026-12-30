@@ -4,7 +4,7 @@ import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { createDatasetClient } from '../../executor.js';
 import { dataset } from '../../dataset.js';
 import { dimension } from '../../field.js';
-import { divide, nullIfZero, round } from '../../formulas.js';
+import { divide, nullIfZero } from '../../formulas.js';
 import { measure } from '../../measure.js';
 import { belongsTo } from '../../relationships.js';
 import { eq, gt } from '../../query-helpers.js';
@@ -271,41 +271,8 @@ describe('datasets ClickHouse integration', () => {
     const datasetResult = await analytics.execute(SegmentedOrders, {
       measures: ['revenue', 'orderCount'], segments: ['completed'],
     });
-    const metric = SegmentedOrders.metric('completedRevenue', { measure: 'revenue' });
-    const metricResult = await analytics.execute(metric, { segments: ['completed'] });
     expect(datasetResult.data).toEqual([{ revenue: '66', orderCount: '3' }]);
-    expect(metricResult.data).toEqual([{ completedRevenue: '66' }]);
     expect(datasetResult.meta?.sql).toContain('WHERE orders.status = ?');
-  });
-
-  it('executes base and derived metric queries through the public client', async () => {
-    const analytics = createClient();
-    const revenue = Orders.metric('revenue', { measure: 'revenue' });
-    const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
-    const averageOrderValue = Orders.metric('averageOrderValueMetric', {
-      uses: { revenue, orderCount },
-      formula: ({ revenue: revenueInput, orderCount: orderCountInput }) =>
-        round(divide(revenueInput, nullIfZero(orderCountInput)), 2),
-    });
-
-    const baseResult = await analytics.execute(revenue, {
-      dimensions: ['status'],
-      orderBy: [{ field: 'revenue', direction: 'desc' }],
-      limit: 1,
-    });
-    const derivedResult = await analytics.execute(averageOrderValue, {
-      dimensions: ['status'],
-      orderBy: [{ field: 'averageOrderValueMetric', direction: 'desc' }],
-      limit: 1,
-    });
-
-    expect(baseResult.data).toEqual([
-      { status: 'completed', revenue: '66' },
-    ]);
-    expect(derivedResult.data).toEqual([
-      { status: 'pending', averageOrderValueMetric: '62.25' },
-    ]);
-    expect(derivedResult.meta?.sql).toContain('WITH base AS');
   });
 
   it('applies runtime tenant scoping', async () => {

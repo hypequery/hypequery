@@ -1,18 +1,16 @@
 import { isFilterGroup } from './filter-tree.js';
 import {
-  parseProtocolIdentifier, parseProtocolQualifiedIdentifier, validateCanonicalValue,
-  type CanonicalValue, type ProtocolExpression, type ProtocolMetricDerivation,
+  parseProtocolQualifiedIdentifier, validateCanonicalValue,
+  type CanonicalValue, type ProtocolExpression,
 } from '@hypequery/protocol';
 import type { SemanticExpression } from '../semantic-expression.js';
-import type { AggregationSpec, DerivedMeasureDefinition, DerivedMetricSpec, MeasureFilterNode, MetricFilter } from '../types.js';
-import { requirePortableAggregation } from './portable-aggregations.js';
+import type { DerivedMeasureDefinition, MeasureFilterNode, MetricFilter } from '../types.js';
 
 type ProtocolReferenceExpression = Extract<ProtocolExpression, { readonly kind: 'reference' }>;
 type ProtocolLiteralExpression = Extract<ProtocolExpression, { readonly kind: 'literal' }>;
 type ProtocolBinaryExpression = Extract<ProtocolExpression, { readonly kind: 'binary' }>;
 type ProtocolCallExpression = Extract<ProtocolExpression, { readonly kind: 'call' }>;
 type ProtocolComparisonExpression = Extract<ProtocolExpression, { readonly kind: 'comparison' }>;
-type ProtocolAggregateExpression = Extract<ProtocolExpression, { readonly kind: 'aggregate' }>;
 
 function canonicalValue(input: unknown): CanonicalValue {
   if (Array.isArray(input)) {
@@ -88,49 +86,29 @@ export function measureFilterExpression(node: MeasureFilterNode): ProtocolExpres
   return { kind: 'logical', operator, operands: items.map(measureFilterExpression) } as ProtocolExpression;
 }
 
-function aggregationExpression(spec: AggregationSpec): ProtocolExpression {
-  const result: ProtocolAggregateExpression = {
-    kind: 'aggregate',
-    aggregation: requirePortableAggregation(spec.aggregation, `An aggregate over "${spec.field}"`),
-    field: parseProtocolQualifiedIdentifier(spec.field),
-    ...(spec.argField !== undefined
-      ? { argField: parseProtocolQualifiedIdentifier(spec.argField) }
-      : {}),
-    ...(spec.level !== undefined ? { level: spec.level } : {}),
-    ...(spec.filters?.length
-      ? { filters: spec.filters.map(measureFilterExpression) }
-      : {}),
-  };
-  return result;
-}
-
 type ReferenceName = (name: string) => ProtocolReferenceExpression['name'];
 
 function semanticExpression(
   expression: SemanticExpression,
-  references: Readonly<Record<string, ProtocolExpression>> = {},
   referenceName: ReferenceName = parseProtocolQualifiedIdentifier,
 ): ProtocolExpression {
   switch (expression.kind) {
     case 'ref':
-      // Own properties only: an alias such as `constructor` must stay a reference.
-      return Object.hasOwn(references, expression.name)
-        ? references[expression.name]!
-        : { kind: 'reference', name: referenceName(expression.name) } satisfies ProtocolReferenceExpression;
+      return { kind: 'reference', name: referenceName(expression.name) } satisfies ProtocolReferenceExpression;
     case 'literal':
       return { kind: 'literal', value: canonicalValue(expression.value) };
     case 'binary':
       return {
         kind: 'binary',
         operator: expression.operator,
-        left: semanticExpression(expression.left, references, referenceName),
-        right: semanticExpression(expression.right, references, referenceName),
+        left: semanticExpression(expression.left, referenceName),
+        right: semanticExpression(expression.right, referenceName),
       } satisfies ProtocolBinaryExpression;
     case 'function':
       return {
         kind: 'call',
         function: expression.name,
-        args: expression.args.map(argument => semanticExpression(argument, references, referenceName)),
+        args: expression.args.map(argument => semanticExpression(argument, referenceName)),
       } satisfies ProtocolCallExpression;
   }
 }
@@ -152,37 +130,5 @@ export function derivedMeasureExpression(definition: DerivedMeasureDefinition): 
  * Publishing still validates them through `derivedMeasureExpression`.
  */
 export function derivedMeasureCatalogExpression(definition: DerivedMeasureDefinition): ProtocolExpression {
-  return semanticExpression(derivedFormula(definition), {}, name => name as ProtocolReferenceExpression['name']);
-}
-
-export function metricExpression(spec: AggregationSpec | DerivedMetricSpec): ProtocolExpression {
-  if (spec.__type === 'aggregation_spec') return aggregationExpression(spec);
-  const aliases = Object.fromEntries(Object.keys(spec.uses).map(alias => [alias, alias]));
-  const references = Object.fromEntries(Object.entries(spec.uses).map(([alias, metric]) => [
-    alias,
-    aggregationExpression(metric.spec),
-  ]));
-  return semanticExpression(spec.formula(aliases).expression, references);
-}
-
-/**
- * The formula in the shape it was authored in, beside the inlined form.
- *
- * `metricExpression` above substitutes each input's aggregate where the formula
- * named it, which states what the metric means but drops the aliases. Those
- * aliases are the column names of the intermediate aggregate, so a catalog
- * rebuilt without them computes the same number through different SQL.
- *
- * Input order follows `uses` and is not sorted: each entry becomes a column of
- * that intermediate result in this order.
- */
-export function metricDerivation(spec: DerivedMetricSpec): ProtocolMetricDerivation {
-  const aliases = Object.fromEntries(Object.keys(spec.uses).map(alias => [alias, alias]));
-  return {
-    inputs: Object.entries(spec.uses).map(([alias, metric]) => ({
-      alias: parseProtocolIdentifier(alias),
-      expression: aggregationExpression(metric.spec),
-    })),
-    expression: semanticExpression(spec.formula(aliases).expression),
-  };
+  return semanticExpression(derivedFormula(definition), name => name as ProtocolReferenceExpression['name']);
 }

@@ -1,14 +1,13 @@
-import type { DatasetsConfig, MetricsConfig } from '../../../types.js';
-import { resolveMetricEntry } from '../metric-endpoint.js';
+import type { DatasetsConfig } from '../../../types.js';
 import { resolveDatasetEntry } from './dataset-entry.js';
 
 /**
- * A dataset or metric whose own entry options decide who may query it over REST.
+ * A dataset whose own entry options decide who may query it over REST.
  * The MCP transport serves the registered definitions and applies only the
  * application's global auth and tenant, so these options would be silently skipped.
  */
 export interface McpRestrictedEntry {
-  readonly kind: 'dataset' | 'metric';
+  readonly kind: 'dataset';
   /** The registration name. */
   readonly name: string;
   /** The entry options that carry the rule, such as `requiredRoles`. */
@@ -35,19 +34,14 @@ function rulesOf(entry: EndpointRules): string[] {
   return rules;
 }
 
-/** Every registered dataset and metric that carries endpoint-level access rules. */
+/** Every registered dataset that carries endpoint-level access rules. */
 export function collectMcpRestrictions(
   datasets: DatasetsConfig<any> | undefined,
-  metrics: MetricsConfig<any> | undefined,
 ): McpRestrictedEntry[] {
   const restricted: McpRestrictedEntry[] = [];
   for (const [name, entry] of Object.entries(datasets ?? {})) {
     const rules = rulesOf(resolveDatasetEntry(entry));
     if (rules.length > 0) restricted.push({ kind: 'dataset', name, rules });
-  }
-  for (const [name, entry] of Object.entries(metrics ?? {})) {
-    const rules = rulesOf(resolveMetricEntry(entry));
-    if (rules.length > 0) restricted.push({ kind: 'metric', name, rules });
   }
   return restricted;
 }

@@ -27,7 +27,7 @@ from .utils.stable_json import stable_json
 
 #: Version of the semantic contract format. Bump when the serialized shape
 #: changes in a way snapshot consumers must account for.
-SEMANTIC_CONTRACT_VERSION: Final = 3
+SEMANTIC_CONTRACT_VERSION: Final = 4
 
 _TRAILING_SPACE = re.compile(r"[^\S\n]+$", re.MULTILINE)
 _LEADING_SPACE = re.compile(r"^[^\S\n]*")
@@ -168,11 +168,8 @@ def _dataset(catalog: DatasetCatalog, *, include_sql: bool) -> dict[str, object]
             for name, entry in catalog["measures"].items()
         }
     )
-    # Python has no metric handles yet, so this is always empty; the key stays
-    # so the serialized shape matches.
     if "derivedMeasures" in catalog:
         result["derivedMeasures"] = sorted_record(catalog["derivedMeasures"])
-    result["metrics"] = sorted_record(catalog["metrics"])
     result["filters"] = sorted_record(
         {name: _filter(entry) for name, entry in catalog["filters"].items()}
     )

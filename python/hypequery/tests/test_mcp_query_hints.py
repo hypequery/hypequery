@@ -25,7 +25,6 @@ CONTRACT = validate_protocol_client_contract(
 # Kept identical to packages/mcp-server/src/utils/http-client/query-hint.test.ts.
 EXPECTED = [
     ("target", "query_dataset", ' Datasets: "countries", "orders".'),
-    ("target", "query_metric", ' Metrics: "ordersRevenue" on "orders".'),
     ("orders", "/dimensions/0", ' Offered by "orders": "amount", "country", "customer.tier".'),
     (
         "orders",
@@ -57,7 +56,7 @@ EXPECTED = [
 @pytest.mark.parametrize(("target", "argument", "hint"), EXPECTED)
 def test_the_hint_matches_typescript(target: str, argument: str, hint: str) -> None:
     if target == "target":
-        assert client_query_target_hint(CONTRACT, argument) == hint
+        assert client_query_target_hint(CONTRACT) == hint
     else:
         endpoint = next(e for e in CONTRACT["endpoints"] if e["id"] == target)
         assert client_query_field_hint(endpoint, argument) == hint

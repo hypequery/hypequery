@@ -20,7 +20,7 @@ const policy = { kind: 'final', engine: 'replacing', deletedColumn: 'deleted' } 
 const Versions = dataset('versions', { source, rowResolution: policy,
   tenantKey: 'tenant', timeKey: 'at',
   dimensions: { id: dimension.number(), amount: dimension.number(), plan: dimension.string(), at: dimension.timestamp() },
-  measures: { total: measure.sum('amount'), rows: measure.count('id'), mean: measure.avg('amount'), running: measure.cumulative('total') },
+  measures: { total: measure.sum('amount'), rows: measure.count('id'), mean: measure.avg('amount'), derivedMean: measure.derived({ uses: { total: 'total', rows: 'rows' }, formula: ({ total, rows }) => divide(total, rows) }), running: measure.cumulative('total') },
 });
 const Orders = dataset('orders', { source: 'resolved_rows_orders',
   dimensions: { id: dimension.number() }, measures: { rows: measure.count('id') },
@@ -79,18 +79,15 @@ describe('resolved rows match independent FINAL totals on ClickHouse', () => {
     const time = await client.execute(Versions, { measures: ['total', 'running'], by: 'day', filters: [{ field: 'at', operator: 'between', value: ['2026-03-01T00:00:00Z', '2026-03-02T23:59:59Z'] }] }, context);
     expect(time.data.map(row => Number(row.total))).toEqual([30, 7]);
     expect(time.data.map(row => Number(row.running))).toEqual([30, 37]);
-    const { running: _running, ...baseMeasures } = Versions.measures;
+    const { running: _running, derivedMean: _derivedMean, ...baseMeasures } = Versions.measures;
     const Portable = dataset('versions', { source, rowResolution: policy, tenantKey: 'tenant', dimensions: Versions.dimensions, measures: baseMeasures });
     const roundtrip = rehydrateProtocolDatasets(buildProtocolDeploymentContract([Portable]).datasets).versions;
     const result = await client.execute(roundtrip, { measures: ['total'] }, context);
     expect(Number(result.data[0].total)).toBe(37);
   });
-  it('runs derived metrics over current rows, with the safety setting in their SQL', async () => {
-    const total = Versions.metric('total', { measure: 'total' });
-    const rows = Versions.metric('rows', { measure: 'rows' });
-    const mean = Versions.metric('mean', { uses: { total, rows }, formula: ({ total, rows }) => divide(total, rows) });
-    const result = await client.execute(mean, {}, context);
-    expect(Number(result.data[0].mean)).toBe(18.5);
+  it('runs derived measures over current rows, with the safety setting in their SQL', async () => {
+    const result = await client.execute(Versions, { measures: ['derivedMean'] }, context);
+    expect(Number(result.data[0].derivedMean)).toBe(18.5);
     expect(result.meta.sql).toMatch(/SETTINGS optimize_move_to_prewhere_if_final = 0$/);
   });
   it.each([['resolved_rows_collapsing', 'collapsing'], ['resolved_rows_versioned_collapsing', 'versioned-collapsing']] as const)('resolves signs in %s', async (table, engine) => {

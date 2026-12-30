@@ -39,12 +39,11 @@ from hypequery.serve import (
     HttpSecurity,
     Principal,
     add_dataset_endpoint,
-    add_metric_endpoint,
     create_api,
     export_client_contract,
     to_asgi_app,
 )
-from hypequery.serve.models import MetricRequest, QueryRequest
+from hypequery.serve.models import QueryRequest
 
 if TYPE_CHECKING:
     from clickhouse_connect.driver.client import Client
@@ -72,9 +71,8 @@ def dataset() -> Dataset:
 def test_reject_invalid_zone(zone: object) -> None:
     with pytest.raises(ValidationError):
         DatasetQuery.model_validate({"timezone": zone})
-    for request in (QueryRequest, MetricRequest):
-        with pytest.raises(ValidationError):
-            request.model_validate({"timezone": zone})
+    with pytest.raises(ValidationError):
+        QueryRequest.model_validate({"timezone": zone})
 
 
 def test_zone_bound_and_local_filter_interpretation() -> None:
@@ -281,12 +279,11 @@ def _endpoint_client() -> tuple[RecordingExecutor, AsgiClient]:
         security=HttpSecurity(allowed_hosts=("testserver",)),
     )
     add_dataset_endpoint(api, "/dataset", dataset=dataset(), client=client)
-    add_metric_endpoint(api, "/metric", dataset=dataset(), client=client, measure="rows")
     return executor, AsgiClient(to_asgi_app(api), headers={"Authorization": "Bearer test"})
 
 
-@pytest.mark.parametrize("path", ["/dataset", "/metric"])
-def test_endpoints_apply_client_default_and_request_override(path: str) -> None:
+def test_endpoints_apply_client_default_and_request_override() -> None:
+    path = "/dataset"
     executor, http = _endpoint_client()
     with http:
         assert http.post(path, json={"by": "day"}).status_code == 200

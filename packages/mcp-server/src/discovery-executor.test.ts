@@ -19,9 +19,7 @@ function datasets(): Record<string, unknown> {
     measures: { revenue: measure.sum('amount') },
   });
   return {
-    orders: Object.assign(Orders, {
-      metrics: { totalRevenue: Orders.metric('totalRevenue', { measure: 'revenue' }) },
-    }),
+    orders: Orders,
   };
 }
 
@@ -35,7 +33,6 @@ describe('HypequeryMCPDiscoveryExecutor', () => {
       tools: [
         { name: 'list_datasets' },
         { name: 'get_dataset_schema' },
-        { name: 'query_metric' },
         { name: 'query_dataset' },
       ],
     });
@@ -75,46 +72,32 @@ describe('HypequeryMCPDiscoveryExecutor', () => {
     const schema = await executor.callTool('get_dataset_schema', { dataset: 'orders' });
     expect(schema.isError).toBeFalsy();
     expect(JSON.parse(schema.content[0].type === 'text' ? schema.content[0].text : ''))
-      .toMatchObject({ name: 'orders', metrics: [{ name: 'totalRevenue' }] });
+      .toMatchObject({ name: 'orders', measures: [{ name: 'revenue' }] });
     await expect(executor.getPrompt('dataset_guide', { dataset: 'orders' }))
       .resolves.toMatchObject({ messages: [{ role: 'user' }] });
 
-    for (const name of ['query_dataset', 'query_metric']) {
-      const refused = await executor.callTool(name, { dataset: 'orders' });
-      expect(refused.isError).toBe(true);
-      // Listed but not runnable — not "unknown", which would tell a client to
-      // stop asking once execution is wired in behind it.
-      expect(refused.content[0].type === 'text' ? refused.content[0].text : '')
-        .toContain('does not execute queries');
-    }
+    const refused = await executor.callTool('query_dataset', { dataset: 'orders' });
+    expect(refused.isError).toBe(true);
+    // Listed but not runnable — not "unknown", which would tell a client to
+    // stop asking once execution is wired in behind it.
+    expect(refused.content[0].type === 'text' ? refused.content[0].text : '')
+      .toContain('does not execute queries');
 
     const unknown = await executor.callTool('nope');
     expect(unknown.content[0].type === 'text' ? unknown.content[0].text : '')
       .toContain('MCP_UNKNOWN_TOOL');
   });
 
-  it('keeps a metric discoverable on a dataset it does not offer as a target', async () => {
-    // A deployment authorizes a dataset and each of its metrics through
-    // separate endpoint policies, so a caller can hold a metric on a dataset it
-    // may not query. Collapsing the two would either advertise a target
-    // execution refuses or hide a metric it would run.
+  it('still describes a dataset it does not offer as a target', async () => {
     const executor = createMCPDiscoveryExecutor({
       datasets: datasets(),
       queryableDatasets: [],
     });
 
     const { tools } = await executor.listTools();
-    const schema = (name: string) => JSON.stringify(
-      tools.find(tool => tool.name === name)?.inputSchema,
-    );
-
-    // The metric is still offered, named against its dataset.
-    expect(schema('query_metric')).toContain('totalRevenue');
-    expect(schema('query_metric')).toContain('orders');
     // No dataset is a `query_dataset` target, so that tool is not listed at all.
     expect(tools.map(tool => tool.name)).not.toContain('query_dataset');
-    expect((await executor.callTool('query_dataset', { dataset: 'orders', measures: ['totalRevenue'] })).isError).toBe(true);
-    // And it is still listed, or the metric would be undiscoverable.
+    expect((await executor.callTool('query_dataset', { dataset: 'orders', measures: ['revenue'] })).isError).toBe(true);
     const listed = await executor.callTool('list_datasets');
     expect(JSON.parse(listed.content[0].type === 'text' ? listed.content[0].text : ''))
       .toMatchObject({ total: 1, datasets: [{ name: 'orders' }] });

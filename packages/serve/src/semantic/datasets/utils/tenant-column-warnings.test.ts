@@ -7,21 +7,21 @@ const countries = { name: 'countries', tenantKey: undefined };
 describe('semanticTenantConfigWarnings', () => {
   it('skips entries without tenancy', () => {
     expect(semanticTenantConfigWarnings([
-      { entry: 'orders', kind: 'dataset', dataset: orders },
-      { entry: 'revenue', kind: 'metric', dataset: countries },
+      { entry: 'orders', dataset: orders },
+      { entry: 'revenue', dataset: countries },
     ])).toEqual([]);
   });
 
   it('is silent when tenant.column matches the tenantKey, or is unset', () => {
     expect(semanticTenantConfigWarnings([
-      { entry: 'a', kind: 'dataset', dataset: orders, tenant: { column: 'tenant_id' } },
-      { entry: 'b', kind: 'dataset', dataset: orders, tenant: {} },
+      { entry: 'a', dataset: orders, tenant: { column: 'tenant_id' } },
+      { entry: 'b', dataset: orders, tenant: {} },
     ])).toEqual([]);
   });
 
   it('warns when tenant.column differs from a dataset tenantKey', () => {
     const [warning, ...rest] = semanticTenantConfigWarnings([
-      { entry: 'orders', kind: 'dataset', dataset: orders, tenant: { column: 'org_id' } },
+      { entry: 'orders', dataset: orders, tenant: { column: 'org_id' } },
     ]);
     expect(rest).toEqual([]);
     expect(warning).toContain('tenant.column is "org_id"');
@@ -30,9 +30,9 @@ describe('semanticTenantConfigWarnings', () => {
 
   it('warns when a tenant-scoped entry has no tenantKey', () => {
     const [warning] = semanticTenantConfigWarnings([
-      { entry: 'revenue', kind: 'metric', dataset: countries, tenant: {} },
+      { entry: 'revenue', dataset: countries, tenant: {} },
     ]);
-    expect(warning).toContain('metric "revenue" (dataset "countries") has no tenantKey');
+    expect(warning).toContain('dataset "revenue" (dataset "countries") has no tenantKey');
   });
 });
 

@@ -56,7 +56,7 @@ function isShapeMiss(issue: Issue): boolean {
   return issue.code === 'unrecognized_keys' && issue.path.length === 0;
 }
 
-/** A mismatched literal directly on the branch's object: `dataset`, `metric`, `field`, `operator`. */
+/** A mismatched literal directly on the branch's object: `dataset`, `field`, `operator`. */
 function isLiteralMiss(issue: Issue): boolean {
   return issue.code === 'invalid_value' && issue.path.length === 1;
 }

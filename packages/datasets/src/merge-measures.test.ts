@@ -3,12 +3,10 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { divide, nullIfZero } from './formulas.js';
-import { merge } from './aggregations.js';
 import { createDatasetClient } from './executor.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
 import { buildProtocolDeploymentContract } from './protocol-deployment-adapter.js';
-import { buildProtocolDatasetContract } from './protocol-adapter.js';
 import { rehydrateProtocolDatasets } from './protocol-rehydrate.js';
 import { validateProtocolDeploymentContract } from '@hypequery/protocol';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
@@ -74,17 +72,13 @@ describe('merge measures', () => {
     expect(() => createDatasetClient({ queryBuilder: withoutMerge }).toSQL(DailyActiveUsers, { measures: ['activeUsers'] }))
       .toThrow('Query builder does not support merge aggregations (mergeState).');
   });
-
-  it('is exported as an aggregation helper for metric configs', () => {
-    expect(merge('uniq', 'users')).toMatchObject({ aggregation: 'merge', field: 'users', stateFunction: 'uniq' });
-  });
 });
 
 describe('merge measure validation', () => {
   it('rejects state functions outside the allowlist', () => {
     for (const name of ['quantile', 'uniqMerge', 'sum) FROM x --', 'groupArray']) {
       expect(() => measure.merge(name as never, 'users')).toThrow(/unsupported aggregate state/);
-      expect(() => merge(name as never, 'users')).toThrow(/unsupported aggregate state/);
+      expect(() => measure.merge(name as never, 'users')).toThrow(/unsupported aggregate state/);
     }
     expect(AGGREGATE_STATE_FUNCTIONS).toContain('uniq');
   });
@@ -163,17 +157,6 @@ describe('merge measure catalogs and publishing', () => {
     const hydrated = rehydrateProtocolDatasets(contract.datasets).dau!;
     expect(hydrated.measures.users).toMatchObject({ aggregation: 'merge', stateFunction: 'uniq', field: 'users' });
     expect(client.toSQL(hydrated, { measures: ['users'] })).toContain('uniqMerge(dau.users)');
-  });
-  it('refuses a published metric over a merge measure, which expressions cannot carry', () => {
-    const Local = dataset('dau', {
-      source: 'dau',
-      dimensions: { day: dimension.timestamp() },
-      measures: { users: measure.merge('uniqExact', 'users') },
-    });
-    const users = Local.metric('users', { measure: 'users' });
-    const endpoint = { access: { kind: 'authenticated', roles: [], scopes: [] }, tenant: { kind: 'not-required' } } as const;
-    expect(() => buildProtocolDatasetContract(Local, { metrics: { users }, metricEndpoints: { users: endpoint } }))
-      .toThrow(/uses merge, which a published metric cannot express/);
   });
 });
 

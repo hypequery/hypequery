@@ -22,7 +22,6 @@ import {
   createMCPErrorResponse,
   mcpToolErrorFromSemanticFailure,
   type QueryDatasetArgs,
-  type QueryMetricArgs,
 } from './index.js';
 
 it('exports the transport-neutral and backwards-compatible MCP APIs', () => {
@@ -53,7 +52,6 @@ it('exports hosted error details and the semantic failure mapping', () => {
 
 it('accepts segments in the exported query argument types', () => {
   expectTypeOf<QueryDatasetArgs['segments']>().toEqualTypeOf<string[] | undefined>();
-  expectTypeOf<QueryMetricArgs['segments']>().toEqualTypeOf<string[] | undefined>();
 
   const _orders = dataset('orders', {
     source: 'orders',
@@ -63,10 +61,7 @@ it('accepts segments in the exported query argument types', () => {
   });
   expectTypeOf<QueryDatasetArgs<typeof _orders>['segments']>()
     .toEqualTypeOf<'paid'[] | undefined>();
-  expectTypeOf<QueryMetricArgs<typeof _orders>['segments']>()
-    .toEqualTypeOf<'paid'[] | undefined>();
   expectTypeOf<QueryDatasetArgs<typeof _orders>['dataset']>().toEqualTypeOf<'orders'>();
-  expectTypeOf<QueryMetricArgs<typeof _orders>['dataset']>().toEqualTypeOf<'orders'>();
 });
 
 

@@ -8,6 +8,12 @@ The fixture is intentionally **non-normative** and remains for local dataset
 and metric rehydration tests. Its old envelope is not an accepted deployment
 contract. The live deployment contract is defined by security protocol RFC 0006.
 
+Standalone metrics were removed in `@hypequery/datasets` 1.0. `deployment.json`
+keeps its `metrics` on purpose: rehydration must still read a contract written
+before 1.0, and ignores them. `expected-safe-catalog.json` is the 1.0 projection
+and lists no metrics. `expected-tools.json` and `questions.json` describe the
+four-tool surface from before 1.0, whose `query_metric` tool no longer exists.
+
 ## Files
 
 | File | Purpose |

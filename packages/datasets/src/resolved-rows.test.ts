@@ -16,7 +16,10 @@ const policy = { kind: 'final', engine: 'replacing', deletedColumn: 'is_deleted'
 const Users = dataset('users', {
   source: 'analytics.users', rowResolution: policy,
   dimensions: { id: dimension.number(), amount: dimension.number(), at: dimension.timestamp() },
-  timeKey: 'at', measures: { total: measure.sum('amount'), count: measure.count('id') },
+  timeKey: 'at', measures: {
+    total: measure.sum('amount'), count: measure.count('id'),
+    mean: measure.derived({ uses: { total: 'total', count: 'count' }, formula: ({ total, count }) => divide(total, count) }),
+  },
 });
 const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
 
@@ -59,13 +62,6 @@ describe('resolved row dataset sources', () => {
   it('rejects unsupported engines rather than counting raw rows', () => {
     expect(() => dataset('bad', { source: 'bad', dimensions: {}, rowResolution: { kind: 'final', engine: 'aggregating' } as never })).toThrow();
   });
-  it('resolves both base and derived metric scans', () => {
-    const total = Users.metric('total', { measure: 'total' });
-    const rows = Users.metric('rows', { measure: 'count' });
-    const avg = Users.metric('mean', { uses: { total, rows }, formula: ({ total, rows }) => divide(total, rows) });
-    expect(client.toSQL(total)).toContain('FINAL');
-    expect(client.toSQL(avg)).toContain('FINAL');
-  });
   it('collapsing policies apply the sign test after FINAL', () => {
     const Collapsing = dataset('collapsing', { source: 'collapsing', dimensions: { id: dimension.number() }, rowResolution: { kind: 'final', engine: 'collapsing', signColumn: 'sign' }, measures: { rows: measure.count('id') } });
     expect(client.compileDataset(Collapsing, { measures: ['rows'] })).toMatchObject({
@@ -103,7 +99,7 @@ describe('resolved row dataset sources', () => {
       const Raw = dataset('raw', { source: 'raw', dimensions: { id: dimension.number() }, measures: { rows: measure.count('id') } });
       expect(settings(Raw, { measures: ['rows'] })?.optimize_move_to_prewhere_if_final).toBeUndefined();
     });
-    it('in the SQL of time, derived and derived-metric queries run through rawQuery', async () => {
+    it('in the SQL of time and derived-measure queries run through rawQuery', async () => {
       const time = recording();
       const Running = dataset('users', { source: 'analytics.users', rowResolution: policy, timeKey: 'at',
         dimensions: Users.dimensions, measures: { total: measure.sum('amount'), running: measure.cumulative('total') } });
@@ -111,10 +107,7 @@ describe('resolved row dataset sources', () => {
       expect(time.sent.length).toBeGreaterThanOrEqual(2);
       for (const sql of time.sent) expect(sql.endsWith(PIN)).toBe(true);
       const derived = recording();
-      const total = Users.metric('total', { measure: 'total' });
-      const rows = Users.metric('rows', { measure: 'count' });
-      const mean = Users.metric('mean', { uses: { total, rows }, formula: ({ total, rows }) => divide(total, rows) });
-      await derived.client.execute(mean, {});
+      await derived.client.execute(Users, { measures: ['mean'] });
       expect(derived.sent).toHaveLength(1);
       expect(derived.sent[0]!.endsWith(PIN)).toBe(true);
       // A plain base whose join target is resolved gets the pin too.

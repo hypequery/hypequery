@@ -36,7 +36,7 @@ def export_client_contract(
 
     *api* is the API, or the `to_asgi_app` or `to_wsgi_app` application
     serving it. A build view with no endpoints is refused, naming the dataset
-    and metric routes installed without a client profile: generated hooks
+    routes installed without a client profile: generated hooks
     from it would have nothing to call.
     *production* and *mount_path*, when given, must be the API's own: a
     contract never describes limits or paths its endpoints do not execute

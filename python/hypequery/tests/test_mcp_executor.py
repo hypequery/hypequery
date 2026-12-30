@@ -22,7 +22,7 @@ from hypequery.mcp import (
     QueryLimits,
 )
 from hypequery.protocol import validate_protocol_client_contract
-from hypequery.serve import EndpointPolicy, add_metric_endpoint, create_api
+from hypequery.serve import EndpointPolicy, add_dataset_endpoint, create_api
 from mcp_support import READER, Executor, build_api
 
 T = TypeVar("T")
@@ -100,13 +100,12 @@ def test_the_manifest_matches_the_typescript_bridge(case: dict[str, object]) -> 
 # Tools ---------------------------------------------------------------------
 
 
-def test_lists_the_four_fixed_tools_with_contract_identities() -> None:
+def test_lists_the_three_fixed_tools_with_contract_identities() -> None:
     executor, _ = connect()
     manifest = run(executor.list_tools)
     assert [tool["name"] for tool in cast(list[dict[str, object]], manifest["tools"])] == [
         "list_datasets",
         "get_dataset_schema",
-        "query_metric",
         "query_dataset",
     ]
     meta = cast(dict[str, str], manifest["_meta"])
@@ -123,10 +122,8 @@ def test_discovery_tools_describe_the_authorized_groups() -> None:
             {
                 "name": "orders",
                 "description": "Customer orders.",
-                "queryable": True,
                 "dimensionCount": 3,
-                "measureCount": 3,
-                "metricCount": 1,
+                "measureCount": 2,
             }
         ],
         "total": 1,
@@ -136,7 +133,7 @@ def test_discovery_tools_describe_the_authorized_groups() -> None:
         call(executor, "get_dataset_schema", {"dataset": "orders"})["structuredContent"],
     )
     endpoints = cast(list[dict[str, object]], profile["endpoints"])
-    assert [e["id"] for e in endpoints] == ["orders", "ordersTotal"]
+    assert [e["id"] for e in endpoints] == ["orders"]
     # Paths and schema hashes are backend plumbing, not agent-facing.
     assert all("path" not in e and "schemaHash" not in e for e in endpoints)
     # Discovery asks for field metadata, so the vocabulary reaches the agent.
@@ -172,11 +169,6 @@ def test_queries_run_through_the_api_as_its_principal() -> None:
     assert "`tenant_id` = {p0:String}" in compiled.sql
     assert [p.value for p in compiled.parameters.values()] == ["acme"]
 
-    metric = call(executor, "query_metric", {"dataset": "orders", "metric": "ordersTotal"})
-    assert (
-        cast(dict[str, object], metric["structuredContent"])["data"] == [{"ordersTotal": "10"}] * 3
-    )
-
 
 @pytest.mark.parametrize(
     ("name", "arguments", "code", "message"),
@@ -193,12 +185,7 @@ def test_queries_run_through_the_api_as_its_principal() -> None:
             "MCP_INVALID_ARGUMENTS",
             'Invalid client query target. Datasets: "orders".',
         ),
-        (
-            "query_metric",
-            {"dataset": "orders", "metric": "total"},
-            "MCP_INVALID_ARGUMENTS",
-            'Invalid client query target. Metrics: "ordersTotal" on "orders".',
-        ),
+        ("query_metric", {}, "MCP_UNKNOWN_TOOL", "Unknown client tool."),
         (
             "query_dataset",
             {"dataset": "orders", "dimensions": ["amount"]},
@@ -304,20 +291,18 @@ def test_a_changed_contract_is_adopted_without_reconnecting() -> None:
     from hypequery.datasets import create_dataset_client
     from mcp_support import orders
 
-    add_metric_endpoint(
+    add_dataset_endpoint(
         api,
-        "/orders-revenue",
-        dataset=orders(),
+        "/returns",
+        dataset=orders("returns"),
         client=create_dataset_client(executor=executor_backend),
-        measure="revenue",
-        name="ordersRevenue",
         policy=EndpointPolicy(tenant="required", required_scopes=frozenset({"read"})),
         client_profile=ClientQueryProfile(),
     )
-    # The next operation reads the new view; the metric it adds is callable at once.
+    # The next operation reads the new view; the dataset it adds is callable at once.
     assert "isError" not in call(executor, "list_datasets")
     assert executor.manifest_hash != before
-    result = call(executor, "query_metric", {"dataset": "orders", "metric": "ordersRevenue"})
+    result = call(executor, "query_dataset", {"dataset": "returns", "measures": ["total"]})
     assert "isError" not in result, result
 
 
@@ -501,7 +486,7 @@ def test_an_authenticated_discovery_route_is_preferred_to_a_public_one() -> None
     add_client_contract_endpoint(api, "/public-contract", policy=EndpointPolicy(public=True))
     add_client_contract_endpoint(api)
     executor = run(lambda: ClientContractExecutor.create(ApiContractBackend(api, headers=READER)))
-    assert [e["id"] for e in executor.contract["endpoints"]] == ["orders", "ordersTotal"]
+    assert [e["id"] for e in executor.contract["endpoints"]] == ["orders"]
 
 
 def test_only_a_served_api_is_accepted() -> None:

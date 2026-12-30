@@ -135,10 +135,9 @@ describe('segment queries', () => {
     expect(sql).toContain('tenant_id eq "t1"');
   });
 
-  it('applies segments to metric queries and derived measures', () => {
+  it('applies segments to base and derived measures', () => {
     const client = createDatasetClient({ queryBuilder: sqlFactory() });
-    const metric = Accounts.metric('revenue', { measure: 'revenue' });
-    expect(client.toSQL(metric, { segments: ['enterprise'] }, tenant)).toContain('account_tier eq "enterprise"');
+    expect(client.toSQL(Accounts, { measures: ['revenue'], segments: ['enterprise'] }, tenant)).toContain('account_tier eq "enterprise"');
     expect(client.toSQL(Accounts, { measures: ['revenuePerAccount'], segments: ['large'] }, tenant))
       .toContain('seats gte 100');
   });
@@ -149,7 +148,7 @@ describe('segment queries', () => {
       .toContain('Unknown segment "nope" on dataset "accounts". Available: enterprise, large');
     expect(client.validate(Accounts, { measures: ['revenue'], segments: ['large', 'large'] }, tenant).errors)
       .toContain('Segment "large" is selected more than once.');
-    expect(client.validate(Accounts.metric('revenue', { measure: 'revenue' }), { segments: ['nope'] }, tenant).valid)
+    expect(client.validate(Accounts, { measures: ['revenue'], segments: ['nope'] }, tenant).valid)
       .toBe(false);
   });
 });

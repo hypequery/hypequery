@@ -34,31 +34,8 @@ readonly "revenue"?: string | null;
 readonly period?: string | null; }[]; meta?: ClientResponseMeta | null };
     readonly __hypequeryClientSemantic?: {"version":1,"kind":"dataset","dimensions":{"amount":{"wireType":"number-or-string","nullable":"unknown"},"country":{"wireType":"string","nullable":"unknown"},"createdAt":{"wireType":"string","nullable":"unknown"},"paid":{"wireType":"boolean","nullable":"unknown"}},"measures":{"averageOrder":{"wireType":"string","nullable":true},"latestCountry":{"wireType":"string","nullable":true},"orders":{"wireType":"string","nullable":true},"revenue":{"wireType":"string","nullable":true}},"defaultMeasures":["revenue","orders","latestCountry"]};
   };
-  /** Gross revenue */
-  "totalRevenue": {
-    input: {
-    readonly dimensions?: readonly ("amount" | "country" | "paid")[];
-    readonly filters?: readonly ({ readonly field: "country"; readonly operator: "eq"; readonly value: string } | { readonly field: "country"; readonly operator: "in"; readonly value: readonly [string, ...string[]] } | { readonly field: "minimumAmount"; readonly operator: "gte"; readonly value: number } | { readonly field: "paid"; readonly operator: "eq"; readonly value: boolean })[];
-    readonly orderBy?: readonly { readonly field: "amount" | "country" | "paid" | "period" | "totalRevenue"; readonly direction: 'asc' | 'desc' }[];
-    readonly limit?: number;
-    readonly offset?: number;
-    readonly includeMeta?: boolean;
-    
-    readonly by?: "day" | "hour" | "minute" | "month" | "quarter" | "week" | "year";
-    readonly timezone?: string;
-  };
-    output: { data: { readonly "amount"?: number | string | null;
-/** Country */
-readonly "country"?: string | null;
-readonly "paid"?: boolean | null;
-/** Gross revenue */
-readonly "totalRevenue"?: string | null;
-readonly period?: string | null; }[]; meta?: ClientResponseMeta | null };
-    readonly __hypequeryClientSemantic?: {"version":1,"kind":"metric","dimensions":{"amount":{"wireType":"number-or-string","nullable":"unknown"},"country":{"wireType":"string","nullable":"unknown"},"createdAt":{"wireType":"string","nullable":"unknown"},"paid":{"wireType":"boolean","nullable":"unknown"}},"metricName":"totalRevenue"};
-  };
 };
 export const clientManifest = {
   ["dataset:orders"]: { method: 'POST', path: "/api/analytics/datasets/orders/query", schemaHash: "ac54e972332d86dc1d28adb8ca1e8c1079baea50c15cfb976dd46e43a9f41e6d" },
-  ["totalRevenue"]: { method: 'POST', path: "/api/analytics/metrics/totalRevenue", schemaHash: "5c3fc71923884fa5a896a34375f57040a6859dc7fda7f4dddfce47fab48ffe5a" },
 } as const;
-export const clientContractHash = "770f5e9ec400e962906d5428319effc5dc54e5bf7bb8a865fe514330f3a5fb25" as const;
+export const clientContractHash = "2977c2ddfc0193eeced8d8f70b95f25c7816a4fefd3f41ef82bf7daee2c8a388" as const;

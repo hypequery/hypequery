@@ -200,12 +200,12 @@ describe('timestamp filter binding', () => {
     }
   });
 
-  it('rewrites instants on the metric, derived, time-measure and segment paths', () => {
+  it('rewrites instants on the base, derived, time-measure and segment paths', () => {
     const rendering = createDatasetClient({ queryBuilder: createRenderingBuilderFactory(), timezone: 'Asia/Tokyo' });
     const filters = [{ field: 'createdAt' as const, operator: 'gte' as const, value: '2026-02-01T00:00:00Z' }];
     const bound = "toDateTime64(orders.created_at, 9, 'UTC') >= '2026-02-01 00:00:00'";
 
-    expect(rendering.toSQL(Orders.metric('orderCount', { measure: 'orderCount' }), { filters }, context)).toContain(bound);
+    expect(rendering.toSQL(Orders, { measures: ['orderCount'], filters }, context)).toContain(bound);
     expect(rendering.toSQL(Orders, { measures: ['averageOrder'], filters }, context)).toContain(bound);
     expect(rendering.toSQL(Orders, { measures: ['orderCount'], segments: ['sinceFebruary'] }, context)).toContain(bound);
     // A segment names the string dimension, not the alias that shadows it.

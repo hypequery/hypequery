@@ -1,6 +1,6 @@
 ---
 title: Using Queries
-description: 'Use hypequery React hooks on a ClickHouse API: useQuery, useMutation, useDataset and useMetric, error handling, queries without input and common patterns.'
+description: 'Use hypequery React hooks on a ClickHouse API: useQuery, useMutation and useDataset, error handling, queries without input and common patterns.'
 ---
 
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
@@ -152,7 +152,7 @@ const updateMetric = useMutation('updateMetric', {
 
 ## `useDataset`
 
-When you set up hooks with `createAnalyticsHooks`, use `useDataset` for semantic dataset endpoints. They take the same TanStack options as `useQuery`, and the input is the dataset query (dimensions, measures, filters, ordering, limits).
+When you set up hooks with `createAnalyticsHooks`, use `useDataset` for semantic dataset endpoints. It takes the same TanStack options as `useQuery`, and the input is the dataset query (dimensions, measures, filters, ordering, limits).
 
 `useDataset` runs an ad hoc dataset query. Reference it by dataset name — the hook maps it to the `dataset:<name>` route for you:
 
@@ -190,7 +190,7 @@ function OrdersRollup() {
 </Pre>
 </CodeBlock>
 
-Both hooks validate against the server-side contract: an invalid dimension, measure, or filter returns a `400` error you can handle the same way as any other query. For cursor-free pagination, see [`useInfiniteDataset`](/docs/react/advanced-patterns#infinite-queries).
+Queries are validated against the server-side contract: an invalid dimension, measure, or filter returns a `400` error you can handle the same way as any other query. For cursor-free pagination, see [`useInfiniteDataset`](/docs/react/advanced-patterns#infinite-queries).
 
 Rows contain the fields you selected. Measure values arrive as strings (or `null`) so decimals keep their precision;
 convert them with a decimal library rather than `Number(...)` when exact arithmetic matters.
@@ -198,40 +198,20 @@ convert them with a decimal library rather than `Number(...)` when exact arithme
 Pass `includeMeta: true` to also receive `meta` with `requestId`, `timingMs`, `rowCount` and
 `pagination: { limit, offset, hasMore }`.
 
-## `useMetric`
-
-`useMetric` queries a metric endpoint: one measure, optionally grouped by dimensions or a time grain. It takes the same
-input as `useDataset` without `measures` or `having`, and each row carries the metric under its name:
+Pass `by` to group by time. Each row then has `period`, the start of its time bucket:
 
 <CodeBlock>
 <Pre>
 ```tsx
-import { useMetric } from '@/lib/analytics';
-
-function MonthlyRevenue() {
-  const { data } = useMetric('revenue', {
-    by: 'month',
-    filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01T00:00:00Z', '2026-03-31T23:59:59Z'] }],
-    orderBy: [{ field: 'period', direction: 'asc' }],
-  });
-
-  return (
-    <ul>
-      {data?.data.map((row) => (
-        <li key={row.period}>{row.period}: {row.revenue}</li>
-      ))}
-    </ul>
-  );
-}
+const { data } = useDataset('orders', {
+  measures: ['revenue'],
+  by: 'month',
+  filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01T00:00:00Z', '2026-03-31T23:59:59Z'] }],
+  orderBy: [{ field: 'period', direction: 'asc' }],
+});
 ```
 </Pre>
 </CodeBlock>
-
-With `by`, each row also has `period`, the start of its time bucket. `useInfiniteMetric` pages through a metric the same
-way [`useInfiniteDataset`](/docs/react/advanced-patterns#infinite-queries) pages through a dataset.
-
-For a TypeScript backend, pass `metrics` to `createAnalyticsHooks` to limit which names `useMetric` accepts. A client
-generated from a Python backend already knows its metric endpoints.
 
 ## Error Handling
 

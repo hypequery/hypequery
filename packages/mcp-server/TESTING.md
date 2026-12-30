@@ -56,13 +56,8 @@ const MyDataset = dataset('my_table', {
   },
 });
 
-const rowCount = MyDataset.metric('rowCount', { measure: 'rowCount' });
-
 export const datasets = {
-  my_table: {
-    ...MyDataset,
-    metrics: { rowCount },
-  },
+  my_table: MyDataset,
 };
 export { analytics };
 ```
@@ -150,7 +145,7 @@ Expected response:
       "name": "orders",
       "description": "...",
       "dimensionCount": 5,
-      "metricCount": 3
+      "measureCount": 3
     }
   ],
   "total": 1
@@ -162,14 +157,14 @@ Expected response:
 Show me the schema for the orders dataset
 ```
 
-Expected response: JSON with dimensions, metrics, relationships
+Expected response: JSON with dimensions, measures, relationships
 
-#### Test 3: Query Metric
+#### Test 3: Query a Measure
 ```
 What is the total revenue for orders?
 ```
 
-Claude should use the `query_metric` tool and return actual data from your ClickHouse.
+Claude should use the `query_dataset` tool and return actual data from your ClickHouse.
 
 #### Test 4: Query with Filters
 ```
@@ -269,8 +264,8 @@ Once connected, try these progressively complex queries:
 
 - **list_datasets**: < 10ms
 - **get_dataset_schema**: < 10ms
-- **query_metric** (simple): 50-200ms (depends on ClickHouse)
-- **query_metric** (complex): 100-500ms
+- **query_dataset** (simple): 50-200ms (depends on ClickHouse)
+- **query_dataset** (complex): 100-500ms
 
 If queries take > 1 second, check:
 - ClickHouse query performance
@@ -322,13 +317,8 @@ const TestDataset = dataset('system_one', {
   },
 });
 
-const rowCount = TestDataset.metric('rowCount', { measure: 'rowCount' });
-
 export const datasets = {
-  one: {
-    ...TestDataset,
-    metrics: { rowCount },
-  },
+  one: TestDataset,
 };
 export { analytics };
 ```

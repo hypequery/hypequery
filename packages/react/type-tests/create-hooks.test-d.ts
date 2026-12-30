@@ -33,17 +33,12 @@ const client = createHypequeryClient<Api>({
   token: async () => 'short-lived-token',
 });
 const semantic = createAnalyticsHooks<{
-  totalRevenue: {
-    input: { dimensions?: string[] };
-    output: { data: Array<{ totalRevenue: number }> };
-  };
   'dataset:orders': {
     input: { dimensions?: string[]; measures?: string[] };
     output: { data: Array<{ country: string; revenue: number }> };
   };
 }>({
   baseUrl: 'https://api.example.com',
-  metrics: ['totalRevenue'] as const,
 });
 
 // QueryInput / QueryOutput helpers retain declared types
@@ -62,7 +57,6 @@ providerHooks.useQuery('stats');
 hooks.useQuery('stats', undefined, queryOptions({ enabled: false, staleTime: 1_000 }));
 const mutation = hooks.useMutation('createUser');
 mutation.mutate({ name: 'Leia' });
-semantic.useMetric('totalRevenue', { dimensions: ['country'] });
 semantic.useDataset('orders', { dimensions: ['country'], measures: ['revenue'] });
 client.request('stats');
 
@@ -73,7 +67,7 @@ hooks.useQuery('listUsers');
 hooks.useQuery('listUsers', { search: 42 });
 // @ts-expect-error mutation input requires name
 mutation.mutate({});
-// @ts-expect-error unknown semantic metric
-semantic.useMetric('missingMetric');
+// @ts-expect-error unknown dataset
+semantic.useDataset('missing', {});
 // @ts-expect-error wrong semantic dataset input shape
 semantic.useDataset('orders', { dimensions: 42 });

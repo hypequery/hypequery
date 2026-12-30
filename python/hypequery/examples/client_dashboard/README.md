@@ -62,18 +62,17 @@ the endpoints, and its `contract()` builds the same API for exporting:
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /v1/orders` | Dataset with revenue/orderCount measures |
-| `POST /v1/sales` | Fixed revenue metric, output alias `sales` |
 | `GET /v1/client-contract` | Authenticated, current authorized discovery |
 
 In a second terminal with the same A credential:
 
 ```bash
-curl --fail-with-body http://127.0.0.1:8000/v1/sales \
+curl --fail-with-body http://127.0.0.1:8000/v1/orders \
   -H "Authorization: Bearer $HYPEQUERY_TENANT_A_TOKEN" \
-  -H 'Content-Type: application/json' -d '{}'
+  -H 'Content-Type: application/json' -d '{"measures":["revenue"]}'
 ```
 
-The response contains a string-valued `sales` totaling 60. Request metadata with
+The response contains a string-valued `revenue` totaling 60. Request metadata with
 `includeMeta: true`: it contains pagination and `cache.hit`, never SQL, parameters
 or tenant context. Backend authorization runs on every call.
 
@@ -97,15 +96,15 @@ npm run dev
 ```
 
 Restart the API and open `http://127.0.0.1:5173`. Enter A's user token in the
-password field, then inspect results and page through both dataset and metric
+password field, then inspect results and page through the dataset
 results. Connect with B's token: B must show 1000 with no A data. Each login
 creates a new client and QueryClient and clears old cache data. Tokens stay in
 memory, outside source/generated files, browser storage and URLs. Never give a
 browser database or backend service credentials. Production apps resolve
 short-lived user credentials through their login flow.
 
-`app.tsx` uses generated `ClientApi`/`clientManifest` with all four hook families:
-dataset, metric, infinite dataset and infinite metric. It has no handwritten
+`app.tsx` uses generated `ClientApi`/`clientManifest` with both dataset hooks:
+`useDataset` and `useInfiniteDataset`. It has no handwritten
 field unions/routes or duplicated business formulas. Aggregate values remain
 strings; avoid `Number(...)` for exact decimal arithmetic. Country may be null.
 
@@ -127,7 +126,7 @@ npx --no-install hypequery mcp \
 ```
 
 With both tutorial token variables available, `npm run check:mcp` launches two
-actual SDK stdio clients and checks tenant-specific metrics, nullable pagination,
+actual SDK stdio clients and checks tenant-specific totals, nullable pagination,
 refused SQL/context overrides and child-process shutdown against this API.
 
 The self-test checks discovery/tools and runs no query. Configure your MCP client
@@ -150,8 +149,8 @@ secret/environment settings:
 }
 ```
 
-Ask it to list datasets, inspect `orders`, query revenue by country and query
-metric `sales` for dataset `orders`. For pagination request `includeMeta: true`
+Ask it to list datasets, inspect `orders`, and query total revenue and
+revenue by country. For pagination request `includeMeta: true`
 and follow `pagination.hasMore` with `offset + limit`. Arguments cannot select
 SQL, tenant, credential or another URL. Python executes the same definitions
 used by React. One MCP process represents one principal; restart after changing

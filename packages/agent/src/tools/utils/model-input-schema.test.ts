@@ -6,14 +6,14 @@ import { toModelInputSchema } from './model-input-schema.js';
 // The canonical query_dataset schemas both languages build, pinned cross-language.
 const fixtures = JSON.parse(
   readFileSync(new URL('../../../../../specs/mcp/tool-schemas-v1.json', import.meta.url), 'utf8'),
-) as Record<string, { query_dataset: HypequeryJsonSchema; query_metric?: HypequeryJsonSchema }>;
+) as Record<string, { query_dataset: HypequeryJsonSchema }>;
 
 const COMBINATORS = ['anyOf', 'oneOf', 'allOf'];
 
 describe('toModelInputSchema', () => {
   for (const [name, fixture] of Object.entries(fixtures)) {
     it(`gives a provider-ready object schema for the "${name}" fixture`, () => {
-      for (const schema of [fixture.query_dataset, fixture.query_metric].filter(Boolean) as HypequeryJsonSchema[]) {
+      for (const schema of [fixture.query_dataset]) {
         const model = toModelInputSchema(schema);
         expect(model.type).toBe('object');
         expect(COMBINATORS.filter(key => key in model)).toEqual([]);

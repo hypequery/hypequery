@@ -1,6 +1,6 @@
 # hypequery for Python
 
-A Python semantic layer for ClickHouse datasets, metrics, multi-tenant analytics, and HTTP serving from any Python framework.
+A Python semantic layer for ClickHouse datasets, measures, multi-tenant analytics, and HTTP serving from any Python framework.
 
 > **Beta (0.1.0b5).** Datasets, execution, Serve, generated React clients and
 > HTTP-backed MCP are tested end to end from the installed package. APIs may still
@@ -310,7 +310,7 @@ retains the development runner's external-bind warning and refuses
 production-profile APIs. Use `start_server` for production serving.
 
 `hypequery mcp [module:api]` serves the API's authorized client contract to AI
-agents over MCP stdio: `list_datasets`, `get_dataset_schema`, `query_metric` and
+agents over MCP stdio: `list_datasets`, `get_dataset_schema` and
 `query_dataset`, the same tools and errors as `@hypequery/mcp`. Each call runs
 through the API in-process, so its authentication, endpoint policy and tenant
 apply. `HYPEQUERY_API_KEY`, when set, is sent as a bearer token; `--header` sends
@@ -366,7 +366,7 @@ naming the extra to install.
 The SDK is organised as:
 
 - `hypequery.protocol` for the language-neutral artifact contracts;
-- `hypequery.datasets` for dimensions, measures, metrics, and relationships;
+- `hypequery.datasets` for dimensions, measures and relationships;
 - `hypequery.execution` for sync and async ClickHouse execution;
 - `hypequery.serve` for a framework-neutral, authenticated HTTP API and its ASGI adapter;
 - `hypequery.mcp` for the MCP server over an API's client contract;
@@ -463,8 +463,7 @@ two-item list for `between`, a non-empty list for `in`/`notIn`. Conditions are
 AND-ed, bound as parameters, and count against `limits.max_filters`. The
 statement repeats the measure's aggregate in `HAVING` rather than referencing
 its alias. Queries with conditions bypass the result cache until the RFC 0009
-cache preimage carries `having`. Dataset endpoints accept `having`; metric
-endpoints refuse it. This matches `@hypequery/datasets`.
+cache preimage carries `having`. Dataset endpoints accept `having`. This matches `@hypequery/datasets`.
 
 ### Measures across relationships
 
@@ -931,11 +930,9 @@ app = to_asgi_app(api)  # uvicorn app:app, or mount it in another ASGI app
   `start_server(api)` runs a production profile under uvicorn, and
   `await api.handle(ServeRequest(...))` serves one request with no server.
 - **Endpoints.** `datasets={"name": dataset}` serves
-  `POST /datasets/<name>/query`, and `metrics={"name": create_metric_endpoint(...)}`
-  serves `POST /metrics/<name>`, as in TypeScript; a metric's key is its name,
-  so its rows and client contract call it `name`. `client_profile=` puts every
-  `Dataset` entry in the client contract. With either, `GET /discovery`
-  lists their datasets, authenticated by default (`discovery=False` leaves it
+  `POST /datasets/<name>/query`, as in TypeScript. `client_profile=` puts every
+  `Dataset` entry in the client contract, and `GET /discovery`
+  lists the datasets, authenticated by default (`discovery=False` leaves it
   out). `add_dataset_endpoint(api, path, ...)` and the other `add_*` functions
   serve endpoints at any other path; `base_path=` prefixes every route.
 - **Your own routes.** `api.add_route(method, path, handler)` serves a
@@ -1120,7 +1117,7 @@ processes, pass a `store` with an async `hit(key, window_seconds)` method.
 ## Tools for your agent
 
 `hypequery.agent` gives the agent in your own product hypequery's tenant-safe analytics tools
-(`list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset`) as native tools for
+(`list_datasets`, `get_dataset_schema` and `query_dataset`) as native tools for
 Anthropic, the OpenAI Agents SDK, Pydantic AI and LangChain. The model never writes SQL, and every
 query is scoped to the signed-in user's tenant. It mirrors `@hypequery/agent` in TypeScript: the same
 tools, JSON Schemas and error envelope.
@@ -1540,7 +1537,7 @@ Every authoring helper lives in a namespace: `dimension.*`, `measure.*`,
 ## Deployment contracts
 
 RFC 0006 contracts are the validated, deterministic description of the
-datasets managed execution can serve. Named queries, standalone metrics,
+datasets managed execution can serve. Named queries,
 runtime artifacts, executable callbacks, credentials, and connection
 configuration are all outside the contract — `queries`, `artifacts`, and
 dataset `metrics` are invalid even when empty:
@@ -1818,9 +1815,8 @@ then plans the same query twice with different values and asserts the statement
 is byte-identical. A deliberately reintroduced interpolation fails the second
 check on every axis while `S608` stays green, which is why both are wired up.
 
-Metrics and named queries are deliberately absent from the planner: the Python
-definition surface has no metric handles and does not author named queries, so
-a branch for either would be unreachable code.
+Named queries are deliberately absent from the planner: the Python definition
+surface does not author them, so a branch for one would be unreachable code.
 
 ## Development
 
@@ -1870,7 +1866,7 @@ See the [security protocol](https://github.com/hypequery/hypequery/blob/main/spe
 For dataset coverage, CI gates, and remaining gaps, see the
 [testing review](https://github.com/hypequery/hypequery/blob/main/python/hypequery/TESTING_REVIEW.md).
 
-## Serve dataset and metric endpoints
+## Serve dataset endpoints
 
 Register endpoints over `create_dataset_client` (or
 `create_async_dataset_client`) on an API, whose docs are closed by default:
@@ -1889,7 +1885,6 @@ from hypequery.serve import (
     HttpSecurity,
     add_dataset_endpoint,
     add_discovery_endpoint,
-    add_metric_endpoint,
     create_api,
     to_asgi_app,
 )
@@ -1899,15 +1894,6 @@ from hypequery.serve import (
 api = create_api(auth=authenticate, security=HttpSecurity(allowed_hosts=("analytics.example.com",)))
 policy = EndpointPolicy(required_scopes=frozenset({"analytics:read"}), tenant="required")
 add_dataset_endpoint(api, "/datasets/orders/query", dataset=orders, client=client, policy=policy)
-add_metric_endpoint(
-    api,
-    "/metrics/order_count",
-    dataset=orders,
-    measure="count",
-    name="order_count",
-    client=client,
-    policy=policy,
-)
 add_discovery_endpoint(api, registry=registry)
 app = to_asgi_app(api)
 ```
@@ -1932,17 +1918,14 @@ Without the opt-in, the endpoint refuses those fields with `400 VALIDATION_ERROR
 and leaves them out of its client contract. The same goes for a measure whose
 fixed filters read a related field, directly or through a derived measure: the
 endpoint refuses it, and a request that omits `measures` selects only the base
-measures the endpoint can serve. A metric endpoint for such a measure is refused
-when it is created. Include a relationship only when this endpoint's policy is
+measures the endpoint can serve. Include a relationship only when this endpoint's policy is
 enough to read the related dataset.
 
 The dataset, registry and client are authored by the host as in the client
-examples above. Metric endpoints fix one dataset measure; formula metrics and
-portable metric definitions remain a follow-up. Their optional `name` aliases
-that measure in results and ordering.
+examples above.
 
-POST a strict JSON body with `dimensions`, `measures` (dataset endpoints only),
-`filters`, `having` (dataset endpoints only), `orderBy`, `by`, `limit`, `offset`, and
+POST a strict JSON body with `dimensions`, `measures`,
+`filters`, `having`, `orderBy`, `by`, `limit`, `offset`, and
 `includeMeta`. Filters are
 `{"field": "country", "operator": "eq", "value": "US"}`; orders are
 `{"field": "order_count", "direction": "desc"}`. Unknown request fields,
@@ -2044,7 +2027,7 @@ stop arbitrary host code running in a thread. Failure telemetry is delivered
 asynchronously when the HTTP waiter is cancelled, and is dropped if no worker
 slot is immediately available so it cannot delay admission recovery.
 
-Dataset and metric endpoints also pass time, row, byte and thread ceilings into
+Dataset endpoints also pass time, row, byte and thread ceilings into
 the compiled query, intersecting them with stricter client settings. The row
 budget includes the one-row pagination probe: `max_result_rows=10_001` permits
 at most 10,000 returned rows, further bounded by endpoint/dataset policy.
@@ -2085,13 +2068,6 @@ artifact = export_client_contract(
             dataset=Orders,
             path="/api/datasets/orders/query",
             profile=ClientQueryProfile(default_limit=100, max_limit=100),
-        ),
-        ClientEndpointDefinition(
-            dataset=Orders,
-            path="/api/metrics/revenue",
-            profile=ClientQueryProfile(default_limit=100, max_limit=100),
-            measure="revenue",
-            name="sales",  # metric ID and output alias
         ),
     ],
     mount_path="/analytics",
@@ -2135,7 +2111,7 @@ separate integrations; this SDK does not infer deployment paths or permission.
 
 ### Registered client endpoints
 
-Opt in to the strict client profile when installing a dataset or metric route,
+Opt in to the strict client profile when installing a dataset route,
 or for every `Dataset` entry with `create_api(..., client_profile=...)`:
 
 ```python
@@ -2193,8 +2169,7 @@ add_client_contract_endpoint(api)  # GET /client-contract, under the base path
 
 The route authenticates by default and independently applies each installed strict
 endpoint's policy to the current principal and tenant. It returns a signed
-`view="authorized"` contract; a metric-only caller sees its metric without gaining
-a dataset query target. A valid principal with no targets receives an empty view.
+`view="authorized"` contract. A valid principal with no targets receives an empty view.
 Responses are `no-store` and vary by credential transport. The default 256 KiB
 response budget fails closed rather than silently dropping capabilities.
 

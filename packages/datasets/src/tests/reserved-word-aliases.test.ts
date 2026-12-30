@@ -11,7 +11,6 @@ import { createDatasetClient } from '../executor.js';
 import { dimension } from '../field.js';
 import { divide, nullIfZero } from '../formulas.js';
 import { measure } from '../measure.js';
-import type { MetricHandle } from '../types.js';
 
 const Events = dataset('events', {
   source: 'events',
@@ -31,11 +30,6 @@ const Events = dataset('events', {
     window: measure.derived({ uses: { end: 'end', rows: 'rows' }, formula: ({ end, rows }) => divide(end, nullIfZero(rows)) }),
   },
 });
-const Ratio = Events.metric('range', {
-  uses: { end: Events.metric('end', { measure: 'end' }), rows: Events.metric('rows', { measure: 'rows' }) },
-  formula: ({ end, rows }) => divide(end, nullIfZero(rows)),
-}) as MetricHandle;
-
 const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
 
 describe('reserved-word names are quoted wherever the planner aliases them', () => {
@@ -54,22 +48,5 @@ describe('reserved-word names are quoted wherever the planner aliases them', () 
     const sql = client.toSQL(Events, { dimensions: ['group'], measures: ['window'] });
     expect(sql).toContain('AS `rows`');
     expect(sql).toContain('(toFloat64(`end`) / NULLIF(`rows`, 0)) AS `window`');
-  });
-
-  it('metric paths', () => {
-    const base = client.toSQL(Events.metric('rowsMetric', { measure: 'rows' }) as never, { dimensions: ['group'], orderBy: [{ field: 'group', direction: 'asc' }] } as never);
-    expect(base).toContain('AS `rowsMetric`');
-    expect(base).toContain('ORDER BY `group` ASC');
-    const derived = client.toSQL(Ratio as never, { dimensions: ['group'], orderBy: [{ field: 'range', direction: 'desc' }] } as never);
-    expect(derived).toContain('SUM(events.value) AS `end`');
-    expect(derived).toContain('SELECT `group`, (toFloat64(`end`) / NULLIF(`rows`, 0)) AS `range` FROM base');
-    expect(derived).toContain('ORDER BY `range` DESC');
-  });
-
-  it('derived metric grouped by clause keywords (limit, offset, having)', () => {
-    const sql = client.toSQL(Ratio as never, { dimensions: ['limit', 'offset', 'having'], limit: 10 } as never);
-    expect(sql).toContain('limit_value AS `limit`');
-    expect(sql).toMatch(/GROUP BY `limit`, `offset`, `having`/);
-    expect(sql).toMatch(/SELECT `limit`, `offset`, `having`, .* AS `range` FROM base LIMIT 10$/);
   });
 });

@@ -9,7 +9,6 @@ import {
   getQueryableRelationshipMeasures,
   type DatasetCatalog,
   type DatasetCatalogSource,
-  type MetricCatalogEntry,
 } from './catalog.js';
 import { SEMANTIC_FILTER_OPERATORS, SEMANTIC_HAVING_OPERATORS } from './constants.js';
 import type { JsonSchema } from './tools.js';
@@ -88,26 +87,11 @@ export interface SemanticQuerySchemaOptions extends SemanticQuerySchemaLimits {
   /**
    * Datasets that may be queried directly. Defaults to all of them.
    *
-   * A dataset outside this list still contributes its metrics and can still be
-   * joined to, but is not offered as a `query_dataset` target. That split is not
-   * hypothetical: a deployment contract authorizes a dataset and each of its
-   * metrics through separate endpoint policies, so a caller can be entitled to
-   * a metric on a dataset it may not query directly. Compiling one schema for
-   * both would either advertise a target the caller cannot use or hide a metric
-   * it can.
+   * A dataset outside this list can still be joined to, but is not offered as
+   * a `query_dataset` target.
    */
   queryableDatasets?: readonly string[];
 }
-
-/**
- * Metric-specific query capabilities used when they are not embedded in the Dataset source.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart.
- */
-export type SemanticMetricQueryContract = Pick<
-  MetricCatalogEntry,
-  'dimensions' | 'filters' | 'grains' | 'grain'
->;
 
 export const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS = Object.freeze({
   maxResultSize: 10_000,
@@ -120,9 +104,7 @@ export const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS = Object.freeze({
 
 export interface CanonicalSemanticQuerySchemas {
   readonly queryDataset: ZodTypeAny;
-  readonly queryMetric: ZodTypeAny;
   readonly queryDatasetJsonSchema: JsonSchema;
-  readonly queryMetricJsonSchema: JsonSchema;
   readonly manifestHash: string;
 }
 
@@ -203,17 +185,13 @@ function havingSchema(measures: string[], maximum?: number, outputs = false): Zo
 
 function queryShape(
   catalog: DatasetCatalog,
-  metricName: string | undefined,
   options: SemanticQuerySchemaOptions,
   relationshipOperators: ReadonlyMap<string, string[]>,
   localFilters: Readonly<Record<string, FilterPolicy>> = effectiveFilters(catalog),
-  metric?: SemanticMetricQueryContract,
-  localRelationshipFields: string[] = [],
 ): QueryShape {
   const limits = { ...DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS, ...options };
   const relationshipFields = getQueryableRelationshipFields(catalog);
   const filterableRelationshipFields = [...relationshipOperators.keys()];
-  const filterableRelationshipSet = new Set(filterableRelationshipFields);
   // `groupable: false` declares a dimension that exists to back a measure, not
   // to be selected. The agent-safe catalog already hides those, so the
   // generated schema must refuse them too — otherwise a dataset advertises one
@@ -226,37 +204,19 @@ function queryShape(
       ? catalog.dimensions[name].groupable !== false
       : groupableRelationshipFields.has(name)
   );
-  const dimensions = metric
-    ? uniqueSorted([
-        ...metric.dimensions.filter(isGroupable),
-        ...localRelationshipFields.filter(isGroupable),
-      ])
-    : uniqueSorted([
-        ...Object.keys(catalog.dimensions).filter(isGroupable),
-        ...relationshipFields.filter(isGroupable),
-      ]);
+  const dimensions = uniqueSorted([
+    ...Object.keys(catalog.dimensions).filter(isGroupable),
+    ...relationshipFields.filter(isGroupable),
+  ]);
   const localFilterNames = Object.keys(localFilters);
-  const localFilterSet = new Set(localFilterNames);
-  // A metric's own filter list stays authoritative: a hosted catalog may narrow it.
-  const filterFields = metric
-    ? uniqueSorted([
-        ...metric.filters.filter(field => field.includes('.')
-          ? filterableRelationshipSet.has(field)
-          : localFilterSet.has(field)),
-        ...localRelationshipFields.filter(field => filterableRelationshipSet.has(field)),
-      ])
-    : uniqueSorted([...localFilterNames, ...filterableRelationshipFields]);
-  const grains = metric
-    ? metric.grain ? [metric.grain] : metric.grains
-    : catalog.supportedGrains;
-  const orderable = metricName
-    ? uniqueSorted([...dimensions, metricName, ...(grains.length > 0 ? ['period'] : [])])
-    : uniqueSorted([
-        ...dimensions,
-        ...Object.keys(catalog.measures), ...getQueryableRelationshipMeasures(catalog),
-        ...Object.keys(catalog.derivedMeasures ?? {}),
-        ...(catalog.supportedGrains.length > 0 ? ['period'] : []),
-      ]);
+  const filterFields = uniqueSorted([...localFilterNames, ...filterableRelationshipFields]);
+  const grains = catalog.supportedGrains;
+  const orderable = uniqueSorted([
+    ...dimensions,
+    ...Object.keys(catalog.measures), ...getQueryableRelationshipMeasures(catalog),
+    ...Object.keys(catalog.derivedMeasures ?? {}),
+    ...(grains.length > 0 ? ['period'] : []),
+  ]);
   const selectableMeasures = [
     ...Object.keys(catalog.measures),
     ...getQueryableRelationshipMeasures(catalog),
@@ -273,7 +233,7 @@ function queryShape(
     ? z.number().int().positive()
     : z.number().int().positive().max(maxResultSize);
 
-  const calculations = !metricName && options.calculations === true;
+  const calculations = options.calculations === true;
   const maxFilters = lowerLimit(catalog.limits?.maxFilters, limits.maxFilters);
   const relativeDateFields = options.relativeDates
     ? relativeDateFilterFields(catalog, localFilters, filterFields)
@@ -289,16 +249,14 @@ function queryShape(
       fieldEnum(dimensions),
       lowerLimit(catalog.limits?.maxDimensions, limits.maxDimensions),
     ),
-    ...(metricName ? {} : {
-      measures: boundedArray(
-        fieldEnum(selectableMeasures),
-        lowerLimit(catalog.limits?.maxMeasures, limits.maxMeasures),
-      ),
-    }),
+    measures: boundedArray(
+      fieldEnum(selectableMeasures),
+      lowerLimit(catalog.limits?.maxMeasures, limits.maxMeasures),
+    ),
     filters: boundedArray(filterItem, maxFilters),
     // Opt-in, so existing schemas and manifest hashes are unchanged and a
     // surface only advertises conditions its executor can run.
-    ...(!metricName && options.having ? {
+    ...(options.having ? {
       having: havingSchema(selectableMeasures, maxFilters, calculations),
     } : {}),
     // Only datasets that declare segments accept the field, so every other
@@ -345,7 +303,7 @@ function queryShape(
     timezone: z.string().max(100).refine(isQueryTimezone, 'Use an IANA timezone such as UTC or America/New_York.').optional(),
     // RFC 0029 puts `fill` after `timezone`. It needs a grain, so a dataset
     // without a time axis has no use for it.
-    ...(!metricName && options.fill && catalog.supportedGrains.length > 0 ? {
+    ...(options.fill && catalog.supportedGrains.length > 0 ? {
       fill: z.boolean().optional().describe(
         'Return every grain period in the filtered time range, empty ones included. Needs grain and a time range filter.',
       ),
@@ -396,44 +354,10 @@ function datasetInputSchema(
 ): ZodTypeAny {
   return queryObject(queryShape(
     resolveCatalog(dataset),
-    undefined,
     options,
     relationshipFilterPolicy(dataset),
     localFilterPolicy(dataset),
   ), selectors, selectionRequired);
-}
-
-/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart. */
-export function buildMetricInputSchema(
-  dataset: SemanticQuerySchemaSource,
-  metricName: string,
-  options: SemanticQuerySchemaOptions = {},
-  metricContract?: SemanticMetricQueryContract,
-): ZodTypeAny {
-  return metricInputSchema(dataset, metricName, options, metricContract, {});
-}
-
-function metricInputSchema(
-  dataset: SemanticQuerySchemaSource,
-  metricName: string,
-  options: SemanticQuerySchemaOptions,
-  metricContract: SemanticMetricQueryContract | undefined,
-  selectors: Record<string, ZodTypeAny>,
-): ZodTypeAny {
-  const catalog = resolveCatalog(dataset);
-  const metric = metricContract ?? catalog.metrics[metricName];
-  const localRelationshipFields = isDatasetCatalog(dataset)
-    ? []
-    : getQueryableRelationshipFields(catalog);
-  return queryObject(queryShape(
-    catalog,
-    metricName,
-    options,
-    relationshipFilterPolicy(dataset),
-    localFilterPolicy(dataset),
-    metric,
-    localRelationshipFields,
-  ), selectors, false);
 }
 
 function unionSchemas(schemas: ZodTypeAny[], emptyShape: Record<string, ZodTypeAny>): ZodTypeAny {
@@ -490,7 +414,6 @@ export function buildCanonicalSemanticQuerySchemas(
   options: SemanticQuerySchemaOptions = {},
 ): CanonicalSemanticQuerySchemas {
   const datasetSchemas: ZodTypeAny[] = [];
-  const metricSchemas: ZodTypeAny[] = [];
 
   const queryable = options.queryableDatasets === undefined
     ? undefined
@@ -506,37 +429,19 @@ export function buildCanonicalSemanticQuerySchemas(
         options.requireSelection !== false,
       ));
     }
-    const catalog = resolveCatalog(dataset);
-    for (const metricName of Object.keys(catalog.metrics).sort(compareStrings)) {
-      metricSchemas.push(metricInputSchema(
-        dataset,
-        metricName,
-        options,
-        catalog.metrics[metricName],
-        { dataset: z.literal(datasetName), metric: z.literal(metricName) },
-      ));
-    }
   }
 
   const queryDataset = unionSchemas(datasetSchemas, { dataset: z.never() });
-  const queryMetric = unionSchemas(metricSchemas, {
-    dataset: z.never(),
-    metric: z.never(),
-  });
   const queryDatasetJsonSchema = toSemanticJsonSchema(queryDataset, {
     requireSelection: options.requireSelection !== false,
   });
-  const queryMetricJsonSchema = toSemanticJsonSchema(queryMetric);
   const manifestHash = bytesToHex(sha256(new TextEncoder().encode(stableStringify({
     query_dataset: queryDatasetJsonSchema,
-    query_metric: queryMetricJsonSchema,
   }))));
 
   return Object.freeze({
     queryDataset,
-    queryMetric,
     queryDatasetJsonSchema,
-    queryMetricJsonSchema,
     manifestHash,
   });
 }
@@ -544,7 +449,7 @@ export function buildCanonicalSemanticQuerySchemas(
 /**
  * The same input schema, as a `ProtocolSchema`.
  *
- * A hosted registry advertises one endpoint per dataset and per metric, and it
+ * A hosted registry advertises one endpoint per dataset, and it
  * advertises them in the protocol's own schema format rather than Zod or JSON
  * Schema. Without this it has to rebuild the shape by hand — which is a second
  * generator of the knowledge `CORE-03` exists to keep in one place, and it
@@ -579,23 +484,4 @@ function assertProtocolSchemaOptions(options: SemanticQuerySchemaOptions): void 
       + 'Build the protocol schema without them.',
     );
   }
-}
-
-/**
- * The metric form of {@link buildDatasetInputProtocolSchema}.
- *
- * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart.
- */
-export function buildMetricInputProtocolSchema(
-  dataset: SemanticQuerySchemaSource,
-  metricName: string,
-  options: SemanticQuerySchemaOptions = {},
-  metricContract?: SemanticMetricQueryContract,
-  path = 'metric.input',
-): ProtocolSchema {
-  assertProtocolSchemaOptions(options);
-  return zodToProtocolSchema(
-    buildMetricInputSchema(dataset, metricName, options, metricContract),
-    path,
-  );
 }

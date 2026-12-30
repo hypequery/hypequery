@@ -11,14 +11,6 @@
 export const UNSUPPORTED_CONTRACT_REASONS = {
   /** A measure's fixed filter is not a field/operator/literal comparison. */
   measureFilterNotComparison: 'HQ_PORTABLE_MEASURE_FILTER_NOT_COMPARISON',
-  /** A metric input or base metric is not an aggregate expression. */
-  expressionNotAggregate: 'HQ_PORTABLE_EXPRESSION_NOT_AGGREGATE',
-  /** No declared measure has the aggregation a metric expression names. */
-  noMatchingMeasure: 'HQ_PORTABLE_NO_MATCHING_MEASURE',
-  /** Two measures share an aggregation but emit different SQL. */
-  ambiguousMeasureSql: 'HQ_PORTABLE_AMBIGUOUS_MEASURE_SQL',
-  /** A derived metric arrived without the authored formula and aliases. */
-  derivedMetricWithoutFormula: 'HQ_PORTABLE_DERIVED_METRIC_WITHOUT_FORMULA',
   /** A derived formula uses an operator, function, or shape with no builder. */
   unsupportedFormula: 'HQ_PORTABLE_UNSUPPORTED_FORMULA',
   /** A relationship names a dataset outside the supplied contract. */

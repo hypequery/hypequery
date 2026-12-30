@@ -4,11 +4,10 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { eq } from './query-helpers.js';
-import { divide, nullIfZero } from './formulas.js';
 import { buildProtocolDatasetContract } from './protocol-adapter.js';
 
 describe('Dataset protocol adapter', () => {
-  it('lowers Dataset fields, trusted SQL, relationships, filters, and metrics', () => {
+  it('lowers Dataset fields, trusted SQL, relationships, and filters', () => {
     const Customers = dataset('customers', {
       source: 'customers',
       dimensions: {
@@ -41,35 +40,12 @@ describe('Dataset protocol adapter', () => {
       },
       limits: { maxResultSize: 250 },
     });
-    const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-    const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
-    const averageOrderValue = Orders.metric('averageOrderValue', {
-      uses: { totalRevenue, orderCount },
-      formula: ({ totalRevenue: revenue, orderCount: count }) =>
-        divide(revenue, nullIfZero(count)),
-    });
-
     const contract = buildProtocolDatasetContract(Orders, {
       endpoint: {
         access: { kind: 'authenticated', roles: [], scopes: ['read:orders'] },
         tenant: { kind: 'required', mode: 'auto-inject', column: 'tenant_id' },
         maxLimit: 250,
         path: '/api/analytics/datasets/orders/query',
-      },
-      metrics: { averageOrderValue, totalRevenue },
-      metricEndpoints: {
-        averageOrderValue: {
-          access: { kind: 'public' },
-          tenant: { kind: 'required', mode: 'auto-inject', column: 'tenant_id' },
-          maxLimit: 250,
-          path: '/api/analytics/metrics/averageOrderValue',
-        },
-        totalRevenue: {
-          access: { kind: 'public' },
-          tenant: { kind: 'required', mode: 'auto-inject', column: 'tenant_id' },
-          maxLimit: 250,
-          path: '/api/analytics/metrics/totalRevenue',
-        },
       },
     });
 
@@ -83,24 +59,7 @@ describe('Dataset protocol adapter', () => {
       });
     expect(contract.measures.find(item => item.name === 'revenue')?.filters)
       .toHaveLength(1);
-    expect(contract.metrics.find(item => item.name === 'totalRevenue')).toMatchObject({
-      name: 'totalRevenue',
-      kind: 'metric',
-      expression: { kind: 'aggregate', aggregation: 'sum', field: 'amount' },
-    });
-    expect(contract.metrics.find(item => item.name === 'averageOrderValue')).toMatchObject({
-      kind: 'derived-metric',
-      expression: {
-        kind: 'binary',
-        operator: 'divide',
-        left: { kind: 'aggregate', aggregation: 'sum', field: 'amount' },
-        right: {
-          kind: 'call',
-          function: 'nullIfZero',
-          args: [{ kind: 'aggregate', aggregation: 'count', field: 'id' }],
-        },
-      },
-    });
+    expect(contract.metrics).toEqual([]);
     expect(contract.relationships[0]).toMatchObject({
       name: 'customer', target: 'customers', queryable: true,
     });

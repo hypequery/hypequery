@@ -32,7 +32,6 @@ from hypequery.serve import (
     Principal,
     create_api,
     create_dataset_endpoint,
-    create_metric_endpoint,
     export_client_contract,
 )
 from serve_transports import TRANSPORTS, serve_client
@@ -109,7 +108,6 @@ def fixture_api() -> Any:
 
     dataset = fixture_dataset()
     client = create_dataset_client(executor=Executor())
-    metric = APP["metric"]
     return create_api(
         auth=authenticate,
         security=HttpSecurity(allowed_hosts=("testserver",)),
@@ -118,15 +116,6 @@ def fixture_api() -> Any:
         datasets={
             dataset.name: create_dataset_endpoint(
                 dataset=dataset, client=client, client_profile=ClientQueryProfile()
-            )
-        },
-        metrics={
-            metric["name"]: create_metric_endpoint(
-                dataset=dataset,
-                measure=metric["measure"],
-                name=metric["name"],
-                client=client,
-                client_profile=ClientQueryProfile(),
             )
         },
     )

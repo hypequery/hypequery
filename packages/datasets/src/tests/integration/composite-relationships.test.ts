@@ -86,9 +86,8 @@ describe('composite relationships against ClickHouse', () => {
     const { data } = await client.execute(Sources, { measures: ['running', 'customer.count'], by: 'day', filters: [{ field: 'time', operator: 'gte', value: '2026-01-01' }, { field: 'time', operator: 'lt', value: '2026-01-03' }] }, context);
     expect(data.map(row => [row.running, row['customer.count']])).toEqual([['30', '1'], ['210', '1']]);
   });
-  it('uses the same composite traversal for metric queries', async () => {
-    const revenue = Sources.metric('revenue', { measure: 'revenue' });
-    expect((await client.execute(revenue, { filters: [{ field: 'customer.tier', operator: 'eq', value: 'silver' }] }, context)).data).toEqual([{ revenue: '30' }]);
+  it('uses the same composite traversal for a filtered relationship', async () => {
+    expect((await client.execute(Sources, { measures: ['revenue'], filters: [{ field: 'customer.tier', operator: 'eq', value: 'silver' }] }, context)).data).toEqual([{ revenue: '30' }]);
   });
 
 });

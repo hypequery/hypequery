@@ -16,10 +16,7 @@ describe('MCP canonical query schemas', () => {
       dimensions: { status: dimension.string() },
       measures: { revenue: measure.sum('amount') },
     });
-    const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-    const schemas = buildMCPQuerySchemas({
-      orders: { ...Orders, metrics: { totalRevenue } },
-    });
+    const schemas = buildMCPQuerySchemas({ orders: Orders });
 
     expect(schemas.queryDatasetJsonSchema.properties?.dimensions.items?.enum)
       .toEqual(['status']);
@@ -27,10 +24,6 @@ describe('MCP canonical query schemas', () => {
       dataset: 'orders',
       dimensions: ['missing'],
     }).success).toBe(false);
-    expect(schemas.queryMetric.safeParse({
-      dataset: 'orders',
-      metric: 'totalRevenue',
-    }).success).toBe(true);
     expect(schemas.manifestHash).toMatch(/^[a-f0-9]{64}$/);
     expect(() => ListToolsResultSchema.parse({
       tools: [
@@ -39,18 +32,13 @@ describe('MCP canonical query schemas', () => {
           description: 'Query a dataset',
           inputSchema: schemas.queryDatasetJsonSchema,
         },
-        {
-          name: 'query_metric',
-          description: 'Query a metric',
-          inputSchema: schemas.queryMetricJsonSchema,
-        },
       ],
     })).not.toThrow();
   });
 
   it('preserves generic validation for legacy metadata-only registries', () => {
     const schemas = buildMCPQuerySchemas({
-      orders: { dimensions: { status: {} }, metrics: {} },
+      orders: { dimensions: { status: {} } },
     });
 
     expect(schemas.queryDataset.safeParse({
@@ -59,9 +47,6 @@ describe('MCP canonical query schemas', () => {
     }).success).toBe(true);
     expect(schemas.queryDataset.safeParse({
       dimensions: ['status'],
-    }).success).toBe(false);
-    expect(schemas.queryMetric.safeParse({
-      dataset: 'orders',
     }).success).toBe(false);
   });
 
@@ -102,10 +87,9 @@ describe('MCP canonical query schemas', () => {
       dimensions: { status: dimension.string() },
       measures: { revenue: measure.sum('amount') },
     });
-    const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
     const registry = {
-      archivedOrders: { ...Orders, metrics: { totalRevenue } },
-      orders: { ...Orders, metrics: { totalRevenue } },
+      archivedOrders: Orders,
+      orders: Orders,
     };
     const canonical = buildCanonicalSemanticQuerySchemas(registry, {
       grainField: 'grain',
@@ -120,7 +104,6 @@ describe('MCP canonical query schemas', () => {
     const mcp = buildMCPQuerySchemas(registry);
 
     expect(mcp.queryDatasetJsonSchema).toEqual(canonical.queryDatasetJsonSchema);
-    expect(mcp.queryMetricJsonSchema).toEqual(canonical.queryMetricJsonSchema);
     expect(mcp.manifestHash).toBe(canonical.manifestHash);
   });
 
@@ -138,7 +121,7 @@ describe('MCP canonical query schemas', () => {
     });
     const schemas = buildMCPQuerySchemas({
       orders: Orders,
-      legacy: { dimensions: { arbitrary: {} }, metrics: {} },
+      legacy: { dimensions: { arbitrary: {} } },
     });
 
     expect(schemas.queryDataset.safeParse({

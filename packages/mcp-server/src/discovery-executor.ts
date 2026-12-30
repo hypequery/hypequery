@@ -70,11 +70,8 @@ export interface MCPDiscoveryExecutorConfig {
   /**
    * Datasets offered as a `query_dataset` target. Defaults to all of them.
    *
-   * A deployment authorizes a dataset and each of its metrics through separate
-   * endpoint policies, so a caller can be entitled to a metric on a dataset it
-   * may not query directly. Such a dataset still belongs in `datasets` — its
-   * metrics are reachable, and it may be joined to — but naming it here would
-   * advertise a target execution refuses.
+   * A dataset outside this list can still be described and joined to, but naming
+   * it here would advertise a target execution refuses.
    */
   queryableDatasets?: readonly string[];
   /** Server-side query ceilings, so advertised schemas match what will run. */
@@ -110,7 +107,7 @@ export interface MCPDiscoveryExecutorConfig {
 }
 
 const NOT_EXECUTABLE =
-  'This endpoint lists datasets and metrics but does not execute queries.';
+  'This endpoint lists datasets but does not execute queries.';
 
 function metaEntries(meta: MCPToolManifestMeta | undefined): Record<string, string> | undefined {
   if (meta === undefined) return undefined;
@@ -127,9 +124,9 @@ function metaEntries(meta: MCPToolManifestMeta | undefined): Record<string, stri
  *
  * `list_datasets`, `get_dataset_schema`, `get_business_context` and the prompts
  * read the agent-safe catalog or the configured context and need no query
- * engine, so they answer normally. `query_dataset` and `query_metric` are
- * advertised as the local executor advertises them (the model-ready form of
- * the exact schema) and refuse.
+ * engine, so they answer normally. `query_dataset` is advertised
+ * as the local executor advertises it (the model-ready form of the exact
+ * schema) and refuses.
  */
 export class HypequeryMCPDiscoveryExecutor implements MCPToolExecutor {
   private readonly querySchemas: CanonicalSemanticQuerySchemas;
@@ -184,7 +181,6 @@ export class HypequeryMCPDiscoveryExecutor implements MCPToolExecutor {
           return await getDatasetSchemaTool(this.config.datasets, args);
 
         case 'query_dataset':
-        case 'query_metric':
           // Not `MCP_UNKNOWN_TOOL`: the tool exists and is listed, and telling a
           // client it does not would invite it to stop asking for good.
           throw new MCPToolError('MCP_EXECUTION_FAILED', NOT_EXECUTABLE, {

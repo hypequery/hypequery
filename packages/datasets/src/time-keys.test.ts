@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
-import { add, divide, nullIfZero } from './formulas.js';
+import { divide, nullIfZero } from './formulas.js';
 import { createDatasetClient } from './executor.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
-import { buildDatasetInputSchema, buildMetricInputSchema } from './semantic-query-schema.js';
+import { buildDatasetInputSchema } from './semantic-query-schema.js';
 import { generateDatasetTools } from './tools.js';
 import { createRenderingBuilderFactory } from './tests/support/sql-equality-harness.js';
 import { datasetOnTimeKey, datasetTimeKeys } from './utils/dataset-time-keys.js';
@@ -131,23 +131,6 @@ describe('multiple time keys', () => {
     });
   });
 
-  describe('metric queries', () => {
-    it('bucket base, grained and derived metrics on the selected axis', () => {
-      const revenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-      expect(client.toSQL(revenue, { by: 'week' })).toContain('created_at');
-      expect(client.toSQL(revenue, { by: 'week', timeKey: 'shippedAt' })).toContain('shipped_at');
-      expect(client.toSQL(revenue.by('week'), { timeKey: 'shippedAt' })).toContain('shipped_at');
-
-      const doubled = Orders.metric('doubled', {
-        uses: { r: revenue },
-        formula: ({ r }) => add(r, r),
-      });
-      expect(client.toSQL(doubled, { by: 'week', timeKey: 'shippedAt' })).toContain('shipped_at');
-
-      expect(client.validate(revenue, { by: 'week', timeKey: 'missing' }).errors.join(' ')).toContain('Unknown timeKey');
-    });
-  });
-
   describe('row scope', () => {
     const Scoped = dataset('scoped', {
       source: 'scoped_orders',
@@ -166,11 +149,9 @@ describe('multiple time keys', () => {
       },
     });
     const context = { runtime: { tenant: 'acme', constraints: [{ field: 'status', operator: 'eq' as const, value: 'paid' }] } };
-    const revenue = Scoped.metric('scopedRevenue', { measure: 'revenue' });
     const shapes: [string, () => string][] = [
       ['aggregate', () => client.toSQL(Scoped, { measures: ['revenue'], by: 'month', timeKey: 'shippedAt' }, context)],
       ['shift', () => client.toSQL(Scoped, { measures: ['prior'], by: 'month', timeKey: 'shippedAt', filters: shippedRange }, context)],
-      ['metric', () => client.toSQL(revenue, { by: 'month', timeKey: 'shippedAt' }, context)],
     ];
 
     it.each(shapes)('keeps tenant and enforced constraints on an alternate axis (%s)', (_shape, compile) => {
@@ -200,8 +181,6 @@ describe('multiple time keys', () => {
       expect(buildDatasetInputSchema(Orders, { timeKey: true }).safeParse(query).success).toBe(true);
       expect(buildDatasetInputSchema(Orders, { timeKey: true }).safeParse({ ...query, timeKey: 'missing' }).success).toBe(false);
       expect(buildDatasetInputSchema(SingleAxis, { timeKey: true }).safeParse({ measures: ['revenue'], timeKey: 'created_at' }).success).toBe(false);
-      expect(buildMetricInputSchema(Orders, 'totalRevenue', { timeKey: true }, Orders.metric('totalRevenue', { measure: 'revenue' }).contract())
-        .safeParse({ by: 'day', timeKey: 'shippedAt' }).success).toBe(true);
     });
 
     it.each([undefined, 'per-dataset'] as const)('passes the selected axis through generated tools (mode %s)', async mode => {

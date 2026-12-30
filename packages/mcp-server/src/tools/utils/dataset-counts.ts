@@ -3,7 +3,6 @@ import { getDatasetCatalog, projectAgentSafeCatalog, type DatasetCatalogSource }
 export interface DatasetCounts {
   dimensionCount: number;
   measureCount: number;
-  metricCount: number;
 }
 
 /**
@@ -18,7 +17,6 @@ export function agentDatasetCounts(name: string, dataset: DatasetCatalogSource):
     return {
       dimensionCount: projected.dimensions.length,
       measureCount: projected.measures.length,
-      metricCount: projected.metrics.length,
     };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
@@ -26,7 +24,6 @@ export function agentDatasetCounts(name: string, dataset: DatasetCatalogSource):
     return {
       dimensionCount: Object.keys(catalog.dimensions).length,
       measureCount: Object.keys(catalog.measures).length + Object.keys(catalog.derivedMeasures ?? {}).length,
-      metricCount: Object.keys(catalog.metrics).length,
     };
   }
 }

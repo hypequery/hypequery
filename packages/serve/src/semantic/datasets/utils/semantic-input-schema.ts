@@ -1,8 +1,5 @@
 /**
- * @deprecated Import these canonical schema builders from
+ * @deprecated Import this canonical schema builder from
  * `@hypequery/datasets/schemas`. This compatibility module contains no schema logic.
  */
-export {
-  buildDatasetInputSchema,
-  buildMetricInputSchema,
-} from '@hypequery/datasets/schemas';
+export { buildDatasetInputSchema } from '@hypequery/datasets/schemas';

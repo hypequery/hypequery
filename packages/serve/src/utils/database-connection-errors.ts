@@ -16,7 +16,7 @@ const CONNECTION_CODES = new Set([
   '57P03',
 ]);
 
-/** Errors that came from running a dataset or metric query. */
+/** Errors that came from running a dataset query. */
 const connectionErrors = new WeakSet<object>();
 
 function isConnectionFailure(error: unknown): error is object {

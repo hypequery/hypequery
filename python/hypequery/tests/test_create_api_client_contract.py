@@ -1,4 +1,4 @@
-"""`create_api` endpoints in the client contract: opting in, metric names, empty exports."""
+"""`create_api` endpoints in the client contract: opting in, empty exports."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ from hypequery.serve import (
     add_dataset_endpoint,
     create_api,
     create_dataset_endpoint,
-    create_metric_endpoint,
     export_client_contract,
     to_asgi_app,
 )
@@ -159,51 +158,6 @@ def test_a_client_profile_with_no_dataset_entry_to_apply_to_is_refused() -> None
         )
 
 
-# --- metric names ---------------------------------------------------------
-
-
-def test_a_metric_key_is_its_contract_id_and_output_alias() -> None:
-    executor = Executor(column="revenue")
-    client = create_dataset_client(executor=executor)
-    api = create_api(
-        auth=_authenticate,
-        client=client,
-        metrics={
-            "rev": create_metric_endpoint(
-                dataset=ORDERS, measure="revenue", client=client, client_profile=PROFILE
-            )
-        },
-    )
-    (endpoint,) = _endpoints(api).values()
-    assert (endpoint["id"], endpoint["path"]) == ("rev", "/metrics/rev")
-    assert list(endpoint["measures"]) == ["rev"]  # type: ignore[call-overload]
-    with AsgiClient(to_asgi_app(api)) as http:
-        response = http.post("/metrics/rev", json={}, headers=AUTH)
-    assert response.status_code == 200, response.text
-    assert list(response.json()["data"][0]) == ["rev"]
-
-
-def test_a_metric_named_differently_from_its_key_is_refused() -> None:
-    client = create_dataset_client(executor=Executor())
-    named = create_metric_endpoint(dataset=ORDERS, measure="revenue", name="sales", client=client)
-    with pytest.raises(ValueError, match="'rev' is named 'sales'"):
-        create_api(auth=_authenticate, client=client, metrics={"rev": named})
-    api = create_api(auth=_authenticate, client=client, metrics={"sales": named})
-    assert [route.path for route in api.routes if route.method == "POST"] == ["/metrics/sales"]
-
-
-def test_a_metric_key_cannot_shadow_a_dimension() -> None:
-    client = create_dataset_client(executor=Executor())
-    with pytest.raises(ValueError, match="shadow a dataset dimension"):
-        create_api(
-            auth=_authenticate,
-            client=client,
-            metrics={
-                "country": create_metric_endpoint(dataset=ORDERS, measure="total", client=client)
-            },
-        )
-
-
 # --- empty exports --------------------------------------------------------
 
 
@@ -213,14 +167,14 @@ def test_an_empty_build_export_names_the_endpoints_without_a_profile() -> None:
         auth=_authenticate,
         client=client,
         client_mount_path="/api",
-        datasets={"orders": ORDERS},
-        metrics={"rev": create_metric_endpoint(dataset=ORDERS, measure="revenue", client=client)},
+        datasets={"orders": ORDERS, "invoices": INVOICES},
     )
     with pytest.raises(ValueError, match="no endpoints") as raised:
         export_client_contract(api)
     assert str(raised.value).startswith(
         "The client contract has no endpoints: POST /api/datasets/orders/query, "
-        "POST /api/metrics/rev have no client_profile. Pass client_profile= to create_api"
+        "POST /api/datasets/invoices/query have no client_profile. "
+        "Pass client_profile= to create_api"
     )
     # The live authorized view may legitimately show a caller nothing.
     assert export_client_contract(api, view="authorized", auths={})["contract"]["endpoints"] == []

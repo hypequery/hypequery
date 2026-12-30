@@ -40,28 +40,12 @@ const Orders = dataset("orders", {
     revenue: measure.sum("total"),
     orderCount: measure.count("id"),
     uniqueUsers: measure.countDistinct("userId"),
+    avgOrderValue: measure.derived({
+      uses: { revenue: "revenue", orderCount: "orderCount" },
+      formula: ({ revenue, orderCount }) => divide(revenue, nullIfZero(orderCount)),
+    }),
   },
 });
-
-const totalRevenue = Orders.metric("totalRevenue", {
-  measure: "revenue",
-});
-
-const orderCount = Orders.metric("orderCount", {
-  measure: "orderCount",
-});
-
-const uniqueUsers = Orders.metric("uniqueUsers", {
-  measure: "uniqueUsers",
-});
-
-const avgOrderValue = Orders.metric("avgOrderValue", {
-  uses: { totalRevenue, orderCount },
-  formula: ({ totalRevenue, orderCount }) =>
-    divide(totalRevenue, nullIfZero(orderCount)),
-});
-
-const monthlyRevenue = totalRevenue.by("month");
 
 const BASE_PATH = "/api/analytics";
 
@@ -352,16 +336,17 @@ describe("Serve live integration — datasets", () => {
       expect(typeof body.meta?.timingMs).toBe("number");
     });
 
-    it("executes base metric endpoints with real countDistinct aggregation", async () => {
+    it("executes base measures with real countDistinct aggregation", async () => {
       const api = createAPI({
-        metrics: { uniqueUsers },
+        datasets: { orders: Orders },
         queryBuilder: db,
       });
 
       const response = await api.handler(
         createRequest({
-          path: "/metrics/uniqueUsers",
+          path: "/datasets/orders/query",
           body: {
+            measures: ["uniqueUsers"],
             dimensions: ["status"],
             orderBy: [{ field: "status", direction: "asc" }],
           },
@@ -386,16 +371,17 @@ describe("Serve live integration — datasets", () => {
       ]);
     });
 
-    it("executes derived metric endpoints against live ClickHouse data", async () => {
+    it("executes derived measures against live ClickHouse data", async () => {
       const api = createAPI({
-        metrics: { avgOrderValue },
+        datasets: { orders: Orders },
         queryBuilder: db,
       });
 
       const response = await api.handler(
         createRequest({
-          path: "/metrics/avgOrderValue",
+          path: "/datasets/orders/query",
           body: {
+            measures: ["avgOrderValue"],
             dimensions: ["status"],
             orderBy: [{ field: "status", direction: "asc" }],
           },
@@ -423,20 +409,20 @@ describe("Serve live integration — datasets", () => {
     it.each([
       { label: "default", trustedDiagnostics: undefined },
       { label: "trusted", trustedDiagnostics: true },
-    ])("executes grained metric endpoints with $label diagnostics", async ({ trustedDiagnostics }) => {
+    ])("executes grained measures with $label diagnostics", async ({ trustedDiagnostics }) => {
       const api = createAPI({
-        metrics: { monthlyRevenue: { metric: monthlyRevenue, trustedDiagnostics } },
+        datasets: { orders: { dataset: Orders, trustedDiagnostics } },
         queryBuilder: db,
       });
 
       const response = await api.handler(
         createRequest({
-          path: "/metrics/monthlyRevenue",
+          path: "/datasets/orders/query",
           headers: {
             "content-type": "application/json",
             "x-include-meta": "true",
           },
-          body: {},
+          body: { measures: ["revenue"], by: "month" },
         }),
       );
 
@@ -444,15 +430,15 @@ describe("Serve live integration — datasets", () => {
       const body = semanticBody(response);
       const rows = body.data.map((row) => ({
         period: toDateString(row.period),
-        totalRevenue: toNumber(row.totalRevenue),
+        revenue: toNumber(row.revenue),
       }));
 
       expect(rows).toEqual([
-        { period: "2023-01-01", totalRevenue: 144.75 },
+        { period: "2023-01-01", revenue: 144.75 },
       ]);
       expect(Object.keys(body.data[0])).toEqual([
         "period",
-        "totalRevenue",
+        "revenue",
       ]);
       if (trustedDiagnostics) {
         expect(body.meta).toMatchObject({

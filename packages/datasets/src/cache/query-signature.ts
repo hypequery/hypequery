@@ -4,7 +4,7 @@ import { windowQuerySignature } from '../utils/window-query-signature.js';
  * Canonical cache keys for semantic queries.
  *
  * A signature captures everything that changes a query's result set: the
- * target (dataset or metric), selected dimensions/measures, filters, ordering,
+ * dataset, selected dimensions/measures, filters, ordering,
  * pagination, time grain, the effective tenant scope, and any explicit cache
  * scope (see `SemanticCacheRuntime.scope`). Two calls with the
  * same signature are guaranteed to produce the same rows against the same
@@ -19,18 +19,13 @@ import type {
   DatasetHavingCondition,
   DatasetQuery,
   ExecutionContext,
-  GrainedMetricRef,
   DatasetFilterNode,
   MetricOrderBy,
-  MetricQuery,
-  MetricRef,
 } from '../types.js';
 import { isFilterGroup } from '../utils/filter-tree.js';
-import { getMetricGrain, getMetricRef, type MetricHandle } from '../utils/metric-handle.js';
 import { getRuntimeTenantPredicate } from '../utils/tenant-runtime.js';
 import { runtimeConstraints } from '../utils/row-scope.js';
 import { buildRelationshipBuilderContext } from '../utils/relationship-builder-plan.js';
-import { metricMeasureFilterFields } from '../utils/measure-filter-relationships.js';
 import { stableStringify } from '../utils/canonical-json.js';
 
 export { stableStringify };
@@ -85,9 +80,8 @@ function activatesTenantScopedJoin(
   ds: AnyDatasetInstance,
   query: JoinDrivingQuery,
   context?: ExecutionContext,
-  measureFilterFields?: readonly string[],
 ): boolean {
-  const joinCtx = buildRelationshipBuilderContext(ds, query, context, undefined, measureFilterFields);
+  const joinCtx = buildRelationshipBuilderContext(ds, query, context);
   return !!joinCtx && joinCtx.joins.some((join) => join.scope.length > 0);
 }
 
@@ -102,12 +96,10 @@ function tenantSignature(
   ds: AnyDatasetInstance,
   query: JoinDrivingQuery,
   context?: ExecutionContext,
-  /** A metric's measure filter fields; a dataset query's are derived from it. */
-  measureFilterFields?: readonly string[],
 ) {
   const predicate = getRuntimeTenantPredicate(context);
   if (!ds.tenantKey) {
-    if (predicate && activatesTenantScopedJoin(ds, query, context, measureFilterFields)) {
+    if (predicate && activatesTenantScopedJoin(ds, query, context)) {
       return { joinScoped: true, operator: predicate.operator, value: predicate.value };
     }
     return null;
@@ -174,36 +166,6 @@ export function buildDatasetQuerySignature(
     limit: query.limit ?? null,
     offset: query.offset ?? null,
     tenant: tenantSignature(ds, query, context),
-    ...constraintSignature(context),
-    scope: scopeSignature(context),
-  });
-}
-
-/** @deprecated See `buildDatasetQuerySignature`. */
-export function buildMetricQuerySignature(
-  metric: MetricRef | GrainedMetricRef,
-  query: MetricQuery,
-  context?: ExecutionContext,
-): string {
-  const ref = getMetricRef(metric as MetricHandle);
-  const grain = getMetricGrain(metric as MetricHandle, query);
-  return stableStringify({
-    v: SIGNATURE_VERSION,
-    kind: 'metric',
-    target: `${ref.dataset.name}.${ref.name}`,
-    source: ref.dataset.source,
-    ...(ref.dataset.sqlSource ? { sourceSha256: sqlSourceSha256(ref.dataset.sqlSource) } : {}),
-    ...(ref.dataset.rowResolution ? { rowResolution: ref.dataset.rowResolution } : {}),
-    metricKind: ref.spec.__type,
-    dimensions: query.dimensions ?? null,
-    filters: filterSignature(query.filters),
-    ...segmentSignature(ref.dataset, query.segments),
-    orderBy: orderBySignature(query.orderBy),
-    by: grain ?? null,
-    ...(query.timezone === undefined ? {} : { timezone: query.timezone }),
-    limit: query.limit ?? null,
-    offset: query.offset ?? null,
-    tenant: tenantSignature(ref.dataset, query, context, metricMeasureFilterFields(ref.dataset, ref.spec)),
     ...constraintSignature(context),
     scope: scopeSignature(context),
   });

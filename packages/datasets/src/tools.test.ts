@@ -47,23 +47,13 @@ describe('semantic dataset tools', () => {
     },
   });
 
-  const totalRevenue = Orders.metric('totalRevenue', {
-    measure: 'revenue',
-    label: 'Total Revenue',
-  });
-
   it('generates a catalog-mode query tool from dataset catalogs', async () => {
     const execute = vi.fn(async () => ({
       data: [{ status: 'paid', revenue: 42 }],
       meta: { sql: 'SELECT secret', rowCount: 1 },
     }));
     const [tool] = generateDatasetTools({
-      datasets: {
-        orders: {
-          ...Orders,
-          metrics: { totalRevenue },
-        },
-      },
+      datasets: { orders: Orders },
       analytics: { execute },
     });
 
@@ -173,86 +163,18 @@ describe('semantic dataset tools', () => {
     );
   });
 
-  it('generates per-dataset and per-metric tool shapes', () => {
+  it('generates per-dataset tool shapes', () => {
     const analytics = { execute: vi.fn() };
     const datasetTools = generateDatasetTools({
       datasets: { orders: Orders },
       analytics,
       mode: 'per-dataset',
     });
-    const metricTools = generateDatasetTools({
-      datasets: {
-        orders: {
-          ...Orders,
-          metrics: { totalRevenue },
-        },
-      },
-      analytics,
-      mode: 'per-metric',
-    });
-
     expect(datasetTools.map(tool => tool.name)).toEqual(['query_orders']);
     expect(datasetTools[0].parameters.required).toBeUndefined();
     expect(datasetTools[0].parameters.allOf).toBeDefined();
-    expect(metricTools.map(tool => tool.name)).toEqual(['query_totalRevenue']);
-    expect(metricTools[0].parameters.properties?.measures).toBeUndefined();
   });
 
-  it('rejects invalid per-metric order fields before execution', async () => {
-    const execute = vi.fn();
-    const [tool] = generateDatasetTools({
-      datasets: {
-        orders: {
-          ...Orders,
-          metrics: { totalRevenue },
-        },
-      },
-      analytics: { execute },
-      mode: 'per-metric',
-    });
-
-    await expect(
-      tool.execute({
-        orderBy: [{ field: 'revenue', direction: 'desc' }],
-      }),
-    ).rejects.toThrow('Invalid totalRevenue metric query: orderBy.0.field: Invalid option: expected one of');
-    expect(execute).not.toHaveBeenCalled();
-  });
-
-  it('accepts queryable relationship fields in generated metric tools', async () => {
-    const execute = vi.fn(async () => ({
-      data: [{ 'customer.country': 'US', totalRevenue: 42 }],
-    }));
-    const [tool] = generateDatasetTools({
-      datasets: {
-        orders: {
-          ...Orders,
-          metrics: { totalRevenue },
-        },
-      },
-      analytics: { execute },
-      mode: 'per-metric',
-    });
-
-    expect(tool.parameters.properties?.dimensions.items?.enum).toContain('customer.country');
-    expect(tool.parameters.properties?.orderBy.items?.properties?.field.enum).toContain('customer.country');
-
-    await tool.execute({
-      dimensions: ['customer.country'],
-      filters: [{ field: 'customer.country', operator: 'eq', value: 'US' }],
-      orderBy: [{ field: 'customer.country', direction: 'asc' }],
-    });
-
-    expect(execute).toHaveBeenCalledWith(
-      totalRevenue,
-      {
-        dimensions: ['customer.country'],
-        filters: [{ field: 'customer.country', operator: 'eq', value: 'US' }],
-        orderBy: [{ field: 'customer.country', direction: 'asc' }],
-      },
-      undefined,
-    );
-  });
 
   it('adapts generated tool metadata for OpenAI, AI SDK, and MCP runtimes', () => {
     const tools = generateDatasetTools({

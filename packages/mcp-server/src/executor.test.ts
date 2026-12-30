@@ -13,7 +13,6 @@ describe('HypequeryMCPExecutor', () => {
       description: 'Orders',
       dimensions: { region: {} },
       measures: { revenue: {} },
-      metrics: { totalRevenue: {} },
     },
   };
 
@@ -24,7 +23,6 @@ describe('HypequeryMCPExecutor', () => {
       tools: [
         { name: 'list_datasets' },
         { name: 'get_dataset_schema' },
-        { name: 'query_metric' },
         { name: 'query_dataset' },
       ],
     });

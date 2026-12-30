@@ -42,7 +42,7 @@ const { procedure, query, queries, serve, define } = initServe({
     },
     tenant: {
       type: 'TenantConfig (@hypequery/serve)',
-      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset and metric endpoints use each dataset `tenantKey`.',
+      description: 'Optional tenant isolation configuration. `column` scopes builder queries only; dataset endpoints use each dataset `tenantKey`.',
     },
     middlewares: {
       type: 'ServeMiddleware[]',

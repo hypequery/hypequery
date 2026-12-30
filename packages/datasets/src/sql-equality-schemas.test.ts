@@ -237,7 +237,6 @@ describe.each(SCHEMAS)('rehydrated $label emits byte-identical SQL', spec => {
   const cases = corpus(spec);
 
   it('covers every dataset axis and every relationship', () => {
-    expect(contractsFor(spec).every(contract => !('metrics' in contract))).toBe(true);
     const names = cases.map(entry => entry.name);
     for (const axis of ['dimensions ', 'measure ', 'measures ', 'filter ', 'grain ', 'order ', 'page ', 'join ']) {
       expect(names.filter(name => name.startsWith(axis)).length).toBeGreaterThan(0);

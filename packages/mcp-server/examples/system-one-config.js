@@ -40,11 +40,9 @@ const SystemOneDataset = dataset('system_one', {
   },
 });
 
-const rowCount = SystemOneDataset.metric('rowCount', { measure: 'rowCount' });
-
 // Export for MCP server
 export const datasets = publishDatasets()
-  .publish(SystemOneDataset, { alias: 'one', metrics: { rowCount } })
+  .publish(SystemOneDataset, { alias: 'one' })
   .build();
 
 export { analytics };

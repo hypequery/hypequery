@@ -25,12 +25,12 @@ describe('listDatasetsTool', () => {
       orders: {
         description: 'Order data',
         dimensions: { customerId: {}, region: {} },
-        metrics: { revenue: {}, count: {} },
+        measures: { revenue: {}, count: {} },
       },
       customers: {
         description: 'Customer data',
         dimensions: { id: {} },
-        metrics: { totalOrders: {} },
+        measures: { totalOrders: {} },
       },
     };
 
@@ -45,8 +45,7 @@ describe('listDatasetsTool', () => {
       name: 'orders',
       description: 'Order data',
       dimensionCount: 2,
-      measureCount: 0,
-      metricCount: 2,
+      measureCount: 2,
     });
 
     const customersDataset = data.datasets.find((d: any) => d.name === 'customers');
@@ -54,29 +53,7 @@ describe('listDatasetsTool', () => {
       name: 'customers',
       description: 'Customer data',
       dimensionCount: 1,
-      measureCount: 0,
-      metricCount: 1,
-    });
-  });
-
-  it('should count measures separately from named metrics', async () => {
-    const datasets = {
-      orders: {
-        description: 'Order data',
-        dimensions: { region: {} },
-        measures: { revenue: {}, orderCount: {} },
-        metrics: { totalRevenue: {} },
-      },
-    };
-
-    const result = await listDatasetsTool(datasets);
-    const data = JSON.parse(result.content[0].text);
-
-    expect(data.datasets[0]).toMatchObject({
-      name: 'orders',
-      dimensionCount: 1,
-      measureCount: 2,
-      metricCount: 1,
+      measureCount: 1,
     });
   });
 
@@ -98,7 +75,6 @@ describe('listDatasetsTool', () => {
       name: 'orders',
       dimensionCount: 1,
       measureCount: 1,
-      metricCount: 0,
     });
   });
 
@@ -123,7 +99,6 @@ describe('listDatasetsTool', () => {
     expect(listed.measureCount).toBe(3);
     expect(listed.measureCount).toBe(schema.measures.length);
     expect(listed.dimensionCount).toBe(schema.dimensions.length);
-    expect(listed.metricCount).toBe(schema.metrics.length);
   });
 
   it('should handle datasets with config descriptions', async () => {
@@ -133,7 +108,6 @@ describe('listDatasetsTool', () => {
           description: 'Event tracking data',
         },
         dimensions: {},
-        metrics: {},
       },
     };
 
@@ -147,7 +121,6 @@ describe('listDatasetsTool', () => {
     const datasets = {
       unknown: {
         dimensions: {},
-        metrics: {},
       },
     };
 
@@ -157,7 +130,7 @@ describe('listDatasetsTool', () => {
     expect(data.datasets[0].description).toBe('No description available');
   });
 
-  it('should handle datasets without dimensions or metrics', async () => {
+  it('should handle datasets without dimensions or measures', async () => {
     const datasets = {
       minimal: {
         description: 'Minimal dataset',
@@ -172,7 +145,6 @@ describe('listDatasetsTool', () => {
       description: 'Minimal dataset',
       dimensionCount: 0,
       measureCount: 0,
-      metricCount: 0,
     });
   });
 
@@ -182,7 +154,7 @@ describe('listDatasetsTool', () => {
       datasets[`dataset${i}`] = {
         description: `Dataset ${i}`,
         dimensions: { dim1: {}, dim2: {} },
-        metrics: { metric1: {} },
+        measures: { measure1: {} },
       };
     }
 

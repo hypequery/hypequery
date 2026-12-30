@@ -108,7 +108,7 @@ function legacyDimensions(input: UnknownRecord): AgentCatalogDataset['dimensions
  * against what this projection already publishes before it is emitted:
  * references that do not resolve to a declared dimension, filter, grain, or
  * sibling dataset are dropped rather than passed through. Otherwise a physical
- * column or tenant key sitting in a legacy `metrics`/`relationships` block
+ * column or tenant key sitting in a legacy `relationships` block
  * would reach the agent through `get_dataset_schema`.
  *
  * `registry` is the surrounding dataset map, used to resolve relationship
@@ -135,7 +135,6 @@ export function projectLegacyAgentDataset(
         : [],
     }))
     .filter((filter): filter is AgentCatalogFilter => filter.type !== undefined);
-  const filterNames = new Set(filters.map(filter => filter.name));
   const timeKey = text(input.timeKey) ?? text(config.timeKey);
   const freshnessInput = record(input.freshness);
   const freshness = Number.isSafeInteger(freshnessInput.maxAgeSeconds)
@@ -169,14 +168,6 @@ export function projectLegacyAgentDataset(
       name: measureName,
       ...optionalDescription(measure),
       ...semanticMetadata(measure),
-    })),
-    metrics: namedEntries(input.metrics).map(([metricName, metric]) => ({
-      name: metricName,
-      ...optionalDescription(metric),
-      ...semanticMetadata(metric),
-      dimensions: declaredNames(metric.dimensions, dimensionNames),
-      filters: declaredNames(metric.filters, filterNames),
-      grains: declaredNames(metric.grains, TIME_GRAINS),
     })),
     filters,
     relationships: namedEntries(input.relationships)

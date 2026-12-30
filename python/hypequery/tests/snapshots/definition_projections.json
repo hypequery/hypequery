@@ -54,7 +54,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "accounts",
       "orderableFields": [
         "name",
@@ -210,7 +209,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "customers",
       "orderableFields": [
         "id",
@@ -348,7 +346,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "events",
       "orderableFields": [
         "kind",
@@ -814,7 +811,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "orders",
       "orderableFields": [
         "status",
@@ -1057,7 +1053,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "profiles",
       "orderableFields": [
         "customer_id",
@@ -1125,7 +1120,6 @@
           "filterCount": 0
         }
       },
-      "metrics": {},
       "name": "regions",
       "orderableFields": [
         "code",
@@ -2751,7 +2745,6 @@
             "name": "accountCount"
           }
         ],
-        "metrics": [],
         "name": "accounts",
         "relationships": [],
         "timeDimension": null
@@ -2896,7 +2889,6 @@
             "name": "worstScore"
           }
         ],
-        "metrics": [],
         "name": "customers",
         "relationships": [
           {
@@ -2996,7 +2988,6 @@
             "name": "total"
           }
         ],
-        "metrics": [],
         "name": "events",
         "relationships": [],
         "timeDimension": "ts"
@@ -3249,7 +3240,6 @@
             "name": "variance"
           }
         ],
-        "metrics": [],
         "name": "orders",
         "relationships": [
           {
@@ -3341,7 +3331,6 @@
             "name": "profileCount"
           }
         ],
-        "metrics": [],
         "name": "profiles",
         "relationships": [],
         "timeDimension": null
@@ -3402,7 +3391,6 @@
             "name": "regionCount"
           }
         ],
-        "metrics": [],
         "name": "regions",
         "relationships": [],
         "timeDimension": null
@@ -3410,7 +3398,7 @@
     ]
   },
   "publicSemanticContract": {
-    "contentHash": "c18ba80161bb72d2607c45d4f87620869e475e68dec5b6c4b0c103d66c37e837",
+    "contentHash": "44d9b54943398b23802ee1f9cb91ba764d53a112ae1ec443975ab2eb7c9cac34",
     "datasets": {
       "accounts": {
         "dimensions": {
@@ -3465,7 +3453,6 @@
             "field": "name"
           }
         },
-        "metrics": {},
         "name": "accounts",
         "relationships": {},
         "requiresTenant": false,
@@ -3610,7 +3597,6 @@
             "field": "score"
           }
         },
-        "metrics": {},
         "name": "customers",
         "relationships": {
           "region": {
@@ -3715,7 +3701,6 @@
             "field": "value"
           }
         },
-        "metrics": {},
         "name": "events",
         "relationships": {},
         "requiresTenant": false,
@@ -4156,7 +4141,6 @@
             "field": "amount"
           }
         },
-        "metrics": {},
         "name": "orders",
         "relationships": {
           "account": {
@@ -4285,7 +4269,6 @@
             "field": "plan"
           }
         },
-        "metrics": {},
         "name": "profiles",
         "relationships": {},
         "requiresTenant": false,
@@ -4346,7 +4329,6 @@
             "field": "code"
           }
         },
-        "metrics": {},
         "name": "regions",
         "relationships": {},
         "requiresTenant": true,
@@ -4355,10 +4337,10 @@
         "tenantKey": "tenant_id"
       }
     },
-    "version": 3
+    "version": 4
   },
   "semanticContract": {
-    "contentHash": "43987d25b45a40ec0385b1d64615bff7e009e79296760c032359ef4c7431ab84",
+    "contentHash": "61629f260b12704f821c69f2ac9e1f2475845fb5bc67f9fca7ca52899da41cb7",
     "datasets": {
       "accounts": {
         "dimensions": {
@@ -4413,7 +4395,6 @@
             "field": "name"
           }
         },
-        "metrics": {},
         "name": "accounts",
         "relationships": {},
         "requiresTenant": false,
@@ -4558,7 +4539,6 @@
             "field": "score"
           }
         },
-        "metrics": {},
         "name": "customers",
         "relationships": {
           "region": {
@@ -4665,7 +4645,6 @@
             "field": "value"
           }
         },
-        "metrics": {},
         "name": "events",
         "relationships": {},
         "requiresTenant": false,
@@ -5106,7 +5085,6 @@
             "field": "amount"
           }
         },
-        "metrics": {},
         "name": "orders",
         "relationships": {
           "account": {
@@ -5235,7 +5213,6 @@
             "field": "plan"
           }
         },
-        "metrics": {},
         "name": "profiles",
         "relationships": {},
         "requiresTenant": false,
@@ -5296,7 +5273,6 @@
             "field": "code"
           }
         },
-        "metrics": {},
         "name": "regions",
         "relationships": {},
         "requiresTenant": true,
@@ -5305,6 +5281,6 @@
         "tenantKey": "tenant_id"
       }
     },
-    "version": 3
+    "version": 4
   }
 }

@@ -17,7 +17,7 @@ import { add, ceil, coalesce, divide, floor, multiply, nullIfZero, round, subtra
 import { measure } from '../measure.js';
 import { eq, inList } from '../query-helpers.js';
 import { belongsTo } from '../relationships.js';
-import type { DatasetQuery, MetricHandle, TimeGrain } from '../types.js';
+import type { DatasetQuery, TimeGrain } from '../types.js';
 
 const Customers = dataset('customers', {
   source: 'analytics.customers',
@@ -113,22 +113,6 @@ const Orders = dataset('orders', {
   },
 });
 
-const revenueInput = Orders.metric('revenue', { measure: 'revenue' });
-const ordersInput = Orders.metric('orders', { measure: 'orders' });
-const metrics: Record<string, MetricHandle> = {
-  total: Orders.metric('totalRevenue', { measure: 'revenue' }) as MetricHandle,
-  monthly: (Orders.metric('monthlyRevenue', { measure: 'revenue' }) as unknown as {
-    by(grain: TimeGrain): MetricHandle;
-  }).by('month'),
-  derived: Orders.metric('aov', {
-    uses: { revenue: revenueInput, orders: ordersInput },
-    formula: ({ revenue, orders }) => round(divide(revenue, nullIfZero(orders)), 2),
-  }) as MetricHandle,
-  derivedMonthly: (Orders.metric('monthlyAov', {
-    uses: { revenue: revenueInput, orders: ordersInput },
-    formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
-  }) as unknown as { by(grain: TimeGrain): MetricHandle }).by('week'),
-};
 
 const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
 const TENANT = { runtime: { tenant: { id: 'acme' } } } as const;
@@ -199,10 +183,6 @@ describe('golden datasets SQL (ClickHouse)', () => {
     await expect(golden(compilation)).toMatchFileSnapshot(`./golden-sql/dataset-${name}.sql`);
   });
 
-  it.each(Object.entries(metrics))('metric %s', async (name, metric) => {
-    const sql = client.toSQL(metric as never, { dimensions: ['status'], limit: 5 } as never, TENANT);
-    await expect(`-- sql\n${sql}\n`).toMatchFileSnapshot(`./golden-sql/metric-${name}.sql`);
-  });
 
   it('the corpus covers every emission plan', () => {
     const plans = new Set(Object.values(datasetCases).map(query => client.compileDataset(Orders, query as never, TENANT).describe().plan));

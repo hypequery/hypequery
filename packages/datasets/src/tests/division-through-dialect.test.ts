@@ -15,7 +15,7 @@ import { dimension } from '../field.js';
 import { divide, nullIfZero, round } from '../formulas.js';
 import { measure } from '../measure.js';
 import type { QueryBuilderFactoryLike } from '../query-builder-protocol.js';
-import type { DatasetQuery, MetricHandle, TimeGrain } from '../types.js';
+import type { DatasetQuery } from '../types.js';
 import { clickhouseDatasetSqlDialect } from '../utils/clickhouse-dataset-sql-dialect.js';
 import { defineDatasetSqlDialectRules } from '../utils/dataset-sql-dialect.js';
 import { createRenderingBuilderFactory } from './support/sql-equality-harness.js';
@@ -46,9 +46,6 @@ const Orders = dataset('orders', {
     priorAov: measure.shift('aov', { amount: 1, unit: 'month' }),
   },
 });
-const ratioInputs = { completed: Orders.metric('c', { measure: 'completed' }), orders: Orders.metric('o', { measure: 'orders' }) };
-const Rate = Orders.metric('rate', { uses: ratioInputs, formula: ({ completed, orders }) => divide(completed, nullIfZero(orders)) }) as MetricHandle;
-const MonthlyRate = (Orders.metric('monthlyRate', { uses: ratioInputs, formula: ({ completed, orders }) => divide(completed, nullIfZero(orders)) }) as unknown as { by(grain: TimeGrain): MetricHandle }).by('month');
 
 const factory: QueryBuilderFactoryLike = { ...createRenderingBuilderFactory(), datasetSqlDialect: markedDivision };
 const client = createDatasetClient({ queryBuilder: factory });
@@ -77,9 +74,5 @@ describe('every planner division goes through the dialect', () => {
   it.each(Object.entries(datasetPaths))('dataset: %s', (_name, query) => {
     const compilation = client.compileDataset(Orders, query as never);
     expectNoBareDivision(compilation.sql);
-  });
-
-  it.each([['derived metric', Rate], ['grained derived metric', MonthlyRate]] as const)('%s', (_name, metric) => {
-    expectNoBareDivision(client.toSQL(metric as never, {} as never));
   });
 });

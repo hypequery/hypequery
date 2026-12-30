@@ -32,7 +32,6 @@ class ClientContractToolSchemas(TypedDict):
 
     contract: ProtocolClientContract
     query_dataset: JsonSchema
-    query_metric: JsonSchema
     manifest_hash: str
 
 
@@ -148,24 +147,19 @@ def _endpoint_schema(endpoint: ProtocolClientEndpoint) -> JsonSchema:
             {"type": "boolean"} if endpoint["metadata"] else {"type": "boolean", "const": False}
         ),
     }
-    if endpoint["kind"] == "dataset":
-        properties["measures"] = _array(
-            _enumeration(endpoint["measures"]), maximum=limits["maxMeasures"]
-        )
-        properties["having"] = _array(
-            _predicates(endpoint, having=True), maximum=limits["maxPredicates"]
-        )
+    properties["measures"] = _array(
+        _enumeration(endpoint["measures"]), maximum=limits["maxMeasures"]
+    )
+    properties["having"] = _array(
+        _predicates(endpoint, having=True), maximum=limits["maxPredicates"]
+    )
     time = endpoint["time"]
     if time is not None:
         properties["grain"] = _enumeration(time["grains"])
         if time["timezone"]:
             properties["timezone"] = {"type": "string"}
     properties["dataset"] = _constant(endpoint["dataset"])
-    required = ["dataset"]
-    if endpoint["kind"] == "metric":
-        properties["metric"] = _constant(endpoint["id"])
-        required.append("metric")
-    return _object(properties, required)
+    return _object(properties, ["dataset"])
 
 
 def _tool_schema(schemas: Sequence[JsonSchema], uncallable: Sequence[str]) -> JsonSchema:
@@ -177,14 +171,15 @@ def _tool_schema(schemas: Sequence[JsonSchema], uncallable: Sequence[str]) -> Js
 
 
 def build_client_contract_tool_schemas(value: object) -> ClientContractToolSchemas:
-    """Compile the `query_dataset` and `query_metric` input schemas for a signed contract."""
+    """Compile the `query_dataset` input schema for a signed contract.
+
+    Metric endpoints, which older servers still publish, are not offered.
+    """
 
     contract = validate_protocol_client_contract(value)
     datasets = [e for e in contract["endpoints"] if e["kind"] == "dataset"]
-    metrics = [e for e in contract["endpoints"] if e["kind"] == "metric"]
     return {
         "contract": contract,
         "query_dataset": _tool_schema([_endpoint_schema(e) for e in datasets], ("dataset",)),
-        "query_metric": _tool_schema([_endpoint_schema(e) for e in metrics], ("dataset", "metric")),
         "manifest_hash": contract["contentHash"],
     }

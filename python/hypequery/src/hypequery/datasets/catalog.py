@@ -122,7 +122,6 @@ class DatasetCatalog(TypedDict):
     dimensions: dict[str, DimensionCatalogEntry]
     measures: dict[str, MeasureCatalogEntry]
     derivedMeasures: NotRequired[dict[str, dict[str, object]]]
-    metrics: dict[str, object]
     filters: dict[str, FilterCatalogEntry]
     relationships: dict[str, RelationshipCatalogEntry]
     limits: NotRequired[DatasetLimitsEntry]
@@ -278,8 +277,6 @@ def get_dataset_catalog(dataset: Dataset, *, registry: DatasetRegistry) -> Datas
     }
     if derived:
         catalog["derivedMeasures"] = derived
-    # Python has no metric definitions yet; the key stays so the shape matches.
-    catalog["metrics"] = {}
     catalog["filters"] = {
         name: _filter_entry(definition, dimensions) for name, definition in dataset.filters.items()
     }

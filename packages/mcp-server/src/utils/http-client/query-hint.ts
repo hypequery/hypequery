@@ -9,11 +9,8 @@ const MAX_NAMES = 50;
  * offers this principal), never a submitted value. Python's `hypequery.mcp`
  * builds the same text.
  */
-export function clientQueryTargetHint(contract: ProtocolClientContract, tool: string): string {
-  if (tool === 'query_dataset') {
-    return offered('Datasets', contract.endpoints.filter(e => e.kind === 'dataset').map(e => quote(e.id)));
-  }
-  return offered('Metrics', contract.endpoints.filter(e => e.kind === 'metric').map(e => `${quote(e.id)} on ${quote(e.dataset)}`));
+export function clientQueryTargetHint(contract: ProtocolClientContract): string {
+  return offered('Datasets', contract.endpoints.filter(e => e.kind === 'dataset').map(e => quote(e.id)));
 }
 
 /**

@@ -17,8 +17,6 @@ import {
   type DatasetRowFor,
   type DimensionResultValue,
   type InferDimensionType,
-  type MetricRow,
-  type MetricRowFor,
 } from '../src/index.js';
 
 type Assert<T extends true> = T;
@@ -53,7 +51,6 @@ const Events = dataset('events', {
   },
 });
 
-const eventCount = Events.metric('eventCount', { measure: 'eventCount' });
 const analytics = createDatasetClient({ queryBuilder: {} as never });
 
 // --- The wire-value type itself ---------------------------------------------------
@@ -94,40 +91,14 @@ async function assertDatasetRows() {
   void periodWithoutNull;
 }
 
-// --- createDatasetClient({ queryBuilder }) metric rows -----------------------------
-async function assertMetricRows() {
-  const result = await analytics.execute(eventCount, {
-    dimensions: ['userId', 'isPaid'] as const,
-    by: 'day',
-  });
-  const row = result.data[0]!;
-
-  type _UserId = Assert<Equal<typeof row.userId, number | string | null | undefined>>;
-  type _IsPaid = Assert<Equal<typeof row.isPaid, boolean | null | undefined>>;
-  type _Value = Assert<Equal<typeof row.eventCount, string | null | undefined>>;
-  type _Period = Assert<Equal<typeof row.period, string | null | undefined>>;
-
-  // @ts-expect-error unselected dimensions are not exposed
-  void row.country;
-}
-
 // --- Exported row types --------------------------------------------------------------
 type ProjectedDatasetRow = DatasetRowFor<typeof Events, { dimensions: ['userId']; by: 'week' }>;
 type _ProjectedUserId = Assert<Equal<ProjectedDatasetRow['userId'], number | string | null | undefined>>;
 type _ProjectedPeriod = Assert<Equal<ProjectedDatasetRow['period'], string | null | undefined>>;
-
-type ProjectedMetricRow = MetricRowFor<typeof Events, 'eventCount', { dimensions: ['userId'] }>;
-type _ProjectedMetricUserId = Assert<Equal<ProjectedMetricRow['userId'], number | string | null | undefined>>;
-type _ProjectedMetricKeys = Assert<Equal<keyof ProjectedMetricRow, 'userId' | 'eventCount'>>;
 
 type BroadDatasetRow = DatasetRow<typeof Events>;
 type _BroadUserId = Assert<Equal<BroadDatasetRow['userId'], number | string | null | undefined>>;
 type _BroadRelatedPlan = Assert<Equal<BroadDatasetRow['user.plan'], string | null | undefined>>;
 type _BroadPeriod = Assert<Equal<BroadDatasetRow['period'], string | null | undefined>>;
 
-type BroadMetricRow = MetricRow<typeof Events, 'eventCount'>;
-type _BroadMetricUserId = Assert<Equal<BroadMetricRow['userId'], number | string | null | undefined>>;
-type _BroadMetricPeriod = Assert<Equal<BroadMetricRow['period'], string | null | undefined>>;
-
 void assertDatasetRows;
-void assertMetricRows;

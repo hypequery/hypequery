@@ -1,13 +1,13 @@
 /**
- * Formula helpers for derived metrics.
+ * Formula helpers for derived measures.
  *
  * These are symbolic — they build FormulaExpr objects that get compiled to SQL
  * by the semantic query engine. They do not produce raw SQL strings directly.
  *
  * @example
  * ```ts
- * const avgOrderValue = Orders.metric("avgOrderValue", {
- *   uses: { revenue: totalRevenue, orders: orderCount },
+ * const averageOrderValue = measure.derived({
+ *   uses: { revenue: 'totalRevenue', orders: 'orderCount' },
  *   formula: ({ revenue, orders }) => divide(revenue, nullIfZero(orders)),
  * });
  * ```

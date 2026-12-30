@@ -3,7 +3,6 @@ import { dataset } from './dataset.js';
 import { dimension } from './field.js';
 import { measure } from './measure.js';
 import { divide } from './formulas.js';
-import { approxCountDistinct } from './aggregations.js';
 import { createDatasetClient } from './executor.js';
 import { getDatasetCatalog } from './catalog.js';
 import { serializeSemanticContract } from './contract.js';
@@ -72,7 +71,7 @@ describe('approxCountDistinct', () => {
   });
 
   it('is exported as an aggregation helper', () => {
-    expect(approxCountDistinct('user_id')).toMatchObject({ aggregation: 'approxCountDistinct', field: 'user_id' });
+    expect(measure.approxCountDistinct('user_id')).toMatchObject({ aggregation: 'approxCountDistinct', field: 'user_id' });
   });
 });
 

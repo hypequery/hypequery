@@ -13,11 +13,9 @@ const orders = dataset('orders', {
   dimensions: { country: dimension.string(), amount: dimension.number() },
   measures: { revenue: measure.sum('amount') },
 });
-const revenue = orders.metric('revenue', { measure: 'revenue' });
 
 const endpoints: readonly DatasetClientEndpoint[] = [
   { dataset: orders, path: '/datasets/orders/query', profile: { maxLimit: 500, defaultTimezone: 'UTC' } },
-  { dataset: orders, path: '/metrics/revenue', metric: revenue, name: 'revenue' },
 ];
 const options: BuildDatasetClientContractOptions = { mountPath: '/v1', view: 'build' };
 const prepared: PreparedProtocolClientContract = buildDatasetClientContract(endpoints, options);

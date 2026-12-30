@@ -46,10 +46,6 @@ describe('dataset catalog', () => {
       maxMeasures: 2,
     },
   });
-  const revenue = Orders.metric('revenue', {
-    measure: 'revenue',
-    label: 'Revenue KPI',
-  });
 
   it('normalizes a dataset instance into catalog metadata', () => {
     const catalog = getDatasetCatalog(Orders);
@@ -91,7 +87,6 @@ describe('dataset catalog', () => {
       label: 'Revenue',
       filterCount: 0,
     });
-    expect(catalog.metrics).toEqual({});
     expect(catalog.filters.status).toMatchObject({
       field: 'status',
       operators: ['eq', 'in'],
@@ -104,24 +99,6 @@ describe('dataset catalog', () => {
       to: 'id',
       queryable: true,
       fields: ['customer.id', 'customer.country'],
-    });
-  });
-
-  it('includes named metrics when a registry attaches them to a dataset', () => {
-    const catalog = getDatasetCatalog({
-      ...Orders,
-      metrics: { revenue },
-    });
-
-    expect(catalog.metrics.revenue).toMatchObject({
-      kind: 'metric',
-      dataset: 'orders',
-      valueType: 'number',
-      label: 'Revenue KPI',
-      dimensions: ['id', 'customerId', 'status', 'createdAt', 'amount'],
-      measures: ['revenue', 'orderCount'],
-      filters: ['status'],
-      grains: ['minute', 'hour', 'day', 'week', 'month', 'quarter', 'year'],
     });
   });
 

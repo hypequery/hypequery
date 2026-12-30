@@ -3,20 +3,9 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import type { AnyDatasetInstance, FormulaExpr } from '../types.js';
 import { stableStringify } from '../utils/canonical-json.js';
 
-const LOCAL_DEFINITION_DOMAIN = 'hypequery.ts.local-definitions.v2\0';
+const LOCAL_DEFINITION_DOMAIN = 'hypequery.ts.local-definitions.v3\0';
 
-/**
- * Library-created methods, by the `__type` of the object that carries them.
- * They read only state that is described alongside them, so they contribute
- * nothing of their own.
- */
-const LIBRARY_METHODS: Readonly<Record<string, readonly string[]>> = {
-  dataset: ['metric'],
-  metric_ref: ['by', 'contract'],
-  grained_metric_ref: ['contract'],
-};
-
-type Owner = { __type?: unknown; uses?: unknown; formula?: unknown };
+type Owner = { uses?: unknown; formula?: unknown };
 
 function isDataset(value: unknown): value is AnyDatasetInstance {
   return (
@@ -37,7 +26,7 @@ function isFormulaExpr(value: unknown): value is FormulaExpr {
 }
 
 /**
- * The formula's own SQL, which derived metrics execute. `null` when it throws:
+ * The formula's own SQL, which derived measures execute. `null` when it throws:
  * derived measures compile the expression instead, so it need not render.
  */
 function formulaSql(formula: FormulaExpr): string | null {
@@ -134,10 +123,6 @@ class DefinitionDescriber {
       if (!isFormulaExpr(result)) return undescribable(key);
       return { expression: this.describe(result.expression, seen), sql: formulaSql(result) };
     }
-    const type = typeof owner?.__type === 'string' ? owner.__type : undefined;
-    if (type !== undefined && key !== undefined && LIBRARY_METHODS[type]?.includes(key)) {
-      return 'method';
-    }
     return undescribable(key);
   }
 }
@@ -145,7 +130,7 @@ class DefinitionDescriber {
 /**
  * The local definition identity RFC 0009 leaves implementation-defined: a
  * digest of every definition that could affect the rows of a query over
- * `root`, plus the metric spec, cache scope, timezone, and alternate time axis
+ * `root`, plus the cache scope, timezone, and alternate time axis
  * when present.
  *
  * Throws when a definition holds a function it cannot describe safely; the
@@ -157,14 +142,12 @@ class DefinitionDescriber {
  */
 export function localDefinitionIdentity(
   root: AnyDatasetInstance,
-  extra: { metric?: unknown; scope?: string; timezone?: string; timeKey?: string; engine?: string } = {},
+  extra: { scope?: string; timezone?: string; timeKey?: string; engine?: string } = {},
 ): string {
   const describer = new DefinitionDescriber();
   describer.reference(root);
-  const metric = extra.metric === undefined ? null : describer.describe(extra.metric, new WeakSet());
   const description = stableStringify({
     datasets: describer.describeDatasets(),
-    metric,
     scope: extra.scope ?? null,
     timezone: extra.timezone ?? null,
     // Present only for an alternate axis, so default queries keep their keys.

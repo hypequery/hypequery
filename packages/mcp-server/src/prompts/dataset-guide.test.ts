@@ -68,7 +68,6 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('## How to Query');
     expect(text).toContain('list_datasets');
     expect(text).toContain('get_dataset_schema');
-    expect(text).toContain('query_metric');
     expect(text).toContain('query_dataset');
     expect(text).toContain('## Filter Operators');
     expect(text).toContain('## Time Grains');
@@ -82,7 +81,7 @@ describe('datasetGuidePrompt', () => {
           region: {},
           status: {},
         },
-        metrics: {
+        measures: {
           revenue: {},
           count: {},
           avgOrderValue: {},
@@ -101,7 +100,7 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('- customerId');
     expect(text).toContain('- region');
     expect(text).toContain('- status');
-    expect(text).toContain('## Available Metrics');
+    expect(text).toContain('## Available Measures');
     expect(text).toContain('- revenue');
     expect(text).toContain('- count');
     expect(text).toContain('- avgOrderValue');
@@ -109,7 +108,7 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('## Tips');
   });
 
-  it('should handle dataset with no dimensions or metrics', () => {
+  it('should handle dataset with no dimensions or measures', () => {
     const datasets = {
       empty: {},
     };
@@ -119,7 +118,7 @@ describe('datasetGuidePrompt', () => {
 
     expect(text).toContain('# Querying the empty dataset');
     expect(text).toContain('## Available Dimensions');
-    expect(text).toContain('## Available Metrics');
+    expect(text).toContain('## Available Measures');
   });
 
   it('should handle dataset with only dimensions', () => {
@@ -139,13 +138,13 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('- id');
     expect(text).toContain('- name');
     expect(text).toContain('- email');
-    expect(text).toContain('## Available Metrics');
+    expect(text).toContain('## Available Measures');
   });
 
-  it('should handle dataset with only metrics', () => {
+  it('should handle dataset with only measures', () => {
     const datasets = {
       analytics: {
-        metrics: {
+        measures: {
           totalUsers: {},
           activeUsers: {},
           churnRate: {},
@@ -157,20 +156,20 @@ describe('datasetGuidePrompt', () => {
     const text = result.messages[0].content.text;
 
     expect(text).toContain('## Available Dimensions');
-    expect(text).toContain('## Available Metrics');
+    expect(text).toContain('## Available Measures');
     expect(text).toContain('- totalUsers');
     expect(text).toContain('- activeUsers');
     expect(text).toContain('- churnRate');
   });
 
-  it('should include example queries using actual dimension and metric names', () => {
+  it('should include example queries using actual dimension and measure names', () => {
     const datasets = {
       sales: {
         dimensions: {
           territory: {},
           product: {},
         },
-        metrics: {
+        measures: {
           totalSales: {},
           unitsSold: {},
         },
@@ -180,7 +179,7 @@ describe('datasetGuidePrompt', () => {
     const result = datasetGuidePrompt(datasets, 'sales');
     const text = result.messages[0].content.text;
 
-    expect(text).toContain('### Simple metric query');
+    expect(text).toContain('### One measure');
     expect(text).toContain('"totalSales"');
     expect(text).toContain('### Grouped by dimension');
     expect(text).toContain('"territory"');
@@ -188,11 +187,11 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('where product =');
   });
 
-  it('should use fallback names when dimensions or metrics are empty', () => {
+  it('should use fallback names when dimensions or measures are empty', () => {
     const datasets = {
       minimal: {
         dimensions: {},
-        metrics: {},
+        measures: {},
       },
     };
 
@@ -264,7 +263,6 @@ describe('datasetGuidePrompt', () => {
     expect(text).toContain('## Example Workflow');
     expect(text).toContain('list_datasets()');
     expect(text).toContain('get_dataset_schema({ dataset: "orders" })');
-    expect(text).toContain('query_metric');
   });
 
   it('should format prompt message structure correctly', () => {

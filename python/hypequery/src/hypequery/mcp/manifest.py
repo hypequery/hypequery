@@ -80,12 +80,11 @@ def _profile_output() -> JsonSchema:
         {
             "type": "object",
             "additionalProperties": False,
-            "required": ["name", "queryable", "endpoints"],
+            "required": ["name", "endpoints"],
             "properties": {
                 "name": {"type": "string"},
                 "label": {"type": "string"},
                 "description": {"type": "string"},
-                "queryable": {"type": "boolean"},
                 "endpoints": {"type": "array", "items": {"type": "object"}},
             },
         }
@@ -163,19 +162,15 @@ def _list_output(*, business_context: bool = False) -> JsonSchema:
                         "required": [
                             "name",
                             "description",
-                            "queryable",
                             "dimensionCount",
                             "measureCount",
-                            "metricCount",
                         ],
                         "properties": {
                             "name": {"type": "string"},
                             "label": {"type": "string"},
                             "description": {"type": "string"},
-                            "queryable": {"type": "boolean"},
                             "dimensionCount": _count(),
                             "measureCount": _count(),
-                            "metricCount": _count(),
                         },
                     },
                 },
@@ -266,13 +261,10 @@ def _query_tool(
     ]
 
 
-LIST_DATASETS_DESCRIPTION = (
-    "List authorized dataset groups with their descriptions, including "
-    "metric-only groups whose queryable flag is false."
-)
+LIST_DATASETS_DESCRIPTION = "List authorized dataset groups with their descriptions."
 #: The client-contract wording plus `@hypequery/mcp`'s business-context clause.
-#: The bridge keeps its own first sentence: it lists an authorized subset, which
-#: may include metric-only groups, not every dataset in the semantic layer.
+#: The bridge keeps its own first sentence: it lists an authorized subset,
+#: not every dataset in the semantic layer.
 LIST_DATASETS_WITH_CONTEXT_DESCRIPTION = (
     f"{LIST_DATASETS_DESCRIPTION} Also returns the business context "
     "(KPIs, glossary, conventions, caveats) to interpret them."
@@ -342,12 +334,6 @@ def client_tool_manifest(
                 "outputSchema": _profile_output(),
                 "annotations": _annotations("Inspect dataset schema"),
             },
-            *_query_tool(
-                schemas["query_metric"],
-                "query_metric",
-                "Query named metric",
-                "Execute a metric query with optional dimensions, filters, time grain, and sorting",
-            ),
             *_query_tool(
                 schemas["query_dataset"],
                 "query_dataset",

@@ -46,22 +46,13 @@ describe('query timezone against ClickHouse', () => {
 
   it.each([
     ['UTC', '50', '60'], ['Asia/Tokyo', '30', '30'], ['America/New_York', '70', '100'],
-  ])('keeps base, window, derived, and metric populations consistent in %s', async (timezone, revenue, running) => {
+  ])('keeps base, window, and derived populations consistent in %s', async (timezone, revenue, running) => {
     const base = await client.execute(TokyoSource, { by: 'day', measures: ['revenue'], filters, timezone });
     const windows = await client.execute(TokyoSource, { by: 'day', measures: ['revenue', 'running'], filters, timezone });
     const derived = await client.execute(TokyoSource, { by: 'day', measures: ['revenue', 'doubled'], filters, timezone });
-    const metric = TokyoSource.metric('metricRevenue', { measure: 'revenue' }).by('day');
-    const metricResult = await client.execute(metric, { filters, timezone });
-    const doubledMetric = TokyoSource.metric('doubledMetric', {
-      uses: { value: TokyoSource.metric('base', { measure: 'revenue' }) },
-      formula: ({ value }) => add(value, value),
-    });
-    const derivedMetric = await client.execute(doubledMetric, { by: 'day', filters, timezone });
     expect(base.data).toEqual([{ period: '2026-01-02 00:00:00', revenue }]);
     expect(windows.data.map(row => [row.revenue, row.running])).toEqual([[revenue, running]]);
     expect(derived.data[0].doubled).toBe(String(Number(revenue) * 2));
-    expect(metricResult.data[0].metricRevenue).toBe(revenue);
-    expect(derivedMetric.data[0].doubledMetric).toBe(String(Number(revenue) * 2));
   });
 
   it('defaults to UTC, applies the client default, and partitions cached overrides', async () => {

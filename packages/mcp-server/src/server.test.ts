@@ -39,7 +39,7 @@ describe('HypequeryMCPServer', () => {
       dimensions: {
         region: {},
       },
-      metrics: {
+      measures: {
         revenue: {},
       },
     },
@@ -89,7 +89,6 @@ describe('HypequeryMCPServer', () => {
         orders: {
           tenantKey: 'tenant_id',
           dimensions: {},
-          metrics: {},
         },
       },
       analytics: mockAnalytics,
@@ -98,9 +97,9 @@ describe('HypequeryMCPServer', () => {
 
   it('should accept multiple datasets', () => {
     const datasets = {
-      orders: { dimensions: {}, metrics: {} },
-      customers: { dimensions: {}, metrics: {} },
-      products: { dimensions: {}, metrics: {} },
+      orders: { dimensions: {} },
+      customers: { dimensions: {} },
+      products: { dimensions: {} },
     };
 
     const server = new HypequeryMCPServer({
@@ -144,19 +143,11 @@ describe('HypequeryMCPServer', () => {
         inputSchema: { properties: Record<string, any>; anyOf?: unknown };
       }>;
     };
-    const metric = result.tools.find(tool => tool.name === 'query_metric');
     const dataset = result.tools.find(tool => tool.name === 'query_dataset');
     // Advertised flat, as model APIs require; the limits survive flattening.
-    expect(metric?.inputSchema.anyOf).toBeUndefined();
     expect(dataset?.inputSchema.anyOf).toBeUndefined();
-    const metricProperties = metric?.inputSchema.properties;
     const datasetProperties = dataset?.inputSchema.properties;
 
-    expect(metricProperties?.dataset.enum).toEqual(['orders']);
-    expect(metricProperties?.dimensions.maxItems).toBe(1);
-    expect(metricProperties?.filters.maxItems).toBe(2);
-    expect(metricProperties?.orderBy.maxItems).toBe(5);
-    expect(metricProperties?.limit.maximum).toBe(6);
     expect(datasetProperties?.dimensions.maxItems).toBe(1);
     expect(datasetProperties?.measures.maxItems).toBe(3);
     expect(datasetProperties?.filters.maxItems).toBe(2);
@@ -223,7 +214,6 @@ describe('HypequeryMCPServer', () => {
     const orders = {
       tenantKey: 'tenant_id',
       dimensions: {},
-      metrics: {},
     };
 
     new HypequeryMCPServer({
@@ -274,7 +264,6 @@ describe('HypequeryMCPServer', () => {
     } as any;
     const orders = {
       dimensions: {},
-      metrics: {},
     };
 
     new HypequeryMCPServer({
@@ -375,7 +364,7 @@ describe('HypequeryMCPServer with complex datasets', () => {
     const datasets = {
       orders: {
         dimensions: { customerId: {} },
-        metrics: { revenue: {} },
+        measures: { revenue: {} },
         relationships: {
           customer: {
             type: 'many-to-one',
@@ -385,7 +374,7 @@ describe('HypequeryMCPServer with complex datasets', () => {
       },
       customers: {
         dimensions: { id: {} },
-        metrics: { totalOrders: {} },
+        measures: { totalOrders: {} },
       },
     };
 
@@ -408,7 +397,6 @@ describe('HypequeryMCPServer with complex datasets', () => {
           tenantKey: 'company_id',
         },
         dimensions: {},
-        metrics: {},
       },
     };
 
@@ -421,14 +409,14 @@ describe('HypequeryMCPServer with complex datasets', () => {
     expect(server).toBeInstanceOf(HypequeryMCPServer);
   });
 
-  it('should handle dataset with nested metric definitions', () => {
+  it('should handle dataset with nested measure definitions', () => {
     const datasets = {
       analytics: {
         dimensions: {
           source: { type: 'string' },
           campaign: { type: 'string' },
         },
-        metrics: {
+        measures: {
           visitors: {
             type: 'count',
             aggregation: 'count',

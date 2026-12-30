@@ -1,6 +1,6 @@
 ---
 name: hypequery-datasets
-description: Author and change hypequery semantic-layer datasets for ClickHouse in TypeScript (@hypequery/datasets) or Python (hypequery). Use when defining or editing dimensions, measures, derived measures, metrics, relationships, tenant keys or time grains, scaffolding datasets from a ClickHouse schema, or exposing them over HTTP or MCP.
+description: Author and change hypequery semantic-layer datasets for ClickHouse in TypeScript (@hypequery/datasets) or Python (hypequery). Use when defining or editing dimensions, measures, derived measures, relationships, tenant keys or time grains, scaffolding datasets from a ClickHouse schema, or exposing them over HTTP or MCP.
 ---
 
 # hypequery datasets

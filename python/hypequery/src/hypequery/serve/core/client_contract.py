@@ -36,8 +36,6 @@ class ClientEndpointBinding:
     policy: EndpointPolicy
     profile: ClientQueryProfile
     path: str
-    measure: str | None = None
-    name: str | None = None
     route: Route | None = None
     related: frozenset[str] = frozenset()
 
@@ -52,8 +50,6 @@ class ClientEndpointBinding:
         return ClientEndpointDefinition(
             dataset=self.dataset,
             path=path,
-            measure=self.measure,
-            name=self.name,
             related=self.related,
             profile=replace(
                 self.profile, max_limit=maximum, default_timezone=self.client.default_timezone
@@ -111,7 +107,7 @@ class ClientEndpointRegistry:
 
     @property
     def omitted(self) -> tuple[Route, ...]:
-        """Dataset and metric routes installed without a client profile."""
+        """Dataset routes installed without a client profile."""
         return tuple(self._omitted)
 
     def omit(self, route: Route) -> None:

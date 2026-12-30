@@ -16,13 +16,13 @@ def empty_export_message(api: Api) -> str:
     ]
     if not omitted:
         return (
-            "The client contract has no endpoints: the API serves no dataset or metric "
-            "endpoints with a client_profile."
+            "The client contract has no endpoints: the API serves no dataset endpoints "
+            "with a client_profile."
         )
     return (
         "The client contract has no endpoints: "
         + ", ".join(omitted)
         + (" has" if len(omitted) == 1 else " have")
         + " no client_profile. Pass client_profile= to create_api for Dataset entries, "
-        "or to create_dataset_endpoint, create_metric_endpoint or the add_* functions."
+        "or to create_dataset_endpoint or add_dataset_endpoint."
     )

@@ -2,9 +2,9 @@
 
 Build ClickHouse analytics dashboards with [hypequery](https://hypequery.com) and typed React hooks powered by TanStack Query.
 
-`@hypequery/react` carries `@hypequery/serve` contracts into React and Next.js. Query names, inputs, metrics, dataset fields, and response rows stay inferred from the server, so frontend analytics do not drift into a second set of hand-written types.
+`@hypequery/react` carries `@hypequery/serve` contracts into React and Next.js. Query names, inputs, dataset fields, and response rows stay inferred from the server, so frontend analytics do not drift into a second set of hand-written types.
 
-Use it for product dashboards, embedded analytics, customer reporting, and multi-tenant SaaS metrics.
+Use it for product dashboards, embedded analytics, customer reporting, and multi-tenant SaaS.
 
 ## Install
 
@@ -29,7 +29,7 @@ browser bundle:
 // server/api.ts
 import type { InferApiType } from '@hypequery/serve';
 
-export const api = serve({ /* queries, metrics, datasets */ });
+export const api = serve({ /* queries, datasets */ });
 export type AnalyticsApi = InferApiType<typeof api>;
 ```
 
@@ -83,7 +83,7 @@ the deployment, tenant, or authenticated user changes. A deterministic
 `cacheKey` may be supplied when the same security context must retain cache data
 across equivalent client instances.
 
-## Create Dataset And Metric Hooks
+## Create dataset hooks
 
 `createAnalyticsHooks` adds convenience wrappers for semantic endpoint names. Dataset endpoints are addressed as `dataset:<name>` in the API type and exposed through `useDataset(name, ...)`.
 
@@ -109,7 +109,7 @@ Use its API type and route map directly:
 import { createAnalyticsHooks } from '@hypequery/react';
 import { clientManifest, type ClientApi } from './hypequery-client.js';
 
-export const { useDataset, useMetric, useInfiniteDataset } =
+export const { useDataset, useInfiniteDataset } =
   createAnalyticsHooks<ClientApi>({
     baseUrl: 'https://analytics.example.com',
     manifest: clientManifest,
@@ -136,7 +136,8 @@ inference and handwritten API types remain supported.
 
 ```tsx
 function RevenueByRegion() {
-  const revenue = useMetric('revenue', {
+  const revenue = useDataset('orders', {
+    measures: ['revenue'],
     dimensions: ['region'],
     orderBy: [{ field: 'revenue', direction: 'desc' }],
     limit: 10,
@@ -154,7 +155,7 @@ Change the server contract and TypeScript points to the components that need upd
 ## Included
 
 - named query hooks and mutations;
-- metric and dataset hooks with selected-field inference;
+- dataset hooks with selected-field inference;
 - infinite queries with semantic pagination metadata;
 - TanStack Query caching, retries, and refresh behavior;
 - static route manifests that keep server code out of browser bundles;
@@ -162,7 +163,7 @@ Change the server contract and TypeScript points to the components that need upd
 
 ## Why it matters
 
-The ClickHouse query, semantic metric, HTTP schema, and React component share one contract. That means fewer casts, fewer mismatched route types, and no frontend rewrite when a dashboard graduates from a prototype into a governed multi-tenant product surface.
+The ClickHouse query, semantic dataset, HTTP schema, and React component share one contract. That means fewer casts, fewer mismatched route types, and no frontend rewrite when a dashboard graduates from a prototype into a governed multi-tenant product surface.
 
 ## Learn more
 

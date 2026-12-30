@@ -185,9 +185,9 @@ Use per-query overrides when one query needs different tenant behavior than the 
 
 Standalone `query.execute(...)` does not run the tenant pipeline. Use `api.execute(...)`, `api.run(...)`, or an HTTP route when tenant enforcement matters.
 
-## Semantic dataset and metric endpoints
+## Semantic dataset endpoints
 
-When you register `datasets` or `metrics` with `serve({ ... })`, tenant enforcement works differently than it does for hand-written builder queries. Semantic endpoints do **not** read the serve `tenant.column`. Instead:
+When you register `datasets` with `serve({ ... })`, tenant enforcement works differently than it does for hand-written builder queries. Semantic endpoints do **not** read the serve `tenant.column`. Instead:
 
 - serve `tenant.extract` and `tenant.required` supply the **trusted tenant identity** from auth
 - the **filter column comes from the dataset's own `tenantKey`**, declared on `dataset(...)`
@@ -219,7 +219,7 @@ export const api = serve({
 ```
 </CodeBlock>
 
-When a request carries a tenant identity, both dataset and metric endpoints require the dataset to declare a `tenantKey`. A dataset without one has no column to filter on, so the endpoint refuses the request with a 500 rather than running it unscoped. `createAPI` also warns at startup about any registered dataset or metric whose dataset has no `tenantKey`, and about any `tenantKey` that differs from `tenant.column`, since that column is not used by semantic endpoints.
+When a request carries a tenant identity, dataset endpoints require the dataset to declare a `tenantKey`. A dataset without one has no column to filter on, so the endpoint refuses the request with a 500 rather than running it unscoped. `createAPI` also warns at startup about any registered dataset that has no `tenantKey`, and about any `tenantKey` that differs from `tenant.column`, since that column is not used by semantic endpoints.
 
 <Callout type="info">
   Tenant identity for semantic endpoints must come from trusted runtime state via `tenant.extract`. Callers cannot pass tenant filters in the request body — explicit filters on the tenant field are rejected. See <a href="/docs/datasets/multi-tenancy">Dataset multi-tenancy</a> for the full dataset-side model.

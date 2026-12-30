@@ -13,7 +13,7 @@ import {
 } from '@hypequery/protocol';
 import type { AnyDatasetInstance } from './types.js';
 import { buildProtocolDatasetContract, protocolDatasetRecord } from './protocol-adapter.js';
-import { derivedMeasureExpression } from './utils/protocol-metric-expressions.js';
+import { derivedMeasureExpression } from './utils/protocol-expressions.js';
 import { toProtocolSemanticMetadata } from './utils/protocol-semantic-metadata.js';
 import {
   derivedApproximateMarker,
@@ -77,7 +77,7 @@ function contract3Dataset(
 }
 
 /**
- * Build the deployment contract; local metrics are not carried.
+ * Build the deployment contract.
  *
  * The version follows RFC 0015's lowest-version rule. A deployment is contract
  * 2 unless a dataset uses segments, window, shift, nested or total measures, alternate time keys,

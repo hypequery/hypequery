@@ -2,8 +2,6 @@ import type {
   AnyDatasetInstance,
   DatasetQuery,
   ExecutionContext,
-  MetricHandle,
-  MetricQuery,
 } from './types.js';
 import {
   getDatasetCatalog,
@@ -12,7 +10,6 @@ import {
 import {
   buildCanonicalSemanticQuerySchemas,
   buildDatasetInputSchema,
-  buildMetricInputSchema,
   toSemanticJsonSchema,
 } from './semantic-query-schema.js';
 import {
@@ -51,12 +48,12 @@ export interface SemanticToolDefinition<TInput = Record<string, unknown>, TResul
   execute(input: TInput, context?: ExecutionContext): Promise<TResult>;
 }
 
-export type DatasetToolMode = 'catalog' | 'per-dataset' | 'per-metric';
+export type DatasetToolMode = 'catalog' | 'per-dataset';
 
 export interface DatasetToolAnalytics {
   execute(
-    target: AnyDatasetInstance | MetricHandle,
-    query?: DatasetQuery | MetricQuery,
+    target: AnyDatasetInstance,
+    query?: DatasetQuery,
     context?: ExecutionContext,
   ): Promise<unknown>;
 }
@@ -134,32 +131,6 @@ function buildDatasetTools(
   });
 }
 
-function buildMetricTools(
-  datasets: Record<string, DatasetCatalogSource>,
-  analytics: DatasetToolAnalytics,
-  includeSql: boolean,
-): SemanticToolDefinition[] {
-  const tools: SemanticToolDefinition[] = [];
-
-  for (const [datasetName, dataset] of Object.entries(datasets)) {
-    for (const [metricName, metric] of Object.entries(dataset.metrics ?? {})) {
-      const schema = buildMetricInputSchema(dataset, metricName, { timeKey: true }, metric.contract());
-      tools.push({
-        name: `query_${semanticToolNamePart(metricName)}`,
-        description: `Query the ${metricName} metric from the ${datasetName} dataset.`,
-        parameters: toSemanticJsonSchema(schema),
-        async execute(input: Record<string, unknown>, context?: ExecutionContext): Promise<unknown> {
-          const query = parseCanonicalToolInput(schema, input, `${metricName} metric query`) as MetricQuery;
-          const result = await analytics.execute(metric, query, context);
-          return redactSemanticToolSql(result, includeSql);
-        },
-      });
-    }
-  }
-
-  return tools;
-}
-
 export function generateDatasetTools(options: GenerateDatasetToolsOptions): SemanticToolDefinition[] {
   const mode = options.mode ?? 'catalog';
 
@@ -169,11 +140,11 @@ export function generateDatasetTools(options: GenerateDatasetToolsOptions): Sema
     ];
   }
 
-  if (mode === 'per-dataset') {
-    return buildDatasetTools(options.datasets, options.analytics, options.includeSql ?? false);
+  if (mode !== 'per-dataset') {
+    throw new Error(`Unknown dataset tool mode "${String(mode)}". Use "catalog" or "per-dataset".`);
   }
 
-  return buildMetricTools(options.datasets, options.analytics, options.includeSql ?? false);
+  return buildDatasetTools(options.datasets, options.analytics, options.includeSql ?? false);
 }
 
 export function toOpenAITools(tools: SemanticToolDefinition[]): OpenAIToolDefinition[] {

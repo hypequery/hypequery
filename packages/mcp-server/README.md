@@ -1,8 +1,8 @@
 # @hypequery/mcp: governed ClickHouse MCP server
 
-A ClickHouse MCP server for Claude Code, Cursor, Codex and other AI agents. Agents query the datasets and metrics you define, never raw SQL. Run it in five minutes against the public ClickHouse playground: [hypequery.com/clickhouse-mcp](https://hypequery.com/clickhouse-mcp#quickstart).
+A ClickHouse MCP server for Claude Code, Cursor, Codex and other AI agents. Agents query the datasets you define, never raw SQL. Run it in five minutes against the public ClickHouse playground: [hypequery.com/clickhouse-mcp](https://hypequery.com/clickhouse-mcp#quickstart).
 
-`@hypequery/mcp` turns your [hypequery](https://hypequery.com) datasets and metrics into Model Context Protocol tools for Claude, Cursor, and other MCP clients. Agents can discover and query approved analytics without receiving unrestricted SQL access or database credentials.
+`@hypequery/mcp` turns your [hypequery](https://hypequery.com) datasets into Model Context Protocol tools for Claude, Cursor, and other MCP clients. Agents can discover and query approved analytics without receiving unrestricted SQL access or database credentials.
 
 ## Install
 
@@ -46,12 +46,12 @@ Add it to an MCP client:
 }
 ```
 
-Now an agent can ask, “Show revenue by region for the last month,” using the same metric definition as your backend and dashboard.
+Now an agent can ask, “Show revenue by region for the last month,” using the same definition as your backend and dashboard.
 
 ## Connect to a Python HTTP backend
 
 An existing Python server can own definitions, authorization, tenancy and SQL.
-Opt its dataset/metric routes into `ClientQueryProfile` and install
+Opt its dataset routes into `ClientQueryProfile` and install
 `add_client_contract_endpoint` from `hypequery.serve`. The MCP bridge consumes that
 endpoint's **authorized** view; an offline `build` export cannot be used as live
 discovery. No Node dataset registry or Python application import is needed.
@@ -80,9 +80,9 @@ queries or fragments. Keep one executor per principal; a headers resolver
 may rotate credentials for that same principal. Browser code must never contain
 this server credential. To serve the bridge to remote agents, see "Serve over Streamable HTTP" below.
 
-The four tool names stay the same. HTTP mode preserves each authorized endpoint's
-own dimensions, filters, defaults, time controls and limits. Metric-only groups
-have `queryable: false`; inspecting them does not invent a dataset query route.
+The tool names stay the same. HTTP mode preserves each authorized endpoint's
+own dimensions, filters, defaults, time controls and limits. Metric endpoints that
+an older backend still publishes are not offered.
 Introspection returns endpoint profiles rather than merging permissions into a
 synthetic dataset. Unsupported segments, SQL/debug options and caller-selected
 tenants, tokens, origins or routes are rejected before backend requests.
@@ -122,9 +122,8 @@ runtime. The repository's installed-artifact smoke checks this without
 ## Tools agents receive
 
 - `list_datasets` discovers available analytics models;
-- `get_dataset_schema` explains dimensions, measures, metrics, and relationships;
-- `query_metric` executes named KPIs;
-- `query_dataset` explores the fields you chose to publish.
+- `get_dataset_schema` explains dimensions, measures, filters and relationships;
+- `query_dataset` queries the measures and dimensions you chose to publish.
 
 Every tool declares an output schema and returns the same result twice: MCP
 `structuredContent` for clients that support typed results, and compact JSON in

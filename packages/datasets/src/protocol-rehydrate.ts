@@ -20,38 +20,32 @@ import type {
   ProtocolDeploymentDatasetAnyVersion,
   ProtocolDatasetDerivedMeasure,
   ProtocolDatasetMeasure,
-  ProtocolDatasetMetric,
   ProtocolDatasetSegment,
   ProtocolDatasetShiftMeasure,
   ProtocolDatasetNestedMeasure,
   ProtocolDatasetTotalMeasure,
   ProtocolDatasetWindowMeasure,
   ProtocolExpression,
-  ProtocolMetricDerivation,
 } from '@hypequery/protocol';
 import { datasetAllowedFilters, datasetSegments, isProtocolSqlSource, validateProtocolDeploymentContractAnyVersion } from '@hypequery/protocol';
 import { dataset } from './dataset.js';
 import type {
   AnyDatasetInstance,
   DatasetCachePolicy,
-  DerivedMetricConfig,
   DerivedMeasureDefinition,
   DimensionDefinition,
   MeasureDefinition,
   MetricFilter,
-  MetricHandle,
   RelationshipDefinition,
   SegmentDefinition,
   SemanticFilterDefinition,
   ShiftMeasureDefinition,
   NestedMeasureDefinition,
   TotalMeasureDefinition,
-  TimeGrain,
   WindowMeasureDefinition,
 } from './types.js';
 import { rehydrateCompositeRelationshipJoin } from './utils/relationship-keys.js';
 import { snapshotSemanticMetadata } from './utils/semantic-metadata.js';
-import { withContractCapabilities } from './utils/protocol-metric-capabilities.js';
 import { rehydrateDerivedFormula } from './utils/protocol-rehydrate-derivation.js';
 import { rehydrateMeasureFilter, rehydrateMeasureFilterNode } from './utils/protocol-rehydrate-filters.js';
 import { PUBLISHED_TIME_GRAINS } from './utils/portable-grains.js';
@@ -69,9 +63,7 @@ export {
 } from './utils/unsupported-contract-reasons.js';
 
 /** A rebuilt dataset in the registry shape Serve, MCP, and the planner accept. */
-export type RehydratedDataset = AnyDatasetInstance & {
-  readonly metrics: Readonly<Record<string, MetricHandle>>;
-};
+export type RehydratedDataset = AnyDatasetInstance;
 
 export interface RehydrateProtocolDatasetsOptions {
   /**
@@ -79,16 +71,6 @@ export interface RehydrateProtocolDatasetsOptions {
    * an operational concern of whoever runs the query, not of the deployment.
    */
   readonly cache?: DatasetCachePolicy;
-  /**
-   * What to do with a metric portable execution cannot rebuild.
-   *
-   * `throw` (the default) refuses the whole contract, which is right when a
-   * caller is checking whether a deployment is fully portable. `skip` omits
-   * just that metric, which is what a runtime wants: one derived metric must
-   * not make every other dataset in the deployment unexecutable. A caller that
-   * skips is responsible for refusing the skipped target at the point of use.
-   */
-  readonly onUnsupportedMetric?: 'throw' | 'skip';
 }
 
 /**
@@ -182,7 +164,7 @@ function rehydrateDerivedMeasure(
     ...snapshotSemanticMetadata(measure),
     uses: Object.fromEntries(measure.uses.map(input => [String(input.alias), String(input.measure)])),
     formula: rehydrateDerivedFormula(
-      { inputs: [], expression: measure.expression },
+      measure.expression,
       reason => new UnsupportedContractFeatureError(
         datasetName,
         `measure "${measure.name}"`,
@@ -324,155 +306,13 @@ function rehydrateRelationships(
 }
 
 /**
- * Identity of an aggregation, used to bind a metric back to the measure it was
- * built from.
- *
- * Aggregation and field alone are not enough: two measures may share both and
- * differ only by their fixed filters — `sum(amount)` and `sum(amount) where
- * status = 'paid'`. Matching on the looser key binds the metric to whichever
- * measure happens to sort first and silently changes the SQL it emits.
- */
-function aggregationKey(value: {
-  readonly aggregation: string;
-  readonly field: unknown;
-  readonly argField?: unknown;
-  readonly level?: number;
-  readonly filters?: readonly unknown[];
-}): string {
-  return JSON.stringify([
-    value.aggregation,
-    String(value.field),
-    value.argField === undefined ? null : String(value.argField),
-    value.level ?? null,
-    value.filters ?? [],
-  ]);
-}
-
-/**
- * The declared measure an aggregate expression was built from.
- *
- * A metric's expression names an aggregation and a field, not the measure that
- * produced it, so the measure is recovered by matching aggregation identity.
- */
-function measureForAggregate(
-  instance: AnyDatasetInstance,
-  contract: ProtocolDatasetContract,
-  subject: string,
-  expression: ProtocolExpression,
-): string {
-  if (expression.kind !== 'aggregate') {
-    throw new UnsupportedContractFeatureError(
-      instance.name,
-      subject,
-      `expected an aggregate expression, received "${expression.kind}"`,
-      UNSUPPORTED_CONTRACT_REASONS.expressionNotAggregate,
-    );
-  }
-  const field = String(expression.field);
-  const candidates = contract.measures.filter(measure => (
-    aggregationKey(measure) === aggregationKey(expression)
-  ));
-  if (candidates.length === 0) {
-    throw new UnsupportedContractFeatureError(
-      instance.name,
-      subject,
-      `no declared measure matches ${expression.aggregation}(${field})`,
-      UNSUPPORTED_CONTRACT_REASONS.noMatchingMeasure,
-    );
-  }
-  // A metric expression carries no raw SQL, so two measures that share an
-  // aggregation identity but override SQL differently are indistinguishable in
-  // this dataset snapshot. Binding to either would guess which SQL to emit.
-  const distinctSql = new Set(candidates.map(measure => measure.sql?.sql ?? null));
-  if (distinctSql.size > 1) {
-    throw new UnsupportedContractFeatureError(
-      instance.name,
-      subject,
-      `${candidates.map(measure => `"${String(measure.name)}"`).join(' and ')} share `
-      + `${expression.aggregation}(${field}) but emit different SQL, so the contract cannot `
-      + 'say which one this metric was built from',
-      UNSUPPORTED_CONTRACT_REASONS.ambiguousMeasureSql,
-    );
-  }
-  return String(candidates[0].name);
-}
-
-/**
- * Rebuilds the `uses` map and formula of a derived metric.
- *
- * Each input becomes a base metric named by its alias, because that alias is
- * what both plan builders emit as the column of the intermediate aggregate.
- */
-function derivedMetricConfig(
-  instance: AnyDatasetInstance,
-  contract: ProtocolDatasetContract,
-  subject: string,
-  derivation: ProtocolMetricDerivation,
-): DerivedMetricConfig {
-  const unsupported = (reason: string) => new UnsupportedContractFeatureError(
-    instance.name,
-    subject,
-    reason,
-    UNSUPPORTED_CONTRACT_REASONS.unsupportedFormula,
-  );
-  const uses = Object.fromEntries(derivation.inputs.map(input => {
-    const alias = String(input.alias);
-    return [
-      alias,
-      instance.metric(alias, {
-        measure: measureForAggregate(instance, contract, `${subject} input "${alias}"`, input.expression),
-      }),
-    ];
-  })) as DerivedMetricConfig['uses'];
-  return { uses, formula: rehydrateDerivedFormula(derivation, unsupported) };
-}
-
-function rehydrateMetric(
-  instance: AnyDatasetInstance,
-  contract: ProtocolDatasetContract,
-  metric: ProtocolDatasetMetric,
-): MetricHandle {
-  const name = String(metric.name);
-  const subject = `metric "${name}"`;
-  const derived = metric.expression.kind !== 'aggregate';
-  if (derived && metric.derivation === undefined) {
-    // The inlined expression states what a derived metric means but drops the
-    // aliases its SQL is written in terms of. Without them a rebuild computes
-    // the same number through different SQL, which decision 0005 excludes.
-    throw new UnsupportedContractFeatureError(
-      instance.name,
-      subject,
-      'a derived metric requires its authored formula, which this contract does not carry',
-      UNSUPPORTED_CONTRACT_REASONS.derivedMetricWithoutFormula,
-    );
-  }
-
-  const metadata = {
-    ...snapshotSemanticMetadata(metric),
-    ...(metric.label !== undefined ? { label: metric.label } : {}),
-    ...(metric.description !== undefined ? { description: metric.description } : {}),
-  };
-  const base = (metric.derivation === undefined
-    ? instance.metric(name, {
-      measure: measureForAggregate(instance, contract, subject, metric.expression),
-      ...metadata,
-    })
-    : instance.metric(name, {
-      ...derivedMetricConfig(instance, contract, subject, metric.derivation),
-      ...metadata,
-    })) as MetricHandle;
-  const handle = metric.grain === undefined
-    ? base
-    : (base as { by(grain: TimeGrain): MetricHandle }).by(metric.grain as TimeGrain);
-  return withContractCapabilities(handle, metric);
-}
-
-/**
  * Rebuild every dataset in a validated deployment contract.
  *
- * Datasets are returned keyed by contract name with their named metrics
- * attached, which is the registry shape `getDatasetCatalog`,
- * `projectAgentSafeCatalog`, and `DatasetClient` already accept.
+ * Datasets are returned keyed by contract name, which is the registry shape
+ * `getDatasetCatalog`, `projectAgentSafeCatalog`, and `DatasetClient` already
+ * accept. `metrics` in a dataset contract from before datasets 1.0 are not
+ * rebuilt: standalone metrics no longer exist, and deployments never carried
+ * them.
  */
 export function rehydrateProtocolDatasets(
   contracts: readonly (ProtocolDatasetContract | ProtocolDeploymentDatasetAnyVersion)[],
@@ -495,18 +335,13 @@ export function rehydrateProtocolDatasets(
       ...contract,
       measures: measures.filter((measure): measure is ProtocolDatasetMeasure => !('kind' in measure)),
       filters: datasetAllowedFilters(contract),
-      metrics: (contract as ProtocolDatasetContract).metrics ?? [],
+      metrics: [],
     } as ProtocolDatasetContract;
     return { base, derived, timed, multiStage, segments: datasetSegments(contract) };
   });
   const instances = new Map<string, AnyDatasetInstance>();
-  const registry = new Map<string, RehydratedDataset>();
-  // Relationship targets resolve to the published entry, not the bare instance
-  // built below, so a caller that follows a relationship lands on the same
-  // object the registry exposes. Safe because `target()` is only called after
-  // the registry is complete.
   const resolve = (target: string): AnyDatasetInstance => {
-    const instance = registry.get(target) ?? instances.get(target);
+    const instance = instances.get(target);
     if (!instance) {
       // The deployment validator already rejects a dangling relationship, so
       // reaching this means the caller passed a partial contract.
@@ -569,28 +404,11 @@ export function rehydrateProtocolDatasets(
     instances.set(name, instance);
   }
 
-  for (const { base: contract } of normalized) {
-    const name = String(contract.name);
-    const instance = instances.get(name) as AnyDatasetInstance;
-    const metrics: Record<string, MetricHandle> = {};
-    for (const metric of contract.metrics ?? []) {
-      try {
-        metrics[String(metric.name)] = rehydrateMetric(instance, contract, metric);
-      } catch (error) {
-        if (options.onUnsupportedMetric !== 'skip'
-          || !(error instanceof UnsupportedContractFeatureError)) {
-          throw error;
-        }
-      }
-    }
-    const published: RehydratedDataset = { ...instance, metrics };
-    registry.set(name, published);
-  }
   // Object.fromEntries defines "__proto__" as an own property, unlike assignment to {}.
-  return Object.fromEntries(registry);
+  return Object.fromEntries(instances);
 }
 
-/** Strict contract 2 or 3 reader that returns executable datasets without metric handles. */
+/** Strict contract 2 or 3 reader that returns executable datasets. */
 export function rehydrateProtocolDeploymentContract(
   input: unknown,
   options: RehydrateProtocolDatasetsOptions = {},

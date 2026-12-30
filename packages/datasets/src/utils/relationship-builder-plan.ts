@@ -10,7 +10,7 @@ import { datasetQueryMeasureFilterFields } from './measure-filter-relationships.
 /**
  * Query-builder-path planning for to-one relationship joins.
  *
- * When a dataset/metric query references relationship-qualified fields
+ * When a dataset query references relationship-qualified fields
  * (`<relationship>.<field>`), the builder path aliases the joined target with
  * the relationship name, table-qualifies base columns with the base source
  * name, and aliases joined selections back to their quoted qualified name. When
@@ -29,7 +29,6 @@ import type {
   AnyDatasetInstance,
   DatasetQuery,
   ExecutionContext,
-  MetricQuery,
 } from '../types.js';
 import type { QueryBuilderLike } from '../query-builder-protocol.js';
 import { datasetRowScope, runtimeConstraints, type RowScopePredicate } from './row-scope.js';
@@ -63,7 +62,7 @@ export interface RelationshipBuilderContext {
   baseIsAlias?: boolean;
 }
 
-type QueryLike = Pick<DatasetQuery & MetricQuery, 'dimensions' | 'filters' | 'orderBy'> & Pick<DatasetQuery, 'measures'>;
+type QueryLike = Pick<DatasetQuery, 'dimensions' | 'filters' | 'orderBy'> & Pick<DatasetQuery, 'measures'>;
 
 /**
  * Builds the join context for a query, or returns undefined when neither the
@@ -74,8 +73,7 @@ type QueryLike = Pick<DatasetQuery & MetricQuery, 'dimensions' | 'filters' | 'or
  *
  * `measureFilterFields` are the relationship fields the computed measures'
  * fixed filters read. They default to a dataset query's (its selected
- * measures, or every base measure when omitted); a metric query passes its
- * metric's, and a statement that computes no measure passes `[]`.
+ * measures, or every base measure when omitted); a statement that computes no measure passes `[]`.
  */
 export function buildRelationshipBuilderContext(
   ds: AnyDatasetInstance,
