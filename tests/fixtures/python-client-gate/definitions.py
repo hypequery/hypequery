@@ -34,9 +34,6 @@ def build() -> PreparedProtocolClientContract:
     return export_client_contract(
         [
             ClientEndpointDefinition(orders, "/v1/orders", profile),
-            ClientEndpointDefinition(
-                orders, "/v1/sales", profile, measure="revenue", name="sales"
-            ),
             # Matches the installed endpoint's include_related={"profile"}.
             ClientEndpointDefinition(joined, "/v1/joined", profile, related={"profile"}),
         ],

@@ -84,5 +84,5 @@
     "clickhouse mcp github",
     "claude clickhouse mcp"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }
