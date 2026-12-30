@@ -44,7 +44,7 @@ const legacyDatasetRule: UpgradeRule = {
 const renderedSqlRule: UpgradeRule = {
   id: 'clickhouse-rendered-sql',
   replacement: 'Send values as parameters with `compiled` and `param`, or convert a positional call with `toCompiledStatement()`.',
-  removedIn: CLICKHOUSE_3,
+  removedIn: 'a later @hypequery/clickhouse major',
 };
 
 /** Exports that move out of the datasets root entry in 1.0. */
@@ -90,7 +90,7 @@ export const EXPORT_RULES: ReadonlyMap<string, UpgradeRule> = new Map<string, Up
   }],
   [`${CLICKHOUSE}#logger`, {
     id: 'clickhouse-global-logger',
-    replacement: 'Stop importing the shared `logger`. It is replaced by a logger you pass in.',
+    replacement: 'Pass `onQuery` to `createQueryBuilder()`, from @hypequery/clickhouse 2.18.',
     removedIn: CLICKHOUSE_3,
   }],
   [`${CLICKHOUSE}#substituteParameters`, renderedSqlRule],
