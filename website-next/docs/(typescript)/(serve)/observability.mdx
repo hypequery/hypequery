@@ -126,31 +126,37 @@ Hooks and query logging fire for auto-generated `metrics` and `datasets` endpoin
 
 ## Builder-level query logging
 
-Use the ClickHouse logger when you want SQL-level visibility into the query builder itself.
+Pass `onQuery` to `createQueryBuilder()` when you want SQL-level visibility into the query builder itself.
 
 <CodeBlock>
 <Pre>
 ```typescript
-import { logger } from '@hypequery/clickhouse';
+import { createQueryBuilder } from '@hypequery/clickhouse';
 
-logger.configure({
-  enabled: true,
-  level: 'debug',
-  onQueryLog: (log) => {
-    console.log(log.query, log.duration, log.status);
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  onQuery: event => {
+    if (event.status === 'started') return;
+    console.log(event.sql, event.durationMs, event.rowCount, event.cache?.status);
   },
 });
 ```
 </Pre>
 </CodeBlock>
 
-This is the right layer when you care about:
+The handler runs when a statement starts, and again when it completes or fails. It sees builder queries, compiled
+statements, dataset queries and inserts. Each event has the generated SQL, timing, row count, `queryId`, cache status and
+the error if there was one.
 
-- generated SQL
-- parameters
-- row counts
-- cache metadata
-- low-level ClickHouse failures
+Events never include bound values: `sql` has a placeholder where each value goes. Two places can still hold one: SQL you
+wrote by hand, and the message on `error`, because ClickHouse can quote a value back.
+
+If the handler throws, the query still runs and the failure is printed with `console.error`. For streams, `completed` means
+the stream opened.
+
+The exported `logger` singleton is deprecated and removed in 3.0. It applies to every builder in the process, its entries
+include parameter values, and by default it prints each completed query to the console. To stop that on 2.x, call
+`logger.configure({ enabled: false })`.
 
 ## When to use each layer
 
