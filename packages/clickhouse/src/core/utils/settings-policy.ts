@@ -58,6 +58,10 @@ export const DEFAULT_ALLOWED_SETTINGS: readonly string[] = Object.freeze([
   'async_insert',
   'wait_for_async_insert',
   'async_insert_busy_timeout_ms',
+  'async_insert_busy_timeout_min_ms',
+  'async_insert_busy_timeout_max_ms',
+  'async_insert_use_adaptive_busy_timeout',
+  'async_insert_max_data_size',
   'insert_deduplicate',
   // HTTP transport
   'enable_http_compression',
