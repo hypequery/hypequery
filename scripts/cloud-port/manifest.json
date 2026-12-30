@@ -1145,7 +1145,8 @@
     "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
     "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step.",
     "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below.",
-    "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
+    "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
     "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code.",
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
@@ -1161,8 +1162,8 @@
     "apps/web/src/components/app/app-shell.test.tsx": "Passes the customer origin the server works out.",
     "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin. Passes the available update to the account menu.",
     "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
-    "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out.",
-    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address.",
+    "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out. Covers who the MCP URL is for.",
+    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address. Says the MCP URL is for the team.",
     "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server.",
     "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to.",
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
@@ -2987,10 +2988,6 @@
     "apps/web/src/components/access/customer-access-step.test.tsx": {
       "mode": "100644",
       "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
-    },
-    "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": {
-      "mode": "100644",
-      "blob": "5235c13d68d5553fe974824546dab451b76eddee"
     },
     "apps/web/src/components/access/prove-it.tsx": {
       "mode": "100644",

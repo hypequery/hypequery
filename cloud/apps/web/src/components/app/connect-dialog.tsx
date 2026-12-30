@@ -233,7 +233,7 @@ export function ConnectDialog({
             />
             <Endpoint
               name="MCP server"
-              use="Claude, Cursor and other AI tools"
+              use="For your team, in Claude, Cursor and other AI tools"
               value={urls.mcp}
               auth={urls.mcpAuth}
               {...(onDraft && !canApproveMcp ? { action: keyAction } : {})}
