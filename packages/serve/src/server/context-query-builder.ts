@@ -57,7 +57,7 @@ export function createContextQueryBuilder(): ContextQueryBuilder {
       return bound?.datasetStatements;
     },
     get datasetTable() {
-      return bound?.datasetTable;
+      return bound?.datasetTable?.bind(bound);
     },
     table: (name) => target().table(name),
     // Absent when the bound builder runs statements through datasetStatements
