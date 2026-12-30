@@ -129,7 +129,7 @@ export const Target = dataset('target', {
     // pick a real value V that exists in column C for the filtered measure:
     filteredTotal: measure.sum('N1', { filters: [eq('category', 'V')] }),
     avgPerRow: measure.derived({
-      uses: ['total', 'rows'],
+      uses: { total: 'total', rows: 'rows' },
       formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
       label: 'Average per row',
       description: 'total / rows.',
@@ -235,7 +235,7 @@ Each measure with no dimensions (one aggregate row), tenant `{ scope: 'all' }`, 
 Select `['total', 'rows', 'avgPerRow']` together. **Pass:** one statement, and each row's `avgPerRow` equals its own `total / rows`.
 
 ### D4.4 — Guardrails (negative)
-`uses: ['nope']` naming a measure the dataset doesn't have → a type error, and throws at definition time.
+`uses: { nope: 'nope' }` naming a measure the dataset doesn't have → a type error, and throws at definition time.
 
 ### D4.5 — Formula helpers
 Build scratch derived measures using `multiply`, `add`, `subtract`, `coalesce`, `round` (e.g. `round(divide(total, nullIfZero(rows)))`). Confirm each plans + executes; compare to the equivalent raw expression.
