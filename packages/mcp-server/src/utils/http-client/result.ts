@@ -2,6 +2,11 @@ import type { ClientQueryPlan } from '@hypequery/protocol';
 import { MCPExecutionBudgetError, MCPToolError } from '../../errors.js';
 
 import { decodeHttpResultJson, HttpResultJsonBudgetError } from './json.js';
+
+/** Servers on datasets 0.x send hours as `YYYY-MM-DD HH:MM:SS`; later ones as ISO 8601 with an offset. */
+const PERIOD = /^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}|T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})?$/;
+
+
 function invalid(): never {
   throw new MCPToolError('MCP_EXECUTION_FAILED', 'Backend returned an invalid client result.', { retryable: false });
 }
@@ -43,7 +48,7 @@ export function clientHttpResult(text: string, plan: ClientQueryPlan): Record<st
       const value = row[field];
       if (typeof value === 'number' && !Number.isFinite(value)) return invalid();
       if (field === 'period' && plan.body.by !== undefined && value !== null
-        && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/.test(value))) return invalid();
+        && (typeof value !== 'string' || !PERIOD.test(value))) return invalid();
       const dimension = Object.hasOwn(plan.endpoint.dimensions, field) && dimensions.includes(field) ? plan.endpoint.dimensions[field] : undefined;
       if (value === null) {
         if (dimension?.nullable === false) return invalid();
