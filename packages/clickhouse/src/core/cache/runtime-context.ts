@@ -10,6 +10,7 @@ import { defaultSerialize, defaultDeserialize } from './serialization.js';
 import type { FullScanChecker } from '../utils/full-scan.js';
 import type { IdentifierChecker } from '../utils/identifier-policy.js';
 import type { MissingFinalChecker } from '../utils/missing-final.js';
+import type { QueryEventHandler } from '../utils/query-events.js';
 import type { SharedFetch } from './shared-fetch.js';
 import { CacheMutationCoordinator } from './mutation-coordinator.js';
 
@@ -38,6 +39,8 @@ export interface QueryRuntimeContext {
   checkFullScan?: FullScanChecker;
   /** Checks the names given to builder methods; see `createIdentifierChecker`. */
   checkIdentifiers?: IdentifierChecker;
+  /** The factory's `onQuery` handler. */
+  onQuery?: QueryEventHandler;
 }
 
 export interface ParsedValueEntry {

@@ -6,7 +6,7 @@ import { computeCacheKey } from './key.js';
 import { mergeCacheOptions } from './runtime-context.js';
 import { joinSharedFetch, type SharedFetch } from './shared-fetch.js';
 import { raceWithAbort, throwIfAborted } from '../utils/abort.js';
-import { logger } from '../utils/logger.js';
+import { recordQuery, type QueryEventHandler } from '../utils/query-events.js';
 
 function isCacheable(options: CacheOptions): boolean {
   const ttl = options.ttlMs ?? 0;
@@ -32,6 +32,7 @@ interface CacheHitLogOptions {
   rowCount: number;
   ageMs?: number;
   queryId?: string;
+  onQuery?: QueryEventHandler;
 }
 
 async function logCacheHit({
@@ -42,10 +43,11 @@ async function logCacheHit({
   options,
   rowCount,
   ageMs,
-  queryId
+  queryId,
+  onQuery
 }: CacheHitLogOptions): Promise<void> {
   const timestamp = Date.now();
-  logger.logQuery({
+  recordQuery({
     query: sql,
     parameters,
     startTime: timestamp,
@@ -59,7 +61,7 @@ async function logCacheHit({
     cacheMode: options.mode,
     cacheAgeMs: ageMs,
     cacheRowCount: rowCount
-  });
+  }, onQuery);
 }
 
 export async function executeWithCache<
@@ -143,7 +145,8 @@ export async function executeWithCache<
       options: mergedOptions,
       rowCount: cacheEntry.rowCount ?? rows.length,
       ageMs: cacheAge,
-      queryId: options?.queryId
+      queryId: options?.queryId,
+      onQuery: runtime.onQuery
     }), options?.abortSignal);
     return rows;
   };
