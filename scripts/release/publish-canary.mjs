@@ -12,7 +12,8 @@ for (const { name, version } of expected) {
       state[name]?.version !== version || state[name].sha !== process.env.GITHUB_SHA) {
     throw new Error('Unexpected snapshot ' + name);
   }
-  const file = 'snapshots/' + name.split('/')[1] + '.tgz';
+  // The leading ./ matters: npm reads a bare `dir/name.tgz` as a GitHub repository.
+  const file = './snapshots/' + name.split('/')[1] + '.tgz';
   execFileSync('npm', ['publish', file, '--tag', 'canary', '--access', 'public', '--provenance'], { stdio: 'inherit' });
 }
 execFileSync('node', ['scripts/release/verify-npm-publish.mjs', '--packages-file', 'snapshots/expected.json'], { stdio: 'inherit' });
