@@ -10,7 +10,7 @@ from ...protocol import ClientQueryPlan
 from ..errors import McpToolError, result_too_large
 from .bounded_json import ResultJsonBudgetError, decode_result_json
 
-# Servers on datasets 0.x send hours as `YYYY-MM-DD HH:MM:SS`; later ones as ISO 8601 with an offset.
+# Servers on datasets 0.x send hours as `YYYY-MM-DD HH:MM:SS`; later ones send ISO 8601 text.
 _PERIOD = re.compile(r"\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}|T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})?")
 
 
