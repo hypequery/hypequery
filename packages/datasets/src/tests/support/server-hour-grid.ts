@@ -15,7 +15,7 @@ export async function hasWallClockHourGrid(db: QueryBuilder): Promise<boolean> {
 /** Periods the server itself would group a row into with `toStartOfHour`. */
 export async function offServerHourGrid(db: QueryBuilder, periods: readonly unknown[], timezone: string): Promise<string[]> {
   const rows = await db.datasetStatements.query(
-    `SELECT p FROM (SELECT arrayJoin(${`[${periods.map(() => '?').join(', ')}]`}) AS p) WHERE toStartOfHour(toDateTime64(p, 9, '${timezone}')) != toDateTime64(p, 9, '${timezone}')`,
+    `SELECT p FROM (SELECT arrayJoin(${`[${periods.map(() => '?').join(', ')}]`}) AS p) WHERE toStartOfHour(parseDateTime64BestEffort(p, 9, '${timezone}')) != parseDateTime64BestEffort(p, 9, '${timezone}')`,
     periods.map(String),
   ) as { p: string }[];
   return rows.map(row => row.p);
