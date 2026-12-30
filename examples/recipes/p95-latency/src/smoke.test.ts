@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, describe, expect, it } from 'vitest';
 import { db } from './client.js';
 import { RANGE, run, toSQL } from './recipe.js';
@@ -33,9 +34,9 @@ describe('p95 latency recipe', () => {
 
   it('is within 3% of the exact percentile computed by hand-written SQL', async () => {
     const rows = await run();
-    const exact = await db.rawQuery<{ event_type: string; p95: number }>(
-      `SELECT event_type, quantileExact(0.95)(latency_ms) AS p95 FROM events
-       WHERE occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}' GROUP BY event_type`,
+    const exact = await db.query<{ event_type: string; p95: number }>(
+      compiled`SELECT event_type, quantileExact(0.95)(latency_ms) AS p95 FROM events
+       WHERE occurred_at BETWEEN ${RANGE[0]} AND ${RANGE[1]} GROUP BY event_type`,
     );
     const byType = new Map(exact.map((r) => [r.event_type, Number(r.p95)]));
     for (const row of rows) {

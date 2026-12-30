@@ -148,22 +148,23 @@ ORDER BY (created_at, id);
 ```
 
 ```typescript
+import { compiled } from '@hypequery/clickhouse';
+
 // Find all events where any property has a specific value
-const results = await db.rawQuery<{
+const results = await db.query<{
   id: string;
   user_id: string;
   event_type: string;
   prop_key: string;
   prop_value: string;
-}>(
-  \`SELECT id, user_id, event_type, prop_keys AS prop_key, prop_values AS prop_value
-   FROM events
-   ARRAY JOIN prop_keys, prop_values
-   WHERE prop_keys = ?
-     AND prop_values = ?
-     AND toDate(created_at) = ?\`,
-  ['plan', 'enterprise', today],
-);
+}>(compiled`
+  SELECT id, user_id, event_type, prop_keys AS prop_key, prop_values AS prop_value
+  FROM events
+  ARRAY JOIN prop_keys, prop_values
+  WHERE prop_keys = ${'plan'}
+    AND prop_values = ${'enterprise'}
+    AND toDate(created_at) = ${today}
+`);
 ```
 
 ## Type Implications

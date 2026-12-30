@@ -258,26 +258,25 @@ The builder has typed `innerJoin()`, `leftJoin()`, `rightJoin()` and `fullJoin()
 For join shapes the builder does not cover, such as ANY, SEMI or ANTI strictness, use raw SQL with parameters:
 
 ```typescript
-import { createQueryBuilder } from '@hypequery/clickhouse';
+import { compiled, createQueryBuilder } from '@hypequery/clickhouse';
 import type { Schema } from './schema';
 
-const db = createQueryBuilder<Schema>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<Schema>({ url: 'http://localhost:8123' });
 
-const result = await db.rawQuery<{
+const result = await db.query<{
   order_id: string;
   amount: string;
   user_name: string;
-}>(
-  `SELECT
+}>(compiled`
+  SELECT
     o.order_id,
     toString(o.amount) AS amount,
     u.name AS user_name
   FROM orders o
   LEFT JOIN users u ON o.user_id = u.id
-  WHERE o.tenant_id = ?
-    AND o.created_at >= ?`,
-  [tenantId, fromDate],
-);
+  WHERE o.tenant_id = ${tenantId}
+    AND o.created_at >= ${fromDate}
+`);
 ```
 
 The type parameter tells TypeScript what each row looks like. For single-table queries, which cover most ClickHouse analytics, the typed builder handles `WHERE`, `GROUP BY`, `ORDER BY`, aggregations and time bucketing.
