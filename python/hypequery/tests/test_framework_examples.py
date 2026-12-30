@@ -22,8 +22,8 @@ BY_COUNTRY_A = [
     {"country": "US", "revenue": 10.0, "orderCount": 1},
 ]
 DAILY_A = [
-    {"period": "2026-01-01 00:00:00", "revenue": 10.0},
-    {"period": "2026-01-02 00:00:00", "revenue": 20.0},
+    {"period": "2026-01-01", "revenue": 10.0},
+    {"period": "2026-01-02", "revenue": 20.0},
 ]
 
 
