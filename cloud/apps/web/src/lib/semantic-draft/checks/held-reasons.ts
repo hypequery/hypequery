@@ -82,9 +82,9 @@ const COPY: readonly ReasonCopy[] = [
     detail: `There's no independent way to read this kind of table yet. ${ACCEPT}`,
   },
   {
-    match: /Derived measures need/,
+    match: /(?:Derived|Nested|Total) measures need/,
     text: "Calculated from other measures",
-    detail: `Formulas aren't checked independently yet. ${ACCEPT}`,
+    detail: `Measures built on other measures aren't checked independently yet. ${ACCEPT}`,
   },
   {
     match: /(?:Window|Shift) measures need/,

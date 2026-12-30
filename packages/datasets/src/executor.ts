@@ -65,7 +65,7 @@ export interface CreateDatasetClientOptions {
    * Reports the rows and bytes the database read for each `execute()` of a
    * dataset, with the dataset and tenant. Off by default: measuring makes
    * ClickHouse finish a query before it sends the first row. Streams and
-   * standalone metrics are not measured. Needs `@hypequery/clickhouse` 2.17.0
+   * standalone metrics are not measured. Needs `@hypequery/clickhouse` 2.18.0
    * for the counters; other engines report only the dataset, tenant and
    * whether the result was cached.
    */

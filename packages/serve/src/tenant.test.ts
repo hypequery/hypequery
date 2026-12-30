@@ -32,6 +32,18 @@ describe("Multi-Tenant Isolation", () => {
       mockQuery = createMockQueryBuilder();
     });
 
+    it("filters the queries datasets starts, and only when the builder offers datasetTable", () => {
+      const other = createMockQueryBuilder();
+      const db = { table: createTableMock(other), datasetTable: createTableMock(mockQuery) };
+      const scoped = createTenantScope(db, { tenantId: "tenant-1", column: "tenant_id" });
+      scoped.datasetTable("events");
+      expect(mockQuery._filters).toEqual([{ column: "tenant_id", op: "eq", value: "tenant-1" }]);
+      expect(db.table).not.toHaveBeenCalled();
+
+      const plain = createTenantScope({ table: createTableMock(other) }, { tenantId: "tenant-1", column: "tenant_id" });
+      expect(plain).not.toHaveProperty("datasetTable");
+    });
+
     describe("Returns original db when tenantId is absent", () => {
       it("returns original db when tenantId is null", () => {
         const mockDb = {

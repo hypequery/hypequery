@@ -32,8 +32,7 @@ function estimates(measure: Json): boolean {
 
 /**
  * Contract 3 marks every approximate measure `approximate: true`, exactly
- * (RFC 0015): a base measure that estimates, and a window, shift or derived
- * measure over one. The marker is derived data, so the app sets it rather than
+ * (RFC 0015): a base measure that estimates, and any measure computed from one. The marker is derived data, so the app sets it rather than
  * asking editors to: a contract 2 `merge` of `uniq` states needs it in the
  * contract 3 shape, and lowering to contract 2 drops it again. Anything that
  * isn't a contract 3 shaped value is returned as is, for the validator.
@@ -51,8 +50,7 @@ function withApproximateMarkers<T>(input: T): T {
       if (!measure || seen.has(name)) return false;
       seen.add(name);
       if (measure.kind === undefined) return estimates(measure);
-      if (measure.kind === "window" || measure.kind === "shift")
-        return approximate(measure.measure, seen);
+      if (measure.measure !== undefined) return approximate(measure.measure, seen);
       if (measure.kind === "derived" && Array.isArray(measure.uses))
         return measure.uses.some((use) => isRecord(use) && approximate(use.measure, seen));
       return measure.approximate === true;

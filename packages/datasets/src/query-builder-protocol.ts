@@ -26,6 +26,11 @@ export interface StatementOptions {
   abortSignal?: AbortSignal;
   /** Called once with the statement's statistics, by factories that have them. */
   onStatistics?: (statistics: StatementStatistics) => void;
+  /**
+   * Called when the rows come from the factory's own cache, so no statement
+   * was sent for this call. Statistics that follow are a background refresh's.
+   */
+  onCached?: () => void;
 }
 
 /**
@@ -208,7 +213,7 @@ export interface QueryBuilderFactoryLike {
   /**
    * Optional: runs planner-written SQL on a factory without `rawQuery`,
    * `rawStream` and `rawArrowStream`. `@hypequery/clickhouse` provides it from
-   * 2.17.0, and drops the `raw*` methods in 3.0.
+   * 2.18.0, and drops the `raw*` methods in 3.0.
    */
   readonly datasetStatements?: DatasetStatementRunner;
   /**

@@ -107,7 +107,7 @@ createQueryBuilder({ url: process.env.CLICKHOUSE_URL!, tables, allowFullScan: ['
 
 Set `allowFullScan: true` to turn the warning off for every table. The list also covers dataset queries.
 
-The warning appears once per table and set of filters. It is off when `NODE_ENV` is `production`. It stays quiet when it can't be sure: for tables with projections, for filters that use an alias, and for filters on a joined table. A query with no filter at all isn't reported. It needs `@hypequery/clickhouse` 2.17 or later and a schema file generated with a CLI from the same release or later.
+The warning appears once per table and set of filters. It is off when `NODE_ENV` is `production`. It stays quiet when it can't be sure: for tables with projections, for filters that use an alias, and for filters on a joined table. A query with no filter at all isn't reported. It needs `@hypequery/clickhouse` 2.18 or later and a schema file generated with a CLI from the same release or later.
 
 ## Array joins are their own ClickHouse feature
 

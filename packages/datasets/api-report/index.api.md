@@ -207,13 +207,13 @@ type AnyZodSchema = {
     readonly _zod: unknown;
 };
 
-// @public
+// @public @deprecated
 export function approxCountDistinct(field: string): AggregationSpec;
 
-// @public
+// @public @deprecated
 export function argMax(field: string, by: string): AggregationSpec;
 
-// @public
+// @public @deprecated
 export function argMin(field: string, by: string): AggregationSpec;
 
 // @public (undocumented)
@@ -228,7 +228,7 @@ export function assertDatasetsSupported(datasets: Iterable<AnyDatasetInstance> |
 // @public
 export function assertDeployable(dataset: AnyDatasetInstance): void;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function avg(field: string): AggregationSpec;
 
 // @public
@@ -636,10 +636,10 @@ export interface ContractRelationship {
 // @public
 export function contractToStableJson(contract: SemanticContract | SemanticContractWithoutHash): string;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function count(field: string): AggregationSpec;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function countDistinct(field: string): AggregationSpec;
 
 // @public (undocumented)
@@ -1822,7 +1822,7 @@ export function lte<const TField extends string, const TValue>(field: TField, va
 // @public
 export function matchesFieldType(fieldType: FieldType, value: unknown): boolean;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function max(field: string): AggregationSpec;
 
 // @public (undocumented)
@@ -1966,10 +1966,10 @@ export interface MeasureTimeInterval {
     readonly unit: TimeGrain;
 }
 
-// @public
+// @public @deprecated
 export function median(field: string): AggregationSpec;
 
-// @public
+// @public @deprecated
 export function merge(stateFunction: AggregateStateFunction, field: string): AggregationSpec;
 
 // @public (undocumented)
@@ -2205,7 +2205,7 @@ export type MetricValueFilterOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lt
 */
 | 'inDateRange';
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function min(field: string): AggregationSpec;
 
 // @public (undocumented)
@@ -2290,7 +2290,7 @@ export const order: {
     readonly desc: typeof desc;
 };
 
-// @public
+// @public @deprecated
 export function percentile(field: string, level: number): AggregationSpec;
 
 // @public (undocumented)
@@ -3261,6 +3261,7 @@ interface SqlPortabilitySuccess {
 export interface StatementOptions {
     // (undocumented)
     abortSignal?: AbortSignal;
+    onCached?: () => void;
     onStatistics?: (statistics: StatementStatistics) => void;
 }
 
@@ -3274,13 +3275,13 @@ export interface StatementStatistics {
     readRows: number;
 }
 
-// @public
+// @public @deprecated
 export function stddev(field: string): AggregationSpec;
 
 // @public (undocumented)
 export function subtract(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export function sum(field: string): AggregationSpec;
 
 // @public
@@ -3421,7 +3422,7 @@ export interface ValidationResult {
     valid: boolean;
 }
 
-// @public
+// @public @deprecated
 export function variance(field: string): AggregationSpec;
 
 // @public

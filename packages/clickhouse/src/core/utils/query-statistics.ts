@@ -1,4 +1,5 @@
 import type { QueryStatistics } from '../adapters/database-adapter.js';
+import { runCallback } from './run-callback.js';
 
 /** Lower case: Node lower-cases response headers and `fetch` headers match any case. */
 const SUMMARY_HEADER = 'x-clickhouse-summary';
@@ -41,15 +42,10 @@ export function readQueryStatistics(
   };
 }
 
-/** Hands statistics to the caller. A throwing callback is logged; it never fails a query that succeeded. */
+/** Hands statistics to the caller. A failing callback never fails a query that succeeded. */
 export function reportQueryStatistics(
   callback: (statistics: QueryStatistics) => void,
   statistics: QueryStatistics | undefined,
 ): void {
-  if (!statistics) return;
-  try {
-    callback(statistics);
-  } catch (error) {
-    console.error('[hypequery] onStatistics callback failed', error);
-  }
+  if (statistics) runCallback('onStatistics', () => callback(statistics));
 }
