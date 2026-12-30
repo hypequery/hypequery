@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { between, type DatasetQueryFor } from '@hypequery/datasets';
 import { analytics, db } from './client.js';
 import { Funnel } from './dataset.js';
@@ -62,15 +63,14 @@ export async function compareModes(): Promise<ModeRow[]> {
   for (const [input, filter] of inputs) {
     for (const mode of modes) {
       const params = mode ? `86400, '${mode}'` : '86400';
-      const [row] = await db.rawQuery<Omit<ModeRow, 'mode' | 'input'>>(
-        `SELECT countIf(level >= 1) AS loggedIn, countIf(level >= 2) AS ranQuery, countIf(level >= 3) AS exported
+      const [row] = await db.query<Omit<ModeRow, 'mode' | 'input'>>(
+        compiled`SELECT countIf(level >= 1) AS loggedIn, countIf(level >= 2) AS ranQuery, countIf(level >= 3) AS exported
          FROM (
-           SELECT windowFunnel(${params})(occurred_at, event_type = 'login', event_type = 'query_run', event_type = 'export') AS level
+           SELECT windowFunnel(${raw(params)})(occurred_at, event_type = 'login', event_type = 'query_run', event_type = 'export') AS level
            FROM events
-           WHERE occurred_at BETWEEN ? AND ? ${filter}
+           WHERE occurred_at BETWEEN ${MONTH[0]} AND ${MONTH[1]} ${raw(filter)}
            GROUP BY tenant_id, user_id
          )`,
-        [MONTH[0], MONTH[1]],
       );
       rows.push({ mode: mode || 'default', input, ...row });
     }

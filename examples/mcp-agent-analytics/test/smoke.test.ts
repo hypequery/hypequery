@@ -1,10 +1,11 @@
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, describe, expect, it } from 'vitest';
 import { db } from '../analytics/client.js';
 import { RANGE, runTranscript } from '../src/agent.js';
 
 async function rawCount(tenantId: number): Promise<number> {
-  const [row] = await db.rawQuery<{ c: string }>(
-    `SELECT count() AS c FROM events WHERE tenant_id = ${tenantId} AND occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}'`,
+  const [row] = await db.query<{ c: string }>(
+    compiled`SELECT count() AS c FROM events WHERE tenant_id = ${tenantId} AND occurred_at BETWEEN ${RANGE[0]} AND ${RANGE[1]}`,
   );
   return Number(row.c);
 }

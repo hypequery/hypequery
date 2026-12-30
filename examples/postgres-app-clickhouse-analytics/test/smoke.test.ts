@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../analytics/client.js';
 
@@ -21,9 +22,9 @@ async function accounts(query = ''): Promise<{ status: number; data: Row[] }> {
   return { status: res.status, data: body.data ?? [] };
 }
 
-async function raw(where: string): Promise<{ events: number; users: number }> {
-  const [row] = await db.rawQuery<{ events: string; users: string }>(
-    `SELECT count() AS events, uniqExact(user_id) AS users FROM events WHERE occurred_at >= '${SINCE}' AND ${where}`,
+async function groundTruth(where: string): Promise<{ events: number; users: number }> {
+  const [row] = await db.query<{ events: string; users: string }>(
+    compiled`SELECT count() AS events, uniqExact(user_id) AS users FROM events WHERE occurred_at >= ${SINCE} AND ${raw(where)}`,
   );
   return { events: Number(row.events), users: Number(row.users) };
 }
@@ -71,7 +72,7 @@ describe('postgres app + clickhouse analytics', () => {
     const { data } = await accounts('?plan=enterprise');
     const quartz = data.find((a) => a.id === 153)!;
     expect(quartz.name).toBe('Quartz Metrics');
-    const truth = await raw('tenant_id = 153');
+    const truth = await groundTruth('tenant_id = 153');
     expect(quartz.events).toBe(truth.events);
     expect(quartz.activeUsers).toBe(truth.users);
   });
@@ -79,7 +80,7 @@ describe('postgres app + clickhouse analytics', () => {
   it('covers every account, including ones with no usage in the window', async () => {
     const { data } = await accounts();
     expect(data).toHaveLength(200);
-    expect(data.reduce((sum, a) => sum + a.events, 0)).toBe((await raw('1 = 1')).events);
+    expect(data.reduce((sum, a) => sum + a.events, 0)).toBe((await groundTruth('1 = 1')).events);
     for (const idle of data.filter((a) => a.events === 0)) {
       expect(idle.activeUsers).toBe(0);
       expect(idle.lastSeenAt).toBeNull();

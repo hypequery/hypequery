@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { serve, type ServerType } from '@hono/node-server';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
 import { db } from '../analytics/client.js';
@@ -26,8 +27,8 @@ afterAll(async () => {
 const get = (path: string, key: string | null = KEY) =>
   fetch(`${base}${path}`, { headers: key ? { authorization: `Bearer ${key}` } : {} });
 
-async function raw<T>(sql: string): Promise<T[]> {
-  return db.rawQuery<T>(sql);
+async function groundTruth<T>(sql: string): Promise<T[]> {
+  return db.query<T>(compiled`${raw(sql)}`);
 }
 
 describe('ClickHouse REST API', () => {
@@ -37,7 +38,7 @@ describe('ClickHouse REST API', () => {
     const rows = (await res.json()) as Array<{ day: string; activeUsers: number }>;
     expect(rows).toHaveLength(7);
     expect(rows[0]).toEqual({ day: '2026-10-01', activeUsers: expect.any(Number) });
-    const [truth] = await raw<{ c: string }>(
+    const [truth] = await groundTruth<{ c: string }>(
       "SELECT uniqExact(user_id) AS c FROM events WHERE toDate(occurred_at) = '2026-10-01'",
     );
     expect(rows[0].activeUsers).toBe(Number(truth.c));
@@ -49,7 +50,7 @@ describe('ClickHouse REST API', () => {
     const usage = (await res.json()) as Record<string, unknown>;
     expect(usage).toMatchObject({ tenantId: 153, name: expect.any(String), plan: expect.any(String) });
     for (const field of ['events', 'activeUsers', 'errors', 'p95LatencyMs']) expect(typeof usage[field]).toBe('number');
-    const [truth] = await raw<{ c: string }>(
+    const [truth] = await groundTruth<{ c: string }>(
       "SELECT count() AS c FROM events WHERE tenant_id = 153 AND occurred_at BETWEEN '2026-10-01 00:00:00' AND '2026-10-31 23:59:59'",
     );
     expect(usage.events).toBe(Number(truth.c));

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { between } from '@hypequery/datasets';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analytics, db } from './client.js';
@@ -33,9 +34,9 @@ describe('ISO week bucketing recipe', () => {
   });
 
   it('matches hand-written SQL using toYearWeek(..., 3), the numeric ISO year-week', async () => {
-    const truth = await db.rawQuery<{ yw: number; events: string }>(
-      `SELECT toYearWeek(occurred_at, 3) AS yw, count() AS events FROM events
-       WHERE occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}' GROUP BY yw ORDER BY yw`,
+    const truth = await db.query<{ yw: number; events: string }>(
+      compiled`SELECT toYearWeek(occurred_at, 3) AS yw, count() AS events FROM events
+       WHERE occurred_at BETWEEN ${RANGE[0]} AND ${RANGE[1]} GROUP BY yw ORDER BY yw`,
     );
     const rows = await run();
     expect(rows.map((r) => String(r.isoWeek).replace('-W', ''))).toEqual(truth.map((t) => String(t.yw)));
@@ -43,8 +44,8 @@ describe('ISO week bucketing recipe', () => {
   });
 
   it('pitfall: %Y instead of %G splits ISO week 2026-W01 into two labels', async () => {
-    const split = await db.rawQuery<{ label: string; events: string }>(
-      `SELECT formatDateTime(occurred_at, '%Y-W%V') AS label, count() AS events FROM events
+    const split = await db.query<{ label: string; events: string }>(
+      compiled`SELECT formatDateTime(occurred_at, '%Y-W%V') AS label, count() AS events FROM events
        WHERE occurred_at BETWEEN '2025-12-29 00:00:00' AND '2026-01-04 23:59:59'
        GROUP BY label ORDER BY label`,
     );
@@ -66,11 +67,11 @@ describe('ISO week bucketing recipe', () => {
   });
 
   it('pitfall: a week number without its ISO year merges 2025-W44 and 2026-W44', async () => {
-    const [merged] = await db.rawQuery<{ events: string }>(
-      `SELECT count() AS events FROM events WHERE toISOWeek(occurred_at) = 44`,
+    const [merged] = await db.query<{ events: string }>(
+      compiled`SELECT count() AS events FROM events WHERE toISOWeek(occurred_at) = 44`,
     );
-    const separate = await db.rawQuery<{ label: string; events: string }>(
-      `SELECT formatDateTime(occurred_at, '%G-W%V') AS label, count() AS events FROM events
+    const separate = await db.query<{ label: string; events: string }>(
+      compiled`SELECT formatDateTime(occurred_at, '%G-W%V') AS label, count() AS events FROM events
        WHERE toISOWeek(occurred_at) = 44 GROUP BY label ORDER BY label`,
     );
     expect(merged.events).toBe('31642');
@@ -81,8 +82,8 @@ describe('ISO week bucketing recipe', () => {
   });
 
   it('pitfall: toWeek and toYearWeek default to mode 0, not ISO', async () => {
-    const [row] = await db.rawQuery<Record<string, number>>(
-      `SELECT toWeek(toDate('2026-01-01')) AS week_mode0, toWeek(toDate('2026-01-01'), 3) AS week_iso,
+    const [row] = await db.query<Record<string, number>>(
+      compiled`SELECT toWeek(toDate('2026-01-01')) AS week_mode0, toWeek(toDate('2026-01-01'), 3) AS week_iso,
               toYearWeek(toDate('2026-01-01')) AS yw_mode0, toYearWeek(toDate('2026-01-01'), 3) AS yw_iso,
               toISOWeek(toDate('2026-01-01')) AS iso_week`,
     );

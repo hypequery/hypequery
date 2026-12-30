@@ -1,3 +1,4 @@
+import { compiled } from '@hypequery/clickhouse';
 import { analytics, db } from '@/lib/analytics';
 
 /**
@@ -7,6 +8,6 @@ import { analytics, db } from '@/lib/analytics';
 export { analytics, db };
 
 export async function rawEventCount(tenantId: string): Promise<number> {
-  const [row] = await db.rawQuery<{ c: string }>(`SELECT count() AS c FROM events WHERE tenant_id = ${Number(tenantId)}`);
+  const [row] = await db.query<{ c: string }>(compiled`SELECT count() AS c FROM events WHERE tenant_id = ${Number(tenantId)}`);
   return Number(row.c);
 }
