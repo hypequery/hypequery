@@ -40,6 +40,9 @@ export const DEFAULT_ALLOWED_SETTINGS: readonly string[] = Object.freeze([
   'session_timezone',
   // Query semantics
   'final',
+  'do_not_merge_across_partitions_select_final',
+  'optimize_move_to_prewhere_if_final',
+  'count_distinct_implementation',
   'join_use_nulls',
   'join_algorithm',
   'prefer_column_name_to_alias',
