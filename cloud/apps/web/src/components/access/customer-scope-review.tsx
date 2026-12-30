@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RiArrowDownSLine as Chevron } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { errorMessage } from "@/lib/client/error-message";
 import { requestJson, withJson } from "@/lib/client/fetch";
@@ -207,13 +208,13 @@ export function CustomerScopeReview({
         {titled ? (
           <p className="text-base font-medium">Which data does each customer see?</p>
         ) : null}
-        <p className="text-base text-muted-foreground">
-          {state?.unsettled
-            ? `${state.unsettled} dataset${state.unsettled === 1 ? " holds" : "s hold"} customers' rows but no tenant key, so any API key reads every customer's rows. Scope it, or confirm it's shared.`
-            : state
-              ? settledSummary(state.datasets)
-              : "Every dataset is scoped to each customer or confirmed as shared."}
-        </p>
+        {state?.unsettled ? (
+          <Callout variant="warning">
+            {`${state.unsettled} dataset${state.unsettled === 1 ? " holds" : "s hold"} customers' rows but no tenant key, so any API key reads every customer's rows. Scope it, or confirm it's shared.`}
+          </Callout>
+        ) : state ? (
+          <p className="text-base text-muted-foreground">{settledSummary(state.datasets)}</p>
+        ) : null}
       </div>
       {state?.datasets.length && !state.unsettled && arrivedSettled ? (
         // Settled when the page loaded: the list is reference, a click away, grouped under its button.

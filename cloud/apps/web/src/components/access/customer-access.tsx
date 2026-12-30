@@ -171,6 +171,8 @@ export function CustomerAccess({
   const scopeKnown = view !== null && (view.release === null || scopeAnswer !== null);
   const scopeSettled = scopeAnswer === true;
   const done = customerAccessDone({ mode, scopeSettled });
+  // The first step says so itself, right at the top, so there's no notice above it.
+  const atRisk = view !== null && view.release !== null && !scopeSettled;
   if (scopeKnown && arrivedDone === null) setArrivedDone(done);
   // Only finished setup folds away, so a step left to do is always on the page.
   const folded = arrivedDone === true && done && !reviewing;
@@ -260,15 +262,9 @@ export function CustomerAccess({
             </Button>
           ) : null}
         </div>
-      ) : (
+      ) : atRisk && !testButton ? null : (
         <div className="flex flex-wrap items-center gap-3">
-          {view.release !== null && !scopeSettled ? (
-            // No link: the first step is right below this notice.
-            <Callout variant="warning" className="min-w-0 flex-1">
-              Any API key may be able to read every customer&apos;s rows. Settle which data is per
-              customer, below.
-            </Callout>
-          ) : (
+          {atRisk ? null : (
             // Nothing at risk: a project with no customers can stay here.
             <Callout className="min-w-0 flex-1">
               Not set up. When your customers need access, choose{" "}

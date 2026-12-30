@@ -124,11 +124,9 @@ describe("Customer access", () => {
         },
       });
       render(<CustomerAccess canManage layout="sections" onSettledChange={settledChange} />);
-      expect(
-        await screen.findByText(
-          "Any API key may be able to read every customer's rows. Settle which data is per customer, below.",
-        ),
-      ).toBeTruthy();
+      const warning = await screen.findByText(/any API key reads every customer's rows/);
+      // One warning, in the step that settles it.
+      expect(screen.getAllByRole("note")).toEqual([warning.closest("[role=note]")]);
       expect(screen.queryByText(/Not set up/)).toBeNull();
       expect(settledChange).not.toHaveBeenCalledWith(true);
       cleanup();

@@ -97,6 +97,16 @@ describe("customer scope review", () => {
     expect(screen.queryByText(/Scope the hypequery dataset "orders"/)).toBeNull();
   });
 
+  it("claims nothing about the datasets when they can't be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ error: "Boom." }, { status: 500 })),
+    );
+    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Boom.");
+    expect(screen.queryByText(/Every dataset is scoped/)).toBeNull();
+  });
+
   it("reviews a new release afresh", async () => {
     const fetch = vi.fn().mockImplementation(async () => Response.json(flagged));
     vi.stubGlobal("fetch", fetch);
