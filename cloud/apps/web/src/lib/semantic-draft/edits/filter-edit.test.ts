@@ -4,12 +4,9 @@ import { filterEditOf, filterOperatorsFor } from "../contract/filter-input";
 import { filterDependents } from "../contract/filter-dependencies";
 import { measureEditOf } from "../contract/measure-input";
 import { dimensionEditOf } from "../contract/dimension-input";
+import { recordingQueryBuilder } from "../recording-query-builder";
 import { validateMeasureEdits, measureEditRequestSchema } from "./measure-edit";
-import {
-  createDatasetClient,
-  createInMemoryBackend,
-  rehydrateProtocolDeploymentContract,
-} from "@hypequery/datasets";
+import { createDatasetClient, rehydrateProtocolDeploymentContract } from "@hypequery/datasets";
 import { datasetAllowedFilters, prepareAuthoredContract } from "@/lib/contracts";
 const contract = prepareAuthoredContract({
   kind: "hypequery-deployment",
@@ -83,20 +80,17 @@ describe("named filter authoring", () => {
     const dataset = rehydrateProtocolDeploymentContract(
       prepareAuthoredContract(result.contract).contract,
     ).orders!;
-    const client = createDatasetClient({
-      backend: createInMemoryBackend({
-        orders: [
-          { id: 1, state: "paid" },
-          { id: 2, state: "cancelled" },
-        ],
-      }),
-    });
+    const { queryBuilder, queries } = recordingQueryBuilder([{ status: "paid", count: "1" }]);
+    const client = createDatasetClient({ queryBuilder });
     const response = await client.execute(dataset, {
       dimensions: ["status"],
       measures: ["count"],
       filters: [{ field: "status_filter", operator: "eq", value: "paid" }],
     });
     expect(response.data).toEqual([{ status: "paid", count: "1" }]);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]!.sql).toMatch(/WHERE .*\bstate = \?/);
+    expect(queries[0]!.params).toEqual(["paid"]);
     expect(() =>
       client.execute(dataset, {
         measures: ["count"],
