@@ -1,5 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { serve, type ServerType } from '@hono/node-server';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../analytics/client.js';
 import { PLANS } from '../analytics/pricing.js';
@@ -31,21 +32,21 @@ async function get(path: string, key?: string) {
 
 /** The same invoice computed entirely in ClickHouse, with Decimal arithmetic, as ground truth. */
 async function rawInvoiceTotal(tenantId: number, start: string, end: string): Promise<string> {
-  const [sub] = await db.rawQuery<{ plan: string; billing_interval: string; status: string; amount: string; started_at: string }>(`
+  const [sub] = await db.query<{ plan: string; billing_interval: string; status: string; amount: string; started_at: string }>(compiled`
     SELECT plan, billing_interval, status, toString(amount) AS amount, toString(started_at) AS started_at
     FROM subscriptions
-    WHERE tenant_id = ${tenantId} AND started_at < '${end}' AND ifNull(ended_at, toDate('2100-01-01')) > '${start}'
+    WHERE tenant_id = ${tenantId} AND started_at < ${end} AND ifNull(ended_at, toDate('2100-01-01')) > ${start}
     ORDER BY started_at DESC LIMIT 1`);
   const p = PLANS[sub.plan];
   const baseDue = sub.status !== 'trialing' && (sub.billing_interval === 'monthly' || sub.started_at.slice(5, 7) === start.slice(5, 7));
-  const [row] = await db.rawQuery<{ total: string }>(`
+  const [row] = await db.query<{ total: string }>(compiled`
     WITH
-      (SELECT countIf(event_type = 'api_call') FROM events WHERE tenant_id = ${tenantId} AND occurred_at >= '${start}' AND occurred_at < '${end}') AS api,
-      (SELECT countIf(event_type = 'query_run') FROM events WHERE tenant_id = ${tenantId} AND occurred_at >= '${start}' AND occurred_at < '${end}') AS qr
+      (SELECT countIf(event_type = 'api_call') FROM events WHERE tenant_id = ${tenantId} AND occurred_at >= ${start} AND occurred_at < ${end}) AS api,
+      (SELECT countIf(event_type = 'query_run') FROM events WHERE tenant_id = ${tenantId} AND occurred_at >= ${start} AND occurred_at < ${end}) AS qr
     SELECT toString(
-        toDecimal64('${baseDue ? sub.amount : '0'}', 4)
-      + round(toDecimal64(greatest(toInt64(api) - ${p.apiCalls.included}, 0), 0) * toDecimal64('${p.apiCalls.overageUnitPrice}', 4), 2)
-      + round(toDecimal64(greatest(toInt64(qr) - ${p.queryRuns.included}, 0), 0) * toDecimal64('${p.queryRuns.overageUnitPrice}', 4), 2)
+        toDecimal64(${baseDue ? sub.amount : '0'}, 4)
+      + round(toDecimal64(greatest(toInt64(api) - ${p.apiCalls.included}, 0), 0) * toDecimal64(${p.apiCalls.overageUnitPrice}, 4), 2)
+      + round(toDecimal64(greatest(toInt64(qr) - ${p.queryRuns.included}, 0), 0) * toDecimal64(${p.queryRuns.overageUnitPrice}, 4), 2)
     ) AS total`);
   return format(times(row.total, 1));
 }
@@ -118,7 +119,7 @@ describe('usage-based billing', () => {
     const { status, json } = await get('/mrr?through=2026-10', 'demo-finance');
     expect(status).toBe(200);
     expect(new Set(json.map((r: { month: string }) => r.month)).size).toBe(12);
-    const raw = await db.rawQuery<{ currency: string; mrr: string; subs: string }>(`
+    const raw = await db.query<{ currency: string; mrr: string; subs: string }>(compiled`
       SELECT currency,
              toString(sum(if(billing_interval = 'annual', toDecimal64(amount, 4) / 12, toDecimal64(amount, 4)))) AS mrr,
              count() AS subs

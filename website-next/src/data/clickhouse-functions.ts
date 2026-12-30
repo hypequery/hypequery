@@ -89,7 +89,7 @@ LIMIT 30`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -171,7 +171,7 @@ LIMIT 12`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -289,7 +289,7 @@ ORDER BY month`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -359,7 +359,7 @@ ORDER BY quarter`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -433,7 +433,7 @@ GROUP BY bucket;`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -523,7 +523,7 @@ WHERE created_at >= toStartOfDay(now())`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -598,7 +598,7 @@ WHERE toDate(created_at) BETWEEN '2026-03-01' AND '2026-03-02';`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -709,7 +709,7 @@ ORDER BY month_label, iso_week`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -828,7 +828,7 @@ FROM orders;`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -931,7 +931,7 @@ LIMIT 30`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1008,7 +1008,7 @@ LIMIT 30`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1130,7 +1130,7 @@ ORDER BY day DESC`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1246,7 +1246,7 @@ LIMIT 30`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1311,7 +1311,7 @@ LIMIT 24`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1440,7 +1440,7 @@ GROUP BY user_id;`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1564,7 +1564,7 @@ LIMIT 5;`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1675,7 +1675,7 @@ LIMIT 20`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1747,7 +1747,7 @@ FROM orders`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1820,7 +1820,7 @@ FROM numbers(4);`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -1938,7 +1938,7 @@ FROM orders`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,
@@ -2000,7 +2000,7 @@ ORDER BY price_bucket`,
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,

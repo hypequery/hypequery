@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { between } from '@hypequery/datasets';
 import { db } from './client.js';
@@ -26,9 +27,9 @@ describe('projection for dataset queries recipe', () => {
   it('returns the captured output exactly, and it matches hand-written SQL over the seed events table', async () => {
     const rows = await run();
     expect(rows).toEqual(JSON.parse(fs.readFileSync(path.join(root, 'output.json'), 'utf8')));
-    const truth = await db.rawQuery<{ day: string; events: string; total: string }>(
-      `SELECT toDate(occurred_at) AS day, count() AS events, sum(latency_ms) AS total FROM events
-       WHERE toDate(occurred_at) BETWEEN '${RANGE[0]}' AND '${RANGE[1]}' GROUP BY day ORDER BY day`,
+    const truth = await db.query<{ day: string; events: string; total: string }>(
+      compiled`SELECT toDate(occurred_at) AS day, count() AS events, sum(latency_ms) AS total FROM events
+       WHERE toDate(occurred_at) BETWEEN ${RANGE[0]} AND ${RANGE[1]} GROUP BY day ORDER BY day`,
     );
     expect(rows.map((r) => [r.day, String(r.events), String(r.totalLatencyMs)])).toEqual(
       truth.map((t) => [t.day, String(t.events), String(t.total)]),
@@ -52,8 +53,8 @@ describe('projection for dataset queries recipe', () => {
     expect(on.rows).toEqual(off.rows);
     expect(off.readRows).toBe(1_000_000);
     expect(on.readRows).toBeLessThan(off.readRows / 5);
-    const truth = await db.rawQuery<{ event_type: string; n: string }>(
-      `SELECT event_type, count() AS n FROM events WHERE user_id = 42 GROUP BY event_type ORDER BY n DESC, event_type`,
+    const truth = await db.query<{ event_type: string; n: string }>(
+      compiled`SELECT event_type, count() AS n FROM events WHERE user_id = 42 GROUP BY event_type ORDER BY n DESC, event_type`,
     );
     expect((on.rows as Array<{ eventType: string; events: string }>).map((r) => [r.eventType, String(r.events)])).toEqual(
       truth.map((t) => [t.event_type, String(t.n)]),

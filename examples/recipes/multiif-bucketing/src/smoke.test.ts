@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { between } from '@hypequery/datasets';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analytics, db } from './client.js';
@@ -32,20 +33,20 @@ describe('multiIf bucketing recipe', () => {
 
   it('CASE WHEN and roundDown give the same buckets; CASE is rewritten to multiIf', async () => {
     const rows = await run();
-    const caseRows = await db.rawQuery<{ b: string; c: string }>(
-      `SELECT CASE WHEN latency_ms < 100 THEN '< 100 ms' WHEN latency_ms < 250 THEN '100-250 ms'
+    const caseRows = await db.query<{ b: string; c: string }>(
+      compiled`SELECT CASE WHEN latency_ms < 100 THEN '< 100 ms' WHEN latency_ms < 250 THEN '100-250 ms'
                    WHEN latency_ms < 500 THEN '250-500 ms' WHEN latency_ms < 1000 THEN '500 ms-1 s'
-                   ELSE '>= 1 s' END AS b, count() AS c FROM events ${WHERE} GROUP BY b`,
+                   ELSE '>= 1 s' END AS b, count() AS c FROM events ${raw(WHERE)} GROUP BY b`,
     );
     expect(counts(caseRows, 'b', 'c')).toEqual(counts(rows, 'latencyBucket', 'requests'));
 
-    const lower = await db.rawQuery<{ lb: number; c: string }>(
-      `SELECT roundDown(latency_ms, [0, 100, 250, 500, 1000]) AS lb, count() AS c FROM events ${WHERE} GROUP BY lb ORDER BY lb`,
+    const lower = await db.query<{ lb: number; c: string }>(
+      compiled`SELECT roundDown(latency_ms, [0, 100, 250, 500, 1000]) AS lb, count() AS c FROM events ${raw(WHERE)} GROUP BY lb ORDER BY lb`,
     );
     expect(lower.map((r) => Number(r.c))).toEqual(rows.map((r) => Number(r.requests)));
 
-    const explain = await db.rawQuery<{ explain: string }>(
-      `EXPLAIN SYNTAX SELECT CASE WHEN latency_ms < 100 THEN 'fast' ELSE 'slow' END, CASE status_code WHEN 429 THEN 'limited' ELSE 'other' END FROM events`,
+    const explain = await db.query<{ explain: string }>(
+      compiled`EXPLAIN SYNTAX SELECT CASE WHEN latency_ms < 100 THEN 'fast' ELSE 'slow' END, CASE status_code WHEN 429 THEN 'limited' ELSE 'other' END FROM events`,
     );
     const text = explain.map((r) => r.explain).join('\n');
     expect(text).toContain("multiIf(latency_ms < 100, 'fast', 'slow')");
@@ -65,14 +66,14 @@ describe('multiIf bucketing recipe', () => {
   });
 
   it('pitfall: first true condition wins, so a wide condition first swallows the rest', async () => {
-    const wrongLatency = await db.rawQuery<{ b: string; c: string }>(
-      `SELECT multiIf(latency_ms < 500, '250-500 ms', latency_ms < 100, '< 100 ms', 'other') AS b, count() AS c
-       FROM events ${WHERE} GROUP BY b ORDER BY b`,
+    const wrongLatency = await db.query<{ b: string; c: string }>(
+      compiled`SELECT multiIf(latency_ms < 500, '250-500 ms', latency_ms < 100, '< 100 ms', 'other') AS b, count() AS c
+       FROM events ${raw(WHERE)} GROUP BY b ORDER BY b`,
     );
     expect(counts(wrongLatency, 'b', 'c')).toEqual({ '250-500 ms': 28450, other: 3884 });
-    const wrongStatus = await db.rawQuery<{ b: string; c: string }>(
-      `SELECT multiIf(status_code >= 400, 'client_error', status_code = 429, 'rate_limited', status_code >= 500, 'server_error', 'ok') AS b,
-              count() AS c FROM events ${WHERE} GROUP BY b ORDER BY b`,
+    const wrongStatus = await db.query<{ b: string; c: string }>(
+      compiled`SELECT multiIf(status_code >= 400, 'client_error', status_code = 429, 'rate_limited', status_code >= 500, 'server_error', 'ok') AS b,
+              count() AS c FROM events ${raw(WHERE)} GROUP BY b ORDER BY b`,
     );
     // No rate_limited and no server_error: both are >= 400.
     expect(counts(wrongStatus, 'b', 'c')).toEqual({ client_error: 1925, ok: 30409 });
@@ -91,17 +92,17 @@ describe('multiIf bucketing recipe', () => {
   });
 
   it('pitfall: boundaries. 191 requests at exactly 100 ms land in 100-250 ms', async () => {
-    const [row] = await db.rawQuery<{ at100: string; bucket: string }>(
-      `SELECT count() AS at100, any(multiIf(latency_ms < 100, '< 100 ms', latency_ms < 250, '100-250 ms', 'other')) AS bucket
-       FROM events ${WHERE} AND latency_ms = 100`,
+    const [row] = await db.query<{ at100: string; bucket: string }>(
+      compiled`SELECT count() AS at100, any(multiIf(latency_ms < 100, '< 100 ms', latency_ms < 250, '100-250 ms', 'other')) AS bucket
+       FROM events ${raw(WHERE)} AND latency_ms = 100`,
     );
     expect(row).toEqual({ at100: '191', bucket: '100-250 ms' });
   });
 
   it('pitfall: branch types must share a supertype; transform without a default passes values through', async () => {
-    await expect(db.rawQuery(`SELECT multiIf(latency_ms < 100, 'fast', 1) FROM events LIMIT 1`)).rejects.toThrow(/no supertype/i);
-    const [row] = await db.rawQuery<Record<string, unknown>>(
-      `SELECT toTypeName(multiIf(latency_ms < 100, 'fast', NULL)) AS nullable_type,
+    await expect(db.query(compiled`SELECT multiIf(latency_ms < 100, 'fast', 1) FROM events LIMIT 1`)).rejects.toThrow(/no supertype/i);
+    const [row] = await db.query<Record<string, unknown>>(
+      compiled`SELECT toTypeName(multiIf(latency_ms < 100, 'fast', NULL)) AS nullable_type,
               transform(status_code, [429], [1]) AS passthrough,
               transform(status_code, [429], ['rate_limited'], 'other') AS with_default,
               roundDown(toUInt32(5), [10, 100]) AS below_first_bound

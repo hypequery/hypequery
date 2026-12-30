@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { between, type DatasetQueryFor } from '@hypequery/datasets';
 import { analytics, db } from './client.js';
 import { Sessions } from './dataset.js';
@@ -48,13 +49,13 @@ export interface TimeoutRow {
 export async function compareTimeouts(): Promise<TimeoutRow[]> {
   const rows: TimeoutRow[] = [];
   for (const minutes of [15, 30, 60]) {
-    const [row] = await db.rawQuery<Omit<TimeoutRow, 'timeoutMinutes'>>(
-      `SELECT count() AS sessions, round(avg(duration), 1) AS avgDurationSeconds
+    const [row] = await db.query<Omit<TimeoutRow, 'timeoutMinutes'>>(
+      compiled`SELECT count() AS sessions, round(avg(duration), 1) AS avgDurationSeconds
        FROM (
          SELECT user_id, min(occurred_at) AS start, dateDiff('second', min(occurred_at), max(occurred_at)) AS duration
          FROM (
            SELECT user_id, occurred_at,
-                  sum(toUInt32(dateDiff('second', previous_at, occurred_at) > ?)) OVER w AS session_number
+                  sum(toUInt32(dateDiff('second', previous_at, occurred_at) > ${minutes * 60})) OVER w AS session_number
            FROM (
              SELECT tenant_id, user_id, event_id, occurred_at,
                     lagInFrame(occurred_at, 1, toDateTime(0, 'UTC')) OVER w AS previous_at
@@ -65,8 +66,7 @@ export async function compareTimeouts(): Promise<TimeoutRow[]> {
          )
          GROUP BY user_id, session_number
        )
-       WHERE start BETWEEN ? AND ?`,
-      [minutes * 60, RANGE[0], RANGE[1]],
+       WHERE start BETWEEN ${RANGE[0]} AND ${RANGE[1]}`,
     );
     rows.push({ timeoutMinutes: minutes, sessions: row.sessions, avgDurationSeconds: Number(row.avgDurationSeconds) });
   }
