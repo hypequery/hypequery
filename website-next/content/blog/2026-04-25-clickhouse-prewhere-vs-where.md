@@ -95,7 +95,7 @@ A typical query filters by `tenant_id` first, which is the first column in the s
 import { createQueryBuilder } from '@hypequery/clickhouse';
 import type { Schema } from './schema';
 
-const db = createQueryBuilder<Schema>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<Schema>({ url: 'http://localhost:8123' });
 
 // Ordinary filters stay in WHERE
 const withWhere = await db

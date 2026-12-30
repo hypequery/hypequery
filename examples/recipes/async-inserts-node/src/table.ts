@@ -1,3 +1,4 @@
+import { compiled } from '@hypequery/clickhouse';
 import { createClient } from '@clickhouse/client';
 import { connection, db } from './client.js';
 import { CREATE_TABLE, TABLE } from './schema.js';
@@ -29,10 +30,9 @@ export async function flushAsyncInserts(): Promise<void> {
 
 /** Active parts and rows in the table. With merges stopped, parts = parts created. */
 export async function tableState(): Promise<{ parts: number; rows: number }> {
-  const [row] = await db.rawQuery<{ parts: string; rows: string }>(
-    `SELECT count() AS parts, sum(rows) AS rows FROM system.parts
-     WHERE database = currentDatabase() AND table = ? AND active`,
-    [TABLE],
+  const [row] = await db.query<{ parts: string; rows: string }>(
+    compiled`SELECT count() AS parts, sum(rows) AS rows FROM system.parts
+     WHERE database = currentDatabase() AND table = ${TABLE} AND active`,
   );
   return { parts: Number(row.parts), rows: Number(row.rows) };
 }

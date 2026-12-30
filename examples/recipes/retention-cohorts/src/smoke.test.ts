@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from './client.js';
 import { COHORTS, MAX_WEEKS, run, toGrid, toSQL } from './recipe.js';
@@ -29,8 +30,8 @@ describe('retention cohorts recipe', () => {
   });
 
   it('matches hand-written SQL over users and events', async () => {
-    const truth = await db.rawQuery<{ cohort_week: string; weeks: number; active: string; size: string }>(
-      `WITH cohorts AS (
+    const truth = await db.query<{ cohort_week: string; weeks: number; active: string; size: string }>(
+      compiled`WITH cohorts AS (
          SELECT user_id, toStartOfWeek(signed_up_at, 1) AS cohort_week,
                 count() OVER (PARTITION BY toStartOfWeek(signed_up_at, 1)) AS cohort_size
          FROM users)
@@ -38,7 +39,7 @@ describe('retention cohorts recipe', () => {
               uniqExact(c.user_id) AS active, max(c.cohort_size) AS size
        FROM cohorts AS c INNER JOIN events AS e ON e.user_id = c.user_id
        WHERE e.occurred_at >= c.cohort_week
-         AND c.cohort_week BETWEEN '${COHORTS[0]}' AND '${COHORTS[1]}'
+         AND c.cohort_week BETWEEN ${COHORTS[0]} AND ${COHORTS[1]}
        GROUP BY c.cohort_week, weeks HAVING weeks <= ${MAX_WEEKS}
        ORDER BY c.cohort_week, weeks`,
     );

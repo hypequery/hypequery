@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analytics, db } from './client.js';
 import { TenantPaths } from './dataset.js';
@@ -35,7 +36,7 @@ describe('top N per group with LIMIT BY', () => {
   });
 
   it('equals row_number() <= 3 over the same ORDER BY', async () => {
-    const truth = await db.rawQuery<{ tenant_id: number; path: string; events: string }>(ranked('row_number'));
+    const truth = await db.query<{ tenant_id: number; path: string; events: string }>(compiled`${raw(ranked('row_number'))}`);
     const rows = await run();
     expect(rows.map((r) => [Number(r.tenant_id), r.path, String(r.events)])).toEqual(
       truth.map((t) => [Number(t.tenant_id), t.path, String(t.events)]),
@@ -49,15 +50,15 @@ describe('top N per group with LIMIT BY', () => {
     // LIMIT 3 BY keeps /explore and /export because the ORDER BY breaks the tie on path.
     expect(byTenant(await run())).toEqual([3, 3, 3, 3, 3]);
     // rank() ignores the path tiebreak when the window orders by events only.
-    const rank = await db.rawQuery<{ tenant_id: number }>(ranked('rank').replace('events DESC, path ASC) AS position', 'events DESC) AS position'));
+    const rank = await db.query<{ tenant_id: number }>(compiled`${raw(ranked('rank').replace('events DESC, path ASC) AS position', 'events DESC) AS position'))}`);
     expect(byTenant(rank)).toEqual([4, 3, 3, 3, 3]);
-    const dense = await db.rawQuery<{ tenant_id: number }>(ranked('dense_rank').replace('events DESC, path ASC) AS position', 'events DESC) AS position'));
+    const dense = await db.query<{ tenant_id: number }>(compiled`${raw(ranked('dense_rank').replace('events DESC, path ASC) AS position', 'events DESC) AS position'))}`);
     // dense_rank() also lets tenant 2 through with 4 (53, 24, 24, 23).
     expect(byTenant(dense)).toEqual([10, 4, 3, 3, 3]);
   });
 
   it('pitfall: LIMIT BY then LIMIT caps the total, not the per-group count', async () => {
-    const rows = await db.rawQuery(`${toSQL()} LIMIT 5`);
+    const rows = await db.query(compiled`${raw(toSQL())} LIMIT 5`);
     expect(rows.length).toBe(5);
   });
 

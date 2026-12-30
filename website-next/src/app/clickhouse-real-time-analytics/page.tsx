@@ -184,7 +184,7 @@ export default function ClickHouseRealTimeAnalyticsPage() {
           'Keep SELECT lists narrow and avoid wide event payloads in hot paths',
           'Use uniq() instead of COUNT(DISTINCT) for real-time active user counts at scale',
           'Use typed query definitions so polling endpoints do not drift silently',
-          'When you need hand-tuned ClickHouse SQL such as PREWHERE, use rawQuery() intentionally instead of pretending the builder wraps it today',
+          'When you need hand-tuned ClickHouse SQL such as PREWHERE, use db.query() with a compiled template intentionally instead of pretending the builder wraps it today',
           'Generate schema types to catch column renames before they reach production',
         ],
         codePanel: {
