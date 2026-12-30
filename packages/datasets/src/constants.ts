@@ -15,7 +15,7 @@ export const GRAIN_FUNCTIONS: Record<TimeGrain, string> = {
   minute: 'toStartOfMinute',
   hour: 'toStartOfHour',
   day: 'toStartOfDay',
-  week: 'toStartOfWeek',
+  week: 'toMonday',
   month: 'toStartOfMonth',
   quarter: 'toStartOfQuarter',
   year: 'toStartOfYear',

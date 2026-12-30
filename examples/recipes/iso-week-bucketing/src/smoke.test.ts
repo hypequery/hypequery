@@ -55,15 +55,24 @@ describe('ISO week bucketing recipe', () => {
     ]);
   });
 
-  it("pitfall: the dataset's by: 'week' grain is toStartOfWeek mode 0, Sunday weeks", async () => {
-    const weekly = { measures: ['events'], by: 'week', filters: [between('occurredAt', RANGE[0], RANGE[1])] } as const;
-    expect(analytics.toSQL(Events, weekly)).toContain("toStartOfWeek(toDateTime64(events.occurred_at, 9, 'UTC'))");
-    const rows = (await analytics.execute(Events, weekly)).data;
+  it('pitfall: toStartOfWeek without a mode starts weeks on Sunday', async () => {
+    const rows = await db.rawQuery<{ week: string; events: string }>(
+      `SELECT toString(toStartOfWeek(occurred_at)) AS week, toString(count()) AS events FROM events
+       WHERE occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}' GROUP BY week ORDER BY week`,
+    );
     // Five Monday-to-Sunday weeks become six Sunday-to-Saturday buckets, the last one a single day.
-    expect(rows.map((r) => String(r.period).slice(0, 10))).toEqual([
+    expect(rows.map((r) => r.week)).toEqual([
       '2025-12-14', '2025-12-21', '2025-12-28', '2026-01-04', '2026-01-11', '2026-01-18',
     ]);
     expect(rows.map((r) => r.events)).toEqual(['11094', '12060', '12389', '12903', '12998', '895']);
+  });
+
+  it("the dataset's by: 'week' grain gives the same Monday weeks", async () => {
+    const weekly = { measures: ['events'], by: 'week', filters: [between('occurredAt', RANGE[0], RANGE[1])] } as const;
+    expect(analytics.toSQL(Events, weekly)).toContain("toMonday(toDateTime64(events.occurred_at, 9, 'UTC'))");
+    const rows = (await analytics.execute(Events, weekly)).data;
+    const iso = await run();
+    expect(rows.map((r) => [r.period, r.events])).toEqual(iso.map((r) => [r.isoWeekStart, r.events]));
   });
 
   it('pitfall: a week number without its ISO year merges 2025-W44 and 2026-W44', async () => {

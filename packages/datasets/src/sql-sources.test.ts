@@ -213,7 +213,7 @@ describe('SQL-sourced datasets (RFC 0028)', () => {
       }, TENANT);
       expect(sql).toContain(`FROM ${DERIVED_TABLE}`);
       expect(sql).toContain('activity.step = ?');
-      expect(sql).toMatch(/toStartOfWeek\(toDateTime64\(activity\.occurred_at/);
+      expect(sql).toMatch(/toMonday\(toDateTime64\(activity\.occurred_at/);
     });
 
     it('joins relationship targets onto the alias', () => {

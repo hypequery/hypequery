@@ -116,7 +116,7 @@ describe('funnel planning (RFC 0027)', () => {
     expect(sql).toContain('arrayMax(arrayMap(_hq_t ->');
     expect(sql).toContain('dense_rank() OVER (ORDER BY _hq_group_size DESC, _hq_b0 ASC NULLS LAST)');
     expect(sql).toContain('_hq_rank <= 5');
-    expect(sql).toContain("formatDateTime(toStartOfWeek(_hq_first), '%Y-%m-%d') AS _hq_cohort");
+    expect(sql).toContain("formatDateTime(toMonday(_hq_first), '%Y-%m-%d') AS _hq_cohort");
   });
 
   it('refuses what the data plane refuses, in case it is called directly', () => {
@@ -199,8 +199,8 @@ describe('retention planning (RFC 0027)', () => {
     const { sql, parameters } = prepareEventOperation(Activity, retention({ timezone: 'Europe/Berlin' }), {
       builderFactory: factory, context,
     }).statement;
-    expect(sql).toContain("minIf(toStartOfWeek(_hq_time), _hq_start = 1) AS _hq_cohort_start");
-    expect(sql).toContain('groupUniqArrayIf(toStartOfWeek(_hq_time), _hq_return = 1) AS _hq_returns');
+    expect(sql).toContain("minIf(toMonday(_hq_time), _hq_start = 1) AS _hq_cohort_start");
+    expect(sql).toContain('groupUniqArrayIf(toMonday(_hq_time), _hq_return = 1) AS _hq_returns');
     expect(sql).toContain('sumForEach(arrayMap(_hq_p -> toUInt64(has(_hq_returns, addWeeks(_hq_cohort_start, _hq_p))), range(1, 4)))');
     expect(sql).toContain("toDateTime64(addWeeks(_hq_cohort_start, _hq_p + 1), 9, 'Europe/Berlin') <= parseDateTime64BestEffort(?, 9, 'Europe/Berlin')");
     expect(sql).toContain('HAVING countIf(_hq_start = 1) > 0');

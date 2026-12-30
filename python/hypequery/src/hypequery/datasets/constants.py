@@ -16,7 +16,7 @@ GRAIN_FUNCTIONS: Final[dict[str, str]] = {
     "minute": "toStartOfMinute",
     "hour": "toStartOfHour",
     "day": "toStartOfDay",
-    "week": "toStartOfWeek",
+    "week": "toMonday",
     "month": "toStartOfMonth",
     "quarter": "toStartOfQuarter",
     "year": "toStartOfYear",

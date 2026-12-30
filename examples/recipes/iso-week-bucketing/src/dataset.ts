@@ -11,8 +11,9 @@ import { dataset, dimension, measure } from '@hypequery/datasets';
  *   the ISO year, which differs from the calendar year (`%Y`) for up to three
  *   days at each end of the year.
  *
- * The dataset's built-in `by: 'week'` grain renders `toStartOfWeek(x)`, mode
- * 0, which starts weeks on Sunday. Use these dimensions when you want ISO weeks.
+ * The dataset's built-in `by: 'week'` grain renders `toMonday(x)`, so its
+ * `period` equals `isoWeekStart`. Declare the dimensions when you also want the
+ * label.
  */
 export const Events = dataset('events', {
   source: 'events',

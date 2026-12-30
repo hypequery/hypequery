@@ -33,7 +33,7 @@ const BINARY_OPERATORS = { add: '+', subtract: '-', multiply: '*', divide: '/' }
 /**
  * Postgres spelling for everything the datasets planner emits. Results match
  * ClickHouse: division is floating point (Postgres truncates integer
- * division), NULLs sort last in both directions, weeks start on Sunday.
+ * division), NULLs sort last in both directions, weeks start on Monday.
  */
 export const postgresDatasetSqlDialect: DatasetSqlDialectRules = defineDatasetSqlDialectRules({
   name: 'postgres',

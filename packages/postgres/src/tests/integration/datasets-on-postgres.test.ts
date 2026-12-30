@@ -161,13 +161,13 @@ describe.skipIf(!url)('datasets on Postgres', () => {
     ]);
   });
 
-  it('buckets by grain in the query timezone with Sunday weeks', async () => {
+  it('buckets by grain in the query timezone with Monday weeks', async () => {
     const day = await run({ by: 'day', measures: ['revenue'], timezone: 'America/New_York', filters: [{ field: 'createdAt', operator: 'lt', value: '2026-01-03' }] });
     expect(day).toEqual([
       { period: '2026-01-01 00:00:00', revenue: '3500' },
     ]);
     const week = await run({ by: 'week', measures: ['revenue'] });
-    expect(week.map(row => row.period)).toEqual(['2025-12-28', '2026-01-04', '2026-02-08', '2026-03-01']);
+    expect(week.map(row => row.period)).toEqual(['2025-12-29', '2026-01-05', '2026-02-09', '2026-02-23']);
     const instant = await run({ measures: ['revenue'], filters: [{ field: 'createdAt', operator: 'gte', value: '2026-03-01T23:00:00Z' }], timezone: 'Asia/Tokyo' });
     expect(instant).toEqual([{ revenue: '4100' }]);
   });

@@ -8,8 +8,8 @@ const TRUNCATE_FUNCTIONS: Record<TimeGrain, string> = {
   minute: 'toStartOfMinute',
   hour: 'toStartOfHour',
   day: 'toStartOfDay',
-  // Mode 0 (Sunday) is the shipped behaviour; Monday weeks wait for a major.
-  week: 'toStartOfWeek',
+  // ISO 8601 weeks. `toStartOfWeek` without a mode would start them on Sunday.
+  week: 'toMonday',
   month: 'toStartOfMonth',
   quarter: 'toStartOfQuarter',
   year: 'toStartOfYear',

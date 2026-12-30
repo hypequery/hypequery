@@ -98,8 +98,7 @@ function localDate(at: number, timezone: string): Date {
 function bucket(at: number, grain: Scenario['grain'], timezone: string): string {
   const local = localDate(at, timezone);
   if (grain === 'month') local.setUTCDate(1);
-  // ClickHouse toStartOfWeek mode 0: weeks start on Sunday.
-  if (grain === 'week') local.setUTCDate(local.getUTCDate() - local.getUTCDay());
+  if (grain === 'week') local.setUTCDate(local.getUTCDate() - (local.getUTCDay() + 6) % 7);
   return local.toISOString().slice(0, 10);
 }
 

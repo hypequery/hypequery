@@ -102,7 +102,7 @@ export const analytics = createDatasetClient({ queryBuilder: db });
   `timestamptz` (a zone-less `timestamp` is read as UTC: `T AT TIME ZONE 'UTC'`; a `date`
   as UTC midnight) and `F` is `'YYYY-MM-DD HH24:MI:SS'` for sub-day grains and
   `'YYYY-MM-DD'` for `week` and coarser, matching the dataset's period text. Weeks start
-  on **Sunday**: truncate `Tz + interval '1 day'` to the week, then subtract a day.
+  on **Monday**, as `date_trunc('week', …)` does.
 - **P2.2** Period labels are `YYYY-MM-DD HH:MM:SS` for sub-day grains and `YYYY-MM-DD`
   for `week` and coarser.
 - **P2.3** If the data spans a DST fall-back night, the repeated hour is **two**
