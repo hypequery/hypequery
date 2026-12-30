@@ -43,6 +43,8 @@ describe('a database that cannot be reached', () => {
     ['a wrapped socket error', new Error('query failed', { cause: refused() })],
     ['a HypequeryError', Object.assign(new Error('down'), { code: 'CONNECTION_FAILED' })],
     ['a Postgres connection exception', Object.assign(new Error('down'), { code: '08006' })],
+    ['a connection node-postgres lost', new Error('Connection terminated unexpectedly')],
+    ['a pool that could not connect', new Error('timeout exceeded when trying to connect')],
   ])('answers 503 DATABASE_UNREACHABLE for %s, without its details', async (_name, error) => {
     const onError = vi.fn();
     const response = await api(error, onError).handler(request('/api/analytics/datasets/orders/query'));
