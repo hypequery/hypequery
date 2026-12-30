@@ -625,7 +625,7 @@ export interface QueryCost {
    * then absent, so adding costs up never counts a query twice.
    */
   cached: boolean;
-  /** Statements run, including checks before the query itself. Absent with `backend`, which doesn't count them. */
+  /** Statements run, including checks before the query itself. */
   statements?: number;
   /** Rows read, summed over the statements. Absent when the database did not report it for each one. */
   readRows?: number;

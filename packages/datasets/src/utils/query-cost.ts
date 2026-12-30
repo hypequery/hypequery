@@ -91,8 +91,7 @@ export class QueryCostTracker {
     return {
       ...this.identity,
       cached: false,
-      // A `backend` runs its own statements and doesn't count them.
-      ...(statements === 0 ? {} : { statements }),
+      statements,
       ...(readRows === undefined ? {} : { readRows }),
       ...(readBytes === undefined ? {} : { readBytes }),
       ...(elapsedMs === undefined ? {} : { elapsedMs }),
