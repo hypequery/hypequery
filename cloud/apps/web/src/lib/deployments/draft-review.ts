@@ -154,7 +154,7 @@ export async function readDraftReview(auth: AuthorizedDraft) {
     codeChecks,
     codeChecksPending,
     /** Datasets holding customers' rows that any API key could read; a warning, never a block. */
-    unscopedDatasets: unscopedDatasets(publishes, shared),
+    unscopedDatasets: unscopedDatasets(publishes, shared, working?.schema ?? null),
     canPublish: blockedReason === null && !workingChanges && stagedIsPlanned && !codeChecksPending,
     before,
     after,

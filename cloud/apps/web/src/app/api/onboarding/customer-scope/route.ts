@@ -6,6 +6,7 @@ import {
   contractCustomerScope,
   unsettledCustomerScope,
 } from "@/lib/customer-access/contract-customer-scope";
+import { readProjectTables } from "@/lib/customer-access/project-tables-store";
 import { readJson } from "@/lib/http/bounded-body";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import {
@@ -35,12 +36,13 @@ async function resolve(request: Request, capability: "workspace:view" | "deploym
 }
 
 async function scopes(target: NonNullable<Awaited<ReturnType<typeof getDefaultDeploymentTarget>>>) {
-  const [active, shared] = await Promise.all([
+  const [active, shared, scanned] = await Promise.all([
     readActiveDeploymentContract(target.target),
     readSharedDatasets(target.project.id),
+    readProjectTables(target.project.id),
   ]);
   if (!active) return null;
-  return contractCustomerScope(active.deployment, shared);
+  return contractCustomerScope(active.deployment, shared, scanned);
 }
 
 /** Each live dataset's customer scope, and which flagged ones nobody has settled. */

@@ -1107,7 +1107,8 @@
     "apps/web/src/app/api/oauth/authorize/tenants/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does. Limits the size of the request body.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
     "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500. Learns that from ProjectExistsError, not a database error. Limits the size of the request body.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
@@ -1352,6 +1353,7 @@
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
+    "apps/web/src/isolation/project-tables.isolation.test.ts": "Core only: tests reading a project's scanned table and column names.",
     "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": "Follows the split of the start-up lock from the migrations.",
     "apps/web/src/isolation/tenant-mcp-signin.isolation.test.ts": "A token that is no API key gets 401.",
     "apps/web/src/lib/agent-feedback/input.ts": "Comments cite only documents that are here.",
@@ -1400,10 +1402,14 @@
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/customer-access/project-tables-store.ts": "Core only: reads a project's scanned table and column names, to find a customer column a dataset leaves out.",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/customer-access/status.ts": "A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
@@ -1468,6 +1474,7 @@
     "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
     "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/draft-evidence.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -2788,10 +2795,6 @@
     "apps/web/src/app/api/onboarding/access/prove/route.ts": {
       "mode": "100644",
       "blob": "cb11b14191bb9895b152e17de9a0da3d4235f6a8"
-    },
-    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": {
-      "mode": "100644",
-      "blob": "bffbfefbc6fc806fa2c841247308d695dc25c75b"
     },
     "apps/web/src/app/api/onboarding/deployment-status/route.test.ts": {
       "mode": "100644",
@@ -5929,14 +5932,6 @@
       "mode": "100644",
       "blob": "e09a8b3f5e4c6265c61826eddeff73eba2ce6842"
     },
-    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": {
-      "mode": "100644",
-      "blob": "9fc5f8423b2d95a544a556a1d98d8e9ac00d4040"
-    },
-    "apps/web/src/lib/customer-access/contract-customer-scope.ts": {
-      "mode": "100644",
-      "blob": "60bc59376f0f3d9453abd4755d3d2bdb65bdcea9"
-    },
     "apps/web/src/lib/customer-access/jwt-diagnosis.test.ts": {
       "mode": "100644",
       "blob": "785028744e321deda7da7ed78602ce8049329d2f"
@@ -5972,10 +5967,6 @@
     "apps/web/src/lib/customer-access/shared-datasets-store.ts": {
       "mode": "100644",
       "blob": "43224182b0fbe44b48e71c6ab2e29740ae3451f3"
-    },
-    "apps/web/src/lib/customer-access/status.ts": {
-      "mode": "100644",
-      "blob": "4ec127090d271694d6c964f020ed49cc4f8ef2fd"
     },
     "apps/web/src/lib/customer-access/store.ts": {
       "mode": "100644",
@@ -7568,10 +7559,6 @@
     "apps/web/src/lib/operations/customer-context.ts": {
       "mode": "100644",
       "blob": "ae6b5aa053316d9eeb237ea97e503bd55199dd32"
-    },
-    "apps/web/src/lib/operations/customer-scope.ts": {
-      "mode": "100644",
-      "blob": "64e747c369bdbbb70cbe38fd56ca8ce400ba1549"
     },
     "apps/web/src/lib/operations/customers.ts": {
       "mode": "100644",

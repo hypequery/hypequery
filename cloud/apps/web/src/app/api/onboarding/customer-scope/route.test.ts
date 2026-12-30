@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   target: vi.fn(),
   active: vi.fn(),
   shared: vi.fn(),
+  tables: vi.fn(),
   confirm: vi.fn(),
   origin: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
   readSharedDatasets: mocks.shared,
   confirmSharedDataset: mocks.confirm,
 }));
+vi.mock("@/lib/customer-access/project-tables-store", () => ({ readProjectTables: mocks.tables }));
 
 import { GET, POST } from "./route";
 
@@ -66,6 +68,7 @@ beforeEach(() => {
   });
   mocks.active.mockResolvedValue({ deployment });
   mocks.shared.mockResolvedValue(null);
+  mocks.tables.mockResolvedValue(null);
   mocks.origin.mockReturnValue(true);
 });
 
@@ -104,6 +107,23 @@ describe("customer scope review", () => {
       userId: "user-1",
     });
     expect(await response.json()).toMatchObject({ unsettled: 0 });
+  });
+
+  it("flags and confirms a dataset whose table has a customer column it leaves out", async () => {
+    mocks.active.mockResolvedValue({
+      deployment: { datasets: [{ ...deployment.datasets[1]!, source: "regions" }] },
+    });
+    mocks.tables.mockResolvedValue({
+      tables: [{ name: "regions", columns: [{ name: "code" }, { name: "tenant_id" }] }],
+    });
+    expect(await (await GET(new Request(url))).json()).toMatchObject({
+      unsettled: 1,
+      datasets: [{ dataset: "regions", candidate: "tenant_id" }],
+    });
+    expect((await POST(post({ dataset: "regions" }))).status).toBe(200);
+    expect(mocks.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ dataset: "regions", column: "tenant_id" }),
+    );
   });
 
   it("refuses datasets with nothing to confirm, and members who can't publish", async () => {

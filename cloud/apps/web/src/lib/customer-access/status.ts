@@ -4,6 +4,7 @@ import {
   contractCustomerScope,
   unsettledCustomerScope,
 } from "@/lib/customer-access/contract-customer-scope";
+import { readProjectTables } from "@/lib/customer-access/project-tables-store";
 import { readSharedDatasets } from "@/lib/customer-access/shared-datasets-store";
 import { customerAccessDone, type CustomerAccessMode } from "./access-mode";
 import { readCustomerAccess } from "./store";
@@ -22,13 +23,14 @@ export async function readCustomerAccessStatus(
   readonly unsettled: number;
   readonly done: boolean;
 }> {
-  const [access, active, shared] = await Promise.all([
+  const [access, active, shared, scanned] = await Promise.all([
     readCustomerAccess(projectId),
     readActiveDeploymentContract(target),
     readSharedDatasets(projectId),
+    readProjectTables(projectId),
   ]);
   const unsettled = active
-    ? unsettledCustomerScope(contractCustomerScope(active.deployment, shared)).length
+    ? unsettledCustomerScope(contractCustomerScope(active.deployment, shared, scanned)).length
     : 0;
   const live = active !== undefined;
   return {

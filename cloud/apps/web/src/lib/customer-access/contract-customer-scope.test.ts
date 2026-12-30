@@ -109,7 +109,7 @@ const contract = {
 describe("customer scope of a code-deployed contract", () => {
   it("names each published dataset's scope and flags unscoped customer columns", () => {
     const none = { via: null, shared: false };
-    expect(contractCustomerScope(contract, null)).toEqual([
+    expect(contractCustomerScope(contract, null, null)).toEqual([
       { dataset: "invoices", scoped: true, scopedBy: "tenant_id", candidate: null, ...none },
       { dataset: "events", scoped: true, scopedBy: "org_id", candidate: null, ...none },
       { dataset: "orders", scoped: false, scopedBy: null, candidate: "Tenant_ID", ...none },
@@ -138,27 +138,76 @@ describe("customer scope of a code-deployed contract", () => {
       },
       { dataset: "countries", scoped: false, scopedBy: null, candidate: null, ...none },
     ]);
-    expect(unsettledCustomerScope(contractCustomerScope(contract, null))).toHaveLength(5);
+    expect(unsettledCustomerScope(contractCustomerScope(contract, null, null))).toHaveLength(5);
   });
 
   it("settles a flagged dataset only for the column it was confirmed for", () => {
     const by = { by: "user-1", at: "2026-10-30T00:00:00.000Z" };
     expect(
       unsettledCustomerScope(
-        contractCustomerScope(contract, { orders: { column: "Tenant_ID", ...by } }),
+        contractCustomerScope(contract, { orders: { column: "Tenant_ID", ...by } }, null),
       ).map((scope) => scope.dataset),
     ).toEqual(["seats", "usage", "line_items", "notes"]);
     // A later release that exposes a different customer column asks again.
     expect(
       unsettledCustomerScope(
-        contractCustomerScope(contract, { orders: { column: "account_id", ...by } }),
+        contractCustomerScope(contract, { orders: { column: "account_id", ...by } }, null),
       ),
     ).toHaveLength(5);
     // A linked dataset is settled by confirming it for the key that links it.
     expect(
-      contractCustomerScope(contract, { line_items: { column: "invoice_id", ...by } }).find(
+      contractCustomerScope(contract, { line_items: { column: "invoice_id", ...by } }, null).find(
         (scope) => scope.dataset === "line_items",
       )?.shared,
     ).toBe(true);
+  });
+});
+
+describe("a customer column the dataset doesn't expose", () => {
+  const hidden = {
+    ...contract,
+    datasets: [
+      {
+        name: "visits",
+        source: "events",
+        tenant: { kind: "not-required" },
+        dimensions: [dimension("device")],
+        measures: [],
+        filters: [],
+        endpoint: endpoint(),
+      },
+    ],
+  } as unknown as ProtocolDeploymentContract;
+  const tables = {
+    tables: [
+      { name: "users", columns: [{ name: "account_id" }] },
+      { name: "events", columns: [{ name: "device" }, { name: "Tenant_ID" }] },
+    ],
+  };
+
+  it("is found in the dataset's own table", () => {
+    expect(contractCustomerScope(hidden, null, tables)).toMatchObject([
+      { dataset: "visits", scoped: false, candidate: "Tenant_ID", via: null, shared: false },
+    ]);
+  });
+
+  it("can be confirmed as shared", () => {
+    const shared = { visits: { column: "Tenant_ID", by: "user", at: "2026-01-01" } };
+    expect(unsettledCustomerScope(contractCustomerScope(hidden, shared, tables))).toEqual([]);
+  });
+
+  it("isn't reported without a scan of the tables, or for another table's column", () => {
+    expect(contractCustomerScope(hidden, null, null)[0]!.candidate).toBeNull();
+    expect(
+      contractCustomerScope(hidden, null, { tables: tables.tables.slice(0, 1) })[0]!.candidate,
+    ).toBeNull();
+  });
+
+  it("yields to a column the dataset exposes, which earlier confirmations name", () => {
+    const exposed = {
+      ...hidden,
+      datasets: [{ ...hidden.datasets[0]!, dimensions: [dimension("account_id")] }],
+    } as unknown as ProtocolDeploymentContract;
+    expect(contractCustomerScope(exposed, null, tables)[0]!.candidate).toBe("account_id");
   });
 });

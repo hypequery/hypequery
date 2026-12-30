@@ -2,6 +2,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import {
   contractCustomerScope,
   unsettledCustomerScope,
+  type ScannedTables,
   type SharedDatasetChoices,
 } from "./contract-customer-scope";
 
@@ -18,8 +19,9 @@ export type UnscopedDataset = {
 export const unscopedDatasets = (
   contract: ProtocolDeploymentContractAnyVersion,
   shared: SharedDatasetChoices | null,
+  scanned: ScannedTables | null,
 ): UnscopedDataset[] =>
-  unsettledCustomerScope(contractCustomerScope(contract, shared)).flatMap((scope) =>
+  unsettledCustomerScope(contractCustomerScope(contract, shared, scanned)).flatMap((scope) =>
     scope.candidate === null
       ? []
       : [{ dataset: scope.dataset, column: scope.candidate, via: scope.via?.dataset ?? null }],

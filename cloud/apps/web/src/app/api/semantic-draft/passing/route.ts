@@ -59,6 +59,7 @@ export async function GET(request: Request) {
         ? unscopedDatasets(
             result.selection.contract,
             await readSharedDatasets(auth.target.project.id),
+            draft.schema,
           )
         : [],
       gates: result.gates,

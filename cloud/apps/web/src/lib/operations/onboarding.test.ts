@@ -23,6 +23,9 @@ vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
   readSharedDatasets: async () => ({}),
   confirmSharedDataset: mocks.confirmSharedDataset,
 }));
+vi.mock("@/lib/customer-access/project-tables-store", () => ({
+  readProjectTables: async () => null,
+}));
 vi.mock("@/lib/customer-access/contract-customer-scope", () => ({
   contractCustomerScope: mocks.contractCustomerScope,
   unsettledCustomerScope: (items: { candidate: string | null; shared: boolean }[]) =>

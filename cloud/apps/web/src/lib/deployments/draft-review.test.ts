@@ -394,3 +394,20 @@ it("warns only about what publishes when just the ready measures can go live", a
     unscopedDatasets: [{ dataset: "orders" }],
   });
 });
+it("warns when the table has a customer column the dataset leaves out", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.working.mockResolvedValue({
+    contract: unscoped,
+    revision: 2,
+    archived: false,
+    schema: { tables: [{ name: "orders", columns: [{ name: "amount" }, { name: "tenant_id" }] }] },
+  });
+  expect((await readDraftReview(auth))?.unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
+});

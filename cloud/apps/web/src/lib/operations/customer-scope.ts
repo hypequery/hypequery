@@ -40,17 +40,20 @@ type ProjectTarget = Parameters<
 >[0];
 
 async function customerScopes(target: ProjectTarget, projectId: string) {
-  const [{ readActiveDeploymentContract }, { readSharedDatasets }, scope] = await Promise.all([
-    import("@/lib/control-plane/active-contract"),
-    import("@/lib/customer-access/shared-datasets-store"),
-    import("@/lib/customer-access/contract-customer-scope"),
-  ]);
-  const [active, shared] = await Promise.all([
+  const [{ readActiveDeploymentContract }, { readSharedDatasets }, { readProjectTables }, scope] =
+    await Promise.all([
+      import("@/lib/control-plane/active-contract"),
+      import("@/lib/customer-access/shared-datasets-store"),
+      import("@/lib/customer-access/project-tables-store"),
+      import("@/lib/customer-access/contract-customer-scope"),
+    ]);
+  const [active, shared, scanned] = await Promise.all([
     readActiveDeploymentContract(target),
     readSharedDatasets(projectId),
+    readProjectTables(projectId),
   ]);
   if (!active) return { live: false, datasets: [], unsettled: 0 };
-  const datasets = scope.contractCustomerScope(active.deployment, shared);
+  const datasets = scope.contractCustomerScope(active.deployment, shared, scanned);
   return { live: true, datasets, unsettled: scope.unsettledCustomerScope(datasets).length };
 }
 
