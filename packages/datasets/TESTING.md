@@ -63,7 +63,7 @@ const Orders = dataset('orders', {
     revenue: measure.sum('amount'),
     count: measure.count('id'),
     avgOrderValue: measure.derived({
-      uses: ['revenue', 'count'],
+      uses: { revenue: 'revenue', count: 'count' },
       formula: ({ revenue, count }) => divide(revenue, nullIfZero(count)),
       label: 'Average Order Value',
     }),
@@ -518,7 +518,7 @@ const Orders = dataset('orders', {
     revenue: measure.sum('amount'),
     count: measure.count('id'),
     avgOrderValue: measure.derived({
-      uses: ['revenue', 'count'],
+      uses: { revenue: 'revenue', count: 'count' },
       formula: ({ revenue, count }) => divide(revenue, nullIfZero(count)),
       label: 'Average Order Value',
     }),

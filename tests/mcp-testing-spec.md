@@ -68,7 +68,7 @@ const Target = dataset('target', {
     total: measure.sum('N1', { label: 'Total', description: 'Sum of N1.' }),
     rows: measure.count('N1'),
     avgPerRow: measure.derived({
-      uses: ['total', 'rows'],
+      uses: { total: 'total', rows: 'rows' },
       formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
       label: 'Average per row',
     }),
