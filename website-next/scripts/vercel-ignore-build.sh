@@ -3,7 +3,8 @@
 # Exit 0 skips the build, exit 1 runs it.
 #
 # Skips a preview when website-next/ is the same as on main, or the same as in the
-# branch's last deployment. Production always builds, because the site also reads
+# branch's last deployment. A branch that reverts a deployed website change builds
+# once more, so its preview does not keep the old edit. Production always builds, because the site also reads
 # package versions and changelogs from outside website-next/. If anything here
 # fails, the build runs.
 set -uo pipefail
@@ -33,12 +34,16 @@ fi
 depth=()
 [ "$(git rev-parse --is-shallow-repository)" = "true" ] && depth=(--unshallow)
 git fetch --quiet --no-tags ${depth[@]+"${depth[@]}"} "$REPO_URL" \
-  "+refs/heads/main:refs/ignore-build/main" "$head" || build "could not fetch main"
+  "+refs/heads/main:refs/ignore-build/main" "$head" ${previous:+"$previous"} || build "could not fetch main"
 
-base="$(git merge-base refs/ignore-build/main "$head")" || build "no merge base with main"
-git diff --quiet "$base" "$head" -- .
-case $? in
-  0) skip "this branch does not change website-next/" ;;
-  1) build "this branch changes website-next/" ;;
-  *) build "could not compare with main" ;;
-esac
+# Succeeds when website-next/ at commit $1 is the same as where it left main.
+matches_main() {
+  local base
+  base="$(git merge-base refs/ignore-build/main "$1")" && git diff --quiet "$base" "$1" -- .
+}
+
+matches_main "$head" || build "this branch changes website-next/, or could not be compared with main"
+if [ -n "$previous" ] && ! matches_main "$previous"; then
+  build "the last deployment of this branch has website changes that are now gone"
+fi
+skip "this branch does not change website-next/"
