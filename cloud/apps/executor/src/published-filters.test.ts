@@ -65,7 +65,7 @@ const deployment = prepareProtocolDeploymentContract({
 const runtime = createPortableSemanticRuntime({
   // Compiling builds SQL only; nothing connects.
   queryBuilder: createQueryBuilder({
-    host: "http://clickhouse.invalid:8123",
+    url: "http://clickhouse.invalid:8123",
     username: "reader",
     password: "unused",
     database: "hq_saas",
