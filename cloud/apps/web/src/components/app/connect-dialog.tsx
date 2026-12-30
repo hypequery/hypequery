@@ -271,7 +271,7 @@ export function ConnectDialog({
                 <ChoiceButton
                   icon={Shield}
                   title="Set up customer access"
-                  description="Before your customers' users query it, so each sees only their own rows. Or mark it for your team only."
+                  description="Before your customers' users query it, so each sees only their own rows."
                   href="/settings/customers/setup"
                 />
               </DialogClose>

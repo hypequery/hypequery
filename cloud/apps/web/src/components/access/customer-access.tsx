@@ -31,7 +31,6 @@ import {
   type PermissionSetSummary,
 } from "@/lib/customer-access/client";
 import { errorMessage } from "@/lib/client/error-message";
-import { useAsyncAction } from "@/lib/client/use-async-action";
 import { cn } from "@/lib/utils";
 import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-form";
 import { IdentityProviderForm } from "./identity-provider-form";
@@ -39,7 +38,7 @@ import { ProveIt } from "./prove-it";
 import { ServerKeySetup } from "./server-key-setup";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
-/** A step's heading id, which the "not set up yet" notice links to. */
+/** A step's heading id, which the "Not set up" note links to. */
 const stepId = (number: number) => `customer-access-step-${number}`;
 
 /** The step a link opened this page on (e.g. Customers › Change registration), if any. */
@@ -123,12 +122,13 @@ function LearnMore({ anchor }: { anchor: string }) {
  */
 export function CustomerAccess({
   canManage,
-  onDoneChange,
+  onSettledChange,
   layout = "steps",
 }: {
   /** Admins change it; everyone else who can see it reads it. */
   canManage: boolean;
-  onDoneChange?: (done: boolean) => void;
+  /** Whether which data is per customer is settled; the rest can wait until there are customers. */
+  onSettledChange?: (settled: boolean) => void;
   /** Numbered steps (onboarding), or a section each (Settings). */
   layout?: "steps" | "sections";
 }) {
@@ -143,8 +143,6 @@ export function CustomerAccess({
   const [reviewing, setReviewing] = useState(false);
   const [testing, setTesting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const recording = useAsyncAction({ fallback: "Could not save customer access." });
-  const error = recording.error ?? loadError;
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -177,8 +175,8 @@ export function CustomerAccess({
   // Only finished setup folds away, so a step left to do is always on the page.
   const folded = arrivedDone === true && done && !reviewing;
   useEffect(() => {
-    onDoneChange?.(done);
-  }, [done, onDoneChange]);
+    onSettledChange?.(scopeSettled);
+  }, [scopeSettled, onSettledChange]);
   // Called once, when the loaded steps first mount: the browser's own jump to the
   // hash happened before they existed.
   const scrollToLinkedStep = useCallback((node: HTMLDivElement | null) => {
@@ -191,16 +189,11 @@ export function CustomerAccess({
     // Recording a mode may create the settings row, which moves its revision.
     setSettings(await customerAccessApi.settings().catch(() => settings));
   };
-  const recordInternal = () =>
-    recording.run(async () => {
-      setLoadError(null);
-      await recorded((await customerAccessApi.chooseMode("internal")).access);
-    });
 
   if (!view || !settings) {
-    return error ? (
+    return loadError ? (
       <div className="space-y-2">
-        <ErrorNotice message={error} />
+        <ErrorNotice message={loadError} />
         <Button type="button" size="sm" variant="outline" onClick={() => void load()}>
           Try again
         </Button>
@@ -232,9 +225,8 @@ export function CustomerAccess({
     );
   }
 
-  const browser = mode === "jwt" || mode === "minted";
   // Settings tests isolation from a dialog beside the status; onboarding walks it as the last step.
-  const testable = mode !== null && mode !== "internal";
+  const testable = mode !== null;
   const testButton =
     layout === "sections" && testable ? (
       <Button type="button" size="sm" variant="outline" onClick={() => setTesting(true)}>
@@ -249,11 +241,7 @@ export function CustomerAccess({
         <div className="flex flex-wrap items-center gap-3">
           <Callout variant="success" className="min-w-0 flex-1">
             Customers are set up
-            {mode === "internal"
-              ? ": internal only, no customers."
-              : mode
-                ? `: ${CUSTOMER_ACCESS_MODE_LABELS[mode].title}.`
-                : "."}
+            {mode ? `: ${CUSTOMER_ACCESS_MODE_LABELS[mode].title}.` : "."}
           </Callout>
           {testButton}
           {arrivedDone ? (
@@ -274,34 +262,35 @@ export function CustomerAccess({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Callout variant="warning" className="min-w-0 flex-1">
-            Customers aren&apos;t set up yet.{" "}
-            {scopeSettled ? (
-              <>
-                Next, choose{" "}
-                <a
-                  href={`#${stepId(2)}`}
-                  className="font-medium underline underline-offset-2"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    document
-                      .getElementById(stepId(2))
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                >
-                  how your app knows who&apos;s signed in
-                </a>
-                .
-              </>
-            ) : (
-              // No link: the first step is right below this notice.
-              "Start with which data is per customer, below."
-            )}
-          </Callout>
+          {view.release !== null && !scopeSettled ? (
+            // No link: the first step is right below this notice.
+            <Callout variant="warning" className="min-w-0 flex-1">
+              Any API key may be able to read every customer&apos;s rows. Settle which data is per
+              customer, below.
+            </Callout>
+          ) : (
+            // Nothing at risk: a project with no customers can stay here.
+            <Callout className="min-w-0 flex-1">
+              Not set up. When your customers need access, choose{" "}
+              <a
+                href={`#${stepId(2)}`}
+                className="font-medium underline underline-offset-2"
+                onClick={(event) => {
+                  event.preventDefault();
+                  document
+                    .getElementById(stepId(2))
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                how your app knows who&apos;s signed in
+              </a>
+              .
+            </Callout>
+          )}
           {testButton}
         </div>
       )}
-      {layout === "sections" && mode !== null && mode !== "internal" ? (
+      {layout === "sections" && mode !== null ? (
         <Dialog open={testing} onOpenChange={setTesting}>
           <DialogContent className="max-h-[calc(100vh-2rem)] max-w-xl overflow-y-auto">
             <DialogHeader>
@@ -409,26 +398,6 @@ export function CustomerAccess({
                 canManage={canManage}
                 onSaved={(access) => void recorded(access)}
               />
-            ) : choice === "internal" ? (
-              mode === "internal" ? (
-                <p className="text-base text-muted-foreground">
-                  Recorded as internal only
-                  {view.access.completedAt
-                    ? ` on ${new Date(view.access.completedAt).toLocaleDateString()}`
-                    : ""}
-                  . Choose another option when customers need access.
-                </p>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  loading={recording.running}
-                  disabled={!canManage}
-                  onClick={() => void recordInternal()}
-                >
-                  Confirm internal only
-                </Button>
-              )
             ) : null}
             {mode !== null && choice !== mode ? (
               <p className="text-base text-muted-foreground">
@@ -436,7 +405,6 @@ export function CustomerAccess({
                 save the new choice.
               </p>
             ) : null}
-            {error ? <ErrorNotice message={error} /> : null}
           </AccessStep>
 
           <AccessStep number={3} layout={layout} title="How customers are registered" done={true}>
@@ -455,24 +423,20 @@ export function CustomerAccess({
             docs="where-your-app-runs"
             done={settings.allowedOrigins.length > 0}
           >
-            {browser || mode === null ? (
+            {mode !== "backend" ? (
               <AllowedOriginsForm settings={settings} canManage={canManage} onSaved={setSettings} />
             ) : (
               <p className="text-base text-muted-foreground">
-                {mode === "backend"
-                  ? "Only your server calls hypequery, so no browser origin is needed."
-                  : "Internal only: no customer's browser calls hypequery."}
+                Only your server calls hypequery, so no browser origin is needed.
               </p>
             )}
           </AccessStep>
 
           {layout === "steps" ? (
             <AccessStep number={5} layout={layout} title="Test tenant isolation" done={false}>
-              {mode === null || mode === "internal" ? (
+              {mode === null ? (
                 <p className="text-base text-muted-foreground">
-                  {mode === null
-                    ? "Available once you've chosen how your app knows who's signed in."
-                    : "Nothing to test: internal only has no customers."}
+                  Available once you&apos;ve chosen how your app knows who&apos;s signed in.
                 </p>
               ) : (
                 <ProveIt mode={mode} origins={settings.allowedOrigins} canManage={canManage} />

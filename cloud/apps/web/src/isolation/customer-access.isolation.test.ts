@@ -181,16 +181,24 @@ beforeEach(() => {
 describe("Customer access (real Postgres)", () => {
   it("records the mode per project, and is done only with step 1 settled", async () => {
     expect((await readCustomerAccessStatus(acme.staging.id, acme.staging.target)).done).toBe(false);
-    await saveCustomerAccessMode(acme.staging.id, { mode: "internal", userId: acme.ownerId });
+    await saveCustomerAccessMode(acme.staging.id, { mode: "jwt", userId: acme.ownerId });
     const recorded = await readCustomerAccess(acme.staging.id);
-    expect(recorded).toMatchObject({ mode: "internal", completedByUserId: acme.ownerId });
+    expect(recorded).toMatchObject({ mode: "jwt", completedByUserId: acme.ownerId });
     expect(recorded.completedAt).toBeInstanceOf(Date);
     expect(await readCustomerAccessStatus(acme.staging.id, acme.staging.target)).toEqual({
-      mode: "internal",
+      mode: "jwt",
       live: true,
       unsettled: 0,
       done: true,
     });
+    // The old internal-only skip reads as nothing chosen.
+    await saveCustomerAccessMode(acme.staging.id, { mode: "internal", userId: acme.ownerId });
+    expect(await readCustomerAccess(acme.staging.id)).toMatchObject({
+      mode: null,
+      completedAt: null,
+      completedByUserId: null,
+    });
+    expect((await readCustomerAccessStatus(acme.staging.id, acme.staging.target)).done).toBe(false);
     // Recording a mode leaves the origins' revision guard alone.
     expect((await readEmbedSettings(acme.staging.id)).allowedOrigins).toEqual([]);
     // Nothing reaches a sibling project or another organisation.

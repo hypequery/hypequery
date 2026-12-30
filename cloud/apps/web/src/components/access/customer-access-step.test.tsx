@@ -4,8 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 
 const step = vi.hoisted(() => ({ done: vi.fn() as (done: boolean) => void }));
 vi.mock("./customer-access", () => ({
-  CustomerAccess: ({ onDoneChange }: { onDoneChange: (done: boolean) => void }) => {
-    step.done = onDoneChange;
+  CustomerAccess: ({ onSettledChange }: { onSettledChange: (done: boolean) => void }) => {
+    step.done = onSettledChange;
     return <p>customer access</p>;
   },
 }));
@@ -14,7 +14,7 @@ import { CustomerAccessStep } from "./customer-access-step";
 afterEach(cleanup);
 
 describe("Customer access onboarding step", () => {
-  it("holds Finish until customer access is done, and lets it be skipped", () => {
+  it("holds Finish until which data is per customer is settled, and lets it be skipped", () => {
     render(<CustomerAccessStep canView canManage />);
     expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("link", { name: "Skip for now" }).getAttribute("href")).toBe(

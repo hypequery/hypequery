@@ -81,75 +81,58 @@ describe("Customer access", () => {
     ).toHaveLength(5);
   });
 
-  it("records internal only as a skip, and is then done", async () => {
+  it("is a neutral note while nothing is at risk, and lets onboarding finish", async () => {
     const user = userEvent.setup();
-    const done = vi.fn();
-    const calls = server({
-      ...base(),
-      "PUT /api/embed/access": { access: view("internal").access },
+    const settledChange = vi.fn();
+    server(base());
+    render(<CustomerAccess canManage onSettledChange={settledChange} />);
+    const link = await screen.findByRole("link", {
+      name: "how your app knows who's signed in",
     });
-    render(<CustomerAccess canManage onDoneChange={done} />);
-    expect(await screen.findByText(/Customers aren't set up yet/)).toBeTruthy();
-    // The notice links to the first step left to do: the scope is settled, so the sign-in choice.
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("link", { name: "how your app knows who's signed in" })
-          .getAttribute("href"),
-      ).toBe("#customer-access-step-2"),
+    expect(link.closest("[role=note]")!.textContent).toBe(
+      "Not set up. When your customers need access, choose how your app knows who's signed in.",
     );
+    expect(settledChange).toHaveBeenLastCalledWith(true);
+    // Choosing none is how to say there are no customers yet.
+    expect(screen.getAllByRole("radio", { checked: false })).not.toHaveLength(0);
+    expect(screen.queryByRole("radio", { name: /Internal only/ })).toBeNull();
     // Browser origins prefill the usual development origin.
     expect((screen.getByLabelText(/Allowed origins/) as HTMLTextAreaElement).value).toBe(
       "http://localhost:3000",
     );
-    await user.click(screen.getByRole("radio", { name: /Internal only, no customers/ }));
-    await user.click(screen.getByRole("button", { name: "Confirm internal only" }));
-    expect(await screen.findByText(/Customers are set up: internal only/)).toBeTruthy();
-    expect(calls.find((call) => call.key === "PUT /api/embed/access")?.body).toEqual({
-      mode: "internal",
-    });
-    await waitFor(() => expect(done).toHaveBeenLastCalledWith(true));
-    expect(screen.getByText("Nothing to test: internal only has no customers.")).toBeTruthy();
-  });
-
-  it("doesn't link to the first step, which is right below the notice", async () => {
-    server({
-      ...base(),
-      "GET /api/onboarding/customer-scope": {
-        live: true,
-        unsettled: 1,
-        datasets: [
-          {
-            dataset: "users",
-            scoped: false,
-            scopedBy: null,
-            candidate: "tenant_id",
-            shared: false,
-          },
-        ],
-      },
-    });
-    render(<CustomerAccess canManage layout="sections" />);
-    expect(
-      await screen.findByText(
-        "Customers aren't set up yet. Start with which data is per customer, below.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /per customer|signed in/ })).toBeNull();
-  });
-
-  it("once the data is settled, names only the sign-in choice and scrolls to it", async () => {
-    const user = userEvent.setup();
-    server(base());
-    render(<CustomerAccess canManage layout="sections" />);
-    const link = await screen.findByRole("link", {
-      name: "how your app knows who's signed in",
-    });
-    expect(screen.getByText(/Customers aren't set up yet/).textContent).not.toContain(
-      "which data is per customer",
-    );
     await user.click(link);
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById("customer-access-step-2"));
+  });
+
+  it("warns when a dataset shows every customer's rows, chosen mode or not", async () => {
+    for (const mode of [null, "minted"]) {
+      const settledChange = vi.fn();
+      server({
+        ...base(mode),
+        "GET /api/onboarding/customer-scope": {
+          live: true,
+          unsettled: 1,
+          datasets: [
+            {
+              dataset: "users",
+              scoped: false,
+              scopedBy: null,
+              candidate: "tenant_id",
+              shared: false,
+            },
+          ],
+        },
+      });
+      render(<CustomerAccess canManage layout="sections" onSettledChange={settledChange} />);
+      expect(
+        await screen.findByText(
+          "Any API key may be able to read every customer's rows. Settle which data is per customer, below.",
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Not set up/)).toBeNull();
+      expect(settledChange).not.toHaveBeenCalledWith(true);
+      cleanup();
+    }
   });
 
   it("fills a provider preset and saves it under a credential the app keeps", async () => {
@@ -376,9 +359,9 @@ describe("Customer access", () => {
     expect(await screen.findByText(/Ask an organisation owner or admin/)).toBeTruthy();
     // Setup is complete, so the steps are folded until asked for.
     fireEvent.click(await screen.findByRole("button", { name: "Review setup" }));
-    expect(screen.getByRole("radio", { name: /Internal only/ }).hasAttribute("disabled")).toBe(
-      true,
-    );
+    expect(
+      screen.getByRole("radio", { name: /Tokens from your server/ }).hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("offers to retry when it can't load", async () => {

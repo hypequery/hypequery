@@ -2,4 +2,4 @@
 "hypequery-app": patch
 ---
 
-Customer access's "not set up yet" notice names only the next step, and no longer links to the section right below it. "Scope it in code" now expands and folds its instructions.
+Customer access warns only when an API key may read every customer's rows; otherwise a neutral note says it isn't set up. "Internal only, no customers" is gone, because it never restricted anything: leave customer access unset instead. Projects that chose it now read as not set up, and the API and CLI still accept `internal`. "Scope it in code" now expands and folds its instructions.

@@ -82,7 +82,7 @@ const CONNECT_GUIDE_LINES: Record<ConnectMethod, string> = {
 
 /** A guide card's line; React's depends on whether the browser holds a user's token. */
 export function connectGuideLine(method: ConnectMethod, accessMode: ConnectAccessMode) {
-  if (method === "react" && (accessMode === "backend" || accessMode === "internal"))
+  if (method === "react" && accessMode === "backend")
     return "Typed queries from your app's server.";
   return CONNECT_GUIDE_LINES[method];
 }

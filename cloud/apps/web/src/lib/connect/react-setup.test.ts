@@ -42,8 +42,5 @@ describe("React setup snippets", () => {
     const [step] = reactSetupSteps(input("backend"), PATH);
     expect(step?.code).toContain(`https://acme.hypequery.app${PATH}`);
     expect(step?.code).toContain("x-hypequery-tenant-id");
-    expect(reactSetupSteps(input("internal"), PATH)[0]?.code).not.toContain(
-      "x-hypequery-tenant-id",
-    );
   });
 });

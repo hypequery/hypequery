@@ -58,8 +58,8 @@ export function connectReactPrompt(input: {
   mode: CustomerAccessMode | null;
 }): string {
   const { appOrigin, customerOrigin, dataset, mode } = input;
-  if (mode === "backend" || mode === "internal")
-    return connectServerPrompt({ customerOrigin, dataset, perCustomer: mode === "backend" });
+  if (mode === "backend")
+    return connectServerPrompt({ customerOrigin, dataset, perCustomer: true });
   const token =
     mode === "minted"
       ? `getUserToken must call a POST /api/hypequery-token route you add on our server. That route checks who is signed in, then calls ${customerOrigin}/embed/tokens with process.env.HYPEQUERY_API_KEY and { subject, tenantId, permissionSet }, and returns the token.`

@@ -102,19 +102,15 @@ export async function POST() {
 }`;
 }
 
-function backendCall(input: ReactSetupInput, path: string, perCustomer: boolean) {
+function backendCall(input: ReactSetupInput, path: string) {
   const selection = input.measure ? `{ measures: ["${input.measure}"] }` : "{}";
   return `// On your server: the key never reaches the browser.
 ${constString("url", `${input.customerOrigin}${path}`)}
 const response = await fetch(url, {
   method: "POST",
   headers: {
-    authorization: \`Bearer \${process.env.HYPEQUERY_API_KEY}\`,${
-      perCustomer
-        ? `
-    "x-hypequery-tenant-id": customerId, // the signed-in user's customer`
-        : ""
-    }
+    authorization: \`Bearer \${process.env.HYPEQUERY_API_KEY}\`,
+    "x-hypequery-tenant-id": customerId, // the signed-in user's customer
     "content-type": "application/json",
   },
   body: JSON.stringify(${selection}),
@@ -169,13 +165,7 @@ async function fetchToken() {
         ts("3. Query", query(input)),
       ];
     case "backend":
-    case "internal":
-      return [
-        ts(
-          "Call datasets from your server",
-          backendCall(input, datasetPath, input.mode === "backend"),
-        ),
-      ];
+      return [ts("Call datasets from your server", backendCall(input, datasetPath))];
     default:
       return [
         generate,

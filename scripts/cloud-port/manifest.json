@@ -1096,6 +1096,8 @@
     "apps/web/src/app/api/drafts/[draftId]/save/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/update/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/embed/access/route.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/app/api/embed/access/route.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
     "apps/web/src/app/api/gateway-credentials/route.ts": "Limits the size of the request body.",
@@ -1142,9 +1144,10 @@
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/auth.ts": "Comments cite only documents that are here.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
-    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
+    "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going.",
+    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Finish waits only for which data is per customer.",
     "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step.",
-    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below.",
+    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below. Setup's notice is neutral until data is at risk, with no internal-only option.",
     "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
     "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code.",
@@ -1164,8 +1167,8 @@
     "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
     "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out. Covers who the MCP URL is for.",
     "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address. Says the MCP URL is for the team.",
-    "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server.",
-    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to.",
+    "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server. Follows the internal-only option going.",
+    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/deployment-target-selector.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
@@ -1342,6 +1345,7 @@
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
+    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -1350,7 +1354,9 @@
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
+    "apps/web/src/isolation/access-matrix.isolation.test.ts": "Follows the internal-only option going.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
+    "apps/web/src/isolation/customer-access.isolation.test.ts": "Follows the internal-only option going.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
@@ -1387,8 +1393,11 @@
     "apps/web/src/lib/client/fetch.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/use-async-action.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/code/cli.ts": "Pins the CLI release tested with this app for CI, and names the newest 1.x everywhere else.",
+    "apps/web/src/lib/code/snippet-format.test.ts": "Follows the internal-only option going.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/connect/guide-snippets.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/lib/connect/guide-snippets.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
     "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
@@ -1403,15 +1412,19 @@
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
+    "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/lib/customer-access/project-tables-store.ts": "Core only: reads a project's scanned table and column names, to find a customer column a dataset leaves out.",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
-    "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
-    "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
-    "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks. Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries. Follows the internal-only option going.",
+    "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does. Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/status.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
@@ -1475,6 +1488,7 @@
     "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
     "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-auth.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
     "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -2585,14 +2599,6 @@
       "mode": "100644",
       "blob": "fea30ba3813ccfc16d4270b41c98b01b7d235de1"
     },
-    "apps/web/src/app/api/embed/access/route.test.ts": {
-      "mode": "100644",
-      "blob": "9929717f2e032c51a2993d79b8747c97827be565"
-    },
-    "apps/web/src/app/api/embed/access/route.ts": {
-      "mode": "100644",
-      "blob": "00cab60dd9738e84144f1db5f6129c52500fec0f"
-    },
     "apps/web/src/app/api/embed/context/route.test.ts": {
       "mode": "100644",
       "blob": "d45a66f68ba01b832b60d1d6c1b628329568fac9"
@@ -2984,10 +2990,6 @@
     "apps/web/src/auth-rate-limit.test.ts": {
       "mode": "100644",
       "blob": "831adc24117f982ea527caa5c05b2dd3e0356292"
-    },
-    "apps/web/src/components/access/customer-access-step.test.tsx": {
-      "mode": "100644",
-      "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
     },
     "apps/web/src/components/access/prove-it.tsx": {
       "mode": "100644",
@@ -4453,10 +4455,6 @@
       "mode": "100644",
       "blob": "79acd627d0d74c7899655546b8fd8ba489a83f0c"
     },
-    "apps/web/src/db/schema.ts": {
-      "mode": "100644",
-      "blob": "8d7c3a5a654add5b8689ce952da0b719d831ad2e"
-    },
     "apps/web/src/ee/audit-log/audit-log-table.tsx": {
       "mode": "100644",
       "blob": "174ca21f0d35b5377b55bb584c8dfff52449c4a7"
@@ -4516,10 +4514,6 @@
     "apps/web/src/instrumentation.ts": {
       "mode": "100644",
       "blob": "9b1f3129934de4cedc8163809d453ada51e7d84c"
-    },
-    "apps/web/src/isolation/access-matrix.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "9ab826d7a425b788706f72b247b1f68bd192300d"
     },
     "apps/web/src/isolation/ai-credit.isolation.test.ts": {
       "mode": "100644",
@@ -4600,10 +4594,6 @@
     "apps/web/src/isolation/customer-access-prove-principals.isolation.test.ts": {
       "mode": "100644",
       "blob": "f94a5faf5e6ae520cbf8fd24882d7c2cd381d14a"
-    },
-    "apps/web/src/isolation/customer-access.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "d18841627a5b24717b0b822553e6bd910be0042f"
     },
     "apps/web/src/isolation/customer-context.isolation.test.ts": {
       "mode": "100644",
@@ -5641,10 +5631,6 @@
       "mode": "100644",
       "blob": "7e495ee080f96f4ca3b5b55232884c4b4bd3a189"
     },
-    "apps/web/src/lib/code/snippet-format.test.ts": {
-      "mode": "100644",
-      "blob": "d0ca50a20f504f4f9ae62526dd28d5d975924ea4"
-    },
     "apps/web/src/lib/config/embed-signing-keys.test.ts": {
       "mode": "100644",
       "blob": "85d98447546ff3ac59b867fc59afad8ae828e336"
@@ -5672,14 +5658,6 @@
     "apps/web/src/lib/config/shared-gateway-limits.ts": {
       "mode": "100644",
       "blob": "c5133012bbe805b5eb62640937ede9f48a1aa6b2"
-    },
-    "apps/web/src/lib/connect/guide-snippets.test.ts": {
-      "mode": "100644",
-      "blob": "004c797798395b3ae1153eef2612a7a829e93ad7"
-    },
-    "apps/web/src/lib/connect/guide-snippets.ts": {
-      "mode": "100644",
-      "blob": "63ebb6c1325e9437833c97972bc9dfb9739e4835"
     },
     "apps/web/src/lib/connector/consent.test.ts": {
       "mode": "100644",
@@ -5897,14 +5875,6 @@
       "mode": "100644",
       "blob": "f5a7cd4ab3699d1bcdbddbea27fe84ef5c2eecbe"
     },
-    "apps/web/src/lib/customer-access/access-mode.test.ts": {
-      "mode": "100644",
-      "blob": "40e23936ee4477119d1b0fd3e321c77b828acd0d"
-    },
-    "apps/web/src/lib/customer-access/access-mode.ts": {
-      "mode": "100644",
-      "blob": "4281edb3aaf9dff599df49525e834c9cea19049f"
-    },
     "apps/web/src/lib/customer-access/allowed-origins.ts": {
       "mode": "100644",
       "blob": "5490e5ed013a7f66945006e81d5056f394fbc101"
@@ -5945,10 +5915,6 @@
       "mode": "100644",
       "blob": "fba437ccd30e30eae49a594b953c382af5ef7596"
     },
-    "apps/web/src/lib/customer-access/set-access-mode.ts": {
-      "mode": "100644",
-      "blob": "bd0d42ac571cb1c1165af83e5ab437bf99686d4a"
-    },
     "apps/web/src/lib/customer-access/shared-dataset-choices.ts": {
       "mode": "100644",
       "blob": "e4f976c51b7d122641e1611231c0a47e3eb14787"
@@ -5956,10 +5922,6 @@
     "apps/web/src/lib/customer-access/shared-datasets-store.ts": {
       "mode": "100644",
       "blob": "43224182b0fbe44b48e71c6ab2e29740ae3451f3"
-    },
-    "apps/web/src/lib/customer-access/store.ts": {
-      "mode": "100644",
-      "blob": "fa22dfab980e6dc6415ce819824ef2104c2c38c6"
     },
     "apps/web/src/lib/customer-access/tenant-service.test.ts": {
       "mode": "100644",
@@ -7536,10 +7498,6 @@
     "apps/web/src/lib/operations/customer-app.ts": {
       "mode": "100644",
       "blob": "f1e5f94032bba26bbadf187745394ea666791693"
-    },
-    "apps/web/src/lib/operations/customer-auth.ts": {
-      "mode": "100644",
-      "blob": "6e5b95887a0d0773ace95872355fc699c1cff9d1"
     },
     "apps/web/src/lib/operations/customer-context.ts": {
       "mode": "100644",
