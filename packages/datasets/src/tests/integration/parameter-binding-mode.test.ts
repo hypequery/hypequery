@@ -3,9 +3,9 @@ import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { TEST_CONNECTION_CONFIG } from '../../../../../tests/clickhouse/harness.mjs';
 
 /**
- * Guards the CI leg that reruns this suite with server-side binding: if the
+ * Guards the CI leg that reruns this suite with client binding: if the
  * HYPEQUERY_TEST_PARAMETER_BINDING switch ever stops reaching the builders the
- * tests create, this fails instead of the leg silently repeating client mode.
+ * tests create, this fails instead of the leg silently repeating the default.
  */
 describe('integration parameter binding mode', () => {
   it('binds values the way HYPEQUERY_TEST_PARAMETER_BINDING asks', async () => {
@@ -22,11 +22,11 @@ describe('integration parameter binding mode', () => {
 
     expect(rows).toEqual([{ v: "it's" }]);
     const request = spy.mock.calls[0]![0] as { query: string; query_params?: Record<string, unknown> };
-    if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING === 'server') {
-      expect(request).toMatchObject({ query: 'SELECT {hq_p0:String} AS v', query_params: { hq_p0: "it's" } });
-    } else {
+    if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING === 'client') {
       expect(request.query).toBe("SELECT 'it''s' AS v");
       expect(request.query_params).toBeUndefined();
+    } else {
+      expect(request).toMatchObject({ query: 'SELECT {hq_p0:String} AS v', query_params: { hq_p0: "it's" } });
     }
     await db.close();
   });

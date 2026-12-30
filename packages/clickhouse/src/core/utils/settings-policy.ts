@@ -45,8 +45,10 @@ export const DEFAULT_ALLOWED_SETTINGS: readonly string[] = Object.freeze([
   'count_distinct_implementation',
   'join_use_nulls',
   'join_algorithm',
+  'join_default_strictness',
   'prefer_column_name_to_alias',
   'optimize_read_in_order',
+  'optimize_use_projections',
   'enable_analyzer',
   'allow_experimental_analyzer',
   // Query cache
@@ -68,10 +70,10 @@ export const DEFAULT_ALLOWED_SETTINGS: readonly string[] = Object.freeze([
 
 export interface SettingsPolicy {
   /**
-   * `warn` emits one process warning per unlisted setting name;
-   * `enforce` rejects a query that sends one.
+   * `enforce` (the default) rejects a query that sends an unlisted setting;
+   * `warn` sends it and emits one process warning per name; `off` checks nothing.
    */
-  mode: 'warn' | 'enforce';
+  mode?: 'off' | 'warn' | 'enforce';
   /** Setting names to allow on top of {@link DEFAULT_ALLOWED_SETTINGS}. */
   allow?: readonly string[];
 }
@@ -80,12 +82,10 @@ export const SETTINGS_POLICY_WARNING_CODE = 'HYPEQUERY_UNLISTED_SETTING';
 
 export type SettingsChecker = (settings: ClickHouseSettings | undefined) => void;
 
-/**
- * Returns a checker for the settings a query sends. Without a policy the
- * checker does nothing, which is the 2.x default.
- */
-export function createSettingsChecker(policy: SettingsPolicy | undefined): SettingsChecker {
-  if (!policy) return () => {};
+/** Returns a checker for the settings a query sends. Enforces the allowlist unless the policy says otherwise. */
+export function createSettingsChecker(policy: SettingsPolicy = {}): SettingsChecker {
+  const mode = policy.mode ?? 'enforce';
+  if (mode === 'off') return () => {};
   const allowed = new Set([...DEFAULT_ALLOWED_SETTINGS, ...(policy.allow ?? [])]);
   const warned = new Set<string>();
 
@@ -96,7 +96,7 @@ export function createSettingsChecker(policy: SettingsPolicy | undefined): Setti
     );
     if (unlisted.length === 0) return;
 
-    if (policy.mode === 'enforce') {
+    if (mode === 'enforce') {
       throw new Error(
         `ClickHouse setting${unlisted.length > 1 ? 's' : ''} ${unlisted.map(name => `"${name}"`).join(', ')} ` +
         `${unlisted.length > 1 ? 'are' : 'is'} not on the settings allowlist. Add ${unlisted.length > 1 ? 'them' : 'it'} to settingsPolicy.allow to send ${unlisted.length > 1 ? 'them' : 'it'}.`,

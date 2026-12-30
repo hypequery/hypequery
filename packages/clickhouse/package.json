@@ -17,9 +17,6 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
-  "browser": {
-    "./dist/core/env/auto-client.js": "./dist/core/env/auto-client.browser.js"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -49,21 +46,10 @@
     "dist"
   ],
   "dependencies": {
-    "@clickhouse/client": "^1.26.0",
-    "@clickhouse/client-common": "^1.23.0"
-  },
-  "peerDependencies": {
-    "@clickhouse/client-web": "^0.2.0 || ^1.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@clickhouse/client-web": {
-      "optional": true
-    }
+    "@clickhouse/client": "^1.26.0"
   },
   "devDependencies": {
     "@hypequery/datasets": "workspace:*",
-    "@clickhouse/client": "^1.26.0",
-    "@clickhouse/client-web": "^1.26.0",
     "@types/node": "^26.6.12",
     "glob": "^15.0.9",
     "ts-node": "^10.9.0",

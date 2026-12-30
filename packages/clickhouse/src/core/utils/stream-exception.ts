@@ -1,4 +1,4 @@
-import { parseError } from '@clickhouse/client-common';
+import { parseError } from '@clickhouse/client';
 
 /**
  * The header ClickHouse (25.11+) sends before any data, naming the tag it will

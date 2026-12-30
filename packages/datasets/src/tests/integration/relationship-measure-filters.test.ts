@@ -15,7 +15,7 @@ import {
   measure,
   rehydrateProtocolDeploymentContract,
 } from '../../index.js';
-import { toQueryBuilderFactory, type QueryBuilderFactoryInput, type QueryBuilderLike } from '../../query-builder-protocol.js';
+import type { QueryBuilderFactoryInput } from '../../query-builder-protocol.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const projectsTable = 'k17_projects';
@@ -56,15 +56,12 @@ const db = createQueryBuilder({
 });
 const client = createDatasetClient({ queryBuilder: db });
 /** The same client with the server-side join_use_nulls setting pinned on every query. */
-const clientWithJoinNulls = (joinUseNulls: 0 | 1) => {
-  const factory = toQueryBuilderFactory(db);
-  return createDatasetClient({
-    queryBuilder: {
-      table: (name: string) => (factory.table(name) as unknown as ReturnType<typeof db.table>).settings({ join_use_nulls: joinUseNulls }) as unknown as QueryBuilderLike,
-      datasetStatements: db.datasetStatements,
-    } satisfies QueryBuilderFactoryInput,
-  });
-};
+const clientWithJoinNulls = (joinUseNulls: 0 | 1) => createDatasetClient({
+  queryBuilder: {
+    ...db,
+    table: (name: string) => db.table(name as never).settings({ join_use_nulls: joinUseNulls }),
+  } as QueryBuilderFactoryInput,
+});
 const context = { runtime: { tenant: { id: 'a' } } };
 
 describe('measure filters through relationships against ClickHouse (K-17)', () => {

@@ -12,8 +12,11 @@ afterEach(() => {
 });
 
 describe('settings policy', () => {
-  it('does nothing without a policy', () => {
-    expect(() => createSettingsChecker(undefined)({ allow_experimental_object_type: 1 } as any)).not.toThrow();
+  it('enforces the allowlist unless the policy turns it off', () => {
+    const settings = { allow_experimental_object_type: 1 } as any;
+    expect(() => createSettingsChecker()(settings)).toThrow(/not on the settings allowlist/);
+    expect(() => createSettingsChecker({ allow: ['allow_experimental_object_type'] })(settings)).not.toThrow();
+    expect(() => createSettingsChecker({ mode: 'off' })(settings)).not.toThrow();
   });
 
   it('allows every setting the Cloud executor and the adapter send', () => {
@@ -59,11 +62,10 @@ describe('settings policy', () => {
     expect(() => new ClickHouseAdapter({
       client: mockClient() as any,
       clickhouse_settings: { custom_x: 1 } as any,
-      settingsPolicy: { mode: 'enforce' },
     })).toThrow(/custom_x/);
 
     const client = mockClient();
-    const adapter = new ClickHouseAdapter({ client: client as any, settingsPolicy: { mode: 'enforce' } });
+    const adapter = new ClickHouseAdapter({ client: client as any });
     await expect(adapter.query('SELECT 1', [], { clickhouseSettings: { custom_y: 1 } as any })).rejects.toThrow(/custom_y/);
     expect(client.query).not.toHaveBeenCalled();
   });

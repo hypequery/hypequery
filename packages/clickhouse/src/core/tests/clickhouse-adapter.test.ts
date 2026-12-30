@@ -37,7 +37,9 @@ describe('ClickHouseAdapter', () => {
 
     expect(result).toEqual([{ id: 1 }]);
     expect(clientQueryMock).toHaveBeenCalledWith({
-      query: 'SELECT 1',
+      query: 'SELECT {hq_p0:UInt8}',
+      query_params: { hq_p0: 1 },
+      use_multipart_params_auto: true,
       format: 'JSONEachRow',
       clickhouse_settings: {
         output_format_json_quote_64bit_integers: 1,
@@ -532,7 +534,8 @@ describe('ClickHouseAdapter.streamArrow', () => {
     expect(error).toBeUndefined();
     expect(bytes.equals(arrowBody())).toBe(true);
     expect(execMock).toHaveBeenCalledWith(expect.objectContaining({
-      query: 'SELECT 1 AS x\nFORMAT ArrowStream',
+      query: 'SELECT {hq_p0:UInt8} AS x\nFORMAT ArrowStream',
+      query_params: { hq_p0: 1 },
       clickhouse_settings: { output_format_arrow_compression_method: 'none' },
       query_id: 'arrow-1',
     }));

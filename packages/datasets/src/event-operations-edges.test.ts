@@ -61,7 +61,7 @@ function spec(overrides: Partial<FunnelSpec> = {}): FunnelSpec {
 function factory(extra: Record<string, unknown> = {}): QueryBuilderFactoryLike {
   const db = createQueryBuilder({ url: 'http://localhost:8123' });
   return {
-    table: (name: string) => db.table(name as never),
+    table: (name: string) => db.datasetTable(name as never),
     rawQuery: async () => [],
     ...extra,
   } as unknown as QueryBuilderFactoryLike;

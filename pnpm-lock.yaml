@@ -801,13 +801,7 @@ importers:
       '@clickhouse/client':
         specifier: ^1.26.0
         version: 1.26.0
-      '@clickhouse/client-common':
-        specifier: ^1.23.0
-        version: 1.23.0
     devDependencies:
-      '@clickhouse/client-web':
-        specifier: ^1.26.0
-        version: 1.26.0
       '@hypequery/datasets':
         specifier: workspace:*
         version: link:../datasets
@@ -4599,7 +4593,8 @@ snapshots:
 
   '@clickhouse/client-common@1.23.0': {}
 
-  '@clickhouse/client-web@1.26.0': {}
+  '@clickhouse/client-web@1.26.0':
+    optional: true
 
   '@clickhouse/client@1.26.0': {}
 

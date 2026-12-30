@@ -61,7 +61,7 @@ describe('time keys in the deployment contract (RFC 0029)', () => {
         };
       },
     }) as QueryBuilderLike;
-    const factory = { table: (name: string) => wrap(real.table(name as never)), rawQuery: async () => [] } as unknown as QueryBuilderFactoryLike;
+    const factory = { table: (name: string) => wrap(real.datasetTable(name as never)), rawQuery: async () => [] } as unknown as QueryBuilderFactoryLike;
     const contract = buildProtocolDeploymentContract([Orders], { endpoints });
     const execute = createPortableSemanticExecutor({ queryBuilder: factory, now: () => new Date('2026-11-22T10:00:00Z') });
 

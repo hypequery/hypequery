@@ -38,8 +38,7 @@ import {
 } from './query-node.js';
 import type { BaseClickHouseClientConfigOptions } from '@clickhouse/client';
 import type { ClickHouseSettings } from '../types/clickhouse-settings.js';
-import type { ClickHouseClient as NodeClickHouseClient } from '@clickhouse/client';
-import type { ClickHouseClient as WebClickHouseClient } from '@clickhouse/client-web';
+import type { ClickHouseClient } from '@clickhouse/client';
 import type { SettingsPolicy } from './utils/settings-policy.js';
 import type { CompiledStatement } from './compiled/compiled-statement.js';
 import {
@@ -114,7 +113,6 @@ type TableSourceMethodThis<State extends AnyBuilderState, Builder> =
   Extract<State['tables'], NonTableSource> extends never ? Builder : never;
 
 // Union type that accepts either client type
-type ClickHouseClient = NodeClickHouseClient | WebClickHouseClient;
 type ScalarAlias<Alias extends string> = Alias extends `${string} ${string}` ? never : Alias;
 type JoinPathTableName<
   Schema extends SchemaDefinition<Schema>,
@@ -209,11 +207,11 @@ export type ArrowCompression = 'none' | 'server-default';
 /**
  * Where query values are bound.
  *
- * - `client` (the 2.x default): values are escaped and rendered into the SQL text.
- * - `server`: values are sent as typed ClickHouse query parameters
+ * - `client`: values are escaped and rendered into the SQL text.
+ * - `server` (default): values are sent as typed ClickHouse query parameters
  *   (`{hq_p0:UInt8}` plus `query_params`) and never enter the SQL text. Each
  *   value gets the type ClickHouse gives the literal `client` mode would render,
- *   so queries return the same results. This becomes the default in 3.0.
+ *   so queries return the same results.
  */
 export type ParameterBinding = 'client' | 'server';
 
@@ -252,13 +250,13 @@ export interface ClickHouseAdapterOptions {
    * dataset queries. Compiled statements (`db.query()` and friends)
    * always bind server-side.
    *
-   * @default 'client'
+   * @default 'server'
    */
   parameterBinding?: ParameterBinding;
   /**
    * Checks the ClickHouse settings each query sends against an allowlist
-   * (`DEFAULT_ALLOWED_SETTINGS` plus `allow`). `warn` reports each unlisted
-   * setting once; `enforce` rejects the query. Off when omitted.
+   * (`DEFAULT_ALLOWED_SETTINGS` plus `allow`) and rejects a query that sends an
+   * unlisted one. `mode: 'warn'` reports it instead, and `mode: 'off'` skips the check.
    */
   settingsPolicy?: SettingsPolicy;
 }
@@ -1653,8 +1651,8 @@ export type SelectQB<
  * Pass the generated `tables` to get a development warning when a query reads a
  * `ReplacingMergeTree` without `FINAL`, or filters a table by columns no index
  * covers. `allowFullScan` turns the second one off, everywhere or for the
- * tables you list. Set `identifierPolicy` to report or
- * reject table, column and alias names that are not valid identifiers.
+ * tables you list. Table, column and alias names that are not valid identifiers
+ * are rejected; `identifierPolicy` can report them instead, or turn that off.
  *
  * `onQuery` is called when each statement starts, and again when it completes or
  * fails. It receives the SQL without its bound values; see `QueryEvent`.
@@ -1762,7 +1760,10 @@ export function createQueryBuilder<
     );
   };
   const plannerRuntime = { ...runtime, checkIdentifiers: undefined };
+  /** True while a wrapper's `table()` runs on behalf of `datasetTable()`. */
+  let planning = false;
   const table = <TableName extends Extract<keyof Schema, string>>(tableName: TableName) => {
+    if (planning) return startTable(tableName, plannerRuntime);
     runtime.checkIdentifiers?.('table', tableName);
     return startTable(tableName, runtime);
   };
@@ -1771,7 +1772,13 @@ export function createQueryBuilder<
     source: TableName,
   ): SelectQB<Schema, TableName, InitialState<Schema, TableName>['output'], TableName> {
     const factory = this as { table: typeof table } | undefined;
-    return factory && factory.table !== table ? factory.table(source) : startTable(source, plannerRuntime);
+    if (!factory || factory.table === table) return startTable(source, plannerRuntime);
+    planning = true;
+    try {
+      return factory.table(source);
+    } finally {
+      planning = false;
+    }
   }
 
   return {
@@ -1788,14 +1795,11 @@ export function createQueryBuilder<
     },
     /**
      * `table()` for the queries `@hypequery/datasets` plans, whose columns may
-     * be SQL expressions from a dataset definition. Present only with an
-     * `identifierPolicy`, which would report them. On a wrapper that replaces
-     * `table()`, it calls that `table()`, so a filter added there still applies.
-     * Not for application code.
+     * be SQL expressions from a dataset definition, which `identifierPolicy`
+     * would reject. On a wrapper that replaces `table()`, it calls that
+     * `table()`, so a filter added there still applies. Not for application code.
      */
-    datasetTable: identifierPolicy
-      ? datasetTable
-      : undefined,
+    datasetTable,
     adapter: resolvedAdapter,
     dialect: resolvedDialect,
     /**

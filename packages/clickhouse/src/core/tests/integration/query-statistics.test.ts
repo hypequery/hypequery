@@ -1,7 +1,6 @@
 // @ts-nocheck
 /** The statistics must match ClickHouse's own query log, including for results larger than its response buffer. */
 import { randomUUID } from 'node:crypto';
-import { createClient as createWebClient } from '@clickhouse/client-web';
 import { createQueryBuilder } from '../../query-builder.js';
 import { compiled, param } from '../../compiled/template.js';
 import { TEST_CONNECTION_CONFIG as config, initializeTestConnection, setupTestDatabase, testClient } from './setup.js';
@@ -66,13 +65,6 @@ const PASSWORD = 'hypequery_readonly_test';
     const db = connect({ username: READONLY_USER, password: PASSWORD, integerJsonEncoding: 'server-default' });
     const { rows, statistics } = await measure(db, compiled`SELECT id FROM test_table`);
     expect(statistics.readRows).toBe(rows.length);
-  });
-
-  it('works through the web client', async () => {
-    const db = createQueryBuilder({ client: createWebClient(connection) });
-    opened.push(db);
-    const { statistics } = await measure(db, compiled`SELECT id FROM test_table`);
-    expect(statistics.readRows).toBeGreaterThan(0);
   });
 
   it('reports nothing for a failed query and still throws', async () => {

@@ -30,8 +30,10 @@ createQueryBuilder<Schema>({ url: 'http://localhost:8123', parameterBinding: 'na
 
 createQueryBuilder<Schema>({ url: 'http://localhost:8123', settingsPolicy: { mode: 'warn', allow: ['custom'] } });
 
-// @ts-expect-error settingsPolicy mode is 'warn' or 'enforce'
-createQueryBuilder<Schema>({ url: 'http://localhost:8123', settingsPolicy: { mode: 'off' } });
+createQueryBuilder<Schema>({ url: 'http://localhost:8123', settingsPolicy: { allow: ['custom'] }, identifierPolicy: { mode: 'off' } });
+
+// @ts-expect-error settingsPolicy mode is 'off', 'warn' or 'enforce'
+createQueryBuilder<Schema>({ url: 'http://localhost:8123', settingsPolicy: { mode: 'strict' } });
 
 type _Binding = Assert<Equal<ParameterBinding, 'client' | 'server'>>;
 

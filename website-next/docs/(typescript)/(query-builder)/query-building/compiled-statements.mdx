@@ -5,13 +5,11 @@ description: Send query values to ClickHouse as typed query parameters, run raw 
 
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
-By default, `@hypequery/clickhouse` 2.x escapes each value and writes it into the SQL text. From 2.16 you can send values separately instead, as typed [ClickHouse query parameters](https://clickhouse.com/docs/interfaces/cli#cli-queries-with-parameters). With separate parameters a value can never change the statement, and the SQL you log contains no user data.
+`@hypequery/clickhouse` sends each value separately from the SQL, as a typed [ClickHouse query parameter](https://clickhouse.com/docs/interfaces/cli#cli-queries-with-parameters). A value can never change the statement, and the SQL you log with [`onQuery`](/docs/observability#builder-level-query-logging) contains no user data. ClickHouse's own `system.query_log` does show the values: the server fills them in before it writes the log.
 
-All of this is opt-in in 2.x. Server-side binding becomes the default in 3.0.
+This is the default from 3.0. On 2.16 and later 2.x releases, turn it on with `parameterBinding: 'server'`.
 
-## Bind builder values server-side
-
-Set `parameterBinding: 'server'` when you create the builder:
+## How builder values are sent
 
 <CodeBlock>
 ```typescript
@@ -22,7 +20,6 @@ const db = createQueryBuilder({
   username: process.env.CLICKHOUSE_USER,
   password: process.env.CLICKHOUSE_PASSWORD,
   database: process.env.CLICKHOUSE_DATABASE,
-  parameterBinding: 'server',
 });
 
 await db.table('events')
@@ -36,13 +33,15 @@ await db.table('events')
 ```
 </CodeBlock>
 
-You don't need to change any queries. The setting covers everything that runs through the adapter: builder queries, streams, Arrow streams, compiled statements, and dataset queries from `@hypequery/datasets`.
+This covers everything that runs through the adapter: builder queries, streams, Arrow streams, compiled statements, and dataset queries from `@hypequery/datasets`.
 
-Each value gets the type ClickHouse would give the literal hypequery renders today. `42` is `UInt8` and `-1` is `Int8`. Strings are `String`, booleans are `Bool`, and a `Date` becomes a UTC `DateTime` (or `DateTime64(3)` when it has milliseconds). Arrays and objects you pass as single values are still sent as JSON text. As a result, comparisons ClickHouse accepts with literals behave the same with parameters, including comparing a string with a `UInt64`, `Date`, `DateTime` or `UUID` column.
+Each value gets the type ClickHouse gives the same literal in SQL. `42` is `UInt8` and `-1` is `Int8`. Strings are `String`, booleans are `Bool`, and a `Date` becomes a UTC `DateTime` (or `DateTime64(3)` when it has milliseconds). Arrays and objects you pass as single values are still sent as JSON text. As a result, comparisons ClickHouse accepts with literals behave the same with parameters, including comparing a string with a `UInt64`, `Date`, `DateTime` or `UUID` column.
 
 An `IN` list of 100 or more values is sent as `Array(...)` parameters rather than one parameter per value, because ClickHouse limits how many parameters a request can carry. Lists of hundreds of thousands of values work. Arrow streams keep their parameters in the URL, so their total size is limited to about 1 MB.
 
-`toSQL()` still shows values rendered into the SQL, so you can read it. To see what ClickHouse actually receives, use `compile()`.
+To write values into the SQL text instead, as 2.x did by default, set `parameterBinding: 'client'`. The results are the same.
+
+`toSQL()` shows values rendered into the SQL, so you can read it. To see what ClickHouse actually receives, use `compile()`.
 
 ## Compile a builder query
 
@@ -133,34 +132,35 @@ try {
 ```
 </CodeBlock>
 
-The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_IDENTIFIER`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
+The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_IDENTIFIER`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Other methods, such as `execute()`, throw the driver's own error.
 
 ## Check the settings you send
 
-`settingsPolicy` checks every query's ClickHouse settings against an allowlist: `DEFAULT_ALLOWED_SETTINGS` plus anything you add.
+From 3.0, a query that sends a ClickHouse setting outside the allowlist is rejected before anything is sent. The list is `DEFAULT_ALLOWED_SETTINGS`: resource limits, result formats, joins, caching and inserts. Add the others you use with `settingsPolicy.allow`:
 
 <CodeBlock>
 ```typescript
 const db = createQueryBuilder({
   url: process.env.CLICKHOUSE_URL,
-  settingsPolicy: { mode: 'warn', allow: ['max_partitions_per_insert_block'] },
+  settingsPolicy: { allow: ['max_partitions_per_insert_block'] },
 });
 ```
 </CodeBlock>
 
-`warn` emits one `HYPEQUERY_UNLISTED_SETTING` process warning per unlisted setting and still sends it. `enforce` rejects the query before anything is sent. Without a policy, nothing is checked.
+This includes connection-level `clickhouse_settings` and settings in the connection URL, and custom settings such as `SQL_tenant_id` for a row policy.
+
+`mode: 'warn'` emits one `HYPEQUERY_UNLISTED_SETTING` process warning per setting and still sends it. `mode: 'off'` checks nothing, which is the 2.x default.
 
 ## Quote unusual identifiers
 
-Unquoted names must match `[A-Za-z_][A-Za-z0-9_]*`. For any other name (spaces, dots, keywords), use `quoteIdentifier()`. `isPlainIdentifier()` tells you whether a name needs quoting. In 3.0, unquoted names outside that grammar will be rejected before the query runs.
+Unquoted names must match `[A-Za-z_][A-Za-z0-9_]*`. For any other name (spaces, dots, keywords), use `quoteIdentifier()`. `isPlainIdentifier()` tells you whether a name needs quoting.
 
-`identifierPolicy` lets you check your queries now. It looks at every table, column and alias name you pass to a builder method:
+From 3.0, builder methods reject any other table, column or alias name:
 
 <CodeBlock>
 ```typescript
 const db = createQueryBuilder({
   url: process.env.CLICKHOUSE_URL,
-  identifierPolicy: { mode: 'enforce' },
 });
 
 db.table('events').orderBy(request.query.sort);
@@ -168,9 +168,9 @@ db.table('events').orderBy(request.query.sort);
 ```
 </CodeBlock>
 
-`warn` emits one `HYPEQUERY_INVALID_IDENTIFIER` process warning per name and still sends it. `enforce` throws. Without a policy, nothing is checked. The policy checks the form of a name, not whether the column exists, so keep your own list of the columns a request may sort or filter by.
+Set `identifierPolicy: { mode: 'warn' }` to emit one `HYPEQUERY_INVALID_IDENTIFIER` process warning per name and still send it, or `mode: 'off'` to check nothing, which is the 2.x default. The check covers the form of a name, not whether the column exists, so keep your own list of the columns a request may sort or filter by.
 
-SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`. The exception is a builder you wrap with your own `table()`: dataset queries then go through it, so SQL expressions in a definition are checked too.
+SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all pass. If you give `createDatasetClient` a wrapped builder, spread the original into it (`{ ...db, table: ... }`). An object with only its own `table()` hides that datasets is asking, so dataset queries that contain SQL expressions or joins are rejected.
 
 ## Read query statistics
 
@@ -219,4 +219,16 @@ To support `onStatistics`, call `options.onStatistics` once after a query's rows
 
 `substituteParameters()` and `escapeValue()` are still exported, and still deprecated, because current chDB releases import them.
 
-The best first step is to turn on `parameterBinding: 'server'` on 2.x and run your test suite.
+### Changed defaults
+
+| Option | 2.x | 3.0 | To keep the 2.x behaviour |
+| --- | --- | --- | --- |
+| `parameterBinding` | `'client'` | `'server'` | `parameterBinding: 'client'` |
+| `settingsPolicy` | off | rejects settings outside the allowlist | `settingsPolicy: { mode: 'off' }` |
+| `identifierPolicy` | off | rejects invalid names | `identifierPolicy: { mode: 'off' }` |
+
+Turn all three on in 2.18 first and run your test suite: `parameterBinding: 'server'`, `settingsPolicy: { mode: 'enforce' }` and `identifierPolicy: { mode: 'enforce' }`.
+
+### Browsers
+
+3.0 runs on the server only. It no longer supports `@clickhouse/client-web`, and `config.client` takes a client from `@clickhouse/client`. Have browsers call an authenticated API instead, such as one built with [Serve](/docs/embedded-runtime).
