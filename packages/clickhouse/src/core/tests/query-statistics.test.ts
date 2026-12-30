@@ -52,6 +52,36 @@ describe('query statistics', () => {
     error.mockRestore();
   });
 
+  it('logs a rejected async callback instead of leaving it unhandled', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const adapter = new ClickHouseAdapter(clientWith({ 'x-clickhouse-summary': SUMMARY }));
+    await adapter.query('SELECT 1', [], { onStatistics: async () => { throw new Error('boom'); } });
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+    error.mockRestore();
+  });
+
+  it('calls onCached for a hit and for a call that joins a running query', async () => {
+    const { client } = clientWith({ 'x-clickhouse-summary': SUMMARY });
+    const db = createQueryBuilder<any>({ client, cache: { mode: 'cache-first', ttlMs: 60_000 } });
+    const calls: string[] = [];
+    const run = (name: string) => db.table('t').select(['id']).execute({
+      onStatistics: () => { calls.push(`${name} ran`); },
+      onCached: () => { calls.push(`${name} cached`); },
+    });
+    await Promise.all([run('first'), run('joined')]);
+    await run('hit');
+    expect(calls.sort()).toEqual(['first ran', 'hit cached', 'joined cached']);
+  });
+
+  it('calls onCached before a stale result reports the refresh it started', async () => {
+    const { client } = clientWith({ 'x-clickhouse-summary': SUMMARY });
+    const db = createQueryBuilder<any>({ client, cache: { mode: 'stale-while-revalidate', ttlMs: 0, staleTtlMs: 60_000 } });
+    await db.table('t').select(['id']).execute();
+    const calls: string[] = [];
+    await db.table('t').select(['id']).execute({ onStatistics: () => { calls.push('refreshed'); }, onCached: () => { calls.push('cached'); } });
+    await vi.waitFor(() => expect(calls).toEqual(['cached', 'refreshed']));
+  });
+
   it('is not called for rows from the cache', async () => {
     const { client } = clientWith({ 'x-clickhouse-summary': SUMMARY });
     const db = createQueryBuilder<any>({ client, cache: { mode: 'cache-first', ttlMs: 60_000 } });

@@ -140,6 +140,52 @@ describe("the client contract of either contract version", () => {
     expect(liveSchemaHashes("k01-v3-derived-time", release)?.get("orders")).toBeDefined();
   });
 
+  it("leaves out nested and total measures, and derived ones over them", () => {
+    const [orders] = CONTRACT_V3_FIXTURE.datasets;
+    const release = {
+      ...CONTRACT_V3_FIXTURE,
+      datasets: [
+        {
+          ...orders!,
+          measures: [
+            ...orders!.measures,
+            {
+              kind: "nested",
+              name: "bestDay",
+              measure: "revenue",
+              grain: [],
+              timeGrain: "day",
+              then: "max",
+            },
+            { kind: "total", name: "allRevenue", measure: "revenue", keep: [] },
+            {
+              kind: "derived",
+              name: "bestShare",
+              uses: [
+                { alias: "best", measure: "bestDay" },
+                { alias: "all", measure: "allRevenue" },
+              ],
+              expression: {
+                kind: "binary",
+                operator: "divide",
+                left: { kind: "reference", name: "best" },
+                right: { kind: "reference", name: "all" },
+              },
+            },
+          ],
+        },
+      ],
+    } as unknown as typeof CONTRACT_V3_FIXTURE;
+    expect(
+      clientContractView(release).datasets[0]!.measures.map((item) => String(item.name)),
+    ).toEqual(
+      clientContractView(CONTRACT_V3_FIXTURE).datasets[0]!.measures.map((item) =>
+        String(item.name),
+      ),
+    );
+    expect(liveSchemaHashes("k01-v3-multi-stage", release)?.get("orders")).toBeDefined();
+  });
+
   it("leaves a contract 2 release as it is", () => {
     expect(clientContractView(CONTRACT_V2_FIXTURE)).toBe(CONTRACT_V2_FIXTURE);
     const [orders] = cloudClientContract(CONTRACT_V2_FIXTURE).contract.endpoints;

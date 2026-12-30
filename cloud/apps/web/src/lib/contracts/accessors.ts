@@ -90,7 +90,7 @@ export function withAllowedFilters<Dataset extends AnyDataset>(
   ) as Dataset;
 }
 
-/** A base aggregate measure: neither derived nor a contract 3 window or shift. */
+/** A base aggregate measure: it reads the dataset's rows, not another measure. */
 export function isBaseMeasure(
   measure: AnyMeasure,
 ): measure is Extract<AnyMeasure, { readonly aggregation: unknown }> {
@@ -109,4 +109,29 @@ export function isDerivedMeasure(
   measure: AnyMeasure,
 ): measure is Extract<AnyMeasure, { readonly kind: "derived" }> {
   return "kind" in measure && measure.kind === "derived";
+}
+
+/**
+ * The measures this one is computed from: a formula's inputs, or the one
+ * measure a window, shift, nested or total measure reads. Empty for a base
+ * measure.
+ */
+export function measureInputs(measure: AnyMeasure): readonly string[] {
+  if (isDerivedMeasure(measure)) return measure.uses.map((use) => String(use.measure));
+  return "measure" in measure ? [String(measure.measure)] : [];
+}
+
+/** The base measures a measure is computed from, however many steps down; itself for a base one. */
+export function baseMeasureNames(dataset: AnyDataset, measure: AnyMeasure): readonly string[] {
+  const byName = new Map(
+    (dataset.measures as readonly AnyMeasure[]).map((item) => [String(item.name), item]),
+  );
+  const seen = new Set<string>();
+  const visit = (name: string): readonly string[] => {
+    if (seen.has(name)) return [];
+    seen.add(name);
+    const found = byName.get(name);
+    return found && !isBaseMeasure(found) ? measureInputs(found).flatMap(visit) : [name];
+  };
+  return visit(String(measure.name));
 }

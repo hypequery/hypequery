@@ -10,7 +10,7 @@ import { scanProject } from '../utils/upgrade/scan-project.js';
 export interface UpgradeOptions {
   /** Rewrite the calls that have a one-to-one replacement. */
   write?: boolean;
-  /** Exit 1 when deprecated APIs are in use, for CI. */
+  /** Exit 1 when deprecated APIs are in use, or some code could not be checked, for CI. */
   check?: boolean;
 }
 
@@ -57,22 +57,25 @@ export async function upgradeCommand(directory = '.', options: UpgradeOptions = 
   }
   logger.newline();
 
+  const complete = scan.unresolved.length === 0;
+  const passed = !options.check || (complete && remaining.length === 0);
   const fixable = remaining.filter(finding => finding.edit).length;
   if (rewritten.length > 0) logger.success(`Rewrote ${plural(rewritten.length, 'use')}. Review the diff and run your type check.`);
-  if (remaining.length === 0) logger.success(`No deprecated hypequery APIs left in ${plural(scan.files, 'file')}.`);
+  if (remaining.length === 0 && !complete) logger.warn(`Found no deprecated hypequery APIs in ${plural(scan.files, 'file')}, but the scan is incomplete.`);
+  else if (remaining.length === 0) logger.success(`No deprecated hypequery APIs left in ${plural(scan.files, 'file')}.`);
   else {
     logger.info(`${plural(remaining.length, 'deprecated use')} in ${plural(new Set(remaining.map(finding => finding.file)).size, 'file')} (${scan.files} scanned).`);
     if (fixable > 0) logger.indent(`Run hypequery upgrade --write to rewrite ${fixable} of them.`);
   }
 
   emitResult({
-    ok: !(options.check && remaining.length > 0),
+    ok: passed,
     filesScanned: scan.files,
     rewritten: rewritten.map(finding => describe(finding, relative)),
     findings: remaining.map(finding => describe(finding, relative)),
     unresolved: scan.unresolved,
   });
-  if (options.check && remaining.length > 0) exitWith(1, 'failure', 'validation_failed');
+  if (!passed) exitWith(1, 'failure', 'validation_failed');
 }
 
 function describe(finding: UpgradeFinding, relative: (file: string) => string) {

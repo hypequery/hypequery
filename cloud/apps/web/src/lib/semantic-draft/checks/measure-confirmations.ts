@@ -4,7 +4,7 @@ import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import { withEndpointPaths } from "@hypequery/onboard-engine/endpoint-paths";
 import { lowestVersionShape } from "@hypequery/onboard-engine/contract-versions";
-import { datasetAllowedFilters, isDerivedMeasure, isTimeMeasure } from "@/lib/contracts";
+import { datasetAllowedFilters, measureInputs } from "@/lib/contracts";
 
 /**
  * A member's explicit decision to publish a measure whose listed checks the app cannot run.
@@ -47,8 +47,7 @@ export function measureConfirmationFingerprint(
     if (closure.has(name)) return;
     closure.add(name);
     const measure = dataset.measures.find((item) => item.name === name);
-    if (measure && isDerivedMeasure(measure)) for (const use of measure.uses) visit(use.measure);
-    if (measure && isTimeMeasure(measure)) visit(measure.measure);
+    if (measure) measureInputs(measure).forEach(visit);
   };
   visit(measureName);
   const targets = dataset.relationships.map((relationship) => {

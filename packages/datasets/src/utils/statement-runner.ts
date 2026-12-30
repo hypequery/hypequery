@@ -54,7 +54,7 @@ export function statementRunner(
   options: StatementRunnerOptions = {},
 ): StatementRunner {
   const { abortSignal, preflight = [], costs } = options;
-  const statementOptions = () => (costs ? { abortSignal, onStatistics: costs.statement() } : { abortSignal });
+  const statementOptions = () => (costs ? { abortSignal, ...costs.statement() } : { abortSignal });
   const run = async <T>(open: () => Promise<T>): Promise<T> => {
     for (const statement of preflight) {
       await factoryStatements(factory).query(statement.sql, [...statement.parameters], statementOptions());

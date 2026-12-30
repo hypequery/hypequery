@@ -32,8 +32,8 @@ export type MeasureEdit = {
 };
 
 /**
- * A measure as an editor row. A contract 3 window or shift is listed by its
- * kind (`window`, `shift`) with no field or formula: the row editor keeps its
+ * A measure as an editor row. A window, shift, nested or total measure is listed
+ * by its kind with no field or formula: the row editor keeps its
  * definition and edits only its copy.
  */
 export function measureEditOf(measure: AnyMeasure): MeasureEdit {

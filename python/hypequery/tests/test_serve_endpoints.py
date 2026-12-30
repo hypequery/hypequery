@@ -1099,7 +1099,7 @@ def test_the_client_contract_omits_measures_filtering_on_excluded_relationships(
 
 def test_metric_endpoints_warn_once_from_the_callers_line() -> None:
     model = dataset()
-    client = create_dataset_client(executor=lambda _: [])
+    client = create_dataset_client(executor=Executor())
     api = create_api(auth=authenticate, security=SECURITY)
     with pytest.warns(DeprecationWarning, match="create_metric_endpoint is deprecated") as created:
         create_metric_endpoint(dataset=model, measure="total", client=client)

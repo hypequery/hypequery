@@ -83,12 +83,9 @@ function baseMeasureType(measure: BaseMeasure): string {
   return AGGREGATION_LABELS[measure.aggregation] ?? measure.aggregation;
 }
 
-/**
- * What a nested or total measure is called, or null for any other. Read by
- * name: the pinned protocol's types don't have these kinds yet.
- */
+/** What a nested or total measure is called, or null for any other. */
 function multiStageLabel(measure: AnyMeasure): string | null {
-  const kind = "kind" in measure ? String(measure.kind) : null;
+  const kind = "kind" in measure ? measure.kind : null;
   return kind === "nested" ? "Nested" : kind === "total" ? "Total" : null;
 }
 

@@ -47,6 +47,21 @@ const renderedSqlRule: UpgradeRule = {
   removedIn: CLICKHOUSE_3,
 };
 
+/** Exports that move out of the datasets root entry in 1.0. */
+const SCHEMA_EXPORTS = [
+  'generateDatasetTools', 'toOpenAITools', 'toAISDKTools', 'toMcpTools', 'buildDatasetInputSchema',
+  'buildMetricInputSchema', 'buildCanonicalSemanticQuerySchemas', 'toSemanticJsonSchema',
+  'DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS', 'buildDatasetInputProtocolSchema', 'buildMetricInputProtocolSchema',
+  'zodToProtocolSchema', 'ProtocolSchemaAdapterError', 'buildClientContractQuerySchemas',
+  'CanonicalSemanticQuerySchemas', 'ClientContractQuerySchemas', 'ClientEndpointQuerySchema',
+] as const;
+
+/** Aggregation helpers that only described metrics. */
+const AGGREGATION_EXPORTS = [
+  'sum', 'count', 'countDistinct', 'approxCountDistinct', 'avg', 'min', 'max', 'percentile', 'median',
+  'argMax', 'argMin', 'stddev', 'variance', 'merge',
+] as const;
+
 /** Whole module specifiers. */
 export const MODULE_RULES: ReadonlyMap<string, UpgradeRule> = new Map([
   [`${CLICKHOUSE}/datasets`, {
@@ -86,6 +101,21 @@ export const EXPORT_RULES: ReadonlyMap<string, UpgradeRule> = new Map<string, Up
     replacement: 'Pass `queryBuilder` to `createDatasetClient()`. The in-memory backend has no public replacement.',
     removedIn: DATASETS_1,
   }],
+  [`${DATASETS}#GRAIN_FUNCTIONS`, {
+    id: 'datasets-grain-functions',
+    replacement: 'Use `SUPPORTED_TIME_GRAINS` for the list of grains.',
+    removedIn: DATASETS_1,
+  }],
+  ...SCHEMA_EXPORTS.map((name): [string, UpgradeRule] => [`${DATASETS}#${name}`, {
+    id: 'datasets-schemas-entry',
+    replacement: 'Import it from `@hypequery/datasets/schemas`.',
+    removedIn: DATASETS_1,
+  }]),
+  ...AGGREGATION_EXPORTS.map((name): [string, UpgradeRule] => [`${DATASETS}#${name}`, {
+    id: 'datasets-metric',
+    replacement: `Declare a measure with \`measure.${name}()\` in the dataset's \`measures\`.`,
+    removedIn: DATASETS_1,
+  }]),
 ]);
 
 export interface MemberRule extends UpgradeRule {
