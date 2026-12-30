@@ -7,9 +7,14 @@ import { readServeMcpSource } from '../utils/mcp-source.js';
 import { importFromProject } from '../utils/project-root.js';
 import { resolveDatasetsDatabase, type DatasetsDatabase } from '../utils/datasets-database.js';
 import { postgresUrlFromEnv, withPostgresClient } from '../generators/introspection/postgres.js';
-import { createClient, ClickHouseLogLevel } from '@clickhouse/client';
+import { ClickHouseLogLevel } from '@clickhouse/client';
 import { getClickHouseConfigFromEnv } from '../utils/clickhouse-client.js';
-import { clickhouseExplainer, postgresExplainer } from '../utils/check/explain.js';
+import {
+  clickhouseExplainer,
+  postgresExplainer,
+  type ClickHouseExplainBuilder,
+  type ClickHouseStatements,
+} from '../utils/check/explain.js';
 import {
   checkDatasets,
   needsTenant,
@@ -149,8 +154,8 @@ async function withExplainer(
       return work(postgresExplainer(client));
     });
   }
-  const { substituteParameters } = await importFromProject<{
-    substituteParameters: (sql: string, parameters: unknown[]) => string;
+  const clickhouse = await importFromProject<ClickHouseStatements & {
+    createQueryBuilder(config: object): ClickHouseExplainBuilder & { close?(): Promise<void> };
   }>('@hypequery/clickhouse', entrypoint, async () => fail(
     'Checking ClickHouse datasets needs @hypequery/clickhouse in the project.',
     ['npm install @hypequery/clickhouse'],
@@ -158,10 +163,10 @@ async function withExplainer(
   const config = getClickHouseConfigFromEnv()
     ?? fail('ClickHouse connection details are missing. Set CLICKHOUSE_URL (or CLICKHOUSE_HOST), CLICKHOUSE_DATABASE, CLICKHOUSE_USERNAME and CLICKHOUSE_PASSWORD.');
   // The check reports each planning error itself; the client's own error log would repeat it.
-  const client = createClient({ ...config, log: { level: ClickHouseLogLevel.OFF } });
+  const db = clickhouse.createQueryBuilder({ ...config, log: { level: ClickHouseLogLevel.OFF } });
   try {
-    return await work(clickhouseExplainer(client, substituteParameters));
+    return await work(clickhouseExplainer(db, clickhouse));
   } finally {
-    await client.close();
+    await db.close?.();
   }
 }
