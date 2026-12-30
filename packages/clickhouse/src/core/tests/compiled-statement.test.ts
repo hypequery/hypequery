@@ -183,12 +183,11 @@ describe('QueryBuilder.compile', () => {
     expect(statement.settings).toEqual({ max_execution_time: 5 });
   });
 
-  it('havingRaw appends to HAVING, and raw() still does the same', () => {
+  it('havingRaw appends to HAVING', () => {
     const { adapter } = positionalAdapter();
     const db = createQueryBuilder<Schema>({ adapter });
     const base = db.table('events').select(['account_id']).sum('amount', 'total').groupBy('account_id');
     expect(base.havingRaw('total > 10').toSQL()).toContain('HAVING total > 10');
-    expect(base.raw('total > 10').toSQL()).toBe(base.havingRaw('total > 10').toSQL());
   });
 });
 

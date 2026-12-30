@@ -56,9 +56,9 @@ describe('ISO week bucketing recipe', () => {
   });
 
   it('pitfall: toStartOfWeek without a mode starts weeks on Sunday', async () => {
-    const rows = await db.rawQuery<{ week: string; events: string }>(
-      `SELECT toString(toStartOfWeek(occurred_at)) AS week, toString(count()) AS events FROM events
-       WHERE occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}' GROUP BY week ORDER BY week`,
+    const rows = await db.query<{ week: string; events: string }>(
+      compiled`SELECT toString(toStartOfWeek(occurred_at)) AS week, toString(count()) AS events FROM events
+       WHERE occurred_at BETWEEN ${RANGE[0]} AND ${RANGE[1]} GROUP BY week ORDER BY week`,
     );
     // Five Monday-to-Sunday weeks become six Sunday-to-Saturday buckets, the last one a single day.
     expect(rows.map((r) => r.week)).toEqual([

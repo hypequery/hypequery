@@ -1,4 +1,4 @@
-import { createQueryBuilder, logger } from '@hypequery/clickhouse';
+import { createQueryBuilder } from '@hypequery/clickhouse';
 import type { Schema } from './schema.js';
 
 /** Defaults match the shared seed in examples/_seed/docker-compose.yml. */
@@ -19,5 +19,3 @@ export const CONCURRENCY = 100;
 
 export const db = createQueryBuilder<Schema>({ ...connection, max_open_connections: CONCURRENCY });
 
-// The builder logs every query at info level; keep the recipe's output to the results.
-logger.configure({ level: 'warn' });

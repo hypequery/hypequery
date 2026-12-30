@@ -27,7 +27,7 @@ describe('QueryBuilder - Joins', () => {
           fullJoin: builder.fullJoin('users', keys, alias),
         }[method];
         const qualifier = alias ?? 'users';
-        expect(query.toSQLWithParams()).toEqual({
+        expect(query.getExecutor().toSQLWithParams()).toEqual({
           sql: `SELECT * FROM test_table ${type} JOIN users${alias ? ` AS ${alias}` : ''} ON created_by = ${qualifier}.id AND name = ${qualifier}.user_name AND created_at = ${qualifier}.created_at`,
           parameters: [],
         });
@@ -52,8 +52,8 @@ describe('QueryBuilder - Joins', () => {
         { column: 'u.user_name', operator: 'eq', value: 'users.user_name' },
         { column: 'u.is_active', operator: 'eq', value: true },
       ]).where('id', 'gt', 5);
-      expect(query.toSQLWithParams().parameters).toEqual(['users.user_name', true, 5]);
-      expect(query.toSQLWithParams().sql).toContain('ON created_by = u.id AND name = u.user_name AND u.user_name = ? AND u.is_active = ?');
+      expect(query.getExecutor().toSQLWithParams().parameters).toEqual(['users.user_name', true, 5]);
+      expect(query.getExecutor().toSQLWithParams().sql).toContain('ON created_by = u.id AND name = u.user_name AND u.user_name = ? AND u.is_active = ?');
     });
 
     it('joins a typed CTE and preserves CTE, ON, and WHERE parameter order', () => {
@@ -63,13 +63,13 @@ describe('QueryBuilder - Joins', () => {
         .leftAnyJoin('children', [['created_by', 'children.parent_id'], ['name', 'children.label']], undefined,
           { column: 'children.label', operator: 'neq', value: 'hidden' })
         .where('active', 'eq', 1);
-      expect(query.toSQLWithParams()).toEqual({
+      expect(query.getExecutor().toSQLWithParams()).toEqual({
         sql: "WITH children AS (SELECT CAST(?, 'Int32') AS parent_id, CAST(?, 'String') AS label) SELECT * FROM test_table LEFT ANY JOIN children ON created_by = children.parent_id AND name = children.label AND children.label != ? WHERE active = ?",
         parameters: [7, 'child', 'hidden', 1],
       });
     });
 
-    it('copies input keys and returned query-node/config keys', () => {
+    it('copies input keys and returned query-node keys', () => {
       const keys: [['created_by', 'users.id'], ['name' | 'created_by', 'users.user_name' | 'users.email']] = [
         ['created_by', 'users.id'], ['name', 'users.user_name'],
       ];
@@ -79,7 +79,7 @@ describe('QueryBuilder - Joins', () => {
       keys[1][0] = 'created_by';
       keys[1][1] = 'users.email';
       keys.splice(1, 1);
-      for (const node of [query.getQueryNode(), query.toQueryNode(), query.getConfig()]) {
+      for (const node of [query.getQueryNode(), query.toQueryNode()]) {
         expect(node.joins?.[0].additionalKeys).toEqual([{ leftColumn: 'name', rightColumn: 'users.user_name' }]);
         node.joins![0].additionalKeys![0].rightColumn = 'users.email';
       }
@@ -147,7 +147,7 @@ describe('QueryBuilder - Joins', () => {
           operator: 'eq',
           value: 'active',
         })
-        .toSQLWithParams();
+        .getExecutor().toSQLWithParams();
 
       expect(sql).toBe(
         'SELECT * FROM test_table LEFT JOIN users AS user ON created_by = user.id AND user.status = ?',
@@ -393,8 +393,8 @@ describe('QueryBuilder - Joins', () => {
         .count('id', 'order_count')
         .where('active', 'eq', 1)
         .groupBy('author.user_name')
-        .having('revenue > ?', [1000])
-        .having('order_count > ?', [5])
+        .having('revenue > 1000')
+        .having('order_count > 5')
         .orderBy('author.user_name', 'DESC');
 
       expect(query.toSQL()).toBe(
@@ -416,8 +416,8 @@ describe('QueryBuilder - Joins', () => {
         'COUNT(id) AS order_count',
       ]);
       expect(queryNode.having?.map(item => item.expression)).toEqual([
-        'revenue > ?',
-        'order_count > ?',
+        'revenue > 1000',
+        'order_count > 5',
       ]);
     });
 

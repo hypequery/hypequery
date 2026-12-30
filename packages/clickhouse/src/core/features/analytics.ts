@@ -64,7 +64,7 @@ export class AnalyticsFeature<
     }
 
     if (subquery instanceof QueryBuilder) {
-      const compiled = subquery.toSQLWithParams();
+      const compiled = subquery.getExecutor().toSQLWithParams();
       return {
         body: compiled.sql,
         parameters: compiled.parameters,

@@ -3,11 +3,10 @@ import type { DatabaseAdapter } from '../adapters/database-adapter.js';
 import { createQueryBuilder } from '../query-builder.js';
 import { MemoryCacheProvider } from '../cache/providers/memory-lru.js';
 import type { CacheEntry, CacheProvider } from '../cache/types.js';
-import { logger } from '../utils/logger.js';
+import type { QueryEvent } from '../utils/query-events.js';
 import { substituteParameters } from '../utils.js';
 
 const queryMock = vi.fn();
-const logSpy = vi.spyOn(logger, 'logQuery');
 
 const testAdapter: DatabaseAdapter = {
   name: 'test',
@@ -64,7 +63,6 @@ class TestCacheProvider implements CacheProvider {
 describe('Cache manager integration', () => {
   beforeEach(() => {
     queryMock.mockReset();
-    logSpy.mockClear();
   });
 
   it('returns cached rows on subsequent cache-first calls', async () => {
@@ -251,10 +249,12 @@ describe('Cache manager integration', () => {
 
   // NOTE: network-first fallback is exercised via integration path; add unit coverage once ExecutorFeature is injectable.
 
-  it('records cache metadata in logs for hits and stale hits', async () => {
+  it('reports cache metadata to onQuery', async () => {
     queryMock.mockResolvedValue([{ id: 1, email: 'user', active: 1 }]);
 
+    const events: QueryEvent[] = [];
     const db = createQueryBuilder<TestSchema>({
+      onQuery: event => { events.push(event); },
       adapter: testAdapter,
       cache: {
         mode: 'cache-first',
@@ -267,12 +267,10 @@ describe('Cache manager integration', () => {
     await query.execute({ queryId: 'q1' });
     await query.execute({ queryId: 'q1' });
 
-    const metadataLogs = logSpy.mock.calls
-      .map(([log]) => log)
-      .filter(entry => entry?.cacheStatus);
-
-    expect(metadataLogs.some(entry => entry.cacheStatus === 'hit')).toBe(true);
-    expect(metadataLogs.every(entry => entry.cacheKey)).toBe(true);
+    expect(events.map(event => [event.status, event.cache?.status])).toEqual([
+      ['started', 'miss'], ['completed', 'miss'], ['completed', 'hit'],
+    ]);
+    expect(events.every(event => event.cache?.key)).toBe(true);
   });
 
   it('bypasses caching when execute receives cache: false', async () => {

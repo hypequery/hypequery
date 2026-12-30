@@ -1,6 +1,6 @@
 import { createQueryBuilder } from '../../../index.js';
 import { MemoryCacheProvider } from '../../cache/providers/memory-lru.js';
-import { logger } from '../../utils/logger.js';
+import type { QueryEvent } from '../../utils/query-events.js';
 import {
   initializeTestConnection,
   setupTestDatabase,
@@ -19,7 +19,7 @@ const swallowBoomRejections = (reason: unknown) => {
 
 testSuite('Cache integration', () => {
   let dbWithCache: ReturnType<typeof createQueryBuilder<any>>;
-  let capturedLogs: any[] = [];
+  let capturedEvents: QueryEvent[] = [];
 
   beforeAll(async () => {
     process.on('unhandledRejection', swallowBoomRejections);
@@ -27,10 +27,11 @@ testSuite('Cache integration', () => {
     await setupTestDatabase();
 
     dbWithCache = createQueryBuilder({
-      host: TEST_CONNECTION_CONFIG.host,
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,
+      onQuery: event => { capturedEvents.push(event); },
       cache: {
         mode: 'cache-first',
         ttlMs: 5_000,
@@ -38,26 +39,17 @@ testSuite('Cache integration', () => {
         provider: new MemoryCacheProvider({ maxEntries: 100 })
       }
     });
-
-    logger.configure({
-      enabled: true,
-      level: 'debug',
-      onQueryLog: (log) => {
-        capturedLogs.push(log);
-      }
-    });
   }, SETUP_TIMEOUT);
 
   beforeEach(() => {
-    capturedLogs = [];
+    capturedEvents = [];
   });
 
   afterAll(() => {
     process.off('unhandledRejection', swallowBoomRejections);
-    logger.configure({ enabled: false });
   });
 
-  it('serves cached rows on repeated queries and emits cacheStatus metadata', async () => {
+  it('serves cached rows on repeated queries and reports cache status', async () => {
     const rowsFirst = await dbWithCache
       .table('users')
       .select(['id', 'user_name'])
@@ -72,14 +64,14 @@ testSuite('Cache integration', () => {
 
     expect(rowsFirst).toEqual(rowsSecond);
 
-    const cacheHits = capturedLogs.filter(log => log?.cacheStatus === 'hit');
+    const cacheHits = capturedEvents.filter(event => event.cache?.status === 'hit');
     expect(cacheHits.length).toBeGreaterThanOrEqual(1);
-    expect(cacheHits[0].cacheKey).toBeDefined();
+    expect(cacheHits[0].cache?.key).toBeDefined();
   });
 
   it('supports tag invalidation through the cache controller', async () => {
     const scopedDb = createQueryBuilder({
-      host: TEST_CONNECTION_CONFIG.host,
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,
@@ -108,14 +100,14 @@ testSuite('Cache integration', () => {
   });
 
   it('allows bypassing the cache per-execution', async () => {
-    capturedLogs = [];
+    capturedEvents = [];
 
     await dbWithCache
       .table('users')
       .select(['id'])
       .execute({ cache: false, queryId: 'cache-bypass' });
 
-    const bypassLogs = capturedLogs.filter(log => log?.queryId === 'cache-bypass' && log?.cacheStatus === 'bypass');
+    const bypassLogs = capturedEvents.filter(event => event.queryId === 'cache-bypass' && event.cache?.status === 'bypass');
     expect(bypassLogs.length).toBeGreaterThanOrEqual(1);
   });
 
@@ -135,20 +127,20 @@ testSuite('Cache integration', () => {
       () => emailQuery().execute()
     ]);
 
-    capturedLogs = [];
+    capturedEvents = [];
 
     await idQuery().execute({ queryId: 'warm-hit-1' });
     await emailQuery().execute({ queryId: 'warm-hit-2' });
 
-    const hitLogs = capturedLogs.filter(log =>
-      ['warm-hit-1', 'warm-hit-2'].includes(log?.queryId ?? '') && log?.cacheStatus === 'hit'
+    const hitLogs = capturedEvents.filter(event =>
+      ['warm-hit-1', 'warm-hit-2'].includes(event.queryId ?? '') && event.cache?.status === 'hit'
     );
     expect(hitLogs.length).toBeGreaterThanOrEqual(2);
   });
 
   it('returns stale data then revalidates in stale-while-revalidate mode', async () => {
     const staleDb = createQueryBuilder({
-      host: TEST_CONNECTION_CONFIG.host,
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,

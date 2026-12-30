@@ -62,17 +62,12 @@ describe('QueryBuilder - subquery sources', () => {
     const { sql, parameters } = db.from(filtered)
       .select(['id'])
       .where('category', 'eq', 'premium')
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql).toBe(
       'SELECT id FROM (SELECT id, category FROM test_table WHERE created_at >= ? AND active = ?) WHERE category = ?'
     );
     expect(parameters).toEqual(['2026-06-06', 1, 'premium']);
-    expect(db.from(filtered)
-      .select(['id'])
-      .where('category', 'eq', 'premium')
-      .getConfig().parameters
-    ).toEqual(['2026-06-06', 1, 'premium']);
   });
 
   it('recursively compiles multiple subquery levels and their parameters', () => {
@@ -87,7 +82,7 @@ describe('QueryBuilder - subquery sources', () => {
     const { sql, parameters } = db.from(premiumProducts)
       .select(['id'])
       .where('id', 'gt', 10)
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql).toBe(
       'SELECT id FROM ' +

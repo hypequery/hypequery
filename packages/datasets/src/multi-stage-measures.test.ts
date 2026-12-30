@@ -193,7 +193,7 @@ describe('nested and total measures (RFC 0034)', () => {
   });
 
   it('plans every stage from one scoped source', () => {
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
     const sql = client.toSQL(model(), { dimensions: ['region'], measures: ['avgProductPeak'] });
     // Only the source CTE reads the table; every stage reads a CTE.
     expect(sql.match(/FROM inventory\b/g)).toHaveLength(1);

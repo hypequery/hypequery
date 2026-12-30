@@ -16,7 +16,7 @@ interface TestSchema {
 
 describe('Conditional Joins', () => {
   const db = createQueryBuilder<TestSchema>({
-    host: 'http://localhost:8123',
+    url: 'http://localhost:8123',
     username: 'default',
     password: 'password',
     database: 'test_db'

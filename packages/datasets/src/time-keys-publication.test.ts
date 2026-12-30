@@ -47,7 +47,7 @@ describe('time keys in the deployment contract (RFC 0029)', () => {
 
   it('runs a portable query on the selected time key', async () => {
     const statements: string[] = [];
-    const real = createQueryBuilder({ host: 'http://127.0.0.1:1' });
+    const real = createQueryBuilder({ url: 'http://127.0.0.1:1' });
     const wrap = (builder: object): QueryBuilderLike => new Proxy(builder, {
       get(target, property) {
         if (property === 'execute') {
@@ -90,7 +90,7 @@ describe('time keys in the deployment contract (RFC 0029)', () => {
   it('validates the rebuilt dataset against its alternates', () => {
     const contract = buildProtocolDeploymentContract([Orders], { endpoints });
     const rebuilt = rehydrateProtocolDatasets(contract.datasets).orders!;
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:1' }) });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:1' }) });
     expect(client.validate(rebuilt, { measures: ['orders'], by: 'day', timeKey: 'deliveredAt' } as never).valid).toBe(true);
     expect(client.validate(rebuilt, { measures: ['orders'], by: 'day', timeKey: 'status' } as never).valid).toBe(false);
     expect(client.toSQL(rebuilt, { measures: ['orders'], by: 'day', timeKey: 'deliveredAt' } as never)).toContain('orders.delivered_at');

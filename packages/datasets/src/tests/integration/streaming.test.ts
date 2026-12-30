@@ -8,7 +8,7 @@ import { createDatasetClient } from '../../executor.js';
 import { serializeSemanticMeasureValues } from '../../utils/semantic-result-serialization.js';
 import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
 const client = createDatasetClient({ queryBuilder: db });
 
@@ -109,7 +109,7 @@ describe('dataset streams on ClickHouse', () => {
 
     const arrow = await client.streamArrow(Capped, grouped, A);
     await loadArrow('streaming_capped_arrow', 'status String, customer UInt32, revenue Decimal(38, 2), orders UInt64, buyers UInt64', await bytesOf(arrow.data));
-    expect(await db.rawQuery('SELECT count() AS n FROM streaming_capped_arrow')).toEqual([{ n: '100' }]);
+    expect(await db.datasetStatements.query('SELECT count() AS n FROM streaming_capped_arrow')).toEqual([{ n: '100' }]);
   });
 
   it('streams Arrow that decodes to the same values with native column types', async () => {
@@ -120,7 +120,7 @@ describe('dataset streams on ClickHouse', () => {
     // An Arrow IPC stream: each message opens with the 0xFFFFFFFF continuation marker.
     expect(bytes.readUInt32LE(0)).toBe(0xffffffff);
     await loadArrow('streaming_sales_arrow', 'status String, customer UInt32, revenue Decimal(38, 2), orders UInt64, buyers UInt64', bytes);
-    const loaded = await db.rawQuery<Record<string, unknown>>(
+    const loaded = await db.datasetStatements.query<Record<string, unknown>>(
       'SELECT status, customer, revenue, orders, buyers FROM streaming_sales_arrow ORDER BY status, customer',
     );
 

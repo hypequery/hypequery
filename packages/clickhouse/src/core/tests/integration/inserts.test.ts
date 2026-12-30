@@ -1,5 +1,4 @@
-import { ClickHouseConnection } from '../../connection.js';
-import { ensureConnectionInitialized, TEST_CONNECTION_CONFIG } from './setup';
+import { TEST_CONNECTION_CONFIG, testClient } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 import { createQueryBuilder, buildJsonEachRowInsert } from '../../../index.js';
 
@@ -78,15 +77,14 @@ describe('Integration Tests - Inserts', () => {
     let db: ReturnType<typeof createQueryBuilder<InsertTestSchema>>;
 
     beforeAll(async () => {
-      ensureConnectionInitialized();
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: 'DROP TABLE IF EXISTS insert_test' });
       await client.command({ query: 'DROP TABLE IF EXISTS insert_types_test' });
       await client.command({ query: CREATE_TABLE_SQL });
       await client.command({ query: CREATE_TYPES_TABLE_SQL });
 
       db = createQueryBuilder<InsertTestSchema>({
-        host: TEST_CONNECTION_CONFIG.host,
+        url: TEST_CONNECTION_CONFIG.host,
         username: TEST_CONNECTION_CONFIG.user,
         password: TEST_CONNECTION_CONFIG.password,
         database: TEST_CONNECTION_CONFIG.database,
@@ -96,7 +94,7 @@ describe('Integration Tests - Inserts', () => {
     // Reads DateTime64 as epoch millis so the assertion does not depend on the
     // server timezone (the default text rendering uses the server's zone).
     const readHappenedAtMillis = async (id: number): Promise<number> => {
-      const result = await ClickHouseConnection.getClient().query({
+      const result = await testClient().query({
         query: 'SELECT toUnixTimestamp64Milli(happened_at) AS ms FROM insert_test WHERE id = {id:Int32}',
         query_params: { id },
         format: 'JSONEachRow',
@@ -106,7 +104,7 @@ describe('Integration Tests - Inserts', () => {
     };
 
     afterAll(async () => {
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: 'DROP TABLE IF EXISTS insert_test' });
       await client.command({ query: 'DROP TABLE IF EXISTS insert_types_test' });
     });
@@ -209,7 +207,7 @@ describe('Integration Tests - Inserts', () => {
 
     // Pins the server behavior the insert row types rely on.
     test('fills defaulted columns, and reads an ephemeral one only when named', async () => {
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: 'DROP TABLE IF EXISTS insert_defaults_test' });
       await client.command({
         query: `CREATE TABLE insert_defaults_test (
@@ -273,7 +271,7 @@ describe('Integration Tests - Inserts', () => {
         status: 'helper',
       }]);
 
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: statement });
 
       const [row] = await db.table('insert_test').select('*').where('id', 'eq', 20).execute();

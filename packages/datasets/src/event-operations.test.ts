@@ -46,7 +46,7 @@ function spec(overrides: Partial<FunnelSpec> = {}): FunnelSpec {
 }
 
 function capturingFactory(rows: Record<string, unknown>[] = []) {
-  const db = createQueryBuilder({ host: 'http://localhost:8123' });
+  const db = createQueryBuilder({ url: 'http://localhost:8123' });
   const calls: { sql: string; parameters: unknown[] }[] = [];
   const factory = {
     table: (name: string) => db.table(name as never),

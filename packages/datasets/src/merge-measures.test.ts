@@ -139,7 +139,7 @@ describe('merge measure catalogs and publishing', () => {
   });
 
   it('publishes merge measures with their state function and rehydrates them (RFC 0022)', () => {
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
     const Published = dataset('dau', {
       source: 'dau',
       dimensions: { day: dimension.timestamp() },

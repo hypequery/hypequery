@@ -133,14 +133,15 @@ grep -Fxq '/analytics.chdb/' "$WORKDIR/.gitignore"
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
+const { compiled } = await import('@hypequery/clickhouse');
 const { db, session } = await import(path.resolve('compiled/analytics/client.js'));
-const rows = await db.rawQuery('SELECT count() AS count FROM events');
+const rows = await db.query(compiled`SELECT count() AS count FROM events`);
 assert.equal(String(rows[0].count), '1');
 
 // The generated record type says named tuples are objects. That is only true
 // while the server serializes them that way, so assert the shape rather than
 // trusting the setting default.
-const [row] = await db.rawQuery('SELECT versions FROM events LIMIT 1');
+const [row] = await db.query(compiled`SELECT versions FROM events LIMIT 1`);
 assert.ok(Array.isArray(row.versions), 'versions should be an array');
 assert.ok(
   row.versions[0] !== null &&

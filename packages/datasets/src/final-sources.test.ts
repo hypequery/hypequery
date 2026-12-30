@@ -54,7 +54,7 @@ const RawSubscriptions = dataset('raw_subscriptions', {
   measures: { mrr: measure.sum('mrr') },
 });
 
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 
 describe('final: true datasets', () => {
   it('reads the source with FINAL in dataset queries', () => {
@@ -102,7 +102,7 @@ describe('final: true datasets', () => {
   });
 
   it('refuses a builder that cannot apply FINAL', () => {
-    const real = createQueryBuilder({ host: 'http://localhost:8123' });
+    const real = createQueryBuilder({ url: 'http://localhost:8123' });
     const withoutFinal: QueryBuilderFactoryLike = {
       table: (name: string) => {
         const qb = real.table(name as never) as unknown as QueryBuilderLike;
@@ -110,7 +110,7 @@ describe('final: true datasets', () => {
           get: (target, prop, receiver) => (prop === 'final' ? undefined : Reflect.get(target, prop, receiver)),
         });
       },
-      rawQuery: real.rawQuery.bind(real) as QueryBuilderFactoryLike['rawQuery'],
+      rawQuery: async () => [],
     };
     const limited = createDatasetClient({ queryBuilder: withoutFinal });
     expect(() => limited.toSQL(Subscriptions, { measures: ['mrr'] })).toThrow(
@@ -157,7 +157,7 @@ describe('final: true datasets', () => {
     const hydrated = rehydrateProtocolDatasets(buildProtocolDeploymentContract([Tenants]).datasets).tenants;
     expect(hydrated.rowResolution).toEqual({ kind: 'final' });
     expect(hydrated.final).toBe(true);
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
     const query = { dimensions: ['plan'], measures: ['tenantCount'] };
     expect(client.toSQL(hydrated, query)).toBe(client.toSQL(Tenants, query));
     expect(client.toSQL(hydrated, query)).toContain('FROM hq_saas.tenants FINAL');
@@ -166,7 +166,7 @@ describe('final: true datasets', () => {
 
   it('matches rowResolution { kind: final } exactly: same SQL and cache key', () => {
     const Explicit = dataset('tenants', { ...Tenants, final: undefined, rowResolution: { kind: 'final' } } as never);
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
     const query = { dimensions: ['plan'], measures: ['tenantCount'] };
     expect(client.toSQL(Explicit, query)).toBe(client.toSQL(Tenants, query));
     expect(buildDatasetQuerySignature(Explicit, query)).toBe(buildDatasetQuerySignature(Tenants, query));

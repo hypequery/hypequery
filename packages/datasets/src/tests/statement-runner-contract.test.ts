@@ -1,7 +1,7 @@
 /**
- * Datasets must run on a query builder without the methods clickhouse 3.0
- * removes (`rawQuery`, `rawStream`, `rawArrowStream`, `toSQLWithParams`) and
- * send exactly what it sends through them today.
+ * Datasets accepts clickhouse 2.16 and later, and 3.x. 3.0 removed `rawQuery`,
+ * `rawStream` and `rawArrowStream`; `datasetStatements` replaces them. Both
+ * must send the same statements.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type IdentifierPolicy } from '../../../clickhouse/src/index.js';
@@ -32,26 +32,12 @@ const Orders = dataset('orders', {
   },
 });
 
-const REMOVED = new Set(['rawQuery', 'rawStream', 'rawArrowStream', 'toSQLWithParams']);
-
-/** Hides the removed methods from callers, on the factory and every builder it returns. */
-function withoutRemovedMethods<T extends object>(target: T): T {
-  return new Proxy(target, {
-    get(object, property) {
-      if (REMOVED.has(String(property))) return undefined;
-      const value = Reflect.get(object, property, object) as unknown;
-      if (typeof value !== 'function') return value;
-      return (...args: unknown[]) => {
-        const result = (value as (...a: unknown[]) => unknown).apply(object, args);
-        return result && typeof result === 'object' && 'toSQLWithPlaceholders' in result
-          ? withoutRemovedMethods(result) : result;
-      };
-    },
-    has: (object, property) => !REMOVED.has(String(property)) && Reflect.has(object, property),
-  });
+/** A clickhouse 2.x factory: whole statements run through the `raw*` methods 3.0 removed. */
+function likeClickHouse2({ datasetStatements: run, ...db }: ReturnType<typeof createQueryBuilder>) {
+  return { ...db, rawQuery: run.query, rawStream: run.stream, rawArrowStream: run.streamArrow };
 }
 
-function setup(shape: (db: object) => object, options: { identifierPolicy?: IdentifierPolicy } = {}) {
+function setup(shape: (db: ReturnType<typeof createQueryBuilder>) => object, options: { identifierPolicy?: IdentifierPolicy } = {}) {
   const calls: [string, string, unknown[]][] = [];
   const record = (kind: string) => vi.fn(async (sql: string, params: unknown[] = []) => {
     calls.push([kind, sql, params]);
@@ -81,17 +67,17 @@ const queries = {
   time: { measures: ['trailing' as const], by: 'day' as const, filters: [...filters, ...range] },
 };
 
-describe('datasets on a builder without the methods clickhouse 3.0 removes', () => {
+describe('datasets on clickhouse 2.x and 3.x builders', () => {
   it.each(Object.entries(queries))('sends the same statements for a %s query', async (_name, query) => {
-    const today = setup(db => ({ ...db, datasetStatements: undefined }));
-    const next = setup(withoutRemovedMethods);
-    for (const { client } of [today, next]) {
+    const older = setup(likeClickHouse2);
+    const current = setup(db => db);
+    for (const { client } of [older, current]) {
       await client.execute(Orders, query as never);
       await client.stream(Orders, query as never);
       await client.streamArrow(Orders, query as never);
     }
-    expect(today.calls.map(call => call[0])).toEqual(expect.arrayContaining(['query', 'stream', 'arrow']));
-    expect(next.calls).toEqual(today.calls);
+    expect(older.calls.map(call => call[0])).toEqual(expect.arrayContaining(['query', 'stream', 'arrow']));
+    expect(current.calls).toEqual(older.calls);
   });
 
   it("plans a dataset's SQL expressions on a builder that enforces identifiers", async () => {
@@ -105,7 +91,7 @@ describe('datasets on a builder without the methods clickhouse 3.0 removes', () 
   });
 
   it('names what a factory with neither runner is missing', async () => {
-    const { client } = setup(db => ({ ...db, datasetStatements: undefined, rawQuery: undefined }));
+    const { client } = setup(db => ({ ...db, datasetStatements: undefined }));
     await expect(client.execute(Orders, queries.derived as never)).rejects.toThrow(/datasetStatements or rawQuery/);
   });
 });

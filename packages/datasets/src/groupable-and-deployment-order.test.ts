@@ -22,7 +22,7 @@ const Orders = dataset('orders', {
 });
 
 const client = createDatasetClient({
-  queryBuilder: createQueryBuilder({ host: 'http://localhost:1', database: 'x' } as never),
+  queryBuilder: createQueryBuilder({ url: 'http://localhost:1', database: 'x' } as never),
 });
 
 describe('groupable: false', () => {

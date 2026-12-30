@@ -22,11 +22,8 @@ describe('package entry point imports', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  it.each([
-    ['@hypequery/clickhouse', () => import('./index.js')],
-    ['@hypequery/clickhouse/cli', () => import('./cli/index.js')],
-  ])('importing %s does not load .env from the working directory', async (_name, load) => {
-    await load();
+  it('importing @hypequery/clickhouse does not load .env from the working directory', async () => {
+    await import('./index.js');
     expect(process.env[PROBE]).toBeUndefined();
   });
 });

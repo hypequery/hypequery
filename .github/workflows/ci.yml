@@ -119,17 +119,6 @@ jobs:
       # `pnpm api:report`; see .claude/CLAUDE.md ("Public API reports").
       - name: Check public API reports
         run: pnpm api:check
-      - name: Verify bin.js file exists
-        run: |
-          if [ -f "packages/clickhouse/dist/cli/bin.js" ]; then
-            echo "✅ bin.js exists"
-            ls -la packages/clickhouse/dist/cli/bin.js
-            head -n 1 packages/clickhouse/dist/cli/bin.js
-          else
-            echo "❌ bin.js does not exist!"
-            ls -la packages/clickhouse/dist/cli/
-            exit 1
-          fi
       - name: Run unit tests
         run: pnpm test
       - name: Setup uv for Python conformance

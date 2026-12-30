@@ -50,8 +50,8 @@ Any setting you pass yourself with `.settings({...})` follows the same rule: a
 
 ### Arrow streams
 
-`streamArrow()` and `rawArrowStream()` request the format with a
-`FORMAT ArrowStream` clause in the query, which needs no setting. They also send
+`streamArrow()` requests the format with a
+`FORMAT ArrowStream` clause in the query, which needs no setting. It also sends
 `output_format_arrow_compression_method = 'none'` by default, because
 JavaScript Arrow readers can't decode the LZ4 batches ClickHouse sends otherwise.
 

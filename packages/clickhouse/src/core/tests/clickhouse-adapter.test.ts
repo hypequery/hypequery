@@ -381,7 +381,7 @@ describe('ClickHouseAdapter abort signals', () => {
         integerJsonEncoding: 'server-default',
       });
 
-      await db.rawQuery('SELECT id FROM events');
+      await db.datasetStatements.query('SELECT id FROM events');
 
       expect(clientQueryMock.mock.calls[0][0].clickhouse_settings).toEqual({});
     });

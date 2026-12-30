@@ -52,13 +52,13 @@ const rows = await db.query(statement);
 
 </CodeBlock>
 
-`toSQLWithParams()`, which returns `?` placeholders and a value array, is deprecated in favour of `compile()`. See [Compiled statements](/docs/query-building/compiled-statements).
+See [Compiled statements](/docs/query-building/compiled-statements).
 
 ## Raw SQL
 
 ### Raw HAVING conditions
 
-`havingRaw()` appends trusted SQL to the `HAVING` clause. Use it for grouped-query filters that are easier to express directly in SQL. (`raw()` does the same thing but is deprecated, because its name hides that it adds to `HAVING`.)
+`havingRaw()` appends trusted SQL to the `HAVING` clause. Use it for grouped-query filters that are easier to express directly in SQL.
 
 <CodeBlock>
 
@@ -191,16 +191,8 @@ console.log(queryNode);
 
 </CodeBlock>
 
-### getConfig
-
-`getConfig()` is deprecated. If you need to inspect the current query shape, prefer `getQueryNode()`.
-
-<Callout type="info">
-  `getConfig()` now returns a snapshot of the structured query state. It should be treated as legacy inspection API rather than the normal public extension point.
-</Callout>
-
 <Callout type="warning" title="Do not mutate inspection snapshots">
-  `getQueryNode()` and `getConfig()` are for inspection. Do not mutate the returned objects and expect the builder instance to change. Builder methods return new builder state instead.
+  `getQueryNode()` is for inspection. Do not mutate the returned object and expect the builder instance to change. Builder methods return new builder state instead.
 </Callout>
 
 ## Type Safety

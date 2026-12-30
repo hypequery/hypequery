@@ -12,7 +12,7 @@ import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/
 // RFC 0028 on a live server: a UNION ALL activity stream over four tables,
 // with a ReplacingMergeTree branch read with FINAL and unmerged versions.
 const connection = {
-  host: TEST_CONNECTION_CONFIG.host,
+  url: TEST_CONNECTION_CONFIG.host,
   username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password,
   database: TEST_CONNECTION_CONFIG.database,
@@ -87,7 +87,7 @@ describe('SQL-sourced datasets on ClickHouse (RFC 0028)', () => {
   });
 
   it('matches independent per-step totals for one tenant, with FINAL resolving versions', async () => {
-    const expected = await db.rawQuery(
+    const expected = await db.datasetStatements.query(
       `SELECT step, uniqExact(user_id) AS users, count() AS events FROM (${SQL}) WHERE tenant_id = 'a' GROUP BY step ORDER BY step SETTINGS optimize_move_to_prewhere_if_final = 0`,
     );
     const actual = await client.execute(Activity, {

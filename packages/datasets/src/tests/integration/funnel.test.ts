@@ -21,7 +21,7 @@ import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/
 const TABLE = 'rfc0027_funnel_events';
 const REVISION = 'f'.repeat(64);
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+  url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,
 });
 

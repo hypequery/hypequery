@@ -3,9 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { createClient as createWebClient } from '@clickhouse/client-web';
 import { createQueryBuilder } from '../../query-builder.js';
-import { ClickHouseConnection } from '../../connection.js';
 import { compiled, param } from '../../compiled/template.js';
-import { TEST_CONNECTION_CONFIG as config, initializeTestConnection, setupTestDatabase } from './setup.js';
+import { TEST_CONNECTION_CONFIG as config, initializeTestConnection, setupTestDatabase, testClient } from './setup.js';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 const ROWS = 300_000;
@@ -13,7 +12,7 @@ const READONLY_USER = 'hypequery_statistics_readonly';
 const PASSWORD = 'hypequery_readonly_test';
 
 (SKIP_INTEGRATION_TESTS ? describe.skip : describe)('query statistics', () => {
-  const admin = () => ClickHouseConnection.getClient();
+  const admin = () => testClient();
   const connection = { url: config.host, username: config.user, password: config.password, database: config.database };
   const opened = [];
   const connect = options => {

@@ -21,7 +21,7 @@ const fixture = JSON.parse(readFileSync(new URL(
 
 const table = 'hq_rfc0032_total_nested';
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+  url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,
 });
 const client = createDatasetClient({ queryBuilder: db });

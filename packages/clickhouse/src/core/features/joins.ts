@@ -31,32 +31,8 @@ export class JoinFeature<
     table: string,
     leftColumn: string,
     rightColumn: string,
-    options?: JoinOptions,
-  ): SelectQueryNode<State['output'], Schema>;
-  /** @deprecated Pass join options as an object. */
-  addJoin(
-    type: JoinType,
-    table: string,
-    leftColumn: string,
-    rightColumn: string,
-    alias?: string,
-    leftSource?: string,
-    on?: JoinConditionInput | JoinConditionInput[],
-    additionalKeys?: JoinKeyNode[],
-  ): SelectQueryNode<State['output'], Schema>;
-  addJoin(
-    type: JoinType,
-    table: string,
-    leftColumn: string,
-    rightColumn: string,
-    aliasOrOptions?: string | JoinOptions,
-    legacyLeftSource?: string,
-    legacyOn?: JoinConditionInput | JoinConditionInput[],
-    legacyAdditionalKeys?: JoinKeyNode[],
+    { alias, leftSource, on, additionalKeys }: JoinOptions = {},
   ): SelectQueryNode<State['output'], Schema> {
-    const { alias, leftSource, on, additionalKeys } = typeof aliasOrOptions === 'object'
-      ? aliasOrOptions
-      : { alias: aliasOrOptions, leftSource: legacyLeftSource, on: legacyOn, additionalKeys: legacyAdditionalKeys };
     const check = this.builder.getRuntimeContext().checkIdentifiers;
     if (check) {
       check('table', table);

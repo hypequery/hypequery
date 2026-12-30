@@ -6,7 +6,7 @@ import { computeCacheKey } from './key.js';
 import { mergeCacheOptions } from './runtime-context.js';
 import { joinSharedFetch, type SharedFetch } from './shared-fetch.js';
 import { raceWithAbort, throwIfAborted } from '../utils/abort.js';
-import { recordQuery, type QueryEventHandler } from '../utils/query-events.js';
+import { emitQueryEvent } from '../utils/query-events.js';
 
 function isCacheable(options: CacheOptions): boolean {
   const ttl = options.ttlMs ?? 0;
@@ -21,47 +21,6 @@ function deriveTags<Schema extends SchemaDefinition<Schema>, State extends AnyBu
   const joins = queryNode.joins || [];
   joins.forEach(join => tags.add(join.table));
   return Array.from(tags);
-}
-
-interface CacheHitLogOptions {
-  sql: string;
-  parameters: unknown[];
-  status: CacheStatus;
-  cacheKey: string;
-  options: CacheOptions;
-  rowCount: number;
-  ageMs?: number;
-  queryId?: string;
-  onQuery?: QueryEventHandler;
-}
-
-async function logCacheHit({
-  sql,
-  parameters,
-  status,
-  cacheKey,
-  options,
-  rowCount,
-  ageMs,
-  queryId,
-  onQuery
-}: CacheHitLogOptions): Promise<void> {
-  const timestamp = Date.now();
-  recordQuery({
-    query: sql,
-    parameters,
-    startTime: timestamp,
-    endTime: timestamp,
-    duration: 0,
-    status: 'completed',
-    rowCount,
-    queryId,
-    cacheStatus: status,
-    cacheKey,
-    cacheMode: options.mode,
-    cacheAgeMs: ageMs,
-    cacheRowCount: rowCount
-  }, onQuery);
 }
 
 export async function executeWithCache<
@@ -87,7 +46,7 @@ export async function executeWithCache<
 
   const activeProvider = provider;
 
-  const { sql, parameters } = builder.toSQLWithParams();
+  const { sql, parameters } = builder.getExecutor().toSQLWithParams();
   const tableName = builder.getTableName();
   const namespace = mergedOptions.namespace || runtime.namespace;
   const queryNode = builder.toQueryNode();
@@ -137,17 +96,18 @@ export async function executeWithCache<
     } else if (status === 'stale-hit') {
       runtime.stats.staleHits += 1;
     }
-    await raceWithAbort(logCacheHit({
+    const now = Date.now();
+    const rowCount = cacheEntry.rowCount ?? rows.length;
+    emitQueryEvent(runtime.onQuery, {
+      status: 'completed',
       sql,
-      parameters,
-      status,
-      cacheKey: key,
-      options: mergedOptions,
-      rowCount: cacheEntry.rowCount ?? rows.length,
-      ageMs: cacheAge,
-      queryId: options?.queryId,
-      onQuery: runtime.onQuery
-    }), options?.abortSignal);
+      startTime: now,
+      endTime: now,
+      durationMs: 0,
+      rowCount,
+      ...(options?.queryId ? { queryId: options.queryId } : {}),
+      cache: { status, key, mode, ageMs: cacheAge },
+    });
     return rows;
   };
 
@@ -228,7 +188,7 @@ export async function executeWithCache<
         queryId: options?.queryId,
         abortSignal,
         onStatistics: options?.onStatistics,
-        logContext: { cacheStatus, cacheKey: key, cacheMode: mode }
+        cache: { status: cacheStatus, key, mode }
       });
       throwIfAborted(abortSignal);
 
@@ -282,7 +242,7 @@ export async function executeWithCache<
       queryId: options?.queryId,
       abortSignal: options?.abortSignal,
       onStatistics: options?.onStatistics,
-      logContext: { cacheStatus, cacheMode: mode }
+      cache: { status: cacheStatus, mode }
     });
   }
 }

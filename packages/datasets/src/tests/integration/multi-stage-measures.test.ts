@@ -16,7 +16,7 @@ import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests
 
 const table = 'hq_rfc0034_multi_stage';
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+  url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,
 });
 const client = createDatasetClient({ queryBuilder: db });

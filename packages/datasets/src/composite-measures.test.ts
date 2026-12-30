@@ -23,7 +23,7 @@ describe('composed measure dependencies', () => {
     expect(buildDatasetQuerySignature(model(2), { measures: ['revenue'] })).toBe(buildDatasetQuerySignature(model(3), { measures: ['revenue'] }));
   });
   it('expands nested ordinary formulas over aggregated leaf columns', () => {
-    const builder = createQueryBuilder({ host: 'http://localhost:8123' });
+    const builder = createQueryBuilder({ url: 'http://localhost:8123' });
     const { sql } = renderStatement(buildDerivedDatasetSql(model(3), { measures: ['twice'] }, { builderFactory: builder }, () => builder.table('events').select(['SUM(value) AS revenue'])));
     expect(sql).toContain('(((`revenue` * 3)) * 2) AS `twice`');
   });

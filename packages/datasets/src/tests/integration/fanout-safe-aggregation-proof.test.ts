@@ -23,7 +23,7 @@ const fixture = JSON.parse(readFileSync(new URL(
   expected: { total: ProofResult; groups: Omit<ProofResult, 'parent_avg'>[] };
 };
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+  url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,
 });
 const { parents, children, siblings } = FANOUT_PROOF_TABLES;
@@ -42,12 +42,12 @@ describe('HQ-81 proposed owner-population SQL (not public planner support)', () 
   });
 
   it.each([0, 1] as const)('matches independent owner totals with join_use_nulls=%s', async joinUseNulls => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ joinUseNulls }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ joinUseNulls }));
     expect(actual).toEqual([fixture.expected.total]);
-    const [parentTruth] = await db.rawQuery<{ total: number; rows: number; average: number }>(
+    const [parentTruth] = await db.datasetStatements.query<{ total: number; rows: number; average: number }>(
       `SELECT sum(amount) AS total, count() AS rows, avg(amount) AS average FROM ${parents} WHERE tenant = 'a' SETTINGS output_format_json_quote_64bit_integers = 0`,
     );
-    const [childTruth] = await db.rawQuery<{ total: number; rows: number }>(
+    const [childTruth] = await db.datasetStatements.query<{ total: number; rows: number }>(
       `SELECT sum(amount) AS total, count() AS rows FROM ${children}
        WHERE tenant = 'a' AND parent_id IN (SELECT id FROM ${parents} WHERE tenant = 'a') SETTINGS output_format_json_quote_64bit_integers = 0`,
     );
@@ -59,7 +59,7 @@ describe('HQ-81 proposed owner-population SQL (not public planner support)', () 
   });
 
   it.each([0, 1] as const)('counts each owner once per category, keeping NULL and empty string apart, with join_use_nulls=%s', async joinUseNulls => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ grouped: true, joinUseNulls }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ grouped: true, joinUseNulls }));
     expect(actual.map(({ parent_avg: _average, ...row }) => row)
       // Code-point order of the JSON text puts '' first and NULL last, without ties.
       .sort((a, b) => (JSON.stringify(a.category) < JSON.stringify(b.category) ? -1 : 1)))
@@ -69,7 +69,7 @@ describe('HQ-81 proposed owner-population SQL (not public planner support)', () 
   });
 
   it('proves plain JOIN and SUM(DISTINCT value) cannot implement the contract', async () => {
-    const [wrong] = await db.rawQuery<{ inflated: number; collapsed: number }>(
+    const [wrong] = await db.datasetStatements.query<{ inflated: number; collapsed: number }>(
       `SELECT sum(p.amount) AS inflated, sum(DISTINCT p.amount) AS collapsed
        FROM ${parents} AS p LEFT ALL JOIN ${children} AS c ON p.tenant = c.tenant AND p.id = c.parent_id
        WHERE p.tenant = 'a' SETTINGS output_format_json_quote_64bit_integers = 0`,
@@ -81,28 +81,28 @@ describe('HQ-81 proposed owner-population SQL (not public planner support)', () 
   });
 
   it('applies child query filters to membership without repeating parent values', async () => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ childFilter: true }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ childFilter: true }));
     expect(actual).toEqual([{ parent_sum: 20, parent_count: 2, parent_avg: 10, child_sum: 7, child_count: 3 }]);
   });
 
   it('keeps fixed child-measure filters out of the parent population', async () => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ fixedChildFilter: true }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ fixedChildFilter: true }));
     expect(actual).toEqual([{ ...fixture.expected.total, child_sum: 7, child_count: 3 }]);
   });
 
   it.each([0, 1] as const)('preserves groups with no child measure inputs and returns NULL sum / zero count with join_use_nulls=%s', async joinUseNulls => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ grouped: true, fixedChildFilter: true, joinUseNulls }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ grouped: true, fixedChildFilter: true, joinUseNulls }));
     expect(actual.filter(row => row.category !== 'red').map(row => [row.child_sum, row.child_count]))
       .toEqual([[null, 0], [null, 0], [null, 0]]);
   });
 
   it('can extend owner populations to sibling Cartesian fan-out without double counting', async () => {
-    const actual = await db.rawQuery<ProofResult>(fanoutProofSql({ siblings: true }));
+    const actual = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ siblings: true }));
     expect(actual).toEqual([{ ...fixture.expected.total, sibling_sum: 10 }]);
   });
 
   it('keeps tenant ID collisions distinct when several tenants are selected', async () => {
-    const [actual] = await db.rawQuery<ProofResult>(fanoutProofSql({ allTenants: true }));
+    const [actual] = await db.datasetStatements.query<ProofResult>(fanoutProofSql({ allTenants: true }));
     expect(actual.parent_sum).toBe(1139);
     expect(actual.parent_count).toBe(6);
     expect(actual.child_sum).toBe(1059);
@@ -110,14 +110,14 @@ describe('HQ-81 proposed owner-population SQL (not public planner support)', () 
   });
 
   it('returns scalar zero counts / NULL values for empty ungrouped populations', async () => {
-    expect(await db.rawQuery<ProofResult>(fanoutProofSql({ empty: true }))).toEqual([{
+    expect(await db.datasetStatements.query<ProofResult>(fanoutProofSql({ empty: true }))).toEqual([{
       parent_sum: null, parent_count: 0, parent_avg: null, child_sum: null, child_count: 0,
     }]);
-    expect(await db.rawQuery<ProofResult>(fanoutProofSql({ empty: true, grouped: true }))).toEqual([]);
+    expect(await db.datasetStatements.query<ProofResult>(fanoutProofSql({ empty: true, grouped: true }))).toEqual([]);
   });
 
   it('detects duplicate and NULL primary keys instead of treating ORDER BY as uniqueness', async () => {
-    const [diagnostic] = await db.rawQuery<{ rows: number; keys: number; nulls: number }>(
+    const [diagnostic] = await db.datasetStatements.query<{ rows: number; keys: number; nulls: number }>(
       `SELECT count() AS rows, uniqExact(tuple(tenant, id)) AS keys, countIf(isNull(id)) AS nulls
        FROM (
          SELECT tenant, toNullable(id) AS id FROM ${parents} WHERE tenant = 'a'

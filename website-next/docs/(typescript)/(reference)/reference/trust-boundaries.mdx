@@ -100,10 +100,10 @@ Only run model-loading CLI commands against code you trust, such as your reposit
 
 The current trusted-code escape hatches are:
 
-- `` db.query(compiled`...`) `` and the deprecated `db.rawQuery(...)`; `raw()` fragments inside a compiled template are inlined as SQL, while interpolated values are sent as query parameters
+- `` db.query(compiled`...`) ``; `raw()` fragments inside a compiled template are inlined as SQL, while interpolated values are sent as query parameters
 - query builder `raw(...)`, `rawAs(...)`, and `selectExpr(...)`
 - predicate builder `expr.raw(...)`
 - dataset `dimension.*({ sql })` and `measure.*(..., { sql })`
-- internal semantic planner calls to `rawQuery(...)` for derived metric SQL assembled from validated model definitions
+- statements the dataset planner writes itself, assembled from validated model definitions
 
 The public semantic surfaces do not expose a generic SQL execution tool. Serve returns public operational metadata through `includeMeta` or `x-include-meta`. Generated SQL and internal tenant IDs are omitted unless the server enables `trustedDiagnostics: true` on the dataset endpoint. Restrict endpoints with that option to trusted users through authentication and role policies. MCP tools redact generated SQL and SQL-backed field expressions by default, and require programmatic `includeSql: true` for trusted debugging.

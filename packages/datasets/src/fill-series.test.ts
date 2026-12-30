@@ -21,7 +21,7 @@ const Orders = dataset('orders', {
 });
 
 const client = createDatasetClient({
-  queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }),
+  queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }),
   now: () => new Date('2026-11-22T10:00:00Z'),
 });
 const january = { field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-01-31'] } as const;

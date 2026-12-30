@@ -48,7 +48,7 @@ describe('a trusted expression cannot widen a tenant predicate', () => {
       .select(['id'])
       .where('tenant_id' as never, 'eq', 't1')
       .where('is_active OR 1 = 1' as never, 'eq', true)
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql).toContain('(is_active OR 1 = 1)');
     // The tenant predicate is ANDed with one grouped operand, so no branch of
@@ -65,7 +65,7 @@ describe('a trusted expression cannot widen a tenant predicate', () => {
       () => setupUsersBuilder().where(expression as never, 'isNull', null as never),
       () => setupUsersBuilder().where(expression as never, 'gt', 1 as never),
     ]) {
-      const { sql } = build().toSQLWithParams();
+      const { sql } = build().getExecutor().toSQLWithParams();
       expect(sql).toContain(`(${expression})`);
     }
   });
@@ -75,7 +75,7 @@ describe('a trusted expression cannot widen a tenant predicate', () => {
       .select(['id'])
       .where('is_active -- note' as never, 'eq', true)
       .where('tenant_id' as never, 'eq', 't1')
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     // Without the newline the comment runs to end of line, taking the tenant
     // predicate with it.
@@ -88,7 +88,7 @@ describe('a trusted expression cannot widen a tenant predicate', () => {
     const { sql } = setupUsersBuilder()
       .select(['id'])
       .where('tenant_id' as never, 'eq', 't1')
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql).toContain('tenant_id = ?');
     expect(sql).not.toContain('(tenant_id)');

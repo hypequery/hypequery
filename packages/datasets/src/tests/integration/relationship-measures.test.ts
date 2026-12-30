@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../../../clickhouse/src/index.js';
 import { dataset, dimension, measure, belongsTo, hasOne, createDatasetClient, add } from '../../index.js';
-import { toQueryBuilderFactory, type QueryBuilderFactoryLike, type QueryBuilderLike } from '../../query-builder-protocol.js';
+import { toQueryBuilderFactory, type QueryBuilderFactoryInput, type QueryBuilderLike } from '../../query-builder-protocol.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const sourceTable = 'hq83_sources';
@@ -24,7 +24,7 @@ const Sources = dataset('hq83Sources', {
   segments: { paid: { filters: [{ field: 'status', operator: 'eq', value: 'paid' }] } },
   relationships: { target: belongsTo(() => Targets, { from: 'target_id', to: 'id' }), profile: hasOne(() => Targets, { from: 'id', to: 'id' }) },
 });
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
 const client = createDatasetClient({ queryBuilder: db });
 /** The same client with the server-side join_use_nulls setting pinned on every query. */
 const clientWithJoinNulls = (joinUseNulls: 0 | 1) => {
@@ -32,8 +32,8 @@ const clientWithJoinNulls = (joinUseNulls: 0 | 1) => {
   return createDatasetClient({
     queryBuilder: {
       table: (name: string) => (factory.table(name) as unknown as ReturnType<typeof db.table>).settings({ join_use_nulls: joinUseNulls }) as unknown as QueryBuilderLike,
-      rawQuery: factory.rawQuery.bind(factory),
-    } satisfies QueryBuilderFactoryLike,
+      datasetStatements: db.datasetStatements,
+    } satisfies QueryBuilderFactoryInput,
   });
 };
 const context = { runtime: { tenant: { id: 'a' } } };

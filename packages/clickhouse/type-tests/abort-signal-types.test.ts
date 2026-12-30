@@ -25,4 +25,4 @@ export const abortableStreamForEach = () =>
   db.table('users').select(['id']).streamForEach(() => { }, { abortSignal: signal });
 export const abortableInsert = () =>
   db.insert('users').values([]).execute({ abortSignal: signal });
-export const abortableRawQuery = () => db.rawQuery('SELECT 1', [], { abortSignal: signal });
+export const abortableRawQuery = () => db.datasetStatements.query('SELECT 1', [], { abortSignal: signal });

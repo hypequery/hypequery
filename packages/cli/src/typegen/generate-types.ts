@@ -1,14 +1,8 @@
 /**
  * ClickHouse schema introspection to TypeScript types.
  *
- * Ported from `@hypequery/clickhouse/src/cli` so the CLI no longer has to
- * depend on the whole query-builder package to generate types. The copy over
- * there still backs the legacy `hypequery-generate-types` bin and the
- * `@hypequery/clickhouse/cli` subpath; this one is the living version.
- *
- * The one deliberate difference: there is no `ClickHouseConnection` fallback.
- * A client is always supplied by the caller, which is what let the query
- * builder drop off the CLI's module graph in the first place.
+ * Lives here, not in `@hypequery/clickhouse`, so the CLI doesn't depend on the
+ * whole query builder to generate types. The caller always supplies the client.
  */
 
 import fs from 'node:fs/promises';

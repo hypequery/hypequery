@@ -25,7 +25,7 @@ const Sources = dataset('sources', {
   measures: { total: measure.sum('amount'), twice: measure.derived({ uses: { total: 'total' }, formula: ({ total }) => add(total, total) }) },
   relationships: { target: belongsTo(() => Targets, { from: 'target_id', to: 'id' }), profile: hasOne(() => Targets, { from: 'id', to: 'id' }), many: hasMany(() => Targets, { from: 'id', to: 'id' }) },
 });
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 const context = { runtime: { tenant: { id: 'a' } } };
 
 describe('relationship measures', () => {

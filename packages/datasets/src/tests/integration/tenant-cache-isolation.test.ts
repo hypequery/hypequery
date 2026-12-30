@@ -14,7 +14,7 @@ const Sales = dataset('tenantCacheIsolation', {
   measures: { revenue: measure.sum('amount'), count: measure.count('id') },
 });
 const rows = [{ tenant: 'A', AMOUNT: 10, id: 1 }, { tenant: 'B', AMOUNT: 900, id: 2 }];
-const factory = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host,
+const factory = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host,
   username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password,
   database: TEST_CONNECTION_CONFIG.database });
 

@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '../adapters/database-adapter.js';
 import { compiled, param } from '../compiled/template.js';
 import { createQueryBuilder } from '../query-builder.js';
-import { logger } from '../utils/logger.js';
 import type { QueryEvent } from '../utils/query-events.js';
 
 type Schema = { users: { id: 'UInt32'; name: 'String' } };
@@ -31,11 +30,7 @@ function setup(overrides: Partial<DatabaseAdapter> = {}) {
 const statement = () => compiled`SELECT id FROM users WHERE name = ${param('String', SECRET)}`;
 
 describe('onQuery', () => {
-  beforeEach(() => logger.configure({ enabled: false }));
-  afterEach(() => {
-    logger.configure({ enabled: true });
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
   it('reports a builder query, then the cache hit that repeats it', async () => {
     const { db, events } = setup();
@@ -94,7 +89,7 @@ describe('onQuery', () => {
     const { db, events } = setup();
     await db.table('users').select(['id']).where('name', 'eq', SECRET).execute();
     await db.query(statement());
-    await db.rawQuery('SELECT ?', [SECRET]);
+    await db.datasetStatements.query('SELECT ?', [SECRET]);
     await db.insert('users').values([{ id: 1, name: SECRET }]).execute();
     expect(events).toHaveLength(8);
     expect(JSON.stringify(events)).not.toContain(SECRET);
@@ -104,7 +99,7 @@ describe('onQuery', () => {
     const failure = new Error('boom');
     const { db, events } = setup({ query: async () => { throw failure; } });
     await expect(db.table('users').select(['id']).execute()).rejects.toBe(failure);
-    await expect(db.rawQuery('SELECT 1')).rejects.toBe(failure);
+    await expect(db.datasetStatements.query('SELECT 1')).rejects.toBe(failure);
     expect(events.map(event => event.status)).toEqual(['started', 'error', 'started', 'error']);
     expect(events[1]!.error).toBe(failure);
     expect(events[3]!.error).toBe(failure);

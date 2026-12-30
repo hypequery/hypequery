@@ -1,4 +1,4 @@
-import { createQueryBuilder, logger } from '@hypequery/clickhouse';
+import { createQueryBuilder } from '@hypequery/clickhouse';
 import { createDatasetClient } from '@hypequery/datasets';
 
 /** Defaults match the shared seed in examples/_seed/docker-compose.yml. */
@@ -16,4 +16,3 @@ export const analytics = createDatasetClient({ queryBuilder: db });
 // Dataset queries without derived measures run through the query builder's
 // executor, which logs every completed query at info level to stdout. Keep
 // `--json` output clean.
-logger.configure({ level: 'warn' });

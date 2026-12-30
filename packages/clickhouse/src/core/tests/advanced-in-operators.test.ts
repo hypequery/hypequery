@@ -12,7 +12,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'globalIn', [1, 2, 3, 4]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE id GLOBAL IN (?, ?, ?, ?)');
       expect(parameters).toEqual([1, 2, 3, 4]);
@@ -22,7 +22,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'globalNotIn', [5, 6, 7]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE id GLOBAL NOT IN (?, ?, ?)');
       expect(parameters).toEqual([5, 6, 7]);
@@ -32,7 +32,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'globalIn', []);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE 1 = 0');
       expect(parameters).toEqual([]);
@@ -42,7 +42,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'globalNotIn', []);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE 1 = 1');
       expect(parameters).toEqual([]);
@@ -54,7 +54,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'inSubquery', 'SELECT id FROM users WHERE active = 1');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE id IN (SELECT id FROM users WHERE active = 1)');
       expect(parameters).toEqual([]);
@@ -64,7 +64,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'globalInSubquery', 'SELECT id FROM users WHERE active = 1');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE id GLOBAL IN (SELECT id FROM users WHERE active = 1)');
       expect(parameters).toEqual([]);
@@ -76,7 +76,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('created_by', 'inSubquery', complexSubquery);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE created_by IN (SELECT id FROM users WHERE created_at >= \'2024-01-01\' AND active = 1)');
       expect(parameters).toEqual([]);
@@ -88,7 +88,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('created_by', 'inTable', 'users');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE created_by IN users');
       expect(parameters).toEqual([]);
@@ -98,7 +98,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('created_by', 'globalInTable', 'users');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE created_by GLOBAL IN users');
       expect(parameters).toEqual([]);
@@ -108,7 +108,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('created_by', 'inTable', 'users');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE created_by IN users');
       expect(parameters).toEqual([]);
@@ -120,7 +120,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where('id', 'inTuple', [[1], [2]]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE id IN ((?), (?))');
       expect(parameters).toEqual([1, 2]);
@@ -130,7 +130,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where(['id', 'created_by'], 'inTuple', [[1, 123], [2, 456]]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE (id, created_by) IN ((?, ?), (?, ?))');
       expect(parameters).toEqual([1, 123, 2, 456]);
@@ -140,7 +140,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where(['id', 'created_by'], 'globalInTuple', [[1, 123], [2, 456]]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE (id, created_by) GLOBAL IN ((?, ?), (?, ?))');
       expect(parameters).toEqual([1, 123, 2, 456]);
@@ -150,7 +150,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where(['id', 'created_by'], 'inTuple', []);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE 1 = 0');
       expect(parameters).toEqual([]);
@@ -160,7 +160,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where(['id', 'created_by'], 'inTuple', [[1, 123]]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE (id, created_by) IN ((?, ?))');
       expect(parameters).toEqual([1, 123]);
@@ -170,7 +170,7 @@ describe('Advanced IN Operators', () => {
       const query = builder
         .where(['id', 'created_by', 'updated_by'] as any, 'inTuple', [[1, 123, 456], [2, 234, 567]]);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE (id, created_by, updated_by) IN ((?, ?, ?), (?, ?, ?))');
       expect(parameters).toEqual([1, 123, 456, 2, 234, 567]);
@@ -185,7 +185,7 @@ describe('Advanced IN Operators', () => {
         .where('created_by', 'inSubquery', 'SELECT id FROM users WHERE active = 1')
         .where('updated_by', 'inTable', 'users');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE category IN (?, ?)');
       expect(sql).toContain('AND id GLOBAL IN (?, ?, ?)');
@@ -200,7 +200,7 @@ describe('Advanced IN Operators', () => {
         .orWhere('id', 'globalIn', [1, 2, 3])
         .orWhere('created_by', 'inSubquery', 'SELECT id FROM users WHERE active = 1');
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE active = ?');
       expect(sql).toContain('OR id GLOBAL IN (?, ?, ?)');
@@ -217,7 +217,7 @@ describe('Advanced IN Operators', () => {
         })
         .where('active', 'eq', 1);
 
-      const { sql, parameters } = query.toSQLWithParams();
+      const { sql, parameters } = query.getExecutor().toSQLWithParams();
 
       expect(sql).toContain('WHERE (id GLOBAL IN (?, ?, ?) OR created_by IN (SELECT id FROM users WHERE active = 1))');
       expect(sql).toContain('AND active = ?');
@@ -228,7 +228,7 @@ describe('Advanced IN Operators', () => {
   describe('Error Handling', () => {
     it('should throw error for malformed single-column tuple values', () => {
       expect(() => {
-        builder.where('id', 'inTuple', [[1, 2], [3]] as any).toSQLWithParams();
+        builder.where('id', 'inTuple', [[1, 2], [3]] as any).getExecutor().toSQLWithParams();
       }).toThrow('Expected tuple 1 for inTuple operator to have 1 value, but got 2');
     });
 

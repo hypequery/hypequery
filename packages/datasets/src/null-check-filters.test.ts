@@ -61,7 +61,7 @@ describe('null-check filters (RFC 0023)', () => {
   });
 
   it('renders through the @hypequery/clickhouse builder', () => {
-    const real = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+    const real = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
     const sql = real.toSQL(Customers, {
       measures: ['churnedCustomers'],
       filters: [isNull('trial'), isNotNull('churnedAt')],

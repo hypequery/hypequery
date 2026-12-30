@@ -75,14 +75,13 @@ export class QueryModifiersFeature<
     };
   }
 
-  addHaving(condition: string, parameters?: any[]): SelectQueryNode<State['output'], Schema> {
+  addHaving(condition: string): SelectQueryNode<State['output'], Schema> {
     const query = this.builder.getQueryNode();
     const having = [
       ...(query.having || []),
       {
         kind: 'having' as const,
         expression: condition,
-        parameters: parameters?.map(value => ({ kind: 'value' as const, value })),
       }
     ];
 

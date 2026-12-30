@@ -41,7 +41,7 @@ const Orders = dataset('orders', {
 });
 
 const context = { runtime: { tenant: 'acme' } };
-const queryBuilder = createQueryBuilder({ host: 'http://localhost:8123' });
+const queryBuilder = createQueryBuilder({ url: 'http://localhost:8123' });
 const utc = createDatasetClient({ queryBuilder });
 const tokyo = createDatasetClient({ queryBuilder, timezone: 'Asia/Tokyo' });
 

@@ -29,7 +29,7 @@ const Sources = dataset('relationshipCheckSources', {
 });
 
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host,
+  url: TEST_CONNECTION_CONFIG.host,
   username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password,
   database: TEST_CONNECTION_CONFIG.database,

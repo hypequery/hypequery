@@ -8,7 +8,7 @@ import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests
 
 // RFC 0029 §3: a filled series against ClickHouse.
 const table = 'hq0029_fill_series';
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
 const client = createDatasetClient({ queryBuilder: db });
 const Orders = dataset('fillOrders', {
   source: table,

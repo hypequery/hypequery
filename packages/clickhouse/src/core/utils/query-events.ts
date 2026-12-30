@@ -1,5 +1,4 @@
 import type { CacheStatus } from '../cache/types.js';
-import { logger, type QueryLog } from './logger.js';
 
 /**
  * One step in a statement's life, as `onQuery` receives it. Bound values are
@@ -37,7 +36,8 @@ function reportHandlerFailure(error: unknown): void {
 }
 
 /** A failing handler must not fail the query it observes. */
-function emit(onQuery: QueryEventHandler, event: QueryEvent): void {
+export function emitQueryEvent(onQuery: QueryEventHandler | undefined, event: QueryEvent): void {
+  if (!onQuery) return;
   try {
     const result: unknown = onQuery(event);
     if (result instanceof Promise) result.catch(reportHandlerFailure);
@@ -46,60 +46,39 @@ function emit(onQuery: QueryEventHandler, event: QueryEvent): void {
   }
 }
 
-function toQueryEvent(log: QueryLog): QueryEvent {
-  return {
-    status: log.status,
-    sql: log.query,
-    startTime: log.startTime,
-    ...(log.endTime !== undefined ? { endTime: log.endTime } : {}),
-    ...(log.duration !== undefined ? { durationMs: log.duration } : {}),
-    ...(log.rowCount !== undefined ? { rowCount: log.rowCount } : {}),
-    ...(log.queryId ? { queryId: log.queryId } : {}),
-    ...(log.error !== undefined ? { error: log.error } : {}),
-    ...(log.cacheStatus
-      ? {
-        cache: {
-          status: log.cacheStatus,
-          ...(log.cacheKey !== undefined ? { key: log.cacheKey } : {}),
-          ...(log.cacheMode !== undefined ? { mode: log.cacheMode } : {}),
-          ...(log.cacheAgeMs !== undefined ? { ageMs: log.cacheAgeMs } : {}),
-        },
-      }
-      : {}),
-  };
+interface ObserveOptions<T> {
+  cache?: QueryEvent['cache'];
+  /** What the result adds to the `completed` event. Rows are counted without it. */
+  completed?: (result: T) => Pick<QueryEvent, 'rowCount' | 'queryId'>;
 }
 
-/** Reports a builder query or insert to the deprecated logger and to `onQuery`. */
-export function recordQuery(log: QueryLog, onQuery: QueryEventHandler | undefined): void {
-  logger.logQuery(log);
-  if (onQuery) emit(onQuery, toQueryEvent(log));
-}
-
-/** Runs a statement that has no builder, reporting it to `onQuery`. */
+/** Runs a statement, reporting to `onQuery` when it starts and when it ends. */
 export async function observeStatement<T>(
   onQuery: QueryEventHandler | undefined,
   sql: string | undefined,
   queryId: string | undefined,
   run: () => Promise<T>,
+  { cache, completed }: ObserveOptions<T> = {},
 ): Promise<T> {
   if (!onQuery || typeof sql !== 'string') return run();
   const startTime = Date.now();
-  const base = { sql, startTime, ...(queryId ? { queryId } : {}) };
+  const base = { sql, startTime, ...(queryId ? { queryId } : {}), ...(cache ? { cache } : {}) };
   const finished = () => {
     const endTime = Date.now();
     return { ...base, endTime, durationMs: endTime - startTime };
   };
-  emit(onQuery, { status: 'started', ...base });
+  emitQueryEvent(onQuery, { status: 'started', ...base });
   try {
     const result = await run();
-    emit(onQuery, {
+    const rowCount = Array.isArray(result) ? { rowCount: result.length } : {};
+    emitQueryEvent(onQuery, {
       status: 'completed',
       ...finished(),
-      ...(Array.isArray(result) ? { rowCount: result.length } : {}),
+      ...(completed ? completed(result) : rowCount),
     });
     return result;
   } catch (error) {
-    emit(onQuery, { status: 'error', ...finished(), error });
+    emitQueryEvent(onQuery, { status: 'error', ...finished(), error });
     throw error;
   }
 }

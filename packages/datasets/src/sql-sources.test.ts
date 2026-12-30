@@ -81,7 +81,7 @@ function recordingBuilder() {
   return { calls, params, settings, db };
 }
 
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 
 /** Defines `activity` with part of the config replaced. */
 function define(overrides: Record<string, unknown>) {
@@ -261,10 +261,10 @@ describe('SQL-sourced datasets (RFC 0028)', () => {
     });
 
     it('refuses SQL dialects other than ClickHouse', () => {
-      const real = createQueryBuilder({ host: 'http://localhost:8123' });
+      const real = createQueryBuilder({ url: 'http://localhost:8123' });
       const other = {
         table: real.table.bind(real),
-        rawQuery: real.rawQuery.bind(real),
+        rawQuery: async () => [],
         datasetSqlDialect: { ...clickhouseDatasetSqlDialect, name: 'other' },
       } as unknown as QueryBuilderFactoryLike;
       expect(() => createDatasetClient({ queryBuilder: other }).toSQL(Activity, { measures: ['users'] }, TENANT)).toThrow(

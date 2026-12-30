@@ -21,7 +21,7 @@ const Users = dataset('users', {
     mean: measure.derived({ uses: { total: 'total', count: 'count' }, formula: ({ total, count }) => divide(total, count) }),
   },
 });
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
 
 describe('resolved row dataset sources', () => {
   it('reads the source in place with FINAL and keeps only rows that are not deleted', () => {
@@ -79,15 +79,15 @@ describe('resolved row dataset sources', () => {
     });
     // Runs nothing: records what reaches ClickHouse as SQL, where builder settings can't travel.
     const recording = () => {
-      const factory = createQueryBuilder({ host: 'http://127.0.0.1:8123' });
+      const factory = createQueryBuilder({ url: 'http://127.0.0.1:8123' });
       const sent: string[] = [];
       const capture = Object.assign(Object.create(Object.getPrototypeOf(factory)), factory, {
-        rawQuery: async (sql: string) => { sent.push(sql); return []; },
+        datasetStatements: { query: async (sql: string) => { sent.push(sql); return []; } },
       });
       return { client: createDatasetClient({ queryBuilder: capture }), sent };
     };
     it('on builder queries over a resolved dataset or a resolved join target', () => {
-      const factory = createQueryBuilder({ host: 'http://127.0.0.1:8123' });
+      const factory = createQueryBuilder({ url: 'http://127.0.0.1:8123' });
       const settings = (ds: typeof Users | typeof Plain, query: object) =>
         (buildDatasetQueryBuilder(ds, query, { builderFactory: factory } as never) as unknown as {
           getQueryNode(): { settings?: Record<string, unknown> };
@@ -99,7 +99,7 @@ describe('resolved row dataset sources', () => {
       const Raw = dataset('raw', { source: 'raw', dimensions: { id: dimension.number() }, measures: { rows: measure.count('id') } });
       expect(settings(Raw, { measures: ['rows'] })?.optimize_move_to_prewhere_if_final).toBeUndefined();
     });
-    it('in the SQL of time and derived-measure queries run through rawQuery', async () => {
+    it('in the SQL of time and derived-measure queries run as whole statements', async () => {
       const time = recording();
       const Running = dataset('users', { source: 'analytics.users', rowResolution: policy, timeKey: 'at',
         dimensions: Users.dimensions, measures: { total: measure.sum('amount'), running: measure.cumulative('total') } });

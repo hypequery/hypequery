@@ -1,6 +1,5 @@
 import { createQueryBuilder } from '../../../index.js';
-import { ClickHouseConnection } from '../../connection.js';
-import { TEST_CONNECTION_CONFIG, initializeTestConnection, setupTestDatabase } from './setup.js';
+import { TEST_CONNECTION_CONFIG, initializeTestConnection, setupTestDatabase, testClient } from './setup.js';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 const PASSWORD = 'hypequery_readonly_test';
@@ -21,7 +20,7 @@ async function readBytes(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
 
 function connectAs(username: string, options: { arrowCompression?: 'none' | 'server-default' } = {}) {
   return createQueryBuilder({
-    host: TEST_CONNECTION_CONFIG.host,
+    url: TEST_CONNECTION_CONFIG.host,
     username,
     password: PASSWORD,
     database: TEST_CONNECTION_CONFIG.database,
@@ -30,7 +29,7 @@ function connectAs(username: string, options: { arrowCompression?: 'none' | 'ser
 }
 
 (SKIP_INTEGRATION_TESTS ? describe.skip : describe)('Arrow streams for readonly = 1 users', () => {
-  const admin = () => ClickHouseConnection.getClient();
+  const admin = () => testClient();
 
   beforeAll(async () => {
     await initializeTestConnection();
@@ -66,7 +65,7 @@ function connectAs(username: string, options: { arrowCompression?: 'none' | 'ser
   it('streams a raw statement ending in a semicolon and comment', async () => {
     const db = connectAs(STRICT_USER, { arrowCompression: 'server-default' });
 
-    const bytes = await readBytes(await db.rawArrowStream('SELECT 1 AS x; -- export'));
+    const bytes = await readBytes(await db.datasetStatements.streamArrow('SELECT 1 AS x; -- export'));
 
     expect(bytes.subarray(-8).equals(ARROW_END_OF_STREAM)).toBe(true);
   });
@@ -82,7 +81,7 @@ function connectAs(username: string, options: { arrowCompression?: 'none' | 'ser
   it('explains how to fix a rejected compression default', async () => {
     const db = connectAs(STRICT_USER);
 
-    const error = await db.rawArrowStream('SELECT 1').catch((caught: unknown) => caught as Error);
+    const error = await db.datasetStatements.streamArrow('SELECT 1').catch((caught: unknown) => caught as Error);
 
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toContain("arrowCompression: 'server-default'");

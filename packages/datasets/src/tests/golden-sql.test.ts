@@ -114,7 +114,7 @@ const Orders = dataset('orders', {
 });
 
 
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 const TENANT = { runtime: { tenant: { id: 'acme' } } } as const;
 const RANGE = [{ field: 'createdAt', operator: 'between' as const, value: ['2026-01-01', '2026-04-01'] }];
 const HOUR_RANGE = [{ field: 'createdAt', operator: 'between' as const, value: ['2026-03-07 00:00:00', '2026-03-09 00:00:00'] }];

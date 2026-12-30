@@ -30,7 +30,7 @@ const Events = dataset('events', {
     window: measure.derived({ uses: { end: 'end', rows: 'rows' }, formula: ({ end, rows }) => divide(end, nullIfZero(rows)) }),
   },
 });
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 
 describe('reserved-word names are quoted wherever the planner aliases them', () => {
   it('aggregate path: dimensions, measures, grouping and ordering', () => {

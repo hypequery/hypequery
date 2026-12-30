@@ -2,7 +2,7 @@ import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import type { AnyInsertState, SchemaDefinition } from '../types/builder-state.js';
 import type { InsertResultSummary } from '../adapters/database-adapter.js';
 import { InsertBuilder } from '../insert-builder.js';
-import { recordQuery } from '../utils/query-events.js';
+import { observeStatement } from '../utils/query-events.js';
 import {
   assertSafeIdentifier,
   assertSafeInsertIdentifiers,
@@ -135,53 +135,28 @@ export class InsertExecutorFeature<
       return { queryId: '', executed: false };
     }
 
-    // Synthetic statement for logs only — row data is never serialized into logs.
+    // Synthetic statement for `onQuery` only: row data never reaches it.
     const tableName = this.builder.getTableName();
     assertSafeInsertIdentifiers(tableName, queryNode.columns);
     const columnsSql = queryNode.columns?.length ? ` (${queryNode.columns.join(', ')})` : '';
     const renderSql = `INSERT INTO ${tableName}${columnsSql} FORMAT JSONEachRow /* ${queryNode.rows.length} rows */`;
 
-    const startTime = Date.now();
-    recordQuery({
-      query: renderSql,
-      startTime,
-      status: 'started',
-      queryId: options?.queryId,
-    }, onQuery);
-
-    try {
-      const rows = normalizeInsertRows(queryNode.rows);
-      const result = await adapter.insert(tableName, rows, {
+    return observeStatement(
+      onQuery,
+      renderSql,
+      options?.queryId,
+      async () => adapter.insert!(tableName, normalizeInsertRows(queryNode.rows), {
         clickhouseSettings: queryNode.settings,
         queryId: options?.queryId,
         abortSignal: options?.abortSignal,
         columns: queryNode.columns,
-      });
-      const endTime = Date.now();
-
-      recordQuery({
-        query: renderSql,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'completed',
-        rowCount: queryNode.rows.length,
-        queryId: result.queryId || options?.queryId,
-      }, onQuery);
-
-      return result;
-    } catch (error) {
-      const endTime = Date.now();
-      recordQuery({
-        query: renderSql,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'error',
-        error: error as Error,
-        queryId: options?.queryId,
-      }, onQuery);
-      throw error;
-    }
+      }),
+      {
+        completed: result => ({
+          rowCount: queryNode.rows.length,
+          ...(result.queryId ? { queryId: result.queryId } : {}),
+        }),
+      },
+    );
   }
 }

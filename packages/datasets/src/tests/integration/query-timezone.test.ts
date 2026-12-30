@@ -4,7 +4,7 @@ import { createDatasetClient, dataset, dimension, measure, add, divide, nullIfZe
 import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq_query_timezone';
-const db = createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database });
+const db = createQueryBuilder({ url: config.host, username: config.user, password: config.password, database: config.database });
 const client = createDatasetClient({ queryBuilder: db });
 const TokyoSource = dataset('timezoneEvents', {
   source: table, timeKey: 'time',

@@ -9,14 +9,10 @@ const distDir = path.join(rootDir, 'dist');
 const requiredFiles = [
   'index.js',
   'index.d.ts',
-  'core/connection.js',
   'core/query-builder.js',
-  'cli/bin.js',
-  'cli/generate-types.js',
-  'cli/index.js',
 ];
-const requiredDirs = ['core', 'cli', 'types'];
-const requiredIndexMarkers = ['createQueryBuilder', 'ClickHouseConnection', 'selectExpr'];
+const requiredDirs = ['core', 'types'];
+const requiredIndexMarkers = ['createQueryBuilder', 'compiled', 'selectExpr'];
 const failures = [];
 
 function check(condition, message) {
@@ -39,16 +35,6 @@ if (fs.existsSync(indexPath)) {
   const indexContent = fs.readFileSync(indexPath, 'utf8');
   for (const marker of requiredIndexMarkers) {
     check(indexContent.includes(marker), `dist/index.js is missing ${marker}`);
-  }
-  check(!indexContent.includes('./cli/generate-types.js'), 'dist/index.js should not export CLI modules');
-}
-
-const binPath = path.join(distDir, 'cli', 'bin.js');
-if (fs.existsSync(binPath)) {
-  const binContent = fs.readFileSync(binPath, 'utf8');
-  check(binContent.startsWith('#!/usr/bin/env node'), 'dist/cli/bin.js is missing the node shebang');
-  if (process.platform !== 'win32') {
-    check(Boolean(fs.statSync(binPath).mode & fs.constants.S_IXUSR), 'dist/cli/bin.js is not executable');
   }
 }
 

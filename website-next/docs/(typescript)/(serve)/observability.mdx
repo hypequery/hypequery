@@ -154,9 +154,7 @@ wrote by hand, and the message on `error`, because ClickHouse can quote a value 
 If the handler throws, the query still runs and the failure is printed with `console.error`. For streams, `completed` means
 the stream opened.
 
-The exported `logger` singleton is deprecated and removed in 3.0. It applies to every builder in the process, its entries
-include parameter values, and by default it prints each completed query to the console. To stop that on 2.x, call
-`logger.configure({ enabled: false })`.
+Without `onQuery`, the builder prints nothing for a query. The `logger` singleton from 2.x is removed in 3.0.
 
 ## When to use each layer
 

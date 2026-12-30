@@ -320,7 +320,7 @@ Already in S2.7 — confirm semantic endpoints included with contract metadata.
 `slowQueryThreshold: 1` (ms) → a slow-query warning fires for normal requests. Record.
 
 ### S9.4 — Builder-level logging
-`import { logger } from '@hypequery/clickhouse'; logger.configure({ enabled:true, level:'debug', onQueryLog })` → SQL-level logs with query/duration/status. Confirm distinct from runtime hooks.
+`createQueryBuilder({ url, onQuery: event => … })` → SQL-level events with `sql`, `durationMs` and `status`, and no bound values. Confirm distinct from runtime hooks.
 
 ---
 

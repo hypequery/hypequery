@@ -13,7 +13,7 @@ function assertStatement(statement: unknown, method: string): asserts statement 
   if (!isCompiledStatement(statement)) {
     throw new HypequeryError(
       'UNSUPPORTED',
-      `${method}() takes a compiled statement. Build one with compiled\`...\` or builder.compile(); use rawQuery() for SQL with ? placeholders.`,
+      `${method}() takes a compiled statement. Build one with compiled\`...\` or builder.compile().`,
     );
   }
 }
@@ -90,7 +90,7 @@ export function streamArrowStatement(
 
 /**
  * Runs a statement that returns no rows. Adapters without `command()` get it
- * through their positional `query()`, which is how `rawQuery()` ran DDL.
+ * through their positional `query()`.
  */
 export function commandStatement(
   adapter: DatabaseAdapter,
