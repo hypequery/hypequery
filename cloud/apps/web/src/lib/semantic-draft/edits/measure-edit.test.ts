@@ -3,7 +3,7 @@ import type { DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import { accessEditOf } from "../contract/access-input";
 import { measureEditOf } from "../contract/measure-input";
 import { validateMeasureEdits } from "./measure-edit";
-import { prepareAuthoredContract } from "@/lib/contracts";
+import { prepareAuthoredContract, upgradeContract2To3 } from "@/lib/contracts";
 
 const contract = prepareAuthoredContract({
   kind: "hypequery-deployment",
@@ -405,5 +405,71 @@ describe("draft access edits through the shared candidate preview", () => {
       input.endpoint!.roles = claims;
       expect(validateMeasureEdits(contract, schema, "orders", edits(), input).ok).toBe(false);
     }
+  });
+
+  it("keeps a nested or total measure's definition, and drops it when the type changes", () => {
+    const upgraded = upgradeContract2To3(contract);
+    const [orders] = upgraded.datasets;
+    const nested = {
+      kind: "nested",
+      name: "topStatus",
+      measure: "average",
+      grain: ["status"],
+      then: "max",
+    };
+    const total = {
+      kind: "total",
+      name: "allRevenue",
+      measure: "revenue",
+      keep: [],
+      removeFilters: true,
+    };
+    const draft = {
+      ...upgraded,
+      datasets: [
+        {
+          ...orders!,
+          dimensions: [
+            {
+              name: "status",
+              type: "string",
+              source: { kind: "column", column: "status" },
+              filterable: true,
+              groupable: true,
+            },
+          ],
+          measures: [...orders!.measures, nested, total],
+        },
+      ],
+    } as unknown as typeof upgraded;
+    const rows = draft.datasets[0]!.measures.map(measureEditOf);
+    const labelled = rows.map((row) => (row.name === "topStatus" ? { ...row, label: "Top" } : row));
+    const kept = validateMeasureEdits(draft, schema, "orders", labelled);
+    expect(kept.ok, JSON.stringify(kept.issues)).toBe(true);
+    if (kept.ok)
+      expect(kept.contract.datasets[0]!.measures.slice(-2)).toEqual([
+        { ...nested, label: "Top" },
+        total,
+      ]);
+
+    const retyped = rows.map((row) =>
+      row.name === "topStatus"
+        ? { ...row, type: "sum", field: "amount" }
+        : row.name === "allRevenue"
+          ? { ...row, type: "derived", formula: "revenue / orders" }
+          : row,
+    );
+    const changed = validateMeasureEdits(draft, schema, "orders", retyped);
+    expect(changed.ok, JSON.stringify(changed.issues)).toBe(true);
+
+    const orphaned = validateMeasureEdits(
+      draft,
+      schema,
+      "orders",
+      rows.filter((row) => row.name !== "average"),
+    );
+    expect(orphaned.issues.map((issue) => issue.message).join()).toContain(
+      '"average" is used by "topStatus"',
+    );
   });
 });

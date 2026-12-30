@@ -23,12 +23,7 @@ import { tableSourceOf } from "@hypequery/onboard-engine/table-source";
 import { OPERATOR_COLUMN_TYPES, filterOperatorsFor } from "../contract/filter-input";
 import { collectProtocolIssues } from "./protocol-issues";
 import type { GateId, GateIssue, GateResult } from "./gate-types";
-import {
-  datasetAllowedFilters,
-  isBaseMeasure,
-  isDerivedMeasure,
-  isTimeMeasure,
-} from "@/lib/contracts";
+import { baseMeasureNames, datasetAllowedFilters, isBaseMeasure } from "@/lib/contracts";
 
 export type { GateId, GateIssue, GateResult } from "./gate-types";
 
@@ -486,8 +481,8 @@ export function staticGates(
 
 /**
  * Gate 4: every measure runs against ClickHouse. Run only after gates 1 and 2
- * pass. A derived measure is arithmetic over base measures after aggregation,
- * so it runs exactly when the measures it uses do.
+ * pass. Every other measure is computed from base measures after aggregation,
+ * so it runs exactly when they do.
  */
 export async function gateExecution(
   creds: ClickHouseConnection,
@@ -524,12 +519,8 @@ export async function gateExecution(
     const statusOf = (measure: string) => statuses.get(`${dataset.name}\n${measure}`) ?? "skipped";
     dataset.measures.forEach((measure, i) => {
       const path = `$.datasets[${d}].measures[${i}]`;
-      // A derived measure runs its inputs; a window or shift runs the measure it wraps.
-      const names = isDerivedMeasure(measure)
-        ? measure.uses.map((use) => use.measure)
-        : isTimeMeasure(measure)
-          ? [measure.measure]
-          : [measure.name];
+      // Only base measures are probed; any other runs when the ones it is computed from do.
+      const names = baseMeasureNames(dataset, measure);
       const runs = names.map(statusOf);
       if (runs.includes("error")) {
         const reason = probes.find(
