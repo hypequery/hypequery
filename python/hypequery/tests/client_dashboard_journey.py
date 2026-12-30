@@ -26,12 +26,12 @@ def exercise_live_tutorial(admin: TutorialDatabase) -> None:
             contract = http.get("/v1/client-contract", headers=headers).json()
             hashes = {item["id"]: item["schemaHash"] for item in contract["endpoints"]}
             response = http.post(
-                "/v1/sales",
-                json={},
-                headers={**headers, "X-Hypequery-Client-Schema": hashes["sales"]},
+                "/v1/orders",
+                json={"measures": ["revenue"]},
+                headers={**headers, "X-Hypequery-Client-Schema": hashes["orders"]},
             )
             assert response.status_code == 200, response.text
-            value = response.json()["data"][0]["sales"]
+            value = response.json()["data"][0]["revenue"]
             assert isinstance(value, str)
             assert Decimal(value) == expected
         headers = {"Authorization": "Bearer tenant-a-test"}
