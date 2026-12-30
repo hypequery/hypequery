@@ -461,9 +461,7 @@ export interface DatasetQueryExecutionOptions {
     builderFactory: QueryBuilderFactoryLike;
     // (undocumented)
     context?: ExecutionContext;
-    costs?: {
-        statement(): (statistics: StatementStatistics) => void;
-    };
+    costs?: StatementCostCollector;
     executionLimit?: number;
     periodAsBucket?: boolean;
     seriesLimit?: number;
@@ -1737,9 +1735,16 @@ type SqlDimensions<TDimensions> = {
 }[keyof TDimensions & string];
 
 // @public
+interface StatementCostCollector {
+    // (undocumented)
+    statement(): Required<Pick<StatementOptions, 'onStatistics' | 'onCached'>>;
+}
+
+// @public
 interface StatementOptions {
     // (undocumented)
     abortSignal?: AbortSignal;
+    onCached?: () => void;
     onStatistics?: (statistics: StatementStatistics) => void;
 }
 

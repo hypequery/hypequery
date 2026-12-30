@@ -26,6 +26,11 @@ export interface StatementOptions {
   abortSignal?: AbortSignal;
   /** Called once with the statement's statistics, by factories that have them. */
   onStatistics?: (statistics: StatementStatistics) => void;
+  /**
+   * Called when the rows come from the factory's own cache, so no statement
+   * was sent for this call. Statistics that follow are a background refresh's.
+   */
+  onCached?: () => void;
 }
 
 /**

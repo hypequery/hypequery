@@ -3381,6 +3381,7 @@ interface SqlPortabilitySuccess {
 export interface StatementOptions {
     // (undocumented)
     abortSignal?: AbortSignal;
+    onCached?: () => void;
     onStatistics?: (statistics: StatementStatistics) => void;
 }
 

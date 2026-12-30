@@ -1317,6 +1317,7 @@ interface ShiftMeasureDefinition<TMeasureName extends string = string> extends S
 interface StatementOptions {
     // (undocumented)
     abortSignal?: AbortSignal;
+    onCached?: () => void;
     onStatistics?: (statistics: StatementStatistics) => void;
 }
 
