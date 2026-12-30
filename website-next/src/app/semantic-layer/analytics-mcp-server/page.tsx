@@ -36,14 +36,14 @@ const sqlToolCode = `// A database MCP server: the agent writes SQL.
 // of revenue and the refund rule. The next conversation
 // may choose differently.`;
 
-// Argument names from @hypequery/mcp's query_metric input schema.
-const metricToolCode = `// A semantic layer MCP server: the agent names a metric.
+// Argument names from @hypequery/mcp's query_dataset input schema.
+const metricToolCode = `// A semantic layer MCP server: the agent names a measure.
 {
-  "name": "query_metric",
+  "name": "query_dataset",
   "arguments": {
     "dataset": "orders",
-    "metric": "revenue",
     "dimensions": ["country"],
+    "measures": ["revenue"],
     "grain": "month",
     "limit": 12
   }
@@ -123,7 +123,7 @@ const serverRows = [
   [
     'hypequery',
     'Semantic layer',
-    '`list_datasets`, `get_dataset_schema`, `query_metric`, `query_dataset`',
+    '`list_datasets`, `get_dataset_schema`, `query_dataset`',
     'None',
     'stdio, or HTTP with your app’s auth; tenant from server config or verified credential',
     'Apache 2.0; ClickHouse and Postgres',

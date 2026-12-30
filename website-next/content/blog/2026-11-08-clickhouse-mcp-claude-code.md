@@ -13,7 +13,7 @@ tags:
   - MCP
 ---
 
-To connect Claude Code to ClickHouse, install `@hypequery/mcp` with its two companion packages, write a config file that describes your data, and register it with `claude mcp add clickhouse -- npx -y @hypequery/mcp --config "$PWD/mcp-config.mjs"`. Claude Code then gets four MCP tools: `list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset`. The agent queries the datasets and metrics you define in that file, and the server has no tool that runs SQL, so every number comes from one definition.
+To connect Claude Code to ClickHouse, install `@hypequery/mcp` with its two companion packages, write a config file that describes your data, and register it with `claude mcp add clickhouse -- npx -y @hypequery/mcp --config "$PWD/mcp-config.mjs"`. Claude Code then gets three MCP tools: `list_datasets`, `get_dataset_schema` and `query_dataset`. The agent queries the datasets and measures you define in that file, and the server has no tool that runs SQL, so every number comes from one definition.
 
 The steps use the public ClickHouse playground and were run on 2026-11-08 with `@hypequery/mcp` 0.11.3.
 
@@ -65,11 +65,8 @@ const Flights = dataset('flights', {
   },
 });
 
-const avgDepartureDelay = Flights.metric('avgDepartureDelay', { measure: 'avgDepartureDelay' });
-const flightCount = Flights.metric('flights', { measure: 'flights' });
-
 export const datasets = publishDatasets()
-  .publish(Flights, { metrics: { avgDepartureDelay, flightCount } })
+  .publish(Flights)
   .build();
 
 export const analytics = createDatasetClient({ queryBuilder: db });

@@ -13,7 +13,7 @@ tags:
   - MCP
 ---
 
-To connect Codex to ClickHouse, install `@hypequery/mcp`, write a config file that describes your data, and run `codex mcp add clickhouse -- npx -y @hypequery/mcp --config "$PWD/mcp-config.mjs"`, or add the same server as a `[mcp_servers.clickhouse]` table in `~/.codex/config.toml`. Codex then has four MCP tools: `list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset`. They query the datasets and named metrics you define, and none of them accepts SQL, so the agent can't invent its own version of a metric.
+To connect Codex to ClickHouse, install `@hypequery/mcp`, write a config file that describes your data, and run `codex mcp add clickhouse -- npx -y @hypequery/mcp --config "$PWD/mcp-config.mjs"`, or add the same server as a `[mcp_servers.clickhouse]` table in `~/.codex/config.toml`. Codex then has three MCP tools: `list_datasets`, `get_dataset_schema` and `query_dataset`. They query the datasets and measures you define, and none of them accepts SQL, so the agent can't invent its own version of a metric.
 
 The examples use the public ClickHouse playground. The server side was run end to end on 2026-11-08 with `@hypequery/mcp` 0.11.3 and the commands come from `codex mcp add --help` in codex-cli 0.166.0.
 
@@ -63,11 +63,8 @@ const Flights = dataset('flights', {
   },
 });
 
-const avgDepartureDelay = Flights.metric('avgDepartureDelay', { measure: 'avgDepartureDelay' });
-const flightCount = Flights.metric('flights', { measure: 'flights' });
-
 export const datasets = publishDatasets()
-  .publish(Flights, { metrics: { avgDepartureDelay, flightCount } })
+  .publish(Flights)
   .build();
 
 export const analytics = createDatasetClient({ queryBuilder: db });
@@ -124,7 +121,7 @@ The server returned, with delays rounded to two decimals:
 | YV | 14.62 | 31,099 |
 | NK | 14.10 | 53,519 |
 
-These match a direct SQL query against the playground. For a stable KPI, Codex can call `query_metric` with the named `avgDepartureDelay` metric, `dimensions: ["year"]` and a `year gte 2019` filter. That returned 10.73 minutes for 2019, 1.94 for 2020, 9.24 for 2021 and 11.20 for 2022. The 2022 figure covers only January to March, the last rows in the playground table.
+These match a direct SQL query against the playground. For a stable KPI, Codex can call `query_dataset` with `measures: ["avgDepartureDelay"]`, `dimensions: ["year"]` and a `year gte 2019` filter. That returned 10.73 minutes for 2019, 1.94 for 2020, 9.24 for 2021 and 11.20 for 2022. The 2022 figure covers only January to March, the last rows in the playground table.
 
 ## How do I connect Codex to my own ClickHouse?
 

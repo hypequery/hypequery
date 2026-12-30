@@ -43,7 +43,7 @@ export interface FakeTenantEndpoint {
   close(): Promise<void>;
 }
 
-/** Cloud's tenant tool set only: no `query_metric`, nothing else. */
+/** Cloud's tenant tool set only, nothing else. */
 function tenantTools(executor: MCPToolExecutor): MCPToolExecutor {
   return {
     listTools: async (signal) => {

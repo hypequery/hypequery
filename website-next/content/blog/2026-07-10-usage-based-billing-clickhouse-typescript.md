@@ -13,6 +13,8 @@ tags:
   - Embedded analytics
 ---
 
+> **Update:** `@hypequery/datasets` 1.0 removes `.metric()`. Query the measures below by name instead, with `analytics.execute(Dataset, { measures: [...] })`, and serve the dataset rather than each metric. [Prepare for 1.0](/docs/datasets/prepare-for-1-0) shows the before and after.
+
 Usage-based billing has a requirement most analytics features do not: the number on the invoice and the number on the customer's usage dashboard must be **identical**. If the dashboard shows 41,300 API calls and the invoice charges for 41,882, you get a support ticket first and a churn conversation second.
 
 **Short answer:** append every billable event to a ClickHouse `usage_events` table, define usage and revenue once as tenant-scoped metrics in TypeScript with [hypequery Datasets](/blog/introducing-hypequery-datasets), and make both consumers — the invoicing job and the customer-facing usage page — execute that same definition. ClickHouse does the aggregation cheaply at any event volume; the [semantic layer](/clickhouse-semantic-layer) guarantees the two consumers cannot drift apart, and its tenant rules guarantee one customer never sees another customer's usage.

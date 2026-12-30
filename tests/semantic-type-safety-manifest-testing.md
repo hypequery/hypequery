@@ -47,12 +47,11 @@ They should cover:
 - Dataset queries with omitted `dimensions` do not expose dimension fields.
 - Dataset queries with omitted `measures` expose all measures.
 - `by` adds `period`; no `by` means no `period`.
-- Metric queries expose the metric value plus selected dimensions.
-- Unknown metric and dataset names are type errors with plain
+- Unknown dataset names are type errors with plain
   `InferApiType<typeof api>`.
-- `useMetric()` and `useDataset()` infer result rows from literal input objects.
+- `useDataset()` infers result rows from literal input objects.
 - Dataset endpoints inferred from a real `createAPI()` carry
-  `__hypequerySemantic.kind: 'dataset'` (not `'metric'`), and hook projection
+  `__hypequerySemantic.kind: 'dataset'`, and hook projection
   inference holds against that inferred Api, not only against hand-written
   Api fixtures.
 

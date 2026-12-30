@@ -25,12 +25,12 @@ A metric is a measure with a second name. Drop the metric and query the measure.
 
 **Keep the name callers use.** A metric's result column, and any `orderBy` or `having` on it, carries the metric's name. If `Orders.metric('sales', { measure: 'revenue' })` gave the measure another name, declare the measure as `sales` too, or update the callers.
 
-**Move off `backend` first.** Derived measures need a client built with `queryBuilder`. `createDatasetClient({ backend })` runs derived metrics but not derived measures. See [Custom backends](/docs/datasets/prepare-for-1-0#custom-backends).
+**Coming from `backend`?** 1.0 also removed `createDatasetClient({ backend })`, so build the client with `queryBuilder`. See [Custom backends](/docs/datasets/prepare-for-1-0#custom-backends).
 
 Before:
 
 <CodeBlock>
-```typescript
+```js
 const revenue = Orders.metric('revenue', { measure: 'revenue' });
 const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
 const averageOrderValue = Orders.metric('averageOrderValue', {

@@ -7,7 +7,7 @@ Give Claude Code, Cursor or Claude Desktop ClickHouse analytics from Python: a f
 `uv run agent.py` is a scripted agent (the tool calls an LLM client makes, minus the model) that launches `server.py` over stdio for tenant 153:
 
 ```text
-tools: get_dataset_schema, list_datasets, query_dataset, query_metric
+tools: get_dataset_schema, list_datasets, query_dataset
 
 "How many events by type did we have in October, and the error rate?"
   page_view    7689   170  0
@@ -75,7 +75,7 @@ Walkthrough: [ClickHouse MCP in Codex](https://hypequery.com/blog/clickhouse-mcp
 
 ## What it shows
 
-- **A fixed set of tools, nothing else** (`server.py`): `create_mcp_server` serves `list_datasets`, `get_dataset_schema` and `query_dataset`, plus `query_metric` once a metric endpoint is published (this seed has none): the same tools, schemas and `MCP_*` errors as `@hypequery/mcp`. There is no `run_sql`.
+- **A fixed set of tools, nothing else** (`server.py`): `create_mcp_server` serves `list_datasets`, `get_dataset_schema` and `query_dataset`: the same tools, schemas and `MCP_*` errors as `@hypequery/mcp`. There is no `run_sql`.
 - **Only what you publish** (`server.py`): each `add_dataset_endpoint(..., client_profile=ClientQueryProfile())` is an allowlist entry, and `add_client_contract_endpoint` is the catalog the tools are built from. The seed's `tenants` table is not in it, so the agent cannot see it.
 - **Tenant from the launch, not the prompt** (`server.py`, `analytics/datasets.py`): `authenticate` returns a `Principal` with `TENANT_ID` from the environment, `EndpointPolicy(tenant="required")` refuses tenant-free calls, `tenant_key` injects the predicate, and a `tenant_id` filter from the agent is rejected before it reaches ClickHouse.
 - **The same pipeline as HTTP, without a socket** (`server.py`): `ApiContractBackend` sends every tool call through `Api.handle`, so auth, policy and row caps are the ones an HTTP caller would meet, but nothing listens on a port. The bearer key is random per process.

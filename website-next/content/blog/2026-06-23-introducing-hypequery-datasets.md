@@ -14,6 +14,8 @@ tags:
   - Product analytics
 ---
 
+> **Update:** `@hypequery/datasets` 1.0 removes `.metric()`. Query the measures below by name instead, with `analytics.execute(Dataset, { measures: [...] })`, and serve the dataset rather than each metric. [Prepare for 1.0](/docs/datasets/prepare-for-1-0) shows the before and after.
+
 Today we are launching **hypequery Datasets**, a semantic layer for ClickHouse written in TypeScript.
 
 Datasets give the business meaning in your analytics system a home in your application code. You define the dimensions people can group by, the measures they can aggregate, the metrics the product depends on, and the tenant and time rules that every query must follow. The same definition can then power server code, background jobs, HTTP APIs, dashboards, and AI agents.
@@ -196,6 +198,6 @@ There are deliberate boundaries. Datasets are not a data transformation framewor
 
 You do not need to model the warehouse. Start with the ClickHouse table behind one real product surface. Define its dimensions and measures, promote the calculations that are already reused into metrics, and move one API or dashboard onto the dataset client.
 
-The quickest path is the [Datasets quick start](/docs/quick-start#route-2-datasets). The full model is covered in the [Datasets documentation](/docs/datasets/overview), including [metrics](/docs/datasets/metrics), [multi-tenancy](/docs/datasets/multi-tenancy), and [Serve integration](/docs/datasets/serve-integration).
+The quickest path is the [Datasets quick start](/docs/quick-start#route-2-datasets). The full model is covered in the [Datasets documentation](/docs/datasets/overview), including [measures](/docs/datasets/measures), [multi-tenancy](/docs/datasets/multi-tenancy), and [Serve integration](/docs/datasets/serve-integration).
 
 Datasets are available now. Define the meaning once, then make every consumer use it.

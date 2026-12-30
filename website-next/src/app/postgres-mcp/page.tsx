@@ -244,7 +244,7 @@ claude mcp list`,
         eyebrow: 'One governed contract',
         title: 'Publish the measures your product already trusts',
         description:
-          'Define dimensions, measures, relationships and the tenant column once in TypeScript. The quickstart exposes list_datasets, get_dataset_schema and query_dataset. Register named metrics to expose query_metric too.',
+          'Define dimensions, measures, relationships and the tenant column once in TypeScript. The quickstart exposes list_datasets, get_dataset_schema and query_dataset.',
         bullets: [
           'Agents see only the datasets you register, with the descriptions you write',
           'Fields, filters, ordering and limits are validated before any SQL is built',

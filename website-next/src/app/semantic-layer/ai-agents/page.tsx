@@ -24,7 +24,7 @@ const VERIFIED_ON = 'November 13, 2026';
 
 export const metadata = spokeMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
 
-// Type-checked against @hypequery/datasets 0.31.0 on 2026-11-13.
+// Checked against @hypequery/datasets 1.0 on 2026-12-30.
 const datasetCode = `// analytics/datasets.ts
 import { dataset, dimension, measure } from '@hypequery/datasets';
 
@@ -45,20 +45,18 @@ export const Orders = dataset('orders', {
     revenue: measure.sum('amount', { label: 'Revenue' }),
     orders: measure.count('id', { label: 'Orders' }),
   },
-});
+});`;
 
-export const revenue = Orders.metric('revenue', { measure: 'revenue' });`;
-
-// Argument names from @hypequery/mcp's query_metric input schema.
+// Argument names from @hypequery/mcp's query_dataset input schema.
 const toolCallCode = `// The agent calls a tool; it never writes SQL.
 // tools: list_datasets, get_dataset_schema,
-//        query_metric, query_dataset
+//        query_dataset
 {
-  "name": "query_metric",
+  "name": "query_dataset",
   "arguments": {
     "dataset": "orders",
-    "metric": "revenue",
     "dimensions": ["country"],
+    "measures": ["revenue"],
     "grain": "month",
     "limit": 12
   }
@@ -101,7 +99,7 @@ const optionsRows = [
   [
     'hypequery',
     '@hypequery/mcp (TypeScript) or the Python package, over stdio or HTTP with your app’s auth',
-    'list_datasets, get_dataset_schema, query_metric, query_dataset',
+    'list_datasets, get_dataset_schema, query_dataset',
     'None',
     'Tenant from server config or the caller’s verified credential; tenant filters from the agent are rejected',
     'ClickHouse and Postgres (Postgres from TypeScript)',
@@ -327,7 +325,7 @@ export default function SemanticLayerAiAgentsPage() {
             <Link href="/clickhouse-mcp" className={inlineLink}>
               @hypequery/mcp
             </Link>{' '}
-            turns it into four tools. Nothing outside the published datasets is reachable. For an assistant inside your
+            turns it into three tools. Nothing outside the published datasets is reachable. For an assistant inside your
             own product,{' '}
             <Link href="/clickhouse-ai" className={inlineLink}>
               @hypequery/agent
@@ -353,8 +351,7 @@ export default function SemanticLayerAiAgentsPage() {
             <h3 className="text-[17px] font-medium tracking-tight text-text">No SQL tool</h3>
             <p className="mt-3 text-sm leading-6 text-text-muted">
               The tools are <code className={inlineCode}>list_datasets</code>,{' '}
-              <code className={inlineCode}>get_dataset_schema</code>, <code className={inlineCode}>query_metric</code>{' '}
-              and <code className={inlineCode}>query_dataset</code>. Generated SQL can be returned for debugging, but
+              <code className={inlineCode}>get_dataset_schema</code> and <code className={inlineCode}>query_dataset</code>. Generated SQL can be returned for debugging, but
               the agent cannot send its own.
             </p>
           </div>

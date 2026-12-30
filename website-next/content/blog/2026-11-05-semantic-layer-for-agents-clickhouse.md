@@ -14,6 +14,8 @@ tags:
   - Semantic layer
 ---
 
+> **Update:** this comparison ran on `@hypequery/datasets` 0.x. From 1.0 the governed server has no `query_metric`: agents ask for the same measures, derived ones included, through `query_dataset`. [Prepare for 1.0](/docs/datasets/prepare-for-1-0) covers the change.
+
 > **DRAFT: results pending.** Everything in this post except the experiment numbers is written against code and fixtures that exist in the repo today. Every cell marked `TBD` comes from the harness run and must not be filled in by hand. The working title, *"We let Claude query ClickHouse two ways. One leaked another tenant's revenue."*, should only replace the current title if Arm A actually leaks in the published run. If it doesn't, keep this title and report the zero.
 
 ClickHouse is where product and event data ends up: clickstreams, orders, usage meters, the tables behind your customer-facing dashboards. So when a team wants an agent to answer "how did revenue move last week?", the obvious step is to connect it to ClickHouse through an MCP server that runs whatever SQL the model writes.

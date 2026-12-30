@@ -156,9 +156,9 @@ It also has dynamic tools, which put it between a raw SQL server and a governed 
 
 ## How is a governed MCP server like @hypequery/mcp different?
 
-A governed MCP server exposes the analytics you defined in code as typed tools, so the agent asks for "revenue by region" by name and never writes SQL. `@hypequery/mcp` turns datasets defined with `@hypequery/datasets` into four tools: `list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset`. The tool input schemas are generated from your definitions, so an unknown field or filter operator is rejected before anything reaches ClickHouse.
+A governed MCP server exposes the analytics you defined in code as typed tools, so the agent asks for "revenue by region" by name and never writes SQL. `@hypequery/mcp` turns datasets defined with `@hypequery/datasets` into three tools: `list_datasets`, `get_dataset_schema` and `query_dataset`. The tool input schemas are generated from your definitions, so an unknown field or filter operator is rejected before anything reaches ClickHouse.
 
-A dataset maps a table to dimensions and measures, and named metrics sit on top:
+A dataset maps a table to dimensions and measures:
 
 ```typescript
 // analytics/datasets.ts
@@ -177,8 +177,6 @@ export const Orders = dataset("orders", {
     orderCount: measure.count("id", { label: "Orders" }),
   },
 })
-
-export const revenue = Orders.metric("revenue", { measure: "revenue", label: "Revenue" })
 ```
 
 The MCP config exports the published registry and a dataset client. Anything left out of `datasets` cannot be listed, inspected or queried:
@@ -187,7 +185,7 @@ The MCP config exports the published registry and a dataset client. Anything lef
 // mcp-config.ts (compile to JS before pointing the server at it)
 import { createQueryBuilder } from "@hypequery/clickhouse"
 import { createDatasetClient, publishDatasets } from "@hypequery/datasets"
-import { Orders, revenue } from "./analytics/datasets.js"
+import { Orders } from "./analytics/datasets.js"
 
 const db = createQueryBuilder({
   url: process.env.CLICKHOUSE_URL!,
@@ -196,7 +194,7 @@ const db = createQueryBuilder({
   database: process.env.CLICKHOUSE_DATABASE!,
 })
 
-export const datasets = publishDatasets().publish(Orders, { metrics: { revenue } }).build()
+export const datasets = publishDatasets().publish(Orders).build()
 export const analytics = createDatasetClient({ queryBuilder: db })
 ```
 
@@ -223,11 +221,11 @@ Asked "what was revenue by region last month?", the agent sends a call like this
 
 ```json
 {
-  "name": "query_metric",
+  "name": "query_dataset",
   "arguments": {
     "dataset": "orders",
-    "metric": "revenue",
     "dimensions": ["region"],
+    "measures": ["revenue"],
     "filters": [
       { "field": "createdAt", "operator": "gte", "value": "2026-10-01" },
       { "field": "createdAt", "operator": "lt", "value": "2026-11-01" }

@@ -38,8 +38,8 @@ export const api = serve({
       description: 'Query builder used to execute dataset endpoints. Required when `datasets` are provided (or supply it via `context`).',
     },
     semanticPaths: {
-      type: "{ datasets?: string }",
-      description: "Override the path prefixes for semantic endpoints. Defaults to `{ datasets: '/datasets' }`.",
+      type: "{ discovery?: string; datasets?: string; contract?: string }",
+      description: "Override the paths of the semantic endpoints. Datasets default to `/datasets` and the contract to `/contract`.",
     },
     basePath: {
       type: 'string',

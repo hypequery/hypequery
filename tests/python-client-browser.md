@@ -26,12 +26,12 @@ Use the Playwright CLI's `open`, `snapshot` and `click` commands, observing fres
 snapshot references. Store screenshots/traces under `output/playwright/`.
 
 1. Open `http://127.0.0.1:8791`. Wait for **Ready**. Principal A's dataset has
-   null/UK/US groups with revenues `30`/`10`/`20`; metric `sales` is `60`.
+   null/UK/US groups with revenues `30`/`10`/`20`; the ungrouped total is `60`.
    Values must be strings, and the null country must remain null.
 2. Click **Load next page** twice, taking a snapshot after each click. Exactly
    three one-row pages appear, without duplicates; the button becomes disabled.
 3. Click **Switch principal**. Wait for **Ready**. Principal B sees CA=`100`,
-   UK=`900`, metric `sales`=`1000`, and a fresh one-page pagination result. No
+   UK=`900`, total=`1000`, and a fresh one-page pagination result. No
    principal A values may appear in B's dataset or pages. Both clients share one
    TanStack cache, with distinct principal/schema cache scopes.
 4. Inspect network requests: mounted `/mounted/v1/orders` and `/mounted/v1/sales`

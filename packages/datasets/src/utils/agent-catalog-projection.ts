@@ -1,13 +1,11 @@
-import { windowCatalogMetadata, type WindowCatalogMetadata } from './window-catalog-metadata.js';
 /**
  * Per-source projections behind `projectAgentSafeCatalog()`.
  *
  * Each function maps one dataset representation onto the logical shape an agent
  * may see. They all apply the same rules — drop dimensions that are neither
  * filterable nor groupable, keep only filters whose field survived that drop,
- * snapshot semantic metadata, and
- * sort every collection by name — so the projection is deterministic regardless
- * of which source produced it.
+ * snapshot semantic metadata, and sort every collection by name — so the
+ * projection is deterministic regardless of which source produced it.
  */
 
 import { datasetAllowedFilters, datasetRelationshipMeasures, datasetSegments } from '@hypequery/protocol';
@@ -16,6 +14,7 @@ import type {
   ProtocolDatasetFilter,
   ProtocolDeploymentDatasetAnyVersion,
 } from '@hypequery/protocol';
+import { windowCatalogMetadata, type WindowCatalogMetadata } from './window-catalog-metadata.js';
 import type {
   AgentCatalogDataset,
   AgentCatalogDimension,

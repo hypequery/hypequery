@@ -56,10 +56,8 @@ function endpointSchema(contract: ProtocolClientContract, endpoint: ProtocolClie
     offset: z.number().int().min(0).max(caps.maxOffset).optional(),
     includeMeta: (endpoint.metadata ? z.boolean() : z.literal(false)).optional(),
   };
-  {
-    fields.measures = z.array(enumeration(Object.keys(endpoint.measures))).max(caps.maxMeasures).optional();
-    fields.having = z.array(predicates(endpoint, true)).max(caps.maxPredicates).optional();
-  }
+  fields.measures = z.array(enumeration(Object.keys(endpoint.measures))).max(caps.maxMeasures).optional();
+  fields.having = z.array(predicates(endpoint, true)).max(caps.maxPredicates).optional();
   if (endpoint.time) {
     fields[transport === 'http' ? 'by' : 'grain'] = enumeration(endpoint.time.grains).optional();
     if (endpoint.time.timezone) fields.timezone = z.string().optional();

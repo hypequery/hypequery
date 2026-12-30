@@ -210,7 +210,7 @@ claude mcp list`,
         eyebrow: 'MCP server',
         title: 'Serve your datasets, then expose them over MCP',
         description:
-          '@hypequery/mcp exposes four tools over stdio or HTTP: list_datasets, get_dataset_schema, query_metric and query_dataset. The agent never writes or receives SQL.',
+          '@hypequery/mcp exposes three tools over stdio or HTTP: list_datasets, get_dataset_schema and query_dataset. The agent never writes or receives SQL.',
         paragraphs: [
           'hypequery mcp serves the datasets your Serve API already registers, and hypequery mcp app:api does the same for a Python API. Add --http to serve them at a URL, behind a shared key, your app\'s auth or OAuth.',
           'Because MCP queries go through the same dataset definitions as the rest of your application, validation and the meaning of each measure do not fork into an agent-only implementation.',

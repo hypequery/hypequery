@@ -710,7 +710,7 @@ export default async function ClickHouseEmbeddedAnalyticsPage() {
             <h3 className={marketing.cardTitle}>React dashboards</h3>
             <p className="mt-3 text-sm leading-6 text-text-muted">
               <code className={inlineCode}>@hypequery/react</code> gives typed hooks such as{' '}
-              <code className={inlineCode}>useDataset</code> and <code className={inlineCode}>useMetric</code>, built on
+              <code className={inlineCode}>useDataset</code> and <code className={inlineCode}>useInfiniteDataset</code>, built on
               TanStack Query. You render with your own chart components, so the dashboard looks like the rest of your
               product. See{' '}
               <Link href="/clickhouse-react" className={inlineLink}>

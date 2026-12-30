@@ -9,13 +9,13 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false 
 
 function Results() {
   const query = hooks.useDataset('orders', { dimensions: ['country'], measures: ['revenue'], orderBy: [{ field: 'country', direction: 'asc' }] });
-  const metric = hooks.useMetric('sales', {});
+  const total = hooks.useDataset('orders', { measures: ['revenue'] });
   const pages = hooks.useInfiniteDataset('orders', { dimensions: ['country'], measures: ['revenue'], orderBy: [{ field: 'country', direction: 'asc' }], limit: 1 });
-  const error = query.error ?? metric.error ?? pages.error;
+  const error = query.error ?? total.error ?? pages.error;
   return <>
-    <p role="status">{error ? `HTTP ${error.status}` : query.data && metric.data && pages.data ? 'Ready' : 'Loading'}</p>
+    <p role="status">{error ? `HTTP ${error.status}` : query.data && total.data && pages.data ? 'Ready' : 'Loading'}</p>
     <h2>Dataset</h2><pre id="dataset">{JSON.stringify(query.data?.data)}</pre>
-    <h2>Metric</h2><pre id="metric">{JSON.stringify(metric.data?.data)}</pre>
+    <h2>Total</h2><pre id="total">{JSON.stringify(total.data?.data)}</pre>
     <h2>Pages</h2><pre id="pages">{JSON.stringify(pages.data?.pages.map(page => page.data))}</pre>
     <button disabled={!pages.hasNextPage || pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>Load next page</button>
   </>;

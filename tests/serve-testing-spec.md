@@ -3,7 +3,7 @@
 A self-contained test plan for `@hypequery/serve`, written so it can be handed to an
 agent/model and executed end-to-end. It builds **two real, inspectable apps**:
 
-- `hq-serve-test/` — a standalone runtime app (queries + metrics + datasets, auth, CORS, rate limiting, observability) you drive with `curl` and inspect at `/docs` and `/openapi.json`.
+- `hq-serve-test/` — a standalone runtime app (queries + datasets, auth, CORS, rate limiting, observability) you drive with `curl` and inspect at `/docs` and `/openapi.json`.
 - `hq-serve-next/` — a Next.js app mounting the same `api` via the fetch adapter (optional but recommended).
 
 - **Package under test:** `@hypequery/serve` (`v0.2.1`)
@@ -43,7 +43,7 @@ npx tsc --init --module nodenext --moduleResolution nodenext --target es2022 --s
 hq-serve-test/
   src/
     client.ts            # createQueryBuilder against YOUR ClickHouse
-    datasets/target.ts    # TargetPublic (no tenantKey) + metrics — used by §1–§5, §8–§12
+    datasets/target.ts    # TargetPublic (no tenantKey) — used by §1–§5, §8–§12
     datasets/target-tenant.ts # the tenant-keyed Target (tenantKey: 'K') — used by §6
     queries.ts           # initServe + query + serve  → exports `api`
     server.ts            # api.start({ port: 4000 })
@@ -57,8 +57,7 @@ hq-serve-test/
 
 `src/datasets/target.ts` defines **`TargetPublic`** — the datasets spec's `Target`
 (`src/datasets/target.ts`, §0.6 there) **but with no `tenantKey`** — so the general
-semantic-endpoint tests (§4) don't each require tenant context. Export `TargetPublic` plus
-the metrics `total` and `avgPerRow`.
+semantic-endpoint tests (§4) don't each require tenant context. Export `TargetPublic`.
 
 `src/datasets/target-tenant.ts` re-exports the **tenant-keyed `Target`** (`tenantKey: 'K'`)
 for §6 only.
@@ -72,7 +71,7 @@ for §6 only.
 import { initServe } from '@hypequery/serve';
 import { z } from 'zod';
 import { db } from './client.js';
-import { TargetPublic, total, avgPerRow } from './datasets/target.js';
+import { TargetPublic } from './datasets/target.js';
 
 const { query, serve } = initServe({
   context: () => ({ db }),
@@ -96,7 +95,6 @@ export const health = query({ requiresAuth: false, query: async () => ({ ok: tru
 export const api = serve({
   queryBuilder: db,
   queries: { recentRows, health },
-  metrics: { total, avgPerRow },
   datasets: { target: TargetPublic },
 });
 
@@ -146,10 +144,10 @@ In `embedded.ts`: all three return identical results for `api.run('recentRows', 
 `typeof api.handler === 'function'`. Used by adapters (§7).
 
 ### S2.7 — `api.describe()`
-Writes to `out/describe.json`. **Pass:** `.queries` lists `recentRows`, `health`, the metric `total`/`avgPerRow`, and `dataset:target`, each with method, path, auth requirements, contract metadata.
+Writes to `out/describe.json`. **Pass:** `.queries` lists `recentRows`, `health`, and `dataset:target`, each with method, path, auth requirements, contract metadata.
 
 ### S2.8 — `api.manifest()`
-Writes `out/manifest.json`. **Pass:** keys map to `{ method, path }`, e.g. `total → { method:'POST', path:'/metrics/total' }`, `dataset:target → { method:'POST', path:'/datasets/target/query' }`. JSON-serializable.
+Writes `out/manifest.json`. **Pass:** keys map to `{ method, path }`, e.g. `dataset:target → { method:'POST', path:'/datasets/target/query' }`. JSON-serializable.
 
 ### S2.9 — `api.use` / `api.useAuth`
 `api.use(mw)` adds global middleware (see S8). `api.useAuth(strategy)` appends a strategy after creation (see S5).
@@ -159,7 +157,7 @@ Writes `out/manifest.json`. **Pass:** keys map to `{ method, path }`, e.g. `tota
 ## 3. HTTP + OpenAPI + docs (`http-openapi.mdx`)
 
 ### S3.1 — `/openapi.json`
-`curl .../api/analytics/openapi.json | jq` → valid OpenAPI; includes paths for queries AND semantic endpoints (`/metrics/total`, `/datasets/target/query`). Save to `out/openapi.json`.
+`curl .../api/analytics/openapi.json | jq` → valid OpenAPI; includes paths for queries AND the dataset endpoint (`/datasets/target/query`). Save to `out/openapi.json`.
 
 ### S3.2 — OpenAPI customization
 A `serve({ openapi: { title, version, servers } })` variant reflects the custom title/version/servers in the document.
@@ -172,29 +170,29 @@ A `serve({ openapi: { title, version, servers } })` variant reflects the custom 
 
 ---
 
-## 4. Semantic metric/dataset endpoints (`datasets/serve-integration.mdx`)
+## 4. Dataset endpoints (`datasets/serve-integration.mdx`)
 
 ### S4.1 — Generated endpoints
-`POST /metrics/total` and `POST /datasets/target/query` exist (no `api.route` needed) and appear in OpenAPI/docs.
+`POST /datasets/target/query` exists (no `api.route` needed) and appears in OpenAPI/docs.
 
-### S4.2 — Metric endpoint input
+### S4.2 — Dataset endpoint input
 ```bash
-curl -X POST .../api/analytics/metrics/total -H 'content-type: application/json' \
-  -d '{"dimensions":["category"],"filters":[{"field":"category","operator":"eq","value":"V"}],"orderBy":[{"field":"total","direction":"desc"}],"limit":10}'
+curl -X POST .../api/analytics/datasets/target/query -H 'content-type: application/json' \
+  -d '{"dimensions":["category"],"measures":["total"],"filters":[{"field":"category","operator":"eq","value":"V"}],"orderBy":[{"field":"total","direction":"desc"}],"limit":10}'
 ```
-**Pass:** `{ data: [...] }` rows; validated against the metric contract.
+**Pass:** `{ data: [...] }` rows; validated against the dataset contract.
 
-### S4.3 — Dataset endpoint input
-`POST /datasets/target/query` with `dimensions`+`measures` returns `{ data }`.
+### S4.3 — Derived measure
+The same request with `measures: ['avgPerRow']` returns `total / rows` per category.
 
 ### S4.4 — Validation
 Unknown dimension / disallowed filter operator → 4xx with validation error body.
 
 ### S4.5 — `maxLimit` clamping (not rejection)
-Register `metrics: { total: { metric: total, maxLimit: 5 } }`. Request `limit: 1000` → response clamps to 5 rows (not a 4xx). Confirm.
+Register `datasets: { target: { dataset: TargetPublic, maxLimit: 5 } }`. Request `limit: 1000` → response clamps to 5 rows (not a 4xx). Confirm.
 
 ### S4.6 — `semanticPaths` override
-`serve({ semanticPaths: { metrics: '/api/metrics', datasets: '/api/data' } })` → endpoints move to `POST /api/metrics/total` and `POST /api/data/target/query`.
+`serve({ semanticPaths: { datasets: '/api/data' } })` → the endpoint moves to `POST /api/data/target/query`.
 
 ### S4.7 — Pagination
 `POST /datasets/target/query` with `{ limit:50, offset:50 }` → response reports served `offset` and `hasMore`.
@@ -203,10 +201,10 @@ Register `metrics: { total: { metric: total, maxLimit: 5 } }`. Request `limit: 1
 Body `includeMeta: true` OR header `x-include-meta: true` switches response to `{ data, meta }` with generated SQL, timing, rowCount, tenant, pagination.
 
 ### S4.9 — `queryBuilder` requirement
-A `serve({ metrics })` with **no** `queryBuilder` and no `db` in context → construction/first-call error. Confirm the requirement; supplying via `context: () => ({ db })` also satisfies it.
+A `serve({ datasets })` with **no** `queryBuilder` and no `db` in context → construction/first-call error. Confirm the requirement; supplying via `context: () => ({ db })` also satisfies it.
 
 ### S4.10 — Per-entry options
-`metrics: { total: { metric, requiredRoles, cache, maxLimit, middlewares } }` and `datasets: { target: { dataset, ... } }` register with those options (auth tested §5, cache observable via timing/`meta`, middleware §8).
+`datasets: { target: { dataset, requiredRoles, cache, maxLimit, middlewares } }` registers with those options (auth tested §5, cache observable via timing/`meta`, middleware §8).
 
 ---
 
@@ -262,7 +260,7 @@ an auth strategy that resolves a tenant (e.g. `x-tenant` header → `auth.tenant
 `serve({ tenant: { extract: (auth) => auth.tenantId, required: true, column: 'K' } })`. A query with a tenant in auth auto-injects `K = <tenant>`; missing tenant when `required: true` → rejected.
 
 ### S6.2 — Semantic endpoints use dataset `tenantKey`
-With the tenant-keyed `Target` (`tenantKey: 'K'`) registered, the metric/dataset endpoints pull tenant identity from auth (via serve `tenant.extract`) and inject the dataset's `tenantKey` predicate. Drive `POST /metrics/total` as tenant `K0` and `K1`; each response must equal the raw `SELECT sum(N1) ... WHERE K='K0'`/`'K1'` ground truth and be disjoint. A request with no tenant → rejected (fail-closed).
+With the tenant-keyed `Target` (`tenantKey: 'K'`) registered, the dataset endpoint pulls tenant identity from auth (via serve `tenant.extract`) and injects the dataset's `tenantKey` predicate. Drive `POST /datasets/target/query` as tenant `K0` and `K1`; each response must equal the raw `SELECT sum(N1) ... WHERE K='K0'`/`'K1'` ground truth and be disjoint. A request with no tenant → rejected (fail-closed).
 
 ### S6.3 — Per-query `tenant` override
 A `query({ tenant: ... })` overrides global tenant rules for that endpoint (e.g. a trusted job query). Confirm.
@@ -303,7 +301,7 @@ Create `app/api/hypequery/[...hq]/route.ts` exporting `GET/POST/OPTIONS = create
 Add a timing middleware that logs `durationMs`. Hit any endpoint → log appears, response unchanged. Confirm it also wraps semantic endpoints.
 
 ### S8.2 — Per-entry middleware
-`metrics: { total: { metric, middlewares: [auditLog] } }` → `auditLog` runs only for `/metrics/total`, not other endpoints.
+`datasets: { target: { dataset, middlewares: [auditLog] } }` → `auditLog` runs only for `/datasets/target/query`, not other endpoints.
 
 ### S8.3 — `api.describe()` for tooling
 Already in S2.7 — confirm semantic endpoints included with contract metadata.
@@ -393,5 +391,5 @@ Per scenario: request (curl/code), expected status + body shape, actual, PASS/FA
 
 - **`npx hypequery serve` (FIXED).** `http-openapi.mdx` previously showed `npx hypequery serve src/analytics/queries.ts --port 8080` under "Production," but the CLI has no `serve` command (only `init`, `dev`, `generate`, `generate:types`, `generate:datasets`, `help`). The doc now points to `api.start({ port })` / mounting `api.handler` for production. Confirm the `serve` line is gone.
 - **Auto-route path prefix:** `http-openapi.mdx` says every query is reachable at `POST /queries/<key>` automatically. Confirm the prefix (`/queries/...`) and how it composes with `basePath` (S2.1). Note actual path in the report.
-- **`maxLimit` clamps, not rejects** (S4.5) — verify this holds for both metric and dataset endpoints, since it's an easy regression.
-- **`queryBuilder` requirement timing:** docs say it's required when `metrics`/`datasets` are present, or supplied via `context`. Record whether a missing builder fails at `serve()` construction or at first request (S4.9).
+- **`maxLimit` clamps, not rejects** (S4.5) — it's an easy regression.
+- **`queryBuilder` requirement timing:** docs say it's required when `datasets` is present, or supplied via `context`. Record whether a missing builder fails at `serve()` construction or at first request (S4.9).

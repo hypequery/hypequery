@@ -1,14 +1,14 @@
 # Testing @hypequery/datasets
 
-Complete user-facing guide to testing datasets, metrics, and semantic queries.
+Complete user-facing guide to testing datasets, measures, and semantic queries.
 
 ## Table of Contents
 
 1. [Quick Start](#quick-start)
 2. [Create the client](#create-the-client)
 3. [Testing Datasets](#testing-datasets)
-4. [Testing Metrics](#testing-metrics)
-5. [Testing Derived Metrics](#testing-derived-metrics)
+4. [Testing Measures](#testing-measures)
+5. [Testing Derived Measures](#testing-derived-measures)
 6. [Testing with Filters](#testing-with-filters)
 7. [Testing Time Graining](#testing-time-graining)
 8. [Testing Tenant Isolation](#testing-tenant-isolation)
@@ -51,7 +51,7 @@ const analytics = createDatasetClient({ queryBuilder });
 ### Test 1: Execute a Simple Dataset Query
 
 ```typescript
-import { dataset, dimension, measure } from '@hypequery/datasets';
+import { dataset, dimension, divide, measure, nullIfZero } from '@hypequery/datasets';
 
 const Orders = dataset('orders', {
   source: 'orders',
@@ -62,6 +62,11 @@ const Orders = dataset('orders', {
   measures: {
     revenue: measure.sum('amount'),
     count: measure.count('id'),
+    avgOrderValue: measure.derived({
+      uses: ['revenue', 'count'],
+      formula: ({ revenue, count }) => divide(revenue, nullIfZero(count)),
+      label: 'Average Order Value',
+    }),
   },
 });
 
@@ -77,28 +82,6 @@ console.log('Dataset query result:', result);
 //   data: [
 //     { country: 'US', revenue: 50000, count: 120 },
 //     { country: 'UK', revenue: 30000, count: 85 }
-//   ]
-// }
-```
-
-### Test 2: Execute a Simple Metric
-
-```typescript
-const totalRevenue = Orders.metric('totalRevenue', {
-  measure: 'revenue',
-  label: 'Total Revenue',
-});
-
-const result = await analytics.execute(totalRevenue, {
-  dimensions: ['country'],
-});
-
-console.log('Metric result:', result);
-// Expected output:
-// {
-//   data: [
-//     { country: 'US', totalRevenue: 50000 },
-//     { country: 'UK', totalRevenue: 30000 }
 //   ]
 // }
 ```
@@ -156,38 +139,24 @@ console.log('Generated SQL:', sql);
 
 ---
 
-## Testing Metrics
+## Testing Measures
 
-### Test: Basic Metric
+### Test: One Total
 
 ```typescript
-const orderCount = Orders.metric('orderCount', {
-  measure: 'count',
-  label: 'Order Count',
-});
-
-const result = await analytics.execute(orderCount);
+const result = await analytics.execute(Orders, { measures: ['count'] });
 
 console.log('Total order count:', result.data);
 // Expected:
-// { data: [{ orderCount: 205 }] }
+// [{ count: 205 }]
 ```
 
-### Test: Metric with Dimensions
+### Test: Measure with Filters
 
 ```typescript
-const result = await analytics.execute(totalRevenue, {
-  dimensions: ['country', 'status'],
-});
-
-console.log('Revenue breakdown:', result.data);
-```
-
-### Test: Metric with Filters
-
-```typescript
-const result = await analytics.execute(totalRevenue, {
+const result = await analytics.execute(Orders, {
   dimensions: ['country'],
+  measures: ['revenue'],
   filters: [
     { field: 'status', operator: 'eq', value: 'completed' }
   ],
@@ -198,53 +167,34 @@ console.log('Completed orders revenue:', result.data);
 
 ---
 
-## Testing Derived Metrics
+## Testing Derived Measures
 
-Derived metrics combine multiple base metrics using formulas.
+A derived measure combines other measures of its dataset with a formula, like `avgOrderValue` in the setup above.
 
 ```typescript
-import { divide, nullIfZero } from '@hypequery/datasets';
-
-const avgOrderValue = Orders.metric('avgOrderValue', {
-  uses: { totalRevenue, orderCount },
-  formula: ({ totalRevenue, orderCount }) =>
-    divide(totalRevenue, nullIfZero(orderCount)),
-  label: 'Average Order Value',
-});
-
-const result = await analytics.execute(avgOrderValue, {
+const result = await analytics.execute(Orders, {
   dimensions: ['country'],
+  measures: ['avgOrderValue'],
 });
 
 console.log('Average order value by country:', result.data);
 // Expected:
-// {
-//   data: [
-//     { country: 'US', avgOrderValue: 416.67 },
-//     { country: 'UK', avgOrderValue: 352.94 }
-//   ]
-// }
+// [
+//   { country: 'US', avgOrderValue: 416.67 },
+//   { country: 'UK', avgOrderValue: 352.94 }
+// ]
 ```
 
-### Test: Inspect Generated SQL for Derived Metrics
+### Test: Inspect Generated SQL for Derived Measures
 
 ```typescript
-const sql = analytics.toSQL(avgOrderValue, {
+const sql = analytics.toSQL(Orders, {
   dimensions: ['country'],
+  measures: ['avgOrderValue'],
 });
 
-console.log('Derived metric SQL:', sql);
-// Expected: CTE-based query with base metrics in WITH clause
-// WITH base AS (
-//   SELECT country,
-//          SUM(amount) AS totalRevenue,
-//          COUNT(id) AS orderCount
-//   FROM orders
-//   GROUP BY country
-// )
-// SELECT country,
-//        totalRevenue / NULLIF(orderCount, 0) AS avgOrderValue
-// FROM base
+console.log('Derived measure SQL:', sql);
+// Expected: a WITH clause computes the inputs, and the outer SELECT applies the formula
 ```
 
 ---
@@ -280,10 +230,9 @@ const OrdersWithFilters = dataset('orders', {
   },
 });
 
-const revenue = OrdersWithFilters.metric('revenue', { measure: 'revenue' });
-
 // This will work
-const validResult = await analytics.execute(revenue, {
+const validResult = await analytics.execute(OrdersWithFilters, {
+  measures: ['revenue'],
   filters: [
     { field: 'status', operator: 'eq', value: 'completed' }
   ],
@@ -291,7 +240,8 @@ const validResult = await analytics.execute(revenue, {
 
 // This will throw an error (operator not allowed)
 try {
-  await analytics.execute(revenue, {
+  await analytics.execute(OrdersWithFilters, {
+    measures: ['revenue'],
     filters: [
       { field: 'status', operator: 'like', value: '%complete%' }
     ],
@@ -305,7 +255,8 @@ try {
 ### Test: Multiple Filters
 
 ```typescript
-const result = await analytics.execute(totalRevenue, {
+const result = await analytics.execute(Orders, {
+  measures: ['revenue'],
   dimensions: ['country'],
   filters: [
     { field: 'status', operator: 'eq', value: 'completed' },
@@ -320,7 +271,7 @@ console.log('Filtered revenue:', result.data);
 
 ## Testing Time Graining
 
-Time graining allows you to aggregate metrics by time periods.
+Time graining allows you to aggregate measures by time periods.
 
 ### Test: Dataset with Time Key
 
@@ -336,10 +287,9 @@ const OrdersWithTime = dataset('orders', {
   },
 });
 
-const revenue = OrdersWithTime.metric('revenue', { measure: 'revenue' });
-
 // Daily revenue
-const dailyResult = await analytics.execute(revenue, {
+const dailyResult = await analytics.execute(OrdersWithTime, {
+  measures: ['revenue'],
   by: 'day',
   orderBy: [{ field: 'period', direction: 'asc' }],
 });
@@ -355,7 +305,8 @@ console.log('Daily revenue:', dailyResult.data);
 // }
 
 // Monthly revenue
-const monthlyResult = await analytics.execute(revenue, {
+const monthlyResult = await analytics.execute(OrdersWithTime, {
+  measures: ['revenue'],
   by: 'month',
 });
 
@@ -367,38 +318,6 @@ console.log('Monthly revenue:', monthlyResult.data);
 //     { period: '2024-02-01', revenue: 180000 }
 //   ]
 // }
-```
-
-### Test: Grained Metric Refs
-
-You can pre-grain a metric:
-
-```typescript
-const monthlyRevenue = revenue.by('month');
-
-// Now it's always grained by month
-const result = await analytics.execute(monthlyRevenue, {
-  dimensions: ['country'],
-});
-
-console.log('Monthly revenue by country:', result.data);
-// Expected:
-// {
-//   data: [
-//     { country: 'US', period: '2024-01-01', monthlyRevenue: 120000 },
-//     { country: 'UK', period: '2024-01-01', monthlyRevenue: 30000 }
-//   ]
-// }
-
-// This will throw an error (conflicting grain)
-try {
-  await analytics.execute(monthlyRevenue, {
-    by: 'week'  // ← Can't override the grain
-  });
-} catch (error) {
-  console.error('Expected error:', error.message);
-  // Error: Metric "revenue" is already grained by "month"
-}
 ```
 
 ---
@@ -421,10 +340,9 @@ const TenantOrders = dataset('tenant_orders', {
   },
 });
 
-const tenantRevenue = TenantOrders.metric('revenue', { measure: 'revenue' });
-
 // Execute with tenant context
-const result = await analytics.execute(tenantRevenue, {
+const result = await analytics.execute(TenantOrders, {
+  measures: ['revenue'],
   dimensions: ['country'],
 }, {
   tenantId: 'tenant-123',  // ← Runtime tenant isolation
@@ -433,7 +351,8 @@ const result = await analytics.execute(tenantRevenue, {
 console.log('Tenant-scoped revenue:', result.data);
 
 // Check the generated SQL includes tenant filter
-const sql = analytics.toSQL(tenantRevenue, {
+const sql = analytics.toSQL(TenantOrders, {
+  measures: ['revenue'],
   dimensions: ['country'],
 }, {
   tenantId: 'tenant-123',
@@ -448,7 +367,8 @@ console.log('SQL with tenant filter:', sql);
 ```typescript
 // This will throw an error if dataset has tenantKey but no tenantId provided
 try {
-  await analytics.execute(tenantRevenue, {
+  await analytics.execute(TenantOrders, {
+  measures: ['revenue'],
     dimensions: ['country'],
   });  // ← Missing tenantId in context
 } catch (error) {
@@ -481,7 +401,8 @@ const TenantOrdersWithFilter = dataset('tenant_orders', {
 
 // When runtime tenant isolation is active, manual tenant filters are rejected
 try {
-  await analytics.execute(tenantRevenue, {
+  await analytics.execute(TenantOrders, {
+  measures: ['revenue'],
     filters: [
       { field: 'tenantId', operator: 'eq', value: 'tenant-456' }
     ],
@@ -525,12 +446,14 @@ Error: Cannot filter on tenant field "tenantId" when runtime tenant isolation is
 **Solution:** Don't include tenant field in filters when passing `tenantId` in execution context:
 ```typescript
 // ✗ Wrong
-await analytics.execute(metric, {
+await analytics.execute(Orders, {
+  measures: ['revenue'],
   filters: [{ field: 'tenantId', operator: 'eq', value: 'tenant-123' }]
 }, { tenantId: 'tenant-123' });
 
 // ✓ Correct
-await analytics.execute(metric, {
+await analytics.execute(Orders, {
+  measures: ['revenue'],
   filters: []  // No tenant filter needed
 }, { tenantId: 'tenant-123' });  // Tenant injected automatically
 ```
@@ -551,24 +474,6 @@ filters: {
     operators: ['eq', 'in'],  // ← Only these are allowed
   },
 }
-```
-
-### Issue: "Metric is already grained"
-
-**Problem:**
-```
-Error: Metric "revenue" is already grained by "month" and cannot be queried with by="week"
-```
-
-**Solution:** Don't specify `by` when using a pre-grained metric:
-```typescript
-const monthlyRevenue = revenue.by('month');
-
-// ✗ Wrong
-await analytics.execute(monthlyRevenue, { by: 'week' });
-
-// ✓ Correct
-await analytics.execute(monthlyRevenue);
 ```
 
 ### Issue: "createDatasetClient requires a queryBuilder"
@@ -612,15 +517,12 @@ const Orders = dataset('orders', {
   measures: {
     revenue: measure.sum('amount'),
     count: measure.count('id'),
+    avgOrderValue: measure.derived({
+      uses: ['revenue', 'count'],
+      formula: ({ revenue, count }) => divide(revenue, nullIfZero(count)),
+      label: 'Average Order Value',
+    }),
   },
-});
-
-const totalRevenue = Orders.metric('totalRevenue', { measure: 'revenue' });
-const orderCount = Orders.metric('orderCount', { measure: 'count' });
-const avgOrderValue = Orders.metric('avgOrderValue', {
-  uses: { totalRevenue, orderCount },
-  formula: ({ totalRevenue, orderCount }) =>
-    divide(totalRevenue, nullIfZero(orderCount)),
 });
 
 describe('Datasets Integration Tests', () => {
@@ -635,8 +537,9 @@ describe('Datasets Integration Tests', () => {
     expect(Array.isArray(result.data)).toBe(true);
   });
 
-  it('executes metric query', async () => {
-    const result = await analytics.execute(totalRevenue, {
+  it('executes a filtered measure', async () => {
+    const result = await analytics.execute(Orders, {
+      measures: ['revenue'],
       dimensions: ['country'],
     });
 
@@ -644,16 +547,18 @@ describe('Datasets Integration Tests', () => {
     expect(result.data.length).toBeGreaterThan(0);
   });
 
-  it('executes derived metric', async () => {
-    const result = await analytics.execute(avgOrderValue, {
+  it('executes a derived measure', async () => {
+    const result = await analytics.execute(Orders, {
       dimensions: ['country'],
+      measures: ['avgOrderValue'],
     });
 
     expect(result.data).toBeDefined();
   });
 
   it('validates filters', () => {
-    const validation = analytics.validate(totalRevenue, {
+    const validation = analytics.validate(Orders, {
+      measures: ['revenue'],
       filters: [
         { field: 'unknown_field', operator: 'eq', value: 'test' }
       ],
@@ -664,7 +569,8 @@ describe('Datasets Integration Tests', () => {
   });
 
   it('generates SQL', () => {
-    const sql = analytics.toSQL(totalRevenue, {
+    const sql = analytics.toSQL(Orders, {
+      measures: ['revenue'],
       dimensions: ['country'],
     });
 
@@ -685,7 +591,7 @@ npx vitest run datasets.test.ts
 
 1. **Test with real data**: Connect to your ClickHouse instance
 2. **Add more datasets**: Define your business entities
-3. **Create metrics**: Build your KPI library
+3. **Add derived measures**: Build your KPI library
 4. **Expose via API**: Use `@hypequery/serve` to create HTTP endpoints
 5. **Connect to MCP**: Use `@hypequery/mcp` to expose to AI agents
 

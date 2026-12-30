@@ -13,7 +13,7 @@ read afterwards (dataset definitions + a `sql/` dump + a vitest suite).
 - **Package under test:** `@hypequery/datasets` (`v0.1.0`)
 - **Companion:** `@hypequery/clickhouse` (query builder + execution)
 - **Primary backend:** **ClickHouse** via `createDatasetClient({ queryBuilder: db })`.
-- **Docs covered:** `datasets/overview`, `defining-datasets`, `dimensions`, `measures`, `metrics`, `filters`, `execution`, `time-grains`, `multi-tenancy`, `serve-integration`
+- **Docs covered:** `datasets/overview`, `defining-datasets`, `dimensions`, `measures`, `filters`, `execution`, `time-grains`, `multi-tenancy`, `serve-integration`
 - **Public API (verified against `src/index.ts`):**
   - `dataset`, `dimension`, `measure`
   - aggregation helpers: `sum`, `count`, `countDistinct`, `avg`, `min`, `max`
@@ -25,7 +25,7 @@ read afterwards (dataset definitions + a `sql/` dump + a vitest suite).
 
 > **Ground-truth method.** For every value assertion, the test runs the equivalent
 > hand-written query through the query builder (`db.table(...)` / `db.rawQuery(...)`) and
-> compares it to the dataset/metric result. The dataset layer is correct iff its output
+> compares it to the dataset result. The dataset layer is correct iff its output
 > matches the raw query over the **same** table. No magic numbers.
 
 ---
@@ -102,7 +102,7 @@ export const db = createQueryBuilder({
 ### 0.6 Build the target dataset (`src/datasets/target.ts`)
 Fill this template using the columns chosen in §0.4. It must exercise: column mapping,
 a SQL-backed dimension, a SQL-backed measure, a filtered measure, labels/descriptions, a
-restricted filter contract, base + derived metrics, `tenantKey`, and `timeKey`.
+restricted filter contract, a derived measure, `tenantKey`, and `timeKey`.
 
 ```typescript
 import { dataset, dimension, measure, eq, divide, nullIfZero } from '@hypequery/datasets';
@@ -128,19 +128,16 @@ export const Target = dataset('target', {
     scaledTotal: measure.sum('N1', { sql: 'N1 * 1.2' }),            // SQL-backed
     // pick a real value V that exists in column C for the filtered measure:
     filteredTotal: measure.sum('N1', { filters: [eq('category', 'V')] }),
+    avgPerRow: measure.derived({
+      uses: ['total', 'rows'],
+      formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
+      label: 'Average per row',
+      description: 'total / rows.',
+    }),
   },
   filters: {
     category: { __type: 'filter_definition', field: 'category', operators: ['eq', 'neq', 'in', 'notIn'] },
   },
-});
-
-export const total = Target.metric('total', { measure: 'total', label: 'Total' });
-export const rows = Target.metric('rows', { measure: 'rows' });
-export const avgPerRow = Target.metric('avgPerRow', {
-  uses: { total, rows },
-  formula: ({ total, rows }) => divide(total, nullIfZero(rows)),
-  label: 'Average per row',
-  description: 'total / rows.',
 });
 ```
 
@@ -171,14 +168,14 @@ const analytics = createDatasetClient({ queryBuilder: db });
 ## 1. Definition & client construction
 
 ### D1.1 — Build the dataset
-Import `Target`. **Pass:** loads without throw; `Target.name === 'target'`; `Target.metric` is a function.
+Import `Target`. **Pass:** loads without throw; `Target.name === 'target'`.
 
 ### D1.2 — `createDatasetClient` requires a query builder
 - `createDatasetClient({})` → throws `createDatasetClient requires a queryBuilder.`
 - `createDatasetClient({ queryBuilder: db })` → ok.
 
 ### D1.3 — Connectivity smoke
-`await analytics.execute(total, { dimensions: ['category'] }, { runtime: { tenant: { scope: 'all' } } })` returns rows. If it fails, fix ClickHouse/env before continuing.
+`await analytics.execute(Target, { dimensions: ['category'], measures: ['total'] }, { runtime: { tenant: { scope: 'all' } } })` returns rows. If it fails, fix ClickHouse/env before continuing.
 
 ---
 
@@ -226,26 +223,25 @@ Each measure with no dimensions (one aggregate row), tenant `{ scope: 'all' }`, 
 
 ---
 
-## 4. Metrics (`metrics.mdx`)
+## 4. Derived measures (`measures.mdx`)
 
-### D4.1 — Base metric execution
-`execute(total, { dimensions: ['category'] }, allTenants)` **equals** `sumN1ByCategory()` ground truth (same rows/values, order-insensitive).
+### D4.1 — Grouped measure
+`execute(Target, { dimensions: ['category'], measures: ['total'] }, allTenants)` **equals** `sumN1ByCategory()` ground truth (same rows/values, order-insensitive).
 
-### D4.2 — Metric inherits measure label
-`rows` metric omits `label`; confirm it inherits from the measure (inspect via schema/`describe`, or MCP `get_dataset_schema`). Record.
+### D4.2 — Derived measure (`avgPerRow`)
+`execute(Target, { dimensions: ['category'], measures: ['avgPerRow'] }, allTenants)` equals, per category, `sum(N1)/count(N1)` from ground truth. Inspect `toSQL` — expect a CTE/formula dividing the two aggregates.
 
-### D4.3 — Derived metric (`avgPerRow`)
-`execute(avgPerRow, { dimensions: ['category'] }, allTenants)` equals, per category, `sum(N1)/count(N1)` from ground truth. Inspect `toSQL` — expect a CTE/formula dividing the two aggregates.
+### D4.3 — Derived measure beside its inputs
+Select `['total', 'rows', 'avgPerRow']` together. **Pass:** one statement, and each row's `avgPerRow` equals its own `total / rows`.
 
-### D4.4 — Derived-metric guardrails (negative)
-- `uses` referencing a metric from a **different** dataset → throws at definition time.
-- Deriving from another **derived** metric → throws.
+### D4.4 — Guardrails (negative)
+`uses: ['nope']` naming a measure the dataset doesn't have → a type error, and throws at definition time.
 
 ### D4.5 — Formula helpers
-Build scratch derived metrics using `multiply`, `add`, `subtract`, `coalesce`, `round` (e.g. `round(divide(total, nullIfZero(rows)))`). Confirm each plans + executes; compare to the equivalent raw expression.
+Build scratch derived measures using `multiply`, `add`, `subtract`, `coalesce`, `round` (e.g. `round(divide(total, nullIfZero(rows)))`). Confirm each plans + executes; compare to the equivalent raw expression.
 
-### D4.6 — `orderBy` on a metric
-`execute(total, { dimensions:['category'], orderBy:[desc('total')], limit:2 }, allTenants)` returns the top-2 categories by `total`, matching a raw `ORDER BY sum(N1) DESC LIMIT 2`. Confirm `[{ field:'total', direction:'desc' }]` object form is equivalent.
+### D4.6 — `orderBy` on a measure
+`execute(Target, { dimensions:['category'], measures:['total'], orderBy:[desc('total')], limit:2 }, allTenants)` returns the top-2 categories by `total`, matching a raw `ORDER BY sum(N1) DESC LIMIT 2`. Confirm `[{ field:'total', direction:'desc' }]` object form is equivalent.
 
 ---
 
@@ -254,8 +250,8 @@ Build scratch derived metrics using `multiply`, `add`, `subtract`, `coalesce`, `
 ### D5.1 — Each filter helper shape
 `eq('category','V')` deep-equals `{ field:'category', operator:'eq', value:'V' }`. Spot-check `gt`, `inList`, `between`, `like`, `notInList`.
 
-### D5.2 — Filters in metric queries
-`execute(total, { dimensions:['category'], filters:[eq('category','V')] }, allTenants)` matches raw `... WHERE C='V' GROUP BY C`. Add a numeric filter `gte('N1', X)` for a real `X` and compare.
+### D5.2 — Filters on a grouped measure
+`execute(Target, { dimensions:['category'], measures:['total'], filters:[eq('category','V')] }, allTenants)` matches raw `... WHERE C='V' GROUP BY C`. Add a numeric filter `gte('N1', X)` for a real `X` and compare.
 
 ### D5.3 — Filters in dataset queries
 `execute(Target, { dimensions:['category'], measures:['total','rows'], filters:[eq('category','V')] }, allTenants)` matches the equivalent raw query.

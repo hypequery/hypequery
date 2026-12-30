@@ -2,7 +2,7 @@
 title: "ClickHouse MCP in Cursor: Setup Guide with mcp.json"
 description: "Connect Cursor to ClickHouse through an MCP server by adding one entry to .cursor/mcp.json, then check the connection and ask a real question against the public ClickHouse playground."
 seoTitle: "ClickHouse MCP in Cursor: Setup Guide with mcp.json"
-seoDescription: "Add @hypequery/mcp to .cursor/mcp.json and Cursor's agent can query governed ClickHouse datasets and metrics. Config, real output and fixes."
+seoDescription: "Add @hypequery/mcp to .cursor/mcp.json and Cursor's agent can query governed ClickHouse datasets and measures. Config, real output and fixes."
 pubDate: 2026-11-08
 updatedAt: 2026-11-08
 heroImage: ""
@@ -13,7 +13,7 @@ tags:
   - MCP
 ---
 
-To connect Cursor to ClickHouse, install `@hypequery/mcp`, write a config file that describes your data, and add a `clickhouse` entry to `.cursor/mcp.json` that runs `npx -y @hypequery/mcp --config <path>`. Cursor's agent then gets four MCP tools: `list_datasets`, `get_dataset_schema`, `query_metric` and `query_dataset`. It can only query the datasets and metrics you define, and there is no tool that runs SQL, so a question about "delay" always uses the same calculation.
+To connect Cursor to ClickHouse, install `@hypequery/mcp`, write a config file that describes your data, and add a `clickhouse` entry to `.cursor/mcp.json` that runs `npx -y @hypequery/mcp --config <path>`. Cursor's agent then gets three MCP tools: `list_datasets`, `get_dataset_schema` and `query_dataset`. It can only query the datasets and measures you define, and there is no tool that runs SQL, so a question about "delay" always uses the same calculation.
 
 This guide uses the public ClickHouse playground, so it works without your own server. The server side was run end to end on 2026-11-08 with `@hypequery/mcp` 0.11.3; the Cursor details come from [Cursor's MCP docs](https://cursor.com/docs/context/mcp).
 
@@ -64,11 +64,8 @@ const Flights = dataset('flights', {
   },
 });
 
-const avgDepartureDelay = Flights.metric('avgDepartureDelay', { measure: 'avgDepartureDelay' });
-const flightCount = Flights.metric('flights', { measure: 'flights' });
-
 export const datasets = publishDatasets()
-  .publish(Flights, { metrics: { avgDepartureDelay, flightCount } })
+  .publish(Flights)
   .build();
 
 export const analytics = createDatasetClient({ queryBuilder: db });
@@ -96,7 +93,7 @@ Cursor resolves `${workspaceFolder}` in `command`, `args`, `env`, `url` and `hea
 
 ## Step 4: check that Cursor is connected
 
-Open Customize in Cursor's sidebar and find `clickhouse`; its toggle turns the server on and off. Once it is on, the four tools appear under Available Tools in chat. If something is wrong, open the Output panel (Cmd+Shift+U on macOS) and choose MCP Logs from the dropdown. The server writes its own logs to stderr, starting with `Hypequery MCP Server started`.
+Open Customize in Cursor's sidebar and find `clickhouse`; its toggle turns the server on and off. Once it is on, the three tools appear under Available Tools in chat. If something is wrong, open the Output panel (Cmd+Shift+U on macOS) and choose MCP Logs from the dropdown. The server writes its own logs to stderr, starting with `Hypequery MCP Server started`.
 
 ## Step 5: ask a ClickHouse question in Cursor
 

@@ -3,7 +3,8 @@
 Seed examples/seed.sql, set CLICKHOUSE_* and HYPEQUERY_AGENT_TOKEN. A trusted
 agent gateway holds the token, GETs /discovery and POSTs /agent/revenue with
 {"measures":["revenue"],"dimensions":["country"]}. Expose those HTTP calls as
-tools in your agent host. The agent receives aggregate results and logical schema, with no SQL execution tool.
+tools in your agent host. The agent receives aggregate results and logical
+schema, with no SQL execution tool.
 """
 
 from hypequery.datasets import DatasetClient, create_dataset_registry, dataset, dimension, measure

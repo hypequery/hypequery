@@ -1,10 +1,9 @@
 """A governed ClickHouse MCP server in Python.
 
-The agent gets list_datasets, get_dataset_schema and query_dataset (plus
-query_metric once a metric endpoint is published) over the datasets published
-below, and nothing else: no SQL,
-no table it was not given, and one tenant, fixed by TENANT_ID in the
-environment the MCP client launches this process with.
+The agent gets list_datasets, get_dataset_schema and query_dataset over the
+datasets published below, and nothing else: no SQL, no table it was not given,
+and one tenant, fixed by TENANT_ID in the environment the MCP client launches
+this process with.
 
     TENANT_ID=153 uv run server.py      # speaks MCP over stdio
 """
