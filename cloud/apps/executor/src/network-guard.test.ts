@@ -1,6 +1,6 @@
 import { Agent, createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createQueryBuilder } from "@hypequery/clickhouse";
+import { compiled, createQueryBuilder } from "@hypequery/clickhouse";
 import { afterEach, describe, expect, it } from "vitest";
 import { clickHouseNetworkPolicy } from "@hypequery-app/execution-contract/network";
 import {
@@ -123,7 +123,7 @@ describe("executor network guard", () => {
       http_agent: createGuardedAgent(host, 2, resolving("127.0.0.1")),
     } as never);
 
-    const outcome = await queryBuilder.rawQuery("SELECT 1").then(
+    const outcome = await queryBuilder.query(compiled`SELECT 1`).then(
       () => "connected",
       (error: unknown) => error,
     );
@@ -159,7 +159,7 @@ describe("executor network guard", () => {
         http_agent: createGuardedAgent(host, 2, resolving("127.0.0.1"), policy),
       } as never);
 
-      await queryBuilder.rawQuery("SELECT 1").catch(() => undefined);
+      await queryBuilder.query(compiled`SELECT 1`).catch(() => undefined);
 
       expect(requests).toBeGreaterThan(0);
       await queryBuilder.close?.();
@@ -220,7 +220,7 @@ describe("executor network guard", () => {
       http_agent: unguarded,
     } as never);
 
-    await queryBuilder.rawQuery("SELECT 1").catch(() => undefined);
+    await queryBuilder.query(compiled`SELECT 1`).catch(() => undefined);
 
     expect(requests).toBe(1);
     await queryBuilder.close?.();
