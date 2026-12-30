@@ -60,6 +60,7 @@ const staticFiles = {
 }
 `,
   'global-fixtures.ts': `import * as hq from '@hypequery/datasets';
+import { generateDatasetTools as generateDatasetToolsHelper } from '@hypequery/datasets/schemas';
 import { createQueryBuilder } from '@hypequery/clickhouse';
 import { initServe } from '@hypequery/serve';
 
@@ -68,7 +69,6 @@ const {
   dataset: datasetHelper,
   dimension: dimensionHelper,
   measure: measureHelper,
-  generateDatasetTools,
 } = hq;
 
 interface DocsSchema {
@@ -154,7 +154,7 @@ const UsersFixture = datasetHelper('users', {
 });
 
 
-const toolsFixture = generateDatasetTools({
+const toolsFixture = generateDatasetToolsHelper({
   datasets: { orders: OrdersFixture },
   analytics: analyticsFixture,
   mode: 'catalog',
@@ -177,7 +177,7 @@ declare global {
   const dimension: typeof dimensionHelper;
   const measure: typeof measureHelper;
   const getDatasetCatalog: typeof hq.getDatasetCatalog;
-  const generateDatasetTools: typeof hq.generateDatasetTools;
+  const generateDatasetTools: typeof generateDatasetToolsHelper;
   const eq: typeof hq.eq;
   const neq: typeof hq.neq;
   const gt: typeof hq.gt;

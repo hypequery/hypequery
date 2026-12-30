@@ -4,23 +4,6 @@
 
 import type { DatasetHavingOperator, MetricFilter, MetricNullCheckOperator, TimeGrain } from './types.js';
 
-/**
- * Maps time grain to ClickHouse date truncation functions.
- *
- * @deprecated Grain SQL is engine-specific and now rendered by the datasets
- * SQL dialect; use {@link SUPPORTED_TIME_GRAINS} to enumerate grains. Kept
- * for compatibility and no longer read by the planner.
- */
-export const GRAIN_FUNCTIONS: Record<TimeGrain, string> = {
-  minute: 'toStartOfMinute',
-  hour: 'toStartOfHour',
-  day: 'toStartOfDay',
-  week: 'toMonday',
-  month: 'toStartOfMonth',
-  quarter: 'toStartOfQuarter',
-  year: 'toStartOfYear',
-};
-
 /** The set of time grains supported by the planner, finest first. */
 export const SUPPORTED_TIME_GRAINS: TimeGrain[] = ['minute', 'hour', 'day', 'week', 'month', 'quarter', 'year'];
 

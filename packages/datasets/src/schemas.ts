@@ -2,9 +2,9 @@
  * `@hypequery/datasets/schemas`: Zod-backed query schemas and agent tools.
  *
  * Everything here builds or reads Zod schemas. It lives apart from the root
- * entry so that defining and querying datasets never loads Zod. In 1.0 the
- * root entry stops re-exporting these and Zod becomes an optional peer
- * dependency needed only by this entry.
+ * entry so that defining and querying datasets never loads Zod. Zod stays a
+ * regular dependency: these schemas need Zod 4, and an optional peer would
+ * stop npm installing the package beside an app's own Zod 3.
  */
 
 // Agent/tool metadata

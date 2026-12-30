@@ -1,5 +1,3 @@
-import * as schemas from './schemas.js';
-
 // Dataset definition
 export { dataset } from './dataset.js';
 
@@ -191,49 +189,13 @@ export type {
   ContractRelationship,
 } from './contract.js';
 
-// Zod-backed schemas and agent tools now live at `@hypequery/datasets/schemas`.
-// These root re-exports remain for compatibility and are removed in 1.0.
-
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const generateDatasetTools = schemas.generateDatasetTools;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const toOpenAITools = schemas.toOpenAITools;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const toAISDKTools = schemas.toAISDKTools;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const toMcpTools = schemas.toMcpTools;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildDatasetInputSchema = schemas.buildDatasetInputSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildCanonicalSemanticQuerySchemas = schemas.buildCanonicalSemanticQuerySchemas;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const toSemanticJsonSchema = schemas.toSemanticJsonSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS = schemas.DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildDatasetInputProtocolSchema = schemas.buildDatasetInputProtocolSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const zodToProtocolSchema = schemas.zodToProtocolSchema;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const ProtocolSchemaAdapterError = schemas.ProtocolSchemaAdapterError;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export type ProtocolSchemaAdapterError = schemas.ProtocolSchemaAdapterError;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export const buildClientContractQuerySchemas = schemas.buildClientContractQuerySchemas;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export type CanonicalSemanticQuerySchemas = schemas.CanonicalSemanticQuerySchemas;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export type ClientContractQuerySchemas = schemas.ClientContractQuerySchemas;
-/** @deprecated Import from `@hypequery/datasets/schemas`; the root entry stops exporting it in 1.0. */
-export type ClientEndpointQuerySchema = schemas.ClientEndpointQuerySchema;
-
 // Schema options and tool shapes are plain types with no Zod in them, so they
-// stay available from the root entry too.
+// are exported here as well as from `@hypequery/datasets/schemas`.
 export type {
   SemanticQuerySchemaLimits,
   SemanticQuerySchemaOptions,
   SemanticQuerySchemaSource,
-} from './semantic-query-schema.js';
+} from './semantic-query-schema-options.js';
 export type {
   AISDKToolDefinition,
   DatasetToolAnalytics,
@@ -285,7 +247,7 @@ export { validateSQLIdentifier, isSafeSQLIdentifier, quoteSQLIdentifier } from '
 
 // Constants
 export {
-  GRAIN_FUNCTIONS, SEMANTIC_FILTER_OPERATORS, SEMANTIC_HAVING_OPERATORS, SEMANTIC_NULL_CHECK_OPERATORS, SUPPORTED_TIME_GRAINS,
+  SEMANTIC_FILTER_OPERATORS, SEMANTIC_HAVING_OPERATORS, SEMANTIC_NULL_CHECK_OPERATORS, SUPPORTED_TIME_GRAINS,
 } from './constants.js';
 
 // Types

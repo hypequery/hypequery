@@ -5,9 +5,9 @@ import type {
   ListToolsResult,
 } from '@modelcontextprotocol/sdk/types.js';
 import type {
-  CanonicalSemanticQuerySchemas,
   DatasetClient,
 } from '@hypequery/datasets';
+import type { CanonicalSemanticQuerySchemas } from '@hypequery/datasets/schemas';
 import type { ProtocolBusinessContext } from '@hypequery/protocol';
 import { MCPToolError } from './errors.js';
 import { datasetGuidePrompt } from './prompts/dataset-guide.js';

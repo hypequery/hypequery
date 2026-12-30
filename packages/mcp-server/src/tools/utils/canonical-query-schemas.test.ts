@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildCanonicalSemanticQuerySchemas,
   dataset,
   dimension,
   measure,
 } from '@hypequery/datasets';
+import { buildCanonicalSemanticQuerySchemas } from '@hypequery/datasets/schemas';
 import { ListToolsResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import { buildMCPQuerySchemas } from './canonical-query-schemas.js';
 import { resolveQueryLimits } from './query-limits.js';

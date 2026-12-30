@@ -1,7 +1,4 @@
-import {
-  buildClientContractQuerySchemas,
-  type ClientContractQuerySchemas,
-} from '../src/index.js';
+import { buildClientContractQuerySchemas, type ClientContractQuerySchemas } from '../src/schemas.js';
 import {
   validateProtocolClientContract,
   validateProtocolClientQuery,

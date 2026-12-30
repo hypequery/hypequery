@@ -717,9 +717,6 @@ type GeneratedFilter<K extends string> = Omit<SemanticFilterDefinition, 'operato
     operators?: undefined;
 };
 
-// @public @deprecated
-export const GRAIN_FUNCTIONS: Record<TimeGrain, string>;
-
 // @public (undocumented)
 type InferDimensionType<T extends DimensionDefinition> = T['fieldType'] extends 'string' ? string : T['fieldType'] extends 'number' ? number : T['fieldType'] extends 'boolean' ? boolean : T['fieldType'] extends 'timestamp' ? string : never;
 

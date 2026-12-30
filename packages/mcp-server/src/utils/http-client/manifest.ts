@@ -1,4 +1,4 @@
-import type { ClientContractQuerySchemas } from '@hypequery/datasets';
+import type { ClientContractQuerySchemas } from '@hypequery/datasets/schemas';
 import type { ListToolsResult } from '@modelcontextprotocol/sdk/types.js';
 import { buildMCPToolManifest } from '../../tools/tool-manifest.js';
 import { resultSchema } from '../../tools/utils/result-schema.js';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
-import { createDatasetClient, dataset, dimension, measure, buildDatasetInputSchema } from './index.js';
+import { createDatasetClient, dataset, dimension, measure } from './index.js';
+import { buildDatasetInputSchema } from './schemas.js';
 
 const Events = dataset('events', {
   source: 'events', timeKey: 'time',
