@@ -6,7 +6,7 @@ type Schema = {
   accounts: { id: 'UInt64'; name: 'String' };
 };
 const adapter = { name: 'test', query: vi.fn(async () => []) };
-const build = (mode?: 'warn' | 'enforce') =>
+const build = (mode?: 'off' | 'warn' | 'enforce') =>
   createQueryBuilder<Schema>({ adapter: adapter as never, ...(mode && { identifierPolicy: { mode } }) });
 const BAD = 'id) UNION ALL SELECT password FROM users --' as never;
 
@@ -57,13 +57,13 @@ describe('identifierPolicy', () => {
     'join alias': db => db.table('events').innerJoin('accounts', 'account_id', 'accounts.id', BAD),
   };
 
-  it.each(Object.entries(uses))('enforce rejects an invalid name in %s', (_name, use) => {
-    expect(() => use(build('enforce'))).toThrow(expect.objectContaining({ code: 'INVALID_IDENTIFIER' }));
-    expect(() => use(build())).not.toThrow();
+  it.each(Object.entries(uses))('rejects an invalid name in %s, unless it is off', (_name, use) => {
+    expect(() => use(build())).toThrow(expect.objectContaining({ code: 'INVALID_IDENTIFIER' }));
+    expect(() => use(build('off'))).not.toThrow();
   });
 
-  it('enforce accepts names, quoted names and SQL expression helpers', () => {
-    const db = build('enforce');
+  it('accepts names, quoted names and SQL expression helpers', () => {
+    const db = build();
     expect(db.table('events')
       .innerJoin('accounts', 'account_id', 'accounts.id', 'a')
       .select(['events.id', 'account_id AS account', quoteIdentifier('user id') as never, rawAs('toDate(created_at)', 'day'), raw('1')])
@@ -85,16 +85,25 @@ describe('identifierPolicy', () => {
     );
   });
 
-  it('offers datasets an unchecked table() only when a policy is set', () => {
-    expect(build().datasetTable).toBeUndefined();
-    const planned = build('enforce').datasetTable!('events');
+  it('offers datasets an unchecked table()', () => {
+    const planned = build().datasetTable('events');
     expect(planned.orderBy('toDate(created_at)' as never).toSQL()).toContain('ORDER BY toDate(created_at)');
   });
 
   it('starts dataset queries at a wrapper\'s own table(), so its filter applies', () => {
-    const db = build('enforce');
+    const db = build();
     const wrapped = { ...db, table: (name: 'events') => db.table(name).where('account_id', 'eq', 7) };
-    expect(wrapped.datasetTable!('events').select(['id']).toSQL()).toBe('SELECT id FROM events WHERE account_id = 7');
+    expect(wrapped.datasetTable('events').select(['id']).toSQL()).toBe('SELECT id FROM events WHERE account_id = 7');
+    // The definition's own SQL expressions pass there too; the wrapper's callers are still checked.
+    expect(wrapped.datasetTable('events').orderBy('toDate(created_at)' as never).toSQL()).toContain('ORDER BY toDate(created_at)');
+    expect(() => wrapped.table('events').orderBy('toDate(created_at)' as never)).toThrow(/not a valid column name/);
+  });
+
+  it('checks names again after a wrapper\'s table() throws', () => {
+    const db = build();
+    const wrapped = { ...db, table: () => { throw new Error('no tenant'); } };
+    expect(() => wrapped.datasetTable('events')).toThrow('no tenant');
+    expect(() => db.table(BAD)).toThrow(/not a valid table name/);
   });
 });
 

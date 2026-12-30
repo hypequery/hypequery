@@ -74,12 +74,12 @@ See [Inserts](https://hypequery.com/docs/query-building/inserts).
 
 ## Values stay out of the SQL
 
-Set `parameterBinding: 'server'` and every value is sent to ClickHouse as a typed query parameter instead of being written into the SQL text. Queries return the same rows; it becomes the default in 3.0. For hand-written SQL, the `compiled` template does the same:
+Every value is sent to ClickHouse as a typed query parameter, never written into the SQL text. For hand-written SQL, the `compiled` template does the same:
 
 ```ts
 import { compiled, param } from '@hypequery/clickhouse';
 
-const db = createQueryBuilder<IntrospectedSchema>({ url, username, password, database, parameterBinding: 'server' });
+const db = createQueryBuilder<IntrospectedSchema>({ url, username, password, database });
 
 const rows = await db.query<{ day: string; signups: string }>(compiled`
   SELECT toDate(created_at) AS day, count() AS signups

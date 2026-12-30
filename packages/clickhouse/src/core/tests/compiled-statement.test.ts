@@ -314,17 +314,17 @@ describe('db.query / stream / command', () => {
 });
 
 describe('ClickHouseAdapter parameter binding', () => {
-  it('renders values into SQL by default (client binding)', async () => {
+  it('renders values into SQL with parameterBinding: client', async () => {
     const client = mockClient();
-    const adapter = new ClickHouseAdapter({ client: client as any });
+    const adapter = new ClickHouseAdapter({ client: client as any, parameterBinding: 'client' });
     await adapter.query('SELECT * FROM t WHERE s = ?', ["it's"]);
     expect(client.query).toHaveBeenCalledWith(expect.objectContaining({ query: "SELECT * FROM t WHERE s = 'it''s'" }));
     expect(client.query.mock.calls[0]![0]).not.toHaveProperty('query_params');
   });
 
-  it('sends values as query_params with parameterBinding: server', async () => {
+  it('sends values as query_params by default', async () => {
     const client = mockClient();
-    const adapter = new ClickHouseAdapter({ client: client as any, parameterBinding: 'server' });
+    const adapter = new ClickHouseAdapter({ client: client as any });
     await adapter.query('SELECT * FROM t WHERE s = ? AND n = ?', ["it's", 300]);
     expect(client.query).toHaveBeenCalledWith(expect.objectContaining({
       query: 'SELECT * FROM t WHERE s = {hq_p0:String} AND n = {hq_p1:UInt16}',

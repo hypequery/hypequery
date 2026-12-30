@@ -136,10 +136,10 @@ Run raw SQL and compiled builder queries with values sent as ClickHouse query pa
 - `` compiled`...` `` and `param(type, value)` build a `CompiledStatement`
 - `db.query(statement)`, `db.stream(statement)`, `db.streamArrow(statement)`
 - `db.command(statement)` for statements that return no rows
-- `parameterBinding: 'server'` (connection option) binds every builder query server-side
-- `settingsPolicy` (connection option) checks query settings against an allowlist
+- `parameterBinding` (connection option): `'server'` by default, or `'client'` to write values into the SQL
+- `settingsPolicy` (connection option) rejects settings outside an allowlist
 - `HypequeryError` with a stable `code`
-- `identifierPolicy` (connection option) reports or rejects names that are not valid identifiers
+- `identifierPolicy` (connection option) rejects names that are not valid identifiers
 - `toRedactedSQL()` and `redactStatement(statement)` show SQL with types in place of values
 - `quoteIdentifier()`, `isPlainIdentifier()`, `isValidIdentifier()`
 - `onQuery` (connection option) receives [an event for every statement](/docs/observability#builder-level-query-logging)

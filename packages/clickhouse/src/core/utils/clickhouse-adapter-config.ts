@@ -1,20 +1,13 @@
-import type { ClickHouseClient as NodeClickHouseClient } from '@clickhouse/client';
-import type { ClickHouseClient as WebClickHouseClient } from '@clickhouse/client-web';
+import { createClient, type ClickHouseClient } from '@clickhouse/client';
 import type { ClickHouseAdapterConfig } from '../query-builder.js';
 import { isClientConfig } from '../query-builder.js';
-import { getAutoClientModule } from '../env/auto-client.js';
-import type { AutoClientModule } from '../env/auto-client.js';
 import { getConnectionEndpoint } from './connection-endpoint.js';
-import { toNodeClientConfig } from './clickhouse-client-compat.js';
-
-export type ClickHouseClient = NodeClickHouseClient | WebClickHouseClient;
 
 export function createClickHouseClient(config: ClickHouseAdapterConfig): ClickHouseClient {
   if (isClientConfig(config)) {
     return config.client;
   }
 
-  const clientModule: AutoClientModule = getAutoClientModule();
   const {
     integerJsonEncoding: _integerOption,
     arrowCompression: _arrowOption,
@@ -22,7 +15,7 @@ export function createClickHouseClient(config: ClickHouseAdapterConfig): ClickHo
     settingsPolicy: _settingsOption,
     ...clientConfig
   } = config;
-  return clientModule.createClient(toNodeClientConfig(clientConfig));
+  return createClient(clientConfig);
 }
 
 export function deriveClickHouseNamespace(config: ClickHouseAdapterConfig): string {

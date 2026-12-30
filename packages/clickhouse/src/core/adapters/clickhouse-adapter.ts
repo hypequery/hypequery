@@ -5,8 +5,7 @@ import type {
   InsertExecutionOptions,
   InsertResultSummary,
 } from './database-adapter.js';
-import type { ClickHouseClient as NodeClickHouseClient } from '@clickhouse/client';
-import type { ClickHouseClient as WebClickHouseClient } from '@clickhouse/client-web';
+import type { ClickHouseClient } from '@clickhouse/client';
 import type {
   ArrowCompression,
   ClickHouseAdapterConfig,
@@ -33,7 +32,6 @@ import { throwIfAborted } from '../utils/abort.js';
 import {
   createClickHouseClient,
   deriveClickHouseNamespace,
-  type ClickHouseClient,
 } from '../utils/clickhouse-adapter-config.js';
 import {
   buildIntegerJsonSettings,
@@ -45,21 +43,10 @@ import {
   reportQueryStatistics,
 } from '../utils/query-statistics.js';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
-import { toClientSettings } from '../utils/clickhouse-client-compat.js';
 
-/**
- * The node and web clients return structurally different `ResultSet`s (the web
- * one lacks `log_error` and `Symbol.dispose`). Naming the union keeps it intact
- * through the readonly-guidance wrapper, which would otherwise infer only the
- * first member and reject the other.
- */
-type QueryResultSet =
-  | Awaited<ReturnType<NodeClickHouseClient['query']>>
-  | Awaited<ReturnType<WebClickHouseClient['query']>>;
+type QueryResultSet = Awaited<ReturnType<ClickHouseClient['query']>>;
 
-type ExecResult =
-  | Awaited<ReturnType<NodeClickHouseClient['exec']>>
-  | Awaited<ReturnType<WebClickHouseClient['exec']>>;
+type ExecResult = Awaited<ReturnType<ClickHouseClient['exec']>>;
 
 /** Arrow's end-of-stream marker: a continuation token and a zero length. */
 const ARROW_END_OF_STREAM = new Uint8Array([0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0]);
@@ -91,7 +78,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
     this.configSettings = config.clickhouse_settings;
     this.integerJsonEncoding = config.integerJsonEncoding ?? 'quoted';
     this.arrowCompression = config.arrowCompression ?? 'none';
-    this.parameterBinding = config.parameterBinding ?? 'client';
+    this.parameterBinding = config.parameterBinding ?? 'server';
     this.checkSettings = createSettingsChecker(config.settingsPolicy);
     // The client also takes default settings from `ch_*` and
     // `clickhouse_setting_*` URL parameters, so check those with the object.
@@ -103,8 +90,8 @@ export class ClickHouseAdapter implements DatabaseAdapter {
 
   /**
    * Turns a positional call into the request ClickHouse receives: values
-   * rendered into the SQL (`client`, the 2.x default) or sent as typed
-   * `query_params` (`server`).
+   * sent as typed `query_params` (`server`, the default) or rendered into the
+   * SQL (`client`).
    */
   private positionalRequest(sql: string, params: unknown[]): StatementRequest {
     if (this.parameterBinding === 'server') {
@@ -150,8 +137,6 @@ export class ClickHouseAdapter implements DatabaseAdapter {
 
   private async runJsonQuery<T>(request: StatementRequest, options?: QueryExecutionOptions): Promise<T[]> {
     const result = await this.sendJsonQuery(request, options, options?.onStatistics && EXACT_SUMMARY_SETTINGS);
-    // The web client types `json()` as the union of every format's shape; with
-    // `format: 'JSONEachRow'` it is always a row array.
     const rows = await consumeResultWithAbort(
       options?.abortSignal,
       result,
@@ -178,7 +163,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
           // client move them to the request body when they are too long for it.
           ...(request.query_params ? { use_multipart_params_auto: true } : {}),
           format: 'JSONEachRow',
-          clickhouse_settings: { ...toClientSettings(clickhouseSettings), ...httpSettings },
+          clickhouse_settings: { ...clickhouseSettings, ...httpSettings },
           query_id: options?.queryId,
           abort_signal: options?.abortSignal,
         }),
@@ -201,7 +186,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
   private async openJsonStream<T>(request: StatementRequest, options?: QueryExecutionOptions): Promise<ReadableStream<T[]>> {
     const result = await this.sendJsonQuery(request, options);
     const stream = result.stream();
-    return createJsonEachRowStream<T>(stream as NodeJS.ReadableStream, options?.abortSignal);
+    return createJsonEachRowStream<T>(stream, options?.abortSignal);
   }
 
   /**
@@ -248,13 +233,13 @@ export class ClickHouseAdapter implements DatabaseAdapter {
       clickhouseSettings =>
         this.client.exec({
           ...finalRequest,
-          clickhouse_settings: toClientSettings(clickhouseSettings),
+          clickhouse_settings: clickhouseSettings,
           query_id: options?.queryId,
           abort_signal: options?.abortSignal,
         }),
     );
     const tag = result.response_headers[EXCEPTION_TAG_HEADER];
-    return createByteStream(result.stream as NodeJS.ReadableStream | ReadableStream<Uint8Array>, {
+    return createByteStream(result.stream, {
       exceptionTag: typeof tag === 'string' ? tag : undefined,
       endMarker: ARROW_END_OF_STREAM,
       abortSignal: options?.abortSignal,
@@ -276,11 +261,11 @@ export class ClickHouseAdapter implements DatabaseAdapter {
       ...(options?.columns && options.columns.length > 0
         ? { columns: options.columns as [string, ...string[]] }
         : {}),
-      clickhouse_settings: toClientSettings({
+      clickhouse_settings: {
         // Lets ISO-8601 timestamps (JSON.stringify'd Date values) parse into DateTime columns.
         date_time_input_format: 'best_effort',
         ...options?.clickhouseSettings,
-      }),
+      },
       query_id: options?.queryId,
       abort_signal: options?.abortSignal,
     });
@@ -301,7 +286,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
     const settings = { ...this.configSettings, ...options?.clickhouseSettings };
     const result = await this.client.command({
       ...clickHouseStatementRequest(statement),
-      clickhouse_settings: toClientSettings(settings),
+      clickhouse_settings: settings,
       query_id: options?.queryId,
       abort_signal: options?.abortSignal,
     });
@@ -314,7 +299,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
 
   /**
    * Renders values into the SQL for display and for callers of the positional
-   * contract. With `parameterBinding: 'server'` this is not what ClickHouse
+   * contract. Unless `parameterBinding` is `client`, this is not what ClickHouse
    * receives: it gets the SQL with `{hq_pN:Type}` placeholders and the values
    * as `query_params`.
    */

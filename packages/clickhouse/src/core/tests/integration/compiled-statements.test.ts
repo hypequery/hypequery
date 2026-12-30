@@ -7,7 +7,6 @@
  */
 import { setupTestDatabase, TEST_CONNECTION_CONFIG as config } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
-import { createClient as createWebClient } from '@clickhouse/client-web';
 import { createQueryBuilder } from '../../query-builder.js';
 import { ClickHouseAdapter } from '../../adapters/clickhouse-adapter.js';
 import { compiled, param } from '../../compiled/template.js';
@@ -41,12 +40,6 @@ describe('Integration Tests - compiled statements and server-side binding', () =
       await clientDb?.close();
       await serverDb?.close();
     });
-
-    const sameRowsWith = async (db, build) => {
-      const [rendered, bound] = await Promise.all([build(clientDb).execute(), build(db).execute()]);
-      expect(bound).toEqual(rendered);
-      return bound;
-    };
 
     const sameRows = async build => {
       const [rendered, bound] = await Promise.all([build(clientDb).execute(), build(serverDb).execute()]);
@@ -273,23 +266,6 @@ describe('Integration Tests - compiled statements and server-side binding', () =
       for await (const batch of stream) rows.push(...batch);
       expect(rows.map(row => Number(row.number))).toEqual([0, 1, 2]);
       await real.close();
-    });
-
-    test('the web client binds server-side too', async () => {
-      const client = createWebClient({
-        url: config.host, username: config.user, password: config.password, database: config.database,
-      });
-      const db = createQueryBuilder({ client, parameterBinding: 'server' });
-      try {
-        await sameRowsWith(db, d => d.table('test_table').select(['id', 'name'])
-          .where('category', 'in', ['A', 'B'])
-          .where('created_at', 'gte', new Date('2020-01-01T00:00:00Z'))
-          .orderBy('id', 'ASC'));
-        expect(await db.query(compiled`SELECT ${"it's 🚀"} AS v, ${param('Array(String)', ['a', "b'c"])} AS xs`))
-          .toEqual([{ v: "it's 🚀", xs: ['a', "b'c"] }]);
-      } finally {
-        await db.close();
-      }
     });
 
     test('failures carry stable codes', async () => {

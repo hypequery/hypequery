@@ -195,8 +195,7 @@ execution. You can also pass a whole compound parameter as a string in
 ClickHouse's text format.
 
 <Callout type="info" title="Parameter handling">
-  Values are escaped into SQL client-side at rendering or execution time.
-  They are not sent as ClickHouse `query_params`.
+  Values are sent as ClickHouse `query_params`. `toSQL()` shows them written into the SQL, for reading only.
 </Callout>
 
 ### Reading From a CTE

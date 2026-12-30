@@ -149,26 +149,26 @@ jobs:
           CLICKHOUSE_TEST_PASSWORD: hypequery_test
           CLICKHOUSE_TEST_DB: test_db
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
-      # Rerun both live suites with every query's values sent as ClickHouse
-      # query parameters (`parameterBinding: 'server'`), so the opt-in binding
-      # mode is held to the same results as the default.
-      - name: Run ClickHouse integration tests (server-side parameter binding)
+      # Rerun both live suites with every query's values rendered into the SQL
+      # (`parameterBinding: 'client'`), so the opt-out binding mode is held to
+      # the same results as the default.
+      - name: Run ClickHouse integration tests (client parameter binding)
         run: pnpm --filter @hypequery/clickhouse test:integration
         env:
           CLICKHOUSE_TEST_HOST: http://localhost:8123
           CLICKHOUSE_TEST_USER: default
           CLICKHOUSE_TEST_PASSWORD: hypequery_test
           CLICKHOUSE_TEST_DB: test_db
-          HYPEQUERY_TEST_PARAMETER_BINDING: server
+          HYPEQUERY_TEST_PARAMETER_BINDING: client
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
-      - name: Run Datasets integration tests (server-side parameter binding)
+      - name: Run Datasets integration tests (client parameter binding)
         run: pnpm --filter @hypequery/datasets test:integration
         env:
           CLICKHOUSE_TEST_HOST: http://localhost:8123
           CLICKHOUSE_TEST_USER: default
           CLICKHOUSE_TEST_PASSWORD: hypequery_test
           CLICKHOUSE_TEST_DB: test_db
-          HYPEQUERY_TEST_PARAMETER_BINDING: server
+          HYPEQUERY_TEST_PARAMETER_BINDING: client
           NODE_OPTIONS: "--experimental-vm-modules --experimental-global-webcrypto --no-warnings"
       - name: Run Serve semantic live integration tests
         run: pnpm --filter @hypequery/serve test:integration
@@ -274,21 +274,21 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the query builder and datasets
         run: pnpm turbo run build --filter=@hypequery/clickhouse --filter=@hypequery/datasets...
-      - name: ClickHouse integration (client binding)
-        run: pnpm --filter @hypequery/clickhouse test:integration
       - name: ClickHouse integration (server binding)
+        run: pnpm --filter @hypequery/clickhouse test:integration
+      - name: ClickHouse integration (client binding)
         if: ${{ !cancelled() }}
         run: pnpm --filter @hypequery/clickhouse test:integration
         env:
-          HYPEQUERY_TEST_PARAMETER_BINDING: server
-      - name: Datasets integration (client binding)
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @hypequery/datasets test:integration
+          HYPEQUERY_TEST_PARAMETER_BINDING: client
       - name: Datasets integration (server binding)
         if: ${{ !cancelled() }}
         run: pnpm --filter @hypequery/datasets test:integration
+      - name: Datasets integration (client binding)
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @hypequery/datasets test:integration
         env:
-          HYPEQUERY_TEST_PARAMETER_BINDING: server
+          HYPEQUERY_TEST_PARAMETER_BINDING: client
   # Unit tests for the release scripts, and on PRs the rule that a changed
   # API report comes with a changeset declaring `Consumer-breaking:`.
   release-tooling:

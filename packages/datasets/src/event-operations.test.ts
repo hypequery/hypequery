@@ -49,7 +49,7 @@ function capturingFactory(rows: Record<string, unknown>[] = []) {
   const db = createQueryBuilder({ url: 'http://localhost:8123' });
   const calls: { sql: string; parameters: unknown[] }[] = [];
   const factory = {
-    table: (name: string) => db.table(name as never),
+    table: (name: string) => db.datasetTable(name as never),
     rawQuery: async (sql: string, parameters: unknown[] = []) => {
       calls.push({ sql, parameters });
       return rows;

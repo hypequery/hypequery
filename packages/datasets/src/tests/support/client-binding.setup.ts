@@ -1,7 +1,7 @@
 /**
- * With HYPEQUERY_TEST_PARAMETER_BINDING=server, every query builder the
- * integration tests create binds its values server-side (ClickHouse
- * `query_params`) instead of rendering them into the SQL. CI runs the whole
+ * With HYPEQUERY_TEST_PARAMETER_BINDING=client, every query builder the
+ * integration tests create renders its values into the SQL instead of sending
+ * them as ClickHouse `query_params`, the default. CI runs the whole
  * live suite in both modes to prove they return the same results.
  *
  * Tests import the builder from clickhouse's source, so that path is mocked;
@@ -16,13 +16,13 @@ type ClickHouseModule = typeof import('../../../../clickhouse/src/index.js');
 // real module untouched when it is off.
 vi.mock('../../../../clickhouse/src/index.js', async importOriginal => {
   const actual = await importOriginal<ClickHouseModule>();
-  if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING !== 'server') return actual;
-  const { withServerBinding } = await import('./server-binding.js');
-  return withServerBinding(actual);
+  if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING !== 'client') return actual;
+  const { withClientBinding } = await import('./client-binding.js');
+  return withClientBinding(actual);
 });
 vi.mock('@hypequery/clickhouse', async importOriginal => {
   const actual = await importOriginal<ClickHouseModule>();
-  if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING !== 'server') return actual;
-  const { withServerBinding } = await import('./server-binding.js');
-  return withServerBinding(actual);
+  if (process.env.HYPEQUERY_TEST_PARAMETER_BINDING !== 'client') return actual;
+  const { withClientBinding } = await import('./client-binding.js');
+  return withClientBinding(actual);
 });

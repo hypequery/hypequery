@@ -17,10 +17,9 @@ JSON
 
 (
   cd "$WORKDIR"
-  # Keep declarations independent of workspace links; provide the optional web
-  # peer so its absence cannot mask a Node ESM declaration resolution failure.
+  # Keep declarations independent of workspace links.
   npm install --ignore-scripts --no-package-lock ./hypequery-clickhouse-*.tgz \
-    @clickhouse/client-web@1.23.1 @types/node@18.19.80 >/dev/null
+    @types/node@18.19.80 >/dev/null
 )
 
 cat > "$WORKDIR/tsconfig.json" <<'JSON'

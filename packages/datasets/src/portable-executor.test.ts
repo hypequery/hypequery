@@ -277,7 +277,7 @@ describe('portable semantic execution', () => {
         };
       },
     }) as QueryBuilderLike;
-    const factory = { table: (name: string) => wrap(real.table(name as never)), rawQuery: async () => [] } as unknown as QueryBuilderFactoryLike;
+    const factory = { table: (name: string) => wrap(real.datasetTable(name as never)), rawQuery: async () => [] } as unknown as QueryBuilderFactoryLike;
     const execute = createPortableSemanticExecutor({ queryBuilder: factory });
     const status = (value: string) => ({
       kind: 'comparison', operator: 'eq',
@@ -305,7 +305,7 @@ describe('portable semantic execution', () => {
     const raw: { sql: string; parameters: unknown }[] = [];
     const factory: QueryBuilderFactoryLike = {
       ...recordingFactory().factory,
-      table: (name: string) => createQueryBuilder({ url: 'http://127.0.0.1:1' }).table(name as never) as unknown as QueryBuilderLike,
+      table: (name: string) => createQueryBuilder({ url: 'http://127.0.0.1:1' }).datasetTable(name as never) as unknown as QueryBuilderLike,
       rawQuery: async (sql: string, parameters?: unknown) => { raw.push({ sql, parameters }); return []; },
     } as QueryBuilderFactoryLike;
     const execute = createPortableSemanticExecutor({ queryBuilder: factory, now: () => new Date('2026-11-22T10:00:00Z') });

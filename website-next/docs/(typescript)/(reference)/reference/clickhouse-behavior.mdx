@@ -133,7 +133,8 @@ You can use both in the same query when needed.
 
 ## Query settings pass through to ClickHouse
 
-`.settings({...})` becomes ClickHouse query settings for that execution.
+`.settings({...})` becomes ClickHouse query settings for that execution. A setting outside the
+[allowlist](/docs/query-building/compiled-statements#check-the-settings-you-send) is rejected until you add it to `settingsPolicy.allow`.
 
 This is the right place for settings like:
 

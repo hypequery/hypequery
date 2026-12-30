@@ -3,10 +3,11 @@ import { emitProcessWarning } from './process-warning.js';
 
 export interface IdentifierPolicy {
   /**
-   * `warn` emits one process warning per name that is not a valid identifier;
-   * `enforce` throws a `HypequeryError` with the code `INVALID_IDENTIFIER`.
+   * `enforce` (the default) throws a `HypequeryError` with the code
+   * `INVALID_IDENTIFIER` for a name that is not a valid identifier; `warn` sends
+   * it and emits one process warning per name; `off` checks nothing.
    */
-  mode: 'warn' | 'enforce';
+  mode?: 'off' | 'warn' | 'enforce';
 }
 
 export const IDENTIFIER_POLICY_WARNING_CODE = 'HYPEQUERY_INVALID_IDENTIFIER';
@@ -31,9 +32,10 @@ export function isValidIdentifier(name: string, kind: IdentifierKind = 'column')
   return (kind === 'selection' ? SELECTION : IDENTIFIER_PATH).test(name);
 }
 
-/** Returns a checker for the names given to a builder, or undefined without a policy. */
-export function createIdentifierChecker(policy: IdentifierPolicy | undefined): IdentifierChecker | undefined {
-  if (!policy) return undefined;
+/** Returns a checker for the names given to a builder, or undefined when the policy is off. */
+export function createIdentifierChecker(policy: IdentifierPolicy = {}): IdentifierChecker | undefined {
+  const mode = policy.mode ?? 'enforce';
+  if (mode === 'off') return undefined;
   const warned = new Set<string>();
 
   return (kind, names) => {
@@ -42,7 +44,7 @@ export function createIdentifierChecker(policy: IdentifierPolicy | undefined): I
       const label = kind === 'selection' ? 'column' : kind;
       const problem = `${JSON.stringify(name)} is not a valid ${label} name. `
         + 'Quote a name with quoteIdentifier(), or use an expression helper such as rawAs() for SQL.';
-      if (policy.mode === 'enforce') throw new HypequeryError('INVALID_IDENTIFIER', problem);
+      if (mode === 'enforce') throw new HypequeryError('INVALID_IDENTIFIER', problem);
       const key = `${label}:${name}`;
       // A name may come from a request, so the set must not grow without bound.
       if (warned.has(key) || warned.size >= 100) continue;

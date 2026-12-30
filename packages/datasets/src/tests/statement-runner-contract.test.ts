@@ -82,12 +82,15 @@ describe('datasets on clickhouse 2.x and 3.x builders', () => {
 
   it("plans a dataset's SQL expressions on a builder that enforces identifiers", async () => {
     const query = { dimensions: ['month' as const], measures: ['revenue' as const], orderBy: [{ field: 'month' as const, direction: 'asc' as const }] };
-    const plain = setup(db => db);
-    const enforced = setup(db => db, { identifierPolicy: { mode: 'enforce' } });
+    const plain = setup(db => db, { identifierPolicy: { mode: 'off' } });
+    const enforced = setup(db => db);
+    const wrapped = setup(db => ({ ...db, table: (name: string) => db.table(name as never) }));
     await plain.client.execute(Orders, query);
     await enforced.client.execute(Orders, query);
+    await wrapped.client.execute(Orders, query);
     expect(plain.calls[0]![1]).toContain('toStartOfMonth(created_at)');
     expect(enforced.calls).toEqual(plain.calls);
+    expect(wrapped.calls).toEqual(plain.calls);
   });
 
   it('names what a factory with neither runner is missing', async () => {

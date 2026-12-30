@@ -32,9 +32,9 @@ await db.table('trips')
 
 </CodeBlock>
 
-Nothing else changes: `toSQL()`, raw SQL, and streaming all work, and the adapter renders SQL with hypequery's own exported helpers, so the queries are byte-identical to what the built-in HTTP adapter sends to a ClickHouse server.
+Nothing else changes: `toSQL()`, raw SQL, and streaming all work, and queries return what they return on a ClickHouse server. One difference: the chDB adapter writes values into the SQL with hypequery's own escaping, while the built-in HTTP adapter sends them as query parameters.
 
-[Compiled statements](/docs/query-building/compiled-statements) (`` db.query(compiled`...`) ``) also run on the current chDB adapter: hypequery converts them to the positional contract the adapter implements, so values are rendered into the SQL as before. `parameterBinding: 'server'` is an option of the built-in HTTP adapter and doesn't apply to chDB.
+[Compiled statements](/docs/query-building/compiled-statements) (`` db.query(compiled`...`) ``) also run on the current chDB adapter: hypequery converts them to the positional contract the adapter implements, so their values are written into the SQL too. `parameterBinding` is an option of the built-in HTTP adapter and doesn't apply to chDB.
 
 ## Why Run Embedded?
 

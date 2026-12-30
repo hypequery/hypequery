@@ -6,8 +6,8 @@ export default defineConfig({
   test: {
     ...(baseConfig.test ?? {}),
     include: ['src/tests/integration/**/*.test.ts'],
-    // HYPEQUERY_TEST_PARAMETER_BINDING=server reruns the suite with server-side binding.
-    setupFiles: ['./src/tests/support/server-binding.setup.ts'],
+    // HYPEQUERY_TEST_PARAMETER_BINDING=client reruns the suite with values rendered into the SQL.
+    setupFiles: ['./src/tests/support/client-binding.setup.ts'],
     exclude: [],
     threads: false,
     testTimeout: 30_000,
