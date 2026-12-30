@@ -83,7 +83,7 @@
     },
     "ip-address": "^10.4.0",
     "js-yaml": "^4.3.1",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.25",
     "nanoid": "^3.3.18",
     "path-to-regexp": "^8.4.2",
     "@opennextjs/aws": {
@@ -97,7 +97,7 @@
     "source-map-js": "^1.2.2",
     "sharp": "^0.35.4",
     "srvx": "^0.11.15",
-    "tar": "^8.1.12",
+    "tar": "^8.2.1",
     "terser": "^5.51.3",
     "undici": "^6.29.1",
     "vite": "^6.4.4",
