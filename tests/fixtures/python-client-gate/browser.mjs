@@ -10,7 +10,7 @@ const TENANT_B = [['CA', 100], ['UK', 900]];
 /** Compare rows to seeded amounts; decimal strings may differ in trailing zeroes. */
 function assertRevenue(rows, expected) {
   for (const row of rows) assert.equal(typeof row.revenue, 'string');
-  const actual = rows.map(row => [row.country, Numberrow.revenue]);
+  const actual = rows.map(row => [row.country, Number(row.revenue)]);
   const order = pairs => [...pairs].sort(([a], [b]) => String(a).localeCompare(String(b)));
   assert.deepEqual(order(actual), order(expected));
 }

@@ -64,7 +64,7 @@
           "clickhouse bulk insert",
           "clickhouse wait_for_async_insert"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/schema.ts",
         "expectedSqlFile": "expected.sql",
@@ -328,7 +328,7 @@
           "clickhouse http api",
           "clickhouse openapi"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/clickhouse-rest-api-openapi",
@@ -463,7 +463,7 @@
           "clickhouse pagination",
           "clickhouse limit offset performance"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/schema.ts",
         "expectedSqlFile": "expected.sql",
@@ -552,7 +552,7 @@
           "clickhouse create dictionary",
           "clickhouse dictionary reload"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -818,7 +818,7 @@
           "clickhouse funnel query",
           "clickhouse windowfunnel strict_order"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -908,7 +908,7 @@
           "clickhouse grouparraysorted",
           "clickhouse arraysort tuple"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -1034,7 +1034,7 @@
           "in-app analytics agent",
           "self-hosted ai sdk analytics"
         ],
-        "minVersion": "2.15.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/in-app-analytics-agent",
@@ -1113,7 +1113,7 @@
           "clickhouse tostartofweek monday",
           "clickhouse formatdatetime week"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -1204,7 +1204,7 @@
           "clickhouse aggregatingmergetree",
           "clickhouse materialized view typescript"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/materialized-view-rollups",
@@ -1301,7 +1301,7 @@
           "clickhouse mcp github",
           "claude clickhouse mcp"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/mcp-agent-analytics",
@@ -1477,7 +1477,7 @@
           "clickhouse row level security tenant",
           "clickhouse saas analytics api"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/multi-tenant-embedded-analytics",
@@ -1556,7 +1556,7 @@
           "clickhouse bucket values",
           "clickhouse transform function"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -1732,7 +1732,7 @@
           "clickhouse percentile latency",
           "clickhouse quantile vs quantileexact"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -1838,7 +1838,7 @@
           "typeorm clickhouse",
           "clickhouse orm"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/postgres-app-clickhouse-analytics",
@@ -1917,7 +1917,7 @@
           "clickhouse aggregate projection",
           "clickhouse materialize projection"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2078,7 +2078,7 @@
           "clickhouse replacingmergetree is_deleted",
           "clickhouse final vs argmax"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2169,7 +2169,7 @@
           "clickhouse retention query",
           "clickhouse weekly cohorts typescript"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2260,7 +2260,7 @@
           "clickhouse laginframe",
           "clickhouse session duration"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2430,7 +2430,7 @@
           "clickhouse limit by vs row_number",
           "clickhouse top 3 per group"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2521,7 +2521,7 @@
           "clickhouse materialize ttl",
           "clickhouse data retention"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "recipe",
         "datasetFile": "src/dataset.ts",
         "expectedSqlFile": "expected.sql",
@@ -2623,7 +2623,7 @@
           "usage metering clickhouse",
           "clickhouse mrr"
         ],
-        "minVersion": "2.14.0",
+        "minVersion": "2.16.0",
         "kind": "example"
       },
       "dir": "examples/usage-based-billing",
