@@ -189,7 +189,8 @@ await db.table('orders').sum('amount', 'revenue').execute({
 </CodeBlock>
 
 The rows are the same with or without it. ClickHouse finishes the query before it sends the first row when it is set,
-because its totals are only exact then. It is not called for cached rows, streams or failed queries.
+because its totals are only exact then. It is not called for cached rows, streams or failed queries. With a
+query cache, `execute()` calls `onCached` instead when the rows came from the cache or from the same query already running.
 
 ## Custom adapters
 

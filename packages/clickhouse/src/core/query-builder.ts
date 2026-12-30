@@ -172,6 +172,12 @@ export interface ExecuteOptions {
    * when the rows come from the cache or from another call's running query.
    */
   onStatistics?: (statistics: QueryStatistics) => void;
+  /**
+   * Called when the rows come from the cache or from another call's running
+   * query, so this call ran none. A stale cached result can still refresh in
+   * the background; `onStatistics` then receives that query's statistics.
+   */
+  onCached?: () => void;
 }
 
 export interface StreamOptions {
