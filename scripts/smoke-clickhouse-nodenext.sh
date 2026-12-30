@@ -40,28 +40,22 @@ cat > "$WORKDIR/tsconfig.json" <<'JSON'
 JSON
 
 cat > "$WORKDIR/consumer.ts" <<'TS'
-import { createQueryBuilder, generateTypes } from '@hypequery/clickhouse';
-import {
-  clickhouseToTsType,
-  generateTypeDefinitions,
-  generateTypes as cliGenerateTypes,
-  type GenerateTypesOptions,
-  type TypeGenerationClickHouseClient,
-} from '@hypequery/clickhouse/cli';
+import { compiled, createQueryBuilder, param, type CompiledStatement, type QueryEvent } from '@hypequery/clickhouse';
 
-const db = createQueryBuilder<{ events: { id: 'UInt32' } }>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<{ events: { id: 'UInt32' } }>({
+  url: 'http://localhost:8123',
+  onQuery: (event: QueryEvent) => void event.sql,
+});
 const selected = db.table('events').select(['id']);
-const rootGenerator: (path: string, options?: GenerateTypesOptions) => Promise<void> = generateTypes;
-const cliGenerator: typeof rootGenerator = cliGenerateTypes;
-const converter: (type: string) => string = clickhouseToTsType;
-const definitionGenerator: (client: TypeGenerationClickHouseClient, options?: GenerateTypesOptions) => Promise<string> = generateTypeDefinitions;
-void [selected, rootGenerator, cliGenerator, converter, definitionGenerator];
+const statement: CompiledStatement = selected.compile();
+const rows: Promise<{ id: number }[]> = db.query<{ id: number }>(compiled`SELECT id FROM events WHERE id = ${param('UInt32', 1)}`);
+void [statement, rows];
 
-// This must retain its real signature rather than silently becoming any.
-// @ts-expect-error the output path is a string
-void generateTypes(123);
-// @ts-expect-error the CLI entry point must retain the same signature
-void cliGenerateTypes(123);
+// These must retain their real signatures rather than silently becoming any.
+// @ts-expect-error a statement comes from compiled`...` or compile()
+void db.query(123);
+// @ts-expect-error 3.0 removed rawQuery
+void db.rawQuery;
 TS
 
 node "$ROOT_DIR/node_modules/typescript/bin/tsc" --project "$WORKDIR/tsconfig.json"

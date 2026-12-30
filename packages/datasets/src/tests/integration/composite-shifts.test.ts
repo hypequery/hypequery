@@ -5,7 +5,7 @@ import { createDatasetClient, dataset, dimension, measure, divide, nullIfZero, s
 import { TEST_CONNECTION_CONFIG as config, runSql, insertRows } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq_composite_shifts';
-const db = createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database });
+const db = createQueryBuilder({ url: config.host, username: config.user, password: config.password, database: config.database });
 const client = createDatasetClient({ queryBuilder: db });
 const Events = dataset('compositeShiftEvents', {
   source: table, timeKey: 'time', dimensions: { time: dimension.timestamp(), group: dimension.string() },

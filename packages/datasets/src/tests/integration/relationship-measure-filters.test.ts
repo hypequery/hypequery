@@ -15,7 +15,7 @@ import {
   measure,
   rehydrateProtocolDeploymentContract,
 } from '../../index.js';
-import { toQueryBuilderFactory, type QueryBuilderFactoryLike, type QueryBuilderLike } from '../../query-builder-protocol.js';
+import { toQueryBuilderFactory, type QueryBuilderFactoryInput, type QueryBuilderLike } from '../../query-builder-protocol.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const projectsTable = 'k17_projects';
@@ -49,7 +49,7 @@ const Comments = dataset('k17Comments', {
 });
 
 const db = createQueryBuilder({
-  host: TEST_CONNECTION_CONFIG.host,
+  url: TEST_CONNECTION_CONFIG.host,
   username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password,
   database: TEST_CONNECTION_CONFIG.database,
@@ -61,8 +61,8 @@ const clientWithJoinNulls = (joinUseNulls: 0 | 1) => {
   return createDatasetClient({
     queryBuilder: {
       table: (name: string) => (factory.table(name) as unknown as ReturnType<typeof db.table>).settings({ join_use_nulls: joinUseNulls }) as unknown as QueryBuilderLike,
-      rawQuery: factory.rawQuery.bind(factory),
-    } satisfies QueryBuilderFactoryLike,
+      datasetStatements: db.datasetStatements,
+    } satisfies QueryBuilderFactoryInput,
   });
 };
 const context = { runtime: { tenant: { id: 'a' } } };
@@ -102,7 +102,7 @@ describe('measure filters through relationships against ClickHouse (K-17)', () =
     for (const table of [commentsTable, responsesTable, projectsTable]) await runSql(`DROP TABLE IF EXISTS ${table}`);
   });
 
-  const handWrittenComments = () => db.rawQuery(`
+  const handWrittenComments = () => db.datasetStatements.query(`
     SELECT c.sentiment AS sentiment, count(c.comment_id) AS real_comments
     FROM ${commentsTable} AS c
     INNER JOIN ${responsesTable} AS r ON c.response_id = r.response_id AND r.org_id = 'a'
@@ -134,7 +134,7 @@ describe('measure filters through relationships against ClickHouse (K-17)', () =
   });
 
   it('averages scores on NPS projects like the hand-written join', async () => {
-    const expected = await db.rawQuery(`
+    const expected = await db.datasetStatements.query(`
       SELECT avg(r.score) AS nps
       FROM ${responsesTable} AS r
       INNER JOIN ${projectsTable} AS p ON r.project_id = p.project_id AND p.org_id = 'a'

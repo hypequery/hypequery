@@ -89,7 +89,7 @@ const rows = await db.query<{ day: string; signups: string }>(compiled`
 `);
 ```
 
-`rawQuery()`, `toSQLWithParams()` and the other positional-parameter APIs are deprecated in 2.16. See [Compiled statements](https://hypequery.com/docs/query-building/compiled-statements) for the full list and their replacements.
+3.0 removes `rawQuery()`, `toSQLWithParams()`, `host` and the other APIs deprecated in 2.x. `npx hypequery upgrade` lists the uses in your project; [the upgrade table](https://hypequery.com/docs/query-building/compiled-statements#upgrading-from-2x-to-30) has every replacement.
 
 ## Grow beyond one query
 
@@ -102,7 +102,7 @@ When analytics meaning needs to be shared, add `@hypequery/datasets` for a code-
 - [Filtering](https://hypequery.com/docs/query-building/where)
 - [Aggregation](https://hypequery.com/docs/query-building/aggregation)
 - [Compiled statements and parameter binding](https://hypequery.com/docs/query-building/compiled-statements)
-- [Schema generation](./README-CLI.md)
+- [Schema generation](https://hypequery.com/docs/reference/api/cli)
 
 ## License
 

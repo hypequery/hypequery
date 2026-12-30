@@ -260,7 +260,7 @@ describe('portable semantic execution', () => {
 
   it('runs and/or/not filters through the query builder (RFC 0029)', async () => {
     const statements: string[] = [];
-    const real = createQueryBuilder({ host: 'http://127.0.0.1:1' });
+    const real = createQueryBuilder({ url: 'http://127.0.0.1:1' });
     const wrap = (builder: object): QueryBuilderLike => new Proxy(builder, {
       get(target, property) {
         if (property === 'execute') {
@@ -305,7 +305,7 @@ describe('portable semantic execution', () => {
     const raw: { sql: string; parameters: unknown }[] = [];
     const factory: QueryBuilderFactoryLike = {
       ...recordingFactory().factory,
-      table: (name: string) => createQueryBuilder({ host: 'http://127.0.0.1:1' }).table(name as never) as unknown as QueryBuilderLike,
+      table: (name: string) => createQueryBuilder({ url: 'http://127.0.0.1:1' }).table(name as never) as unknown as QueryBuilderLike,
       rawQuery: async (sql: string, parameters?: unknown) => { raw.push({ sql, parameters }); return []; },
     } as QueryBuilderFactoryLike;
     const execute = createPortableSemanticExecutor({ queryBuilder: factory, now: () => new Date('2026-11-22T10:00:00Z') });

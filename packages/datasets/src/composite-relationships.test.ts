@@ -6,7 +6,7 @@ import type { RelationshipJoin, RelationshipKey } from './types.js';
 const Customers = dataset('compositeCustomers', { source: 'customers', tenantKey: 'tenant', dimensions: { id: dimension.number(), name: dimension.string() }, measures: { minimum: measure.min('score') } });
 const keys = [{ from: 'customer_id', to: 'id' }, { from: 'region_code', to: 'region' }] as const;
 const Orders = dataset('compositeOrders', { source: 'orders', dimensions: { status: dimension.string() }, measures: { revenue: measure.sum('amount') }, relationships: { customer: belongsTo(() => Customers, { keys }) } });
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 const context = { runtime: { tenant: { id: 'a' } } };
 
 describe('composite relationships', () => {
@@ -96,7 +96,7 @@ describe('composite relationships', () => {
     expect(() => rehydrateProtocolDatasets(single)).toThrow(/at least two pairs/);
   });
   it('refuses composite traversal on builders without leftAnyJoin', () => {
-    const db = createQueryBuilder<Record<string, Record<string, 'String'>>>({ host: 'http://localhost:8123' });
+    const db = createQueryBuilder<Record<string, Record<string, 'String'>>>({ url: 'http://localhost:8123' });
     const factory = { table: (name: string) => { const qb = db.table(name); Object.defineProperty(qb, 'leftAnyJoin', { value: undefined }); return qb; }, rawQuery: async () => [] };
     const unsupported = createDatasetClient({ queryBuilder: factory });
     expect(() => unsupported.toSQL(Orders, { dimensions: ['customer.name'] }, context)).toThrow(/does not implement leftAnyJoin/);

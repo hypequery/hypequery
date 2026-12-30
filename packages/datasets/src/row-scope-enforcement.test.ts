@@ -68,7 +68,7 @@ const Orders = dataset('orders', {
 
 
 
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://localhost:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://localhost:8123' }) });
 const CONSTRAINT: MetricFilter = { field: 'channel', operator: 'eq', value: '__constrained__' };
 const SCOPED: ExecutionContext = { runtime: { tenant: 'acme', constraints: [CONSTRAINT] } };
 const RANGE: MetricFilter[] = [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-04-01'] }];
@@ -233,8 +233,8 @@ describe('enforced constraints enter the cache key', () => {
   });
 
   it('cannot be changed by mutating the context after execute is called', async () => {
-    const executed: unknown[][] = [];
-    const recording = createQueryBuilder({ host: 'http://localhost:8123' });
+    const executed: string[] = [];
+    const recording = createQueryBuilder({ url: 'http://localhost:8123' });
     const spy = {
       ...recording,
       table: (name: string) => wrap(recording.table(name)),
@@ -243,11 +243,11 @@ describe('enforced constraints enter the cache key', () => {
       return new Proxy(qb, {
         get(target, prop, receiver) {
           if (prop === 'execute') {
-            return async () => { executed.push(target.toSQLWithParams().parameters); return []; };
+            return async () => { executed.push(target.toSQL()); return []; };
           }
           const value = Reflect.get(target, prop, receiver);
           return typeof value === 'function'
-            ? (...args: unknown[]) => { const result = value.apply(target, args); return result && typeof result === 'object' && 'toSQLWithParams' in result ? wrap(result) : result; }
+            ? (...args: unknown[]) => { const result = value.apply(target, args); return result && typeof result === 'object' && 'execute' in result ? wrap(result) : result; }
             : value;
         },
       });
@@ -257,7 +257,7 @@ describe('enforced constraints enter the cache key', () => {
     const pending = local.execute(Orders, query as never, { runtime: { tenant: 'acme', constraints } });
     constraints[0].value = 'store';
     await pending;
-    expect(executed.flat()).toContain('web');
-    expect(executed.flat()).not.toContain('store');
+    expect(executed.join()).toContain("'web'");
+    expect(executed.join()).not.toContain("'store'");
   });
 });

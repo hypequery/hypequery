@@ -9,7 +9,7 @@ const Events = dataset('events', {
   filters: { range: { field: 'time' } },
   measures: { revenue: measure.sum('amount') },
 });
-const queryBuilder = createQueryBuilder({ host: 'http://localhost:8123' });
+const queryBuilder = createQueryBuilder({ url: 'http://localhost:8123' });
 
 describe('public execution timezone', () => {
   it('uses UTC by default and applies client defaults and query overrides to SQL and validation', () => {

@@ -144,18 +144,8 @@ Run raw SQL and compiled builder queries with values sent as ClickHouse query pa
 - `quoteIdentifier()`, `isPlainIdentifier()`, `isValidIdentifier()`
 - `onQuery` (connection option) receives [an event for every statement](/docs/observability#builder-level-query-logging)
 
-## Deprecated in 2.16
+## Removed in 3.0
 
-These still work in 2.x and are expected to be removed in 3.0:
-
-| Deprecated | Use instead |
-| --- | --- |
-| `rawQuery()`, `rawStream()`, `rawArrowStream()` | `db.query()`, `db.stream()`, `db.streamArrow()`, `db.command()` with `compiled` |
-| `toSQLWithParams()` | `compile()` |
-| `raw()` (adds to HAVING) | `havingRaw()` |
-| `having(condition, params)` | `havingRaw()` |
-| `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
-| `ClickHouseConnection`, `logger` | builder-owned connections; `onQuery` on `createQueryBuilder()` |
-| `generateTypes`, `hypequery-generate-types` | `npx hypequery generate` (`@hypequery/cli`) |
+See [Upgrading from 2.x to 3.0](/docs/query-building/compiled-statements#upgrading-from-2x-to-30) for every removed API and its replacement.
 
 Use the dedicated guides above for examples and edge cases.

@@ -25,7 +25,7 @@ const Orders = dataset('orders', {
 
 describe('datasetQueryBuilderErrors', () => {
   it('accepts everything on ClickHouse', () => {
-    const clickhouse = createQueryBuilder({ host: 'http://localhost:8123' });
+    const clickhouse = createQueryBuilder({ url: 'http://localhost:8123' });
     expect(datasetQueryBuilderErrors(Orders, clickhouse)).toEqual([]);
     expect(datasetQueryBuilderErrors(Customers, clickhouse)).toEqual([]);
   });

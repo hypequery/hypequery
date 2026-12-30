@@ -31,7 +31,7 @@ const Orders = dataset('orders', {
   limits: { maxFilters: 4 },
 });
 
-const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }) });
+const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }) });
 const sql = (filters: DatasetFilterNode[]) => client.toSQL(Orders, { measures: ['orders'], filters });
 const where = (text: string) => text.slice(text.indexOf('WHERE')).replace(/ LIMIT .*$/s, '').trim();
 

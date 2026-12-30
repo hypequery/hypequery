@@ -76,7 +76,7 @@ const Comments = dataset('comments', {
   },
 });
 
-const db = createQueryBuilder({ host: 'http://localhost:8123', database: 'default' });
+const db = createQueryBuilder({ url: 'http://localhost:8123', database: 'default' });
 const client = createDatasetClient({ queryBuilder: db });
 const tenant = { runtime: { tenant: { id: 'org-1' } } };
 

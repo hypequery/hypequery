@@ -102,14 +102,14 @@ describe('dataset having conditions', () => {
     });
 
     it('is refused by the builder-only helper, which cannot express it', () => {
-      const db = createQueryBuilder({ host: 'http://localhost:8123' });
+      const db = createQueryBuilder({ url: 'http://localhost:8123' });
       expect(() => buildDatasetQueryBuilder(Orders, having({ measure: 'revenue', operator: 'gt', value: 1 }), {
         builderFactory: db, context: TENANT,
       })).toThrow(/needs the outer SQL projection/);
     });
 
     it('describes conditions without their values', () => {
-      const db = createQueryBuilder({ host: 'http://localhost:8123' });
+      const db = createQueryBuilder({ url: 'http://localhost:8123' });
       const { compilation } = prepareDatasetQuery(
         Orders, having({ measure: 'revenue', operator: 'gt', value: 123_456 }), { builderFactory: db, context: TENANT },
       );

@@ -87,7 +87,7 @@ const Orders = dataset('orders', {
 
 describe('inDateRange query filters (RFC 0029)', () => {
   const client = createDatasetClient({
-    queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }),
+    queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }),
     timezone: 'Europe/Berlin',
     now: () => NOW,
   });
@@ -122,7 +122,7 @@ describe('inDateRange query filters (RFC 0029)', () => {
 
   it('reads the clock once per query, so the cache key moves with the calendar', () => {
     let now = NOW;
-    const ticking = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }), now: () => now });
+    const ticking = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }), now: () => now });
     const params = () => ticking.compileDataset(Orders, { measures: ['orders'], filters: [{ field: 'createdAt', operator: 'inDateRange', value: 'today' }] }).parameters;
     expect(params()).toEqual(['2026-11-22', '2026-11-23']);
     now = new Date('2026-11-23T00:00:01Z');
@@ -177,7 +177,7 @@ describe('relative date filter rewriting', () => {
   });
 
   it('reports malformed filters and a bad zone from validate() instead of throwing', () => {
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }), now: () => NOW });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }), now: () => NOW });
     const errors = (query: Record<string, unknown>) => client.validate(Orders, { measures: ['orders'], ...query } as never).errors;
     expect(errors({ filters: [null] })).toContain('Each filter must be an object: a comparison, or an and/or/not group.');
     const cyclic: Record<string, unknown> = { or: [range] };
@@ -197,7 +197,7 @@ describe('relative date filter rewriting', () => {
     });
     const filter = { field: 'createdAt', operator: 'inDateRange', value: 'today' } as const;
     expect(relativeDateFilterError(ByColumn, filter)).toBeUndefined();
-    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ host: 'http://127.0.0.1:8123' }), now: () => NOW });
+    const client = createDatasetClient({ queryBuilder: createQueryBuilder({ url: 'http://127.0.0.1:8123' }), now: () => NOW });
     expect(client.validate(ByColumn, { measures: ['orders'], filters: [filter] }).errors).toEqual([]);
     expect(client.compileDataset(ByColumn, { measures: ['orders'], filters: [filter] }).parameters)
       .toEqual(['2026-11-22', '2026-11-23']);

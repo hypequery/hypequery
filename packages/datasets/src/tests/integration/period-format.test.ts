@@ -12,7 +12,7 @@ const { cases } = JSON.parse(readFileSync(
 )) as { cases: PeriodCase[] };
 const table = 'hq_period_format';
 const client = createDatasetClient({
-  queryBuilder: createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database }),
+  queryBuilder: createQueryBuilder({ url: config.host, username: config.user, password: config.password, database: config.database }),
 });
 const Events = dataset('periodEvents', {
   source: table, timeKey: 'occurred_at',

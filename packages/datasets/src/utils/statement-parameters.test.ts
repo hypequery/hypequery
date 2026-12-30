@@ -141,7 +141,7 @@ describe('StatementParameters', () => {
   });
 
   it('numbers a real query builder statement continuously with outer values on a $n dialect', () => {
-    const db = createQueryBuilder({ host: 'http://localhost:8123' });
+    const db = createQueryBuilder({ url: 'http://localhost:8123' });
     const inner = db.table('orders').select(['status']).sum('amount', 'revenue')
       .where('tenant_id', 'eq', 'acme').where('status', 'in', ['paid', 'shipped']).groupBy(['status']);
     const statement = new StatementParameters(numbered);

@@ -21,7 +21,7 @@ const Sources = dataset('compositeLiveOrders', {
     profile: hasOne(() => Profiles, { keys: [{ from: 'customer_id', to: 'customer' }, { from: 'region_code', to: 'region' }] }),
   },
 });
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
 const client = createDatasetClient({ queryBuilder: db });
 const context = { runtime: { tenant: { id: 'a' } } };
 

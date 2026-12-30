@@ -1,6 +1,6 @@
 ---
 title: Compiled statements and parameter binding
-description: Send query values to ClickHouse as typed query parameters, run raw SQL safely with compiled templates, and prepare for @hypequery/clickhouse 3.0.
+description: Send query values to ClickHouse as typed query parameters, run raw SQL safely with compiled templates, and upgrade from @hypequery/clickhouse 2.x to 3.0.
 ---
 
 import { CodeBlock } from 'fumadocs-ui/components/codeblock';
@@ -36,7 +36,7 @@ await db.table('events')
 ```
 </CodeBlock>
 
-You don't need to change any queries. The setting covers everything that runs through the adapter: builder queries, streams, Arrow streams, `rawQuery()`, and dataset queries from `@hypequery/datasets`.
+You don't need to change any queries. The setting covers everything that runs through the adapter: builder queries, streams, Arrow streams, compiled statements, and dataset queries from `@hypequery/datasets`.
 
 Each value gets the type ClickHouse would give the literal hypequery renders today. `42` is `UInt8` and `-1` is `Int8`. Strings are `String`, booleans are `Bool`, and a `Date` becomes a UTC `DateTime` (or `DateTime64(3)` when it has milliseconds). Arrays and objects you pass as single values are still sent as JSON text. As a result, comparisons ClickHouse accepts with literals behave the same with parameters, including comparing a string with a `UInt64`, `Date`, `DateTime` or `UUID` column.
 
@@ -63,8 +63,6 @@ statement.parameters;
 const rows = await db.query(statement);
 ```
 </CodeBlock>
-
-`compile()` replaces `toSQLWithParams()`, which is deprecated.
 
 ## Run raw SQL with a compiled template
 
@@ -176,7 +174,7 @@ SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks
 
 ## Read query statistics
 
-Pass `onStatistics` to see what ClickHouse read for one query. It works with `execute()`, `db.query()` and `db.rawQuery()`:
+Pass `onStatistics` to see what ClickHouse read for one query. It works with `execute()` and `db.query()`:
 
 <CodeBlock>
 ```typescript
@@ -194,27 +192,31 @@ query cache, `execute()` calls `onCached` instead when the rows came from the ca
 
 ## Custom adapters
 
-`DatabaseAdapter` gains optional compiled capabilities: `queryCompiled`, `streamCompiled`, `streamArrowCompiled` and `command`. Each takes a `CompiledStatement` and must send its `parameters` separately from `sql`, for example as ClickHouse `query_params` or through an embedded engine's binding API. When an adapter doesn't implement them, hypequery falls back to the positional `query(sql, params)` contract, which keeps working unchanged throughout 2.x.
+`DatabaseAdapter` gains optional compiled capabilities: `queryCompiled`, `streamCompiled`, `streamArrowCompiled` and `command`. Each takes a `CompiledStatement` and must send its `parameters` separately from `sql`, for example as ClickHouse `query_params` or through an embedded engine's binding API. When an adapter doesn't implement them, hypequery falls back to the positional `query(sql, params)` contract, which 3.0 still supports.
 
 An adapter that only receives positional calls can still bind natively by converting them with `toCompiledStatement(sql, params)`.
 
 To support `onStatistics`, call `options.onStatistics` once after a query's rows have been read. An adapter without statistics can ignore it.
 
-## Preparing for 3.0
+## Upgrading from 2.x to 3.0
 
-2.16 deprecates the APIs that 3.0 is expected to remove. Everything below keeps working in 2.x.
+3.0 removes the APIs deprecated in 2.x. Every replacement also works in 2.18, so you can move first and upgrade after. `npx hypequery upgrade` lists the uses left in your project:
 
-| Deprecated in 2.16 | Use instead |
+| Removed in 3.0 | Use instead |
 | --- | --- |
 | `rawQuery(sql, params)`, `rawStream`, `rawArrowStream` | `` db.query(compiled`...`) ``, `db.stream(...)`, `db.streamArrow(...)`, and `db.command(...)` for DDL |
 | `toSQLWithParams()` | `compile()` |
+| `getConfig()` | `getQueryNode()` |
 | `having(condition, params)` with positional parameters | `havingRaw()` against a selected alias, or an outer `db.from(...)` query |
 | `QueryBuilder.raw(sql)`, which adds to HAVING | `havingRaw(sql)` |
-| `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
+| The `host` connection option | `url` |
 | `ClickHouseConnection` | pass connection options or an adapter to `createQueryBuilder()` |
-| Browser use with `@clickhouse/client-web` | a server-side API ([Serve](/docs/embedded-runtime) or your own backend) |
-| The exported `logger` singleton | [`onQuery`](/docs/observability#builder-level-query-logging) on `createQueryBuilder()`, from 2.18 |
+| The exported `logger` singleton | [`onQuery`](/docs/observability#builder-level-query-logging) on `createQueryBuilder()` |
 | `generateTypes`, `@hypequery/clickhouse/cli`, `hypequery-generate-types` | `npx hypequery generate` from `@hypequery/cli` |
-| The dataset API on the package root (`sql`, `dimension`, `metric`, …) | `@hypequery/datasets` |
+| `@hypequery/clickhouse/datasets` and the dataset API on the package root (`sql`, `dimension`, `metric`, …) | `@hypequery/datasets` |
 
-The best first step is to turn on `parameterBinding: 'server'` and run your test suite.
+3.0 also prints nothing by default. 2.x wrote each completed query to the console.
+
+`substituteParameters()` and `escapeValue()` are still exported, and still deprecated, because current chDB releases import them.
+
+The best first step is to turn on `parameterBinding: 'server'` on 2.x and run your test suite.

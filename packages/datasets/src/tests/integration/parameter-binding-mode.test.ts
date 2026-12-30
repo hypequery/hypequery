@@ -10,7 +10,7 @@ import { TEST_CONNECTION_CONFIG } from '../../../../../tests/clickhouse/harness.
 describe('integration parameter binding mode', () => {
   it('binds values the way HYPEQUERY_TEST_PARAMETER_BINDING asks', async () => {
     const db = createQueryBuilder({
-      host: TEST_CONNECTION_CONFIG.host,
+      url: TEST_CONNECTION_CONFIG.host,
       username: TEST_CONNECTION_CONFIG.user,
       password: TEST_CONNECTION_CONFIG.password,
       database: TEST_CONNECTION_CONFIG.database,
@@ -18,7 +18,7 @@ describe('integration parameter binding mode', () => {
     const client = (db.adapter as unknown as { client: { query: (request: unknown) => Promise<unknown> } }).client;
     const spy = vi.spyOn(client, 'query');
 
-    const rows = await db.rawQuery<{ v: string }>('SELECT ? AS v', ["it's"]);
+    const rows = await db.datasetStatements.query<{ v: string }>('SELECT ? AS v', ["it's"]);
 
     expect(rows).toEqual([{ v: "it's" }]);
     const request = spy.mock.calls[0]![0] as { query: string; query_params?: Record<string, unknown> };

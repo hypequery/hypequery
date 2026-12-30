@@ -13,7 +13,7 @@ import { offServerHourGrid } from '../support/server-hour-grid.js';
 import { TEST_CONNECTION_CONFIG, insertRows, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
 const table = 'hq78_window_execution';
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user, password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database });
 const client = createDatasetClient({ queryBuilder: db });
 const Events = dataset('windowEvents', {
   source: table, timeKey: 'time', tenantKey: 'tenant',
@@ -273,7 +273,7 @@ describe('window execution against ClickHouse', () => {
     })).rejects.toThrow(/skipped local calendar bucket/);
     await expect(client.execute(ds, axisQuery)).rejects.toThrow(/skipped local calendar bucket/);
     const { sql, parameters } = renderStatement(buildTimeMeasureDatasetSql(ds, axisQuery, { builderFactory: toQueryBuilderFactory(db) }).statement);
-    await expect(db.rawQuery(sql, parameters)).rejects.toThrow(/skipped local calendar bucket/);
+    await expect(db.datasetStatements.query(sql, parameters)).rejects.toThrow(/skipped local calendar bucket/);
     await expect(client.execute(ds, {
       timezone: 'Pacific/Apia', by: 'day', measures: ['rolling'],
       filters: [{ field: 'time', operator: 'between', value: ['2011-12-31', '2012-01-01'] }],
@@ -297,7 +297,7 @@ describe('window execution against ClickHouse', () => {
     const query = { by: 'day' as const, dimensions: ['group'], measures: ['totalRevenue'], filters: [...range, { field: 'user', operator: 'eq' as const, value: 'missing' }], limit: 3 };
     await expect(client.execute(Events, query, context)).rejects.toThrow('Window series exceeds the effective result limit of 3 buckets.');
     const { sql, parameters } = renderStatement(buildTimeMeasureDatasetSql(Events, query, { builderFactory: toQueryBuilderFactory(db), context }).statement);
-    await expect(db.rawQuery(sql, parameters)).rejects.toThrow('Window series exceeds the effective result limit of 3 buckets.');
+    await expect(db.datasetStatements.query(sql, parameters)).rejects.toThrow('Window series exceeds the effective result limit of 3 buckets.');
   });
 
   it('converts calendar intervals without replacing months by days', async () => {

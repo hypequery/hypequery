@@ -11,7 +11,7 @@ import { buildProtocolDeploymentContract } from '../../protocol-deployment-adapt
 import { rehydrateProtocolDatasets } from '../../protocol-rehydrate.js';
 import { TEST_CONNECTION_CONFIG, runSql } from '../../../../../tests/clickhouse/harness.mjs';
 
-const db = createQueryBuilder({ host: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
+const db = createQueryBuilder({ url: TEST_CONNECTION_CONFIG.host, username: TEST_CONNECTION_CONFIG.user,
   password: TEST_CONNECTION_CONFIG.password, database: TEST_CONNECTION_CONFIG.database,
   clickhouseSettings: { optimize_move_to_prewhere: 1, optimize_move_to_prewhere_if_final: 1 } });
 const client = createDatasetClient({ queryBuilder: db });
@@ -51,16 +51,16 @@ describe('resolved rows match independent FINAL totals on ClickHouse', () => {
   afterAll(async () => { for (const table of tables) await runSql(`DROP TABLE IF EXISTS ${table}`); await runSql("DROP USER IF EXISTS resolved_rows_reader"); });
 
   it('reconciles sum/count/avg, excludes deleted rows and never resurrects an old tenant', async () => {
-    const expected = await db.rawQuery(`SELECT sum(amount) AS total, count(id) AS rows, avg(amount) AS mean FROM ${source} FINAL WHERE deleted=0 AND tenant='a' SETTINGS optimize_move_to_prewhere=0`);
+    const expected = await db.datasetStatements.query(`SELECT sum(amount) AS total, count(id) AS rows, avg(amount) AS mean FROM ${source} FINAL WHERE deleted=0 AND tenant='a' SETTINGS optimize_move_to_prewhere=0`);
     const actual = await client.execute(Versions, { measures: ['total', 'rows', 'mean'] }, context);
     expect(actual.data.map(row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value)])))).toEqual(expected.map(row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value)]))));
     expect(Number(actual.data[0].total)).toBe(37);
-    const raw = await db.rawQuery<{ total: number }>(`SELECT sum(amount) AS total FROM ${source} WHERE deleted=0 AND tenant='a'`);
+    const raw = await db.datasetStatements.query<{ total: number }>(`SELECT sum(amount) AS total FROM ${source} WHERE deleted=0 AND tenant='a'`);
     expect(Number(raw[0].total)).toBeGreaterThan(37);
   });
   it('executes through a least-privilege readonly=2 connection', async () => {
     const readonlyClient = createDatasetClient({ queryBuilder: createQueryBuilder({
-      host: TEST_CONNECTION_CONFIG.host, username: 'resolved_rows_reader', password: '',
+      url: TEST_CONNECTION_CONFIG.host, username: 'resolved_rows_reader', password: '',
       database: TEST_CONNECTION_CONFIG.database,
     }) });
     const result = await readonlyClient.execute(Versions, { measures: ['total'] }, context);

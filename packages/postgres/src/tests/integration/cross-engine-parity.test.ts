@@ -129,7 +129,7 @@ describe.skipIf(!postgresUrl || !clickhouseUrl)('ClickHouse ↔ Postgres parity'
 
     const url = new URL(clickhouseUrl!);
     clickhouseClient = createDatasetClient({
-      queryBuilder: createQueryBuilder({ host: `${url.protocol}//${url.host}`, ...clickhouseAuth, database: SCHEMA }),
+      queryBuilder: createQueryBuilder({ url: `${url.protocol}//${url.host}`, ...clickhouseAuth, database: SCHEMA }),
     });
     postgresClient = createDatasetClient({ queryBuilder: createPostgresQueryBuilder({ pool }) });
   }, 60_000);

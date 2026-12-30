@@ -57,7 +57,7 @@ function corpusDataset(name: string, definition: any): any {
 }
 
 const datasets = Object.fromEntries(Object.entries(corpus.datasets).map(([name, definition]) => [name, corpusDataset(name, definition)]));
-const db = createQueryBuilder({ host: config.host, username: config.user, password: config.password, database: config.database });
+const db = createQueryBuilder({ url: config.host, username: config.user, password: config.password, database: config.database });
 const client = createDatasetClient({ queryBuilder: db });
 
 async function run(testCase: any): Promise<unknown> {

@@ -1,8 +1,5 @@
-import { logger } from '@hypequery/clickhouse';
 import { invoicePreview } from '../analytics/billing.js';
 import { db } from '../analytics/client.js';
-
-logger.configure({ level: 'warn' }); // keep the printout readable
 
 /**
  * The billing job: the second consumer of the same definitions the API
