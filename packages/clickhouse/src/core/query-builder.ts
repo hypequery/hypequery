@@ -55,6 +55,7 @@ import { mergeCacheOptionsPartial, initializeCacheRuntime } from './cache/utils.
 import { InsertBuilder, type InsertQB } from './insert-builder.js';
 import type { ColumnDefaults } from '../types/insert.js';
 import type { TableMetadataMap } from '../types/table-metadata.js';
+import { observeStatement, type QueryEventHandler } from './utils/query-events.js';
 import { createMissingFinalChecker } from './utils/missing-final.js';
 import { SUBQUERY_SOURCE_TABLE, type InitialInsertState } from './types/builder-state.js';
 import type {
@@ -1618,6 +1619,9 @@ export type SelectQB<
 /**
  * Pass the generated `tables` to get a development warning when a query reads a
  * `ReplacingMergeTree` without `FINAL`.
+ *
+ * `onQuery` is called when each statement starts, and again when it completes or
+ * fails. It receives the SQL without its bound values; see `QueryEvent`.
  */
 export type CreateQueryBuilderConfig =
   | (ClickHouseAdapterConfig & {
@@ -1625,12 +1629,14 @@ export type CreateQueryBuilderConfig =
     adapter?: DatabaseAdapter;
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
+    onQuery?: QueryEventHandler;
   })
   | {
     adapter: DatabaseAdapter;
     cache?: CacheConfig;
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
+    onQuery?: QueryEventHandler;
   };
 
 export function createQueryBuilder<
@@ -1639,7 +1645,7 @@ export function createQueryBuilder<
 >(
   config: CreateQueryBuilderConfig
 ) {
-  const { tables, ...adapterConfig } = config;
+  const { tables, onQuery, ...adapterConfig } = config;
   const { cache: cacheConfig, adapter, dialect } = config as {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
@@ -1653,6 +1659,7 @@ export function createQueryBuilder<
     tables,
     'clickhouse_settings' in config ? config.clickhouse_settings : undefined,
   );
+  runtime.onQuery = onQuery;
   const rootScope = new CteScope<Schema>({
     runtime,
     adapter: resolvedAdapter,
@@ -1663,7 +1670,10 @@ export function createQueryBuilder<
     sql: string,
     params: unknown[] = [],
     options?: QueryExecutionOptions
-  ): Promise<TResult[]> => resolvedAdapter.query<TResult>(sql, params, options);
+  ): Promise<TResult[]> => observeStatement(
+    onQuery, sql, options?.queryId,
+    () => resolvedAdapter.query<TResult>(sql, params, options),
+  );
   const streamPositional = async <TResult = any>(
     sql: string,
     params: unknown[] = [],
@@ -1672,7 +1682,8 @@ export function createQueryBuilder<
     if (!resolvedAdapter.stream) {
       throw new Error(`Streaming is not supported by adapter "${resolvedAdapter.name}".`);
     }
-    return resolvedAdapter.stream<TResult>(sql, params, options);
+    const open = resolvedAdapter.stream.bind(resolvedAdapter);
+    return observeStatement(onQuery, sql, options?.queryId, () => open<TResult>(sql, params, options));
   };
   const streamArrowPositional = async (
     sql: string,
@@ -1682,7 +1693,8 @@ export function createQueryBuilder<
     if (!resolvedAdapter.streamArrow) {
       throw new Error(`Arrow streaming is not supported by adapter "${resolvedAdapter.name}".`);
     }
-    return resolvedAdapter.streamArrow(sql, params, options);
+    const open = resolvedAdapter.streamArrow.bind(resolvedAdapter);
+    return observeStatement(onQuery, sql, options?.queryId, () => open(sql, params, options));
   };
 
   return {
@@ -1732,14 +1744,16 @@ export function createQueryBuilder<
      * ```
      */
     async query<TResult = any>(statement: CompiledStatement, options?: QueryExecutionOptions): Promise<TResult[]> {
-      return queryStatement<TResult>(resolvedAdapter, statement, options);
+      return observeStatement(onQuery, statement?.sql, options?.queryId, () =>
+        queryStatement<TResult>(resolvedAdapter, statement, options));
     },
     /** Streams a compiled statement's rows in batches. See {@link QueryBuilder.stream}. */
     async stream<TResult = any>(
       statement: CompiledStatement,
       options?: QueryExecutionOptions
     ): Promise<ReadableStream<TResult[]>> {
-      return streamStatement<TResult>(resolvedAdapter, statement, options);
+      return observeStatement(onQuery, statement?.sql, options?.queryId, () =>
+        streamStatement<TResult>(resolvedAdapter, statement, options));
     },
     /**
      * Streams a compiled statement's result as Arrow IPC stream bytes. Leave
@@ -1749,7 +1763,8 @@ export function createQueryBuilder<
       statement: CompiledStatement,
       options?: QueryExecutionOptions
     ): Promise<ReadableStream<Uint8Array>> {
-      return streamArrowStatement(resolvedAdapter, statement, options);
+      return observeStatement(onQuery, statement?.sql, options?.queryId, () =>
+        streamArrowStatement(resolvedAdapter, statement, options));
     },
     /**
      * Runs a statement that returns no rows: DDL, `SYSTEM`, `OPTIMIZE`,
@@ -1761,7 +1776,8 @@ export function createQueryBuilder<
      * ```
      */
     async command(statement: CompiledStatement, options?: QueryExecutionOptions) {
-      return commandStatement(resolvedAdapter, statement, options);
+      return observeStatement(onQuery, statement?.sql, options?.queryId, () =>
+        commandStatement(resolvedAdapter, statement, options));
     },
     /**
      * Runs SQL with positional `?` placeholders.
@@ -1823,6 +1839,8 @@ export function createQueryBuilder<
         tableName,
         state,
         resolvedAdapter,
+        undefined,
+        onQuery,
       );
     },
     table<TableName extends Extract<keyof Schema, string>>(tableName: TableName): SelectQB<

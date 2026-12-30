@@ -107,6 +107,7 @@ export type {
 
 export type { JoinPath, JoinPathOptions } from './core/join-relationships.js';
 export { CrossFilter } from './core/cross-filter.js';
+export type { QueryEvent, QueryEventHandler } from './core/utils/query-events.js';
 export { logger } from './core/utils/logger.js';
 
 // Re-export SQL expression utilities

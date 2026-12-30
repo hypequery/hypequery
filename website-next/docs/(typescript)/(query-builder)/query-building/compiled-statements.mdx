@@ -160,7 +160,7 @@ An adapter that only receives positional calls can still bind natively by conver
 | `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
 | `ClickHouseConnection` | pass connection options or an adapter to `createQueryBuilder()` |
 | Browser use with `@clickhouse/client-web` | a server-side API ([Serve](/docs/embedded-runtime) or your own backend) |
-| The exported `logger` singleton | an injected logger (3.0) |
+| The exported `logger` singleton | [`onQuery`](/docs/observability#builder-level-query-logging) on `createQueryBuilder()`, from 2.18 |
 | `generateTypes`, `@hypequery/clickhouse/cli`, `hypequery-generate-types` | `npx hypequery generate` from `@hypequery/cli` |
 | The dataset API on the package root (`sql`, `dimension`, `metric`, …) | `@hypequery/datasets` |
 
