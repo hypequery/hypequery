@@ -1,1 +1,1 @@
-SELECT event_id, occurred_at, event_type, user_id, path FROM events WHERE tenant_id = ? AND (occurred_at < ? OR (occurred_at = ? AND event_id < ?)) ORDER BY occurred_at DESC, event_id DESC LIMIT 50
+SELECT event_id, occurred_at, event_type, user_id, path FROM events WHERE tenant_id = {hq_p0:UInt8} AND (occurred_at < {hq_p1:String} OR (occurred_at = {hq_p2:String} AND event_id < {hq_p3:String})) ORDER BY occurred_at DESC, event_id DESC LIMIT 50

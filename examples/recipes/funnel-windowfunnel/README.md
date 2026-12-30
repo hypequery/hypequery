@@ -87,7 +87,7 @@ events ── VIEW funnel_windowfunnel_user_levels (tenant_id, user_id, month, f
                  └─ dataset loginToExportFunnel ── loggedIn / ranQuery / exported (filtered countDistinct)
                           │                         queryRate / exportRate / conversion (derived)
                  analytics.execute(Funnel, query) ──▶ output.json (asserted in CI, exact)
-                 db.rawQuery(...)                  ──▶ the mode comparison (typed raw SQL)
+                 db.query(compiled)                ──▶ the mode comparison (typed raw SQL)
 ```
 
 ## Adapt it

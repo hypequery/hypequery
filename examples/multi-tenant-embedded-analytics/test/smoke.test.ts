@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../analytics/client.js';
 
@@ -37,7 +38,7 @@ async function query(body: Record<string, unknown>, bearer?: string) {
 }
 
 async function rawCount(tenantId: number): Promise<number> {
-  const [row] = await db.rawQuery<{ c: string }>(`SELECT count() AS c FROM events WHERE tenant_id = ${tenantId}`);
+  const [row] = await db.query<{ c: string }>(compiled`SELECT count() AS c FROM events WHERE tenant_id = ${tenantId}`);
   return Number(row.c);
 }
 

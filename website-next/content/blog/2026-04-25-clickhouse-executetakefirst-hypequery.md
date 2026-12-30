@@ -61,7 +61,7 @@ For the common "latest row" case, `limit(1)` is the right pattern:
 import { createQueryBuilder } from '@hypequery/clickhouse';
 import type { Schema } from './schema';
 
-const db = createQueryBuilder<Schema>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<Schema>({ url: 'http://localhost:8123' });
 
 // Most recent event for a user
 const rows = await db
