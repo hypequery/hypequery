@@ -5,8 +5,8 @@ import {
   type ProtocolDeploymentContract,
 } from "@hypequery/protocol";
 import {
+  isBaseMeasure,
   isDerivedMeasure,
-  isTimeMeasure,
   queryFieldsFor,
   type AnyContract,
   type AnyMeasure,
@@ -77,7 +77,7 @@ const CONTRACT_3_DATASET_KEYS: ReadonlySet<string> = new Set([
 const CONTRACT_2_GRAINS: ReadonlySet<string> = new Set(["day", "week", "month", "quarter", "year"]);
 
 /**
- * The measures contract 2 can describe: none that is a window or shift, or
+ * The measures contract 2 can describe: base and derived ones, but none that is
  * approximate, nor a derived measure whose inputs reach one, however many
  * derived measures down (a dangling `uses` fails contract 2's validation,
  * which would refuse the whole export).
@@ -85,7 +85,10 @@ const CONTRACT_2_GRAINS: ReadonlySet<string> = new Set(["day", "week", "month", 
 function contract2Measures(measures: readonly AnyMeasure[]): AnyMeasure[] {
   const dropped = new Set(
     measures
-      .filter((measure) => isTimeMeasure(measure) || isApproximateMeasure(measure))
+      .filter(
+        (measure) =>
+          !(isBaseMeasure(measure) || isDerivedMeasure(measure)) || isApproximateMeasure(measure),
+      )
       .map((measure) => String(measure.name)),
   );
   for (let changed = true; changed;) {
@@ -106,8 +109,8 @@ function contract2Measures(measures: readonly AnyMeasure[]): AnyMeasure[] {
 /**
  * What client contract 1 can describe of a release: the release itself on
  * contract 2, and on contract 3 every dataset without what only contract 3
- * has. Segments, window and shift measures, approximate measures (and derived
- * ones over them, which are approximate too), alternate time keys and a
+ * has. Segments, window, shift, nested and total measures, approximate ones
+ * (and derived ones over any of these), alternate time keys and a
  * sub-day default grain are left out, and `allowedFilters` reads as
  * `filters`. Everything kept is served exactly as described, so a generated
  * client never offers a query the gateway would answer differently; it only

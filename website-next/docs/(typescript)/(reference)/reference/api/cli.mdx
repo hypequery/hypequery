@@ -558,7 +558,7 @@ It reads the source files under the directory (default: the current one) with yo
 
 **Options:**
 - **`--write`** – Rewrite the uses that have a one-to-one replacement: `host` to `url`, and `QueryBuilder.raw()` to `havingRaw()`. Everything else is left for you, because the replacement depends on your code
-- **`--check`** – Exit 1 if any use is left, without writing. Use it in CI to keep new ones out
+- **`--check`** – Exit 1 if any use is left, or if a hypequery package your code imports isn't installed, without writing. Use it in CI to keep new ones out
 - **`--json`** – Print the findings as one JSON document
 
 ## `hypequery generate:manifest <api>`

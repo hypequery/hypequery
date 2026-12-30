@@ -1,4 +1,5 @@
 export {
+  baseMeasureNames,
   contractExpressionExtension,
   datasetAllowedFilters,
   datasetAlternateTimeFields,
@@ -8,6 +9,7 @@ export {
   isBaseMeasure,
   isDatasetV3,
   isDerivedMeasure,
+  measureInputs,
   withAllowedFilters,
   isTimeMeasure,
   QUERY_TIME_GRAINS,

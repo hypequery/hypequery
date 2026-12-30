@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { disableJsonOutput, enableJsonOutput, flushJsonOutput } from '../utils/machine-output.js';
@@ -46,6 +46,14 @@ describe('upgradeCommand', () => {
     await expect(upgradeCommand(root, { check: true })).rejects.toThrow('exit 1');
     expect(source()).toBe(SOURCE);
     expect(await result()).toMatchObject({ ok: false, findings: [{ api: 'host' }, { api: 'rawQuery' }] });
+  });
+
+  it('fails --check when a package it needs is not installed', async () => {
+    vi.spyOn(process, 'exit').mockImplementation((code) => { throw new Error(`exit ${code}`); });
+    rmSync(path.join(root, 'node_modules'), { recursive: true });
+    writeFileSync(path.join(root, 'src/a.ts'), SOURCE.replace("host: 'http://localhost:8123'", ''));
+    await expect(upgradeCommand(root, { check: true })).rejects.toThrow('exit 1');
+    expect(await result()).toMatchObject({ ok: false, findings: [], unresolved: ['@hypequery/clickhouse'] });
   });
 
   it('rewrites only the safe uses with --write', async () => {

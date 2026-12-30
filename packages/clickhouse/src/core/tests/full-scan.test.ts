@@ -67,10 +67,30 @@ describe('full scan warning', () => {
     'an outer filter that can be pushed down': db =>
       db.from(db.table('events').where('status', 'eq', 'x').select(['tenant_id'])).where('tenant_id', 'eq', 'a').select(['tenant_id']),
     'a table without a recorded key': db => db.table('logs').where('status', 'eq', 'x'),
+    'allowFullScan() before final()': db => db.table('events').allowFullScan().final().where('status', 'eq', 'x'),
     'allowFullScan()': db => db.table('events').allowFullScan().where('status', 'eq', 'x'),
   };
   it.each(Object.entries(quiet))('stays quiet for %s', async (_name, query) => {
     await query(db()).execute();
+    expect(emitWarning).not.toHaveBeenCalled();
+  });
+
+  it('names only columns, so no filter value reaches a log', async () => {
+    const { table } = db();
+    for (const email of ['alice@example.com', 'bob@example.com']) {
+      await table('events').where(e => e.raw(`lower(status) = '${email}'`)).execute();
+    }
+    expect(emitWarning).toHaveBeenCalledTimes(1);
+    expect(emitWarning.mock.calls[0]![0]).toContain('"events" only by status.');
+    expect(emitWarning.mock.calls[0]![0]).not.toContain('example.com');
+  });
+
+  it.each(['events', 'like'])('recognises a key column named %s', async key => {
+    const named = createQueryBuilder<any>({
+      adapter,
+      tables: { events: { engine: 'MergeTree', sortingKey: `\`${key}\``, indexColumns: [key] } },
+    });
+    await named.table('events').where(`"${key}"`, 'eq', 42).where('status', 'eq', 'failed').execute();
     expect(emitWarning).not.toHaveBeenCalled();
   });
 

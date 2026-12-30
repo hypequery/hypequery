@@ -137,8 +137,8 @@ inference and handwritten API types remain supported.
 ```tsx
 function RevenueByRegion() {
   const revenue = useDataset('orders', {
-    measures: ['revenue'],
     dimensions: ['region'],
+    measures: ['revenue'],
     orderBy: [{ field: 'revenue', direction: 'desc' }],
     limit: 10,
   });

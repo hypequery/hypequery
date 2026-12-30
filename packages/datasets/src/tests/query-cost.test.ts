@@ -146,4 +146,35 @@ describe('query cost', () => {
     expect((await client.execute(Orders, query, { runtime })).data).toHaveLength(1);
     expect(error).toHaveBeenCalledOnce();
   });
+
+  it('logs a rejected async callback instead of leaving it unhandled', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const queryCost = async () => { throw new Error('boom'); };
+    const client = createDatasetClient({ queryBuilder: factory().queryBuilder, queryCost });
+    await client.execute(Orders, query, { runtime });
+    await vi.waitFor(() => expect(error).toHaveBeenCalledOnce());
+  });
+
+  it("leaves out statements the builder's own cache answered, and reports their refresh separately", async () => {
+    const costs: QueryCost[] = [];
+    const tracker = QueryCostTracker.for(cost => { costs.push(cost); }, { dataset: 'orders', tenant: 'acme' })!;
+    let refresh = () => {};
+    const pending = tracker.measure(async collector => {
+      const { onCached, onStatistics } = collector.statement();
+      onCached();
+      refresh = () => onStatistics(STATISTICS);
+      return {};
+    });
+    expect((await tracker.attach(pending) as { meta: { cost: QueryCost } }).meta.cost).toEqual(CACHED);
+    refresh();
+    expect(costs).toEqual([CACHED, OWN]);
+
+    const mixed = QueryCostTracker.for(true, { dataset: 'orders', tenant: 'acme' })!;
+    const partly = mixed.measure(async collector => {
+      collector.statement().onCached();
+      collector.statement().onStatistics(STATISTICS);
+      return {};
+    });
+    expect((await mixed.attach(partly) as { meta: { cost: QueryCost } }).meta.cost).toEqual(OWN);
+  });
 });

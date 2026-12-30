@@ -23,7 +23,7 @@ import { editText as text, matchOriginals, withCopy } from "./item-edits";
 import {
   isBaseMeasure,
   isDerivedMeasure,
-  isTimeMeasure,
+  measureInputs,
   prepareDraftContract,
 } from "@/lib/contracts";
 export const measureEditRequestSchema = z
@@ -69,6 +69,34 @@ export const measureEditRequestSchema = z
       .optional(),
   })
   .strict();
+
+/** What defines a measure of any kind, dropped when an edit gives it another definition. */
+const DEFINITION_KEYS = [
+  "kind",
+  "aggregation",
+  "field",
+  "filters",
+  "uses",
+  "expression",
+  "sql",
+  "argField",
+  "level",
+  "stateFunction",
+  "measure",
+  "requiresTimeRange",
+  "trailing",
+  "toDate",
+  "cumulative",
+  "interval",
+  "grain",
+  "timeGrain",
+  "fillTimeGrain",
+  "then",
+  "keep",
+  "exclude",
+  "removeFilters",
+  "approximate",
+] as const;
 
 export type MeasureReferences = {
   readonly columns: readonly string[];
@@ -137,9 +165,14 @@ export function validateMeasureEdits(
       Record<string, unknown>,
       "label" | "description" | "format" | "currency"
     >({ ...original, name: edit.name }, edit, ["label", "description", "format", "currency"]);
-    // A contract 3 window or shift keeps its definition; only its copy is edited here.
-    if (original && isTimeMeasure(original) && edit.type === original.kind) {
-      references.push({ columns: [], measures: [original.measure] });
+    // A window, shift, nested or total measure keeps its definition; only its copy is edited here.
+    if (
+      original &&
+      !isBaseMeasure(original) &&
+      !isDerivedMeasure(original) &&
+      edit.type === original.kind
+    ) {
+      references.push({ columns: [], measures: measureInputs(original) });
       return common;
     }
     if (edit.type === "derived") {
@@ -158,16 +191,7 @@ export function validateMeasureEdits(
         return common;
       }
       references.push({ columns: [], measures: compiled.uses.map((use) => use.measure) });
-      for (const key of [
-        "aggregation",
-        "field",
-        "filters",
-        "sql",
-        "argField",
-        "level",
-        "stateFunction",
-      ])
-        delete common[key];
+      for (const key of DEFINITION_KEYS) delete common[key];
       return { ...common, kind: "derived", expression: compiled.expression, uses: compiled.uses };
     }
     const selectionColumn = edit.type === "argMax" || edit.type === "argMin";
@@ -177,24 +201,7 @@ export function validateMeasureEdits(
       columns: [...new Set([edit.field, ...(selectionColumn ? [argField] : [])].filter(Boolean))],
       measures: [],
     });
-    if (edit.type !== originalType)
-      for (const key of [
-        "kind",
-        "uses",
-        "expression",
-        "sql",
-        "argField",
-        "level",
-        "stateFunction",
-        "measure",
-        "requiresTimeRange",
-        "trailing",
-        "toDate",
-        "cumulative",
-        "interval",
-        "approximate",
-      ])
-        delete common[key];
+    if (edit.type !== originalType) for (const key of DEFINITION_KEYS) delete common[key];
     if (selectionColumn) common.argField = argField;
     else delete common.argField;
     if (edit.type === "percentile") {

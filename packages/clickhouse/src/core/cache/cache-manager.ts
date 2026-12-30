@@ -1,3 +1,4 @@
+import { runCallback } from '../utils/run-callback.js';
 import type { QueryBuilder, ExecuteOptions } from '../query-builder.js';
 import type { AnyBuilderState, SchemaDefinition } from '../types/builder-state.js';
 import type { CacheEntry, CacheOptions, CacheStatus } from './types.js';
@@ -106,8 +107,17 @@ export async function executeWithCache<
   const deserialize = mergedOptions.deserialize || runtime.deserialize;
   const serialize = mergedOptions.serialize || runtime.serialize;
 
+  // Once per call: a stale result can also join the refresh another call started.
+  let onCached = options?.onCached;
+  const reportCached = () => {
+    if (onCached) runCallback('onCached', onCached);
+    onCached = undefined;
+  };
+
   const respondFromCache = async (cacheEntry: CacheEntry, status: CacheStatus): Promise<State['output'][]> => {
     throwIfAborted(options?.abortSignal);
+    // Before anything is awaited, so it always precedes a refresh's statistics.
+    reportCached();
     const memoized = runtime.parsedValues.get(key);
     let rows: State['output'][];
     if (memoized && memoized.createdAt === cacheEntry.createdAt) {
@@ -202,6 +212,8 @@ export async function executeWithCache<
           }
         });
       shared = created;
+    } else {
+      reportCached();
     }
 
     return joinSharedFetch<State['output'][]>(shared, abortSignal);

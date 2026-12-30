@@ -95,6 +95,20 @@ describe('Integration Tests - compiled statements and server-side binding', () =
       expect(rows).toHaveLength(1);
     });
 
+    test('tuple IN lists with rows larger than one HTTP field', async () => {
+      const large = 'a'.repeat(70 * 1024);
+      const rows = [[1, 'A'], ...Array.from({ length: 100 }, (_, i) => [i, `no ${i}`]), [2, large]];
+      const matched = await sameRows(db => db.table('test_table').select(['id'])
+        .where(['id', 'category'], 'inTuple', rows).orderBy('id', 'ASC'));
+      expect(matched).toHaveLength(1);
+
+      const [row] = await serverDb.rawQuery<{ hit: number }>(
+        `SELECT (?, ?) IN(\n${rows.map(() => '(?, ?)').join(', ')}, (?, ?)) AS hit`,
+        [large, large, ...rows.map(([id, name]) => [String(id), name]).flat(), large, large],
+      );
+      expect(Number(row!.hit)).toBe(1);
+    });
+
     test('a list too long for the URL is sent in the request body', async () => {
       const ids = Array.from({ length: 250_000 }, (_, i) => i + 1);
       const rows = await serverDb.table('test_table').select(['id']).where('id', 'in', ids).execute();

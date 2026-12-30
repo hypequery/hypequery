@@ -771,8 +771,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       before-majors-clickhouse:
-        specifier: npm:@hypequery/clickhouse@0.0.0-canary-20261228094825
-        version: '@hypequery/clickhouse@0.0.0-canary-20261228094825(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)'
+        specifier: npm:@hypequery/clickhouse@2.16.0
+        version: '@hypequery/clickhouse@2.16.0(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)'
       before-majors-datasets:
         specifier: npm:@hypequery/datasets@0.37.0
         version: '@hypequery/datasets@0.37.0(@hypequery/clickhouse@packages+clickhouse)'
@@ -1543,12 +1543,12 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@hypequery/clickhouse@0.0.0-canary-20261228094825':
-    resolution: {integrity: sha512-Ca22yIBMmGWS3LeamyWdHYGTiqpa1UTaR5FQ4LDH6jGnPDGnpe3+AAAMhf+iZq3nUD4oSai/bVAR71JTdmzc0w==}
+  '@hypequery/clickhouse@2.16.0':
+    resolution: {integrity: sha512-fDS4FXxnS2edxiLvFwerl94iIuPVHSDaGSoJWz9XyLaanjrJhuFD4bi+rr6u3g2e/dMWAdUNdJkCYOiacUlV0A==}
     hasBin: true
     peerDependencies:
       '@clickhouse/client-web': ^0.2.0 || ^1.0.0
-      '@hypequery/datasets': 0.0.0-canary-20261228094825
+      '@hypequery/datasets': '>=0.1.0'
     peerDependenciesMeta:
       '@clickhouse/client-web':
         optional: true
@@ -4790,7 +4790,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@hypequery/clickhouse@0.0.0-canary-20261228094825(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)':
+  '@hypequery/clickhouse@2.16.0(@clickhouse/client-web@1.26.0)(@hypequery/datasets@packages+datasets)':
     dependencies:
       '@clickhouse/client': 1.26.0
       '@clickhouse/client-common': 1.23.0

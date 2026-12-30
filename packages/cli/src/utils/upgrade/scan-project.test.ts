@@ -209,12 +209,22 @@ export const bracket = db.table('orders').sum('amount', 'total').groupBy('countr
     expect(result.unresolved).toEqual(['@hypequery/clickhouse']);
   });
 
+  it('names datasets exports 1.0 moves or removes, without needing their deprecation tag', () => {
+    const findings = scan({ 'src/a.ts': `import { buildDatasetInputSchema, dataset, sum } from '@hypequery/datasets';
+export const used = [buildDatasetInputSchema, dataset, sum];
+` });
+    expect(findings.map(({ api, rule }) => [api, rule])).toEqual([
+      ['buildDatasetInputSchema', 'datasets-schemas-entry'],
+      ['sum', 'datasets-metric'],
+    ]);
+  });
+
   it('reports an API it has no rule for from the installed @deprecated tag', () => {
     const [finding] = scanProject(project({
-      'src/a.ts': "import { buildDatasetInputProtocolSchema } from '@hypequery/datasets';\nbuildDatasetInputProtocolSchema;\n",
+      'src/a.ts': "import { createMCPServer } from '@hypequery/mcp';\ncreateMCPServer;\n",
     }), ts).findings;
-    expect(finding).toMatchObject({ rule: 'deprecated', api: 'buildDatasetInputProtocolSchema', line: 2 });
-    expect(finding!.replacement).toContain('@hypequery/datasets/schemas');
+    expect(finding).toMatchObject({ rule: 'deprecated', api: 'createMCPServer', line: 2 });
+    expect(finding!.replacement).toContain('createMCPExecutor');
   });
 
   it('names only exports, members and options that exist', async () => {

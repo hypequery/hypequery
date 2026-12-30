@@ -172,7 +172,7 @@ describe('generateTypeDefinitions', () => {
     const options = { includeUsageExample: false };
 
     const contents = await generateTypeDefinitions(
-      fakeClient(tables, infos, [{ table: 'events', expressions: ['lower(code)', 'status'] }]), options);
+      fakeClient(tables, infos, [{ table: 'events', expressions: ['status', 'lower(code)'] }]), options);
     expect(contents).toContain('"events": { engine: "MergeTree", sortingKey: "tenant_id, toDate(created_at)", '
       + 'indexColumns: ["tenant_id", "created_at", "region", "code", "status", "day"] },');
     expect(contents).toContain('"projected": { engine: "MergeTree" },');

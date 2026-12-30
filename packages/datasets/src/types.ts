@@ -498,7 +498,8 @@ export interface QueryCost {
   tenant?: string;
   /**
    * True when this call ran no query of its own: the rows came from the
-   * result cache or from an identical query already running. The counters are
+   * result cache, the query builder's cache, or an identical query already
+   * running. The counters are
    * then absent, so adding costs up never counts a query twice.
    */
   cached: boolean;

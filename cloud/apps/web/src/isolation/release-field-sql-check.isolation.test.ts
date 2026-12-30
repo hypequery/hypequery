@@ -1,6 +1,9 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { main } from "../../scripts/check-release-field-sql.mjs";
+import { db } from "@/db";
+import { deploymentBundles, deploymentReleases } from "@/db/schema";
 import {
   contract,
   purgeIsolationRows,
@@ -80,7 +83,16 @@ async function run(argv: string[], connect?: (url: string) => unknown) {
 
 beforeAll(async () => {
   await purgeIsolationRows();
-  acme = await seedOrganisation("release-check", { productionContract: truncating });
+  acme = await seedOrganisation("release-check");
+  // Core's protocol refuses this SQL now, so the release is rewritten to what an older one stored.
+  const [release] = await db
+    .select({ bundle: deploymentReleases.bundleIdentity })
+    .from(deploymentReleases)
+    .where(eq(deploymentReleases.projectId, acme.production.id));
+  await db
+    .update(deploymentBundles)
+    .set({ contract: truncating(acme.production.table) as never })
+    .where(eq(deploymentBundles.identity, release!.bundle));
 });
 
 afterAll(async () => {

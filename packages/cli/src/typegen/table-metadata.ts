@@ -35,7 +35,7 @@ export async function readTableInfo(client: TypeGenerationClickHouseClient): Pro
   }));
 }
 
-/** Skipping index expressions by table, or undefined when the user can't read them. */
+/** Skipping index expressions by table, sorted so the output is stable, or undefined when the user can't read them. */
 async function readSkippingIndexes(client: TypeGenerationClickHouseClient): Promise<Map<string, string[]> | undefined> {
   try {
     const result = await client.query({
@@ -44,7 +44,7 @@ async function readSkippingIndexes(client: TypeGenerationClickHouseClient): Prom
       format: 'JSONEachRow',
     });
     const rows = await result.json() as unknown as { table: string; expressions: string[] }[];
-    return new Map(rows.map(({ table, expressions }) => [table, expressions]));
+    return new Map(rows.map(({ table, expressions }) => [table, [...expressions].sort()]));
   } catch {
     return undefined;
   }
@@ -79,7 +79,7 @@ export function renderTableMetadata(
  * Table engines and sorting keys. Pass it as \`tables\` to createQueryBuilder()
  * to be warned in development when a query reads a ReplacingMergeTree without
  * FINAL, or filters a table only by columns its indexes don't cover.
- * Needs @hypequery/clickhouse 2.17 or later.
+ * Needs @hypequery/clickhouse 2.17 or later, and 2.18 for the filter warning.
  */
 export const tables = {${entries.join('')}${entries.length ? '\n' : ''}} as const;
 `;

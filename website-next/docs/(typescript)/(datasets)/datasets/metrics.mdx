@@ -9,7 +9,7 @@ import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 
 ## Move to dataset measures
 
-A metric is a measure with a second name. Drop the metric and query the measure: hypequery sends ClickHouse the same SQL.
+A metric is a measure with a second name. Drop the metric and query the measure. When both have the same name, hypequery sends ClickHouse the same SQL.
 
 | Metric API | Replacement |
 | --- | --- |
@@ -23,9 +23,14 @@ A metric is a measure with a second name. Drop the metric and query the measure:
 | `useInfiniteMetric` | `useInfiniteDataset` |
 | MCP `query_metric` | MCP `query_dataset` with `measures` |
 
+**Keep the name callers use.** A metric's result column, and any `orderBy` or `having` on it, carries the metric's name. If `Orders.metric('sales', { measure: 'revenue' })` gave the measure another name, declare the measure as `sales` too, or update the callers.
+
+**Move off `backend` first.** Derived measures need a client built with `queryBuilder`. `createDatasetClient({ backend })` runs derived metrics but not derived measures. See [Custom backends](/docs/datasets/prepare-for-1-0#custom-backends).
+
+Before:
+
 <CodeBlock>
 ```typescript
-// Before
 const revenue = Orders.metric('revenue', { measure: 'revenue' });
 const orderCount = Orders.metric('orderCount', { measure: 'orderCount' });
 const averageOrderValue = Orders.metric('averageOrderValue', {
@@ -33,10 +38,20 @@ const averageOrderValue = Orders.metric('averageOrderValue', {
   formula: ({ revenue, orderCount }) => divide(revenue, nullIfZero(orderCount)),
 });
 await analytics.execute(averageOrderValue.by('month'), { dimensions: ['country'] });
+```
+</CodeBlock>
 
-// After
+After:
+
+<CodeBlock>
+```typescript
 const Orders = dataset('orders', {
-  // ...
+  source: 'orders',
+  timeKey: 'created_at',
+  dimensions: {
+    country: dimension.string(),
+    createdAt: dimension.timestamp({ column: 'created_at' }),
+  },
   measures: {
     revenue: measure.sum('amount'),
     orderCount: measure.count('id'),
