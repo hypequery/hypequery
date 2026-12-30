@@ -180,7 +180,7 @@ describe('window execution against ClickHouse', () => {
     expect(result.data.map(row => [row['customer.region'], row.rolling])).toEqual([['east', '32'], ['east', '30'], ['east', '60'], ['east', '40']]);
   });
 
-  it('keeps the two offset-qualified autumn hours distinct despite identical local labels', async () => {
+  it('keeps the two offset-qualified autumn hours distinct, with different labels', async () => {
     const ds = dataset('foldWindows', {
       source: `${table}_fold`, timeKey: 'time',
       dimensions: { time: dimension.timestamp({ column: 'event_at' }), value: dimension.number() },
@@ -194,8 +194,7 @@ describe('window execution against ClickHouse', () => {
       ],
     });
     expect(result.data.map(row => [row.revenue, row.running])).toEqual([['10', '10'], ['20', '30']]);
-    // ClickHouse JSON renders local labels without offsets; the buckets remain separate rows.
-    expect(result.data[0].period).toBe(result.data[1].period);
+    expect(result.data.map(row => row.period)).toEqual(['2026-10-25T02:00:00+02:00', '2026-10-25T02:00:00+01:00']);
   });
 
   it('uses fractional-offset local midnight and equivalent UTC bounds at the exact limit', async () => {

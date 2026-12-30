@@ -1073,7 +1073,7 @@ class TimeMeasureFeature(CompilerFeature):
         if not order:
             order.append(f"_hq_result.{period} ASC")
         final = [
-            f"{dialect.period_text(f'_hq_result.{period}')} AS {period}",
+            f"{dialect.period_text(f'_hq_result.{period}', query.by)} AS {period}",
             *(SafeIdentifier(name).sql for name in outputs[1:]),
         ]
         compiler.ordering.paginate()

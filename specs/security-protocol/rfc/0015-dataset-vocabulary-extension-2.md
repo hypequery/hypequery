@@ -7,6 +7,8 @@
 - Tracking: HQ-77, HQ-78, HQ-79, HQ-83, HQ-86
 - Amended by: RFC 0030 (target acceptance; query features gated by invocation
   version)
+- Amended 2026-12-30: [period text](#time-grains) carries an offset below `day`
+  and is a date from `day` up
 
 Acceptance freezes expression extension 2 and deployment contract 3.
 Implementations may not claim conformance to either until the fixtures listed
@@ -112,9 +114,20 @@ The grain registry becomes `minute`, `hour`, `day`, `week`, `month`,
 query `by`, metric `grain`/`grains`, and dataset `defaults`.
 
 A grain bucket is identified by its start instant. For `minute` and `hour`, the
-period value in a result is the bucket start at second precision, in the form
-`YYYY-MM-DD HH:MM:SS`, the same form a ClickHouse `DateTime` takes in JSON. The
-bucket is computed in the timezone that extension 1 grains use for the same
+period value in a result is the bucket start as ISO 8601 text at second
+precision, with the query timezone's UTC offset at that instant:
+`2026-10-25T02:00:00+02:00`. The offset is always written as `+HH:MM` or
+`-HH:MM`, never `Z`, so the hour a daylight-saving fall-back repeats gets two
+labels. For `day` and coarser grains it is the date `YYYY-MM-DD`. Results are
+ordered by the bucket instant, because text with different offsets does not
+sort in time order.
+[period-format-v1.json](../../datasets/period-format-v1.json) pins the forms.
+
+Before the amendment of 2026-12-30 (`@hypequery/datasets` 1.0), `minute`,
+`hour` and `day` periods were wall-clock `YYYY-MM-DD HH:MM:SS` text with no
+offset. Consumers of query results over HTTP MUST accept both forms.
+
+The bucket is computed in the timezone that extension 1 grains use for the same
 column. This RFC does not add timezone selection.
 
 A consumer that knows the physical type of the time column MUST reject `minute`

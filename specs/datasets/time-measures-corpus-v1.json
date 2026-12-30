@@ -584,7 +584,7 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "trailingUsers": "1",
             "trailingRevenue": "32",
             "trailingAverage": "10.666666666666666",
@@ -592,7 +592,7 @@
             "count": "1"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "trailingUsers": "1",
             "trailingRevenue": "30",
             "trailingAverage": "15",
@@ -600,7 +600,7 @@
             "count": "0"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "trailingUsers": "2",
             "trailingRevenue": "60",
             "trailingAverage": "30",
@@ -608,7 +608,7 @@
             "count": "1"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "trailingUsers": "2",
             "trailingRevenue": "47",
             "trailingAverage": "23.5",
@@ -653,7 +653,7 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "monthRevenue": "30",
             "weekRevenue": "32",
             "totalRevenue": "32",
@@ -662,7 +662,7 @@
             "totalMaximum": "20"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "monthRevenue": "30",
             "weekRevenue": "32",
             "totalRevenue": "32",
@@ -671,7 +671,7 @@
             "totalMaximum": "20"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "monthRevenue": "70",
             "weekRevenue": "72",
             "totalRevenue": "72",
@@ -680,7 +680,7 @@
             "totalMaximum": "40"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "monthRevenue": "77",
             "weekRevenue": "7",
             "totalRevenue": "79",
@@ -730,49 +730,49 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "group": "x",
             "delta": "-12",
             "totalRevenue": "32"
           },
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "group": null,
             "delta": "0",
             "totalRevenue": "5"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "group": "x",
             "delta": null,
             "totalRevenue": "32"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "group": null,
             "delta": null,
             "totalRevenue": "5"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "group": "x",
             "delta": "-20",
             "totalRevenue": "72"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "group": null,
             "delta": null,
             "totalRevenue": "5"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "group": "x",
             "delta": "-40",
             "totalRevenue": "79"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "group": null,
             "delta": null,
             "totalRevenue": "5"
@@ -812,25 +812,25 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "trailingRevenue": null,
             "trailingUsers": "0",
             "totalCount": "0"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "trailingRevenue": null,
             "trailingUsers": "0",
             "totalCount": "0"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "trailingRevenue": null,
             "trailingUsers": "0",
             "totalCount": "0"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "trailingRevenue": null,
             "trailingUsers": "0",
             "totalCount": "0"
@@ -870,22 +870,22 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "revenue": "20",
             "trailingRevenue": "32"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "revenue": null,
             "trailingRevenue": "30"
           },
           {
-            "period": "2026-01-04 00:00:00",
+            "period": "2026-01-04",
             "revenue": "40",
             "trailingRevenue": "60"
           },
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "revenue": null,
             "trailingRevenue": "40"
           }
@@ -923,27 +923,27 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-04 10:00:00",
+            "period": "2026-01-04T10:00:00+00:00",
             "revenue": null,
             "hourlyRevenue": null
           },
           {
-            "period": "2026-01-04 11:00:00",
+            "period": "2026-01-04T11:00:00+00:00",
             "revenue": null,
             "hourlyRevenue": null
           },
           {
-            "period": "2026-01-04 12:00:00",
+            "period": "2026-01-04T12:00:00+00:00",
             "revenue": "40",
             "hourlyRevenue": "40"
           },
           {
-            "period": "2026-01-04 13:00:00",
+            "period": "2026-01-04T13:00:00+00:00",
             "revenue": null,
             "hourlyRevenue": "40"
           },
           {
-            "period": "2026-01-04 14:00:00",
+            "period": "2026-01-04T14:00:00+00:00",
             "revenue": null,
             "hourlyRevenue": null
           }
@@ -988,15 +988,15 @@
       "expected": {
         "rows": [
           {
-            "period": "2026-01-05 00:00:00",
+            "period": "2026-01-05",
             "trailingRevenue": "47"
           },
           {
-            "period": "2026-01-02 00:00:00",
+            "period": "2026-01-02",
             "trailingRevenue": "32"
           },
           {
-            "period": "2026-01-03 00:00:00",
+            "period": "2026-01-03",
             "trailingRevenue": "30"
           }
         ]
@@ -1269,12 +1269,12 @@
       "expected": {
         "rows": [
           {
-            "period": "2024-02-28 00:00:00",
+            "period": "2024-02-28",
             "revenue": "20",
             "priorYear": "10"
           },
           {
-            "period": "2024-02-29 00:00:00",
+            "period": "2024-02-29",
             "revenue": "30",
             "priorYear": "10"
           }
@@ -1310,15 +1310,15 @@
       "expected": {
         "rows": [
           {
-            "period": "2024-03-29 00:00:00",
+            "period": "2024-03-29",
             "priorMonth": "30"
           },
           {
-            "period": "2024-03-30 00:00:00",
+            "period": "2024-03-30",
             "priorMonth": "30"
           },
           {
-            "period": "2024-03-31 00:00:00",
+            "period": "2024-03-31",
             "priorMonth": "30"
           }
         ]
@@ -1354,12 +1354,12 @@
       "expected": {
         "rows": [
           {
-            "period": "2024-02-29 11:00:00",
+            "period": "2024-02-29T11:00:00+00:00",
             "revenue": null,
             "priorYear": null
           },
           {
-            "period": "2024-02-29 12:00:00",
+            "period": "2024-02-29T12:00:00+00:00",
             "revenue": "30",
             "priorYear": "10"
           }
@@ -1393,12 +1393,12 @@
       "expected": {
         "rows": [
           {
-            "period": "2023-02-28 00:00:00",
+            "period": "2023-02-28",
             "group": "mapped",
             "priorMonth": "1"
           },
           {
-            "period": "2023-03-01 00:00:00",
+            "period": "2023-03-01",
             "group": "mapped",
             "priorMonth": "2"
           }
@@ -1665,22 +1665,22 @@
       "expected": {
         "rows": [
           {
-            "period": "2024-03-28 00:00:00",
+            "period": "2024-03-28",
             "priorMonthGap": "10",
             "priorMonthYear": "10"
           },
           {
-            "period": "2024-03-29 00:00:00",
+            "period": "2024-03-29",
             "priorMonthGap": "20",
             "priorMonthYear": "10"
           },
           {
-            "period": "2024-03-30 00:00:00",
+            "period": "2024-03-30",
             "priorMonthGap": "20",
             "priorMonthYear": "10"
           },
           {
-            "period": "2024-03-31 00:00:00",
+            "period": "2024-03-31",
             "priorMonthGap": "20",
             "priorMonthYear": "10"
           }

@@ -18,7 +18,9 @@ analytics.execute(
 
 Results include a `period` column, ordered ascending. Buckets are computed in the
 query's time zone: `DatasetQuery(timezone="America/New_York")`, or the client's
-default from `create_dataset_client(timezone=...)`, which is `UTC` unless set.
+default from `create_dataset_client(timezone=...)`, which is `UTC` unless set. `minute` and `hour` periods
+are ISO 8601 text with that zone's offset, such as `2024-01-01T10:00:00+00:00`; `day` and longer periods are dates, such as
+`2024-01-01`.
 
 Supported grains:
 

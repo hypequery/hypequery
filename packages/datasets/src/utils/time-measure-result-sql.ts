@@ -22,12 +22,13 @@ export function buildTimeMeasureResultSql(
   const dialect = resolveDatasetSqlDialect(options.builderFactory);
   const quote = dialect.quoteIdentifier;
   const selected = query.measures ?? [];
-  // `_hq_values` holds buckets: render them here and sort by the bucket.
+  // `_hq_values` holds buckets: render them here and sort by the bucket. The
+  // bucket is qualified, as ClickHouse reads a bare `period` as the rendered alias.
   const period = quote('period');
   const rendered = renderedPeriod(dialect, period, grain, query.timezone, options.periodAsBucket === true);
   const outputNames = ['period', ...dims.map(dimension => dimension.name), ...selected];
   const orderColumn = hiddenColumnName(PERIOD_ORDER_COLUMN, outputNames);
-  const orderKey = rendered === undefined ? [] : [`${period} AS ${quote(orderColumn)}`];
+  const orderKey = rendered === undefined ? [] : [`_hq_values.${period} AS ${quote(orderColumn)}`];
   const projections = [
     rendered === undefined ? period : `${rendered} AS ${period}`,
     ...dims.map(dimension => quote(dimension.name)),

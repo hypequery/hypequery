@@ -27,7 +27,7 @@ Supported grains:
 - `quarter`
 - `year`
 
-`minute` and `hour` buckets keep their time of day, so a period reads like `2024-01-01 10:00:00`.
+`minute` and `hour` periods are ISO 8601 text with the query timezone's offset, such as `2024-01-01T10:00:00+00:00`, so `new Date(row.period)` gives the right instant. `day` and longer periods are dates, such as `2024-01-01`. Rows come back in time order; don't re-sort hour labels as text, because the offset changes with daylight saving.
 
 ## Timezone
 

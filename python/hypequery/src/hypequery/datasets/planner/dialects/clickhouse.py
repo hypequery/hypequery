@@ -98,20 +98,19 @@ class ClickHouseDialect(ClickHouseTimeSql):
             )
         return f"{function}({column})"
 
-    def period_text(self, bucket: str) -> str:
+    def period_text(self, bucket: str, grain: str) -> str:
         """Render a grain bucket as RFC 0015's result form.
 
-        Sub-day and day buckets are ClickHouse ``DateTime`` values, which ClickHouse's
-        JSON output (and so TypeScript) renders as wall-clock ``YYYY-MM-DD HH:MM:SS``
-        in the bucket's zone. The Python driver would instead return an instant that
-        the result codec writes in UTC. Formatting in ClickHouse yields the same text
-        in both languages. Week-and-longer buckets are ``Date`` values, rendered as
-        ``YYYY-MM-DD`` either way. The text does not sort chronologically on a
-        daylight-saving fall-back day, when two hours share a label, so ordering
-        uses the bucket itself.
+        Minute and hour buckets are ISO 8601 text with the offset of the bucket's
+        zone, so the hour a daylight-saving fall-back repeats gets two labels. Day
+        and longer buckets are dates. Text with different offsets does not sort
+        chronologically, so ordering uses the bucket itself.
         """
 
-        return f"toString({bucket})"
+        if grain in ("minute", "hour"):
+            # `%z` writes `+0200`; ISO 8601's extended form has a colon after the hours.
+            return f"replaceRegexpOne(formatDateTime({bucket}, '%FT%T%z'), '(T.{{11}})', '\\\\1:')"
+        return f"toString(toDate({bucket}))" if grain == "day" else f"toString({bucket})"
 
     def in_time_zone(self, column: str, zone_placeholder: str) -> str:
         return f"toDateTime64({column}, 9, {zone_placeholder})"

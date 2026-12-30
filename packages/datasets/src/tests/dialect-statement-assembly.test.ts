@@ -125,7 +125,7 @@ describe('dialect ordering and pagination', () => {
   it('derived dataset statements', () => {
     const sql = client.toSQL(Orders, { dimensions: ['status'], measures: ['aov'], orderBy: [{ field: 'aov', direction: 'desc' }], offset: 20 });
     expect(sql).toMatch(/ORDER BY `aov` DESC NULLS LAST LIMIT 9223372036854775807 OFFSET 20$/);
-    expect(client.toSQL(Orders, { by: 'day', measures: ['aov'] })).toMatch(/ORDER BY `period` ASC NULLS LAST$/);
+    expect(client.toSQL(Orders, { by: 'day', measures: ['aov'] })).toMatch(/ORDER BY base\.`period` ASC NULLS LAST$/);
   });
 
   it('time-measure statements', () => {
@@ -133,7 +133,7 @@ describe('dialect ordering and pagination', () => {
       by: 'day', measures: ['rolling'], offset: 3,
       filters: [{ field: 'createdAt', operator: 'between', value: ['2026-01-01', '2026-02-01'] }],
     });
-    expect(sql).toMatch(/ORDER BY `period` ASC NULLS LAST LIMIT 9223372036854775807 OFFSET 3$/);
+    expect(sql).toMatch(/ORDER BY `_hq_period_order` ASC NULLS LAST LIMIT 9223372036854775807 OFFSET 3$/);
   });
 
   it('renders derived measure formulas through the same dialect rules', () => {

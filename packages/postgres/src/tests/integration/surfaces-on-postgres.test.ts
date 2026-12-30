@@ -71,8 +71,8 @@ describe.skipIf(!url)('serve and MCP on Postgres', () => {
     expect(result.isError).toBeFalsy();
     const [content] = result.content as { type: string; text: string }[];
     expect(JSON.parse(content!.text).data).toEqual([
-      { period: '2026-01-01 00:00:00', revenue: '100' },
-      { period: '2026-01-02 00:00:00', revenue: '320' },
+      { period: '2026-01-01', revenue: '100' },
+      { period: '2026-01-02', revenue: '320' },
     ]);
   });
 });

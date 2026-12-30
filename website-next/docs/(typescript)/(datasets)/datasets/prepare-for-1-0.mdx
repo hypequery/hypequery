@@ -68,7 +68,9 @@ Weeks currently start on Sunday. They will start on Monday, as in ISO 8601. For 
 
 ## Period labels change (planned)
 
-A period label is a local date and time without an offset today, such as `2026-10-25 02:00:00`. When clocks go back, two different hours get the same label. Hour and minute labels will be ISO 8601 with the offset of the query timezone, for example `2026-10-25T02:00:00+02:00`. Day labels will be plain dates, `YYYY-MM-DD`, without the `00:00:00` they carry today. Week and longer labels already are.
+A period label is a local date and time without an offset today, such as `2026-10-25 02:00:00`. When clocks go back, two different hours get the same label, and JavaScript reads it in the browser's timezone. Hour and minute labels will be ISO 8601 with the offset of the query timezone, for example `2026-10-25T02:00:00+02:00`. Day labels will be plain dates, `YYYY-MM-DD`, without the `00:00:00` they carry today. Week and longer labels already are.
+
+Update `@hypequery/mcp` or the Python package before the server it reads from: an older MCP server started with `--client-contract-url` refuses the new hour labels. Clear stored or cached results that you match to new ones by label.
 
 ## Error codes
 

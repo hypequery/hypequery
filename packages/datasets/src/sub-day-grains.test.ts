@@ -56,8 +56,9 @@ describe('sub-day grains', () => {
   it('buckets by hour and minute on the query-builder path', () => {
     const client = createDatasetClient({ queryBuilder: sqlFactory() });
     expect(client.toSQL(Events, { measures: ['events'], by: 'hour' }))
-      .toBe("SELECT toStartOfHour(toDateTime64(events.created_at, 9, 'UTC')) AS `period`, COUNT(events.id) AS `events` FROM events GROUP BY `period`");
-    expect(client.toSQL(Events, { measures: ['events'], by: 'minute' })).toContain("toStartOfMinute(toDateTime64(events.created_at, 9, 'UTC')) AS `period`");
+      .toBe("SELECT replaceRegexpOne(formatDateTime(toStartOfHour(toDateTime64(events.created_at, 9, 'UTC')), '%FT%T%z'), '(T.{11})', '\\\\1:') AS `period`, "
+        + "COUNT(events.id) AS `events` FROM events GROUP BY toStartOfHour(toDateTime64(events.created_at, 9, 'UTC'))");
+    expect(client.toSQL(Events, { measures: ['events'], by: 'minute' })).toContain("GROUP BY toStartOfMinute(toDateTime64(events.created_at, 9, 'UTC'))");
   });
 
   it('advertises every grain by default', () => {

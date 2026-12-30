@@ -85,7 +85,7 @@ class SqlDialect(TimeSqlDialect, Protocol):
         """*column* truncated to the start of its *grain* bucket."""
         ...
 
-    def period_text(self, bucket: str) -> str:
+    def period_text(self, bucket: str, grain: str) -> str:
         """A grain bucket rendered as RFC 0015's period text."""
         ...
 

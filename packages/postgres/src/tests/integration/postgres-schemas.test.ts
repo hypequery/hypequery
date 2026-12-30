@@ -91,10 +91,11 @@ describe.skipIf(!url)('Postgres schemas', () => {
       by: 'hour', measures: ['hourly'], timezone: 'America/New_York',
       filters: [{ field: 'at', operator: 'between', value: [lower, '2025-11-02 02:30:00'] }],
     })).map(row => row.period);
-    const one = '2025-11-02 01:00:00';
-    const two = '2025-11-02 02:00:00';
-    expect(await periods('2025-11-02 01:30:00')).toEqual([one, one, two]);
-    expect(await periods('2025-11-02T01:30:00-05:00')).toEqual([one, two]);
+    const summerOne = '2025-11-02T01:00:00-04:00';
+    const winterOne = '2025-11-02T01:00:00-05:00';
+    const two = '2025-11-02T02:00:00-05:00';
+    expect(await periods('2025-11-02 01:30:00')).toEqual([summerOne, winterOne, two]);
+    expect(await periods('2025-11-02T01:30:00-05:00')).toEqual([winterOne, two]);
   });
 
   it('keeps mixed-case and reserved identifiers, including a camelCase relationship', async () => {
@@ -114,9 +115,9 @@ describe.skipIf(!url)('Postgres schemas', () => {
       by: 'day', measures: ['revenue', 'rolling'], timezone: 'America/New_York',
       filters: [{ field: 'at', operator: 'between', value: ['2026-01-01', '2026-01-03'] }],
     })).toEqual([
-      { period: '2026-01-01 00:00:00', revenue: '300', rolling: '300' },
-      { period: '2026-01-02 00:00:00', revenue: '300', rolling: '600' },
-      { period: '2026-01-03 00:00:00', revenue: null, rolling: '300' },
+      { period: '2026-01-01', revenue: '300', rolling: '300' },
+      { period: '2026-01-02', revenue: '300', rolling: '600' },
+      { period: '2026-01-03', revenue: null, rolling: '300' },
     ]);
   });
 

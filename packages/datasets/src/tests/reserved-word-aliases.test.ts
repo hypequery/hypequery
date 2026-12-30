@@ -40,7 +40,7 @@ describe('reserved-word names are quoted wherever the planner aliases them', () 
     expect(sql).toContain('COUNT(events.value) AS `rows`');
     expect(sql).toContain('SUM(events.value) AS `end`');
     expect(sql).toContain('AS `period`');
-    expect(sql).toMatch(/GROUP BY `period`, `group`, `order`/);
+    expect(sql).toMatch(/GROUP BY toStartOfDay\(.*\), `group`, `order`/);
     expect(sql).toContain('ORDER BY `end` DESC');
   });
 

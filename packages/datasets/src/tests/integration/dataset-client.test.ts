@@ -181,11 +181,11 @@ describe('datasets ClickHouse integration', () => {
     });
 
     expect(result.data).toEqual([
-      { period: '2023-01-10 00:00:00', revenue: '21', completedRevenue: '21', highValueRevenue: '21' },
-      { period: '2023-01-11 00:00:00', revenue: '15', completedRevenue: '15', highValueRevenue: '0' },
-      { period: '2023-01-12 00:00:00', revenue: '62.25', completedRevenue: '0', highValueRevenue: '62.25' },
-      { period: '2023-01-13 00:00:00', revenue: '30', completedRevenue: '30', highValueRevenue: '30' },
-      { period: '2023-01-14 00:00:00', revenue: '16.5', completedRevenue: '0', highValueRevenue: '0' },
+      { period: '2023-01-10', revenue: '21', completedRevenue: '21', highValueRevenue: '21' },
+      { period: '2023-01-11', revenue: '15', completedRevenue: '15', highValueRevenue: '0' },
+      { period: '2023-01-12', revenue: '62.25', completedRevenue: '0', highValueRevenue: '62.25' },
+      { period: '2023-01-13', revenue: '30', completedRevenue: '30', highValueRevenue: '30' },
+      { period: '2023-01-14', revenue: '16.5', completedRevenue: '0', highValueRevenue: '0' },
     ]);
     expect(result.meta?.sql).toMatch(/toStartOfDay\(.*orders\.created_at.*\) AS `period`/);
   });
@@ -215,12 +215,12 @@ describe('datasets ClickHouse integration', () => {
         measures: ['events'], by: 'minute', orderBy: [{ field: 'period', direction: 'asc' }],
       });
       expect(hourly.data).toEqual([
-        { period: '2024-01-01 10:00:00', events: '2' },
-        { period: '2024-01-01 11:00:00', events: '1' },
+        { period: '2024-01-01T10:00:00+00:00', events: '2' },
+        { period: '2024-01-01T11:00:00+00:00', events: '1' },
       ]);
       expect(minutely.data).toEqual([
-        { period: '2024-01-01 10:05:00', events: '2' },
-        { period: '2024-01-01 11:10:00', events: '1' },
+        { period: '2024-01-01T10:05:00+00:00', events: '2' },
+        { period: '2024-01-01T11:10:00+00:00', events: '1' },
       ]);
     } finally {
       await runSql(`DROP TABLE IF EXISTS ${TEST_CONNECTION_CONFIG.database}.${table}`);

@@ -217,7 +217,7 @@
       "sql": "SELECT count(`__hq_base`.`status`) AS `orders` FROM `analytics`.`orders` AS `__hq_base` WHERE `__hq_base`.`status` = {p0:String} AND `__hq_base`.`status` != {p1:String} AND `__hq_base`.`net_amount` > {p2:Float64} AND `__hq_base`.`net_amount` >= {p3:Float64} AND `__hq_base`.`net_amount` < {p4:Float64} AND `__hq_base`.`net_amount` <= {p5:Float64} AND `__hq_base`.`status` IN {p6:Array(String)} AND `__hq_base`.`status` NOT IN {p7:Array(String)} AND `__hq_base`.`net_amount` BETWEEN {p8:Float64} AND {p9:Float64} AND `__hq_base`.`status` LIKE {p10:String} AND `__hq_base`.`paid` = {p11:Bool} AND `__hq_base`.`status` IN {p12:Array(String)} AND `__hq_base`.`tenant_id` = {p13:String}"
     },
     "grain-day": {
-      "debug": "SELECT toString(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
+      "debug": "SELECT toString(toDate(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
       "parameters": [
         [
           "p0",
@@ -225,10 +225,10 @@
           "UTC"
         ]
       ],
-      "sql": "SELECT toString(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
+      "sql": "SELECT toString(toDate(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-hour": {
-      "debug": "SELECT toString(toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
+      "debug": "SELECT replaceRegexpOne(formatDateTime(toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)), '%FT%T%z'), '(T.{11})', '\\\\1:') AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
       "parameters": [
         [
           "p0",
@@ -236,10 +236,10 @@
           "UTC"
         ]
       ],
-      "sql": "SELECT toString(toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
+      "sql": "SELECT replaceRegexpOne(formatDateTime(toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})), '%FT%T%z'), '(T.{11})', '\\\\1:') AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfHour(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-minute": {
-      "debug": "SELECT toString(toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
+      "debug": "SELECT replaceRegexpOne(formatDateTime(toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)), '%FT%T%z'), '(T.{11})', '\\\\1:') AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
       "parameters": [
         [
           "p0",
@@ -247,7 +247,7 @@
           "UTC"
         ]
       ],
-      "sql": "SELECT toString(toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
+      "sql": "SELECT replaceRegexpOne(formatDateTime(toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})), '%FT%T%z'), '(T.{11})', '\\\\1:') AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toStartOfMinute(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-month": {
       "debug": "SELECT toString(toStartOfMonth(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfMonth(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfMonth(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",
@@ -299,7 +299,7 @@
       "sql": "SELECT toString(toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ORDER BY toMonday(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})) ASC LIMIT 500"
     },
     "grain-with-zone-dimensions-and-order": {
-      "debug": "SELECT toString(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, `__hq_base`.`kind` AS `kind`, sum(`__hq_base`.`value`) AS `total` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)), `kind` ORDER BY `total` DESC LIMIT 500",
+      "debug": "SELECT toString(toDate(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)))) AS `period`, `__hq_base`.`kind` AS `kind`, sum(`__hq_base`.`value`) AS `total` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)), `kind` ORDER BY `total` DESC LIMIT 500",
       "parameters": [
         [
           "p0",
@@ -307,7 +307,7 @@
           "Asia/Kolkata"
         ]
       ],
-      "sql": "SELECT toString(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String}))) AS `period`, `__hq_base`.`kind` AS `kind`, sum(`__hq_base`.`value`) AS `total` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})), `kind` ORDER BY `total` DESC LIMIT 500"
+      "sql": "SELECT toString(toDate(toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})))) AS `period`, `__hq_base`.`kind` AS `kind`, sum(`__hq_base`.`value`) AS `total` FROM `events` AS `__hq_base` GROUP BY toStartOfDay(toDateTime64(`__hq_base`.`ts`, 9, {p0:String})), `kind` ORDER BY `total` DESC LIMIT 500"
     },
     "grain-year": {
       "debug": "SELECT toString(toStartOfYear(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>))) AS `period`, count(`__hq_base`.`kind`) AS `events` FROM `events` AS `__hq_base` GROUP BY toStartOfYear(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ORDER BY toStartOfYear(toDateTime64(`__hq_base`.`ts`, 9, <p0:String>)) ASC LIMIT 500",

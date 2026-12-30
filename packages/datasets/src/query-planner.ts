@@ -77,15 +77,19 @@ export function buildDimensionSelectionPlan(
     }
     const time = resolveDimensionExpression(ds, String(ds.timeKey), joinCtx, dialect);
     const period = dialect.quoteIdentifier('period');
-    // Bucket in the query timezone; group by the bucket itself when the
-    // engine renders it differently (a wall clock repeats in a DST fall-back).
+    // Bucket in the query timezone, and group by the bucket rather than its
+    // rendered label, which costs more to build for every row.
     const zoned = zonedDatasetSqlDialect(dialect, canonicalTimezone(timezone));
     const bucket = zoned.truncateTime(queryTimeSql(zoned, time, timezone), grain);
     const value = periodAsBucket ? bucket : zoned.periodValue(bucket, grain);
     selectParts.push(`${value} AS ${period}`);
-    groupByParts.add(value === bucket ? period : bucket);
-    // A rendered period can repeat; sort by the bucket it was rendered from.
-    if (value !== bucket) periodOrder = bucket;
+    if (value === bucket) {
+      groupByParts.add(period);
+    } else {
+      // Text labels don't sort in time order when the offset changes.
+      groupByParts.add(bucket);
+      periodOrder = bucket;
+    }
   }
 
   for (const dimensionName of dimensions) {
