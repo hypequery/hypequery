@@ -162,9 +162,10 @@ export interface DatasetSqlDialectRules extends DatasetSqlDialect {
   isDateOnlyType(value: string): string;
 
   /**
-   * A grain bucket as returned in the `period` column. Interval arithmetic
-   * may widen a date bucket to a timestamp; engines that do restore the
-   * bucket's result type here.
+   * A grain bucket as returned in the `period` column: `minute` and `hour` as
+   * ISO 8601 text with the query zone's offset (`2026-10-25T02:00:00+02:00`),
+   * so a repeated daylight-saving hour gets two labels, and `day` and longer
+   * as a date.
    */
   periodValue(expression: string, grain: TimeGrain): string;
 

@@ -170,7 +170,7 @@ def test_live_zone_buckets_and_filters_match_raw_sql() -> None:
             # Ground truth is ClickHouse's JSON text for the bucket, which is what
             # TypeScript returns (RFC 0015's result form).
             raw = admin.raw_query(
-                "SELECT toStartOfDay(toDateTime64(occurred_at, 9, {zone:String})) "
+                "SELECT toDate(toDateTime64(occurred_at, 9, {zone:String})) "
                 "AS period, count(occurred_at) AS rows FROM events "
                 "GROUP BY period ORDER BY period",
                 parameters={"zone": zone},
@@ -212,8 +212,8 @@ def test_live_date_columns_keep_calendar_dates(zone: str) -> None:
             )
             result = client.execute(days, {"by": "day", "timezone": zone})
             assert result.data == (
-                {"period": "2026-01-02 00:00:00", "total": 10.0},
-                {"period": "2026-01-03 00:00:00", "total": 50.0},
+                {"period": "2026-01-02", "total": 10.0},
+                {"period": "2026-01-03", "total": 50.0},
             )
 
 
@@ -340,9 +340,7 @@ def test_base_timezone_validation_without_system_iana_data() -> None:
 
 
 @LIVE
-@pytest.mark.parametrize(
-    ("grain", "function"), [("day", "toStartOfDay"), ("month", "toStartOfMonth")]
-)
+@pytest.mark.parametrize(("grain", "function"), [("day", "toDate"), ("month", "toStartOfMonth")])
 def test_live_nullable_period_survives_strict_http(grain: str, function: str) -> None:
     """Generated clients must allow null buckets without silently dropping source rows."""
     with live_database() as (admin, executor):

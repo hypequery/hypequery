@@ -92,7 +92,12 @@ export const clickhouseDatasetSqlDialect: DatasetSqlDialectRules = Object.freeze
   toQueryTimezone: (time: string, timezone: string) => `toDateTime64(${time}, 9, '${timezone}')`,
   parseTimestamp: (value: string, timezone: string) => `parseDateTime64BestEffort(${value}, 9, ${timezone})`,
   timezoneOf: (time: string) => `timezoneOf(${time})`,
-  periodValue: (expression: string) => expression,
+  periodValue(expression: string, grain: TimeGrain) {
+    if (grain === 'day') return `toDate(${expression})`;
+    if (grain !== 'minute' && grain !== 'hour') return expression;
+    // `%z` writes `+0200`; ISO 8601's extended form has a colon after the hours.
+    return `replaceRegexpOne(formatDateTime(${expression}, '%FT%T%z'), '(T.{11})', '\\\\1:')`;
+  },
   clockPart: (part, time) => `to${part}(${time})`,
   isDateOnlyType: (value: string) => `position(toTypeName(${value}), 'Date') > 0 AND position(toTypeName(${value}), 'DateTime') = 0`,
 

@@ -50,7 +50,7 @@ describe('query timezone against ClickHouse', () => {
     const base = await client.execute(TokyoSource, { by: 'day', measures: ['revenue'], filters, timezone });
     const windows = await client.execute(TokyoSource, { by: 'day', measures: ['revenue', 'running'], filters, timezone });
     const derived = await client.execute(TokyoSource, { by: 'day', measures: ['revenue', 'doubled'], filters, timezone });
-    expect(base.data).toEqual([{ period: '2026-01-02 00:00:00', revenue }]);
+    expect(base.data).toEqual([{ period: '2026-01-02', revenue }]);
     expect(windows.data.map(row => [row.revenue, row.running])).toEqual([[revenue, running]]);
     expect(derived.data[0].doubled).toBe(String(Number(revenue) * 2));
   });

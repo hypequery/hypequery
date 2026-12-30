@@ -184,7 +184,7 @@ buckets, and the series must fit the query or dataset result limit.
 
 Buckets and timezone-free bounds use the query's `timezone`, then the client
 default (`UTC`). Explicit offsets represent instants. Use offsets inside repeated DST hours.
-Their local `period` labels can match, so labels are not unique identifiers.
+Hour labels carry the offset, so the two hours have different labels.
 Ranges or lookback crossing a skipped calendar bucket are rejected; use a
 `timezone: 'UTC'` for those ranges.
 

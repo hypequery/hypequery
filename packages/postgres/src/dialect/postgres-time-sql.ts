@@ -83,6 +83,12 @@ export function periodValue(expression: string, grain: TimeGrain): string {
   return grain === 'minute' || grain === 'hour' || grain === 'day' ? expression : `CAST(${expression} AS date)`;
 }
 
+/** ISO 8601 text with an offset, from one instant's local and UTC wall clocks. */
+function offsetTimestamp(local: string, utc: string): string {
+  return `(to_char(${local}, 'YYYY-MM-DD"T"HH24:MI:SS') || CASE WHEN ${local} < ${utc} THEN '-' ELSE '+' END `
+    + `|| to_char(GREATEST(${local}, ${utc}) - LEAST(${local}, ${utc}), 'HH24:MI'))`;
+}
+
 /**
  * Time rules for planning in one query timezone, where times are instants
  * (`timestamptz`), as ClickHouse DateTime64 values carrying the query zone.
@@ -124,8 +130,8 @@ export function zonedTimeRules(timezone: string) {
     },
     clockPart: (part: 'Hour' | 'Minute' | 'Second', time: string) =>
       `FLOOR(EXTRACT(${part.toUpperCase()} FROM ${wall(time)}))::int`,
-    periodValue: (expression: string, grain: TimeGrain) => grain === 'minute' || grain === 'hour' || grain === 'day'
-      ? wall(expression)
+    periodValue: (expression: string, grain: TimeGrain) => isSubDay(grain)
+      ? offsetTimestamp(wall(expression), `(${expression} AT TIME ZONE 'UTC')`)
       : `CAST(${wall(expression)} AS date)`,
   };
 }

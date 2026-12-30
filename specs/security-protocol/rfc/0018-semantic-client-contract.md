@@ -251,9 +251,9 @@ HTTP uses by; MCP translates grain to by. If time is null, neither by nor timezo
 is accepted. If time.timezone=false, timezone is absent. Period is present only
 when by is supplied. A nullable physical time key may produce a null period;
 consumers must preserve that bucket and allow null rather than dropping rows.
-Non-null minute/hour/day periods use YYYY-MM-DD HH:MM:SS wall-clock
-text in the query timezone; week/month/quarter/year use YYYY-MM-DD, following
-RFC 0015. Ordering period requires a grain in that request.
+Non-null minute/hour periods use ISO 8601 text with the query timezone's offset,
+as in 2026-10-25T02:00:00+02:00; day and coarser use YYYY-MM-DD, following RFC
+0015. Consumers also accept the earlier YYYY-MM-DD HH:MM:SS wall-clock text. Ordering period requires a grain in that request.
 
 ## Defaults, query validation and results
 

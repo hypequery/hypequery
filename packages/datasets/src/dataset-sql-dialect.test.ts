@@ -103,7 +103,7 @@ describe('datasets SQL dialect seam', () => {
     });
     expect(sql).toContain('AS "status"');
     expect(sql).toContain('AS "rolling"');
-    expect(sql).toContain('ORDER BY "period" ASC');
+    expect(sql).toContain('ORDER BY "_hq_period_order" ASC');
     expect(sql).not.toContain('`');
     expect(client.toSQL(Orders, { dimensions: ['customer.country'], measures: ['revenue'] }))
       .toContain('AS "customer.country"');

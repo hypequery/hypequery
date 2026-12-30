@@ -86,9 +86,15 @@ describe('Postgres datasets SQL rules', () => {
         .toBe("(((t AT TIME ZONE 'America/New_York') + (1) * INTERVAL '1 month') AT TIME ZONE 'America/New_York')");
     });
 
-    it('truncates in the zone and renders the period as a wall clock', () => {
+    it('truncates in the zone and renders the period with its offset', () => {
       expect(ny.truncateTime('t', 'day')).toBe("date_trunc('day', t, 'America/New_York')");
-      expect(ny.periodValue('p', 'hour')).toBe("(p AT TIME ZONE 'America/New_York')");
+      expect(ny.periodValue('p', 'day')).toBe("CAST((p AT TIME ZONE 'America/New_York') AS date)");
+      expect(ny.periodValue('p', 'hour')).toBe(
+        "(to_char((p AT TIME ZONE 'America/New_York'), 'YYYY-MM-DD\"T\"HH24:MI:SS') "
+        + "|| CASE WHEN (p AT TIME ZONE 'America/New_York') < (p AT TIME ZONE 'UTC') THEN '-' ELSE '+' END "
+        + "|| to_char(GREATEST((p AT TIME ZONE 'America/New_York'), (p AT TIME ZONE 'UTC')) "
+        + "- LEAST((p AT TIME ZONE 'America/New_York'), (p AT TIME ZONE 'UTC')), 'HH24:MI'))",
+      );
       expect(ny.periodValue('p', 'month')).toBe("CAST((p AT TIME ZONE 'America/New_York') AS date)");
     });
 

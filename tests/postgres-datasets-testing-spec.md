@@ -100,11 +100,11 @@ export const analytics = createDatasetClient({ queryBuilder: db });
   `timezone: 'America/New_York'`, buckets and counts match raw SQL grouped by
   `to_char(date_trunc(grain, Tz, zone) AT TIME ZONE zone, F)`, where `Tz` is the time key as
   `timestamptz` (a zone-less `timestamp` is read as UTC: `T AT TIME ZONE 'UTC'`; a `date`
-  as UTC midnight) and `F` is `'YYYY-MM-DD HH24:MI:SS'` for sub-day grains and
-  `'YYYY-MM-DD'` for `week` and coarser, matching the dataset's period text. Weeks start
+  as UTC midnight) and `F` is `'YYYY-MM-DD"T"HH24:MI:SS'` for `hour` and
+  `'YYYY-MM-DD'` for `day` and coarser, matching the dataset's period text before its offset. Weeks start
   on **Monday**, as `date_trunc('week', …)` does.
-- **P2.2** Period labels are `YYYY-MM-DD HH:MM:SS` for sub-day grains and `YYYY-MM-DD`
-  for `week` and coarser.
+- **P2.2** Period labels are ISO 8601 with the zone's offset for `minute` and `hour`
+  (`2026-10-25T02:00:00+02:00`) and `YYYY-MM-DD` for `day` and coarser.
 - **P2.3** If the data spans a DST fall-back night, the repeated hour is **two**
   buckets in `hour` grain. Otherwise record "not covered" in Appendix B.
 - **P2.4** A time filter (`gte` on `T`) returns the same rows as the raw predicate, and

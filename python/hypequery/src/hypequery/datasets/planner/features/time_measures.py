@@ -275,7 +275,7 @@ class TimeMeasureFeature(CompilerFeature):
             scan,
             *value_ctes,
         ]
-        return self._result(dimensions, ctes, guard)
+        return self._result(dimensions, ctes, guard, axis.grain)
 
     def _source(
         self, axis: TimeAxis, base_names: list[str], scope: TenantScope | None
@@ -836,7 +836,7 @@ class TimeMeasureFeature(CompilerFeature):
                 *(entry.guard for entry in inputs),
             ]
         )
-        return self._result(dimensions, ctes, guard, evaluated=True)
+        return self._result(dimensions, ctes, guard, axis.grain, evaluated=True)
 
     def _context_ctes(self, contexts: tuple[EvaluationContext, ...], axis: TimeAxis) -> list[str]:
         """Each output bucket and the interval a context evaluates it over.
@@ -1028,6 +1028,7 @@ class TimeMeasureFeature(CompilerFeature):
         dimensions: list[tuple[str, str]],
         ctes: list[str],
         guard: str,
+        grain: str,
         *,
         evaluated: bool = False,
     ) -> str:
@@ -1073,7 +1074,7 @@ class TimeMeasureFeature(CompilerFeature):
         if not order:
             order.append(f"_hq_result.{period} ASC")
         final = [
-            f"{dialect.period_text(f'_hq_result.{period}')} AS {period}",
+            f"{dialect.period_text(f'_hq_result.{period}', grain)} AS {period}",
             *(SafeIdentifier(name).sql for name in outputs[1:]),
         ]
         compiler.ordering.paginate()

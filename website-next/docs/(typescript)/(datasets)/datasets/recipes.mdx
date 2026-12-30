@@ -313,11 +313,11 @@ await analytics.execute(Orders, {
 
 | period | revenue | revenue7d | revenueMtd | revenueRunningTotal |
 | --- | --- | --- | --- | --- |
-| 2026-10-01 00:00:00 | 13580.8 | 90468.3 | 13580.8 | 4020976.14 |
-| 2026-10-02 00:00:00 | 13540.85 | 91157.6 | 27121.65 | 4034516.99 |
-| 2026-10-03 00:00:00 | 11673.62 | 90309.86 | 38795.27 | 4046190.61 |
+| 2026-10-01 | 13580.8 | 90468.3 | 13580.8 | 4020976.14 |
+| 2026-10-02 | 13540.85 | 91157.6 | 27121.65 | 4034516.99 |
+| 2026-10-03 | 11673.62 | 90309.86 | 38795.27 | 4046190.61 |
 | … | | | | |
-| 2026-10-07 00:00:00 | 12530.44 | 90343.09 | 90343.09 | 4097738.43 |
+| 2026-10-07 | 12530.44 | 90343.09 | 90343.09 | 4097738.43 |
 
 The first row's `revenue7d` already covers September 25 to October 1, and the running total starts from the first order in 2025. The time filter picks which rows come back. Windows still read the history they need. See [Window measures](/docs/datasets/measures#window-measures).
 
@@ -414,11 +414,11 @@ await analytics.execute(Events, {
 
 | period | dau | wau | mau | stickiness |
 | --- | --- | --- | --- | --- |
-| 2026-10-24 00:00:00 | 848 | 2707 | 2999 | 0.283 |
-| 2026-10-25 00:00:00 | 855 | 2707 | 2999 | 0.285 |
-| 2026-10-26 00:00:00 | 850 | 2717 | 2999 | 0.283 |
+| 2026-10-24 | 848 | 2707 | 2999 | 0.283 |
+| 2026-10-25 | 855 | 2707 | 2999 | 0.285 |
+| 2026-10-26 | 850 | 2717 | 2999 | 0.283 |
 | … | | | | |
-| 2026-10-30 00:00:00 | 843 | 2696 | 3000 | 0.281 |
+| 2026-10-30 | 843 | 2696 | 3000 | 0.281 |
 
 A 28-day window always covers four whole weeks, so MAU doesn't move with month length. On very large event tables, use `measure.approxCountDistinct('userId')` for a faster estimate. If you already keep a daily `uniqState` rollup, read it with `measure.merge` instead (see [Aggregate-state tables](/docs/datasets/measures#aggregate-state-tables)).
 

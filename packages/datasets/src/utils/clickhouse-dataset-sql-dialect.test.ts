@@ -39,6 +39,8 @@ describe('ClickHouse datasets SQL rules', () => {
     expect(ch.parseTimestamp('?', 'z')).toBe('parseDateTime64BestEffort(?, 9, z)');
     expect(ch.timezoneOf('t', 'UTC')).toBe('timezoneOf(t)');
     expect(ch.periodValue('p', 'week')).toBe('p');
+    expect(ch.periodValue('p', 'day')).toBe('toDate(p)');
+    expect(ch.periodValue('p', 'hour')).toBe("replaceRegexpOne(formatDateTime(p, '%FT%T%z'), '(T.{11})', '\\\\1:')");
     expect(ch.clockPart('Minute', 't')).toBe('toMinute(t)');
     expect(ch.isDateOnlyType('v')).toBe("position(toTypeName(v), 'Date') > 0 AND position(toTypeName(v), 'DateTime') = 0");
   });
