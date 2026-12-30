@@ -79,7 +79,7 @@ export function renderTableMetadata(
  * Table engines and sorting keys. Pass it as \`tables\` to createQueryBuilder()
  * to be warned in development when a query reads a ReplacingMergeTree without
  * FINAL, or filters a table only by columns its indexes don't cover.
- * Needs @hypequery/clickhouse 2.17 or later.
+ * Needs @hypequery/clickhouse 2.17 or later, and 2.18 for the filter warning.
  */
 export const tables = {${entries.join('')}${entries.length ? '\n' : ''}} as const;
 `;
