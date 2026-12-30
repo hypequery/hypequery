@@ -41,9 +41,6 @@ export {
 } from './dataset-query.js';
 export type { DatasetQueryExecutionOptions } from './dataset-query.js';
 
-// Constants - used by serve
-export { GRAIN_FUNCTIONS } from './constants.js';
-
 // Additional types that serve needs
 export type {
   AnyDatasetInstance,

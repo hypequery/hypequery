@@ -18,6 +18,8 @@ import { CodeBlock } from 'fumadocs-ui/components/codeblock';
 | --- | --- | --- |
 | Standalone metrics are removed | Move the calculation to `measures` | Deprecated |
 | `backend`, `createBackend()` and `createInMemoryBackend()` are removed | Pass `queryBuilder` | Deprecated |
+| The root entry stops exporting schema builders and agent tools | Import them from `@hypequery/datasets/schemas` | Deprecated |
+| `GRAIN_FUNCTIONS` is removed | Use `SUPPORTED_TIME_GRAINS` to list grains | Deprecated |
 | Weeks start on Monday | Check charts and stored results that use `by: 'week'` | Planned |
 | Hour and minute labels carry a UTC offset, and day labels lose their time | Parse period labels as dates, not as fixed-width text | Planned |
 | `CLICKHOUSE_UNREACHABLE` is replaced by `DATABASE_UNREACHABLE` | Match the new code | In the next serve release |
@@ -43,6 +45,18 @@ const analytics = createDatasetClient({ queryBuilder: db });
 </CodeBlock>
 
 `createInMemoryBackend()` has no public replacement. Test against a ClickHouse server, or give `createDatasetClient()` a query builder whose adapter returns the rows your test needs.
+
+## Schema builders and agent tools
+
+`generateDatasetTools()`, `toOpenAITools()`, `toAISDKTools()`, `toMcpTools()`, `buildDatasetInputSchema()` and the other Zod-backed helpers move to their own entry, so defining and querying datasets never loads Zod:
+
+<CodeBlock>
+```typescript
+import { generateDatasetTools, toOpenAITools } from '@hypequery/datasets/schemas';
+```
+</CodeBlock>
+
+The new path works today. `npx hypequery upgrade` finds the imports to change.
 
 ## Weeks start on Monday (planned)
 

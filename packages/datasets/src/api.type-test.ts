@@ -3,7 +3,6 @@ import {
   add,
   assertDeployable,
   between,
-  buildCanonicalSemanticQuerySchemas,
   buildClientContract,
   buildProtocolDeploymentContract,
   createDatasetClient,
@@ -16,6 +15,7 @@ import {
   publishToCloud,
   rehydrateProtocolDeploymentContract,
 } from './index.js';
+import { buildCanonicalSemanticQuerySchemas } from './schemas.js';
 import type {
   DatasetClient,
   DatasetQuery,

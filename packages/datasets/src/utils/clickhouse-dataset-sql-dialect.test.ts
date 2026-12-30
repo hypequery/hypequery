@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GRAIN_FUNCTIONS, SUPPORTED_TIME_GRAINS, isSupportedTimeGrain } from '../constants.js';
+import { SUPPORTED_TIME_GRAINS, isSupportedTimeGrain } from '../constants.js';
 import { measure } from '../measure.js';
-import type { MeasureDefinition, TimeGrain } from '../types.js';
+import type { MeasureDefinition } from '../types.js';
 import { clickhouseDatasetSqlDialect as ch } from './clickhouse-dataset-sql-dialect.js';
 
 describe('ClickHouse datasets SQL rules', () => {
@@ -154,11 +154,5 @@ describe('time grain constants', () => {
     expect(SUPPORTED_TIME_GRAINS).toEqual(['minute', 'hour', 'day', 'week', 'month', 'quarter', 'year']);
     for (const grain of SUPPORTED_TIME_GRAINS) expect(isSupportedTimeGrain(grain)).toBe(true);
     for (const value of ['fortnight', 'toString', '__proto__', 1, null]) expect(isSupportedTimeGrain(value)).toBe(false);
-  });
-
-  it('keeps the deprecated GRAIN_FUNCTIONS export aligned with the ClickHouse rules', () => {
-    for (const grain of SUPPORTED_TIME_GRAINS) {
-      expect(`${GRAIN_FUNCTIONS[grain as TimeGrain]}(t)`).toBe(ch.truncateTime('t', grain));
-    }
   });
 });

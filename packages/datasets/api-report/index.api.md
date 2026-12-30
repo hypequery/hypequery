@@ -7,8 +7,6 @@
 import { PreparedProtocolClientContract } from '@hypequery/protocol';
 import { ProtocolAggregateStateFunction } from '@hypequery/protocol';
 import { ProtocolBusinessContext } from '@hypequery/protocol';
-import { ProtocolClientContract } from '@hypequery/protocol';
-import { ProtocolClientEndpoint } from '@hypequery/protocol';
 import { ProtocolDatasetContract } from '@hypequery/protocol';
 import { ProtocolDeploymentContractAnyVersion } from '@hypequery/protocol';
 import { ProtocolDeploymentDataset } from '@hypequery/protocol';
@@ -16,10 +14,8 @@ import type { ProtocolDeploymentDatasetAnyVersion } from '@hypequery/protocol';
 import { ProtocolEndpointPolicy } from '@hypequery/protocol';
 import type { ProtocolEventOperation } from '@hypequery/protocol';
 import { ProtocolExpression } from '@hypequery/protocol';
-import { ProtocolSchema } from '@hypequery/protocol';
 import type { ProtocolSemanticInvocationResult } from '@hypequery/protocol';
 import type { ProtocolSemanticQuery } from '@hypequery/protocol';
-import { ZodTypeAny } from 'zod';
 
 // @public (undocumented)
 export function add(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
@@ -180,13 +176,6 @@ export type AnyDatasetInstance = DatasetInstance<Record<string, DimensionDefinit
 // @public (undocumented)
 type AnyDatasetPublisherState = DatasetPublisherState<PublishedDatasetRegistry>;
 
-// @public
-type AnyZodSchema = {
-    readonly _def: unknown;
-} | {
-    readonly _zod: unknown;
-};
-
 // @public (undocumented)
 export function asc<const TField extends string>(field: TField): MetricOrderBy<TField>;
 
@@ -218,12 +207,6 @@ export function belongsTo<TTarget extends {
 // @public (undocumented)
 export function between<const TField extends string, const TLower, const TUpper>(field: TField, lower: TLower, upper: TUpper): MetricFilter<TField, [TLower, TUpper], 'between'>;
 
-// @public @deprecated (undocumented)
-export const buildCanonicalSemanticQuerySchemas: typeof schemas.buildCanonicalSemanticQuerySchemas;
-
-// @public (undocumented)
-function buildCanonicalSemanticQuerySchemas_2(datasets: Record<string, SemanticQuerySchemaSource>, options?: SemanticQuerySchemaOptions): CanonicalSemanticQuerySchemas_2;
-
 // @public
 export function buildClientContract(contract: ProtocolDeploymentContractAnyVersion, options?: BuildClientContractOptions): PreparedProtocolClientContract;
 
@@ -238,12 +221,6 @@ export interface BuildClientContractOptions {
     readonly view?: 'build' | 'authorized';
 }
 
-// @public @deprecated (undocumented)
-export const buildClientContractQuerySchemas: typeof schemas.buildClientContractQuerySchemas;
-
-// @public
-function buildClientContractQuerySchemas_2(input: unknown): ClientContractQuerySchemas_2;
-
 // @public
 export function buildDatasetClientContract(endpoints: readonly DatasetClientEndpoint[], options?: BuildDatasetClientContractOptions): PreparedProtocolClientContract;
 
@@ -252,18 +229,6 @@ export interface BuildDatasetClientContractOptions {
     readonly mountPath?: string;
     readonly view?: 'build' | 'authorized';
 }
-
-// @public @deprecated (undocumented)
-export const buildDatasetInputProtocolSchema: typeof schemas.buildDatasetInputProtocolSchema;
-
-// @public
-function buildDatasetInputProtocolSchema_2(dataset: SemanticQuerySchemaSource, options?: SemanticQuerySchemaOptions, path?: string): ProtocolSchema;
-
-// @public @deprecated (undocumented)
-export const buildDatasetInputSchema: typeof schemas.buildDatasetInputSchema;
-
-// @public (undocumented)
-function buildDatasetInputSchema_2(dataset: SemanticQuerySchemaSource, options?: SemanticQuerySchemaOptions): ZodTypeAny;
 
 // @public @deprecated (undocumented)
 export function buildDatasetQuerySignature(ds: AnyDatasetInstance, query: DatasetQuery, context?: ExecutionContext): string;
@@ -288,19 +253,6 @@ export interface BuildProtocolDeploymentContractOptions {
 
 // @public
 export type BusinessContextInput = Omit<ProtocolBusinessContext, 'kind' | 'version'>;
-
-// @public @deprecated (undocumented)
-export type CanonicalSemanticQuerySchemas = schemas.CanonicalSemanticQuerySchemas;
-
-// @public (undocumented)
-interface CanonicalSemanticQuerySchemas_2 {
-    // (undocumented)
-    readonly manifestHash: string;
-    // (undocumented)
-    readonly queryDataset: ZodTypeAny;
-    // (undocumented)
-    readonly queryDatasetJsonSchema: JsonSchema;
-}
 
 // @public (undocumented)
 export function ceil(a: string | FormulaExpr): FormulaExpr;
@@ -363,30 +315,6 @@ export interface ClientContractProfile {
     readonly maxOrderBy?: number;
     // (undocumented)
     readonly maxPredicates?: number;
-}
-
-// @public @deprecated (undocumented)
-export type ClientContractQuerySchemas = schemas.ClientContractQuerySchemas;
-
-// @public (undocumented)
-interface ClientContractQuerySchemas_2 extends CanonicalSemanticQuerySchemas_2 {
-    // (undocumented)
-    readonly contract: ProtocolClientContract;
-    // (undocumented)
-    readonly endpoints: ReadonlyMap<string, ClientEndpointQuerySchema_2>;
-}
-
-// @public @deprecated (undocumented)
-export type ClientEndpointQuerySchema = schemas.ClientEndpointQuerySchema;
-
-// @public (undocumented)
-interface ClientEndpointQuerySchema_2 {
-    // (undocumented)
-    readonly endpoint: ProtocolClientEndpoint;
-    // (undocumented)
-    readonly http: ZodTypeAny;
-    // (undocumented)
-    readonly httpJsonSchema: JsonSchema;
 }
 
 // @public
@@ -1241,26 +1169,6 @@ type DeclaredFiltersOn<TFilters extends SemanticFiltersDefinition, K> = {
 // @public (undocumented)
 export const DEFAULT_AGENT_CATALOG_MAX_BYTES: number;
 
-// @public @deprecated (undocumented)
-export const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS: Readonly<{
-    maxResultSize: 10000;
-    maxOffset: 10000;
-    maxDimensions: 50;
-    maxMeasures: 50;
-    maxFilters: 100;
-    maxOrderBy: 50;
-}>;
-
-// @public (undocumented)
-const DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS_2: Readonly<{
-    maxResultSize: 10000;
-    maxOffset: 10000;
-    maxDimensions: 50;
-    maxMeasures: 50;
-    maxFilters: 100;
-    maxOrderBy: 50;
-}>;
-
 // @public (undocumented)
 export const DEFAULT_SQL_PORTABILITY_LIMITS: Readonly<SqlPortabilityLimits>;
 
@@ -1534,12 +1442,6 @@ export interface FunnelSpec {
     readonly windowMs: number;
 }
 
-// @public @deprecated (undocumented)
-export const generateDatasetTools: typeof schemas.generateDatasetTools;
-
-// @public (undocumented)
-function generateDatasetTools_2(options: GenerateDatasetToolsOptions): SemanticToolDefinition[];
-
 // @public (undocumented)
 export interface GenerateDatasetToolsOptions {
     // (undocumented)
@@ -1569,9 +1471,6 @@ export function getQueryableRelationshipFields(catalog: DatasetCatalog): string[
 
 // @public
 export function getQueryableRelationshipMeasures(catalog: DatasetCatalog): string[];
-
-// @public @deprecated
-export const GRAIN_FUNCTIONS: Record<TimeGrain, string>;
 
 // @public (undocumented)
 export function gt<const TField extends string, const TValue>(field: TField, value: TValue): MetricFilter<TField, TValue, 'gt'>;
@@ -2087,19 +1986,6 @@ export function projectAgentSafeCatalog(source: AgentCatalogSource, options?: Ag
 // @public
 export function projectTrustedDebugCatalog(source: AgentCatalogSource, authorization: TrustedDebugCatalogAuthorization): TrustedDebugCatalog;
 
-// @public @deprecated (undocumented)
-export const ProtocolSchemaAdapterError: typeof schemas.ProtocolSchemaAdapterError;
-
-// @public @deprecated (undocumented)
-export type ProtocolSchemaAdapterError = schemas.ProtocolSchemaAdapterError;
-
-// @public (undocumented)
-class ProtocolSchemaAdapterError_2 extends TypeError {
-    constructor(message: string, path?: string);
-    // (undocumented)
-    readonly path: string;
-}
-
 // @public (undocumented)
 export interface PublishDatasetOptions<TAlias extends string | undefined = undefined> {
     readonly alias?: TAlias;
@@ -2486,38 +2372,6 @@ type SafeMeasureNames<TMeasures, TKind, TDimensions, TFilters> = {
     } ? K : never : never : never : never;
 }[keyof TMeasures & string];
 
-declare namespace schemas {
-    export {
-        generateDatasetTools_2 as generateDatasetTools,
-        toOpenAITools_2 as toOpenAITools,
-        toAISDKTools_2 as toAISDKTools,
-        toMcpTools_2 as toMcpTools,
-        AISDKToolDefinition,
-        DatasetToolAnalytics,
-        DatasetToolMode,
-        GenerateDatasetToolsOptions,
-        JsonSchema,
-        McpToolDefinition,
-        OpenAIToolDefinition,
-        SemanticToolDefinition,
-        buildDatasetInputSchema_2 as buildDatasetInputSchema,
-        buildCanonicalSemanticQuerySchemas_2 as buildCanonicalSemanticQuerySchemas,
-        toSemanticJsonSchema_2 as toSemanticJsonSchema,
-        DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS_2 as DEFAULT_SEMANTIC_QUERY_SCHEMA_LIMITS,
-        buildDatasetInputProtocolSchema_2 as buildDatasetInputProtocolSchema,
-        CanonicalSemanticQuerySchemas_2 as CanonicalSemanticQuerySchemas,
-        SemanticQuerySchemaLimits,
-        SemanticQuerySchemaOptions,
-        SemanticQuerySchemaSource,
-        ProtocolSchemaAdapterError_2 as ProtocolSchemaAdapterError,
-        zodToProtocolSchema_2 as zodToProtocolSchema,
-        AnyZodSchema,
-        buildClientContractQuerySchemas_2 as buildClientContractQuerySchemas,
-        ClientContractQuerySchemas_2 as ClientContractQuerySchemas,
-        ClientEndpointQuerySchema_2 as ClientEndpointQuerySchema
-    }
-}
-
 // @public
 export interface SegmentCatalogEntry {
     // (undocumented)
@@ -2891,26 +2745,8 @@ export const SUPPORTED_TIME_GRAINS: TimeGrain[];
 // @public (undocumented)
 export type TimeGrain = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year';
 
-// @public @deprecated (undocumented)
-export const toAISDKTools: typeof schemas.toAISDKTools;
-
-// @public (undocumented)
-function toAISDKTools_2(tools: SemanticToolDefinition[]): Record<string, AISDKToolDefinition>;
-
-// @public @deprecated (undocumented)
-export const toMcpTools: typeof schemas.toMcpTools;
-
-// @public (undocumented)
-function toMcpTools_2(tools: SemanticToolDefinition[]): McpToolDefinition[];
-
 // @public (undocumented)
 type ToOneRelationshipKind = 'belongsTo' | 'hasOne';
-
-// @public @deprecated (undocumented)
-export const toOpenAITools: typeof schemas.toOpenAITools;
-
-// @public (undocumented)
-function toOpenAITools_2(tools: SemanticToolDefinition[]): OpenAIToolDefinition[];
 
 // @public
 export function toProtocolDatasetQuery(dataset: string, query: DatasetQuery & {
@@ -2919,14 +2755,6 @@ export function toProtocolDatasetQuery(dataset: string, query: DatasetQuery & {
 
 // @public
 export function toQueryBuilderFactory(factory: QueryBuilderFactoryInput): QueryBuilderFactoryLike;
-
-// @public @deprecated (undocumented)
-export const toSemanticJsonSchema: typeof schemas.toSemanticJsonSchema;
-
-// @public (undocumented)
-function toSemanticJsonSchema_2(schema: AnyZodSchema, options?: {
-    requireSelection?: boolean;
-}): JsonSchema;
 
 // @public
 export type TotalMeasureDefinition<TMeasureName extends string = string> = SemanticMetadata & {
@@ -3071,12 +2899,6 @@ type WindowMeasureMode = {
 
 // @public (undocumented)
 type WindowMeasureOptions = Pick<WindowMeasureDefinition, 'label' | 'description' | 'examples' | 'synonyms' | 'format' | 'unit' | 'currency' | 'sensitivity'>;
-
-// @public @deprecated (undocumented)
-export const zodToProtocolSchema: typeof schemas.zodToProtocolSchema;
-
-// @public
-function zodToProtocolSchema_2(schema: AnyZodSchema | undefined, path?: string): ProtocolSchema;
 
 // (No @packageDocumentation comment for this package)
 

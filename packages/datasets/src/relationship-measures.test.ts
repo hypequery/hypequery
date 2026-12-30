@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createQueryBuilder } from '../../clickhouse/src/index.js';
-import { dataset, dimension, measure, add, belongsTo, hasOne, hasMany, createDatasetClient, getDatasetCatalog, projectAgentSafeCatalog, buildDatasetInputSchema } from './index.js';
+import { dataset, dimension, measure, add, belongsTo, hasOne, hasMany, createDatasetClient, getDatasetCatalog, projectAgentSafeCatalog } from './index.js';
+import { buildDatasetInputSchema } from './schemas.js';
 import { validateDatasetQuery } from './dataset-query.js';
 
 const Targets = dataset('targets', {
