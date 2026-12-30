@@ -31,7 +31,7 @@ function usesContract3Feature(dataset: ProtocolDeploymentDatasetAnyVersion): boo
     (dataset.measures ?? []).some(
       (measure) =>
         ("aggregation" in measure && measure.aggregation === "approxCountDistinct") ||
-        ("kind" in measure && (measure.kind === "window" || measure.kind === "shift")),
+        ("kind" in measure && measure.kind !== "derived"),
     )
   );
 }

@@ -31,6 +31,10 @@ describe("plainHeldReason", () => {
       "Calculated from other measures",
     ],
     [
+      "M1: Nested measures need an independent multi-stage verifier.",
+      "Calculated from other measures",
+    ],
+    [
       "M1: Window measures need an independent time-series verifier.",
       "Calculated over time from another measure",
     ],

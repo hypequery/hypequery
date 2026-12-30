@@ -934,6 +934,38 @@ describe("gateExecution", () => {
     ]);
   });
 
+  it("checks a nested or total measure through the base measure it reads, however deep", async () => {
+    const upgraded = upgradeContract2To3(contract);
+    const multiStage = {
+      ...upgraded,
+      datasets: upgraded.datasets.map((dataset, i) =>
+        i === 0
+          ? {
+              ...dataset,
+              measures: [
+                ...dataset.measures,
+                {
+                  kind: "nested",
+                  name: "bestDay",
+                  measure: "averageOrder",
+                  grain: [],
+                  timeGrain: "day",
+                  then: "max",
+                },
+                { kind: "total", name: "best", measure: "bestDay", keep: [] },
+              ],
+            }
+          : dataset,
+      ),
+    } as unknown as typeof upgraded;
+    probeMeasures.mockResolvedValue(probes(() => "ok"));
+    expect((await gateExecution(creds, multiStage)).issues).toEqual([]);
+
+    probeMeasures.mockResolvedValue(probes((name) => (name === "revenue" ? "error" : "ok")));
+    const failed = (await gateExecution(creds, multiStage)).issues.map((issue) => issue.message);
+    expect(failed).toContain('Measure "best" uses a measure that failed to run on ClickHouse.');
+  });
+
   it("says a skipped measure was not checked rather than that it failed", async () => {
     probeMeasures.mockResolvedValue(
       probes((name) => (name === "customerCount" ? "skipped" : "ok")),

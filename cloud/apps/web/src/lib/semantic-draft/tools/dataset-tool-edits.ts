@@ -32,8 +32,7 @@ import {
   type DraftContract,
   type DraftDataset,
   isBaseMeasure,
-  isDerivedMeasure,
-  isTimeMeasure,
+  measureInputs,
   withAllowedFilters,
 } from "@/lib/contracts";
 
@@ -236,11 +235,7 @@ function withoutItem<T extends { readonly name: string }>(
 }
 
 const derivedUsers = (dataset: Dataset, measure: string) =>
-  dataset.measures.filter(
-    (item) =>
-      (isDerivedMeasure(item) && item.uses.some((use) => use.measure === measure)) ||
-      (isTimeMeasure(item) && item.measure === measure),
-  );
+  dataset.measures.filter((item) => measureInputs(item).includes(measure));
 
 /** What a dimension reads: a supported column, or a named tuple element given as `column.element`. */
 function dimensionSource(table: DiscoveredTable, column: string): DimensionRead | string {
