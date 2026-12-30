@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled, raw } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from './client.js';
 import { compareTimeouts, RANGE, run, toSQL, week } from './recipe.js';
@@ -56,7 +57,7 @@ describe('sessionization recipe', () => {
   });
 
   it('matches sessions rebuilt with arraySplit, day by day', async () => {
-    const truth = await db.rawQuery<{ day: string; sessions: string; users: string; avg_duration: number; avg_events: number }>(TRUTH_SQL);
+    const truth = await db.query<{ day: string; sessions: string; users: string; avg_duration: number; avg_events: number }>(compiled`${raw(TRUTH_SQL)}`);
     const rows = await run();
     expect(rows.length).toBe(truth.length);
     for (const [i, t] of truth.entries()) {
@@ -85,8 +86,8 @@ describe('sessionization recipe', () => {
   });
 
   it('covers every event exactly once', async () => {
-    const [row] = await db.rawQuery<{ events: string; total: string }>(
-      'SELECT (SELECT sum(event_count) FROM sessionization_sessions) AS events, (SELECT count() FROM events) AS total',
+    const [row] = await db.query<{ events: string; total: string }>(
+      compiled`SELECT (SELECT sum(event_count) FROM sessionization_sessions) AS events, (SELECT count() FROM events) AS total`,
     );
     expect(Number(row.events)).toBe(Number(row.total));
   });

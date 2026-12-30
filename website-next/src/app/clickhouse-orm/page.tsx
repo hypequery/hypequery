@@ -49,7 +49,7 @@ const queryCode = `import { createQueryBuilder } from '@hypequery/clickhouse';
 import type { IntrospectedSchema } from './schema';
 
 const db = createQueryBuilder<IntrospectedSchema>({
-  host: process.env.CLICKHOUSE_HOST!,
+  url: process.env.CLICKHOUSE_URL!,
   username: process.env.CLICKHOUSE_USERNAME!,
   password: process.env.CLICKHOUSE_PASSWORD!,
   database: process.env.CLICKHOUSE_DATABASE!,

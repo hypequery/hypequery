@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient } from '@clickhouse/client';
 import { connection, db } from './client.js';
@@ -28,7 +29,7 @@ describe('ttl data retention recipe', () => {
 
   it('removes nothing until the TTL is materialized', async () => {
     expect(await run()).toEqual(states.beforeMaterialize);
-    const [seed] = await db.rawQuery<{ n: string }>('SELECT count() AS n FROM events');
+    const [seed] = await db.query<{ n: string }>(compiled`SELECT count() AS n FROM events`);
     const rows = await run();
     expect(rows.reduce((n, r) => n + Number(r.events), 0)).toBe(Number(seed.n));
   });
@@ -44,8 +45,8 @@ describe('ttl data retention recipe', () => {
     // free: 30 days, starter: 180 days, others: forever; paths: 7 days. All
     // measured from the seed's today. A row dated D expires when D + N days
     // is reached, so it survives while D + N > SEED_TODAY.
-    const truth = await db.rawQuery<{ plan: string; events: string; with_path: string; oldest: string }>(
-      `WITH toDate('${SEED_TODAY}') AS today
+    const truth = await db.query<{ plan: string; events: string; with_path: string; oldest: string }>(
+      compiled`WITH toDate(${SEED_TODAY}) AS today
        SELECT t.plan AS plan, count() AS events,
               countIf(toDate(e.occurred_at) + 7 > today) AS with_path,
               toString(min(e.occurred_at)) AS oldest
@@ -65,7 +66,7 @@ describe('ttl data retention recipe', () => {
     // stored and returned by queries; a background TTL merge usually removes
     // it soon after, so hold those to make the test deterministic.
     const client = createClient(connection);
-    const count = async () => Number((await db.rawQuery<{ n: string }>('SELECT count() AS n FROM ttl_data_retention_events'))[0].n);
+    const count = async () => Number((await db.query<{ n: string }>(compiled`SELECT count() AS n FROM ttl_data_retention_events`))[0].n);
     try {
       const before = await count();
       await client.command({ query: 'SYSTEM STOP TTL MERGES ttl_data_retention_events' });

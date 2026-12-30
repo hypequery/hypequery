@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from '@hypequery/datasets';
 import { analytics, db } from './client.js';
@@ -34,8 +35,8 @@ describe('replacingmergetree upserts recipe', () => {
     const rows = await run();
     expect(rows).toEqual(read('output.json'));
     // Ground truth: every 25th tenant deleted, every other 10th moved up a plan.
-    const truth = await db.rawQuery<{ plan: string; n: string }>(
-      `SELECT if(tenant_id % 10 = 0 AND plan != 'enterprise',
+    const truth = await db.query<{ plan: string; n: string }>(
+      compiled`SELECT if(tenant_id % 10 = 0 AND plan != 'enterprise',
                  multiIf(plan = 'free', 'starter', plan = 'starter', 'growth', 'enterprise'), plan) AS plan,
               count() AS n
        FROM tenants WHERE tenant_id % 25 != 0 GROUP BY plan ORDER BY plan`,
@@ -57,8 +58,8 @@ describe('replacingmergetree upserts recipe', () => {
     const latest = await analytics.execute(TenantsLatest, { measures: ['tenants'], filters: free });
     expect(Number(final.data[0].tenants)).toBe(73);
     expect(Number(latest.data[0].tenants)).toBe(73);
-    const [wrong] = await db.rawQuery<{ n: string }>(
-      `SELECT count() AS n FROM (
+    const [wrong] = await db.query<{ n: string }>(
+      compiled`SELECT count() AS n FROM (
          SELECT tenant_id FROM replacingmergetree_upserts_tenants WHERE plan = 'free'
          GROUP BY tenant_id HAVING argMax(is_deleted, version) = 0)`,
     );
@@ -71,8 +72,8 @@ describe('replacingmergetree upserts recipe', () => {
     expect(after).toEqual(states.afterOptimize);
     expect(total(after.rawRows)).toBe(200);
     expect(after.final).toEqual(states.beforeOptimize.final);
-    const [parts] = await db.rawQuery<{ parts: string; deleted: string }>(
-      `SELECT uniqExact(_part) AS parts, countIf(is_deleted = 1) AS deleted FROM replacingmergetree_upserts_tenants`,
+    const [parts] = await db.query<{ parts: string; deleted: string }>(
+      compiled`SELECT uniqExact(_part) AS parts, countIf(is_deleted = 1) AS deleted FROM replacingmergetree_upserts_tenants`,
     );
     expect(Number(parts.parts)).toBe(1);
     expect(Number(parts.deleted)).toBe(8);

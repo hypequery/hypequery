@@ -57,7 +57,7 @@ src/recipe.ts    analytics.toSQL(Events, query)  ──▶  expected.sql   (asse
 
 ## Adapt it
 
-- **Exact when it matters.** `quantile` samples up to 8,192 values per group. For SLO reporting on small groups, or when two teams must agree to the millisecond, use `quantileExact` in SQL; in a dataset today that means a plain `measure.max`/`min` plus a `rawQuery` for the exact figure, or a rollup table that stores `quantilesState`.
+- **Exact when it matters.** `quantile` samples up to 8,192 values per group. For SLO reporting on small groups, or when two teams must agree to the millisecond, use `quantileExact` in SQL; in a dataset today that means a plain `measure.max`/`min` plus a raw query (`` db.query(compiled`...`) ``) for the exact figure, or a rollup table that stores `quantilesState`.
 - **Per tenant.** Add `tenantId` to `dimensions` in the query, or set `tenantKey: 'tenant_id'` on the dataset to scope every call to one tenant.
 - **Over time.** Replace `dimensions: ['eventType']` with `by: 'day'` to get a daily p95 series; the measures do not change.
 - **Pre-aggregate.** For dashboards over billions of rows, store `quantileTDigestState(latency_ms)` in an AggregatingMergeTree target (see the materialized view example) and read it with a `-Merge` query.

@@ -29,7 +29,7 @@ Three layers: `tsc --noEmit` in CI catches wrong columns and types, `toSQL()` as
 
 ### Does hypequery support the SAMPLE clause?
 
-There is no `.sample()` builder method. Use approximate aggregates like `quantile()` and `uniq()` in the builder, or send a `SAMPLE` query through `db.rawQuery()`. See [sampling](#sampling-for-fast-prototyping).
+There is no `.sample()` builder method. Use approximate aggregates like `quantile()` and `uniq()` in the builder, or send a `SAMPLE` query through `db.query()`. See [sampling](#sampling-for-fast-prototyping).
 
 ### Does adding ClickHouse affect my existing ORM?
 
@@ -259,14 +259,15 @@ services:
       CLICKHOUSE_PASSWORD: test
 ```
 
-Seed each test with only the rows it needs. Against a server, the typed insert builder checks seed rows against the schema too. The chDB adapter (chdb 3.5) does not implement inserts, so seed it with `rawQuery('INSERT INTO events VALUES ...')` instead.
+Seed each test with only the rows it needs. Against a server, the typed insert builder checks seed rows against the schema too. The chDB adapter (chdb 3.5) does not implement inserts, so seed it with `` db.command(compiled`INSERT INTO events VALUES ...`) `` instead.
 
 ```ts
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { compiled } from '@hypequery/clickhouse';
 import { analytics } from './analytics/client';
 
 beforeEach(async () => {
-  await analytics.rawQuery('TRUNCATE TABLE IF EXISTS events');
+  await analytics.command(compiled`TRUNCATE TABLE IF EXISTS events`);
   await analytics
     .insert('events')
     .values([
@@ -279,7 +280,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await analytics.rawQuery('TRUNCATE TABLE IF EXISTS events');
+  await analytics.command(compiled`TRUNCATE TABLE IF EXISTS events`);
 });
 
 it('counts unique users for one tenant', async () => {
@@ -356,20 +357,20 @@ export const latency = await analytics
 
 `.countDistinct()` emits `COUNT(DISTINCT ...)`, which ClickHouse runs as the exact, memory-heavy `uniqExact` by default. Add `.settings({ count_distinct_implementation: 'uniq' })` to get the approximate version without changing the query.
 
-When you do need `SAMPLE`, send it through the same client with `rawQuery`, which still binds parameters:
+When you do need `SAMPLE`, send it through the same client with `query()` and a `compiled` template, which still binds parameters:
 
 ```ts
+import { compiled } from '@hypequery/clickhouse';
 import { analytics } from './analytics/client';
 
-export const estimate = await analytics.rawQuery<{ page_path: string; estimated_views: number }>(
-  `SELECT page_path, count() * any(_sample_factor) AS estimated_views
-   FROM events_sampled SAMPLE 0.1
-   WHERE created_at >= now() - INTERVAL ? DAY
-   GROUP BY page_path
-   ORDER BY estimated_views DESC
-   LIMIT 20`,
-  [7],
-);
+export const estimate = await analytics.query<{ page_path: string; estimated_views: number }>(compiled`
+  SELECT page_path, count() * any(_sample_factor) AS estimated_views
+  FROM events_sampled SAMPLE 0.1
+  WHERE created_at >= now() - INTERVAL ${7} DAY
+  GROUP BY page_path
+  ORDER BY estimated_views DESC
+  LIMIT 20
+`);
 ```
 
 You write the row type yourself for this one query. `estimated_views` is a `Float64` because `_sample_factor` is a float, so it arrives as a number. That trade is fine for a prototyping loop: explore with `SAMPLE`, check the final shape once without it, then port the query to the builder with exact or approximate aggregates. Don't ship sampled numbers with hand-kept scaling factors to billing or customer-facing pages.
