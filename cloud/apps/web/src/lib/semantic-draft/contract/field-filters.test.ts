@@ -2,7 +2,8 @@ import {
   prepareProtocolDeploymentContract,
   type ProtocolDeploymentContractAnyVersion,
 } from "@hypequery/protocol";
-import { buildDatasetInputSchema, rehydrateProtocolDeploymentContract } from "@hypequery/datasets";
+import { rehydrateProtocolDeploymentContract } from "@hypequery/datasets";
+import { buildDatasetInputSchema } from "@hypequery/datasets/schemas";
 import { describe, expect, it } from "vitest";
 import type { DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import { gateSchemaReferences } from "../checks/gates";
