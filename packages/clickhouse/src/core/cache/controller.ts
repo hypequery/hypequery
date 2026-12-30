@@ -1,6 +1,5 @@
 import type { QueryRuntimeContext } from './runtime-context.js';
 import type { CacheStats } from './types.js';
-import { logger } from '../utils/logger.js';
 
 export class CacheController {
   constructor(private context: QueryRuntimeContext) { }
@@ -21,7 +20,7 @@ export class CacheController {
     const provider = this.context.provider;
     const deleteByTag = provider?.deleteByTag;
     if (!deleteByTag) {
-      logger.warn('Cache provider does not support tag invalidation. Tags ignored.', {
+      console.warn('[hypequery] Cache provider does not support tag invalidation. Tags ignored.', {
         namespace: this.context.namespace,
         tags
       });

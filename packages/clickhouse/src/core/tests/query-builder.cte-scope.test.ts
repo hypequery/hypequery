@@ -30,7 +30,7 @@ describe('CTE scopes', () => {
       .table('descendants')
       .select(['id'])
       .distinct()
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql.replace(/\s+/g, ' ')).toBe(
       `WITH RECURSIVE descendants AS (${FLAT_DESCENDANTS}) SELECT DISTINCT id FROM descendants`
@@ -82,7 +82,7 @@ describe('CTE scopes', () => {
       .withCTE('active_users', activeUsers)
       .table('active_users')
       .select(['user_name'])
-      .toSQLWithParams();
+      .getExecutor().toSQLWithParams();
 
     expect(sql).toBe(
       'WITH active_users AS (SELECT id, user_name FROM users WHERE user_name = ?) ' +
@@ -144,8 +144,8 @@ describe('CTE scopes', () => {
       .withCTE('last', 'SELECT id FROM counter', { id: 'UInt32' })
       .select(['id']).where('id', 'gt', 2);
 
-    expect(scoped.toSQLWithParams()).toEqual(inline.toSQLWithParams());
-    expect(scoped.toSQLWithParams().parameters).toEqual([1, 'Ada', 2]);
+    expect(scoped.getExecutor().toSQLWithParams()).toEqual(inline.getExecutor().toSQLWithParams());
+    expect(scoped.getExecutor().toSQLWithParams().parameters).toEqual([1, 'Ada', 2]);
   });
 
   it('keeps a detached recursive factory bound and source guards across transitions', () => {

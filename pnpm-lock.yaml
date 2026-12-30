@@ -804,9 +804,6 @@ importers:
       '@clickhouse/client-common':
         specifier: ^1.23.0
         version: 1.23.0
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
     devDependencies:
       '@clickhouse/client-web':
         specifier: ^1.26.0

@@ -4,9 +4,8 @@
  * `day` once emitted `toDay(...)`, which fails with UNKNOWN_FUNCTION, so this
  * runs each unit against a real server instead of comparing SQL strings.
  */
-import { ClickHouseConnection } from '../../connection.js';
 import { datePart } from '../../utils/sql-expressions.js';
-import { initializeTestConnection } from './setup';
+import { initializeTestConnection, testClient } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 const TABLE = 'date_part_events';
@@ -18,7 +17,7 @@ describe('Integration Tests - datePart', () => {
     beforeAll(async () => {
       if (SKIP_INTEGRATION_TESTS) return;
       db = await initializeTestConnection();
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
       await client.command({
         query: `CREATE TABLE ${TABLE} (ts DateTime('UTC')) ENGINE = MergeTree ORDER BY ts`,
@@ -30,7 +29,7 @@ describe('Integration Tests - datePart', () => {
 
     afterAll(async () => {
       if (SKIP_INTEGRATION_TESTS) return;
-      await ClickHouseConnection.getClient().command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
+      await testClient().command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
     });
 
     test('extracts every unit from a DateTime', async () => {

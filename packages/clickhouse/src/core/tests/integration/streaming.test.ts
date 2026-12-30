@@ -269,7 +269,7 @@ async function collectPartialStreamRows(stream: WebReadableStream<any[]>, chunkL
 
     it('accepts a raw statement ending in a semicolon, a comment, or both', async () => {
       for (const sql of ['SELECT 1 AS x;', 'SELECT 1 AS x -- trailing comment', 'SELECT 1 AS x; -- export', 'SELECT 1 AS x;\n/* done */']) {
-        const { error } = await readBytes(await db.rawArrowStream(sql));
+        const { error } = await readBytes(await db.datasetStatements.streamArrow(sql));
         expect(error).toBeUndefined();
       }
     });
@@ -278,7 +278,7 @@ async function collectPartialStreamRows(stream: WebReadableStream<any[]>, chunkL
       // Older servers (25.8 in CI) write the exception into the Arrow body
       // without the exception tag the client uses to detect it.
       if (!(await serverVersionAtLeast(25, 11))) ctx.skip();
-      const { bytes, error } = await readBytes(await db.rawArrowStream(FAILS_MID_STREAM));
+      const { bytes, error } = await readBytes(await db.datasetStatements.streamArrow(FAILS_MID_STREAM));
 
       expect(bytes.length).toBeGreaterThan(0);
       expect(bytes.includes('__exception__')).toBe(false);
@@ -287,7 +287,7 @@ async function collectPartialStreamRows(stream: WebReadableStream<any[]>, chunkL
     });
 
     it('fails JSON row streams mid-stream too', async () => {
-      const reader = (await db.rawStream(FAILS_MID_STREAM)).getReader();
+      const reader = (await db.datasetStatements.stream(FAILS_MID_STREAM)).getReader();
       let rows = 0;
       const failure = await (async () => {
         try {

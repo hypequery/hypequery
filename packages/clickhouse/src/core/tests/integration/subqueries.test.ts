@@ -41,7 +41,7 @@ describe('Integration Tests - Subqueries', () => {
         .groupBy('user_id')
         .orderBy('user_id', 'ASC');
 
-      expect(query.toSQLWithParams()).toEqual({
+      expect(query.getExecutor().toSQLWithParams()).toEqual({
         sql:
           'SELECT user_id, ' +
           'sumIf(sum_value, sum_value < 0) AS negative_sum_value, ' +

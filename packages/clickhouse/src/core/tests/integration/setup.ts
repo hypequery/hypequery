@@ -1,5 +1,4 @@
-import { ClickHouseConnection } from '../../connection.js';
-import { logger as hypeQueryLogger } from '../../utils/logger.js';
+import { createClient, type ClickHouseClient } from '@clickhouse/client';
 import { compiled } from '../../compiled/template.js';
 import {
   CLICKHOUSE_CONTAINER_NAME,
@@ -13,10 +12,6 @@ import {
   stopClickHouseContainer as sharedStopClickHouseContainer,
   waitForClickHouse as sharedWaitForClickHouse,
 } from '../../../../../../tests/clickhouse/harness.mjs';
-
-// Disable the hypequery logger to prevent "logs after tests" errors
-// This must be done early in the setup, before any queries run
-hypeQueryLogger.configure({ enabled: false });
 
 // Setup a logger that respects test environment
 const logger = {
@@ -44,12 +39,7 @@ export const initializeTestConnection = async () => {
   logger.info('Initializing ClickHouse connection with config:', config);
 
   try {
-    // Make sure ClickHouse is initialized
-    ensureConnectionInitialized();
-
-    // Test connection by getting client and pinging
-    const client = ClickHouseConnection.getClient();
-    await client.ping();
+    await testClient().ping();
 
     logger.info('ClickHouse connection successful');
 
@@ -58,7 +48,7 @@ export const initializeTestConnection = async () => {
     // HYPEQUERY_TEST_PARAMETER_BINDING=server runs the whole suite with values
     // sent as query parameters, to prove both binding modes return the same rows.
     return createQueryBuilder({
-      host: config.host,
+      url: config.host,
       username: config.user,
       password: config.password,
       database: config.database,
@@ -72,23 +62,18 @@ export const initializeTestConnection = async () => {
   }
 };
 
-// Helper function to ensure connection is initialized
-export const ensureConnectionInitialized = () => {
-  // If connection hasn't been initialized yet, initialize it
-  try {
-    ClickHouseConnection.getClient();
-  } catch {
-    // If we get "not initialized" error, initialize the connection
-    logger.info('Initializing ClickHouse connection...');
-    ClickHouseConnection.initialize({
-      host: config.host,
-      username: config.user,
-      password: config.password,
-      database: config.database,
-    });
-  }
-  return ClickHouseConnection.getClient();
-};
+let client: ClickHouseClient | undefined;
+
+/** The driver client tests use for DDL and to check results without the builder. */
+export function testClient(): ClickHouseClient {
+  client ??= createClient({
+    url: config.host,
+    username: config.user,
+    password: config.password,
+    database: config.database,
+  });
+  return client;
+}
 
 // Check if Docker is installed
 export const isContainerRunning = async (containerName: string): Promise<boolean> => {

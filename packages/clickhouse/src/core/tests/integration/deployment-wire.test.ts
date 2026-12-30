@@ -57,7 +57,7 @@ const Orders = dataset('orders', {
     } as const;
     const authored = await client.execute(Orders, query);
     const portable = await client.execute(rebuilt, query);
-    const raw = await builder.rawQuery<Record<string, unknown>>(`
+    const raw = await builder.datasetStatements.query<Record<string, unknown>>(`
       SELECT period, status, revenue,
         completedRevenue / nullIf(completedCount, 0) AS completedAverage
       FROM (

@@ -71,7 +71,6 @@ import type {
 import { normalizeJoinArguments } from './utils/join-keys.js';
 import { normalizeFilterApplication } from './utils/filter-application.js';
 import { assertSafeIdentifier } from './utils/insert-identifiers.js';
-import { toLegacyQueryConfig } from './utils/query-config-compat.js';
 import { applyRelationPath, resolveRelationPath } from './utils/relation-application.js';
 import type {
   BuilderState,
@@ -186,10 +185,6 @@ export interface StreamOptions {
 }
 
 export interface ClickHouseConnectionOptions extends Omit<BaseClickHouseClientConfigOptions, 'host' | 'clickhouse_settings'> {
-  /**
-   * @deprecated Use `url` instead. `host` is kept for backward compatibility.
-   */
-  host?: BaseClickHouseClientConfigOptions['host'];
   clickhouse_settings?: ClickHouseSettings;
 }
 
@@ -253,8 +248,8 @@ export interface ClickHouseAdapterOptions {
   arrowCompression?: ArrowCompression;
   /**
    * Where query values are bound; see {@link ParameterBinding}. Applies to
-   * every positional call through this adapter: builder queries, `rawQuery()`,
-   * streams and dataset queries. Compiled statements (`db.query()` and friends)
+   * every positional call through this adapter: builder queries, streams and
+   * dataset queries. Compiled statements (`db.query()` and friends)
    * always bind server-side.
    *
    * @default 'client'
@@ -673,16 +668,6 @@ export class QueryBuilder<
     }));
   }
 
-  /**
-   * Appends a trusted SQL condition to the HAVING clause.
-   *
-   * @deprecated The name hides that this adds to HAVING. Use `havingRaw()`,
-   * which does the same thing. Removed in 3.0.
-   */
-  raw(sql: string): this {
-    return this.havingRaw(sql);
-  }
-
   // --- Analytics Helper: Add query settings.
   settings(opts: ClickHouseSettings): this {
     return this.updateQuery(() => this.analytics.addSettings(opts));
@@ -998,16 +983,6 @@ export class QueryBuilder<
   // Delegate execution methods to feature
   toSQL(): string {
     return this.executor.toSQL();
-  }
-
-  /**
-   * Compiles the query to SQL with positional `?` placeholders and its values.
-   *
-   * @deprecated Use `compile()`, which returns typed, named parameters that are
-   * sent to ClickHouse separately from the SQL. Removed in 3.0.
-   */
-  toSQLWithParams(): { sql: string, parameters: any[] } {
-    return this.executor.toSQLWithParams();
   }
 
   /**
@@ -1401,15 +1376,8 @@ export class QueryBuilder<
    * builder.having('COUNT(*) > 5')
    * ```
    */
-  having(condition: string): this;
-  /**
-   * @deprecated Positional HAVING parameters are rendered into the SQL text.
-   * Write the condition with `havingRaw()` and compare against a selected
-   * alias, or filter in an outer query with `db.from(...)`. Removed in 3.0.
-   */
-  having(condition: string, parameters?: any[]): this;
-  having(condition: string, parameters?: any[]): this {
-    return this.updateQuery(() => this.modifiers.addHaving(condition, parameters));
+  having(condition: string): this {
+    return this.updateQuery(() => this.modifiers.addHaving(condition));
   }
 
   distinct(): this {
@@ -1609,14 +1577,6 @@ export class QueryBuilder<
       { alias: args.alias, on: args.on, additionalKeys: args.additionalKeys },
     );
     return this.transition<NextState>(nextState, nextConfig);
-  }
-
-  /**
-   * @deprecated Prefer `getQueryNode()` for inspection or `toQueryNode()` for the
-   * transformed query tree used during compilation.
-   */
-  getConfig() {
-    return toLegacyQueryConfig(this.getQueryNode());
   }
 
   toQueryNode(): SelectQueryNode<State['output'], Schema> {
@@ -1906,29 +1866,6 @@ export function createQueryBuilder<
       return observeStatement(onQuery, statement?.sql, options?.queryId, () =>
         commandStatement(resolvedAdapter, statement, options));
     },
-    /**
-     * Runs SQL with positional `?` placeholders.
-     *
-     * @deprecated Values are rendered into the SQL text unless the adapter uses
-     * `parameterBinding: 'server'`. Use `db.query(compiled\`...\`)` for queries
-     * and `db.command(...)` for DDL. Removed in 3.0.
-     */
-    rawQuery: runPositional,
-    /**
-     * Streams a raw statement's rows in batches. See {@link QueryBuilder.stream}.
-     *
-     * @deprecated Use `db.stream(compiled\`...\`)`. Removed in 3.0.
-     */
-    rawStream: streamPositional,
-    /**
-     * Streams a raw statement's result as Arrow IPC stream bytes. Leave out a
-     * `FORMAT` clause: the adapter appends `FORMAT ArrowStream` itself, after
-     * dropping a trailing `;` or comment; ClickHouse rejects a statement that
-     * already has another `FORMAT` clause. See {@link QueryBuilder.streamArrow}.
-     *
-     * @deprecated Use `db.streamArrow(compiled\`...\`)`. Removed in 3.0.
-     */
-    rawArrowStream: streamArrowPositional,
     /**
      * Closes the underlying connection pool for graceful shutdown. A client
      * passed in through config is closed too, and the builder must not be used

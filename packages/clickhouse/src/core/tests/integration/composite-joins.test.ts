@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createQueryBuilder } from '../../query-builder.js';
-import { ensureConnectionInitialized, initializeTestConnection, setupTestDatabase } from './setup.js';
+import { initializeTestConnection, setupTestDatabase, testClient } from './setup.js';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 type CompositeJoinSchema = {
@@ -17,7 +17,7 @@ type CompositeJoinSchema = {
     const connection = await initializeTestConnection();
     await setupTestDatabase();
     db = createQueryBuilder<CompositeJoinSchema>({ adapter: connection.adapter, dialect: connection.dialect });
-    const client = ensureConnectionInitialized();
+    const client = testClient();
     await client.command({ query: `CREATE TABLE composite_entities (
       tenant_id UInt32, entity_id UInt32, sub_id UInt32
     ) ENGINE = Memory` });
@@ -30,7 +30,7 @@ type CompositeJoinSchema = {
   }, SETUP_TIMEOUT);
 
   afterAll(async () => {
-    const client = ensureConnectionInitialized();
+    const client = testClient();
     await client.command({ query: 'DROP TABLE IF EXISTS composite_children' });
     await client.command({ query: 'DROP TABLE IF EXISTS composite_entities' });
   });
@@ -55,7 +55,7 @@ type CompositeJoinSchema = {
       .orderBy('tenant_id').orderBy('entity_id').orderBy('sub_id').orderBy('c.child')
       .settings({ join_use_nulls: 1, join_default_strictness: 'ALL' });
     const rows = await query.execute();
-    const expected = await db.rawQuery(`
+    const expected = await db.datasetStatements.query(`
       SELECT tenant_id, entity_id, sub_id, c.child AS child
       FROM composite_entities ${sqlType} JOIN composite_children AS c
       ON tenant_id = c.parent_tenant_id AND entity_id = c.parent_entity_id AND sub_id = c.parent_sub_id
@@ -94,7 +94,7 @@ type CompositeJoinSchema = {
       .select(['tenant_id', 'entity_id', 'sub_id', 'c.child as child'])
       .orderBy('tenant_id').orderBy('entity_id').orderBy('sub_id')
       .settings({ join_use_nulls: 1 });
-    expect(query.toSQLWithParams().parameters).toEqual(['a']);
+    expect(query.getExecutor().toSQLWithParams().parameters).toEqual(['a']);
     const rows = await query.execute();
     expect(rows).toHaveLength(4);
     expect(rows.map(row => row.child)).toEqual(['a', null, null, null]);
@@ -134,7 +134,7 @@ type CompositeJoinSchema = {
       .orderBy('tenant_id').orderBy('entity_id').orderBy('sub_id')
       .settings({ join_use_nulls: 1 });
     const result = await query.execute();
-    const expected = await db.rawQuery(`
+    const expected = await db.datasetStatements.query(`
       WITH entities AS (${entitiesSql}), children AS (${childrenSql})
       SELECT tenant_id, entity_id, sub_id, children.document AS document
       FROM entities LEFT ANY JOIN children

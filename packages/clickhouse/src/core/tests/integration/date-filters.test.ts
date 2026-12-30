@@ -6,9 +6,8 @@
  * the same literal works against a column outside the key, so this runs the
  * queries for real instead of comparing SQL strings.
  */
-import { ClickHouseConnection } from '../../connection.js';
 import { CrossFilter } from '../../cross-filter.js';
-import { initializeTestConnection } from './setup';
+import { initializeTestConnection, testClient } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 
 const TABLE = 'date_filter_events';
@@ -20,7 +19,7 @@ describe('Integration Tests - Date filter values', () => {
     beforeAll(async () => {
       if (SKIP_INTEGRATION_TESTS) return;
       db = await initializeTestConnection();
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
       await client.command({
         query: `CREATE TABLE ${TABLE} (ts DateTime('UTC'), ts_ms DateTime64(3, 'UTC'), day Date, n UInt32)
@@ -39,7 +38,7 @@ describe('Integration Tests - Date filter values', () => {
 
     afterAll(async () => {
       if (SKIP_INTEGRATION_TESTS) return;
-      await ClickHouseConnection.getClient().command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
+      await testClient().command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
     });
 
     const count = (rows: Array<{ c: string | number }>) => Number(rows[0].c);
@@ -103,7 +102,7 @@ describe('Integration Tests - Date filter values', () => {
     });
 
     test('binds Dates in rawQuery placeholders', async () => {
-      const rows = await db.rawQuery(
+      const rows = await db.datasetStatements.query(
         `SELECT count() AS c FROM ${TABLE} WHERE ts >= ? AND ts < ?`,
         [new Date('2026-03-01T00:30:00Z'), new Date('2026-03-01T00:40:00Z')],
       );

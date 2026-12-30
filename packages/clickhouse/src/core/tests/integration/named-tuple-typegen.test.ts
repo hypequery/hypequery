@@ -1,9 +1,8 @@
 import ts from 'typescript';
-import { ClickHouseConnection } from '../../connection.js';
-import { ensureConnectionInitialized, TEST_CONNECTION_CONFIG } from './setup';
+import { TEST_CONNECTION_CONFIG, testClient } from './setup';
 import { SKIP_INTEGRATION_TESTS, SETUP_TIMEOUT } from './test-config.js';
 import { createQueryBuilder } from '../../../index.js';
-import { generateTypeDefinitions } from '../../../cli/generate-types.js';
+import { generateTypeDefinitions } from '../../../../../cli/src/typegen/generate-types.js';
 
 const TABLE = 'named_tuple_typegen_test';
 
@@ -33,13 +32,12 @@ describe('Integration Tests - Named Tuple Typegen', () => {
     let db: ReturnType<typeof createQueryBuilder<NamedTupleSchema>>;
 
     beforeAll(async () => {
-      ensureConnectionInitialized();
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
       await client.command({ query: CREATE_TABLE_SQL });
 
       db = createQueryBuilder<NamedTupleSchema>({
-        host: TEST_CONNECTION_CONFIG.host,
+        url: TEST_CONNECTION_CONFIG.host,
         username: TEST_CONNECTION_CONFIG.user,
         password: TEST_CONNECTION_CONFIG.password,
         database: TEST_CONNECTION_CONFIG.database,
@@ -47,12 +45,12 @@ describe('Integration Tests - Named Tuple Typegen', () => {
     }, SETUP_TIMEOUT);
 
     afterAll(async () => {
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       await client.command({ query: `DROP TABLE IF EXISTS ${TABLE}` });
     });
 
     test('DESCRIBE TABLE pretty-prints named tuples across multiple lines', async () => {
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       const result = await client.query({
         query: `DESCRIBE TABLE ${TABLE}`,
         format: 'JSONEachRow',
@@ -68,7 +66,7 @@ describe('Integration Tests - Named Tuple Typegen', () => {
     });
 
     test('generates a schema file that compiles and types named tuples as objects', async () => {
-      const client = ClickHouseConnection.getClient();
+      const client = testClient();
       const contents = await generateTypeDefinitions(client, {
         includeTables: [TABLE],
         includeUsageExample: false,

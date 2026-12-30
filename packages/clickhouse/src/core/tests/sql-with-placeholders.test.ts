@@ -29,7 +29,7 @@ describe('toSQLWithPlaceholders', () => {
     const { values, placeholder } = numbering();
 
     const sql = query.toSQLWithPlaceholders(placeholder);
-    const positional = query.toSQLWithParams();
+    const positional = query.getExecutor().toSQLWithParams();
     expect(values).toEqual(positional.parameters);
     expect(sql.replace(/\$\d+/g, '?')).toBe(positional.sql);
   });
@@ -50,7 +50,7 @@ describe('toSQLWithPlaceholders', () => {
 
   it('reproduces toSQL when the callback inlines escaped values', () => {
     const query = setupTestBuilder().where('name', 'eq', "O'Brien").where('id', 'notIn', [4, 5]);
-    const { parameters } = query.toSQLWithParams();
+    const { parameters } = query.getExecutor().toSQLWithParams();
     let index = 0;
     const sql = query.toSQLWithPlaceholders(() => substituteParameters('?', [parameters[index++]]));
     expect(sql).toBe(query.toSQL());

@@ -20,7 +20,7 @@ describe('query statistics', () => {
 
     expect(await db.table('t').select(['id']).execute({ onStatistics })).toEqual([{ id: 1 }]);
     await db.query(compiled`SELECT 1`, { onStatistics });
-    await db.rawQuery('SELECT 1', [], { onStatistics });
+    await db.datasetStatements.query('SELECT 1', [], { onStatistics });
 
     expect(seen).toEqual(Array(3).fill({ readRows: 1000, readBytes: 8000, elapsedMs: 2.5, queryId: 'q-1' }));
     for (const [request] of query.mock.calls as any[]) expect(request.clickhouse_settings.wait_end_of_query).toBe(1);

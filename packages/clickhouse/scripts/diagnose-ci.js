@@ -82,10 +82,6 @@ appendToReport('\n== CRITICAL FILES CHECK ==');
 const criticalFiles = [
   { path: path.join(distDir, 'index.js'), name: 'Main index.js' },
   { path: path.join(distDir, 'index.d.ts'), name: 'TypeScript declarations' },
-  { path: path.join(distDir, 'cli', 'bin.js'), name: 'CLI binary entry point' },
-  { path: path.join(distDir, 'cli', 'generate-types.js'), name: 'Type generator' },
-  { path: path.join(distDir, 'cli', 'index.js'), name: 'CLI index' },
-  { path: path.join(distDir, 'core', 'connection.js'), name: 'Core connection' },
   { path: path.join(rootDir, 'package.json'), name: 'Package config' },
   { path: path.join(rootDir, 'tsconfig.json'), name: 'TypeScript config' }
 ];
@@ -97,7 +93,6 @@ for (const file of criticalFiles) {
 
     // Save content of important files to diagnostics
     if (file.path.endsWith('index.js') ||
-      file.path.endsWith('bin.js') ||
       file.path.endsWith('package.json') ||
       file.path.endsWith('tsconfig.json')) {
       try {
@@ -123,20 +118,6 @@ try {
   appendToReport(`Version: ${packageJson.version}`);
   appendToReport(`Main entry: ${packageJson.main}`);
   appendToReport(`Types: ${packageJson.types}`);
-
-  if (packageJson.bin) {
-    appendToReport('Binary entries:');
-    for (const [name, binPath] of Object.entries(packageJson.bin)) {
-      appendToReport(`   ${name}: ${binPath}`);
-
-      // Check if binary path exists
-      const fullBinPath = path.join(rootDir, binPath.replace(/^\.\//, ''));
-      if (!fs.existsSync(fullBinPath)) {
-        appendToReport(`   ❌ Binary file ${fullBinPath} does not exist!`);
-        criticalIssuesFound = true;
-      }
-    }
-  }
 
   if (packageJson.files) {
     appendToReport('Files to include in package:');
@@ -183,50 +164,16 @@ try {
   appendToReport(`Error getting environment info: ${error.message}`);
 }
 
-// Check bin.js permissions
-appendToReport('\n== CLI BINARY PERMISSIONS ==');
-const binJsPath = path.join(distDir, 'cli', 'bin.js');
-if (fs.existsSync(binJsPath)) {
-  try {
-    const stats = fs.statSync(binJsPath);
-    const mode = stats.mode.toString(8);
-    appendToReport(`bin.js mode: ${mode}`);
-
-    // On Unix systems, check if executable and fix if needed
-    if (process.platform !== 'win32') {
-      const isExecutable = !!(stats.mode & 0o111);
-      appendToReport(`Is executable: ${isExecutable}`);
-
-      if (!isExecutable) {
-        appendToReport('Attempting to make bin.js executable...');
-        try {
-          fs.chmodSync(binJsPath, '755');
-          appendToReport('✅ Made bin.js executable');
-        } catch (chmodError) {
-          appendToReport(`❌ Failed to make executable: ${chmodError.message}`);
-          criticalIssuesFound = true;
-        }
-      }
-    }
-  } catch (error) {
-    appendToReport(`❌ Error checking bin.js permissions: ${error.message}`);
-    criticalIssuesFound = true;
-  }
-} else {
-  appendToReport('❌ bin.js does not exist!');
-  criticalIssuesFound = true;
-}
-
 // Check exports in index.js and index.d.ts
 appendToReport('\n== EXPORTS CHECK ==');
 try {
   if (fs.existsSync(path.join(distDir, 'index.js'))) {
     const indexContent = fs.readFileSync(path.join(distDir, 'index.js'), 'utf8');
-    const hasCLIExports = indexContent.includes("export { generateTypes }");
-    appendToReport(`index.js has CLI exports: ${hasCLIExports}`);
+    const hasBuilderExport = indexContent.includes("createQueryBuilder");
+    appendToReport(`index.js exports createQueryBuilder: ${hasBuilderExport}`);
 
-    if (!hasCLIExports) {
-      appendToReport('❌ Missing CLI exports in index.js!');
+    if (!hasBuilderExport) {
+      appendToReport('❌ createQueryBuilder is missing from index.js!');
       criticalIssuesFound = true;
     }
 
@@ -241,11 +188,11 @@ try {
 
   if (fs.existsSync(path.join(distDir, 'index.d.ts'))) {
     const dtsContent = fs.readFileSync(path.join(distDir, 'index.d.ts'), 'utf8');
-    const hasCLIExports = dtsContent.includes("generateTypes");
-    appendToReport(`index.d.ts has CLI exports: ${hasCLIExports}`);
+    const hasBuilderExport = dtsContent.includes("createQueryBuilder");
+    appendToReport(`index.d.ts exports createQueryBuilder: ${hasBuilderExport}`);
 
-    if (!hasCLIExports) {
-      appendToReport('❌ Missing CLI exports in index.d.ts!');
+    if (!hasBuilderExport) {
+      appendToReport('❌ createQueryBuilder is missing from index.d.ts!');
       criticalIssuesFound = true;
     }
   }

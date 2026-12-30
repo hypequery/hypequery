@@ -1,7 +1,6 @@
 import type { BuilderState, SchemaDefinition } from '../types/builder-state.js';
 import { QueryBuilder } from '../query-builder.js';
-import type { QueryLog } from '../utils/logger.js';
-import { recordQuery } from '../utils/query-events.js';
+import { observeStatement, type QueryEvent } from '../utils/query-events.js';
 import { substituteParameters } from '../utils.js';
 import { splitSqlPlaceholders } from '../utils/sql-parens.js';
 import type { DatabaseAdapter, QueryStatistics } from '../adapters/database-adapter.js';
@@ -13,7 +12,8 @@ interface ExecutorRunOptions {
   queryId?: string;
   abortSignal?: AbortSignal;
   onStatistics?: (statistics: QueryStatistics) => void;
-  logContext?: Partial<QueryLog>;
+  /** How the cache took part, for `onQuery`. */
+  cache?: QueryEvent['cache'];
 }
 
 interface ExecutorStreamOptions {
@@ -63,54 +63,18 @@ export class ExecutorFeature<
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
     this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
-    const startTime = Date.now();
-    recordQuery({
-      query: sql,
-      parameters,
-      startTime,
-      status: 'started',
-      queryId: options?.queryId,
-      ...options?.logContext
-    }, onQuery);
-
-    try {
-      const rows = await adapter.query<State['output']>(sql, parameters, {
+    return observeStatement(
+      onQuery,
+      sql,
+      options?.queryId,
+      () => adapter.query<State['output']>(sql, parameters, {
         clickhouseSettings: queryNode.settings,
         queryId: options?.queryId,
         abortSignal: options?.abortSignal,
         ...(options?.onStatistics ? { onStatistics: options.onStatistics } : {}),
-      });
-      const endTime = Date.now();
-
-      recordQuery({
-        query: sql,
-        parameters,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'completed',
-        rowCount: rows.length,
-        queryId: options?.queryId,
-        cacheRowCount: rows.length,
-        ...options?.logContext
-      }, onQuery);
-
-      return rows;
-    } catch (error) {
-      const endTime = Date.now();
-      recordQuery({
-        query: sql,
-        parameters,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'error',
-        error: error as Error,
-        queryId: options?.queryId,
-        ...options?.logContext
-      }, onQuery);
-      throw error;
-    }
+      }),
+      { cache: options?.cache },
+    );
   }
 
   async stream(options?: ExecutorStreamOptions): Promise<ReadableStream<State['output'][]>> {
@@ -137,7 +101,7 @@ export class ExecutorFeature<
     });
   }
 
-  /** Opens a result stream with the builder's settings, logging the request. */
+  /** Opens a result stream with the builder's settings, reporting it to `onQuery`. */
   private async openStream<R>(
     open: (
       adapter: DatabaseAdapter,
@@ -153,41 +117,7 @@ export class ExecutorFeature<
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
     this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
-    const startTime = Date.now();
-    recordQuery({
-      query: sql,
-      parameters,
-      startTime,
-      status: 'started'
-    }, onQuery);
-
-    try {
-      const stream = await open(adapter, sql, parameters, queryNode.settings);
-
-      const endTime = Date.now();
-      recordQuery({
-        query: sql,
-        parameters,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'completed'
-      }, onQuery);
-
-      return stream;
-    } catch (error) {
-      const endTime = Date.now();
-      recordQuery({
-        query: sql,
-        parameters,
-        startTime,
-        endTime,
-        duration: endTime - startTime,
-        status: 'error',
-        error: error as Error
-      }, onQuery);
-      throw error;
-    }
+    return observeStatement(onQuery, sql, undefined, () => open(adapter, sql, parameters, queryNode.settings));
   }
 
   private compileQuery() {

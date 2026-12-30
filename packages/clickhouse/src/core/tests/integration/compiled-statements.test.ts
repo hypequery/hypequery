@@ -102,7 +102,7 @@ describe('Integration Tests - compiled statements and server-side binding', () =
         .where(['id', 'category'], 'inTuple', rows).orderBy('id', 'ASC'));
       expect(matched).toHaveLength(1);
 
-      const [row] = await serverDb.rawQuery<{ hit: number }>(
+      const [row] = await serverDb.datasetStatements.query<{ hit: number }>(
         `SELECT (?, ?) IN(\n${rows.map(() => '(?, ?)').join(', ')}, (?, ?)) AS hit`,
         [large, large, ...rows.map(([id, name]) => [String(id), name]).flat(), large, large],
       );
@@ -207,7 +207,7 @@ describe('Integration Tests - compiled statements and server-side binding', () =
       // must read the same granules: binding must not defeat the sorting key.
       const samePruning = async build => {
         const builder = build(clientDb);
-        const literal = await clientDb.rawQuery(`EXPLAIN indexes = 1 ${builder.toSQL()}`);
+        const literal = await clientDb.datasetStatements.query(`EXPLAIN indexes = 1 ${builder.toSQL()}`);
         const statement = builder.compile();
         const bound = await clientDb.query({ ...statement, sql: `EXPLAIN indexes = 1 ${statement.sql}` });
         expect(granules(bound)).toEqual(granules(literal));
