@@ -80,7 +80,10 @@ describe("customer scope review", () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(flagged)));
     render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
-    await user.click(await screen.findByRole("button", { name: "Scope it in code" }));
+    const scope = await screen.findByRole("button", { name: "Scope it in code" });
+    expect(scope.getAttribute("aria-expanded")).toBe("false");
+    await user.click(scope);
+    expect(scope.getAttribute("aria-expanded")).toBe("true");
     // Snippets are split into coloured spans, so match each block's whole text.
     const code = screen.getAllByRole("code").map((block) => block.textContent);
     expect(code).toContain("tenantKey: 'tenant_id',");
@@ -88,6 +91,10 @@ describe("customer scope review", () => {
     const prompt = screen.getByText(/Scope the hypequery dataset "orders"/);
     expect(prompt.textContent).toContain("Add tenantKey: 'tenant_id' to it.");
     expect(prompt.textContent).toContain("x-hypequery-tenant-id");
+    // The same button folds it away again.
+    await user.click(scope);
+    expect(scope.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(/Scope the hypequery dataset "orders"/)).toBeNull();
   });
 
   it("reviews a new release afresh", async () => {

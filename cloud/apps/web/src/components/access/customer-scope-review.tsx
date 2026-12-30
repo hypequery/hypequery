@@ -47,42 +47,55 @@ export function CustomerScopeRow({
                 : "Shared with every customer"}
         </span>
       </div>
-      {flagged ? (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => setFixing(true)} disabled={busy}>
-            Scope it in code
-          </Button>
-          <Button type="button" size="sm" variant="outline" loading={busy} onClick={onShared}>
-            It&apos;s shared on purpose
-          </Button>
-        </div>
-      ) : null}
-      {scope.candidate !== null && flagged && fixing && scope.via ? (
-        // No customer column to name yet: the dataset needs one from what it belongs to first.
-        <AgentPrompt
-          prompt={scopeViaLinkPrompt({
-            dataset: scope.dataset,
-            key: scope.candidate,
-            via: scope.via.dataset,
-            customerColumn: scope.via.customerColumn,
-          })}
-        />
-      ) : scope.candidate !== null && flagged && fixing ? (
-        <div className="space-y-2">
-          <CopyableCodeBlock
-            label={`Add to the ${scope.dataset} dataset`}
-            language="typescript"
-            code={`tenantKey: '${scope.candidate}',`}
-          />
-          <CopyableCodeBlock
-            label="Then deploy again"
-            language="shell"
-            code={`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts`}
-          />
-          <AgentPrompt
-            prompt={scopeInCodePrompt({ dataset: scope.dataset, column: scope.candidate })}
-          />
-        </div>
+      {scope.candidate !== null && flagged ? (
+        <Collapsible open={fixing} onOpenChange={setFixing}>
+          <div className="flex flex-wrap gap-2">
+            <CollapsibleTrigger asChild>
+              <Button type="button" size="sm" disabled={busy}>
+                Scope it in code
+                <Chevron
+                  aria-hidden
+                  className={cn("size-4 transition-transform", fixing && "rotate-180")}
+                />
+              </Button>
+            </CollapsibleTrigger>
+            <Button type="button" size="sm" variant="outline" loading={busy} onClick={onShared}>
+              It&apos;s shared on purpose
+            </Button>
+          </div>
+          <CollapsibleContent>
+            {/* Padding, not a margin on the content: the height it opens to leaves margins out. */}
+            <div className="space-y-2 pt-2">
+              {scope.via ? (
+                // No customer column to name yet: the dataset needs one from what it belongs to first.
+                <AgentPrompt
+                  prompt={scopeViaLinkPrompt({
+                    dataset: scope.dataset,
+                    key: scope.candidate,
+                    via: scope.via.dataset,
+                    customerColumn: scope.via.customerColumn,
+                  })}
+                />
+              ) : (
+                <>
+                  <CopyableCodeBlock
+                    label={`Add to the ${scope.dataset} dataset`}
+                    language="typescript"
+                    code={`tenantKey: '${scope.candidate}',`}
+                  />
+                  <CopyableCodeBlock
+                    label="Then deploy again"
+                    language="shell"
+                    code={`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts`}
+                  />
+                  <AgentPrompt
+                    prompt={scopeInCodePrompt({ dataset: scope.dataset, column: scope.candidate })}
+                  />
+                </>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
     </li>
   );
