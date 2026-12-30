@@ -112,7 +112,7 @@ db.table('events').where('account_id', 'eq', 42).select(['id']).toRedactedSQL();
 ```
 </CodeBlock>
 
-The result doesn't run. `redactStatement(statement)` does the same for any compiled statement. Values you write by hand inside `raw()` aren't bound, so they stay visible.
+The result is for reading, not for running. A query with no bound values comes back unchanged. `redactStatement(statement)` does the same for any compiled statement. Values you write by hand inside `raw()` aren't bound, so they stay visible.
 
 ## Errors
 
@@ -170,7 +170,7 @@ db.table('events').orderBy(request.query.sort);
 
 `warn` emits one `HYPEQUERY_INVALID_IDENTIFIER` process warning per name and still sends it. `enforce` throws. Without a policy, nothing is checked. The policy checks the form of a name, not whether the column exists, so keep your own list of the columns a request may sort or filter by.
 
-SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`.
+SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`. The exception is a builder you wrap with your own `table()`: dataset queries then go through it, so SQL expressions in a definition are checked too.
 
 ## Custom adapters
 

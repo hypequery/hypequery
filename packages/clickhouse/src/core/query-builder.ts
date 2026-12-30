@@ -1020,8 +1020,8 @@ export class QueryBuilder<
 
   /**
    * The query's SQL with each bound value replaced by its type, for logs and
-   * error reports. It does not run. Values written by hand inside `raw()` are
-   * not bound, so they stay visible.
+   * error reports. With no bound values it is the query itself. Values written
+   * by hand inside `raw()` are not bound, so they stay visible.
    *
    * @example
    * ```ts
@@ -1409,20 +1409,30 @@ export class QueryBuilder<
     return this.updateQuery(() => this.modifiers.setWithTotals());
   }
 
+  private addNullCheck(
+    clause: 'where' | 'prewhere',
+    conjunction: 'AND' | 'OR',
+    column: string,
+    operator: 'isNull' | 'isNotNull'
+  ): this {
+    this.runtime.checkIdentifiers?.('column', column);
+    return this.updateQuery(() => this.filtering.addCondition(clause, conjunction, column, operator, null));
+  }
+
   whereNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'AND', String(column), 'isNull', null));
+    return this.addNullCheck('where', 'AND', String(column), 'isNull');
   }
 
   whereNotNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'AND', String(column), 'isNotNull', null));
+    return this.addNullCheck('where', 'AND', String(column), 'isNotNull');
   }
 
   orWhereNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'OR', String(column), 'isNull', null));
+    return this.addNullCheck('where', 'OR', String(column), 'isNull');
   }
 
   orWhereNotNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'OR', String(column), 'isNotNull', null));
+    return this.addNullCheck('where', 'OR', String(column), 'isNotNull');
   }
 
   prewhereNull<Column extends WhereColumn<State>>(
@@ -1431,7 +1441,7 @@ export class QueryBuilder<
   ): this;
   prewhereNull<Column extends WhereColumn<State>>(column: Column): this {
     this.assertTableSource('PREWHERE', 'prewhere()');
-    return this.updateQuery(() => this.filtering.addCondition('prewhere', 'AND', String(column), 'isNull', null));
+    return this.addNullCheck('prewhere', 'AND', String(column), 'isNull');
   }
 
   prewhereNotNull<Column extends WhereColumn<State>>(
@@ -1440,7 +1450,7 @@ export class QueryBuilder<
   ): this;
   prewhereNotNull<Column extends WhereColumn<State>>(column: Column): this {
     this.assertTableSource('PREWHERE', 'prewhere()');
-    return this.updateQuery(() => this.filtering.addCondition('prewhere', 'AND', String(column), 'isNotNull', null));
+    return this.addNullCheck('prewhere', 'AND', String(column), 'isNotNull');
   }
 
   whereBetween<Column extends keyof BaseRow<State>>(
@@ -1770,6 +1780,17 @@ export function createQueryBuilder<
     );
   };
   const plannerRuntime = { ...runtime, checkIdentifiers: undefined };
+  const table = <TableName extends Extract<keyof Schema, string>>(tableName: TableName) => {
+    runtime.checkIdentifiers?.('table', tableName);
+    return startTable(tableName, runtime);
+  };
+  function datasetTable<TableName extends Extract<keyof Schema, string>>(
+    this: unknown,
+    source: TableName,
+  ): SelectQB<Schema, TableName, InitialState<Schema, TableName>['output'], TableName> {
+    const factory = this as { table: typeof table } | undefined;
+    return factory && factory.table !== table ? factory.table(source) : startTable(source, plannerRuntime);
+  }
 
   return {
     cache: cacheController,
@@ -1786,10 +1807,12 @@ export function createQueryBuilder<
     /**
      * `table()` for the queries `@hypequery/datasets` plans, whose columns may
      * be SQL expressions from a dataset definition. Present only with an
-     * `identifierPolicy`, which would report them. Not for application code.
+     * `identifierPolicy`, which would report them. On a wrapper that replaces
+     * `table()`, it calls that `table()`, so a filter added there still applies.
+     * Not for application code.
      */
     datasetTable: identifierPolicy
-      ? <TableName extends Extract<keyof Schema, string>>(source: TableName) => startTable(source, plannerRuntime)
+      ? datasetTable
       : undefined,
     adapter: resolvedAdapter,
     dialect: resolvedDialect,
@@ -1919,10 +1942,7 @@ export function createQueryBuilder<
         resolvedAdapter,
       );
     },
-    table<TableName extends Extract<keyof Schema, string>>(tableName: TableName) {
-      runtime.checkIdentifiers?.('table', tableName);
-      return startTable(tableName, runtime);
-    },
+    table,
     /**
      * Starts a type-safe query whose source is another select query.
      * Only columns produced by the subquery are visible to the outer query.

@@ -34,6 +34,12 @@ describe('identifierPolicy', () => {
     where: db => db.table('events').where(BAD, 'eq', 1 as never),
     orWhere: db => db.table('events').orWhere(BAD, 'eq', 1 as never),
     whereGroup: db => db.table('events').whereGroup(group => group.where(BAD, 'eq', 1 as never)),
+    whereNull: db => db.table('events').whereNull(BAD),
+    whereNotNull: db => db.table('events').whereNotNull(BAD),
+    orWhereNull: db => db.table('events').orWhereNull(BAD),
+    orWhereNotNull: db => db.table('events').orWhereNotNull(BAD),
+    prewhereNull: db => db.table('events').prewhereNull(BAD),
+    prewhereNotNull: db => db.table('events').prewhereNotNull(BAD),
     prewhere: db => db.table('events').prewhere(BAD, 'eq', 1 as never),
     inTable: db => db.table('events').where('id', 'inTable', BAD),
     groupBy: db => db.table('events').groupBy(BAD),
@@ -83,6 +89,12 @@ describe('identifierPolicy', () => {
     expect(build().datasetTable).toBeUndefined();
     const planned = build('enforce').datasetTable!('events');
     expect(planned.orderBy('toDate(created_at)' as never).toSQL()).toContain('ORDER BY toDate(created_at)');
+  });
+
+  it('starts dataset queries at a wrapper\'s own table(), so its filter applies', () => {
+    const db = build('enforce');
+    const wrapped = { ...db, table: (name: 'events') => db.table(name).where('account_id', 'eq', 7) };
+    expect(wrapped.datasetTable!('events').select(['id']).toSQL()).toBe('SELECT id FROM events WHERE account_id = 7');
   });
 });
 
