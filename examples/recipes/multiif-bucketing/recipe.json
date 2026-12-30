@@ -30,5 +30,5 @@
     "clickhouse bucket values",
     "clickhouse transform function"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }
