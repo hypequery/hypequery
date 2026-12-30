@@ -29,5 +29,5 @@
     "clickhouse bulk insert",
     "clickhouse wait_for_async_insert"
   ],
-  "minVersion": "2.14.0"
+  "minVersion": "2.16.0"
 }
