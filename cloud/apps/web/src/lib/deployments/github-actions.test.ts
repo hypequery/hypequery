@@ -10,7 +10,7 @@ describe("GitHub Actions deployment workflow", () => {
     });
 
     expect(workflow).toContain(
-      `npx --yes --package=@hypequery/cli@${GITHUB_ACTIONS_CLI_VERSION} hypequery deploy 'analytics/cloud.ts'`,
+      `npx --yes @hypequery/cli@${GITHUB_ACTIONS_CLI_VERSION} deploy 'analytics/cloud.ts'`,
     );
     // Every published CLI requires --environment alongside --project.
     expect(workflow).toContain("--project 'acme:analytics'\n          --environment 'production'");

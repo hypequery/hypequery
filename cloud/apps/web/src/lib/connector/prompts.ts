@@ -2,7 +2,7 @@ import type { MCPToolExecutor } from "@hypequery/mcp";
 
 import type { ConnectorScope } from "./tools";
 import { publicOrigin } from "@/lib/config/public-origin";
-import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
 
 type PromptList = Awaited<ReturnType<MCPToolExecutor["listPrompts"]>>;
 type PromptResult = Awaited<ReturnType<MCPToolExecutor["getPrompt"]>>;
@@ -146,10 +146,10 @@ function onboardText(args: Readonly<Record<string, string>>): string {
     "",
     "First, where are you working? If you can read and write files in a code repository " +
       "(for example in Claude Code, Cursor or Codex), build the model there instead of with " +
-      `these tools: run \`${HYPEQUERY_CLI_COMMAND} skill install\`, follow the hypequery skill ` +
+      `these tools: run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} skill install\`, follow the hypequery skill ` +
       "to write `dataset()` files, sign in with " +
-      `\`${HYPEQUERY_CLI_COMMAND} login${origin ? ` --cloud-url ${origin}` : ""}\`, and deploy ` +
-      `with \`${HYPEQUERY_CLI_COMMAND} deploy\`. Plain \`npx hypequery\` is another package. ` +
+      `\`${HYPEQUERY_CLI_UNATTENDED_COMMAND} login${origin ? ` --cloud-url ${origin}` : ""}\`, and deploy ` +
+      `with \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deploy\`. Plain \`npx hypequery\` works only where the CLI is installed. ` +
       "Otherwise, build it in " +
       "hypequery with the steps below.",
     "",

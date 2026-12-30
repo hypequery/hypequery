@@ -1146,14 +1146,14 @@
     "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step.",
     "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Covers folding the steps to scope a dataset in code.",
-    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. The steps to scope a dataset in code expand and fold.",
+    "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code.",
+    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
-    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/components/api-explorer/endpoint-schema.tsx": "One list for dimensions and measures; the schema text has its own file.",
     "apps/web/src/components/api-explorer/request-runner.test.tsx": "Covers an unreachable server.",
     "apps/web/src/components/api-explorer/request-runner.tsx": "Says plainly when hypequery can't be reached; shared action helper.",
@@ -1316,7 +1316,7 @@
     "apps/web/src/components/semantic-draft/setup/code-setup-ready.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/semantic-draft/setup/queries-banner.tsx": "Uses the shared setup-banner.tsx.",
     "apps/web/src/components/semantic-draft/setup/ready-banner.tsx": "Uses the shared setup-banner.tsx.",
-    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": "Uses the shared setup-banner.tsx and loading helper. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": "Uses the shared setup-banner.tsx and loading helper. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/components/semantic-draft/setup/run-checks-anyway.test.tsx": "Covers a failed read.",
     "apps/web/src/components/semantic-draft/setup/run-checks-anyway.tsx": "Says when the choice couldn't be read; shared request helpers.",
     "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": "Covers an opening answer saved offline and an analysis that can't start.",
@@ -1362,8 +1362,8 @@
     "apps/web/src/lib/agent-feedback/store.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
     "apps/web/src/lib/analytics/browser.ts": "Comments cite only documents that are here.",
-    "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
-    "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
+    "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
@@ -1393,9 +1393,9 @@
     "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
     "apps/web/src/lib/connector/executor.test.ts": "Covers the origin of links in results.",
     "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
-    "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/connector/prompts.test.ts": "Follows the prompt.",
-    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
+    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
@@ -1468,7 +1468,7 @@
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
     "apps/web/src/lib/onboarding/agent-prompts.test.ts": "Follows the prompts.",
-    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
+    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance.",
     "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections-link.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -1642,7 +1642,10 @@
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land.",
-    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local"
+    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local",
+    "apps/web/src/lib/connect/react-setup.ts": "Names the CLI by the short command that works everywhere.",
+    "apps/web/src/lib/connect/react-setup.test.ts": "Follows the CLI command.",
+    "apps/web/src/lib/deployments/github-actions.test.ts": "Follows the CLI command."
   },
   "files": {
     ".gitignore": {
@@ -5681,14 +5684,6 @@
       "mode": "100644",
       "blob": "63ebb6c1325e9437833c97972bc9dfb9739e4835"
     },
-    "apps/web/src/lib/connect/react-setup.test.ts": {
-      "mode": "100644",
-      "blob": "1008a372d6c1ad892906ccbd42c941e82bef8723"
-    },
-    "apps/web/src/lib/connect/react-setup.ts": {
-      "mode": "100644",
-      "blob": "c87b0501cbccfc575db48b65bda06e693a6d7a0d"
-    },
     "apps/web/src/lib/connector/consent.test.ts": {
       "mode": "100644",
       "blob": "40e11199db945223be4fc147b86ed559b4eff186"
@@ -6440,10 +6435,6 @@
     "apps/web/src/lib/deployments/github-actions-layout.ts": {
       "mode": "100644",
       "blob": "1860492bf9e9ebcc7c199c2efc9a39a403ec2a2e"
-    },
-    "apps/web/src/lib/deployments/github-actions.test.ts": {
-      "mode": "100644",
-      "blob": "31f98db07e3628502c7df94ebbc18b2f26ce6598"
     },
     "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
       "mode": "100644",
