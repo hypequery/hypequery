@@ -25,9 +25,6 @@ vi.mock("@/lib/datasets/overview", () => ({
 vi.mock("@/lib/deployments/drafts", () => ({ listProjectDrafts: mocks.drafts }));
 vi.mock("@/lib/semantic-draft/draft/store", () => ({ readManagedBy: mocks.mode }));
 vi.mock("@/lib/semantic-draft/draft-view", () => ({ loadDraftState: async () => null }));
-vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
-  readSharedDatasets: async () => null,
-}));
 vi.mock("@/lib/onboarding/preference-store", () => ({
   readOnboardingPreference: async () => null,
 }));

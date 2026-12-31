@@ -44,9 +44,9 @@ describe("customer sign-in for MCP (Setup)", () => {
     const user = userEvent.setup();
     render(<CustomerMcpSignIn canManage />);
     // Off, the MCP URL still shows: server keys naming a customer use it too.
-    expect(((await screen.findByLabelText("MCP URL")) as HTMLInputElement).value).toBe(
-      "https://acme-prod.hypequery.app/mcp",
-    );
+    expect(
+      ((await screen.findByLabelText("MCP URL for your customers")) as HTMLInputElement).value,
+    ).toBe("https://acme-prod.hypequery.app/mcp");
     expect(screen.queryByLabelText("Identity provider")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Set up" }));
     const dialog = await screen.findByRole("dialog");
@@ -65,7 +65,7 @@ describe("customer sign-in for MCP (Setup)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("On")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Configure" })).toBeTruthy();
-    expect((screen.getByLabelText("MCP URL") as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText("MCP URL for your customers") as HTMLInputElement).value).toBe(
       "https://acme-prod.hypequery.app/mcp",
     );
     expect(calls.find((call) => call.key === "PUT /api/embed/oidc-client")?.body).toEqual({

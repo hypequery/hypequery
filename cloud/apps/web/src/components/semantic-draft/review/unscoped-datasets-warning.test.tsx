@@ -19,7 +19,7 @@ const review = (over: Partial<DraftReview>) =>
     ...over,
   }) as DraftReview;
 
-it("names the dataset and its column, and links to both ways to settle it", () => {
+it("names the dataset and its column, and links to where to scope it", () => {
   render(<UnscopedDatasetsWarning review={review({})} />);
   const note = screen.getByRole("note");
   expect(note.textContent).toContain("subscriptions has a tenant_id column");
@@ -27,9 +27,7 @@ it("names the dataset and its column, and links to both ways to settle it", () =
   expect(
     screen.getByRole("link", { name: "Limit subscriptions per customer" }).getAttribute("href"),
   ).toBe("/datasets?draft=a+b&dataset=subscriptions&tab=measures");
-  expect(screen.getByRole("link", { name: "Customer access" }).getAttribute("href")).toBe(
-    "/settings/customers/setup",
-  );
+  expect(note.textContent).not.toContain("shared on purpose");
 });
 
 it("says what a dataset without its own customer column belongs to", () => {
@@ -47,7 +45,7 @@ it("sends a code project to its code, not the Data Model", () => {
   expect(screen.queryByRole("link", { name: "Limit subscriptions per customer" })).toBeNull();
 });
 
-it("shows nothing when every dataset is settled", () => {
+it("shows nothing when every dataset is scoped", () => {
   render(<UnscopedDatasetsWarning review={review({ unscopedDatasets: [] })} />);
   expect(screen.queryByRole("note")).toBeNull();
 });

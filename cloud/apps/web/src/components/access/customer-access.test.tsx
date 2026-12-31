@@ -13,6 +13,7 @@ Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
   scrollIntoView.mockClear();
   window.history.replaceState(null, "", "/");
 });
@@ -34,12 +35,8 @@ const view = (mode: string | null = null, credential: unknown = null) => ({
     body: { dimensions: ["status"], measures: ["revenue"], limit: 100 },
   },
 });
-const settled = {
-  live: true,
-  unsettled: 0,
-  datasets: [
-    { dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null, shared: false },
-  ],
+const scoped = {
+  datasets: [{ dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null }],
 };
 
 type Handler = (init: RequestInit | undefined) => unknown;
@@ -63,7 +60,7 @@ const base = (mode: string | null = null, sets: unknown[] = [SET]) => ({
     settings: { allowedOrigins: [], tenantRegistration: "automatic", revision: 0 },
   },
   "GET /api/embed/permission-sets": { permissionSets: sets },
-  "GET /api/onboarding/customer-scope": settled,
+  "GET /api/onboarding/customer-scope": scoped,
   "GET /api/embed/tenants": { tenants: [{ tenantKey: "northwind", enabled: true }] },
 });
 
@@ -81,35 +78,72 @@ describe("Customer access", () => {
     ).toHaveLength(5);
   });
 
-  it("records internal only as a skip, and is then done", async () => {
+  it("is a neutral note while nothing is at risk", async () => {
     const user = userEvent.setup();
-    const done = vi.fn();
-    const calls = server({
-      ...base(),
-      "PUT /api/embed/access": { access: view("internal").access },
+    server(base());
+    render(<CustomerAccess canManage />);
+    const link = await screen.findByRole("link", {
+      name: "how your app knows who's signed in",
     });
-    render(<CustomerAccess canManage onDoneChange={done} />);
-    expect(await screen.findByText(/Customers aren't set up yet/)).toBeTruthy();
-    // The notice links to the first step left to do: the scope is settled, so the sign-in choice.
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("link", { name: "Go to how your app knows who's signed in" })
-          .getAttribute("href"),
-      ).toBe("#customer-access-step-2"),
+    expect(link.closest("[role=note]")!.textContent).toBe(
+      "Not set up. When your customers need access, choose how your app knows who's signed in.",
     );
+    // Choosing none is how to say there are no customers yet.
+    expect(screen.getAllByRole("radio", { checked: false })).not.toHaveLength(0);
+    expect(screen.queryByRole("radio", { name: /Internal only/ })).toBeNull();
     // Browser origins prefill the usual development origin.
     expect((screen.getByLabelText(/Allowed origins/) as HTMLTextAreaElement).value).toBe(
       "http://localhost:3000",
     );
-    await user.click(screen.getByRole("radio", { name: /Internal only, no customers/ }));
-    await user.click(screen.getByRole("button", { name: "Confirm internal only" }));
-    expect(await screen.findByText(/Customers are set up: internal only/)).toBeTruthy();
-    expect(calls.find((call) => call.key === "PUT /api/embed/access")?.body).toEqual({
-      mode: "internal",
-    });
-    await waitFor(() => expect(done).toHaveBeenLastCalledWith(true));
-    expect(screen.getByText("Nothing to test: internal only has no customers.")).toBeTruthy();
+    await user.click(link);
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById("customer-access-step-2"));
+  });
+
+  it("warns when a dataset shows every customer's rows, chosen mode or not", async () => {
+    for (const mode of [null, "minted"]) {
+      const routes = {
+        ...base(mode),
+        "GET /api/onboarding/customer-scope": {
+          datasets: [
+            {
+              dataset: "users",
+              scoped: false,
+              scopedBy: null,
+              candidate: "tenant_id",
+            },
+          ],
+        },
+      };
+      server(routes);
+      render(<CustomerAccess canManage layout="sections" />);
+      const warning = await screen.findByText(
+        /1 dataset with customers' rows has no tenant key, so any API key can read/,
+      );
+      // One warning, with how to fix it.
+      expect(screen.getAllByRole("note")).toEqual([warning.closest("[role=note]")]);
+      expect(
+        screen.getByRole("link", { name: "How to set a tenant key" }).getAttribute("href"),
+      ).toBe("https://hypequery.com/docs/datasets/multi-tenancy#declare-the-tenant-key");
+      expect(screen.queryByText(/Not set up/)).toBeNull();
+      // Dismissed, the dataset still says it in the list.
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByText(/has no tenant key/)).toBeNull();
+      expect(screen.getByRole("note").textContent).toContain(
+        mode ? "Customers are set up" : "Not set up",
+      );
+      expect(screen.getByText(/Every customer's rows are readable/)).toBeTruthy();
+      cleanup();
+      // It stays dismissed on the next visit, until another release goes live.
+      render(<CustomerAccess canManage layout="sections" />);
+      await screen.findByText(/Every customer's rows are readable/);
+      expect(screen.queryByText(/has no tenant key/)).toBeNull();
+      cleanup();
+      server({ ...routes, "GET /api/embed/access": { ...view(mode), release: "rel-2" } });
+      render(<CustomerAccess canManage layout="sections" />);
+      expect(await screen.findByText(/has no tenant key/)).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
+    }
   });
 
   it("fills a provider preset and saves it under a credential the app keeps", async () => {
@@ -336,9 +370,9 @@ describe("Customer access", () => {
     expect(await screen.findByText(/Ask an organisation owner or admin/)).toBeTruthy();
     // Setup is complete, so the steps are folded until asked for.
     fireEvent.click(await screen.findByRole("button", { name: "Review setup" }));
-    expect(screen.getByRole("radio", { name: /Internal only/ }).hasAttribute("disabled")).toBe(
-      true,
-    );
+    expect(
+      screen.getByRole("radio", { name: /Tokens from your server/ }).hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("offers to retry when it can't load", async () => {

@@ -322,34 +322,26 @@ describe("filter editing in the shared draft session", () => {
 });
 
 describe("the dataset's customer column", () => {
-  const draft = prepareProtocolDeploymentContract({
-    ...contract,
-    datasets: contract.datasets.map((dataset) => ({
-      ...dataset,
-      dimensions: [
-        ...dataset.dimensions,
-        {
-          name: "tenant",
-          type: "string",
-          source: { kind: "column", column: "tenant_id" },
-          filterable: true,
-          groupable: true,
-        },
-      ],
-    })),
-  }).contract;
   const button = () => screen.getByRole("button", { name: "Shared with every customer" });
 
-  it("warns until a member has confirmed the dataset is shared on purpose", () => {
-    const view = render(<Harness id="unsettled" over={{ draft }} />);
-    expect(button().className).toContain("text-draft");
-    view.unmount();
-    render(
-      <Harness
-        id="settled"
-        over={{ draft, sharedDatasets: { orders: { column: "tenant_id" } } }}
-      />,
-    );
+  it("warns about a customer column in the table that the dataset leaves out", () => {
+    const view = render(<Harness id="no-customer-column" />);
     expect(button().className).not.toContain("text-draft");
+    view.unmount();
+    const [orders] = initial.schema.tables;
+    const schema = {
+      ...initial.schema,
+      tables: [
+        {
+          ...orders!,
+          columns: [
+            ...orders!.columns,
+            { name: "tenant_id", type: "String", supported: true, comment: "" },
+          ],
+        },
+      ],
+    };
+    render(<Harness id="customer-column" over={{ schema }} />);
+    expect(button().className).toContain("text-draft");
   });
 });

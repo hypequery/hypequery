@@ -42,7 +42,7 @@ export function CustomerColumnSetting({
   const [choice, setChoice] = useState(EVERYONE);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const flagged = scope.candidate !== null && !scope.shared;
+  const flagged = scope.candidate !== null;
   const current = scope.scopedBy ?? EVERYONE;
   // A column set in code or since dropped from the table is still the current choice.
   const options =

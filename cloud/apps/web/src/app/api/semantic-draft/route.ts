@@ -1,6 +1,5 @@
 import { readJson } from "@/lib/http/bounded-body";
 import { draftView } from "@/lib/semantic-draft/draft-view";
-import { readSharedDatasets } from "@/lib/customer-access/shared-datasets-store";
 import { readOnboardingPreference } from "@/lib/onboarding/preference-store";
 import { can } from "@/lib/organizations/capabilities";
 import { z } from "zod";
@@ -57,7 +56,6 @@ export async function GET(request: Request) {
         auth.context.organization.slug,
         auth.context.membership.role,
         readOnboardingPreference,
-        readSharedDatasets,
       ),
     );
   } catch (error) {
@@ -106,7 +104,6 @@ export async function PATCH(request: Request) {
         auth.context.organization.slug,
         auth.context.membership.role,
         readOnboardingPreference,
-        readSharedDatasets,
       ),
     );
   } catch (error) {
@@ -131,7 +128,6 @@ export async function POST(request: Request) {
           auth.context.organization.slug,
           auth.context.membership.role,
           readOnboardingPreference,
-          readSharedDatasets,
         ),
       );
     }
@@ -147,7 +143,6 @@ export async function POST(request: Request) {
         auth.context.organization.slug,
         auth.context.membership.role,
         readOnboardingPreference,
-        readSharedDatasets,
       ),
     );
   } catch (error) {

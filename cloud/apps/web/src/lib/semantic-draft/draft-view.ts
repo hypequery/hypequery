@@ -31,14 +31,6 @@ export type OnboardingPreferenceReader = (
   projectId: string,
 ) => Promise<{ readonly deployment: NonNullable<DraftState["onboardingDeployment"]> } | null>;
 
-/**
- * Reads the datasets members confirmed as shared on purpose (`readSharedDatasets`);
- * passed in because customer access sits above drafts.
- */
-export type SharedDatasetsReader = (
-  projectId: string,
-) => Promise<DraftState["sharedDatasets"] | null>;
-
 /** A draft as the editor shows it: what `GET /api/semantic-draft` answers. */
 export async function draftView(
   target: ProvisionedDeploymentTarget,
@@ -46,12 +38,10 @@ export async function draftView(
   organizationSlug: string,
   role: string,
   readOnboardingPreference: OnboardingPreferenceReader,
-  readSharedDatasets: SharedDatasetsReader,
 ) {
-  const [active, baseline, shared] = await Promise.all([
+  const [active, baseline] = await Promise.all([
     readActiveDeploymentContract(target.target),
     readSavedBaseline(target, draft.deploymentDraftId),
-    readSharedDatasets(target.project.id),
   ]);
   const draftIdentity = draftIdentityOf(draft.contract);
   const issues = onboardingIssues(draft.schema, draft.contract, draft.onboardingResolutions);
@@ -93,10 +83,6 @@ export async function draftView(
     managedBy: await readManagedBy(target.project.id),
     onboardingDeployment: (await readOnboardingPreference(target.project.id))?.deployment,
     assistantUnavailable: assistantUnavailable(),
-    // Not who confirmed it or when: the editor only needs to know it is settled.
-    sharedDatasets: Object.fromEntries(
-      Object.entries(shared ?? {}).map(([dataset, { column }]) => [dataset, { column }]),
-    ),
     archived: draft.archived,
     canReset: can(role, "organization:manage"),
     // As confirmsAsAdmin decides it on the server: the organisation's Owners and Admins.
@@ -122,7 +108,6 @@ export async function loadDraftState(
   member: { readonly userId: string; readonly organizationSlug: string; readonly role: string },
   draftId: string,
   readOnboardingPreference: OnboardingPreferenceReader,
-  readSharedDatasets: SharedDatasetsReader,
 ): Promise<DraftState | null> {
   try {
     const draft = await loadOrCreateDraft(target, member.userId, draftId, { claim: false });
@@ -132,7 +117,6 @@ export async function loadDraftState(
       member.organizationSlug,
       member.role,
       readOnboardingPreference,
-      readSharedDatasets,
     );
     // Exactly the JSON the API answers with, not the store's objects.
     return JSON.parse(JSON.stringify(view)) as DraftState;

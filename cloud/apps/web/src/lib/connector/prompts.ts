@@ -2,7 +2,7 @@ import type { MCPToolExecutor } from "@hypequery/mcp";
 
 import type { ConnectorScope } from "./tools";
 import { publicOrigin } from "@/lib/config/public-origin";
-import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
 
 type PromptList = Awaited<ReturnType<MCPToolExecutor["listPrompts"]>>;
 type PromptResult = Awaited<ReturnType<MCPToolExecutor["getPrompt"]>>;
@@ -146,10 +146,10 @@ function onboardText(args: Readonly<Record<string, string>>): string {
     "",
     "First, where are you working? If you can read and write files in a code repository " +
       "(for example in Claude Code, Cursor or Codex), build the model there instead of with " +
-      `these tools: run \`${HYPEQUERY_CLI_COMMAND} skill install\`, follow the hypequery skill ` +
+      `these tools: run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} skill install\`, follow the hypequery skill ` +
       "to write `dataset()` files, sign in with " +
-      `\`${HYPEQUERY_CLI_COMMAND} login${origin ? ` --cloud-url ${origin}` : ""}\`, and deploy ` +
-      `with \`${HYPEQUERY_CLI_COMMAND} deploy\`. Plain \`npx hypequery\` is another package. ` +
+      `\`${HYPEQUERY_CLI_UNATTENDED_COMMAND} login${origin ? ` --cloud-url ${origin}` : ""}\`, and deploy ` +
+      `with \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deploy\`. Plain \`npx hypequery\` works only where the CLI is installed. ` +
       "Otherwise, build it in " +
       "hypequery with the steps below.",
     "",
@@ -175,8 +175,8 @@ function onboardText(args: Readonly<Record<string, string>>): string {
       "time, with the proposed default and what it changes. Record exactly what I chose with " +
       "drafts_answer. Never answer for me; 'later' is a valid answer.",
     "5. Customers. If the data serves customers, ask which column identifies a customer in " +
-      "each table. Never assume one. If a dataset is the same for every customer, only I can " +
-      "say so (customer_scope_confirm_shared, after publishing).",
+      "each table. Never assume one. Tell me about any dataset with customers' rows and no " +
+      "tenant key: any API key can read every customer's rows in it.",
     "6. Model. Use get_draft, suggest_fields and the draft tools to propose datasets, " +
       "measures and dimensions for my goal. Show me each proposal before applying it.",
     "7. Review. Call check_gates and diff_production, and tell me what blocks publishing " +

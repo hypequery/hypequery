@@ -4,7 +4,6 @@ import { SemanticDraftWorkspace } from "@/components/semantic-draft/semantic-dra
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { getWorkspaceDraft } from "@/lib/datasets/overview";
-import { readSharedDatasets } from "@/lib/customer-access/shared-datasets-store";
 import { readOnboardingPreference } from "@/lib/onboarding/preference-store";
 import { loadDraftState } from "@/lib/semantic-draft/draft-view";
 import { cn } from "@/lib/utils";
@@ -36,7 +35,6 @@ export async function draftChat({
     { userId, organizationSlug, role },
     draft.id,
     readOnboardingPreference,
-    readSharedDatasets,
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">

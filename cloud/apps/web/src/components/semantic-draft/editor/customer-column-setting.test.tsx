@@ -19,7 +19,6 @@ const unscoped: DatasetCustomerScope = {
   scopedBy: null,
   candidate: "tenant_id",
   via: null,
-  shared: false,
 };
 const setup = (over: Partial<Parameters<typeof CustomerColumnSetting>[0]> = {}) => {
   const onChange = vi.fn(async () => true);

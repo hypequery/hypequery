@@ -58,7 +58,7 @@ Use it when merge-time correctness matters for the table you are reading.
 
 ### Get warned when `FINAL` is missing
 
-A `ReplacingMergeTree` keeps replaced rows until ClickHouse merges them away, so a query without `FINAL` can count the same row twice. Pass the `tables` that [`hypequery generate`](/docs/reference/api/cli#hypequery-generate) writes, and hypequery warns you in development. New projects from `hypequery init` already do.
+A `ReplacingMergeTree` keeps replaced rows until ClickHouse merges them away, so a query without `FINAL` can count the same row twice. Pass the `tables` that [`hypequery generate`](/docs/reference/api/cli#hypequery-generate) writes, and hypequery warns you in development. The warning is off until you do.
 
 ```ts
 import { createQueryBuilder } from '@hypequery/clickhouse';
@@ -76,6 +76,8 @@ await db.table('orders').sum('amount', 'revenue').execute();
 await db.table('orders').final().sum('amount', 'revenue').execute(); // reads the latest rows
 await db.table('orders').allowDuplicates().max('amount', 'largest').execute(); // duplicates are fine here
 ```
+
+In Next.js, import both from `./schema` without the `.js` extension, which its bundler can't resolve to `schema.ts`.
 
 The warning appears once per table and never changes the query. It is off when `NODE_ENV` is `production`, and for queries that use `final()`, `limitBy()` or the `final` setting. It needs `@hypequery/clickhouse` 2.17 or later.
 

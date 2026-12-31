@@ -4,7 +4,6 @@ const mocks = vi.hoisted(() => ({
   loadOrCreateDraft: vi.fn(),
   saveSetupAnswers: vi.fn(),
   readActiveDeploymentContract: vi.fn(),
-  confirmSharedDataset: vi.fn(),
   contractCustomerScope: vi.fn(),
 }));
 
@@ -19,14 +18,11 @@ vi.mock("@/lib/semantic-draft/setup/setup", () => ({
 vi.mock("@/lib/control-plane/active-contract", () => ({
   readActiveDeploymentContract: mocks.readActiveDeploymentContract,
 }));
-vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
-  readSharedDatasets: async () => ({}),
-  confirmSharedDataset: mocks.confirmSharedDataset,
+vi.mock("@/lib/customer-access/project-tables-store", () => ({
+  readProjectTables: async () => null,
 }));
 vi.mock("@/lib/customer-access/contract-customer-scope", () => ({
   contractCustomerScope: mocks.contractCustomerScope,
-  unsettledCustomerScope: (items: { candidate: string | null; shared: boolean }[]) =>
-    items.filter((item) => item.candidate && !item.shared),
 }));
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: async () => ({
@@ -40,7 +36,7 @@ vi.mock("@/lib/projects/project-target", () => ({
 
 import type { OperationDefinition } from "./define";
 import { OperationError } from "./errors";
-import { customerScopeConfirmShared, samplePolicySet } from "./customer-scope";
+import { customerScopeConfirmShared, customerScopeList, samplePolicySet } from "./customer-scope";
 import { draftsSetup } from "./draft-onboarding";
 import { connectorTools } from "@/lib/connector/tools";
 import { runOperation } from "./run";
@@ -93,45 +89,30 @@ describe("onboarding operations", () => {
     ).toBe("INVALID_INPUT");
   });
 
-  it("confirms a shared dataset only with confirm, and only when the live release flags it", async () => {
-    mocks.readActiveDeploymentContract.mockResolvedValue({ deployment: {} });
-    mocks.contractCustomerScope.mockReturnValue([
-      {
-        dataset: "plans",
-        scoped: false,
-        scopedBy: null,
-        candidate: "account_id",
-        via: null,
-        shared: false,
-      },
-      {
-        dataset: "orders",
-        scoped: true,
-        scopedBy: "account_id",
-        candidate: null,
-        via: null,
-        shared: false,
-      },
-    ]);
-
-    expect(
-      await code(run(customerScopeConfirmShared, { project: "analytics", dataset: "plans" })),
-    ).toBe("CONFIRMATION_REQUIRED");
+  it("refuses to confirm a dataset as shared, which nothing records any more", async () => {
     expect(
       await code(
-        run(customerScopeConfirmShared, { project: "analytics", dataset: "orders", confirm: true }),
+        run(customerScopeConfirmShared, { project: "analytics", dataset: "plans", confirm: true }),
       ),
     ).toBe("NOTHING_TO_CONFIRM");
-    await run(customerScopeConfirmShared, {
-      project: "analytics",
-      dataset: "plans",
-      confirm: true,
-    });
-    expect(mocks.confirmSharedDataset).toHaveBeenCalledWith({
-      projectId: "project-id",
-      dataset: "plans",
-      column: "account_id",
-      userId: "user-id",
+    const names = connectorTools([customerScopeConfirmShared as OperationDefinition]).map(
+      (t) => t.tool.name,
+    );
+    expect(names).not.toContain("customer_scope_confirm_shared");
+  });
+
+  it("lists every flagged dataset, however it was confirmed before", async () => {
+    mocks.readActiveDeploymentContract.mockResolvedValue({ deployment: {} });
+    mocks.contractCustomerScope.mockReturnValue([
+      { dataset: "plans", scoped: false, scopedBy: null, candidate: "account_id", via: null },
+      { dataset: "orders", scoped: true, scopedBy: "account_id", candidate: null, via: null },
+    ]);
+    expect(await run(customerScopeList, { project: "analytics" })).toMatchObject({
+      unsettled: 1,
+      datasets: [
+        { dataset: "plans", shared: false },
+        { dataset: "orders", shared: false },
+      ],
     });
   });
 

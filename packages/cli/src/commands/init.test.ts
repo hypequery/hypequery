@@ -771,6 +771,28 @@ describe('init command - graceful failure handling', () => {
       );
       expect(installScaffoldDependencies).toHaveBeenCalledWith('queries', 'clickhouse');
     });
+
+    it.each([
+      ['next', "'./client'", "'./datasets'"],
+      ['hono', "'./client.js'", "'./datasets.js'"],
+    ])('writes relative imports a project using %s can resolve', async (dependency, client, datasets) => {
+      process.env.CLICKHOUSE_URL = 'http://test:8123';
+      const manifest = path.join(process.cwd(), 'package.json');
+      vi.mocked(access).mockImplementation(async (file) => {
+        if (file !== manifest) throw new Error('File not found');
+      });
+      vi.mocked(readFile).mockImplementation(async (file) => (
+        file === manifest ? JSON.stringify({ dependencies: { [dependency]: '1.0.0' } }) : ''
+      ));
+
+      await initCommand({ noInteractive: true, skipConnection: true, style: 'datasets', path: 'custom' });
+
+      const written = (name: string) => vi.mocked(writeFile).mock.calls
+        .find(([file]) => String(file).endsWith(`custom/${name}`))?.[1];
+      expect(written('api.ts')).toContain(`from ${client};`);
+      expect(written('api.ts')).toContain(`from ${datasets};`);
+      expect(written('cloud.ts')).toContain(`from ${datasets};`);
+    });
   });
 
   describe('Embedded chDB scaffold (--database chdb)', () => {

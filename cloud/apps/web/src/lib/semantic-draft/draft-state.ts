@@ -25,8 +25,6 @@ export type DraftState = {
   onboardingDeployment?: "code" | "ui";
   /** Why the assistant can't answer on this instance (no API key); absent or null when it can. */
   assistantUnavailable?: string | null;
-  /** Datasets a member confirmed as shared with every customer, and the column it was about. */
-  sharedDatasets?: Readonly<Record<string, { readonly column: string }>>;
   archived: boolean;
   canReset: boolean;
   /**

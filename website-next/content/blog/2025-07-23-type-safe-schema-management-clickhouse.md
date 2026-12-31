@@ -129,7 +129,7 @@ Use ADD COLUMN for online DDL.
 
 Schedule mutative operations (DROP, MODIFY) during low-traffic windows; coordinate on clusters to avoid replication lag.
 
-For critical fields like partition or order keys, create a new table, backfill, then swap aliases.
+For critical fields like partition or order keys, create a new table, backfill, then swap aliases. If a materialized view feeds the table, follow the steps to [create a materialized view with a TO table and backfill it](/blog/clickhouse-create-materialized-view-to-table-backfill).
 
 ### Example Modern CI/CD Pipeline
 

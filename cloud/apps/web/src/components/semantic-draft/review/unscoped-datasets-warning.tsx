@@ -36,7 +36,7 @@ function Reason({ item, href }: { item: UnscopedDataset; href: string | null }) 
 
 /**
  * Before publishing: the datasets that hold customers' rows but aren't scoped to
- * a customer. It warns and never blocks, since a dataset can be shared on purpose.
+ * a customer. It warns and never blocks, since some datasets really are the same for everyone.
  */
 export function UnscopedDatasetsWarning({ review }: { review: DraftReview }) {
   const items = review.unscopedDatasets;
@@ -75,12 +75,7 @@ export function UnscopedDatasetsWarning({ review }: { review: DraftReview }) {
             choose {one ? "its" : "each one's"} customer column in the Data Model before you
             publish.
           </>
-        )}{" "}
-        If {one ? "it's" : "they're"} shared on purpose, publish, then confirm that in{" "}
-        <Link href="/settings/customers/setup" className={LINK}>
-          Customer access
-        </Link>
-        .
+        )}
       </p>
     </Callout>
   );

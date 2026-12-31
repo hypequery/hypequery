@@ -2,6 +2,12 @@
 
 <!-- What changes and why. -->
 
+## Screenshots
+
+<!-- For any change people can see, in the app or the website: the new state, and the old one if it changed.
+     `node scripts/pr-screenshots.mjs <pr number> <image>...` uploads images and prints the Markdown.
+     They are public, so show demo data only. Nothing visible changed? Say so. -->
+
 ## Checklist
 
 - [ ] A user-facing change to a published package has a changeset (`pnpm changeset`).

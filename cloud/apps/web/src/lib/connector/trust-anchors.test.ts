@@ -95,7 +95,6 @@ const REVIEWED_CONNECTOR_WRITES = [
   "customerSettings.set",
   "customerLimits.set",
   "customerApp.set",
-  "customerScope.confirmShared",
   "permissionSets.create",
   "permissionSets.update",
   "permissionSets.remove",

@@ -1,8 +1,3 @@
-vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
-  readSharedDatasets: async () => ({
-    orders: { column: "tenant_id", by: "someone", at: "2026-01-01" },
-  }),
-}));
 vi.mock("@/lib/onboarding/preference-store", () => ({
   readOnboardingPreference: async () => ({ deployment: "ui", startingPoint: "assisted" }),
 }));
@@ -199,12 +194,6 @@ describe("semantic draft route", () => {
       businessContext: { kind: "hypequery-business-context", version: 1, ...businessProfile },
     });
     expect(await documentsChanged()).toBe(false);
-  });
-
-  it("says which datasets are confirmed as shared, but not who confirmed them", async () => {
-    expect((await (await GET(request("GET"))).json()).sharedDatasets).toEqual({
-      orders: { column: "tenant_id" },
-    });
   });
 
   it("applies an inline copy edit and saves it", async () => {

@@ -1,9 +1,5 @@
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
-import {
-  contractCustomerScope,
-  unsettledCustomerScope,
-  type SharedDatasetChoices,
-} from "./contract-customer-scope";
+import { contractCustomerScope, type ScannedTables } from "./contract-customer-scope";
 
 /** A dataset holding customers' rows that a request can read without naming a customer. */
 export type UnscopedDataset = {
@@ -14,12 +10,12 @@ export type UnscopedDataset = {
   readonly via: string | null;
 };
 
-/** What publishing `contract` leaves readable by every customer that nobody confirmed as shared. */
+/** What publishing `contract` leaves readable by every customer. */
 export const unscopedDatasets = (
   contract: ProtocolDeploymentContractAnyVersion,
-  shared: SharedDatasetChoices | null,
+  scanned: ScannedTables | null,
 ): UnscopedDataset[] =>
-  unsettledCustomerScope(contractCustomerScope(contract, shared)).flatMap((scope) =>
+  contractCustomerScope(contract, scanned).flatMap((scope) =>
     scope.candidate === null
       ? []
       : [{ dataset: scope.dataset, column: scope.candidate, via: scope.via?.dataset ?? null }],

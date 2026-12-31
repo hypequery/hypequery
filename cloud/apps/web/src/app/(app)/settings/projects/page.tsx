@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CreateProjectDialog } from "@/components/settings/create-project-dialog";
 import { ProjectSettings } from "@/components/settings/project-settings";
 import { PageContent, PageSection } from "@/components/ui/page-section";
 import { listConnectedClickHouseProjectIds } from "@/lib/clickhouse/connection-store";
@@ -18,6 +19,7 @@ export default async function ProjectsSettingsPage() {
     getDefaultDeploymentTarget(context.organization.id, requestHeaders),
     listConnectedClickHouseProjectIds(context.organization.id),
   ]);
+  const canCreate = can(context.membership.role, "project:create");
   const connectedIds = new Set(connected);
   return (
     <PageContent>
@@ -25,9 +27,10 @@ export default async function ProjectsSettingsPage() {
         id="projects-heading"
         title="Projects"
         description="Each project has its own connection, data model, keys and dashboards."
+        actions={canCreate ? <CreateProjectDialog /> : null}
       >
         <ProjectSettings
-          canCreate={can(context.membership.role, "project:create")}
+          canCreate={canCreate}
           projects={targets.map((target) => ({
             id: target.project.id,
             name: target.project.name,
