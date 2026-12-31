@@ -431,6 +431,18 @@
     {
       "path": "specs/cloud-api/operations-v1.json",
       "reason": "Kept in this repository's specs/cloud-api, where the SDK client reads it"
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/shared-datasets-store.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/status.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/isolation/shared-datasets.isolation.test.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
     }
   ],
   "local": [
@@ -1021,7 +1033,7 @@
     "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
-    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update.",
+    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
@@ -1118,8 +1130,8 @@
     "apps/web/src/app/api/oauth/authorize/tenants/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does. Limits the size of the request body.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table. A model built in the app is scoped in chat, not in code.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table. A model built in the app is scoped in chat, not in code.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table. A model built in the app is scoped in chat, not in code. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table. A model built in the app is scoped in chat, not in code. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
     "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500. Learns that from ProjectExistsError, not a database error. Limits the size of the request body.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
@@ -1153,14 +1165,14 @@
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/auth.ts": "Comments cite only documents that are here.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
-    "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going.",
-    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Finish waits only for which data is per customer.",
-    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step.",
-    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below. Setup's notice is neutral until data is at risk, with no internal-only option.",
+    "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Nothing holds Finish. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below. Setup's notice is neutral until data is at risk, with no internal-only option. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
-    "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code. A model built in the app is scoped in chat, not in code.",
-    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold. Leaves the warning to the page, and claims nothing when they can't be read. A model built in the app is scoped in chat, not in code.",
+    "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code. A model built in the app is scoped in chat, not in code. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold. Leaves the warning to the page, and claims nothing when they can't be read. A model built in the app is scoped in chat, not in code. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
@@ -1175,7 +1187,7 @@
     "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin. Passes the available update to the account menu.",
     "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
     "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out. Covers who the MCP URL is for.",
-    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address. Says the MCP URL is for the team.",
+    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address. Says the MCP URL is for the team. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server. Follows the internal-only option going.",
     "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
@@ -1354,7 +1366,7 @@
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
-    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -1365,10 +1377,11 @@
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
     "apps/web/src/isolation/access-matrix.isolation.test.ts": "Follows the internal-only option going.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
-    "apps/web/src/isolation/customer-access.isolation.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/isolation/customer-access.isolation.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
+    "apps/web/src/isolation/member-roles.isolation.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/isolation/project-tables.isolation.test.ts": "Core only: tests reading a project's scanned table and column names.",
     "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": "Follows the split of the start-up lock from the migrations.",
@@ -1416,25 +1429,26 @@
     "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
     "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/connector/prompts.test.ts": "Follows the prompt.",
-    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance.",
+    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/connector/trust-anchors.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
-    "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going.",
-    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table.",
-    "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/project-tables-store.ts": "Core only: reads a project's scanned table and column names, to find a customer column a dataset leaves out.",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
     "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries. Follows the internal-only option going.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
-    "apps/web/src/lib/customer-access/status.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/customer-access/shared-dataset-choices.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
@@ -1502,22 +1516,22 @@
     "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/customer-auth.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table.",
+    "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/draft-evidence.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/draft-lifecycle.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/drafts-publish.ts": "Fixed in Core: drafts.open and drafts.save map every draft and ClickHouse error instead of answering INTERNAL.",
     "apps/web/src/lib/operations/drafts-save.test.ts": "Covers the draft and ClickHouse errors of drafts.open and drafts.save.",
-    "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/feedback.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/http.test.ts": "Covers the result origin and the body limit.",
     "apps/web/src/lib/operations/http.ts": "Fixed in Core: URLs in results use the configured origin, and a body is cut off at the limit instead of read in full.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page.",
+    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
@@ -4692,10 +4706,6 @@
       "mode": "100644",
       "blob": "313d30299b4ad10cbc991ec641e3275814df63fb"
     },
-    "apps/web/src/isolation/member-roles.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "0169f9a644629154173b1b5964957eb09be463b9"
-    },
     "apps/web/src/isolation/metric-requests.isolation.test.ts": {
       "mode": "100644",
       "blob": "9ff33249534a2369e9a414105066ccc6fb8f8e6f"
@@ -4771,10 +4781,6 @@
     "apps/web/src/isolation/session-cookies.isolation.test.ts": {
       "mode": "100644",
       "blob": "4626e47ffb9e3713e381bd7d1f51f479679a5a0a"
-    },
-    "apps/web/src/isolation/shared-datasets.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "ca6f79e5d7fa055a8dffad5e129b8ef70e5aff3a"
     },
     "apps/web/src/isolation/signing-keys-jwks.isolation.test.ts": {
       "mode": "100644",
@@ -5704,10 +5710,6 @@
       "mode": "100644",
       "blob": "0a35325f94ed4a277f7a224023403010f45a3aa2"
     },
-    "apps/web/src/lib/connector/trust-anchors.test.ts": {
-      "mode": "100644",
-      "blob": "d987008cb786aa2a4c7b7ab2696e59efaa9550f8"
-    },
     "apps/web/src/lib/contracts/accessors.ts": {
       "mode": "100644",
       "blob": "0260cf86c0f5945e50a59cddca8d5e536f2567cb"
@@ -5919,14 +5921,6 @@
     "apps/web/src/lib/customer-access/prove-query.ts": {
       "mode": "100644",
       "blob": "fba437ccd30e30eae49a594b953c382af5ef7596"
-    },
-    "apps/web/src/lib/customer-access/shared-dataset-choices.ts": {
-      "mode": "100644",
-      "blob": "e4f976c51b7d122641e1611231c0a47e3eb14787"
-    },
-    "apps/web/src/lib/customer-access/shared-datasets-store.ts": {
-      "mode": "100644",
-      "blob": "43224182b0fbe44b48e71c6ab2e29740ae3451f3"
     },
     "apps/web/src/lib/customer-access/tenant-service.test.ts": {
       "mode": "100644",

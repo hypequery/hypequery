@@ -135,7 +135,7 @@ export function ConnectDialog({
   disabled?: boolean;
   /** How the app identifies signed-in users, from Customer access. */
   accessMode?: ConnectAccessMode;
-  /** Whether Customer access is done for the live release; null when unknown. */
+  /** Whether a way to identify the app's users is chosen; null when unknown. */
   accessDone?: boolean | null;
   /** The viewer may approve an MCP client's OAuth sign-in on one project's URL (Admins only). */
   canApproveMcp?: boolean;

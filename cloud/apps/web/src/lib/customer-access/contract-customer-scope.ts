@@ -1,9 +1,6 @@
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import { CUSTOMER_COLUMNS, customerScoped } from "../semantic-draft/evidence/customer-scope";
 import { datasetAllowedFilters } from "@/lib/contracts";
-import type { SharedDatasetChoices } from "./shared-dataset-choices";
-
-export type { SharedDatasetChoices } from "./shared-dataset-choices";
 
 type Dataset = ProtocolDeploymentContractAnyVersion["datasets"][number];
 
@@ -31,8 +28,6 @@ export type DatasetCustomerScope = {
    * own (e.g. topics → projects by project_id): every customer reads every row.
    */
   readonly via: { readonly dataset: string; readonly customerColumn: string | null } | null;
-  /** A member confirmed it's shared on purpose (for this candidate column). */
-  readonly shared: boolean;
 };
 
 const fieldColumn = (field: string) => field.slice(field.lastIndexOf(".") + 1);
@@ -85,9 +80,8 @@ function customerLink(
 }
 
 /**
- * Each published dataset's customer scope. Code projects never see the setup
- * question, so a dataset with a customer column and no tenant key is flagged
- * until it is scoped in code or a member confirms it's shared on purpose.
+ * Each published dataset's customer scope. A dataset with a customer column and
+ * no tenant key is flagged until it is scoped: a warning, which blocks nothing.
  *
  * `scanned` finds a customer column the dataset leaves out: its rows are still
  * every customer's. Null for a project whose tables were never scanned, where
@@ -95,7 +89,6 @@ function customerLink(
  */
 export function contractCustomerScope(
   contract: ProtocolDeploymentContractAnyVersion,
-  shared: SharedDatasetChoices | null,
   scanned: ScannedTables | null,
 ): DatasetCustomerScope[] {
   const byName = new Map(contract.datasets.map((dataset) => [String(dataset.name), dataset]));
@@ -120,11 +113,10 @@ export function contractCustomerScope(
         via: link
           ? { dataset: String(link.dataset.name), customerColumn: scopedByColumn(link.dataset) }
           : null,
-        shared: candidate !== null && shared?.[name]?.column === candidate,
       };
     });
 }
 
-/** Flagged datasets nobody has settled yet. */
-export const unsettledCustomerScope = (scopes: readonly DatasetCustomerScope[]) =>
-  scopes.filter((scope) => scope.candidate !== null && !scope.shared);
+/** The flagged ones: customers' rows that a request can read without naming a customer. */
+export const flaggedCustomerScope = (scopes: readonly DatasetCustomerScope[]) =>
+  scopes.filter((scope) => scope.candidate !== null);

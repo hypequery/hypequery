@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   check: vi.fn(),
   proof: vi.fn(),
   store: vi.fn(),
-  shared: vi.fn(),
   submission: undefined as { result?: unknown } | undefined,
 }));
 vi.mock("@/lib/semantic-draft/request", () => ({
@@ -17,9 +16,6 @@ vi.mock("@/lib/semantic-draft/request", () => ({
 vi.mock("@/lib/semantic-draft/draft/store", () => ({
   loadOrCreateDraft: mocks.load,
   saveMeasureChecks: mocks.proof,
-}));
-vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
-  readSharedDatasets: mocks.shared,
 }));
 vi.mock("@/lib/semantic-draft/publish/partial-publish", () => ({
   partialPublishGates: mocks.check,
@@ -96,7 +92,6 @@ beforeEach(() => {
     fullChecks: [{ outcome: "passed" }],
   });
   mocks.proof.mockResolvedValue(undefined);
-  mocks.shared.mockResolvedValue(null);
   mocks.store.mockImplementation(async () => {
     mocks.submission!.result = { project: "project", draftId: "draft" };
   });

@@ -19,59 +19,41 @@ afterEach(() => {
 const flagged = {
   live: true,
   codeManaged: true,
-  unsettled: 1,
+  unscoped: 1,
   datasets: [
-    { dataset: "invoices", scoped: true, scopedBy: "tenant_id", candidate: null, shared: false },
-    { dataset: "orders", scoped: false, scopedBy: null, candidate: "tenant_id", shared: false },
+    { dataset: "invoices", scoped: true, scopedBy: "tenant_id", candidate: null },
+    { dataset: "orders", scoped: false, scopedBy: null, candidate: "tenant_id" },
   ],
 };
 
 describe("customer scope review", () => {
-  it("holds Finish until a flagged dataset is confirmed shared", async () => {
-    const user = userEvent.setup();
-    const settled = vi.fn();
-    const fetch = vi
-      .fn()
-      .mockResolvedValueOnce(Response.json(flagged))
-      .mockResolvedValueOnce(
-        Response.json({
-          ...flagged,
-          unsettled: 0,
-          datasets: [flagged.datasets[0], { ...flagged.datasets[1], shared: true }],
-        }),
-      );
-    vi.stubGlobal("fetch", fetch);
-    render(<CustomerScopeReview release="rel_1" onSettledChange={settled} />);
-
+  it("names what's scoped and what isn't, and offers no way to mark it as shared", async () => {
+    const loaded = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(flagged)));
+    render(<CustomerScopeReview release="rel_1" onLoaded={loaded} />);
     expect(await screen.findByText(/Every customer's rows are readable/)).toBeTruthy();
     expect(screen.getByText(/Each customer sees only their rows \(by tenant_id\)/)).toBeTruthy();
-    expect(settled).toHaveBeenLastCalledWith(false, 1);
-
-    await user.click(screen.getByRole("button", { name: "It's shared on purpose" }));
-    await waitFor(() => expect(settled).toHaveBeenLastCalledWith(true, 0));
-    expect(JSON.parse(String((fetch.mock.calls[1] as [string, RequestInit])[1].body))).toEqual({
-      dataset: "orders",
-    });
-    expect(screen.getByText("Shared with every customer, confirmed")).toBeTruthy();
+    expect(loaded).toHaveBeenLastCalledWith(1);
+    expect(screen.queryByRole("button", { name: /shared/ })).toBeNull();
   });
 
-  it("folds a list that's already settled to a count, with the datasets a click away", async () => {
+  it("folds a list with nothing to scope to a count, with the datasets a click away", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         Response.json({
           ...flagged,
-          unsettled: 0,
+          unscoped: 0,
           datasets: [
             flagged.datasets[0],
             { ...flagged.datasets[1], candidate: null },
-            { dataset: "topics", scoped: false, scopedBy: null, candidate: null, shared: false },
+            { dataset: "topics", scoped: false, scopedBy: null, candidate: null },
           ],
         }),
       ),
     );
-    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     expect(
       await screen.findByText(
         "1 dataset shows each customer only their rows; 2 datasets are the same for everyone.",
@@ -86,7 +68,7 @@ describe("customer scope review", () => {
   it("shows the tenantKey line to add when scoping in code", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(flagged)));
-    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     const scope = await screen.findByRole("button", { name: "Scope it in code" });
     expect(scope.getAttribute("aria-expanded")).toBe("false");
     await user.click(scope);
@@ -111,7 +93,7 @@ describe("customer scope review", () => {
       .mockResolvedValueOnce(Response.json({ ...flagged, codeManaged: false }))
       .mockResolvedValueOnce(Response.json({ deploymentDraftId: "draft_1" }));
     vi.stubGlobal("fetch", fetch);
-    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     const fix = await screen.findByRole("button", { name: "Fix this in chat" });
     expect(screen.queryByRole("button", { name: "Scope it in code" })).toBeNull();
     await user.click(fix);
@@ -134,7 +116,7 @@ describe("customer scope review", () => {
         .mockResolvedValueOnce(Response.json({ ...flagged, codeManaged: false }))
         .mockResolvedValueOnce(Response.json({ error: "Publish first." }, { status: 409 })),
     );
-    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     await user.click(await screen.findByRole("button", { name: "Fix this in chat" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Publish first.");
     expect(push).not.toHaveBeenCalled();
@@ -145,24 +127,24 @@ describe("customer scope review", () => {
       "fetch",
       vi.fn().mockResolvedValue(Response.json({ error: "Boom." }, { status: 500 })),
     );
-    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Boom.");
-    expect(screen.queryByText(/Every dataset is scoped/)).toBeNull();
+    expect(screen.queryByText(/No datasets are published/)).toBeNull();
   });
 
   it("reviews a new release afresh", async () => {
     const fetch = vi.fn().mockImplementation(async () => Response.json(flagged));
     vi.stubGlobal("fetch", fetch);
-    const { rerender } = render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    const { rerender } = render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    rerender(<CustomerScopeReview release="rel_2" onSettledChange={() => {}} />);
+    rerender(<CustomerScopeReview release="rel_2" onLoaded={() => {}} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });
 
   it("asks for nothing before a release is live", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    const { container } = render(<CustomerScopeReview release={null} onSettledChange={() => {}} />);
+    const { container } = render(<CustomerScopeReview release={null} onLoaded={() => {}} />);
     expect(container.innerHTML).toBe("");
     expect(fetch).not.toHaveBeenCalled();
   });

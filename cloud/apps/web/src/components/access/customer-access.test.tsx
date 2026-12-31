@@ -15,6 +15,7 @@ Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
   scrollIntoView.mockClear();
   window.history.replaceState(null, "", "/");
 });
@@ -38,10 +39,8 @@ const view = (mode: string | null = null, credential: unknown = null) => ({
 });
 const settled = {
   live: true,
-  unsettled: 0,
-  datasets: [
-    { dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null, shared: false },
-  ],
+  unscoped: 0,
+  datasets: [{ dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null }],
 };
 
 type Handler = (init: RequestInit | undefined) => unknown;
@@ -83,18 +82,16 @@ describe("Customer access", () => {
     ).toHaveLength(5);
   });
 
-  it("is a neutral note while nothing is at risk, and lets onboarding finish", async () => {
+  it("is a neutral note while nothing is at risk", async () => {
     const user = userEvent.setup();
-    const settledChange = vi.fn();
     server(base());
-    render(<CustomerAccess canManage onSettledChange={settledChange} />);
+    render(<CustomerAccess canManage />);
     const link = await screen.findByRole("link", {
       name: "how your app knows who's signed in",
     });
     expect(link.closest("[role=note]")!.textContent).toBe(
       "Not set up. When your customers need access, choose how your app knows who's signed in.",
     );
-    expect(settledChange).toHaveBeenLastCalledWith(true);
     // Choosing none is how to say there are no customers yet.
     expect(screen.getAllByRole("radio", { checked: false })).not.toHaveLength(0);
     expect(screen.queryByRole("radio", { name: /Internal only/ })).toBeNull();
@@ -108,24 +105,23 @@ describe("Customer access", () => {
 
   it("warns when a dataset shows every customer's rows, chosen mode or not", async () => {
     for (const mode of [null, "minted"]) {
-      const settledChange = vi.fn();
-      server({
+      const routes = {
         ...base(mode),
         "GET /api/onboarding/customer-scope": {
           live: true,
-          unsettled: 1,
+          unscoped: 1,
           datasets: [
             {
               dataset: "users",
               scoped: false,
               scopedBy: null,
               candidate: "tenant_id",
-              shared: false,
             },
           ],
         },
-      });
-      render(<CustomerAccess canManage layout="sections" onSettledChange={settledChange} />);
+      };
+      server(routes);
+      render(<CustomerAccess canManage layout="sections" />);
       const warning = await screen.findByText(
         /1 dataset with customers' rows has no tenant key, so any API key can read/,
       );
@@ -135,12 +131,24 @@ describe("Customer access", () => {
         screen.getByRole("link", { name: "How to set a tenant key" }).getAttribute("href"),
       ).toBe("https://hypequery.com/docs/datasets/multi-tenancy#declare-the-tenant-key");
       expect(screen.queryByText(/Not set up/)).toBeNull();
-      expect(settledChange).not.toHaveBeenCalledWith(true);
       // Dismissed, the dataset still says it in the list.
       await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-      expect(screen.queryByRole("note")).toBeNull();
+      expect(screen.queryByText(/has no tenant key/)).toBeNull();
+      expect(screen.getByRole("note").textContent).toContain(
+        mode ? "Customers are set up" : "Not set up",
+      );
       expect(screen.getByText(/Every customer's rows are readable/)).toBeTruthy();
       cleanup();
+      // It stays dismissed on the next visit, until another release goes live.
+      render(<CustomerAccess canManage layout="sections" />);
+      await screen.findByText(/Every customer's rows are readable/);
+      expect(screen.queryByText(/has no tenant key/)).toBeNull();
+      cleanup();
+      server({ ...routes, "GET /api/embed/access": { ...view(mode), release: "rel-2" } });
+      render(<CustomerAccess canManage layout="sections" />);
+      expect(await screen.findByText(/has no tenant key/)).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
     }
   });
 

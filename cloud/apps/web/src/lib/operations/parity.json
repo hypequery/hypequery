@@ -580,9 +580,6 @@
     "POST /api/onboarding/access/prove": {
       "operation": "customerAccess.prove"
     },
-    "POST /api/onboarding/customer-scope": {
-      "operation": "customerScope.confirmShared"
-    },
     "POST /api/onboarding/deployment-target": {
       "operation": "projects.create"
     },

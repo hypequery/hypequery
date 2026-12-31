@@ -26,7 +26,6 @@ import {
   CUSTOMER_ACCESS_DOCS,
   RECOMMENDED_ACCESS_MODE,
   TENANT_KEY_DOCS,
-  customerAccessDone,
   type CustomerAccessMode,
 } from "@/lib/customer-access/access-mode";
 import {
@@ -44,6 +43,27 @@ import { ProveIt } from "./prove-it";
 import { ServerKeySetup } from "./server-key-setup";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { ExternalLink } from "@/components/ui/external-link";
+
+const dismissedKey = (release: string) => `hq:unscoped-data-dismissed:${release}`;
+
+/** Whether this browser dismissed the warning for this release; a new release warns again. */
+function warningDismissed(release: string | null) {
+  if (release === null) return false;
+  try {
+    return window.localStorage.getItem(dismissedKey(release)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function dismissWarning(release: string | null) {
+  if (release === null) return;
+  try {
+    window.localStorage.setItem(dismissedKey(release), "1");
+  } catch {
+    /* Without storage it stays dismissed for this visit. */
+  }
+}
 
 /** A step's heading id, which the "Not set up" note links to. */
 const stepId = (number: number) => `customer-access-step-${number}`;
@@ -129,13 +149,10 @@ function LearnMore({ anchor }: { anchor: string }) {
  */
 export function CustomerAccess({
   canManage,
-  onSettledChange,
   layout = "steps",
 }: {
   /** Admins change it; everyone else who can see it reads it. */
   canManage: boolean;
-  /** Whether which data is per customer is settled; the rest can wait until there are customers. */
-  onSettledChange?: (settled: boolean) => void;
   /** Numbered steps (onboarding), or a section each (Settings). */
   layout?: "steps" | "sections";
 }) {
@@ -143,15 +160,10 @@ export function CustomerAccess({
   const [settings, setSettings] = useState<EmbedSettingsView | null>(null);
   const [sets, setSets] = useState<readonly PermissionSetSummary[]>([]);
   const [choice, setChoice] = useState<CustomerAccessMode | null>(null);
-  // Null until the scope review has answered, so the page never claims "not set up" too early.
-  const [scopeAnswer, setScopeAnswer] = useState<boolean | null>(null);
-  const [unscoped, setUnscoped] = useState(0);
-  // Dismissed for this many datasets, on this visit: another one brings it back.
-  const [dismissedAt, setDismissedAt] = useState(0);
-  const setScopeSettled = useCallback((settled: boolean, unsettled: number) => {
-    setScopeAnswer(settled);
-    setUnscoped(unsettled);
-  }, []);
+  // Undefined until the scope review has answered, so the page never claims "not set up" too
+  // early; null when it couldn't read the datasets.
+  const [unscoped, setUnscoped] = useState<number | null>();
+  const [dismissedNow, setDismissedNow] = useState(false);
   // Whether setup was already complete when the page first knew; then the steps start folded away.
   const [arrivedDone, setArrivedDone] = useState<boolean | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -182,18 +194,13 @@ export function CustomerAccess({
   }, [load]);
 
   const mode = view?.access.mode ?? null;
-  const scopeKnown = view !== null && (view.release === null || scopeAnswer !== null);
-  const scopeSettled = scopeAnswer === true;
-  const done = customerAccessDone({ mode, scopeSettled });
-  const warned = unscoped > dismissedAt;
-  // Nothing at risk: the rest can wait until there are customers.
-  const notSetUp = view !== null && (view.release === null || scopeSettled);
-  if (scopeKnown && arrivedDone === null) setArrivedDone(done);
+  const scopeKnown = view !== null && (view.release === null || unscoped !== undefined);
+  const release = view?.release ?? null;
+  const warned = Boolean(unscoped) && !dismissedNow && !warningDismissed(release);
+  const done = mode !== null;
+  if (scopeKnown && arrivedDone === null) setArrivedDone(done && !warned);
   // Only finished setup folds away, so a step left to do is always on the page.
   const folded = arrivedDone === true && done && !reviewing;
-  useEffect(() => {
-    onSettledChange?.(scopeSettled);
-  }, [scopeSettled, onSettledChange]);
   // Called once, when the loaded steps first mount: the browser's own jump to the
   // hash happened before they existed.
   const scrollToLinkedStep = useCallback((node: HTMLDivElement | null) => {
@@ -254,6 +261,38 @@ export function CustomerAccess({
     <div ref={scrollToLinkedStep} className="space-y-4">
       {!scopeKnown ? (
         <Skeleton className="h-8 w-full" />
+      ) : warned ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Callout variant="warning" className="min-w-0 flex-1 items-center">
+            <span className="flex items-center justify-between gap-3">
+              <span>
+                {plural(unscoped ?? 0, "dataset")} with customers&apos; rows{" "}
+                {unscoped === 1 ? "has" : "have"} no tenant key, so any API key can read every
+                customer&apos;s rows.{" "}
+                <ExternalLink
+                  href={TENANT_KEY_DOCS}
+                  className="font-medium text-inherit underline hover:text-inherit"
+                >
+                  How to set a tenant key
+                </ExternalLink>
+              </span>
+              <IconButton
+                type="button"
+                variant="ghost"
+                tooltip="Dismiss"
+                aria-label="Dismiss"
+                className="-my-1.5 size-7 shrink-0"
+                onClick={() => {
+                  dismissWarning(release);
+                  setDismissedNow(true);
+                }}
+              >
+                <Close aria-hidden className="size-4" />
+              </IconButton>
+            </span>
+          </Callout>
+          {testButton}
+        </div>
       ) : done ? (
         <div className="flex flex-wrap items-center gap-3">
           <Callout variant="success" className="min-w-0 flex-1">
@@ -277,54 +316,23 @@ export function CustomerAccess({
             </Button>
           ) : null}
         </div>
-      ) : !warned && !notSetUp && !testButton ? null : (
-        <div className="flex flex-wrap items-center gap-3">
-          {warned ? (
-            <Callout variant="warning" className="min-w-0 flex-1 items-center">
-              <span className="flex items-center justify-between gap-3">
-                <span>
-                  {plural(unscoped, "dataset")} with customers&apos; rows{" "}
-                  {unscoped === 1 ? "has" : "have"} no tenant key, so any API key can read every
-                  customer&apos;s rows.{" "}
-                  <ExternalLink
-                    href={TENANT_KEY_DOCS}
-                    className="font-medium text-inherit underline hover:text-inherit"
-                  >
-                    How to set a tenant key
-                  </ExternalLink>
-                </span>
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  tooltip="Dismiss"
-                  aria-label="Dismiss"
-                  className="-my-1.5 size-7 shrink-0"
-                  onClick={() => setDismissedAt(unscoped)}
-                >
-                  <Close aria-hidden className="size-4" />
-                </IconButton>
-              </span>
-            </Callout>
-          ) : notSetUp ? (
-            <Callout className="min-w-0 flex-1">
-              Not set up. When your customers need access, choose{" "}
-              <a
-                href={`#${stepId(2)}`}
-                className="font-medium underline underline-offset-2"
-                onClick={(event) => {
-                  event.preventDefault();
-                  document
-                    .getElementById(stepId(2))
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                how your app knows who&apos;s signed in
-              </a>
-              .
-            </Callout>
-          ) : null}
-          {testButton}
-        </div>
+      ) : (
+        <Callout className="min-w-0 flex-1">
+          Not set up. When your customers need access, choose{" "}
+          <a
+            href={`#${stepId(2)}`}
+            className="font-medium underline underline-offset-2"
+            onClick={(event) => {
+              event.preventDefault();
+              document
+                .getElementById(stepId(2))
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          >
+            how your app knows who&apos;s signed in
+          </a>
+          .
+        </Callout>
       )}
       {layout === "sections" && mode !== null ? (
         <Dialog open={testing} onOpenChange={setTesting}>
@@ -346,7 +354,7 @@ export function CustomerAccess({
         </p>
       )}
 
-      {/* Folded, not unmounted: step 1 is what reports whether the scope is settled.
+      {/* Folded, not unmounted: step 1 is what reports the datasets without a tenant key.
           Opened from "Review setup", the steps sit indented under it, one group. */}
       <Collapsible open={!folded}>
         <CollapsibleContent
@@ -361,7 +369,7 @@ export function CustomerAccess({
             title="Which data is per customer"
             description="Each dataset shows every customer only their own rows, or is the same for everyone."
             docs="which-data-is-per-customer"
-            done={scopeSettled}
+            done={release !== null && unscoped === 0}
           >
             {view.release ? (
               <>
@@ -373,7 +381,7 @@ export function CustomerAccess({
                 )}
                 <CustomerScopeReview
                   release={view.release}
-                  onSettledChange={setScopeSettled}
+                  onLoaded={setUnscoped}
                   className="space-y-3"
                   titled={false}
                 />

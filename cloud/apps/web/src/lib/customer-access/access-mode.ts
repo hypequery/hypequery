@@ -62,15 +62,3 @@ export const KEY_ACCESS_MODE_LIST = [
 ] as const satisfies readonly CustomerAccessMode[];
 
 export const KEY_ACCESS_MODES: ReadonlySet<AcceptedAccessMode> = new Set(KEY_ACCESS_MODE_LIST);
-
-/**
- * Whether Customer access is done: which data is per customer is settled
- * (step 1) and a way of identifying users is chosen (step 2). A project with
- * no customers never needs it done.
- */
-export function customerAccessDone(input: {
-  readonly mode: CustomerAccessMode | null;
-  readonly scopeSettled: boolean;
-}): boolean {
-  return input.mode !== null && input.scopeSettled;
-}

@@ -175,8 +175,8 @@ function onboardText(args: Readonly<Record<string, string>>): string {
       "time, with the proposed default and what it changes. Record exactly what I chose with " +
       "drafts_answer. Never answer for me; 'later' is a valid answer.",
     "5. Customers. If the data serves customers, ask which column identifies a customer in " +
-      "each table. Never assume one. If a dataset is the same for every customer, only I can " +
-      "say so (customer_scope_confirm_shared, after publishing).",
+      "each table. Never assume one. Tell me about any dataset with customers' rows and no " +
+      "tenant key: any API key can read every customer's rows in it.",
     "6. Model. Use get_draft, suggest_fields and the draft tools to propose datasets, " +
       "measures and dimensions for my goal. Show me each proposal before applying it.",
     "7. Review. Call check_gates and diff_production, and tell me what blocks publishing " +

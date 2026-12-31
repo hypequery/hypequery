@@ -4,8 +4,7 @@ import { RiArrowDownSLine as Chevron } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { errorMessage } from "@/lib/client/error-message";
-import { requestJson, withJson } from "@/lib/client/fetch";
-import { useAsyncAction } from "@/lib/client/use-async-action";
+import { requestJson } from "@/lib/client/fetch";
 import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
 import { AgentPrompt } from "@/components/ui/agent-prompt";
@@ -27,36 +26,21 @@ type ScopeState = {
   /** The model ships from the member's repository; otherwise it was built here, and changes in chat. */
   codeManaged: boolean;
   datasets: DatasetCustomerScope[];
-  unsettled: number;
+  /** How many hold customers' rows without a tenant key. */
+  unscoped: number;
 };
 
-/** One dataset's line: scoped, shared on purpose, or flagged with both ways to settle it. */
+/** One dataset's line: scoped, the same for everyone, or flagged with how to scope it. */
 export function CustomerScopeRow({
   scope,
-  busy,
   chat,
-  onShared,
 }: {
   scope: DatasetCustomerScope;
-  busy: boolean;
   /** Opens a draft that asks the assistant to scope it; null when the model is managed in code. */
   chat: { starting: boolean; disabled: boolean; start: () => void } | null;
-  onShared: () => void;
 }) {
   const [fixing, setFixing] = useState(false);
-  const flagged = scope.candidate !== null && !scope.shared;
-  const sharedButton = (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      loading={busy}
-      disabled={chat?.disabled}
-      onClick={onShared}
-    >
-      It&apos;s shared on purpose
-    </Button>
-  );
+  const flagged = scope.candidate !== null;
   return (
     <li className="space-y-2 px-3 py-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -64,42 +48,34 @@ export function CustomerScopeRow({
         <span className={flagged ? "text-base text-draft" : "text-base text-muted-foreground"}>
           {scope.scoped
             ? `Each customer sees only their rows${scope.scopedBy ? ` (by ${scope.scopedBy})` : ""}`
-            : scope.shared
-              ? "Shared with every customer, confirmed"
-              : flagged
-                ? scope.via
-                  ? `Every customer's rows are readable (belongs to ${scope.via.dataset} by ${scope.candidate})`
-                  : `Every customer's rows are readable (${scope.candidate} isn't used)`
-                : "Shared with every customer"}
+            : flagged
+              ? scope.via
+                ? `Every customer's rows are readable (belongs to ${scope.via.dataset} by ${scope.candidate})`
+                : `Every customer's rows are readable (${scope.candidate} isn't used)`
+              : "Shared with every customer"}
         </span>
       </div>
-      {scope.candidate !== null && flagged && chat ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            loading={chat.starting}
-            disabled={busy || chat.disabled}
-            onClick={chat.start}
-          >
-            Fix this in chat
-          </Button>
-          {sharedButton}
-        </div>
-      ) : scope.candidate !== null && flagged ? (
+      {flagged && chat ? (
+        <Button
+          type="button"
+          size="sm"
+          loading={chat.starting}
+          disabled={chat.disabled}
+          onClick={chat.start}
+        >
+          Fix this in chat
+        </Button>
+      ) : scope.candidate !== null ? (
         <Collapsible open={fixing} onOpenChange={setFixing}>
-          <div className="flex flex-wrap gap-2">
-            <CollapsibleTrigger asChild>
-              <Button type="button" size="sm" disabled={busy}>
-                Scope it in code
-                <Chevron
-                  aria-hidden
-                  className={cn("size-4 transition-transform", fixing && "rotate-180")}
-                />
-              </Button>
-            </CollapsibleTrigger>
-            {sharedButton}
-          </div>
+          <CollapsibleTrigger asChild>
+            <Button type="button" size="sm">
+              Scope it in code
+              <Chevron
+                aria-hidden
+                className={cn("size-4 transition-transform", fixing && "rotate-180")}
+              />
+            </Button>
+          </CollapsibleTrigger>
           <CollapsibleContent>
             {/* Padding, not a margin on the content: the height it opens to leaves margins out. */}
             <div className="space-y-2 pt-2">
@@ -138,15 +114,7 @@ export function CustomerScopeRow({
   );
 }
 
-function DatasetList({
-  state,
-  busy,
-  onShared,
-}: {
-  state: ScopeState;
-  busy: (dataset: string) => boolean;
-  onShared: (dataset: string) => Promise<unknown>;
-}) {
+function DatasetList({ state }: { state: ScopeState }) {
   const handoff = useDraftHandoff({ threadId: null, onHandoff: () => {} });
   const [handedOff, setHandedOff] = useState<string | null>(null);
   const startChat = (scope: DatasetCustomerScope, column: string) => {
@@ -162,7 +130,6 @@ function DatasetList({
           <CustomerScopeRow
             key={scope.dataset}
             scope={scope}
-            busy={busy(scope.dataset)}
             chat={
               state.codeManaged
                 ? null
@@ -174,7 +141,6 @@ function DatasetList({
                     },
                   }
             }
-            onShared={() => void onShared(scope.dataset)}
           />
         ))}
       </ul>
@@ -185,7 +151,7 @@ function DatasetList({
 
 /** "5 datasets show each customer only their rows; 6 are the same for everyone." */
 function settledSummary(datasets: readonly DatasetCustomerScope[]) {
-  if (!datasets.length) return "Every dataset is scoped to each customer or confirmed as shared.";
+  if (!datasets.length) return "No datasets are published.";
   const scoped = datasets.filter((scope) => scope.scoped).length;
   const shared = datasets.length - scoped;
   const parts = [
@@ -200,13 +166,13 @@ function settledSummary(datasets: readonly DatasetCustomerScope[]) {
 }
 
 /**
- * Each live dataset with a customer column but no tenant key must be scoped or
- * confirmed as shared before onboarding finishes. It's scoped where the model
- * is managed: in a chat draft, or in the member's code.
+ * Which live datasets show each customer only their rows, and which have a
+ * customer column but no tenant key. Those are scoped where the model is
+ * managed: in a chat draft, or in the member's code. It warns and blocks nothing.
  */
 export function CustomerScopeReview({
   release,
-  onSettledChange,
+  onLoaded,
   className = "mt-6 space-y-3 rounded-xl border border-border p-4",
   titled = true,
 }: {
@@ -214,65 +180,45 @@ export function CustomerScopeReview({
   titled?: boolean;
   /** The live release; nothing to review before one, and a new one is reviewed afresh. */
   release: string | null;
-  /** Whether it's settled, and how many datasets aren't; that's 0 too when they can't be read. */
-  onSettledChange: (settled: boolean, unsettled: number) => void;
+  /** How many datasets hold customers' rows without a tenant key; null when they can't be read. */
+  onLoaded: (unscoped: number | null) => void;
   /** Its frame; Customer access draws its own around it. */
   className?: string;
 }) {
   const live = release !== null;
   const [state, setState] = useState<ScopeState | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const confirming = useAsyncAction({ fallback: "Could not save that choice." });
-  const error = loadError ?? confirming.error;
-  // Settled when it first loads, the list folds to a count: it's reference, not a task.
-  // Settled here, it stays open, so the row just confirmed doesn't vanish.
-  const [arrivedSettled, setArrivedSettled] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // All scoped, the list folds to a count: it's reference, not a task.
   const [listOpen, setListOpen] = useState(false);
-  const apply = useCallback(
-    (result: ScopeState) => {
-      setState(result);
-      setArrivedSettled((arrived) => arrived ?? result.unsettled === 0);
-      onSettledChange(result.live && result.unsettled === 0, result.unsettled);
-    },
-    [onSettledChange],
-  );
   const load = useCallback(async () => {
-    setLoadError(null);
+    setError(null);
     try {
-      apply(await requestJson<ScopeState>(PATH));
+      const loaded = await requestJson<ScopeState>(PATH);
+      setState(loaded);
+      onLoaded(loaded.unscoped);
     } catch (failure) {
-      setLoadError(errorMessage(failure, "Could not load customer access."));
-      // Unknown counts as unsettled, so whoever waits on the answer isn't left waiting.
-      onSettledChange(false, 0);
+      setError(errorMessage(failure, "Could not load customer access."));
+      onLoaded(null);
     }
-  }, [apply, onSettledChange]);
+  }, [onLoaded]);
   useEffect(() => {
     if (release === null) return;
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [release, load]);
   if (!live || (!state && !error)) return null;
-  const confirm = (dataset: string) =>
-    confirming.run(
-      async () => apply(await requestJson<ScopeState>(PATH, withJson("POST", { dataset }))),
-      { key: dataset },
-    );
-  const retry = () => {
-    confirming.reset();
-    void load();
-  };
   return (
     <section aria-label="Which data is per customer" className={className}>
       <div className="space-y-1">
         {titled ? (
           <p className="text-base font-medium">Which data does each customer see?</p>
         ) : null}
-        {state && !state.unsettled ? (
+        {state && !state.unscoped ? (
           <p className="text-base text-muted-foreground">{settledSummary(state.datasets)}</p>
         ) : null}
       </div>
-      {state?.datasets.length && !state.unsettled && arrivedSettled ? (
-        // Settled when the page loaded: the list is reference, a click away, grouped under its button.
+      {state?.datasets.length && !state.unscoped ? (
+        // The list is reference, a click away, grouped under its button.
         <Collapsible open={listOpen} onOpenChange={setListOpen} className="space-y-3">
           <CollapsibleTrigger asChild>
             <Button type="button" size="sm" variant="outline">
@@ -284,19 +230,19 @@ export function CustomerScopeReview({
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="ml-1 border-l-2 border-border pl-5">
-            <DatasetList state={state} busy={confirming.isRunning} onShared={confirm} />
+            <DatasetList state={state} />
           </CollapsibleContent>
         </Collapsible>
       ) : state?.datasets.length ? (
-        <DatasetList state={state} busy={confirming.isRunning} onShared={confirm} />
+        <DatasetList state={state} />
       ) : null}
       {/* Re-reads the release once a flagged dataset is scoped and published. */}
-      {state?.unsettled ? (
-        <Button type="button" size="sm" variant="ghost" onClick={retry}>
+      {state?.unscoped ? (
+        <Button type="button" size="sm" variant="ghost" onClick={() => void load()}>
           Check again
         </Button>
       ) : null}
-      {error ? <ErrorNotice message={error} onRetry={retry} /> : null}
+      {error ? <ErrorNotice message={error} onRetry={() => void load()} /> : null}
     </section>
   );
 }

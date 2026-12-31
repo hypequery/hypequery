@@ -82,7 +82,7 @@ export const projects = pgTable(
     protocolName: text("protocol_name").notNull().unique(),
     managedBy: text("managed_by").$type<"code" | "chat">(),
     onboardingPreference: jsonb("onboarding_preference").$type<OnboardingPreference>(),
-    /** Datasets a member confirmed are shared by every customer, by dataset name. */
+    /** Unused: datasets members once confirmed as shared. Kept so an older version still runs. */
     sharedDatasets: jsonb("shared_datasets").$type<SharedDatasetChoices>(),
     // One immutable DNS label identifies this project on hypequery.app.
     endpointSlug: text("endpoint_slug")
