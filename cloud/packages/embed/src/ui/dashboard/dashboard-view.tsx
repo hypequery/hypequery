@@ -16,10 +16,10 @@ import {
   filterKeyLabel,
   isSharedGroup,
   ignoresDateRange,
-  ownsDateFilter,
   sharedFilterKey,
   type SharedCondition,
   tileQuery,
+  zoomsDateRange,
   type DashboardDatasetFilters,
   type DashboardFilterOption,
   type SharedFilter,
@@ -60,21 +60,6 @@ import {
 } from "./source";
 import { VersionHistory } from "./versions";
 import { ErrorNotice } from "../error-notice";
-
-/**
- * Zooming writes the dashboard's date range, which bounds each dataset's own
- * time: so only a tile grouped by a time grain over a dataset the range can
- * bound, and that neither ignores it nor bounds the same date itself, zooms.
- */
-const zoomable = (
-  catalog: DashboardDatasetFilters | undefined,
-  tile: Pick<AnalysisTile, "chart" | "query" | "ignoreDateRange" | "ignoreDashboardFilters">,
-) =>
-  CHART_KINDS[tile.chart.type].zoomable &&
-  Boolean(catalog?.dateFilter) &&
-  tile.query.by !== undefined &&
-  !ignoresDateRange(tile) &&
-  !ownsDateFilter(tile, catalog);
 
 /** The longest Print waits for tiles still running before printing what it has. */
 const PRINT_WAIT_MS = 30_000;
@@ -804,7 +789,7 @@ export function DashboardView({
                                   : new Map(current).set(tile.id, rows),
                               )
                             }
-                            {...(zoomable(byDataset.get(tile.dataset), tile)
+                            {...(zoomsDateRange(byDataset.get(tile.dataset), tile)
                               ? { onZoom: zoom }
                               : {})}
                             {...(clickable(axisField) ? { onSelect: select } : {})}

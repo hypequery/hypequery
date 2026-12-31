@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { encodingFor } from "../../../charts/index";
+import { CHART_KINDS, encodingFor } from "../../../charts/index";
 import { calculationColumnNames } from "./calculations";
 import { chooseChart } from "./chart-rules";
 import {
@@ -340,6 +340,21 @@ export function ownsDateFilter(
   const field = catalog.filters.find((option) => option.name === dateFilter)?.field;
   return own.has(dateFilter) || Boolean(field && own.has(field));
 }
+
+/**
+ * Whether dragging across a tile narrows the date range. The range bounds each
+ * dataset's own time: so only a tile grouped by a time grain over a dataset it
+ * can bound, and that neither ignores it nor bounds the same date itself.
+ */
+export const zoomsDateRange = (
+  catalog: DashboardDatasetFilters | undefined,
+  tile: Pick<AnalysisTile, "chart" | "query" | DateScope>,
+) =>
+  CHART_KINDS[tile.chart.type].zoomable &&
+  Boolean(catalog?.dateFilter) &&
+  tile.query.by !== undefined &&
+  !ignoresDateRange(tile) &&
+  !ownsDateFilter(tile, catalog);
 
 /**
  * The comparisons a view adds to a query on one dataset (all but `except`),

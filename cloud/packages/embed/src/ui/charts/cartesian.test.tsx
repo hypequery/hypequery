@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cloneElement, isValidElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import type { ChartSpec } from "../../protocol";
 import { AnswerChart } from "./answer-chart";
@@ -153,49 +153,50 @@ describe("a smooth line (B8)", () => {
   });
 });
 
-describe("a chart with more periods than fit", () => {
-  it("scrolls sideways at a readable width, its value axis fixed beside it", () => {
-    // The chart's frame is 300px wide.
+describe("a chart of many periods", () => {
+  const days = Array.from({ length: 214 }, (_, index) => ({
+    period: new Date(Date.UTC(2026, 5, 1 + index)).toISOString().slice(0, 10),
+    revenue: 100 + (index % 9) * 10,
+  }));
+  // Measured as wide as the chart is drawn here.
+  beforeAll(() =>
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe() {
           this.callback(
-            [{ contentRect: { width: 300 } } as ResizeObserverEntry],
+            [{ contentRect: { width: 600 } } as ResizeObserverEntry],
             this as unknown as ResizeObserver,
           );
         }
         disconnect() {}
       },
-    );
-    const days = Array.from({ length: 120 }, (_, index) => ({
-      period: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-      revenue: 100 + (index % 9) * 10,
-    }));
+    ),
+  );
+  afterAll(() => vi.unstubAllGlobals());
+
+  it("draws every one in the width it has, naming only as many as fit", () => {
     const { container } = render(
       <AnswerChart
-        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        spec={{ type: "bar", x: "period", y: ["revenue"], display: { dataLabels: true } }}
         rows={days}
         grain="day"
         title="Revenue"
       />,
     );
-    const scroller = container.querySelector('[data-slot="chart-scroll"]') as HTMLElement;
-    expect(scroller).toBeTruthy();
-    // 120 days at 10px each: wider than the 300px frame, so it scrolls.
-    expect(scroller.querySelector("svg")?.getAttribute("width")).toBe("1200");
-    // The value axis sits outside the scrolling plot, so it stays put.
-    expect(scroller.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick")).toHaveLength(
-      0,
-    );
-    expect(
-      container.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick").length,
-    ).toBeGreaterThan(0);
-    vi.unstubAllGlobals();
+    const bars = [...container.querySelectorAll(".recharts-bar-rectangle")];
+    expect(bars).toHaveLength(days.length);
+    expect(container.querySelector("svg")?.getAttribute("width")).toBe("600");
+    const names = container.querySelectorAll(".recharts-xAxis .recharts-cartesian-axis-tick");
+    expect(names.length).toBeGreaterThan(2);
+    // Text measures as no width here, so only the gap between names thins them.
+    expect(names.length).toBeLessThan(days.length / 4);
+    // No room for a value on each.
+    expect(container.querySelectorAll(".recharts-label-list text")).toHaveLength(0);
   });
 
-  it("fits its width when the periods do", () => {
+  it("draws a few as before", () => {
     const { container } = render(
       <AnswerChart
         spec={{ type: "bar", x: "period", y: ["revenue"] }}
@@ -203,7 +204,7 @@ describe("a chart with more periods than fit", () => {
         title="Revenue"
       />,
     );
-    expect(container.querySelector('[data-slot="chart-scroll"]')).toBeNull();
+    expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(overTime.length);
   });
 });
 

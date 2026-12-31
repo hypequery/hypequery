@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Area,
   Bar,
@@ -44,6 +44,10 @@ import type { ChartViewProps } from "./view";
 const SMALL = 150 / 220;
 /** Bar rows in a horizontal chart; long or many labels read better across. */
 const BAR_ROW = 26;
+/** A period narrower than this, in pixels, has no room for a value written on it. */
+const DENSE_PERIOD = 14;
+/** The same for each of a period's bars: narrower, they touch rather than leave a gap. */
+const DENSE_BAR = 8;
 /** Characters of a category label before it's cut short with "…". */
 const MAX_LABEL = 22;
 /** Axis labels: small, in the muted text colour (4.5:1 or better in both themes). */
@@ -161,6 +165,21 @@ function useDragRange(
     drag && drag.from !== drag.to
       ? [Math.min(drag.from, drag.to), Math.max(drag.from, drag.to)]
       : null;
+  // The drag ends wherever the pointer is let go, past the chart's edge included.
+  const finish = useRef(() => {});
+  useLayoutEffect(() => {
+    finish.current = () => {
+      if (span) onRange?.(layout.points[span[0]!]!.x, layout.points[span[1]!]!.x);
+      setDrag(null);
+    };
+  });
+  const dragging = drag !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const end = () => finish.current();
+    window.addEventListener("mouseup", end);
+    return () => window.removeEventListener("mouseup", end);
+  }, [dragging]);
   const handlers = onRange
     ? {
         onMouseDown: (state: unknown) => {
@@ -171,11 +190,6 @@ function useDragRange(
           const index = indexOf(state);
           if (drag && index !== null && index !== drag.to) setDrag({ ...drag, to: index });
         },
-        onMouseUp: () => {
-          if (span) onRange(layout.points[span[0]!]!.x, layout.points[span[1]!]!.x);
-          setDrag(null);
-        },
-        onMouseLeave: () => setDrag(null),
       }
     : {};
   return {
@@ -196,9 +210,8 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const selectable = Boolean(onSelect) && !time && layout.x !== "period";
   const range = useDragRange(layout, zoomable ? onZoom! : null);
   const hasLines = marks.some((mark) => mark.kind !== "bar");
-  // The width the chart has, to tell when its periods need more and it scrolls instead.
+  // The width the chart has, to tell how much of it each period gets.
   const frame = useRef<HTMLDivElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
   const [frameWidth, setFrameWidth] = useState(0);
   useLayoutEffect(() => {
     const element = frame.current;
@@ -249,6 +262,14 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
       return tickWidth(label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label) + 14;
     }),
   );
+  // Every period is drawn in the width there is: however many, the whole range shows, its axis
+  // naming as many of them as fit. Past a width a mark each, what only fits between them goes.
+  const plotWidth =
+    frameWidth - valueWidth(layout.left) - (layout.right ? valueWidth(layout.right) : 0);
+  const perPoint =
+    across || frameWidth <= 0 ? Infinity : Math.max(0, plotWidth) / Math.max(1, points.length);
+  const bars = marks.filter((mark) => mark.kind === "bar").length;
+  const dense = perPoint < Math.max(DENSE_PERIOD, bars * DENSE_BAR);
   const grid = display?.grid ?? (across ? "vertical" : "horizontal");
   const hideCategories = display?.xAxis?.show === false;
   const hideValues = display?.yAxis?.show === false;
@@ -260,7 +281,7 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const dots = markers === "on" || (markers === "auto" && points.length <= 24);
   const axisId = (mark: Mark) => (across ? {} : { yAxisId: mark.axis });
   const labels = (mark: Mark) =>
-    display?.dataLabels ? (
+    display?.dataLabels && !dense ? (
       <LabelList
         dataKey={mark.series.key}
         position={mark.kind === "bar" ? (stacked ? "center" : across ? "right" : "top") : "top"}
@@ -376,48 +397,7 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const legend = position ? <Legend position={position} items={legendEntries} /> : null;
   // Across, every category gets its row, small chart or not.
   const height = across ? Math.max(plotHeight, points.length * BAR_ROW + 32) : plotHeight;
-  // Each period keeps a readable width (bars side by side need more): past the
-  // chart's width the plot scrolls sideways, its value axes fixed beside it,
-  // rather than squeezing every period in or dropping to a coarser grain.
-  const bars = marks.filter((mark) => mark.kind === "bar").length;
-  const perPoint = bars ? (stacked ? 10 : Math.max(10, bars * 4 + 6)) : 6;
-  const leftWidth = valueWidth(layout.left);
-  const rightWidth = layout.right ? valueWidth(layout.right) : 0;
-  const plotWidth = points.length * perPoint;
-  const scrolls =
-    !across && !layout.log && frameWidth > 0 && plotWidth + leftWidth + rightWidth > frameWidth;
-  // A scrolling chart opens on its latest periods with data: a window's
-  // series runs to the range's end, often days past the last row.
-  let lastWithData = -1;
-  for (let index = points.length - 1; index >= 0 && lastWithData < 0; index -= 1)
-    if (
-      marks.some((mark) => {
-        const value = points[index]![mark.series.key];
-        // A filled series holds 0 for a period without rows: nothing drawn there.
-        return value !== null && value !== undefined && value !== 0;
-      })
-    )
-      lastWithData = index;
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (!scrolls || !element) return;
-    const end = lastWithData < 0 ? plotWidth : (lastWithData + 1) * perPoint + perPoint;
-    element.scrollLeft = Math.max(0, Math.min(plotWidth, end) - element.clientWidth);
-  }, [scrolls, points.length, lastWithData, perPoint, plotWidth]);
-  const margin = { top: display?.dataLabels ? 16 : 8, right: 8, bottom: 0, left: 0 };
-  /** A value axis drawn on its own, fixed beside the scrolling plot, on the same scale. */
-  const axisRail = (side: "left" | "right", axis: ValueAxis, width: number) => (
-    <ComposedChart
-      width={width}
-      height={height}
-      data={[...points]}
-      margin={{ ...margin, left: 0, right: 0 }}
-      aria-hidden
-    >
-      <XAxis dataKey="x" tick={false} tickLine={false} axisLine={false} tickMargin={8} />
-      <YAxis yAxisId={side} orientation={side} {...valueAxisProps(axis)} width={width} />
-    </ComposedChart>
-  );
+  const margin = { top: display?.dataLabels && !dense ? 16 : 8, right: 8, bottom: 0, left: 0 };
 
   return (
     <figure
@@ -438,138 +418,117 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
       <figcaption className="sr-only">{chartSummary(spec, data, grain)}</figcaption>
       <ChartFrame display={display} legend={legend} notes={<ChartNotes data={data} />}>
         <div ref={frame} className="min-w-0">
-          {(() => {
-            const plot = (
-              <ComposedChart
-                {...(scrolls ? { width: plotWidth, height } : {})}
-                data={[...points]}
-                margin={margin}
-                layout={across ? "vertical" : "horizontal"}
-                {...(stack === "percent" ? { stackOffset: "expand" as const } : {})}
-                {...range.handlers}
-                {...(selectable
-                  ? {
-                      onClick: (state: unknown) => {
-                        const index = range.indexOf(state);
-                        if (index !== null) onSelect!(layout.x, points[index]!.x);
-                      },
-                    }
-                  : {})}
-              >
-                {grid === "none" ? null : (
-                  <CartesianGrid
-                    // The grid reads its lines off one value axis, by id: the left one when
-                    // upright. Without it, Recharts falls back to an implicit axis with no
-                    // ticks and draws a line at the top and bottom only.
-                    {...(across ? {} : { yAxisId: "left" })}
-                    syncWithTicks
-                    vertical={grid === "vertical" || grid === "both"}
-                    horizontal={grid === "horizontal" || grid === "both"}
-                    {...(display?.gridStyle && DASHES[display.gridStyle]
-                      ? { strokeDasharray: DASHES[display.gridStyle] }
-                      : {})}
-                  />
-                )}
-                {across ? (
-                  <>
-                    <XAxis type="number" hide={hideValues} {...valueAxisProps(layout.left)} />
-                    <YAxis
-                      type="category"
-                      hide={hideCategories}
-                      {...categoryAxisProps}
-                      width={categoryWidth}
-                      interval={0}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <XAxis
-                      hide={hideCategories}
-                      {...categoryAxisProps}
-                      tickMargin={8}
-                      minTickGap={24}
-                    />
-                    <YAxis
-                      yAxisId="left"
-                      hide={hideValues || scrolls}
-                      {...valueAxisProps(layout.left)}
-                      width={valueWidth(layout.left)}
-                    />
-                    {layout.right ? (
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        hide={display?.y2Axis?.show === false || scrolls}
-                        {...valueAxisProps(layout.right)}
-                        width={valueWidth(layout.right)}
-                      />
-                    ) : null}
-                  </>
-                )}
-                <Tooltip
-                  // Bars darken under the pointer; a line gets a faint guide.
-                  cursor={
-                    !hasLines
-                      ? false
-                      : { stroke: "currentColor", strokeOpacity: 0.2, strokeDasharray: "3 3" }
+          <ResponsiveContainer width="100%" height={height}>
+            <ComposedChart
+              data={[...points]}
+              margin={margin}
+              layout={across ? "vertical" : "horizontal"}
+              {...(dense ? { barGap: 0 } : {})}
+              {...(stack === "percent" ? { stackOffset: "expand" as const } : {})}
+              {...range.handlers}
+              {...(selectable
+                ? {
+                    onClick: (state: unknown) => {
+                      const index = range.indexOf(state);
+                      if (index !== null) onSelect!(layout.x, points[index]!.x);
+                    },
                   }
-                  content={(props) => (
-                    <ChartTooltip
-                      {...(props as TooltipContentProps<number, string>)}
-                      spec={spec}
-                      series={series}
-                      xLabel={xLabel}
-                      partialAt={partialAt}
-                    />
-                  )}
+                : {})}
+            >
+              {grid === "none" ? null : (
+                <CartesianGrid
+                  // The grid reads its lines off one value axis, by id: the left one when
+                  // upright. Without it, Recharts falls back to an implicit axis with no
+                  // ticks and draws a line at the top and bottom only.
+                  {...(across ? {} : { yAxisId: "left" })}
+                  syncWithTicks
+                  vertical={grid === "vertical" || grid === "both"}
+                  horizontal={grid === "horizontal" || grid === "both"}
+                  {...(display?.gridStyle && DASHES[display.gridStyle]
+                    ? { strokeDasharray: DASHES[display.gridStyle] }
+                    : {})}
                 />
-                {marks.map(drawMark)}
-                {marks.map(drawTail)}
-                {layout.references.map((line, index) => (
-                  <ReferenceLine
-                    key={`reference-${index}`}
-                    {...(across ? { x: line.value } : { y: line.value, yAxisId: line.axis })}
-                    stroke="currentColor"
-                    strokeOpacity={0.55}
-                    strokeDasharray="3 3"
-                    label={{
-                      value: line.label,
-                      position: across ? "insideTopRight" : "insideTopLeft",
-                      className: "fill-muted-foreground text-xs",
-                    }}
+              )}
+              {across ? (
+                <>
+                  <XAxis type="number" hide={hideValues} {...valueAxisProps(layout.left)} />
+                  <YAxis
+                    type="category"
+                    hide={hideCategories}
+                    {...categoryAxisProps}
+                    width={categoryWidth}
+                    interval={0}
                   />
-                ))}
-                {range.selection ? (
-                  <ReferenceArea
+                </>
+              ) : (
+                <>
+                  <XAxis
+                    hide={hideCategories}
+                    {...categoryAxisProps}
+                    tickMargin={8}
+                    minTickGap={24}
+                  />
+                  <YAxis
                     yAxisId="left"
-                    {...range.selection}
-                    fill="currentColor"
-                    fillOpacity={0.08}
-                    strokeOpacity={0}
+                    hide={hideValues}
+                    {...valueAxisProps(layout.left)}
+                    width={valueWidth(layout.left)}
                   />
-                ) : null}
-              </ComposedChart>
-            );
-            return scrolls ? (
-              <div className="flex">
-                {hideValues ? null : axisRail("left", layout.left, leftWidth)}
-                <div
-                  ref={scroller}
-                  data-slot="chart-scroll"
-                  className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
-                >
-                  {plot}
-                </div>
-                {layout.right && display?.y2Axis?.show !== false
-                  ? axisRail("right", layout.right, rightWidth)
-                  : null}
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={height}>
-                {plot}
-              </ResponsiveContainer>
-            );
-          })()}
+                  {layout.right ? (
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      hide={display?.y2Axis?.show === false}
+                      {...valueAxisProps(layout.right)}
+                      width={valueWidth(layout.right)}
+                    />
+                  ) : null}
+                </>
+              )}
+              <Tooltip
+                // Bars darken under the pointer, with a band behind thin ones; a line gets a faint guide.
+                cursor={
+                  !hasLines
+                    ? dense && { fill: "currentColor", fillOpacity: 0.08 }
+                    : { stroke: "currentColor", strokeOpacity: 0.2, strokeDasharray: "3 3" }
+                }
+                content={(props) => (
+                  <ChartTooltip
+                    {...(props as TooltipContentProps<number, string>)}
+                    spec={spec}
+                    series={series}
+                    xLabel={xLabel}
+                    partialAt={partialAt}
+                  />
+                )}
+              />
+              {marks.map(drawMark)}
+              {marks.map(drawTail)}
+              {layout.references.map((line, index) => (
+                <ReferenceLine
+                  key={`reference-${index}`}
+                  {...(across ? { x: line.value } : { y: line.value, yAxisId: line.axis })}
+                  stroke="currentColor"
+                  strokeOpacity={0.55}
+                  strokeDasharray="3 3"
+                  label={{
+                    value: line.label,
+                    position: across ? "insideTopRight" : "insideTopLeft",
+                    className: "fill-muted-foreground text-xs",
+                  }}
+                />
+              ))}
+              {range.selection ? (
+                <ReferenceArea
+                  yAxisId="left"
+                  {...range.selection}
+                  fill="currentColor"
+                  fillOpacity={0.08}
+                  strokeOpacity={0}
+                />
+              ) : null}
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
       </ChartFrame>
     </figure>

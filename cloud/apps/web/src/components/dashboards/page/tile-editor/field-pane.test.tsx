@@ -232,4 +232,14 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(pane().queryByRole("button", { name: "Created" })).toBeNull();
     expect(pane().getByRole("button", { name: "Region" })).toBeTruthy();
   });
+
+  it("groups by day when its date is picked, not by the moment", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open([{ ...fields[0]!, timeKeys: [{ name: "createdAt", label: "Created" }] }]);
+    await actor.click(pane().getByRole("button", { name: "Created" }));
+    expect(picked()).toEqual(["Created"]);
+    expect(pane().getByText("By day")).toBeTruthy();
+    await actor.click(pane().getByRole("button", { name: "Created" }));
+    expect(pane().queryByText("By day")).toBeNull();
+  });
 });

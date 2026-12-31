@@ -244,7 +244,29 @@ export function TileEditorForm({
       const picked = new Set([...resultFields(next), ...measureColumns(next)]);
       return { ...next, orderBy: next.orderBy.filter((order) => picked.has(order.field)) };
     });
+  // The dataset's own time field, then any others a tile may group its time by.
+  const [ownTime] = catalog?.timeKeys ?? [];
+  const timeField =
+    ownTime?.name ??
+    filterCatalog?.filters.find((option) => option.name === filterCatalog.dateFilter)?.field;
+  const groupsTime = (name: string) =>
+    Boolean(catalog?.timeField) &&
+    timeDimensions.has(name) &&
+    (name === timeField || Boolean(catalog?.timeKeys?.some((key) => key.name === name)));
+  /** The date the tile's periods are of, while it has them. */
+  const groupedTime = draft.by ? (draft.timeKey ?? timeField) : undefined;
   const pick = (patch: Partial<TileDraft>) => repick((current) => ({ ...current, ...patch }));
+  /** Groups by a field; by a date, that is a day at a time, not one row per moment. */
+  const pickGroup = (name: string) =>
+    pick(
+      groupsTime(name)
+        ? {
+            by: "day",
+            timeKey: name === timeField ? null : name,
+            dimensions: draft.dimensions.filter((picked) => !timeDimensions.has(picked)),
+          }
+        : { dimensions: [...draft.dimensions, name] },
+    );
   /** A change from the result controls: Top N may set the row limit, which its field shows. */
   const changeResult = (patch: Partial<TileDraft>) => {
     if ("limit" in patch) setLimitText(patch.limit == null ? "" : String(patch.limit));
@@ -708,8 +730,17 @@ export function TileEditorForm({
                           onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
                         },
                       ]
-                    : [],
-                onPick: (name) => pick({ dimensions: [...draft.dimensions, name] }),
+                    : name === groupedTime && timeDimensions.has(name)
+                      ? [
+                          {
+                            name,
+                            label: labelOf(name),
+                            note: `By ${draft.by}`,
+                            onRemove: () => pick({ by: null, timeKey: null }),
+                          },
+                        ]
+                      : [],
+                onPick: pickGroup,
                 missing: draft.dimensions
                   .filter((name) => missing.includes(name))
                   .map((name) => ({
@@ -718,7 +749,9 @@ export function TileEditorForm({
                     onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
                   })),
                 // A grain groups by time already: a date dimension would split every period.
-                hidden: draft.by ? timeDimensions : new Set<string>(),
+                hidden: new Set(
+                  draft.by ? [...timeDimensions].filter((name) => name !== groupedTime) : [],
+                ),
                 disabledReason: full(draft.dimensions),
               },
             ]}
@@ -808,7 +841,7 @@ export function TileEditorForm({
                         // A grain groups by time already: a date dimension would split every period.
                         hidden={new Set([...draft.dimensions, ...(draft.by ? timeDimensions : [])])}
                         disabledReason={full(draft.dimensions)}
-                        onPick={(name) => pick({ dimensions: [...draft.dimensions, name] })}
+                        onPick={pickGroup}
                       />
                     </SentenceRow>
                   </>
@@ -988,6 +1021,7 @@ export function TileEditorForm({
             fields={fields}
             onRows={setPreviewRows}
             view={dashboardFilters?.view}
+            filters={filterCatalog}
           />
         </div>
       </div>
