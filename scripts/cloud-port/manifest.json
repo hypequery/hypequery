@@ -1351,6 +1351,8 @@
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
+    "apps/web/src/lib/assistant/published-starters.test.ts": "Covers naming the dataset in matching chat suggestions.",
+    "apps/web/src/lib/assistant/published-starters.ts": "Names the dataset in chat suggestions that would otherwise read the same.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
@@ -5125,14 +5127,6 @@
     "apps/web/src/lib/assistant/prompts.ts": {
       "mode": "100644",
       "blob": "bba8d1591f3a4c9dc10e7e54e8f41b6f8207aa17"
-    },
-    "apps/web/src/lib/assistant/published-starters.test.ts": {
-      "mode": "100644",
-      "blob": "4ba238d0b403f62a47af6e11ac0da98c0b55cb29"
-    },
-    "apps/web/src/lib/assistant/published-starters.ts": {
-      "mode": "100644",
-      "blob": "2014699d95eab7b51f18621e33e733a3583ff0fb"
     },
     "apps/web/src/lib/assistant/record-context.ts": {
       "mode": "100644",
