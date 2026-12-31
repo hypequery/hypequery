@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RiAddLine as Plus } from "@remixicon/react";
@@ -128,13 +127,6 @@ export function DashboardsLanding({
         canEdit={canEdit}
         creating={creating}
         onCreate={create}
-        emptyAction={
-          chat ? (
-            <Link href="/chat" className="text-foreground underline">
-              Open chat
-            </Link>
-          ) : null
-        }
         newHint={chat ? "or ask chat: “dashboard of weekly revenue”" : null}
         wrapGrid={(grid) => <DashboardThemeScope theme={theme}>{grid}</DashboardThemeScope>}
         renderCard={(dashboard) => (

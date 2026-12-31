@@ -60,7 +60,6 @@ afterEach(cleanup);
 describe("Dashboards landing", () => {
   it("points to chat only where the project has one", () => {
     landing({ dashboards: [] });
-    expect(screen.getByRole("link", { name: "Open chat" })).toBeTruthy();
     expect(screen.getByText(/or ask chat/)).toBeTruthy();
     cleanup();
     landing({ dashboards: [], chat: false });
@@ -101,7 +100,7 @@ describe("Dashboards landing", () => {
     expect(screen.getByRole("tab", { name: "Shared with me 1", selected: true })).toBeTruthy();
     expect(cardTitles()).toEqual(["Customer retention"]);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Mine 0" }));
-    expect(screen.getByRole("status").textContent).toContain("No dashboards yet.");
+    expect(screen.getByRole("button", { name: /^New dashboard\s*or ask chat/ })).toBeTruthy();
   });
 
   it("says when nothing is shared yet", () => {
@@ -126,10 +125,10 @@ describe("Dashboards landing", () => {
     expect(screen.getByRole("status").textContent).toContain("No dashboards match “nothing”.");
   });
 
-  it("offers chat or a blank dashboard when there are none", () => {
+  it("shows only the New dashboard card when there are none", () => {
     landing({ dashboards: [] });
-    expect(screen.getByRole("status").textContent).toContain("No dashboards yet.");
-    expect(screen.getByRole("link", { name: "Open chat" }).getAttribute("href")).toBe("/chat");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open chat" })).toBeNull();
     expect(screen.getByRole("button", { name: /^New dashboard\s*or ask chat/ })).toBeTruthy();
   });
 
