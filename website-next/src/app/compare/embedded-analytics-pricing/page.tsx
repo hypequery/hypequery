@@ -54,7 +54,7 @@ const masterRows = [
   ['Preset (managed Superset)', 'Per user plus viewer bundles', 'Professional $20/user/month (annual) plus embedding add-on from $500/month for 50 viewers', 'Embedding is an add-on; SSO is Enterprise', 'Embedded viewer licences', src('https://preset.io/pricing/', 'preset.io/pricing')],
   ['Apache Superset', 'Open source', 'Free (Apache 2.0), self-hosted', 'None', 'Your infrastructure', src('https://superset.apache.org/', 'superset.apache.org')],
   ['Cube Cloud', 'Per developer plus hourly infrastructure', 'Premium: $80/developer/month plus hourly deployment ($1.20/hour dedicated)', 'Embedded dashboards and chat need Premium; SSO needs Enterprise', 'Developers, Viewer ($20) and Explorer ($40) seats, compute hours', src('https://cube.dev/pricing', 'cube.dev/pricing')],
-  ['ThoughtSpot Embedded', 'Per user or per customer', 'Developer: free for one year, up to 10 users and 25M rows. Enterprise: custom', 'Production use beyond the Developer limits', 'Users or customers', src('https://www.thoughtspot.com/pricing', 'thoughtspot.com/pricing')],
+  ['ThoughtSpot Embedded', 'Consumption, per user or per customer', 'Custom. A startup bundle with ThoughtSpot Analytics is $12,999/year (re-read December 31, 2026)', 'Every plan outside the startup bundle is quoted', 'Credits, users or customers', src('https://www.thoughtspot.com/pricing', 'thoughtspot.com/pricing')],
   ['Sigma', 'Not published', 'Custom pricing (contact sales)', 'Not published', 'Not published', src('https://help.sigmacomputing.com/docs/intro-to-embedded-analytics', 'help.sigmacomputing.com')],
   ['Looker', 'Platform plus per user', 'Custom pricing (contact sales); an Embed edition exists', 'Not published', 'Instance plus users; AI usage in data tokens', src('https://cloud.google.com/looker/pricing', 'cloud.google.com/looker/pricing')],
   ['GoodData', 'Platform fee plus per workspace', 'Custom pricing (contact sales)', 'Self-hosting and most AI features are Enterprise', 'Workspaces (usually one per customer)', src('https://www.gooddata.ai/pricing/', 'gooddata.ai/pricing')],
@@ -283,9 +283,9 @@ export default function EmbeddedAnalyticsPricingPage() {
           </Note>
           <Note name="ThoughtSpot Embedded">
             <p>
-              The Developer plan is free for a year with up to 10 users and 25 million rows, which is enough to build but
-              not to launch to 1,000 viewers. Enterprise is priced per user or per customer. ThoughtSpot says it does not
-              charge for LLM tokens.
+              Embedded pricing is quoted in three models: consumption, from 60,000 credits a year; per user; or per
+              customer. Startups that qualify can buy ThoughtSpot Analytics and Embedded together for $12,999 a year.
+              ThoughtSpot says it does not charge for LLM tokens. We re-read this on December 31, 2026.
             </p>
           </Note>
           <Note name="Cube Cloud">

@@ -4,7 +4,7 @@ description: "Every active way to run ClickHouse without operating it yourself, 
 seoTitle: "Managed ClickHouse Services and Pricing Compared (2026)"
 seoDescription: "ClickHouse Cloud, Tinybird, Altinity.Cloud, Aiven, Instaclustr, Elestio, Alibaba and Yandex compared on deployment, pricing and fit. DoubleCloud closed."
 pubDate: 2026-11-08
-updatedAt: 2026-12-13
+updatedAt: 2026-12-31
 heroImage: ""
 slug: managed-clickhouse-services-compared
 status: published
@@ -54,7 +54,7 @@ ClickHouse Cloud is the managed service run by ClickHouse, Inc., the company beh
 
 - Deployment: ClickHouse's cloud on AWS, Google Cloud and Azure, with 38 region codes on the [supported regions page](https://clickhouse.com/docs/products/cloud/reference/supported-regions), 21 of them public. [BYOC](https://clickhouse.com/docs/products/cloud/guides/infrastructure/deployment-options/byoc/overview) is generally available on all three clouds but "requires customers to sign a committed contract", and BYOC doesn't yet include the SQL console, ClickPipes or autoscaling.
 - Pricing: per the [pricing page](https://clickhouse.com/pricing), compute is metered per minute in compute units of 8 GiB RAM and 2 vCPUs. On AWS us-east-1 that is $0.2181 per unit-hour on Basic, $0.2985 on Scale and $0.3903 on Enterprise, plus $25.30 per TB-month of compressed storage. Idle services scale compute to zero.
-- Limits: Basic tops out at 1 TB of storage and 8 to 12 GiB of memory in one availability zone. Scale adds two or more zones, private networking and compute-compute separation.
+- Limits: Basic tops out at 1 TB of storage and 8 to 12 GiB of memory on one replica. Scale runs on [one replica or more](https://clickhouse.com/docs/products/cloud/features/large-single-replica-services) and adds private networking and compute-compute separation.
 - Extras: ClickPipes for managed ingestion, [Query API endpoints](https://clickhouse.com/docs/products/cloud/features/sql-console-features/query-endpoints) built from saved queries, and HTTPS, native and MySQL wire protocol access.
 
 It suits teams that want the fewest operational decisions and an intermittent or growing workload where paying per compute minute helps. [ClickHouse Cloud pricing](/clickhouse-cloud-pricing) has the plan table and worked monthly costs.

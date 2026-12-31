@@ -5,6 +5,7 @@ import { compareRelatedLinks } from '@/data/related-pages';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { HubFaq, HubSection, HubShell, HubSources, HubTable } from '@/components/hub-page';
+import { HubNextStep } from '@/components/hub-next-step';
 import { marketing } from '@/components/ui/marketing';
 import { absoluteUrl, ogImage } from '@/lib/site';
 import { faqJsonLd, itemListJsonLd, techArticleJsonLd, type FaqItem } from '@/lib/structured-data';
@@ -14,12 +15,14 @@ import { updatedFor } from '@/data/page-dates';
 const PATH = '/compare/embedded-analytics-platforms';
 const TITLE = '15 Embedded Analytics Platforms Compared for SaaS Teams';
 const DESCRIPTION =
-  'Compare 15 embedded analytics tools by who builds the dashboard, how tenants are isolated, ClickHouse support and pricing. Includes a two-tenant evaluation checklist.';
+  'Compare 15 embedded analytics tools by who builds the dashboard, how tenants are isolated, ClickHouse support and price, with a shortlist for each case.';
 const PUBLISHED = '2026-11-12';
 const UPDATED = updatedFor(PATH);
 const VERIFIED_ON = 'November 12, 2026';
 // Qrvey, Databrain and Reveal were added later and checked on this date.
 const ADDED_VERIFIED_ON = 'November 18, 2026';
+// Pricing re-read on this date for Cube, Embeddable, Luzmo, Metabase, Preset, Databrain and ThoughtSpot only.
+const PRICES_RECHECKED_ON = 'December 31, 2026';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -73,7 +76,7 @@ const categories: Category[] = [
         id: 'cube',
         name: 'Cube',
         url: 'https://cube.dev',
-        what: 'The most widely used open-source semantic layer (Cube Core, Apache 2.0, about 21,200 GitHub stars), with Cube Cloud adding hosted agents, analytics chat and embedded dashboards on top.',
+        what: 'The most widely used open-source semantic layer (Cube Core, Apache 2.0, about 21,800 GitHub stars), with Cube Cloud adding hosted agents, analytics chat and embedded dashboards on top.',
         embedding: 'REST, GraphQL and a Postgres-wire SQL API for headless use; chat and dashboard iframes and a React Embed SDK on Premium and Enterprise.',
         tenancy: 'A security context from a signed JWT, applied with queryRewrite and up to nine multitenancy options.',
         pricing: <>Seats per developer ($40 Starter, $80 Premium) with infrastructure billed by the hour; a free tier; Enterprise by quote. See {pricingLink}.</>,
@@ -150,10 +153,10 @@ const categories: Category[] = [
         url: 'https://www.thoughtspot.com',
         what: 'ThoughtSpot’s search and AI analytics, packaged for embedding in apps, with a native ClickHouse connector.',
         embedding: 'The Visual Embed SDK (JavaScript, iframe-based) for charts, Liveboards and search, plus REST APIs.',
-        tenancy: 'Its pricing page lists row-level security and multi-tenancy by organisation.',
-        pricing: <>Developer plan free for one year (up to 10 users, 25M rows); Enterprise custom. See {pricingLink}.</>,
+        tenancy: 'Row-level security inside one shared Org, or a separate Org per customer.',
+        pricing: <>Custom, in three models: by consumption (from 60,000 credits a year), per user, or per customer. A startup bundle with ThoughtSpot Analytics is published at $12,999 a year. See {pricingLink}.</>,
         bestFor: 'Natural-language search and AI answers inside your product.',
-        watchOut: 'The free plan is for building, not launching. Which Enterprise features sit in which tier is not shown in text on the pricing page.',
+        watchOut: 'Outside the startup bundle, no embedded price is published. The three models scale on different things, so ask for a quote on each at your expected customer count.',
       },
       {
         id: 'gooddata',
@@ -192,12 +195,12 @@ const categories: Category[] = [
         id: 'databrain',
         name: 'Databrain',
         url: 'https://www.usedatabrain.com',
-        what: 'An analytics platform with paid builder seats and free viewers, a metric store and an AI agent. Embedded analytics, white-labelling and multi-tenancy are part of its Enterprise plan.',
+        what: 'An analytics platform with paid builder seats and free viewers, a metric store and an AI agent. Embedded analytics is sold separately, as a Growth plan on its cloud or an Enterprise plan you can self-host.',
         embedding: 'Web components from an npm package that works with React, Vue and Angular, authorised with a guest token created through its API.',
         tenancy: 'A clientId on the guest token, mapped to a tenant column in shared tables or to a schema or database per tenant.',
-        pricing: <>Solo $39, Team $199 and Business $3,125 a month are published. Embedding is Enterprise only, quoted per instance with unlimited tenants and viewers.</>,
-        bestFor: 'Teams who want a per-instance embedded licence with unlimited viewers, self-hosted if needed.',
-        watchOut: 'None of the published plans include embedding. Its docs warn that tables without a client mapping stay unfiltered under automatic client scope.',
+        pricing: <>Embedding is a flat annual quote on the Growth and Enterprise plans, with unlimited tenants, end users and embeds on Growth. The published Solo ($39) and Team ($199) monthly plans are for internal analytics.</>,
+        bestFor: 'Teams who want a flat embedded licence with unlimited viewers, self-hosted if needed.',
+        watchOut: 'No embedded price is published. Its docs warn that tables without a client mapping stay unfiltered under automatic client scope.',
       },
       {
         id: 'reveal',
@@ -284,7 +287,7 @@ const masterRows = [
   ['GoodData', 'Embedded BI', 'iframe, Web Components, React SDK', 'Workspaces with data filters', 'Yes', 'Enterprise, on demand', 'Platform fee plus workspaces'],
   ['Sisense', 'Embedded BI', 'iframe, Compose SDK', 'Enterprise multi-tenant architecture', 'Not confirmed', 'Enterprise on-premises', 'Quote'],
   ['Qrvey', 'Embedded BI', 'JavaScript components, no iframes', 'Tenant scopes with row and column policies', 'Not confirmed', 'Yes (your cloud by default)', 'Flat rate, quote'],
-  ['Databrain', 'Embedded BI', 'Web components with a guest token', 'clientId on the guest token', 'Yes', 'Enterprise', 'Per instance, quote'],
+  ['Databrain', 'Embedded BI', 'Web components with a guest token', 'clientId on the guest token', 'Yes', 'Enterprise', 'Flat annual, quote'],
   ['Reveal', 'Embedded BI', 'Native SDK, Web Components', 'Tenant isolation at data and session layers', 'Yes', 'Yes (cloud or on-premises)', 'Fixed price, quote'],
   ['Metabase', 'BI with embedding', 'Web components, React SDK, iframe', 'Tenants with SSO, or locked parameters', 'Yes', 'Yes', 'Plan fee plus per user'],
   ['Power BI Embedded', 'BI with embedding', 'JS and .NET SDKs, iframe', 'RLS or workspace per tenant', 'Via connector and gateway', 'Not checked (embedding runs on Azure capacity)', 'Capacity per hour'],
@@ -324,6 +327,21 @@ const faqItems: FaqItem[] = [
       'Of the 15 platforms here, hypequery, Cube, Embeddable, Luzmo, ThoughtSpot, GoodData, Databrain, Reveal, Metabase, Looker and Superset document ClickHouse connections. Sigma’s ClickHouse connector is in beta, Power BI connects through an ODBC-based connector and a data gateway, and support in Sisense and Qrvey could not be confirmed.',
   },
   {
+    question: 'Which embedded analytics products let customers explore their own data?',
+    answer:
+      'Luzmo has an embedded editor your customers can use. ThoughtSpot embeds natural-language search, Sigma embeds an assistant beside its dashboards, and Metabase offers interactive embeds with SSO. In each one, test that a customer’s saved and exported reports stay limited to their own rows.',
+  },
+  {
+    question: 'Which embedded analytics platforms have flexible APIs?',
+    answer:
+      'Cube serves metrics over REST, GraphQL and a Postgres-compatible SQL API. hypequery serves typed HTTP endpoints with an OpenAPI spec, React hooks and MCP tools. If you want vendor charts driven from code, look at Luzmo’s Flex SDK, Sisense’s Compose SDK and GoodData’s React SDK.',
+  },
+  {
+    question: 'What embedded analytics software should a growing SaaS company consider?',
+    answer:
+      'Look first at what the price grows with. Metabase Pro charges per signed-in user and GoodData per workspace, so both rise as you add customers. Embeddable, Qrvey and Databrain Growth quote a flat price. Cube Cloud charges for developer seats and compute, and hypequery and Superset are free to run on your own servers.',
+  },
+  {
     question: 'What happened to Explo?',
     answer:
       'Omni announced it had acquired Explo on October 22, 2025, and said Explo customers would migrate to Omni over the following 12 months. Explo’s site now shows an “Explo is joining Omni” banner and its pricing page returns a 404.',
@@ -335,7 +353,7 @@ const sources = [
   { vendor: 'Embeddable', urls: ['https://embeddable.com/pricing', 'https://docs.embeddable.com/deployment/embedding', 'https://docs.embeddable.com/data-modeling/row-level-security/access-policies', 'https://docs.embeddable.com/deployment/deployment-regions'] },
   { vendor: 'Luzmo', urls: ['https://www.luzmo.com/pricing', 'https://developer.luzmo.com/guide/dashboard-embedding--embed-into-application', 'https://developer.luzmo.com/guide/dashboard-embedding--handling-multi-tenant-data'] },
   { vendor: 'Sigma', urls: ['https://help.sigmacomputing.com/docs/intro-to-embedded-analytics', 'https://help.sigmacomputing.com/docs/connect-to-clickhouse'] },
-  { vendor: 'ThoughtSpot', urls: ['https://www.thoughtspot.com/pricing', 'https://developers.thoughtspot.com/docs/getting-started', 'https://clickhouse.com/docs/integrations/connectors/data-visualization/thoughtspot-and-clickhouse'] },
+  { vendor: 'ThoughtSpot', urls: ['https://www.thoughtspot.com/pricing', 'https://developers.thoughtspot.com/docs/getting-started', 'https://developers.thoughtspot.com/docs/multi-tenancy', 'https://clickhouse.com/docs/integrations/connectors/data-visualization/thoughtspot-and-clickhouse'] },
   { vendor: 'GoodData', urls: ['https://www.gooddata.ai/pricing/', 'https://www.gooddata.ai/docs/cloud/connect-data/create-data-sources/clickhouse/'] },
   { vendor: 'Sisense', urls: ['https://www.sisense.com/plans/', 'https://www.sisense.com/ai-analytics-platform/compose-sdk/'] },
   { vendor: 'Qrvey', urls: ['https://qrvey.com/pricing/', 'https://qrvey.com/embedded-analytics/', 'https://qrvey.com/multi-tenant-analytics/'] },
@@ -389,13 +407,18 @@ export default function EmbeddedAnalyticsPlatformsPage() {
       updated={UPDATED}
       lead={
         <p>
-          Who needs to change a chart after launch? That decision narrows the field faster than a feature list.
-          Compare 15 tools by embedding method, tenant isolation, ClickHouse support and cost. We build hypequery,
-          one of the options below.
+          If non-engineers will build the dashboards, shortlist Luzmo, GoodData or Embeddable. If customers need to
+          explore data themselves, try Sigma, ThoughtSpot or Metabase. If your engineers own the UI, compare Cube and
+          hypequery. Superset and Metabase cost the least in licences if you can host them. All 15 are compared below
+          on embedding, tenant isolation, ClickHouse support and{' '}
+          <Link href="/compare/embedded-analytics-pricing" className={inlineLink}>
+            price
+          </Link>
+          . We build hypequery.
         </p>
       }
       primaryCta={{ href: '#master-table', label: 'Compare all 15', target: 'listicle_table' }}
-      secondaryCta={{ href: '/compare/embedded-analytics-pricing', label: 'Pricing compared', target: 'listicle_pricing' }}
+      secondaryCta={{ href: '/docs/quick-start', label: 'On ClickHouse? Try hypequery free', target: 'docs_quick_start' }}
       definition={{
         term: 'What is an embedded analytics platform?',
         body: (
@@ -472,7 +495,12 @@ export default function EmbeddedAnalyticsPlatformsPage() {
         id="master-table"
         eyebrow="Full comparison"
         title="Embedded analytics tools: all 15 side by side"
-        intro={<p>Use this table to narrow the list by architecture, tenant model, ClickHouse support and cost.</p>}
+        intro={
+          <p>
+            Of the 15, 11 document a ClickHouse connection and 6 publish a starting price or are free to run: Cube,
+            hypequery, Luzmo, Metabase, Power BI and Superset. For most of the others, embedding starts with a sales call.
+          </p>
+        }
       >
         <HubTable
           caption={`15 embedded analytics platforms compared, verified ${VERIFIED_ON} and ${ADDED_VERIFIED_ON}`}
@@ -483,9 +511,19 @@ export default function EmbeddedAnalyticsPlatformsPage() {
           })}
         />
         <p className="mt-4 text-xs leading-5 text-text-dim">
-          We checked Qrvey, Databrain and Reveal on {ADDED_VERIFIED_ON}. “Not checked” means the vendor’s pages we read did not answer the question.
+          We checked Qrvey, Databrain and Reveal on {ADDED_VERIFIED_ON}, and re-read pricing for Cube, Embeddable, Luzmo, Metabase, Preset, Databrain and ThoughtSpot on {PRICES_RECHECKED_ON}. “Not checked” means the vendor’s pages we read did not answer the question.
         </p>
       </HubSection>
+
+      <HubNextStep location="embedded_platforms_after_table" title="Engineers own the UI, and the data is in ClickHouse?">
+        <p>
+          We built hypequery for teams in this position. Define a metric and its tenant key once in TypeScript or Python, then
+          serve it to your dashboards, public API and AI agents. A query without a trusted tenant throws, so a missing
+          filter can&rsquo;t show one customer another&rsquo;s rows. It is open source and free. The quick start ends
+          with a dataset you can query by name, and it runs on{' '}
+          <Link href="/docs/chdb" className={inlineLink}>chDB</Link> if you have no server to hand.
+        </p>
+      </HubNextStep>
 
       <HubSection
         eyebrow="Method"
@@ -707,7 +745,7 @@ export default function EmbeddedAnalyticsPlatformsPage() {
 
       <RelatedPages band title="Related comparisons and docs" pages={compareRelatedLinks(PATH)} />
 
-      <HubSources checkedOn={`${VERIFIED_ON}, and ${ADDED_VERIFIED_ON} for Qrvey, Databrain and Reveal`} sources={sources} />
+      <HubSources checkedOn={`${VERIFIED_ON}, and ${ADDED_VERIFIED_ON} for Qrvey, Databrain and Reveal, with prices re-read as noted under the table`} sources={sources} />
     </HubShell>
   );
 }

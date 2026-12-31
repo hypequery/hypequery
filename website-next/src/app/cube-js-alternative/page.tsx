@@ -306,7 +306,7 @@ export default function CubeAlternativesPage() {
         intro={
           <>
             <p>
-              Cube is the most widely adopted open-source semantic layer: about 21,200 stars on GitHub, and Cube Core is
+              Cube is the most widely adopted open-source semantic layer: about 21,800 stars on GitHub, and Cube Core is
               Apache 2.0. Models are YAML or JavaScript files that define measures, dimensions, joins and access rules
               once, and Cube serves them over REST, GraphQL and a SQL API that speaks the Postgres wire protocol, so BI
               tools that connect to Postgres can connect to Cube. The{' '}

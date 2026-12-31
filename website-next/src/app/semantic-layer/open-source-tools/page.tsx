@@ -9,6 +9,7 @@ import {
   spokeBreadcrumbs,
   spokeMetadata,
 } from '@/components/semantic-layer-parts';
+import { HubNextStep } from '@/components/hub-next-step';
 import { marketing } from '@/components/ui/marketing';
 import { faqJsonLd, type FaqItem } from '@/lib/structured-data';
 import { updatedFor } from '@/data/page-dates';
@@ -21,20 +22,21 @@ const UPDATED = updatedFor(PATH);
 // Every vendor claim was checked on the project's own repository, docs or package registry on this date.
 // See seo-verification-log.md. Star counts drift; re-check them with the rest of the page.
 const VERIFIED_ON = 'November 13, 2026';
+const STARS_CHECKED_ON = 'December 31, 2026';
 
 export const metadata = spokeMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
 
 const extLink = 'underline decoration-border-strong underline-offset-4 hover:text-accent';
 
 const comparisonRows = [
-  ['Cube Core', 'Apache 2.0 backend, MIT client', 'YAML or JavaScript model files', 'A service', 'Many, including ClickHouse', 'REST, GraphQL, SQL over the Postgres protocol', 'Hosted MCP server in Cube Cloud', '21.2k'],
-  ['Wren AI', 'Apache 2.0 (docs CC BY 4.0)', 'MDL (Modeling Definition Language)', 'A service and CLI, on Apache DataFusion', '22+ connectors, including ClickHouse', 'Governed text-to-SQL, CLI', 'Included', '18.2k'],
-  ['Lightdash', 'MIT, except the commercial ee/ directory', 'dbt YAML or standalone Lightdash YAML', 'A BI application', 'BigQuery, Snowflake, Redshift, Databricks, Postgres, Trino, ClickHouse and more', 'The Lightdash app', 'Lightdash Cloud, or self-hosted with an Enterprise licence', '6.2k'],
-  ['dbt MetricFlow', 'Apache 2.0 (from v0.209.0)', 'YAML in a dbt project', 'A Python library and the mf CLI', 'Hosted Semantic Layer: Snowflake, BigQuery, Databricks, Redshift, Postgres, Trino', 'CLI locally; GraphQL, JDBC and Python SDK on paid dbt plans', 'dbt MCP server (Apache 2.0)', '1.9k'],
+  ['Cube Core', 'Apache 2.0 backend, MIT client', 'YAML or JavaScript model files', 'A service', 'Many, including ClickHouse', 'REST, GraphQL, SQL over the Postgres protocol', 'Hosted MCP server in Cube Cloud', '21.8k'],
+  ['Wren AI', 'Apache 2.0 (docs CC BY 4.0)', 'MDL (Modeling Definition Language)', 'A service and CLI, on Apache DataFusion', '22+ connectors, including ClickHouse', 'Governed text-to-SQL, CLI', 'Included', '18.7k'],
+  ['Lightdash', 'MIT, except the commercial ee/ directory', 'dbt YAML or standalone Lightdash YAML', 'A BI application', 'BigQuery, Snowflake, Redshift, Databricks, Postgres, Trino, ClickHouse and more', 'The Lightdash app', 'Lightdash Cloud, or self-hosted with an Enterprise licence', '6.3k'],
+  ['dbt MetricFlow', 'Apache 2.0 (from v0.209.0)', 'YAML in a dbt project', 'A Python library and the mf CLI', 'Hosted Semantic Layer: Snowflake, BigQuery, Databricks, Redshift, Postgres, Trino', 'CLI locally; GraphQL, JDBC and Python SDK on paid dbt plans', 'dbt MCP server (Apache 2.0)', '2.0k'],
   ['Malloy', 'MIT', 'Malloy, a modelling and query language that compiles to SQL', 'A compiler, plus Malloy Publisher to serve models', 'BigQuery, Snowflake, DuckDB, MotherDuck, PostgreSQL, MySQL, Trino, Presto, Databricks', 'Malloy queries; REST through Publisher', 'Malloy Publisher (MIT)', '2.6k'],
-  ['hypequery', 'Apache 2.0', 'TypeScript or Python modules (Python in beta)', 'A library inside your backend', 'ClickHouse and Postgres (Postgres from TypeScript)', 'In-process calls, HTTP with OpenAPI, React hooks', '@hypequery/mcp, no raw SQL tool', '105'],
-  ['Boring Semantic Layer', 'MIT', 'Python models on Ibis', 'A Python library', 'Ibis backends such as DuckDB, Snowflake, BigQuery, PostgreSQL', 'Python API', 'Built in', '490'],
-  ['AtScale SML', 'Apache 2.0 (the language only)', 'SML: YAML in Git', 'A model format; the AtScale engine is commercial', 'Through AtScale', 'Through AtScale', 'Through AtScale (read-only tools)', '179'],
+  ['hypequery', 'Apache 2.0', 'TypeScript or Python modules (Python in beta)', 'A library inside your backend', 'ClickHouse and Postgres (Postgres from TypeScript)', 'In-process calls, HTTP with OpenAPI, React hooks', '@hypequery/mcp, no raw SQL tool', '111'],
+  ['Boring Semantic Layer', 'MIT', 'Python models on Ibis', 'A Python library', 'Ibis backends such as DuckDB, Snowflake, BigQuery, PostgreSQL', 'Python API', 'Built in', '501'],
+  ['AtScale SML', 'Apache 2.0 (the language only)', 'SML: YAML in Git', 'A model format; the AtScale engine is commercial', 'Through AtScale', 'Through AtScale', 'Through AtScale (read-only tools)', '186'],
 ];
 
 type Tool = {
@@ -168,6 +170,26 @@ const faqItems: FaqItem[] = [
       'Wren AI, Malloy (through Malloy Publisher), Boring Semantic Layer and hypequery ship MCP servers under open-source licences. dbt’s MCP server is Apache 2.0, though its Semantic Layer tools need a paid plan. Cube’s MCP server is part of Cube Cloud, and Lightdash’s needs Lightdash Cloud or an Enterprise licence.',
   },
   {
+    question: 'Which open-source semantic layers can you self-host?',
+    answer:
+      'Cube Core, Wren AI and Lightdash run as services on your own servers. MetricFlow, Boring Semantic Layer and hypequery are libraries, so they run wherever your code runs. Malloy models can be served with Malloy Publisher. AtScale’s SML is only a model format; its query engine is commercial.',
+  },
+  {
+    question: 'Which semantic layer works with BigQuery?',
+    answer:
+      'Cube Core, Wren AI, Lightdash, MetricFlow, Malloy and Boring Semantic Layer all list BigQuery. MetricFlow or Lightdash fit best if your models are already in dbt. hypequery does not support BigQuery.',
+  },
+  {
+    question: 'Which semantic layer should sit behind a text-to-SQL agent?',
+    answer:
+      'Wren AI if the agent should write SQL that is checked against a governed model, across several databases. If the agent should never write SQL, give it a fixed set of metrics to call: hypequery does this on ClickHouse and Postgres through an MCP server with no raw SQL tool. Cube’s MCP server needs Cube Cloud.',
+  },
+  {
+    question: 'Which semantic layer tools work alongside dbt?',
+    answer:
+      'MetricFlow and Lightdash both read metric definitions from a dbt project. The other tools here keep their own model files, which can point at the tables dbt builds.',
+  },
+  {
     question: 'What is Apache Ossie (Open Semantic Interchange)?',
     answer:
       'Apache Ossie, formerly Open Semantic Interchange (OSI), is an Apache 2.0 specification for writing down semantic models so tools can exchange them. It is in the Apache Incubator. The latest released spec is 0.1.1, from December 2025. It is a format, not a semantic layer you can query.',
@@ -275,13 +297,14 @@ export default function OpenSourceSemanticLayerToolsPage() {
       updated={UPDATED}
       lead={
         <p>
-          Eight open-source semantic layers and one open spec, compared by licence, how you write the model, which
-          databases they reach, how you query them and whether AI agents can use them over MCP. Each claim was checked
-          against the project&rsquo;s own repository or docs on {VERIFIED_ON}.
+          Choose Cube Core to serve many databases and BI tools from one service. Choose MetricFlow if you already model
+          in dbt, Wren AI for natural-language questions, and hypequery to build analytics into your own product on
+          ClickHouse. We make hypequery, so its limits are listed with the rest. The table compares eight tools on
+          licence, databases, APIs and MCP, checked against each project&rsquo;s own repository or docs.
         </p>
       }
       primaryCta={{ href: '#comparison', label: 'Compare all eight', target: 'oss_sl_table' }}
-      secondaryCta={{ href: '/clickhouse-semantic-layer', label: 'On ClickHouse? See hypequery', target: 'clickhouse_semantic_layer' }}
+      secondaryCta={{ href: '/docs/quick-start', label: 'On ClickHouse? Try hypequery free', target: 'docs_quick_start' }}
       definition={{
         term: 'What counts as an open-source semantic layer?',
         body: (
@@ -312,7 +335,7 @@ export default function OpenSourceSemanticLayerToolsPage() {
             <Link href="/semantic-layer/dbt-metricflow" className={inlineLink}>MetricFlow</Link>.
             For a ClickHouse application, compare an in-process library with a separate service.
             Test the same metric on two tenants and compare the generated SQL, deployment steps and access rules.
-            GitHub stars are rounded as of {VERIFIED_ON}.
+            Tool details were checked on {VERIFIED_ON}, and GitHub stars on {STARS_CHECKED_ON}.
           </p>
         }
       >
@@ -322,6 +345,15 @@ export default function OpenSourceSemanticLayerToolsPage() {
           rows={comparisonRows}
         />
       </HubSection>
+
+      <HubNextStep location="oss_sl_after_table" title="Building analytics into your own product on ClickHouse?">
+        <p>
+          hypequery is a library you import, so there is no extra service to deploy. Write a dataset in TypeScript or
+          Python and serve it to your API, React components and AI agents, with every query limited to one customer by
+          its tenant key. The quick start ends with an orders dataset you can query by name. It runs on{' '}
+          <Link href="/docs/chdb" className={inlineLink}>chDB</Link> if you have no ClickHouse server to hand.
+        </p>
+      </HubNextStep>
 
       <HubSection band eyebrow="The tools" title="Eight open-source semantic layers">
         <div className="grid gap-5 lg:grid-cols-2">

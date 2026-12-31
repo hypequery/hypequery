@@ -78,7 +78,7 @@ export function SemanticLayerNextStep({ location }: { location: string }) {
           <h2 className="mt-3 text-2xl font-normal tracking-[-0.03em] text-text">Define a semantic layer in your own codebase</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
             hypequery datasets are TypeScript or Python files: dimensions, measures, joins and a tenant key, served to
-            your API, React hooks and AI agents over MCP. Open source, for ClickHouse.
+            your API, React hooks and AI agents over MCP. Open source, for ClickHouse and Postgres.
           </p>
         </div>
         <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">
