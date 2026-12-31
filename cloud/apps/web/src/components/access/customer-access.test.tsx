@@ -124,11 +124,20 @@ describe("Customer access", () => {
         },
       });
       render(<CustomerAccess canManage layout="sections" onSettledChange={settledChange} />);
-      const warning = await screen.findByText(/any API key reads every customer's rows/);
-      // One warning, in the step that settles it.
+      const warning = await screen.findByText(
+        /1 dataset with customers' rows has no tenant key, so any API key can read/,
+      );
+      // One warning, with how to fix it.
       expect(screen.getAllByRole("note")).toEqual([warning.closest("[role=note]")]);
+      expect(
+        screen.getByRole("link", { name: "How to set a tenant key" }).getAttribute("href"),
+      ).toBe("https://hypequery.com/docs/datasets/multi-tenancy#declare-the-tenant-key");
       expect(screen.queryByText(/Not set up/)).toBeNull();
       expect(settledChange).not.toHaveBeenCalledWith(true);
+      // Dismissed, the dataset still says it in the list.
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByRole("note")).toBeNull();
+      expect(screen.getByText(/Every customer's rows are readable/)).toBeTruthy();
       cleanup();
     }
   });

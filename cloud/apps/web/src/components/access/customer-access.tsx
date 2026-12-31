@@ -1,9 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { RiArrowDownSLine as Chevron, RiCheckboxCircleLine as Done } from "@remixicon/react";
+import {
+  RiArrowDownSLine as Chevron,
+  RiCheckboxCircleLine as Done,
+  RiCloseLine as Close,
+} from "@remixicon/react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { CustomerScopeReview } from "@/components/access/customer-scope-review";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import {
   Dialog,
@@ -21,6 +25,7 @@ import {
   CUSTOMER_ACCESS_MODE_ORDER,
   CUSTOMER_ACCESS_DOCS,
   RECOMMENDED_ACCESS_MODE,
+  TENANT_KEY_DOCS,
   customerAccessDone,
   type CustomerAccessMode,
 } from "@/lib/customer-access/access-mode";
@@ -31,12 +36,14 @@ import {
   type PermissionSetSummary,
 } from "@/lib/customer-access/client";
 import { errorMessage } from "@/lib/client/error-message";
+import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
 import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-form";
 import { IdentityProviderForm } from "./identity-provider-form";
 import { ProveIt } from "./prove-it";
 import { ServerKeySetup } from "./server-key-setup";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { ExternalLink } from "@/components/ui/external-link";
 
 /** A step's heading id, which the "Not set up" note links to. */
 const stepId = (number: number) => `customer-access-step-${number}`;
@@ -137,7 +144,14 @@ export function CustomerAccess({
   const [sets, setSets] = useState<readonly PermissionSetSummary[]>([]);
   const [choice, setChoice] = useState<CustomerAccessMode | null>(null);
   // Null until the scope review has answered, so the page never claims "not set up" too early.
-  const [scopeAnswer, setScopeSettled] = useState<boolean | null>(null);
+  const [scopeAnswer, setScopeAnswer] = useState<boolean | null>(null);
+  const [unscoped, setUnscoped] = useState(0);
+  // Dismissed for this many datasets, on this visit: another one brings it back.
+  const [dismissedAt, setDismissedAt] = useState(0);
+  const setScopeSettled = useCallback((settled: boolean, unsettled: number) => {
+    setScopeAnswer(settled);
+    setUnscoped(unsettled);
+  }, []);
   // Whether setup was already complete when the page first knew; then the steps start folded away.
   const [arrivedDone, setArrivedDone] = useState<boolean | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -171,8 +185,9 @@ export function CustomerAccess({
   const scopeKnown = view !== null && (view.release === null || scopeAnswer !== null);
   const scopeSettled = scopeAnswer === true;
   const done = customerAccessDone({ mode, scopeSettled });
-  // The first step says so itself, right at the top, so there's no notice above it.
-  const atRisk = view !== null && view.release !== null && !scopeSettled;
+  const warned = unscoped > dismissedAt;
+  // Nothing at risk: the rest can wait until there are customers.
+  const notSetUp = view !== null && (view.release === null || scopeSettled);
   if (scopeKnown && arrivedDone === null) setArrivedDone(done);
   // Only finished setup folds away, so a step left to do is always on the page.
   const folded = arrivedDone === true && done && !reviewing;
@@ -262,10 +277,35 @@ export function CustomerAccess({
             </Button>
           ) : null}
         </div>
-      ) : atRisk && !testButton ? null : (
+      ) : !warned && !notSetUp && !testButton ? null : (
         <div className="flex flex-wrap items-center gap-3">
-          {atRisk ? null : (
-            // Nothing at risk: a project with no customers can stay here.
+          {warned ? (
+            <Callout variant="warning" className="min-w-0 flex-1 items-center">
+              <span className="flex items-center justify-between gap-3">
+                <span>
+                  {plural(unscoped, "dataset")} with customers&apos; rows{" "}
+                  {unscoped === 1 ? "has" : "have"} no tenant key, so any API key can read every
+                  customer&apos;s rows.{" "}
+                  <ExternalLink
+                    href={TENANT_KEY_DOCS}
+                    className="font-medium text-inherit underline hover:text-inherit"
+                  >
+                    How to set a tenant key
+                  </ExternalLink>
+                </span>
+                <IconButton
+                  type="button"
+                  variant="ghost"
+                  tooltip="Dismiss"
+                  aria-label="Dismiss"
+                  className="-my-1.5 size-7 shrink-0"
+                  onClick={() => setDismissedAt(unscoped)}
+                >
+                  <Close aria-hidden className="size-4" />
+                </IconButton>
+              </span>
+            </Callout>
+          ) : notSetUp ? (
             <Callout className="min-w-0 flex-1">
               Not set up. When your customers need access, choose{" "}
               <a
@@ -282,7 +322,7 @@ export function CustomerAccess({
               </a>
               .
             </Callout>
-          )}
+          ) : null}
           {testButton}
         </div>
       )}

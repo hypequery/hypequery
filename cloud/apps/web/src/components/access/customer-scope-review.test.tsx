@@ -36,12 +36,12 @@ describe("customer scope review", () => {
     vi.stubGlobal("fetch", fetch);
     render(<CustomerScopeReview release="rel_1" onSettledChange={settled} />);
 
-    expect(await screen.findByText(/1 dataset holds customers. rows/)).toBeTruthy();
+    expect(await screen.findByText(/Every customer's rows are readable/)).toBeTruthy();
     expect(screen.getByText(/Each customer sees only their rows \(by tenant_id\)/)).toBeTruthy();
-    expect(settled).toHaveBeenLastCalledWith(false);
+    expect(settled).toHaveBeenLastCalledWith(false, 1);
 
     await user.click(screen.getByRole("button", { name: "It's shared on purpose" }));
-    await waitFor(() => expect(settled).toHaveBeenLastCalledWith(true));
+    await waitFor(() => expect(settled).toHaveBeenLastCalledWith(true, 0));
     expect(JSON.parse(String((fetch.mock.calls[1] as [string, RequestInit])[1].body))).toEqual({
       dataset: "orders",
     });

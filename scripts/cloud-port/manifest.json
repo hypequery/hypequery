@@ -1151,7 +1151,7 @@
     "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
     "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Covers folding the steps to scope a dataset in code.",
-    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold. Shows unscoped datasets as a warning, and claims nothing when they can't be read.",
+    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. The steps to scope a dataset in code expand and fold. Leaves the warning to the page, and claims nothing when they can't be read.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",

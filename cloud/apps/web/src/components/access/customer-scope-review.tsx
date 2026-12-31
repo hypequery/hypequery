@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { RiArrowDownSLine as Chevron } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { errorMessage } from "@/lib/client/error-message";
 import { requestJson, withJson } from "@/lib/client/fetch";
@@ -156,7 +155,8 @@ export function CustomerScopeReview({
   titled?: boolean;
   /** The live release; nothing to review before one, and a new one is reviewed afresh. */
   release: string | null;
-  onSettledChange: (settled: boolean) => void;
+  /** Whether it's settled, and how many datasets aren't; that's 0 too when they can't be read. */
+  onSettledChange: (settled: boolean, unsettled: number) => void;
   /** Its frame; Customer access draws its own around it. */
   className?: string;
 }) {
@@ -173,7 +173,7 @@ export function CustomerScopeReview({
     (result: ScopeState) => {
       setState(result);
       setArrivedSettled((arrived) => arrived ?? result.unsettled === 0);
-      onSettledChange(result.live && result.unsettled === 0);
+      onSettledChange(result.live && result.unsettled === 0, result.unsettled);
     },
     [onSettledChange],
   );
@@ -184,7 +184,7 @@ export function CustomerScopeReview({
     } catch (failure) {
       setLoadError(errorMessage(failure, "Could not load customer access."));
       // Unknown counts as unsettled, so whoever waits on the answer isn't left waiting.
-      onSettledChange(false);
+      onSettledChange(false, 0);
     }
   }, [apply, onSettledChange]);
   useEffect(() => {
@@ -208,11 +208,7 @@ export function CustomerScopeReview({
         {titled ? (
           <p className="text-base font-medium">Which data does each customer see?</p>
         ) : null}
-        {state?.unsettled ? (
-          <Callout variant="warning">
-            {`${state.unsettled} dataset${state.unsettled === 1 ? " holds" : "s hold"} customers' rows but no tenant key, so any API key reads every customer's rows. Scope it, or confirm it's shared.`}
-          </Callout>
-        ) : state ? (
+        {state && !state.unsettled ? (
           <p className="text-base text-muted-foreground">{settledSummary(state.datasets)}</p>
         ) : null}
       </div>
