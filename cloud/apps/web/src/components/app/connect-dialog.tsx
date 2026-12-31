@@ -135,7 +135,7 @@ export function ConnectDialog({
   disabled?: boolean;
   /** How the app identifies signed-in users, from Customer access. */
   accessMode?: ConnectAccessMode;
-  /** Whether Customer access is done for the live release; null when unknown. */
+  /** Whether a way to identify the app's users is chosen; null when unknown. */
   accessDone?: boolean | null;
   /** The viewer may approve an MCP client's OAuth sign-in on one project's URL (Admins only). */
   canApproveMcp?: boolean;
@@ -233,7 +233,7 @@ export function ConnectDialog({
             />
             <Endpoint
               name="MCP server"
-              use="Claude, Cursor and other AI tools"
+              use="For your team, in Claude, Cursor and other AI tools"
               value={urls.mcp}
               auth={urls.mcpAuth}
               {...(onDraft && !canApproveMcp ? { action: keyAction } : {})}
@@ -271,7 +271,7 @@ export function ConnectDialog({
                 <ChoiceButton
                   icon={Shield}
                   title="Set up customer access"
-                  description="Before your customers' users query it, so each sees only their own rows. Or mark it for your team only."
+                  description="Before your customers' users query it, so each sees only their own rows."
                   href="/settings/customers/setup"
                 />
               </DialogClose>

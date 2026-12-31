@@ -13,6 +13,8 @@ import { diffContracts } from "@/lib/semantic-draft/review/diff";
 import { diffBusinessProfiles } from "@/lib/semantic-draft/review/document-diff";
 import { protocolContextToBusinessProfile } from "@/lib/semantic-draft/draft/business-context";
 import { EMPTY_CONTRACT } from "@/lib/semantic-draft/contract/draft-contract";
+import { readProjectTables } from "@/lib/customer-access/project-tables-store";
+import { unscopedDatasets } from "@/lib/customer-access/unscoped-datasets";
 import { versionForActivation } from "./versions";
 import { readCodeDraftChecks } from "./code-draft-check-store";
 import { draftStatus, hasWorkingChanges, isDraftBehind } from "./draft-status";
@@ -116,6 +118,10 @@ export async function readDraftReview(auth: AuthorizedDraft) {
   const stagedIsPlanned =
     !plan ||
     (savedContract !== undefined && plan.releaseIdentity === draftIdentityOf(savedContract));
+  // Only the ready measures would go live: warn about those datasets, not the whole draft's.
+  const publishes = (plan?.readyOnly && plan.eligibility.contract) || after;
+  // A code draft has no scan of its own; the project may have one from the app.
+  const scanned = working?.schema ?? (await readProjectTables(auth.target.project.id));
   return {
     heldMeasures: plan?.held ?? [],
     /** Some measures are held and the rest can go live on their own. */
@@ -148,6 +154,8 @@ export async function readDraftReview(auth: AuthorizedDraft) {
     /** Code drafts: the app's number checks on the saved release; null until they run. */
     codeChecks,
     codeChecksPending,
+    /** Datasets holding customers' rows that any API key could read; a warning, never a block. */
+    unscopedDatasets: unscopedDatasets(publishes, scanned),
     canPublish: blockedReason === null && !workingChanges && stagedIsPlanned && !codeChecksPending,
     before,
     after,

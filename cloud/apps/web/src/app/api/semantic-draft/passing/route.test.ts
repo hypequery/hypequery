@@ -134,3 +134,29 @@ it("returns authorization failures before loading any draft", async () => {
   expect((await POST(request())).status).toBe(403);
   expect(mocks.load).not.toHaveBeenCalled();
 });
+it("lists the unscoped datasets of the subset, not of the whole draft", async () => {
+  const dataset = (name: string, endpoint = true) => ({
+    ...full.datasets[0]!,
+    name,
+    dimensions: [{ name: "tenant", source: { kind: "column", column: "tenant_id" } }],
+    ...(endpoint ? { endpoint: { tenant: { kind: "not-required" } } } : {}),
+  });
+  mocks.load.mockResolvedValue({ contract: full, revision: 3, name: "review", archived: false });
+  mocks.check.mockResolvedValue({
+    // `users` is kept only as a dependency, so it has no endpoint and nothing can read it.
+    selection: {
+      ...selection,
+      contract: { ...full, datasets: [dataset("orders"), dataset("users", false)] },
+    },
+    bundle: null,
+    gates: [],
+    fullChecks: [],
+  });
+  vi.spyOn(await import("@/lib/semantic-draft/publish/publish"), "draftIdentityOf").mockReturnValue(
+    "a".repeat(64),
+  );
+  const preview = await GET(new Request("https://cloud.example/api/semantic-draft/passing"));
+  expect((await preview.json()).unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
+});

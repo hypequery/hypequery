@@ -1,4 +1,5 @@
 import type { PublicationSelection } from "@/lib/semantic-draft/eligibility/partial-selection";
+import type { UnscopedDataset } from "@/lib/customer-access/unscoped-datasets";
 import { draftJson } from "@/lib/semantic-draft/client/fetch";
 
 /** What can go live now while some measures stay held in the draft. */
@@ -8,6 +9,8 @@ export type PassingPreview = {
   readonly workingRevision: number;
   readonly selectionIdentity: string | null;
   readonly selection: PublicationSelection;
+  /** The datasets in the selection that any API key could read in full. */
+  readonly unscopedDatasets: readonly UnscopedDataset[];
   readonly canPublish: boolean;
 };
 

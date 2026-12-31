@@ -431,6 +431,22 @@
     {
       "path": "specs/cloud-api/operations-v1.json",
       "reason": "Kept in this repository's specs/cloud-api, where the SDK client reads it"
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/shared-datasets-store.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/status.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/isolation/shared-datasets.isolation.test.ts",
+      "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/shared-dataset-choices.ts",
+      "reason": "Typed the datasets confirmed as shared, which the app no longer records."
     }
   ],
   "local": [
@@ -597,6 +613,18 @@
     {
       "path": "apps/web/src/components/semantic-draft/review/publish-dialogs.tsx",
       "reason": "The review page's confirmations."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/unscoped-datasets-warning.test.tsx",
+      "reason": "Tests the unscoped data warning."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/review/unscoped-datasets-warning.tsx",
+      "reason": "Warns before publishing that a dataset isn't scoped to a customer."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/unscoped-datasets.ts",
+      "reason": "The datasets that hold customers' rows but aren't scoped to a customer."
     },
     {
       "path": "apps/web/src/components/semantic-draft/review/use-draft-publication.ts",
@@ -973,6 +1001,22 @@
     {
       "path": "apps/web/src/app/api/drafts/[draftId]/working-model.test.ts",
       "reason": "Covers the body limit for a whole model."
+    },
+    {
+      "path": "apps/web/src/components/settings/create-project-dialog.test.tsx",
+      "reason": "Tests naming a new project in a dialog."
+    },
+    {
+      "path": "apps/web/src/components/settings/create-project-dialog.tsx",
+      "reason": "The dialog that names a new project, opened from the page's header."
+    },
+    {
+      "path": "apps/web/src/components/access/use-dismissed-warning.ts",
+      "reason": "Remembers the unscoped data warning was dismissed."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/live-customer-scope.ts",
+      "reason": "Reads the live datasets' customer scope, for the page and the operation."
     }
   ],
   "adapted": {
@@ -1002,7 +1046,7 @@
     "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
     "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
-    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update.",
+    "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
@@ -1013,6 +1057,7 @@
     "apps/web/src/app/(app)/settings/licence/page.test.tsx": "Core-only: tests the licence page.",
     "apps/web/src/app/(app)/settings/licence/page.tsx": "Core-only: a self-hosted instance's licence, for Admins.",
     "apps/web/src/app/(app)/settings/members/page.tsx": "Has a page title.",
+    "apps/web/src/app/(app)/settings/projects/page.tsx": "Creates a project from a button beside the title.",
     "apps/web/src/app/(auth)/cli/authorize/page.test.tsx": "New in Core: the signed-out rate limit.",
     "apps/web/src/app/(auth)/cli/authorize/page.tsx": "Fixed in Core: signed-out visits, which each write a row, are rate-limited by address.",
     "apps/web/src/app/(auth)/cli/device/page.tsx": "Mentions a sign-in email only when the instance sends one.",
@@ -1087,6 +1132,8 @@
     "apps/web/src/app/api/drafts/[draftId]/save/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/update/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/embed/access/route.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/app/api/embed/access/route.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
     "apps/web/src/app/api/gateway-credentials/route.ts": "Limits the size of the request body.",
@@ -1098,7 +1145,8 @@
     "apps/web/src/app/api/oauth/authorize/tenants/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does. Limits the size of the request body.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
     "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500. Learns that from ProjectExistsError, not a database error. Limits the size of the request body.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
@@ -1118,7 +1166,8 @@
     "apps/web/src/app/api/semantic-draft/measure-confirmations/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/measures/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/number-checks/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/semantic-draft/passing/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/semantic-draft/passing/route.test.ts": "Covers the unscoped datasets in the preview.",
+    "apps/web/src/app/api/semantic-draft/passing/route.ts": "Limits the size of the request body. The preview lists the datasets in the subset that aren't scoped to a customer.",
     "apps/web/src/app/api/semantic-draft/query-history/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/route.test.ts": "Covers documentsChanged.",
     "apps/web/src/app/api/semantic-draft/route.ts": "Limits the size of the request body.",
@@ -1131,18 +1180,20 @@
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/auth.ts": "Comments cite only documents that are here.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
-    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers.",
-    "apps/web/src/components/access/customer-access.test.tsx": "Expects the docs pages at /docs/app.",
-    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/access/customer-scope-review.test.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
-    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request, action and loading helpers. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Nothing holds Finish. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Links the docs pages at /docs/app.",
+    "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below. Setup's notice is neutral until data is at risk, with no internal-only option. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
+    "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
+    "apps/web/src/components/access/customer-scope-review.test.tsx": "Follows the list.",
+    "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request and loading helpers. Lists each dataset and whether it's scoped, with nothing to act on; nothing confirms one as shared.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
-    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/components/api-explorer/endpoint-schema.tsx": "One list for dimensions and measures; the schema text has its own file.",
     "apps/web/src/components/api-explorer/request-runner.test.tsx": "Covers an unreachable server.",
     "apps/web/src/components/api-explorer/request-runner.tsx": "Says plainly when hypequery can't be reached; shared action helper.",
@@ -1150,16 +1201,17 @@
     "apps/web/src/components/app/app-shell.test.tsx": "Passes the customer origin the server works out.",
     "apps/web/src/components/app/app-shell.tsx": "Uses the shared UUID pattern, and passes Connect the project's customer origin. Passes the available update to the account menu.",
     "apps/web/src/components/app/chat-route-shell.tsx": "The sidebar row has its own file.",
-    "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out.",
-    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address.",
-    "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server.",
-    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to.",
+    "apps/web/src/components/app/connect-dialog.test.tsx": "Passes the customer origin the server works out. Covers who the MCP URL is for.",
+    "apps/web/src/components/app/connect-dialog.tsx": "Takes the project's customer origin from the server, so a self-hosted instance shows its own address. Says the MCP URL is for the team. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/app/connection-target.test.ts": "Covers the customer origin coming from the server. Follows the internal-only option going.",
+    "apps/web/src/components/app/connection-target.ts": "Drops titles nothing shows, and takes the customer origin from the server instead of the browser's environment. Passes the app origin the CLI signs in to. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/deployment-target-selector.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/license-banner.test.tsx": "Core-only: tests license-banner.tsx.",
     "apps/web/src/components/app/license-banner.tsx": "Core-only: tells Admins a licence is ending.",
-    "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page.",
+    "apps/web/src/components/app/published-draft-switcher.test.tsx": "Follows the menu.",
+    "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page. Offers Edit draft only where it leads somewhere, and never asks for a save the app does by itself.",
     "apps/web/src/components/app/use-workspace-drafts.ts": "Listens for draft changes through lib/client/drafts-refresh.ts.",
     "apps/web/src/components/app/workspace-account-menu.tsx": "Shows an available update.",
     "apps/web/src/components/app/workspace-draft-dialogs.tsx": "Uses the shared request, action and loading helpers.",
@@ -1214,7 +1266,7 @@
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.test.tsx": "Covers a change that didn't load.",
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.tsx": "Says when the chat's change didn't load, and offers to try again.",
     "apps/web/src/components/dashboards/landing/dashboards-landing.test.tsx": "Follows the page.",
-    "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": "Offers chat only where the project has one.",
+    "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": "Offers chat only where the project has one. Shows only the New dashboard card when there are none.",
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts.",
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
@@ -1293,13 +1345,13 @@
     "apps/web/src/components/semantic-draft/review/draft-conflict-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-consumer-impact.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/review/draft-publish-header.test.tsx": "Passes the shell the project's address.",
-    "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx.",
+    "apps/web/src/components/semantic-draft/review/draft-publish-review.tsx": "Loading and publishing moved to use-draft-publication.ts, the confirmations to publish-dialogs.tsx. Warns about datasets that aren't scoped to a customer.",
     "apps/web/src/components/semantic-draft/review/draft-review-comparison.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-review-documents.tsx": "Uses the shared change-badge.tsx.",
     "apps/web/src/components/semantic-draft/review/draft-update-header.test.tsx": "Passes the shell the project's address.",
     "apps/web/src/components/semantic-draft/review/draft-update-review.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
-    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts.",
+    "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts. Carries the subset's unscoped datasets.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
     "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Expects the docs pages at /docs/app.",
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
@@ -1308,7 +1360,7 @@
     "apps/web/src/components/semantic-draft/setup/code-setup-ready.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/semantic-draft/setup/queries-banner.tsx": "Uses the shared setup-banner.tsx.",
     "apps/web/src/components/semantic-draft/setup/ready-banner.tsx": "Uses the shared setup-banner.tsx.",
-    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": "Uses the shared setup-banner.tsx and loading helper. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/components/semantic-draft/setup/repository-start-hint.tsx": "Uses the shared setup-banner.tsx and loading helper. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/components/semantic-draft/setup/run-checks-anyway.test.tsx": "Covers a failed read.",
     "apps/web/src/components/semantic-draft/setup/run-checks-anyway.tsx": "Says when the choice couldn't be read; shared request helpers.",
     "apps/web/src/components/semantic-draft/setup/setup-conversation.test.tsx": "Covers an opening answer saved offline and an analysis that can't start.",
@@ -1330,12 +1382,13 @@
     "apps/web/src/components/settings/license-details.tsx": "Core-only: what the licence page shows.",
     "apps/web/src/components/settings/organization-access-sections.tsx": "Says whether an invitation link was copied, and shows it when it couldn't be.",
     "apps/web/src/components/settings/organization-settings.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction.",
+    "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
+    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
@@ -1344,11 +1397,15 @@
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
+    "apps/web/src/isolation/access-matrix.isolation.test.ts": "Follows the internal-only option going.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
+    "apps/web/src/isolation/customer-access.isolation.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
+    "apps/web/src/isolation/member-roles.isolation.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
+    "apps/web/src/isolation/project-tables.isolation.test.ts": "Core only: tests reading a project's scanned table and column names.",
     "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": "Follows the split of the start-up lock from the migrations.",
     "apps/web/src/isolation/tenant-mcp-signin.isolation.test.ts": "A token that is no API key gets 401.",
     "apps/web/src/lib/agent-feedback/input.ts": "Comments cite only documents that are here.",
@@ -1356,8 +1413,8 @@
     "apps/web/src/lib/agent-feedback/store.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
     "apps/web/src/lib/analytics/browser.ts": "Comments cite only documents that are here.",
-    "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
-    "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
+    "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
@@ -1380,28 +1437,40 @@
     "apps/web/src/lib/client/fetch.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
     "apps/web/src/lib/client/use-async-action.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/code/cli.ts": "Pins the CLI release tested with this app for CI, and names the newest 1.x everywhere else.",
+    "apps/web/src/lib/code/snippet-format.test.ts": "Follows the internal-only option going.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/connect/guide-snippets.test.ts": "Follows the internal-only option going.",
+    "apps/web/src/lib/connect/guide-snippets.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/connect/react-setup.test.ts": "Follows the CLI command.",
+    "apps/web/src/lib/connect/react-setup.ts": "Names the CLI by the short command that works everywhere.",
     "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
     "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
     "apps/web/src/lib/connector/executor.test.ts": "Covers the origin of links in results.",
     "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
-    "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package.",
+    "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/connector/prompts.test.ts": "Follows the prompt.",
-    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
+    "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/connector/trust-anchors.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
-    "apps/web/src/lib/customer-access/access-mode.ts": "Links the docs page at /docs/app.",
+    "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Links the docs pages at /docs/app.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/project-tables-store.ts": "Core only: reads a project's scanned table and column names, to find a customer column a dataset leaves out.",
     "apps/web/src/lib/customer-access/prove-failures.test.ts": "Tests the unknown permission set failure.",
-    "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks.",
-    "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries.",
-    "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does.",
+    "apps/web/src/lib/customer-access/prove-failures.ts": "Names a token permission set the project lacks. Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries. Follows the internal-only option going.",
+    "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does. Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
@@ -1415,6 +1484,9 @@
     "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
     "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
+    "apps/web/src/lib/deployments/draft-review.test.ts": "Covers the unscoped datasets in the review.",
+    "apps/web/src/lib/deployments/draft-review.ts": "The review lists the datasets that hold customers' rows but aren't scoped to a customer.",
+    "apps/web/src/lib/deployments/github-actions.test.ts": "Follows the CLI command.",
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
     "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
@@ -1457,28 +1529,30 @@
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
     "apps/web/src/lib/onboarding/agent-prompts.test.ts": "Follows the prompts.",
-    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery resolves to another package. Signs the CLI in to this instance.",
+    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. Drops the prompts to scope a dataset, which nothing shows.",
     "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections-link.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
     "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-auth.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/define.ts": "Gating redesign: an operation can name the entitlement it needs.",
     "apps/web/src/lib/operations/draft-evidence.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/draft-lifecycle.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/drafts-publish.ts": "Fixed in Core: drafts.open and drafts.save map every draft and ClickHouse error instead of answering INTERNAL.",
     "apps/web/src/lib/operations/drafts-save.test.ts": "Covers the draft and ClickHouse errors of drafts.open and drafts.save.",
-    "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED.",
+    "apps/web/src/lib/operations/errors.ts": "Gating redesign: adds PLAN_FEATURE_REQUIRED. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/feedback.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/http.test.ts": "Covers the result origin and the body limit.",
     "apps/web/src/lib/operations/http.ts": "Fixed in Core: URLs in results use the configured origin, and a body is cut off at the limit instead of read in full.",
     "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page.",
+    "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
@@ -1594,7 +1668,7 @@
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
-    "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it.",
+    "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
@@ -2200,10 +2274,6 @@
       "mode": "100644",
       "blob": "ff7ce8df955dcc052051766fc822553e51dd1827"
     },
-    "apps/web/src/app/(app)/settings/projects/page.tsx": {
-      "mode": "100644",
-      "blob": "d169b2e96bea8e94a7d5ebf423f5e3f560e994ed"
-    },
     "apps/web/src/app/(app)/settings/settings-permissions.test.ts": {
       "mode": "100644",
       "blob": "032c27c20d8172406d62778601e855ed04d5cf5d"
@@ -2568,14 +2638,6 @@
       "mode": "100644",
       "blob": "fea30ba3813ccfc16d4270b41c98b01b7d235de1"
     },
-    "apps/web/src/app/api/embed/access/route.test.ts": {
-      "mode": "100644",
-      "blob": "9929717f2e032c51a2993d79b8747c97827be565"
-    },
-    "apps/web/src/app/api/embed/access/route.ts": {
-      "mode": "100644",
-      "blob": "00cab60dd9738e84144f1db5f6129c52500fec0f"
-    },
     "apps/web/src/app/api/embed/context/route.test.ts": {
       "mode": "100644",
       "blob": "d45a66f68ba01b832b60d1d6c1b628329568fac9"
@@ -2784,10 +2846,6 @@
       "mode": "100644",
       "blob": "cb11b14191bb9895b152e17de9a0da3d4235f6a8"
     },
-    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": {
-      "mode": "100644",
-      "blob": "bffbfefbc6fc806fa2c841247308d695dc25c75b"
-    },
     "apps/web/src/app/api/onboarding/deployment-status/route.test.ts": {
       "mode": "100644",
       "blob": "4bb8bc862aab0f9444aac2f5fd77766098fbb35f"
@@ -2859,10 +2917,6 @@
     "apps/web/src/app/api/semantic-draft/measure-confirmations/route.test.ts": {
       "mode": "100644",
       "blob": "db9d7d6b1e03e0576138db6a771b47378fdf6c50"
-    },
-    "apps/web/src/app/api/semantic-draft/passing/route.test.ts": {
-      "mode": "100644",
-      "blob": "08ded81a72767ef82505332aca4dc2fcf1e53e1d"
     },
     "apps/web/src/app/api/semantic-draft/publish/route.test.ts": {
       "mode": "100644",
@@ -2976,14 +3030,6 @@
       "mode": "100644",
       "blob": "831adc24117f982ea527caa5c05b2dd3e0356292"
     },
-    "apps/web/src/components/access/customer-access-step.test.tsx": {
-      "mode": "100644",
-      "blob": "300a361d9b5a222171f023966e5917e5e74bd1a5"
-    },
-    "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": {
-      "mode": "100644",
-      "blob": "5235c13d68d5553fe974824546dab451b76eddee"
-    },
     "apps/web/src/components/access/prove-it.tsx": {
       "mode": "100644",
       "blob": "ad9cb6a66bbb4c9e86d7207a725e200f364a65a9"
@@ -3051,10 +3097,6 @@
     "apps/web/src/components/app/page-heading.tsx": {
       "mode": "100644",
       "blob": "8f2f0be992003eefa104cecace84cf3da61240bd"
-    },
-    "apps/web/src/components/app/published-draft-switcher.test.tsx": {
-      "mode": "100644",
-      "blob": "b18fd7dca639a1dddee87e8dbfdd41371e9e5506"
     },
     "apps/web/src/components/app/route-error.test.tsx": {
       "mode": "100644",
@@ -4440,10 +4482,6 @@
       "mode": "100644",
       "blob": "79acd627d0d74c7899655546b8fd8ba489a83f0c"
     },
-    "apps/web/src/db/schema.ts": {
-      "mode": "100644",
-      "blob": "8d7c3a5a654add5b8689ce952da0b719d831ad2e"
-    },
     "apps/web/src/ee/audit-log/audit-log-table.tsx": {
       "mode": "100644",
       "blob": "174ca21f0d35b5377b55bb584c8dfff52449c4a7"
@@ -4503,10 +4541,6 @@
     "apps/web/src/instrumentation.ts": {
       "mode": "100644",
       "blob": "9b1f3129934de4cedc8163809d453ada51e7d84c"
-    },
-    "apps/web/src/isolation/access-matrix.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "9ab826d7a425b788706f72b247b1f68bd192300d"
     },
     "apps/web/src/isolation/ai-credit.isolation.test.ts": {
       "mode": "100644",
@@ -4587,10 +4621,6 @@
     "apps/web/src/isolation/customer-access-prove-principals.isolation.test.ts": {
       "mode": "100644",
       "blob": "f94a5faf5e6ae520cbf8fd24882d7c2cd381d14a"
-    },
-    "apps/web/src/isolation/customer-access.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "d18841627a5b24717b0b822553e6bd910be0042f"
     },
     "apps/web/src/isolation/customer-context.isolation.test.ts": {
       "mode": "100644",
@@ -4684,10 +4714,6 @@
       "mode": "100644",
       "blob": "313d30299b4ad10cbc991ec641e3275814df63fb"
     },
-    "apps/web/src/isolation/member-roles.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "0169f9a644629154173b1b5964957eb09be463b9"
-    },
     "apps/web/src/isolation/metric-requests.isolation.test.ts": {
       "mode": "100644",
       "blob": "9ff33249534a2369e9a414105066ccc6fb8f8e6f"
@@ -4763,10 +4789,6 @@
     "apps/web/src/isolation/session-cookies.isolation.test.ts": {
       "mode": "100644",
       "blob": "4626e47ffb9e3713e381bd7d1f51f479679a5a0a"
-    },
-    "apps/web/src/isolation/shared-datasets.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "ca6f79e5d7fa055a8dffad5e129b8ef70e5aff3a"
     },
     "apps/web/src/isolation/signing-keys-jwks.isolation.test.ts": {
       "mode": "100644",
@@ -5628,10 +5650,6 @@
       "mode": "100644",
       "blob": "7e495ee080f96f4ca3b5b55232884c4b4bd3a189"
     },
-    "apps/web/src/lib/code/snippet-format.test.ts": {
-      "mode": "100644",
-      "blob": "d0ca50a20f504f4f9ae62526dd28d5d975924ea4"
-    },
     "apps/web/src/lib/config/embed-signing-keys.test.ts": {
       "mode": "100644",
       "blob": "85d98447546ff3ac59b867fc59afad8ae828e336"
@@ -5659,22 +5677,6 @@
     "apps/web/src/lib/config/shared-gateway-limits.ts": {
       "mode": "100644",
       "blob": "c5133012bbe805b5eb62640937ede9f48a1aa6b2"
-    },
-    "apps/web/src/lib/connect/guide-snippets.test.ts": {
-      "mode": "100644",
-      "blob": "004c797798395b3ae1153eef2612a7a829e93ad7"
-    },
-    "apps/web/src/lib/connect/guide-snippets.ts": {
-      "mode": "100644",
-      "blob": "63ebb6c1325e9437833c97972bc9dfb9739e4835"
-    },
-    "apps/web/src/lib/connect/react-setup.test.ts": {
-      "mode": "100644",
-      "blob": "1008a372d6c1ad892906ccbd42c941e82bef8723"
-    },
-    "apps/web/src/lib/connect/react-setup.ts": {
-      "mode": "100644",
-      "blob": "c87b0501cbccfc575db48b65bda06e693a6d7a0d"
     },
     "apps/web/src/lib/connector/consent.test.ts": {
       "mode": "100644",
@@ -5715,10 +5717,6 @@
     "apps/web/src/lib/connector/tools.ts": {
       "mode": "100644",
       "blob": "0a35325f94ed4a277f7a224023403010f45a3aa2"
-    },
-    "apps/web/src/lib/connector/trust-anchors.test.ts": {
-      "mode": "100644",
-      "blob": "d987008cb786aa2a4c7b7ab2696e59efaa9550f8"
     },
     "apps/web/src/lib/contracts/accessors.ts": {
       "mode": "100644",
@@ -5892,10 +5890,6 @@
       "mode": "100644",
       "blob": "f5a7cd4ab3699d1bcdbddbea27fe84ef5c2eecbe"
     },
-    "apps/web/src/lib/customer-access/access-mode.test.ts": {
-      "mode": "100644",
-      "blob": "40e23936ee4477119d1b0fd3e321c77b828acd0d"
-    },
     "apps/web/src/lib/customer-access/allowed-origins.ts": {
       "mode": "100644",
       "blob": "5490e5ed013a7f66945006e81d5056f394fbc101"
@@ -5911,14 +5905,6 @@
     "apps/web/src/lib/customer-access/client.test.ts": {
       "mode": "100644",
       "blob": "e09a8b3f5e4c6265c61826eddeff73eba2ce6842"
-    },
-    "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": {
-      "mode": "100644",
-      "blob": "9fc5f8423b2d95a544a556a1d98d8e9ac00d4040"
-    },
-    "apps/web/src/lib/customer-access/contract-customer-scope.ts": {
-      "mode": "100644",
-      "blob": "60bc59376f0f3d9453abd4755d3d2bdb65bdcea9"
     },
     "apps/web/src/lib/customer-access/jwt-diagnosis.test.ts": {
       "mode": "100644",
@@ -5943,26 +5929,6 @@
     "apps/web/src/lib/customer-access/prove-query.ts": {
       "mode": "100644",
       "blob": "fba437ccd30e30eae49a594b953c382af5ef7596"
-    },
-    "apps/web/src/lib/customer-access/set-access-mode.ts": {
-      "mode": "100644",
-      "blob": "bd0d42ac571cb1c1165af83e5ab437bf99686d4a"
-    },
-    "apps/web/src/lib/customer-access/shared-dataset-choices.ts": {
-      "mode": "100644",
-      "blob": "e4f976c51b7d122641e1611231c0a47e3eb14787"
-    },
-    "apps/web/src/lib/customer-access/shared-datasets-store.ts": {
-      "mode": "100644",
-      "blob": "43224182b0fbe44b48e71c6ab2e29740ae3451f3"
-    },
-    "apps/web/src/lib/customer-access/status.ts": {
-      "mode": "100644",
-      "blob": "4ec127090d271694d6c964f020ed49cc4f8ef2fd"
-    },
-    "apps/web/src/lib/customer-access/store.ts": {
-      "mode": "100644",
-      "blob": "fa22dfab980e6dc6415ce819824ef2104c2c38c6"
     },
     "apps/web/src/lib/customer-access/tenant-service.test.ts": {
       "mode": "100644",
@@ -6400,14 +6366,6 @@
       "mode": "100644",
       "blob": "abbc0aff73f3f02ac985536dffb46bccfa34e7f8"
     },
-    "apps/web/src/lib/deployments/draft-review.test.ts": {
-      "mode": "100644",
-      "blob": "4ad32d570253c2ddb1fe0714daca9dcf04112be9"
-    },
-    "apps/web/src/lib/deployments/draft-review.ts": {
-      "mode": "100644",
-      "blob": "a256ba9d150ff0344d33eddb173ddcaa8ed1b9eb"
-    },
     "apps/web/src/lib/deployments/draft-status.test.ts": {
       "mode": "100644",
       "blob": "cf2b6db5c13491201f43775acb5852481ec7ad8b"
@@ -6443,10 +6401,6 @@
     "apps/web/src/lib/deployments/github-actions-layout.ts": {
       "mode": "100644",
       "blob": "1860492bf9e9ebcc7c199c2efc9a39a403ec2a2e"
-    },
-    "apps/web/src/lib/deployments/github-actions.test.ts": {
-      "mode": "100644",
-      "blob": "31f98db07e3628502c7df94ebbc18b2f26ce6598"
     },
     "apps/web/src/lib/deployments/impact/consumer-impact.test.ts": {
       "mode": "100644",
@@ -7552,17 +7506,9 @@
       "mode": "100644",
       "blob": "f1e5f94032bba26bbadf187745394ea666791693"
     },
-    "apps/web/src/lib/operations/customer-auth.ts": {
-      "mode": "100644",
-      "blob": "6e5b95887a0d0773ace95872355fc699c1cff9d1"
-    },
     "apps/web/src/lib/operations/customer-context.ts": {
       "mode": "100644",
       "blob": "ae6b5aa053316d9eeb237ea97e503bd55199dd32"
-    },
-    "apps/web/src/lib/operations/customer-scope.ts": {
-      "mode": "100644",
-      "blob": "64e747c369bdbbb70cbe38fd56ca8ce400ba1549"
     },
     "apps/web/src/lib/operations/customers.ts": {
       "mode": "100644",

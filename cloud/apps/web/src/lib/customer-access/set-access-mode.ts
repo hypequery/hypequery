@@ -1,4 +1,4 @@
-import { KEY_ACCESS_MODES, type CUSTOMER_ACCESS_MODES } from "@/lib/customer-access/access-mode";
+import { KEY_ACCESS_MODES, type AcceptedAccessMode } from "@/lib/customer-access/access-mode";
 import { readCustomerAccess, saveCustomerAccessMode } from "@/lib/customer-access/store";
 import { userActor } from "@/lib/audit/events";
 import { createGatewayCredential, revokeGatewayCredential } from "@/lib/gateway-credentials/store";
@@ -8,8 +8,6 @@ import { createGatewayCredential, revokeGatewayCredential } from "@/lib/gateway-
  * operation registry. It returns an outcome the caller turns into
  * its own response; the checks and side effects live here once.
  */
-
-type AccessMode = (typeof CUSTOMER_ACCESS_MODES)[number];
 
 const KEY_LABELS = {
   minted: "Token minting (Customers)",
@@ -24,7 +22,7 @@ const KEY_LABELS = {
 export async function setCustomerAccessMode(input: {
   readonly projectId: string;
   readonly userId: string;
-  readonly mode: AccessMode;
+  readonly mode: AcceptedAccessMode;
   readonly key?: { readonly roles: readonly string[]; readonly scopes: readonly string[] };
 }) {
   let created: Awaited<ReturnType<typeof createGatewayCredential>> | null = null;

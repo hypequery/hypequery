@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAsyncAction } from "@/lib/client/use-async-action";
-import { slugify } from "@/lib/onboarding/workspace-slug";
 import { projectsApi } from "@/lib/projects/client";
 import { useRouter } from "next/navigation";
 
@@ -39,7 +38,7 @@ const status = (project: ProjectRow) =>
 /** A project with its open action; the callback rides in the row so the columns stay stable. */
 type ProjectListRow = {
   project: ProjectRow;
-  /** Another project is opening or one is being created. */
+  /** Another project is opening. */
   busy: boolean;
   opening: boolean;
   canRename: boolean;
@@ -113,9 +112,8 @@ const projectColumns: ColumnDef<ProjectListRow>[] = [
 
 /**
  * The organisation's projects (decision 0014 §8): each with whether it is
- * connected and published, a way to switch to it, and, for Owners and
- * Admins, a new one. A new project becomes the selected one and opens on its
- * Data Model, ready to connect.
+ * connected and published, and a way to switch to it. Owners and Admins can
+ * rename one here; the page's header has the button for a new one.
  */
 export function ProjectSettings({
   projects,
@@ -126,8 +124,7 @@ export function ProjectSettings({
 }) {
   const router = useRouter();
   const [projectRows, setProjectRows] = useState([...projects]);
-  const [name, setName] = useState("");
-  // Opening and creating leave the page, so the row or button that did it stays busy until then.
+  // Opening leaves the page, so the row that did it stays busy until then.
   const change = useAsyncAction();
   const [leavingFor, setLeavingFor] = useState<string | null>(null);
   const rename = useAsyncAction();
@@ -164,8 +161,6 @@ export function ProjectSettings({
       router.refresh();
     });
 
-  const trimmed = name.trim();
-  const slug = slugify(trimmed);
   return (
     <div className="space-y-4">
       <DataTable
@@ -187,40 +182,7 @@ export function ProjectSettings({
         ariaLabel="Projects"
         emptyMessage="No projects yet."
       />
-      {canCreate ? (
-        <form
-          className="flex flex-wrap items-end gap-2 border-t border-border pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (slug) openAfter("new", () => projectsApi.create(trimmed));
-          }}
-        >
-          <Field id="new-project-name" label="New project" className="min-w-48 flex-1">
-            <Input
-              id="new-project-name"
-              value={name}
-              maxLength={80}
-              placeholder="e.g. Analytics"
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Button
-            type="submit"
-            size="sm"
-            loading={isChanging("new")}
-            loadingText="Creating…"
-            disabled={!slug || busy}
-          >
-            Create project
-          </Button>
-          {slug ? (
-            <p className="w-full text-xs text-muted-foreground">
-              Its address will use <span className="font-mono">{slug}</span>. It opens ready to
-              connect a database.
-            </p>
-          ) : null}
-        </form>
-      ) : (
+      {canCreate ? null : (
         <p className="text-base text-muted-foreground">
           An organisation owner or admin can create projects.
         </p>
