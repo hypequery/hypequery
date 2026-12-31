@@ -447,6 +447,14 @@
     {
       "path": "apps/web/src/lib/customer-access/shared-dataset-choices.ts",
       "reason": "Typed the datasets confirmed as shared, which the app no longer records."
+    },
+    {
+      "path": "apps/web/src/components/ui/code-tokens.ts",
+      "reason": "The highlighter moved to packages/embed/src/ui, which the app and the embed share"
+    },
+    {
+      "path": "apps/web/src/components/ui/code-tokens.test.ts",
+      "reason": "The highlighter moved to packages/embed/src/ui, which the app and the embed share"
     }
   ],
   "local": [
@@ -1045,6 +1053,30 @@
     {
       "path": "packages/embed/src/ui/dashboard/tile-editor/editor-layout.ts",
       "reason": "The layout both tile editors share."
+    },
+    {
+      "path": "packages/embed/src/ui/code-tokens.ts",
+      "reason": "The highlighter, shared by the app and the embed"
+    },
+    {
+      "path": "packages/embed/src/ui/code-tokens.test.ts",
+      "reason": "Tests the shared highlighter"
+    },
+    {
+      "path": "packages/embed/src/ui/code-colors.css",
+      "reason": "Syntax colours, shared by the app and the embed"
+    },
+    {
+      "path": "packages/embed/src/ui/fenced-code.tsx",
+      "reason": "A Markdown fence as the shared code block"
+    },
+    {
+      "path": "apps/web/src/components/ui/code-format.ts",
+      "reason": "The app's language guess and layout for code blocks, apart from the shared highlighter"
+    },
+    {
+      "path": "apps/web/src/components/ui/code-format.test.ts",
+      "reason": "Tests the guess and layout"
     }
   ],
   "adapted": {
@@ -1063,7 +1095,7 @@
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape.",
-    "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape.",
+    "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape. Leaves the editor to choose its first tab when none is asked for.",
     "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one.",
     "apps/web/src/app/(app)/(chat)/layout.tsx": "The sidebar row has its own file.",
     "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration.",
@@ -1201,6 +1233,7 @@
     "apps/web/src/app/api/semantic-draft/setup/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/settings/dashboard-cache/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/uploads/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/globals.css": "Reads the shared code colours.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
     "apps/web/src/auth.ts": "Comments cite only documents that are here.",
@@ -1218,7 +1251,7 @@
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
-    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
+    "apps/web/src/components/api-explorer/endpoint-details.tsx": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Uses the shared code view.",
     "apps/web/src/components/api-explorer/endpoint-schema.tsx": "One list for dimensions and measures; the schema text has its own file.",
     "apps/web/src/components/api-explorer/request-runner.test.tsx": "Covers an unreachable server.",
     "apps/web/src/components/api-explorer/request-runner.tsx": "Says plainly when hypequery can't be reached; shared action helper.",
@@ -1411,6 +1444,7 @@
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
+    "apps/web/src/components/ui/copyable-code-block.tsx": "Renders the code block shared with the embed.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
     "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
@@ -1671,6 +1705,7 @@
     "infra/upload-store/sql/02-ingest-admin.sql": "Comments name only files that are here.",
     "package.json": "Scripts cut to the packages ported so far. Grows back to the source file as they land. Holds the app's version, and the scripts and dependency that change it. Lint checks documentation links.",
     "packages/embed/package.json": "This repository's address.",
+    "packages/embed/scripts/build-css.mjs": "Adds the shared code colours.",
     "packages/embed/src/bridge/early-commands.test.ts": "New in Core: commands sent straight after init reach the frame's first listener.",
     "packages/embed/src/bridge/frame.ts": "Fixed in Core after the port: host commands that arrive before anything listens are buffered and replayed in order to the first listener (PR #1147 review).",
     "packages/embed/src/client-identity.test.ts": "New in Core: tests for tokenScope and the client's scope tracking.",
@@ -1685,6 +1720,7 @@
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
+    "packages/embed/src/ui/code-block.tsx": "The one code block, with syntax colours, for the app and the embed.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
@@ -1693,16 +1729,21 @@
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": "The host holds which entry's options are open, so one added from another tab opens.",
     "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
     "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane.",
     "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-sql-view.tsx": "Shows SQL in the shared code block.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
     "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
     "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; useEventAnalysisData takes { key, run } and uses its events lane (PR #1147 review).",
     "packages/embed/src/ui/in-flight.test.tsx": "New in Core: tests for shared in-flight queries.",
+    "packages/embed/src/ui/index.ts": "Exports the shared code block.",
+    "packages/embed/src/ui/markdown.tsx": "Fenced code uses the shared code block.",
     "packages/embed/src/ui/query-store-scope.test.tsx": "New in Core: nested sources with a different runner keep rows apart; kept results drop with their store.",
     "packages/embed/src/ui/query-store.tsx": "New in Core: the query store (answer, tile and event lanes) and its provider.",
     "packages/embed/src/ui/result-frame.tsx": "Changed in Core after the port: a kept result is dropped with the query store it came from (PR #1147 review).",
@@ -3013,10 +3054,6 @@
       "mode": "100644",
       "blob": "b52d85f63dfab82b38592393299d90248794dd70"
     },
-    "apps/web/src/app/globals.css": {
-      "mode": "100644",
-      "blob": "1930f301752a3da43b36540f8f7c306c72396218"
-    },
     "apps/web/src/app/layout.tsx": {
       "mode": "100644",
       "blob": "15ce4edb3bd121bb548774f97254819babf79e82"
@@ -4233,14 +4270,6 @@
       "mode": "100644",
       "blob": "bd8071351f49a7cdb23d8ab7ab9414837565067d"
     },
-    "apps/web/src/components/ui/code-tokens.test.ts": {
-      "mode": "100644",
-      "blob": "77ad124c3ab085b75f8e42b0672b4144a2faac1c"
-    },
-    "apps/web/src/components/ui/code-tokens.ts": {
-      "mode": "100644",
-      "blob": "c04ff086a57b06cfb38a108e65801c29a3bc5cf9"
-    },
     "apps/web/src/components/ui/collapsible.tsx": {
       "mode": "100644",
       "blob": "06a436a1bc8ea80fa6dafd8e7b574b28139b91f2"
@@ -4260,10 +4289,6 @@
     "apps/web/src/components/ui/copy-button.tsx": {
       "mode": "100644",
       "blob": "07ad3803ec38e197dad1c5c15cee378f1f0557f9"
-    },
-    "apps/web/src/components/ui/copyable-code-block.tsx": {
-      "mode": "100644",
-      "blob": "5376c397941596c7ba03fcb1f7159d1318cec76f"
     },
     "apps/web/src/components/ui/data-table-features.ts": {
       "mode": "100644",
@@ -9157,10 +9182,6 @@
       "mode": "100644",
       "blob": "6324d7980f66087cc36359a5c9f278f9ddf6dfbb"
     },
-    "packages/embed/scripts/build-css.mjs": {
-      "mode": "100644",
-      "blob": "89c2e8606f8ffb643c857309cefe1e78005ae94d"
-    },
     "packages/embed/scripts/build-script.d.mts": {
       "mode": "100644",
       "blob": "5e7abd1a2c451f5ae74c2f39bd0aaa495c857f71"
@@ -9513,10 +9534,6 @@
       "mode": "100644",
       "blob": "761d3a8c406524dc0194ac9022c2d32454d3a2f3"
     },
-    "packages/embed/src/ui/code-block.tsx": {
-      "mode": "100644",
-      "blob": "a7279c026339627e5e897c19f09d4bdedcd036f9"
-    },
     "packages/embed/src/ui/collapsible.tsx": {
       "mode": "100644",
       "blob": "b887bf5c36b2d7ceb38edad4c1c7f9948628aa10"
@@ -9785,10 +9802,6 @@
       "mode": "100644",
       "blob": "fbc44636c1367bb1aa03400a10a00fff23124656"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": {
-      "mode": "100644",
-      "blob": "4091a185a3be4a1edd3e788f960b334ceea5b1c2"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.test.ts": {
       "mode": "100644",
       "blob": "7c9c25e01cabb63d7a0a72a8c376f7965c113f9c"
@@ -9865,10 +9878,6 @@
       "mode": "100644",
       "blob": "f361ec1b201f6fd11a24e6eb5308e28a843ae61c"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": {
-      "mode": "100644",
-      "blob": "a396d1319a9727e2b0e673f6a3d2540547752211"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": {
       "mode": "100644",
       "blob": "7a6bcd1564766658245b961586581766fd2828f8"
@@ -9880,10 +9889,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/tile-preview.tsx": {
       "mode": "100644",
       "blob": "8f5f1fb61cbd4e632c525b5469b2eb74c6d00c10"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/tile-sql-view.tsx": {
-      "mode": "100644",
-      "blob": "8c7d4cd93c2ac51ed1025aa689a546de103a3b6d"
     },
     "packages/embed/src/ui/dashboard/tile-menu.tsx": {
       "mode": "100644",
@@ -9933,10 +9938,6 @@
       "mode": "100644",
       "blob": "cfa057d23a6cda78b96c2b05e04d44f824c86ca6"
     },
-    "packages/embed/src/ui/index.ts": {
-      "mode": "100644",
-      "blob": "7f28c5892871f681436a0e75f174670c20d419bb"
-    },
     "packages/embed/src/ui/input.tsx": {
       "mode": "100644",
       "blob": "a42b4abc6d3939a2e322599392e34a07f074e6d0"
@@ -9944,10 +9945,6 @@
     "packages/embed/src/ui/markdown.test.tsx": {
       "mode": "100644",
       "blob": "ea974892fb2a961322a79a4e491989e44f7317fb"
-    },
-    "packages/embed/src/ui/markdown.tsx": {
-      "mode": "100644",
-      "blob": "d0a48936cf2ddcd6226b6abf27f63a8d119c73ac"
     },
     "packages/embed/src/ui/mentions.ts": {
       "mode": "100644",

@@ -29,6 +29,7 @@ const UTILITIES = `
 
 /* The type scale the app uses too. */
 @import "./ui/type-scale.css";
+@import "./ui/code-colors.css";
 
 @theme inline {
   --color-background: var(--hq-color-background);
@@ -63,9 +64,11 @@ const UTILITIES = `
   --color-draft: var(--hq-color-warning);
   /* Behind dialogs; the same ink in light and dark, as in the app. */
   --color-overlay: #0c0e14;
+  --color-bg-code: #0c0e14;
   --color-draft-soft: color-mix(in srgb, var(--hq-color-warning) 8%, transparent);
   --font-sans: var(--hq-font-family);
   --font-mono: var(--hq-font-family-numeric);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-sm: var(--hq-radius-sm);
   --radius-md: var(--hq-radius-md);
   --radius-lg: var(--hq-radius-lg);

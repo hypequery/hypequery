@@ -1,7 +1,6 @@
 "use client";
 
-import { CodeView } from "@/components/ui/copyable-code-block";
-import type { CodeLanguage } from "@/components/ui/code-tokens";
+import { CodeView, type CodeLanguage } from "@hypequery/embed/internal/ui";
 import { useMemo, useState } from "react";
 import {
   RiCodeSSlashLine as Code2,

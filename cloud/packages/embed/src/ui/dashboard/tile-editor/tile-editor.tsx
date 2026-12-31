@@ -99,6 +99,7 @@ import {
   missingFields,
   pickedMeasures,
   suggestedTitle,
+  UNTITLED_TILE,
   withoutMadeLabels,
   type FilteredMeasure,
   type TileDraft,
@@ -148,7 +149,8 @@ export function TileEditorForm({
   fields: readonly DashboardDatasetFields[];
   catalog: readonly DashboardDatasetFilters[];
   initial?: AnalysisTile;
-  initialTab: TileEditorTab;
+  /** Which tab opens first; by default the one the layout leads with. */
+  initialTab?: TileEditorTab;
   defaults: ChartDisplay | undefined;
   dashboardFilters: DashboardFiltersInView | undefined;
   source: AnswerSource | undefined;
@@ -167,7 +169,8 @@ export function TileEditorForm({
   fieldPane?: boolean;
 }) {
   const { ref: formRef, wide } = useWideEnough<HTMLFormElement>(FIELD_PANE_REM);
-  const [tab, setTab] = useState<TileEditorTab>(initialTab);
+  // Unset until a tab is asked for or pressed: the first one, whichever the layout leads with.
+  const [chosenTab, setTab] = useState(initialTab);
   const [saving, setSaving] = useState(false);
   // Set at once, unlike `saving`: a second click before the re-render starts nothing.
   const submitting = useRef(false);
@@ -348,7 +351,7 @@ export function TileEditorForm({
         };
   // Calculations no measure's options hold (ratios, ranks, chat's others) stay chips of their own.
   const ownCalculations = ownedCalculations(draft.calculations, pickedMeasures(draft));
-  const [openedCalculation, setOpenedCalculation] = useState<string | null>(null);
+  const [editingCalculation, setEditingCalculation] = useState<string | null>(null);
   // "Ratio of two measures" may read any two of the dataset's own measures:
   // the picked ones first, then the rest. Those not picked feed it without being drawn.
   const ratioMeasures = [
@@ -370,7 +373,8 @@ export function TileEditorForm({
         { name, formula: { op: "divide", args: [left, right] } },
       ],
     });
-    setOpenedCalculation(name);
+    setTab("data");
+    setEditingCalculation(name);
   };
   // A ratio's chip can save it as a derived measure over the dataset's own measures.
   const ownMeasures = new Set(
@@ -406,7 +410,9 @@ export function TileEditorForm({
   const canFilterMeasures = Boolean(
     filterCatalog?.filters.some((option) => option.type !== "timestamp"),
   );
-  const filterMeasure = (measure: string) =>
+  const filterMeasure = (measure: string) => {
+    // Its condition is picked there; the pane's button may be pressed from any tab.
+    setTab("data");
     pick({
       measures: without(draft.measures, measure),
       filtered: [
@@ -424,6 +430,7 @@ export function TileEditorForm({
         },
       ],
     });
+  };
   const changeFiltered = (entry: FilteredMeasure, where: readonly TileFilter[] | null) =>
     pick({
       filtered: where
@@ -452,6 +459,8 @@ export function TileEditorForm({
   // Wide enough, the pane picks the dataset and its fields. The "Show" and "by" rows
   // then hold only what it can't: calculations, and fields Published lacks.
   const pane = fieldPane && wide;
+  // The pane holds what a tile must have, so filters lead; without it, the Data tab does.
+  const tab = chosenTab ?? (pane ? "filters" : "data");
   const picksDataset = fields.length > 1 || !catalog;
   const datasetSelect = (
     <Select
@@ -606,16 +615,25 @@ export function TileEditorForm({
             aria-label="Title"
             className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
             maxLength={120}
-            placeholder={suggestedTitle(draft, catalog) || "Untitled tile"}
+            placeholder={suggestedTitle(draft, catalog) || UNTITLED_TILE}
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
           />
-          <Tabs value={tab} onValueChange={(value) => setTab(value as TileEditorTab)}>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              setTab(value as TileEditorTab);
+              setEditingCalculation(null);
+            }}
+          >
             <TabsList>
-              <TabsTrigger value="data">Data</TabsTrigger>
-              <TabsTrigger value="filters">
-                Filters{filterChips ? ` (${filterChips})` : ""}
-              </TabsTrigger>
+              {(pane ? (["filters", "data"] as const) : (["data", "filters"] as const)).map(
+                (name) => (
+                  <TabsTrigger key={name} value={name}>
+                    {name === "data" ? "Data" : `Filters${filterChips ? ` (${filterChips})` : ""}`}
+                  </TabsTrigger>
+                ),
+              )}
               <TabsTrigger value="display">Display</TabsTrigger>
             </TabsList>
             <TabsContent value="data" className="mt-3 space-y-3">
@@ -635,7 +653,8 @@ export function TileEditorForm({
                   <CalculationControls
                     calculations={draft.calculations}
                     only={new Set(looseCalculations.map((entry) => entry.name))}
-                    opened={openedCalculation}
+                    editing={editingCalculation}
+                    onEditing={setEditingCalculation}
                     ratioMeasures={ratioMeasures}
                     {...(formulaSaving ? { saveAsMeasure: formulaSaving } : {})}
                     inputs={calculationInputs}
@@ -916,7 +935,7 @@ export function TileEditor({
   fields,
   catalog = [],
   initial,
-  initialTab = "data",
+  initialTab,
   defaults,
   dashboardFilters,
   saveLabel,
@@ -930,7 +949,7 @@ export function TileEditor({
   fields: readonly DashboardDatasetFields[];
   /** The filters each dataset offers, for the tile's own filters. */
   catalog?: readonly DashboardDatasetFilters[];
-  /** Which tab opens first, e.g. Filters from a tile's menu. */
+  /** Which tab opens first, e.g. Filters from a tile's menu; by default the layout's own first. */
   initialTab?: TileEditorTab;
   /** The dashboard's display defaults, so the preview reads like the grid. */
   defaults?: ChartDisplay;
@@ -976,7 +995,7 @@ export function TileEditor({
             fields={fields}
             catalog={catalog}
             initial={initial}
-            initialTab={initialTab}
+            {...(initialTab ? { initialTab } : {})}
             defaults={defaults}
             dashboardFilters={dashboardFilters}
             saveLabel={saveLabel}

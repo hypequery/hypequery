@@ -21,9 +21,7 @@ export function sqlLiteral(value: unknown): string {
 function Statement({ statement }: { statement: Pick<TileSqlStatement, "sql" | "parameters"> }) {
   return (
     <div className="space-y-2">
-      <CodeBlock>
-        <code className="language-sql">{statement.sql}</code>
-      </CodeBlock>
+      <CodeBlock label="SQL" code={statement.sql} language="sql" />
       {statement.parameters.length > 0 ? (
         <dl
           aria-label="Parameters"

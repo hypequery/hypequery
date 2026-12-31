@@ -62,10 +62,18 @@ function open(datasets = fields) {
           brokenTiles: [],
         } as unknown as DashboardJson
       }
-      catalog={[{ dataset: "orders", dateFilter: null, countMeasure: null, filters: [] }]}
+      catalog={[
+        {
+          dataset: "orders",
+          dateFilter: null,
+          countMeasure: null,
+          filters: [
+            { name: "region", field: "region", label: "Region", type: "string", operators: ["eq"] },
+          ],
+        },
+      ]}
       fields={datasets}
       tileId={null}
-      tab="data"
       view=""
       back="/dashboards"
     />,
@@ -110,8 +118,26 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(screen.getByRole("dialog", { name: "Options for Revenue" })).toBeTruthy();
     await actor.keyboard("{Escape}");
     await actor.click(pane().getByRole("button", { name: "Ratio of two measures" }));
+    // Its options are on the Data tab, whichever was open.
+    expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
     // A calculation isn't a field, so it shows as a chip of its own, open to change.
     expect(await screen.findByRole("dialog", { name: /^Change / })).toBeTruthy();
+  });
+
+  it("leads with Filters, and shows a measure's own filter on Data", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open();
+    const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+    const current = () => screen.getByRole("tab", { selected: true }).textContent;
+    expect(tabs().slice(0, 3)).toEqual(["Filters", "Data", "Display"]);
+    expect(current()).toBe("Filters");
+    // The table's name is no title for a tile with nothing picked.
+    expect(screen.getByRole("heading", { name: "Untitled tile" })).toBeTruthy();
+    await actor.click(pane().getByRole("button", { name: "Revenue" }));
+    expect(current()).toBe("Filters");
+    await actor.click(pane().getByRole("button", { name: "Filter Revenue" }));
+    expect(current()).toBe("Data");
+    expect(screen.getByRole("group", { name: "Filtered Revenue" })).toBeTruthy();
   });
 
   it("gives way to the rows in a narrow editor", () => {
@@ -120,6 +146,8 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("complementary", { name: "Fields" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add measure" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add group" })).toBeTruthy();
+    // They are on Data, so it leads.
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Data");
   });
 
   it("is in the editor dialog only where the host asks for it", () => {
@@ -163,6 +191,7 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(pane().getByText("No fields match.")).toBeTruthy();
     await actor.clear(search);
 
+    await actor.click(screen.getByRole("tab", { name: "Data" }));
     await actor.click(
       within(screen.getByRole("group", { name: "Time grain" })).getByRole("button", {
         name: "Month",

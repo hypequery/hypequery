@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RiCloseLine as Close } from "@remixicon/react";
 import { IconButton } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
@@ -68,8 +68,9 @@ type Props = {
   readonly limited?: boolean;
   /** The entries to show, by name: the rest are measures' own options. All when absent. */
   readonly only?: ReadonlySet<string>;
-  /** An entry just added elsewhere, e.g. a ratio from "+ Measure", whose options open at once. */
-  readonly opened?: string | null;
+  /** The entry whose options are open; the host may open one it adds. */
+  readonly editing: string | null;
+  readonly onEditing: (name: string | null) => void;
   /** What a ratio may read beyond the picked measures: the dataset's own measures. */
   readonly ratioMeasures?: readonly string[];
   /** "Save as a measure" for an entry the host's model can hold; none when null. */
@@ -94,13 +95,7 @@ function chipText(entry: QueryCalculation, labelOf: (name: string) => string) {
  */
 export function CalculationControls(props: Props) {
   const { calculations, held, by, missing, labelOf, onCalculations, only } = props;
-  const [editing, setEditing] = useState<string | null>(null);
-  // An entry added elsewhere opens once, when it arrives.
-  const [arrived, setArrived] = useState(props.opened);
-  if (props.opened !== arrived) {
-    setArrived(props.opened);
-    if (props.opened) setEditing(props.opened);
-  }
+  const { editing, onEditing: setEditing } = props;
   const change = (name: string, next: QueryCalculation) =>
     onCalculations(calculations.map((entry) => (entry.name === name ? next : entry)));
   return (

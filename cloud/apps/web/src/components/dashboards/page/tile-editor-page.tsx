@@ -54,7 +54,8 @@ export function TileEditorPage({
   fields: readonly DashboardDatasetFields[];
   /** The tile to change; null adds one. */
   tileId: string | null;
-  tab: TileEditorTab;
+  /** The tab asked for; absent, the editor opens on its own first. */
+  tab?: TileEditorTab;
   /** The dashboard's filters as the member saw them, as its query string. */
   view: string;
   /** Where Save and Cancel return. */
@@ -154,7 +155,7 @@ export function TileEditorPage({
             <DashboardTileEditor
               dashboard={dashboard}
               tileId={tileId}
-              initialTab={tab}
+              {...(tab ? { initialTab: tab } : {})}
               fields={fields}
               catalog={catalog}
               view={view}
