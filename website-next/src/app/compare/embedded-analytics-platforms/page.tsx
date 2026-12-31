@@ -283,7 +283,7 @@ const masterRows = [
   ['hypequery', 'Code-first', 'Headless API, React hooks', 'Tenant key per dataset', 'Yes', 'Yes (library)', 'Free, open source'],
   ['Luzmo', 'Embedded BI', 'Web component, framework components', 'Embed token filters or connection per tenant', 'Yes', 'Private infrastructure option', 'Platform fee plus usage'],
   ['Sigma', 'Embedded BI', 'JWT-signed URL, React SDK', 'JWT claims, RLS, Tenants', 'Beta', 'Not checked', 'Quote'],
-  ['ThoughtSpot Embedded', 'Embedded BI', 'Visual Embed SDK (iframe)', 'RLS, multi-tenant by organisation', 'Yes', 'Not checked', 'Per user or customer'],
+  ['ThoughtSpot Embedded', 'Embedded BI', 'Visual Embed SDK (iframe)', 'RLS in a shared Org, or an Org per customer', 'Yes', 'Not checked', 'Consumption, per user or per customer, quote'],
   ['GoodData', 'Embedded BI', 'iframe, Web Components, React SDK', 'Workspaces with data filters', 'Yes', 'Enterprise, on demand', 'Platform fee plus workspaces'],
   ['Sisense', 'Embedded BI', 'iframe, Compose SDK', 'Enterprise multi-tenant architecture', 'Not confirmed', 'Enterprise on-premises', 'Quote'],
   ['Qrvey', 'Embedded BI', 'JavaScript components, no iframes', 'Tenant scopes with row and column policies', 'Not confirmed', 'Yes (your cloud by default)', 'Flat rate, quote'],
