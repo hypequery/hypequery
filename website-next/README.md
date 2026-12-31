@@ -50,6 +50,10 @@ The site is configured for Vercel through `vercel.json`. Build it locally before
 npm run build
 ```
 
+Vercel skips a preview build when the branch does not change `website-next/`
+(`scripts/vercel-ignore-build.sh`). Production always builds. To see a skipped branch
+on a preview, change a file in `website-next/`.
+
 ## Product analytics (PostHog)
 
 The site sends pageviews, page leaves (time on page, scroll depth), clicks,

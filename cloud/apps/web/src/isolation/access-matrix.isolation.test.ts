@@ -1049,7 +1049,6 @@ describe("access matrix: saving an answer with a date range to a dashboard (real
 // Settings that read like restrictions and are not. None lets one customer
 // read another's data; docs/threat-model.md lists them under "Residual risks".
 describe("access matrix: open product decisions (not asserted)", () => {
-  it.todo("sign-in mode 'internal only' refuses customer tokens (gap 1: not enforced today)");
   it.todo("sign-in mode 'only your server' refuses browser origins (gap 1: not enforced today)");
   it.todo("permission set export off is enforced by the server (gap 2: UI only today)");
   it.todo(

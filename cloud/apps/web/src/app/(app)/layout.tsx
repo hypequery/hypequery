@@ -1,7 +1,7 @@
 import { listProjectDrafts } from "@/lib/deployments/drafts";
 import { getCurrentPublishedVersion } from "@/lib/deployments/versions";
 import { readManagedBy } from "@/lib/semantic-draft/draft/store";
-import { readCustomerAccessStatus } from "@/lib/customer-access/status";
+import { readCustomerAccess } from "@/lib/customer-access/store";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -61,9 +61,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     readManagedBy(deploymentTarget.project.id),
     // Connect offers Customer access until it is done, once there is a release to reach.
     canView && deploymentTarget.project.currentRevision
-      ? readCustomerAccessStatus(deploymentTarget.project.id, deploymentTarget.target).catch(
-          () => null,
-        )
+      ? readCustomerAccess(deploymentTarget.project.id).catch(() => null)
       : Promise.resolve(null),
     // Which projects have a connection, for the project switcher's status dots.
     canView ? listConnectedClickHouseProjectIds(context.organization.id) : Promise.resolve([]),
@@ -89,7 +87,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       managedBy={managedBy}
       drafts={drafts}
       published={versions?.currentVersion != null}
-      customerAccessDone={customerAccess?.done ?? null}
+      customerAccessDone={customerAccess ? customerAccess.mode !== null : null}
       customerAccessMode={customerAccess?.mode ?? null}
       deploymentTargets={deploymentTargets}
       selectedProjectId={deploymentTarget.project.id}

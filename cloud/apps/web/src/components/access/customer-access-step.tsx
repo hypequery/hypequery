@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import {
   OnboardingActions,
   OnboardingBackButton,
@@ -9,8 +8,8 @@ import { OnboardingPageHeading } from "@/components/onboarding/onboarding-page-h
 import { CustomerAccess } from "./customer-access";
 
 /**
- * Customer access as an onboarding step: Finish waits until it's done, and
- * skipping leaves the "Customer access not set up" badge beside Connect.
+ * Customer access as an onboarding step. Nothing here holds Finish: it can all
+ * wait until there are customers.
  */
 export function CustomerAccessStep({
   canView,
@@ -19,7 +18,6 @@ export function CustomerAccessStep({
   canView: boolean;
   canManage: boolean;
 }) {
-  const [done, setDone] = useState(false);
   return (
     <div className="w-full max-w-[640px]">
       <OnboardingPageHeading
@@ -28,7 +26,7 @@ export function CustomerAccessStep({
       />
       <div className="mt-6">
         {canView ? (
-          <CustomerAccess canManage={canManage} onDoneChange={setDone} />
+          <CustomerAccess canManage={canManage} />
         ) : (
           <p className="text-base text-muted-foreground">
             Ask an organisation owner or admin to set up customer access. You can finish now.
@@ -39,7 +37,7 @@ export function CustomerAccessStep({
         className="mt-8"
         back={<OnboardingBackButton href="/onboarding/datasets" />}
       >
-        <OnboardingNext label="Finish" href="/datasets" ready={done || !canView} />
+        <OnboardingNext label="Finish" href="/datasets" ready />
       </OnboardingActions>
     </div>
   );

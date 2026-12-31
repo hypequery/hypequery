@@ -1,5 +1,22 @@
 # @hypequery/cli
 
+## 1.36.0
+
+### Minor Changes
+
+- 2e08768: Match the operations of the app in `cloud/`. New: `customerContext.get` and `customerContext.set`, every MCP URL in `projects.connectInfo`, a finer `state` on listed drafts, and the `PLAN_PROJECT_LIMIT`, `PLAN_SEAT_LIMIT` and `PLAN_FEATURE_REQUIRED` errors. `drafts.open` and `drafts.save` now say why ClickHouse failed instead of returning `INTERNAL`.
+- b079c73: Add `hypequery generate --check` (and `generate:types --check`). It compares the generated types with the live database and exits 1 if the file is missing or doesn't match, without writing anything, so CI can catch schema drift.
+- 2343b8c: Type inserts from the table's column defaults. `hypequery generate` now also writes `IntrospectedColumnDefaults`; pass it as the second type argument, `createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>(...)`. Inserts can then leave out `DEFAULT` columns, and can't set `MATERIALIZED` or `ALIAS` columns, whose values ClickHouse silently ignores or rejects. `EPHEMERAL` columns are accepted through `.columns([...])`. Without the second argument nothing changes. New projects from `hypequery init` pass it.
+- cf3b92d: Warn in development when a query reads a `ReplacingMergeTree` without `FINAL`, which can return rows that have since been replaced. `hypequery generate` now also writes `tables`, with each table's engine; pass it to `createQueryBuilder({ ..., tables })` to turn the warning on. Add `.final()` to fix a query, or the new `.allowDuplicates()` when duplicates are fine. The generated schema also notes each table's engine and sorting key in a comment, so regenerate before running `hypequery generate --check`.
+
+### Patch Changes
+
+- `hypequery init` from a canary CLI installs the canary versions that CLI was built with, instead of assuming every package has the CLI's own version.
+- e053c76: `hypequery mcp --self-test --url` and `generate:client --cloud` work with a hypequery running on your own machine, whose projects are served at `http://<project>.projects.localhost:<port>`. Both used to refuse the address because it isn't https, and Node could not resolve it on macOS.
+- c5226ed: `hypequery init` in a Next.js project now writes relative imports without `.js` (`./client` instead of `./client.js`). Next.js can't resolve `./client.js` to `client.ts`, so importing the generated `queries.ts` or `api.ts` failed the build. Other projects are unchanged. To fix files generated earlier, remove `.js` from their relative imports.
+- Updated dependencies [2e08768]
+  - @hypequery/cloud-client@0.3.0
+
 ## 1.35.0
 
 ### Minor Changes

@@ -14,6 +14,11 @@ describe('strict public HTTP result validation', () => {
   it('preserves nullable rows, decimal strings, periods and public metadata', () => {
     expect(clientHttpResult(JSON.stringify(value), plan)).toEqual(value);
   });
+  it.each(['2026-10-25', '2026-10-25 02:00:00', '2026-10-25T02:00:00+02:00'])('accepts the period %s', period => {
+    const result = structuredClone(value) as { data: Record<string, unknown>[] };
+    result.data[0].period = period;
+    expect(clientHttpResult(JSON.stringify(result), plan)).toEqual(result);
+  });
   it('preserves negative zero in a finite numeric dimension', () => {
     const text = JSON.stringify(value).replace('"9007199254740993"', '-0');
     expect(Object.is((clientHttpResult(text, plan).data as Record<string, unknown>[])[0].amount, -0)).toBe(true);
@@ -25,6 +30,7 @@ describe('strict public HTTP result validation', () => {
     ['nonnullable dimension', (v: any) => { v.data[0].country = null; }],
     ['bad dimension type', (v: any) => { v.data[0].amount = {}; }],
     ['malformed period', (v: any) => { v.data[0].period = 'tomorrow'; }],
+    ['period without an offset', (v: any) => { v.data[0].period = '2026-10-25T02:00:00'; }],
     ['unpaired surrogate', (v: any) => { v.data[0].country = '\ud800'; }],
     ['extra root', (v: any) => { v.diagnostics = { sql: 'SECRET' }; }],
     ['private metadata', (v: any) => { v.meta.sql = 'SECRET'; }],

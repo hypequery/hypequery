@@ -112,7 +112,7 @@ jobs:
           HYPEQUERY_API_TOKEN: \${{ secrets.HYPEQUERY_API_TOKEN }}
           HYPEQUERY_DEPLOYMENT_ENDPOINT: ${yamlString(deploymentEndpoint)}
         run: >-
-          npx --yes --package=@hypequery/cli@${GITHUB_ACTIONS_CLI_VERSION} hypequery deploy ${shellQuote(sourcePath)}
+          npx --yes @hypequery/cli@${GITHUB_ACTIONS_CLI_VERSION} deploy ${shellQuote(sourcePath)}
           --project ${shellQuote(target.project)}
           --environment ${shellQuote(PROTOCOL_TARGET_ENVIRONMENT)}
 `;

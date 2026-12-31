@@ -723,12 +723,6 @@ const ROUTES: readonly RouteCase[] = [
     () => import("@/app/api/onboarding/customer-scope/route"),
   ),
   route(
-    "/api/onboarding/customer-scope",
-    "POST",
-    ["deployment:publish"],
-    () => import("@/app/api/onboarding/customer-scope/route"),
-  ),
-  route(
     "/api/onboarding/deployment-status",
     "GET",
     ["workspace:view"],

@@ -333,6 +333,7 @@ const rows = await db
 
 - [A guide to materialized views in ClickHouse](/blog/a-guide-to-materialized-views-in-clickhouse)
 - [How to create a materialized view in ClickHouse with a TO table and backfill it](/blog/clickhouse-create-materialized-view-to-table-backfill)
+- [ClickHouse view vs materialized view](/blog/clickhouse-view-vs-materialized-view)
 - [FINAL vs ReplacingMergeTree dedup](/blog/clickhouse-final-replacingmergetree-typescript)
 - [ClickHouse joins in TypeScript](/blog/clickhouse-joins-typescript)
 - [ClickHouse for real-time analytics](/clickhouse-real-time-analytics)

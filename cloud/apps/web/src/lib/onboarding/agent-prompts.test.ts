@@ -7,7 +7,6 @@ import {
   connectServerPrompt,
   jwtAccessPrompt,
   mintedAccessPrompt,
-  scopeInCodePrompt,
 } from "./agent-prompts";
 
 const base = {
@@ -51,12 +50,6 @@ describe("Customer access agent prompts", () => {
     expect(prompt).toContain("x-hypequery-tenant-id");
     expect(prompt).toContain("(ask me which one)");
     expect(prompt).toMatch(/Never send the key to the browser/);
-  });
-
-  it("still scopes a dataset in code", () => {
-    expect(scopeInCodePrompt({ dataset: "orders", column: "tenant_id" })).toContain(
-      "Add tenantKey: 'tenant_id' to it.",
-    );
   });
 });
 
