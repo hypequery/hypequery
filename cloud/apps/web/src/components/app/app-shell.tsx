@@ -39,7 +39,6 @@ export function AppShell({
   memberMcp,
   inboxCount = null,
   feedbackEnabled = true,
-  hostedOffer,
   update,
 }: {
   children: ReactNode;
@@ -65,8 +64,6 @@ export function AppShell({
   inboxCount?: number | null;
   /** Server-controlled kill switch for the beta feedback control. */
   feedbackEnabled?: boolean;
-  /** On a self-hosted instance: where to ask us to host it. */
-  hostedOffer?: string;
   /** On a self-hosted instance, for Admins: a newer release. */
   update?: AvailableUpdate;
 }) {
@@ -190,7 +187,6 @@ export function AppShell({
                 <WorkspaceAccountMenu
                   userEmail={userEmail}
                   cli={can(role, "cli:authorize") && canView}
-                  hostedOffer={hostedOffer}
                   update={update}
                 />
               </div>

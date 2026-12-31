@@ -459,6 +459,14 @@
     {
       "path": "apps/web/src/components/dashboards/theme/theme-picker.tsx",
       "reason": "The dashboard theme is in settings: components/settings/dashboard-theme-settings.tsx"
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/hosted-offer.ts",
+      "reason": "The app no longer links to hosted hypequery."
+    },
+    {
+      "path": "apps/web/src/lib/self-hosted/hosted-offer.test.ts",
+      "reason": "The app no longer links to hosted hypequery."
     }
   ],
   "local": [
@@ -8009,14 +8017,6 @@
     "apps/web/src/lib/self-hosted/certificate-ask.ts": {
       "mode": "100644",
       "blob": "c74428922f910064fea652f3958305ca5eddc0db"
-    },
-    "apps/web/src/lib/self-hosted/hosted-offer.test.ts": {
-      "mode": "100644",
-      "blob": "d40029476481eb8f8f7199ece6d92b58f3af4e2a"
-    },
-    "apps/web/src/lib/self-hosted/hosted-offer.ts": {
-      "mode": "100644",
-      "blob": "4d7ac261f9f97da294d52d47d5ada43f9accd2f4"
     },
     "apps/web/src/lib/self-hosted/init-config.ts": {
       "mode": "100644",
