@@ -985,6 +985,14 @@
     {
       "path": "apps/web/src/app/api/drafts/[draftId]/working-model.test.ts",
       "reason": "Covers the body limit for a whole model."
+    },
+    {
+      "path": "apps/web/src/components/settings/create-project-dialog.test.tsx",
+      "reason": "Tests naming a new project in a dialog."
+    },
+    {
+      "path": "apps/web/src/components/settings/create-project-dialog.tsx",
+      "reason": "The dialog that names a new project, opened from the page's header."
     }
   ],
   "adapted": {
@@ -1022,6 +1030,7 @@
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
     "apps/web/src/app/(app)/settings/members/page.tsx": "Has a page title.",
+    "apps/web/src/app/(app)/settings/projects/page.tsx": "Creates a project from a button beside the title.",
     "apps/web/src/app/(auth)/cli/authorize/page.test.tsx": "New in Core: the signed-out rate limit.",
     "apps/web/src/app/(auth)/cli/authorize/page.tsx": "Fixed in Core: signed-out visits, which each write a row, are rate-limited by address.",
     "apps/web/src/app/(auth)/cli/device/page.tsx": "Mentions a sign-in email only when the instance sends one.",
@@ -1340,7 +1349,7 @@
     "apps/web/src/components/settings/database-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/organization-access-sections.tsx": "Says whether an invitation link was copied, and shows it when it couldn't be.",
     "apps/web/src/components/settings/organization-settings.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction.",
+    "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
@@ -1398,6 +1407,8 @@
     "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
     "apps/web/src/lib/connect/guide-snippets.test.ts": "Follows the internal-only option going.",
     "apps/web/src/lib/connect/guide-snippets.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/connect/react-setup.test.ts": "Follows the CLI command.",
+    "apps/web/src/lib/connect/react-setup.ts": "Names the CLI by the short command that works everywhere.",
     "apps/web/src/lib/connector/customer.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
     "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
@@ -1440,6 +1451,7 @@
     "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
     "apps/web/src/lib/deployments/draft-review.test.ts": "Covers the unscoped datasets in the review.",
     "apps/web/src/lib/deployments/draft-review.ts": "The review lists the datasets that hold customers' rows but aren't scoped to a customer.",
+    "apps/web/src/lib/deployments/github-actions.test.ts": "Follows the CLI command.",
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
     "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
@@ -1657,10 +1669,7 @@
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
     "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land.",
-    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local",
-    "apps/web/src/lib/connect/react-setup.ts": "Names the CLI by the short command that works everywhere.",
-    "apps/web/src/lib/connect/react-setup.test.ts": "Follows the CLI command.",
-    "apps/web/src/lib/deployments/github-actions.test.ts": "Follows the CLI command."
+    "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local"
   },
   "files": {
     ".gitignore": {
@@ -2230,10 +2239,6 @@
     "apps/web/src/app/(app)/settings/page.tsx": {
       "mode": "100644",
       "blob": "ff7ce8df955dcc052051766fc822553e51dd1827"
-    },
-    "apps/web/src/app/(app)/settings/projects/page.tsx": {
-      "mode": "100644",
-      "blob": "d169b2e96bea8e94a7d5ebf423f5e3f560e994ed"
     },
     "apps/web/src/app/(app)/settings/settings-permissions.test.ts": {
       "mode": "100644",
