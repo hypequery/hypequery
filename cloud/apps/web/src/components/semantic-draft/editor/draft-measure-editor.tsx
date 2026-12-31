@@ -15,8 +15,8 @@ import { measureIssueField } from "@/lib/semantic-draft/edits/measure-field-erro
 import { rowChangesOf } from "@/lib/semantic-draft/review/row-changes";
 import { AddDatasetDialog } from "./add-dataset-dialog";
 import { contractCustomerScope } from "@/lib/customer-access/contract-customer-scope";
-import { customerColumnOptions } from "@/lib/semantic-draft/edits/customer-column";
-import { CustomerColumnSetting } from "./customer-column-setting";
+import { tenantKeyOptions } from "@/lib/semantic-draft/edits/tenant-key";
+import { TenantKeySetting } from "./tenant-key-setting";
 import { DraftEditorAlerts } from "./draft-editor-alerts";
 import { sameDraftPage, useUnsavedChangesGuard } from "../use-unsaved-changes-guard";
 import { DraftEditorHeader } from "./draft-editor-header";
@@ -318,15 +318,15 @@ export function DraftMeasureEditor({
         }
         datasetActions={
           page?.view === "dataset" && dataset && customerScope && !model.readOnly ? (
-            <CustomerColumnSetting
+            <TenantKeySetting
               scope={customerScope}
-              columns={customerColumnOptions(
+              columns={tenantKeyOptions(
                 state.schema,
                 typeof dataset.source === "string" ? dataset.source : null,
               )}
               disabled={!settled}
               error={lifecycle.error}
-              onChange={(column) => lifecycle.setCustomerColumn(dataset.name, column, page.tab)}
+              onChange={(column) => lifecycle.setTenantKey(dataset.name, column, page.tab)}
             />
           ) : undefined
         }

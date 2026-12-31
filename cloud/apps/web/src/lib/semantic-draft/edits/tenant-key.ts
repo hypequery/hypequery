@@ -8,7 +8,7 @@ import { editDataset, replaceDataset } from "../tools/dataset-tool-edits";
 const KEY_TYPES: ReadonlySet<string> = new Set(["string", "number"]);
 
 /** The columns that could name a dataset's customer, those named like one first. */
-export function customerColumnOptions(schema: DiscoveredSchema, source: string | null): string[] {
+export function tenantKeyOptions(schema: DiscoveredSchema, source: string | null): string[] {
   const columns = schema.tables.find((table) => table.name === source)?.columns ?? [];
   const names = columns
     .filter((column) => column.supported && KEY_TYPES.has(protocolTypeOf(column.type) ?? ""))
@@ -21,7 +21,7 @@ export function customerColumnOptions(schema: DiscoveredSchema, source: string |
  * The draft with `name` scoped by `column`, or shared with every customer when
  * null: the edit the assistant's `set_access` makes. A string says why it can't.
  */
-export function setCustomerColumn(
+export function setTenantKey(
   current: AnyContract,
   schema: DiscoveredSchema,
   name: string,

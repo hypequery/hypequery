@@ -23,8 +23,12 @@ function Reason({ item, href }: { item: UnscopedDataset; href: string | null }) 
           {href ? (
             <>
               {" · "}
-              <Link href={href} className={LINK} aria-label={`Limit ${item.dataset} per customer`}>
-                Limit it per customer
+              <Link
+                href={href}
+                className={LINK}
+                aria-label={`Set the tenant key for ${item.dataset}`}
+              >
+                Set its tenant key
               </Link>
             </>
           ) : null}
@@ -71,10 +75,7 @@ export function UnscopedDatasetsWarning({ review }: { review: DraftReview }) {
             set <code className="font-mono">tenantKey</code> in your code and deploy again.
           </>
         ) : (
-          <>
-            choose {one ? "its" : "each one's"} customer column in the Data Model before you
-            publish.
-          </>
+          <>choose {one ? "its" : "each one's"} tenant key in the Data Model before you publish.</>
         )}
       </p>
     </Callout>

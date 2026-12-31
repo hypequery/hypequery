@@ -8,12 +8,13 @@ import type { AnyContract } from "@/lib/contracts";
 import { saveMeasureChanges } from "@/lib/semantic-draft/client/measure-editor";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { addDataset, removeDataset } from "@/lib/semantic-draft/edits/dataset-lifecycle";
-import { setCustomerColumn } from "@/lib/semantic-draft/edits/customer-column";
+import { setTenantKey } from "@/lib/semantic-draft/edits/tenant-key";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 
 /**
- * Adding or removing a dataset, and setting its customer column. Each saves at once (there is nothing half-typed
- * to wait for), but only from a settled editor, so no edit is ever overwritten.
+ * Adding or removing a dataset, and setting its tenant key. Each saves at once
+ * (there is nothing half-typed to wait for), but only from a settled editor, so
+ * no edit is ever overwritten.
  * All resolve whether it was saved; `error` says why not.
  */
 export function useDatasetLifecycle({
@@ -69,9 +70,9 @@ export function useDatasetLifecycle({
         })),
       ),
     /** Scopes the dataset by `column`, or shares it with every customer when null. */
-    setCustomerColumn: (name: string, column: string | null, tab: DatasetPageId) =>
+    setTenantKey: (name: string, column: string | null, tab: DatasetPageId) =>
       whenSettled(() =>
-        change(setCustomerColumn(state.draft, state.schema, name, column), () => ({
+        change(setTenantKey(state.draft, state.schema, name, column), () => ({
           view: "dataset",
           dataset: name,
           tab,

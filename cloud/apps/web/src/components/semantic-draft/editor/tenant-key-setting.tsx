@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { RiAlertLine as Warning, RiUserLine as Customer } from "@remixicon/react";
+import { RiPencilLine as Edit } from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
@@ -12,16 +12,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { DatasetCustomerScope } from "@/lib/customer-access/contract-customer-scope";
-import { cn } from "@/lib/utils";
 
 /** Not a column name: ClickHouse columns are offered by name beside it. */
 const EVERYONE = "\u0000everyone";
 
 /**
- * Beside a dataset's title: which column says whose row it is, and a dialog to
- * change it. Without one, any request reads every customer's rows.
+ * Beside a dataset's title: its tenant key, the column that says whose row it
+ * is, and a dialog to change it. It never warns about a missing one: Review &
+ * publish and Access setup do.
  */
-export function CustomerColumnSetting({
+export function TenantKeySetting({
   scope,
   columns,
   disabled,
@@ -42,7 +42,6 @@ export function CustomerColumnSetting({
   const [choice, setChoice] = useState(EVERYONE);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const flagged = scope.candidate !== null;
   const current = scope.scopedBy ?? EVERYONE;
   // A column set in code or since dropped from the table is still the current choice.
   const options =
@@ -50,7 +49,7 @@ export function CustomerColumnSetting({
 
   const show = () => {
     // Opens on the column the dataset seems to need; nothing changes until Save.
-    const suggested = flagged && !scope.via ? scope.candidate : null;
+    const suggested = scope.via ? null : scope.candidate;
     setChoice(suggested && columns.includes(suggested) ? suggested : current);
     setFailed(false);
     setOpen(true);
@@ -65,7 +64,6 @@ export function CustomerColumnSetting({
       setSaving(false);
     }
   };
-  const Icon = flagged ? Warning : Customer;
   return (
     <>
       <Button
@@ -74,18 +72,16 @@ export function CustomerColumnSetting({
         size="sm"
         disabled={disabled}
         onClick={show}
-        className={cn("h-7 gap-1.5 px-2 text-base", flagged ? "text-draft" : "text-text-dim")}
+        className="h-7 gap-1.5 px-2 text-base text-text-dim"
       >
-        <Icon aria-hidden className="size-3.5" />
-        {scope.scoped
-          ? `Per customer${scope.scopedBy ? `: ${scope.scopedBy}` : ""}`
-          : "Shared with every customer"}
+        Tenant key: {scope.scoped ? (scope.scopedBy ?? "required") : "none"}
+        <Edit aria-hidden className="size-3.5" />
       </Button>
       <ConfirmDialog
         open={open}
-        title={`Whose rows are in ${scope.dataset}?`}
+        title={`Tenant key for ${scope.dataset}`}
         description="If each row belongs to one of your customers, choose the column that says which."
-        error={failed ? (error ?? "Could not save the customer column.") : null}
+        error={failed ? (error ?? "Could not save the tenant key.") : null}
         confirmLabel="Save"
         pendingLabel="Saving…"
         pending={saving}
@@ -95,7 +91,7 @@ export function CustomerColumnSetting({
       >
         <Field
           id={id}
-          label="Customer column"
+          label="Tenant key"
           hint={
             choice === EVERYONE
               ? "Any API key can read every row."
@@ -117,9 +113,9 @@ export function CustomerColumnSetting({
           </Select>
         </Field>
         {scope.via && choice === EVERYONE ? (
-          <p className="text-base text-draft">
+          <p className="text-base text-muted-foreground">
             Its rows belong to {scope.via.dataset}, which is limited to each customer. To limit them
-            too, the table needs a customer column of its own.
+            too, the table needs a tenant key column of its own.
           </p>
         ) : null}
       </ConfirmDialog>

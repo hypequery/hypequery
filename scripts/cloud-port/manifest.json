@@ -603,24 +603,24 @@
       "reason": "What the draft editor's tables share."
     },
     {
-      "path": "apps/web/src/components/semantic-draft/editor/customer-column-setting.tsx",
+      "path": "apps/web/src/components/semantic-draft/editor/tenant-key-setting.tsx",
       "reason": "Sets which column says whose row it is."
     },
     {
-      "path": "apps/web/src/components/semantic-draft/editor/customer-column-setting.test.tsx",
-      "reason": "Tests the customer column setting."
+      "path": "apps/web/src/components/semantic-draft/editor/tenant-key-setting.test.tsx",
+      "reason": "Tests the tenant key setting."
     },
     {
       "path": "apps/web/src/components/assistant/assistant-key-notice.tsx",
       "reason": "Says in chat that the instance has no AI key."
     },
     {
-      "path": "apps/web/src/lib/semantic-draft/edits/customer-column.ts",
-      "reason": "Sets a dataset's customer column without the assistant."
+      "path": "apps/web/src/lib/semantic-draft/edits/tenant-key.ts",
+      "reason": "Sets a dataset's tenant key without the assistant."
     },
     {
-      "path": "apps/web/src/lib/semantic-draft/edits/customer-column.test.ts",
-      "reason": "Tests setting a dataset's customer column."
+      "path": "apps/web/src/lib/semantic-draft/edits/tenant-key.test.ts",
+      "reason": "Tests setting a dataset's tenant key."
     },
     {
       "path": "apps/web/src/components/semantic-draft/editor/use-dataset-lifecycle.ts",
@@ -1349,8 +1349,8 @@
     "apps/web/src/components/semantic-draft/editor/dataset-field-contents.tsx": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
-    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents. Shows the dataset's customer column beside its title.",
-    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": "Covers the customer column's warning.",
+    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents. Shows the dataset's tenant key beside its title.",
+    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": "Covers the tenant key setting.",
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
@@ -1431,7 +1431,7 @@
     "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
-    "apps/web/src/lib/assistant/prompts.ts": "Points to where a member sets the tenant column themselves.",
+    "apps/web/src/lib/assistant/prompts.ts": "Points to where a member sets the tenant key themselves.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it. Carries whether the assistant has a key.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",

@@ -25,7 +25,7 @@ it("names the dataset and its column, and links to where to scope it", () => {
   expect(note.textContent).toContain("subscriptions has a tenant_id column");
   expect(note.textContent).toContain("Any API key can read every customer's rows.");
   expect(
-    screen.getByRole("link", { name: "Limit subscriptions per customer" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Set the tenant key for subscriptions" }).getAttribute("href"),
   ).toBe("/datasets?draft=a+b&dataset=subscriptions&tab=measures");
   expect(note.textContent).not.toContain("shared on purpose");
 });
@@ -42,7 +42,7 @@ it("says what a dataset without its own customer column belongs to", () => {
 it("sends a code project to its code, not the Data Model", () => {
   render(<UnscopedDatasetsWarning review={review({ source: "code" })} />);
   expect(screen.getByRole("note").textContent).toContain("set tenantKey in your code");
-  expect(screen.queryByRole("link", { name: "Limit subscriptions per customer" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Set the tenant key for subscriptions" })).toBeNull();
 });
 
 it("shows nothing when every dataset is scoped", () => {

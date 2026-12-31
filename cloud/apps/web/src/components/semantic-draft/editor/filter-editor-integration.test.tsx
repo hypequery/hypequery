@@ -321,27 +321,16 @@ describe("filter editing in the shared draft session", () => {
   }, 15000);
 });
 
-describe("the dataset's customer column", () => {
-  const button = () => screen.getByRole("button", { name: "Shared with every customer" });
-
-  it("warns about a customer column in the table that the dataset leaves out", () => {
-    const view = render(<Harness id="no-customer-column" />);
-    expect(button().className).not.toContain("text-draft");
-    view.unmount();
+describe("the dataset's tenant key", () => {
+  it("is a plain setting that suggests a customer column the dataset leaves out", async () => {
     const [orders] = initial.schema.tables;
+    const tenant = { name: "tenant_id", type: "String", supported: true, comment: "" };
     const schema = {
       ...initial.schema,
-      tables: [
-        {
-          ...orders!,
-          columns: [
-            ...orders!.columns,
-            { name: "tenant_id", type: "String", supported: true, comment: "" },
-          ],
-        },
-      ],
+      tables: [{ ...orders!, columns: [...orders!.columns, tenant] }],
     };
-    render(<Harness id="customer-column" over={{ schema }} />);
-    expect(button().className).toContain("text-draft");
+    render(<Harness id="tenant-key" over={{ schema }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Tenant key: none" }));
+    expect(screen.getByRole("dialog").textContent).toContain("where tenant_id matches it");
   });
 });
