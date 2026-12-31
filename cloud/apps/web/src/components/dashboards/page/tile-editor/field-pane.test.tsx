@@ -110,6 +110,15 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(pane().getByRole("button", { name: "Revenue" })).toBeTruthy();
   });
 
+  it("asks for a dataset while none is picked", () => {
+    render(
+      <DashboardSourceProvider source={cloudDashboardSource(true)}>
+        <TileEditor open onOpenChange={() => {}} fields={[]} onSave={vi.fn()} fieldPane />
+      </DashboardSourceProvider>,
+    );
+    expect(pane().getByText("Pick a dataset to see its fields.")).toBeTruthy();
+  });
+
   it("narrows the list by search and drops timestamps under a time grain", async () => {
     const actor = userEvent.setup({ delay: null });
     open();
@@ -117,6 +126,8 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
 
     await actor.type(search, "rev");
     expect(pane().queryByRole("button", { name: "Orders" })).toBeNull();
+    // Nothing to group by matches, so its heading goes too.
+    expect(pane().queryByRole("heading", { name: "Group by" })).toBeNull();
     await actor.clear(search);
     await actor.type(search, "nothing like this");
     expect(pane().getByText("No fields match.")).toBeTruthy();

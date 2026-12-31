@@ -26,10 +26,12 @@ export type PaneSection = {
  */
 export function FieldPane({ sections }: { sections: readonly PaneSection[] }) {
   const [search, setSearch] = useState("");
-  const shown = sections.map((section) => ({
-    ...section,
-    groups: filterGroups(section.groups, search, section.hidden ?? new Set()),
-  }));
+  const shown = sections
+    .map((section) => ({
+      ...section,
+      groups: filterGroups(section.groups, search, section.hidden ?? new Set()),
+    }))
+    .filter((section) => section.groups.length > 0);
   return (
     <aside aria-label="Fields" className="flex min-h-0 min-w-0 flex-col gap-2">
       <div className="flex h-8 items-center gap-2 rounded-md border border-border px-2 text-muted-foreground">
@@ -82,8 +84,10 @@ export function FieldPane({ sections }: { sections: readonly PaneSection[] }) {
             ))}
           </div>
         ))}
-        {shown.every((section) => section.groups.length === 0) ? (
-          <p className="px-2 text-base text-muted-foreground">No fields match.</p>
+        {shown.length === 0 ? (
+          <p className="px-2 text-base text-muted-foreground">
+            {search.trim() ? "No fields match." : "Pick a dataset to see its fields."}
+          </p>
         ) : null}
       </div>
     </aside>
