@@ -4,6 +4,7 @@ import {
   createEmbedPermissionSet,
   listEmbedPermissionSets,
 } from "@/lib/embed-access/store";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { embedJson, embedRequestContext, readEmbedJson } from "@/lib/embed-access/route-context";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,9 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const context = await embedRequestContext(request, "view");
   if (context instanceof Response) return context;
+  // A set lists datasets and fields by name.
+  if (!(await seesEveryDataset(context.projectId, context.userId)))
+    return embedJson({ error: NEEDS_EVERY_DATASET }, 403);
   try {
     return embedJson({ permissionSets: await listEmbedPermissionSets(context.projectId) });
   } catch {

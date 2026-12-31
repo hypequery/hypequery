@@ -1,5 +1,7 @@
 import type { ProtocolDeploymentReleaseTarget } from "@hypequery/protocol";
 
+import { readMemberContract } from "@/lib/control-plane/member-contract";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { projectProtocolTarget } from "@/lib/projects/protocol-target";
 
 import { canDeploymentCredentialAccess } from "../deployment-credentials/token";
@@ -152,14 +154,15 @@ async function authorized(
   resource: LiveResource,
 ) {
   const access = await resolveDeploymentTargetAccess(principal, target);
-  if (!access) return false;
-  if (principal.kind === "credential") {
-    return canDeploymentCredentialAccess(
-      principal.scope,
-      resource === "source" ? "read-source" : "submit",
-    );
-  }
-  return memberMayAccess(principal, access.role ?? "", "read-current-activation");
+  if (!access) return null;
+  const allowed =
+    principal.kind === "credential"
+      ? canDeploymentCredentialAccess(
+          principal.scope,
+          resource === "source" ? "read-source" : "submit",
+        )
+      : memberMayAccess(principal, access.role ?? "", "read-current-activation");
+  return allowed ? access : null;
 }
 
 export async function handleLiveDeploymentRequest(request: Request): Promise<Response | null> {
@@ -186,7 +189,8 @@ export async function handleLiveDeploymentRequest(request: Request): Promise<Res
       "The deployment credential is invalid or expired.",
     );
   }
-  if (!(await authorized(principal, parsed.target, parsed.resource))) {
+  const access = await authorized(principal, parsed.target, parsed.resource);
+  if (!access) {
     return jsonError(
       403,
       "HQ_LIVE_DEPLOYMENT_FORBIDDEN",
@@ -196,10 +200,26 @@ export async function handleLiveDeploymentRequest(request: Request): Promise<Res
     );
   }
 
+  // A CLI sign-in or management token is its member; a deploy key is no one's, and reads as before.
+  const member =
+    principal.kind !== "credential" || principal.cli
+      ? { projectId: access.projectId, userId: principal.userId }
+      : undefined;
+  const readContract = async () =>
+    member
+      ? await readMemberContract(member, parsed.target)
+      : await readActiveDeploymentContract(parsed.target);
+  if (
+    parsed.resource === "source" &&
+    member &&
+    !(await seesEveryDataset(member.projectId, member.userId))
+  )
+    return jsonError(403, "HQ_LIVE_DEPLOYMENT_FORBIDDEN", NEEDS_EVERY_DATASET);
+
   if (parsed.resource === "client-contract") {
     let deployment;
     try {
-      deployment = (await readActiveDeploymentContract(parsed.target))?.deployment;
+      deployment = (await readContract())?.deployment;
     } catch {
       return jsonError(
         500,
@@ -239,7 +259,7 @@ export async function handleLiveDeploymentRequest(request: Request): Promise<Res
   if (parsed.resource === "endpoints") {
     try {
       const [active, endpointSlug] = await Promise.all([
-        readActiveDeploymentContract(parsed.target),
+        readContract(),
         endpointSlugForTarget(parsed.target),
       ]);
       if (!endpointSlug) throw new Error("Deployment endpoint was not provisioned.");

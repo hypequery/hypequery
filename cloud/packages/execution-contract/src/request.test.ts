@@ -131,14 +131,17 @@ describe("the app's semantic execution request", () => {
     expect(refused({ customers: "all", caller: "credential" })).toBe("HQ_EXEC_CUSTOMERS_INVALID");
     expect(refused({ customers: "all", caller: "end-user" })).toBe("HQ_EXEC_CUSTOMERS_INVALID");
     // Nor alongside the signs of a customer's request.
-    for (const sign of [
-      { tenantId: "customer-42" },
-      { fieldVisibility: { datasets: {} } },
-      { constraints: [] },
-    ])
+    for (const sign of [{ tenantId: "customer-42" }, { constraints: [] }])
       expect(refused({ customers: "all", caller: "member", ...sign })).toBe(
         "HQ_EXEC_CUSTOMERS_INVALID",
       );
+    // A member's own visibility is the datasets their groups leave open, and may come with it.
+    const fieldVisibility = { kind: "hypequery-field-visibility", version: 1, datasets: {} };
+    expect(
+      validateCloudSemanticExecutionRequest(
+        request({ customers: "all", caller: "member", fieldVisibility }),
+      ),
+    ).toMatchObject({ customers: "all", fieldVisibility });
     expect(refused({ customers: "some", caller: "member" })).toBe("HQ_EXEC_CUSTOMERS_INVALID");
     expect(refused({ caller: "admin" })).toBe("HQ_EXEC_ENVELOPE_INVALID");
     // Requests that don't ask for it are unchanged.

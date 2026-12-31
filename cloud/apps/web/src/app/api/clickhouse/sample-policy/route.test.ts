@@ -30,7 +30,11 @@ describe("project assistant sample policy", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("BETTER_AUTH_URL", "https://cloud.hypequery.com");
-    mocks.context.mockResolvedValue({ organization: { id: "org" }, membership: { role: "admin" } });
+    mocks.context.mockResolvedValue({
+      organization: { id: "org" },
+      session: { user: { id: "user" } },
+      membership: { role: "admin" },
+    });
     mocks.target.mockResolvedValue({
       project: { id: "owned-project" },
       target: { project: "owned", environment: "production" },
@@ -52,6 +56,7 @@ describe("project assistant sample policy", () => {
     ).toBe(403);
     mocks.context.mockResolvedValue({
       organization: { id: "org" },
+      session: { user: { id: "user" } },
       membership: { role: "member" },
     });
     expect((await POST(request("POST"))).status).toBe(403);
@@ -63,6 +68,7 @@ describe("project assistant sample policy", () => {
   it("lets developers read the effective policy without granting mutation rights", async () => {
     mocks.context.mockResolvedValue({
       organization: { id: "org" },
+      session: { user: { id: "user" } },
       membership: { role: "member" },
     });
     expect(await (await GET(request("GET"))).json()).toMatchObject({

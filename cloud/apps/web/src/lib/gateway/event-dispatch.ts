@@ -188,6 +188,7 @@ export async function dispatchEventRequest(
       principal: input.principal,
       tenantId: input.tenantId,
       allCustomers: input.customers === "all",
+      datasetAccess: input.datasetAccess,
       fieldVisibility: input.fieldVisibility,
       constraints: input.constraints ?? [],
       draftId: input.draftId,

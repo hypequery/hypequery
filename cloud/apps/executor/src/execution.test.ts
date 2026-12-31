@@ -170,6 +170,11 @@ function contractWithCustomers() {
         ],
         filters: [],
         relationships: [],
+        endpoint: {
+          access: { kind: "public" },
+          tenant: { kind: "not-required" },
+          path: "/api/analytics/datasets/customers/query",
+        },
       },
     ],
   };
@@ -892,6 +897,77 @@ describe("semantic execution handler", () => {
         signal,
       );
       expect(result).toMatchObject({ ok: false, failure: { category: "not-found" } });
+    });
+
+    // Datasets limited to groups a member isn't in: the web app sends the ones left open.
+    describe("a dataset closed to the member asking", () => {
+      const ordersOnly = {
+        kind: "hypequery-field-visibility",
+        version: 1,
+        datasets: { orders: { dimensions: "*", measures: "*" } },
+      };
+      const run = async (operation: Record<string, unknown>, limited = true) => {
+        const { operations, factory } = capturing();
+        const handle = createSemanticExecutionHandler(
+          deps({
+            sql: fakeSql({ contractVersion: "related" }),
+            createPortableSemanticExecutor: factory,
+          }) as never,
+        );
+        const result = await handle(
+          request({
+            customers: "all",
+            caller: "member",
+            ...(limited ? { fieldVisibility: ordersOnly } : {}),
+            operation: { kind: "dataset", ...operation },
+          }),
+          signal,
+        );
+        return { result, ran: operations.length };
+      };
+
+      it("is refused exactly as one that doesn't exist, across every customer too", async () => {
+        const closed = await run({ dataset: "customers", measures: ["customerCount"] });
+        const unknown = await run({ dataset: "no_such", measures: ["customerCount"] });
+        expect(closed).toEqual(unknown);
+        expect(closed.result).toMatchObject({ ok: false, failure: { category: "not-found" } });
+        expect(closed.ran).toBe(0);
+        // Someone with access gets their answer.
+        const open = await run({ dataset: "customers", measures: ["customerCount"] }, false);
+        expect(open.ran).toBe(1);
+      });
+
+      it("can't be reached through a join from an open one, by any part of the query", async () => {
+        const orders = { dataset: "orders", measures: ["revenue"] };
+        const joined = { kind: "reference", name: "customer.id" };
+        for (const part of [
+          { dimensions: ["customer.id"] },
+          { measures: ["customer.customerCount"] },
+          {
+            filters: [
+              {
+                kind: "comparison",
+                operator: "eq",
+                left: joined,
+                right: { kind: "literal", value: "x" },
+              },
+            ],
+          },
+          { dimensions: ["customer.id"], orderBy: [{ field: "customer.id", direction: "asc" }] },
+        ]) {
+          const refused = await run({ ...orders, ...part });
+          expect(refused.ran, JSON.stringify(part)).toBe(0);
+          expect(refused.result).toMatchObject({
+            ok: false,
+            failure: { category: "input-invalid" },
+          });
+        }
+        // The same join runs for someone with access, and the open dataset for both.
+        expect((await run({ ...orders, dimensions: ["customer.id"] }, false)).ran).toBe(1);
+        const drawn = { ...orders, measures: ["customer.customerCount"] };
+        expect((await run(drawn, false)).ran).toBe(1);
+        expect((await run(orders)).ran).toBe(1);
+      });
     });
 
     it("ANDs the constraints onto the caller's filters, even on a hidden filter", async () => {

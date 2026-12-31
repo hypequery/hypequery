@@ -1,6 +1,6 @@
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
-import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { listProjectDrafts, type DraftSummary } from "@/lib/deployments/drafts";
 import { getCurrentPublishedVersion } from "@/lib/deployments/versions";
 import { currentRowsAnswerNotes } from "@/lib/datasets/current-rows";
@@ -39,14 +39,19 @@ export function publishedChatProps(
 }
 
 /** `publishedChatProps` for a project, read now. Null when nothing is published. */
-export async function loadPublishedChatProps(target: ProvisionedDeploymentTarget, role: string) {
+export async function loadPublishedChatProps(
+  target: ProvisionedDeploymentTarget,
+  role: string,
+  userId: string,
+) {
   const [version, active, drafts] = await Promise.all([
     getCurrentPublishedVersion(target.project.id),
-    readActiveDeploymentContract(target.target),
+    readMemberContract({ projectId: target.project.id, userId }, target.target),
     can(role, "deployment:publish") ? listProjectDrafts(target.project.id) : Promise.resolve([]),
   ]);
   if (!version.currentVersion || !active) return null;
-  return publishedChatProps(active.deployment, drafts, role);
+  // A draft holds the whole model, so there is none to continue in for a member who can't see it.
+  return publishedChatProps(active.deployment, active.limitedForMember ? [] : drafts, role);
 }
 
 export type PublishedChatData = ReturnType<typeof publishedChatProps>;

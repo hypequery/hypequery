@@ -28,6 +28,8 @@ import {
   readActiveDeploymentContract,
   type ActiveDeploymentContract,
 } from "@/lib/control-plane/active-contract";
+import { readMemberContract, type MemberContract } from "@/lib/control-plane/member-contract";
+import { memberContract } from "@/lib/dataset-access/member";
 import { stagedContract } from "@/lib/assistant/changes";
 import type { DraftDeploymentContract } from "@/lib/control-plane/drafts";
 import { openDraftSession, type DraftSession } from "@/lib/assistant/draft-session";
@@ -157,7 +159,9 @@ export async function POST(request: Request) {
 
   let mode: ChatMode;
   // Production: the live release, read once for both get_model and run_query.
-  let live: Promise<ActiveDeploymentContract | undefined> | undefined;
+  let live: Promise<MemberContract | undefined> | undefined;
+  /** The same release unnarrowed, which only the gateway reads. */
+  let whole: Promise<ActiveDeploymentContract | undefined> | undefined;
   let thread: AssistantThread | null;
   let draft: SemanticDraft | null = null;
   let staging: DraftDeploymentContract | undefined;
@@ -179,7 +183,9 @@ export async function POST(request: Request) {
       draftTools = session.context;
       thread = await ensureDraftThread(owner, auth.draftId);
     } else {
-      live = readActiveDeploymentContract(auth.target.target);
+      // What this member may see of what is live: everything the chat knows starts from it.
+      whole = readActiveDeploymentContract(auth.target.target);
+      live = whole.then((active) => memberContract(owner, active));
       const published = await publishedMode(auth.target, live);
       mode = published;
       // The dashboard open beside the chat is what a change applies to by default.
@@ -210,7 +216,11 @@ export async function POST(request: Request) {
     if (mode.kind !== "embed")
       mode = { ...mode, allCustomers: can(auth.context.membership.role, "data:all-customers") };
     // Analysts can't edit the model: a missing metric becomes a request to the team.
-    if (mode.kind === "published" && !can(auth.context.membership.role, "deployment:publish"))
+    // Nor can a Developer who can't see all of it.
+    if (
+      mode.kind === "published" &&
+      (!can(auth.context.membership.role, "deployment:publish") || (await live)?.limitedForMember)
+    )
       mode = { ...mode, modelChanges: "request" };
     // A flagged step of the member's own earlier answer; this turn diagnoses it. A flag on
     // an answer they can't read (another member's, or gone) is dropped: the turn runs as usual.
@@ -299,7 +309,7 @@ export async function POST(request: Request) {
                 request: turnRequest,
                 member: { userId: auth.userId },
                 target: auth.target.target,
-                ...(live ? { readActive: () => live! } : {}),
+                ...(whole ? { readActive: () => whole! } : {}),
               })(dataset, query);
               if (outcome.ok) {
                 // Product activation is best effort and never waited for: a tracking
@@ -327,7 +337,7 @@ export async function POST(request: Request) {
               userId: auth.userId,
               allCustomers: can(auth.context.membership.role, "data:all-customers"),
               readContract: async () =>
-                (await (live ??= readActiveDeploymentContract(auth.target.target)))?.deployment ??
+                (await (live ??= readMemberContract(owner, auth.target.target)))?.deployment ??
                 null,
               threadId: thread.id,
             }),

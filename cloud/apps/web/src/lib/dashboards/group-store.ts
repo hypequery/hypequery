@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { userActor } from "@/lib/audit/events";
 import { auditEventsFrom } from "@/lib/audit/store";
-import type { OrganizationMember } from "./tag-store";
+import type { OrganizationMember } from "@/lib/organizations/access-request";
 
 /**
  * Groups of organisation members, as far as every instance needs them: reading
@@ -46,31 +46,37 @@ export async function readDashboardAccess(
       WHERE tag.organization_id = ${organizationId}
       ORDER BY lower(tag.name)
     `),
-    db.execute<MemberGroup>(sql`
-      SELECT grp.id, grp.name, coalesce((
-        SELECT jsonb_agg(
-          jsonb_build_object('memberId', member.id, 'name', person.name, 'email', person.email)
-          ORDER BY lower(person.name), person.email
-        )
-        FROM member_group_member in_group
-        JOIN member ON member.id = in_group.member_id
-        JOIN "user" person ON person.id = member.user_id
-        WHERE in_group.group_id = grp.id
-      ), '[]'::jsonb) AS members
-      FROM member_group grp
-      WHERE grp.organization_id = ${organizationId}
-      ORDER BY lower(grp.name)
-    `),
+    readMemberGroups(organizationId),
   ]);
   return {
     tags: tags.rows.map(({ id, name, restricted, groups }) => ({ id, name, restricted, groups })),
-    groups: groups.rows.map(({ id, name, members }) => ({ id, name, members })),
+    groups,
   };
+}
+
+/** Every group in the organisation, with its members. For Owners and Admins: the caller checks. */
+export async function readMemberGroups(organizationId: string): Promise<MemberGroup[]> {
+  const groups = await db.execute<MemberGroup>(sql`
+    SELECT grp.id, grp.name, coalesce((
+      SELECT jsonb_agg(
+        jsonb_build_object('memberId', member.id, 'name', person.name, 'email', person.email)
+        ORDER BY lower(person.name), person.email
+      )
+      FROM member_group_member in_group
+      JOIN member ON member.id = in_group.member_id
+      JOIN "user" person ON person.id = member.user_id
+      WHERE in_group.group_id = grp.id
+    ), '[]'::jsonb) AS members
+    FROM member_group grp
+    WHERE grp.organization_id = ${organizationId}
+    ORDER BY lower(grp.name)
+  `);
+  return groups.rows.map(({ id, name, members }) => ({ id, name, members }));
 }
 
 /**
  * Deletes a group. Tags limited to it stay limited (`dashboard_tag.restricted_at`),
- * so no dashboard opens to anyone new. False when there is no such group.
+ * and so do datasets (`dataset_limit`), so nothing opens to anyone new. False when there is no such group.
  */
 export async function deleteGroup(actor: OrganizationMember, groupId: string): Promise<boolean> {
   const result = await db.execute<{ id: string }>(sql`
@@ -94,6 +100,12 @@ export async function deleteGroup(actor: OrganizationMember, groupId: string): P
             JOIN dashboard_tag tag ON tag.id = tag_grant.tag_id
             WHERE tag_grant.group_id = deleted.id ORDER BY lower(tag.name) LIMIT 32
           ) tag
+        ), '[]'::jsonb), 'datasets', coalesce((
+          SELECT jsonb_agg(limited.name) FROM (
+            SELECT dataset_limit.dataset_name AS name FROM dataset_limit_grant limit_grant
+            JOIN dataset_limit ON dataset_limit.id = limit_grant.limit_id
+            WHERE limit_grant.group_id = deleted.id ORDER BY lower(dataset_limit.dataset_name) LIMIT 32
+          ) limited
         ), '[]'::jsonb))`,
       },
     )})

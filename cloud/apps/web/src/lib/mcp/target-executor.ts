@@ -12,6 +12,7 @@ import { createMcpGatewayExecutor, readsAllCustomers } from "../mcp-catalog/disc
 import { getAuthorizedDiscoveryExecutor } from "./discovery-cache";
 import { createRemoteMcpExecutor } from "./execution";
 import { withSchemaNotes } from "./schema-notes";
+import { memberDatasetAccess, narrowedFor, NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 /** The tool each logged MCP operation was, as its request-history path. */
 const MCP_TOOL_PATHS: Readonly<
@@ -34,15 +35,28 @@ export interface TargetDataExecutorInput {
 
 /**
  * The data tools for one target and one principal: discovery narrowed to what
- * the principal may see, schema notes, and execution through the executor
+ * the principal may see (a member's closed datasets left out), schema notes, and execution through the executor
  * with limits, metering and request logs.
  *
  * Shared by the per-project MCP endpoints and the member connector,
  * so a query is authorized, limited and logged the same way whichever URL it
  * arrived on.
  */
-export function createTargetDataExecutor(input: TargetDataExecutorInput): MCPToolExecutor {
-  const { snapshot, principal } = input;
+export async function createTargetDataExecutor(
+  input: TargetDataExecutorInput,
+): Promise<MCPToolExecutor> {
+  const { principal } = input;
+  // A member, by session or by their own OAuth grant; an API key names no user, and a
+  // customer's user isn't one of the organisation's members.
+  const member = principal?.user && !principal.endUser ? principal.user : undefined;
+  const datasetAccess =
+    member && principal && input.snapshot
+      ? await memberDatasetAccess(
+          { projectId: principal.projectId, userId: member.userId },
+          input.snapshot.deployment,
+        )
+      : NOT_A_MEMBER;
+  const snapshot = input.snapshot && narrowedFor(input.snapshot, datasetAccess);
   const catalog = createMcpGatewayExecutor(
     snapshot,
     principal,
@@ -94,7 +108,10 @@ export function createTargetDataExecutor(input: TargetDataExecutorInput): MCPToo
         import("@/lib/semantic-draft/draft/business-context"),
       ]);
       return {
-        ledger: await readPublishedLedger(projectId, snapshot.releaseIdentity),
+        // Claims about the model are prose, so a member with a closed dataset gets none.
+        ledger: snapshot.limitedForMember
+          ? []
+          : await readPublishedLedger(projectId, snapshot.releaseIdentity),
         profile: internal ? protocolContextToBusinessProfile(snapshot.businessContext) : {},
       };
     },
@@ -123,6 +140,7 @@ export function createTargetDataExecutor(input: TargetDataExecutorInput): MCPToo
       };
     },
     ...(allCustomersDatasets ? { allCustomersDatasets } : {}),
+    datasetAccess,
     ...(principal.tenantRemedy ? { tenantRemedy: principal.tenantRemedy } : {}),
     signal: input.signal,
     // One end user can't drain the bucket of the credential they act under.

@@ -161,6 +161,8 @@ describe("handleDashboardsRequest", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ fields: [{ dataset: "orders" }], catalog: [] });
     expect(deps.loadFields).toHaveBeenCalledWith({
+      projectId: SCOPE.projectId,
+      userId: "user-1",
       target: { project: "acme", environment: "production" },
       role: "member",
     });
@@ -313,7 +315,7 @@ describe("handleDashboardsRequest", () => {
         mine: true,
         shared: false,
       });
-      expect(store.duplicateDashboard).toHaveBeenCalledWith(VIEWER, ID);
+      expect(store.duplicateDashboard).toHaveBeenCalledWith(VIEWER, ID, expect.any(Function));
       expect((await call("GET", [ID, "duplicate"])).status).toBe(405);
     });
 

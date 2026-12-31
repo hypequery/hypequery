@@ -111,10 +111,11 @@ export interface CloudSemanticExecutionRequest {
   /**
    * Every customer of a tenant-scoped dataset at once (decision 0022): only for
    * a member of the organisation asking from the app's own chat, dashboards or
-   * member connector. Never with `tenantId`, `fieldVisibility` or
-   * `constraints` (the signs of a customer's request), and only with
-   * `caller: "member"`. Absent on every other request, which therefore stays
-   * byte-identical for an executor that predates it.
+   * member connector. Never with `tenantId` or `constraints` (the signs of a
+   * customer's request), and only with `caller: "member"`. `fieldVisibility`
+   * may come with it: the datasets the member's groups leave open. Absent on
+   * every other request, which therefore stays byte-identical for an executor
+   * that predates it.
    */
   readonly customers?: "all";
   /**
@@ -427,15 +428,11 @@ export function validateCloudSemanticExecutionRequest(
     if (caller !== "member") {
       contractError("HQ_EXEC_CUSTOMERS_INVALID", "customers", "is only for a member's request");
     }
-    if (
-      tenantId !== undefined ||
-      envelope.fieldVisibility !== undefined ||
-      envelope.constraints !== undefined
-    ) {
+    if (tenantId !== undefined || envelope.constraints !== undefined) {
       contractError(
         "HQ_EXEC_CUSTOMERS_INVALID",
         "customers",
-        "can't be combined with a tenant, field visibility or constraints",
+        "can't be combined with a tenant or constraints",
       );
     }
     customers = "all";

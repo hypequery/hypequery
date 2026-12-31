@@ -23,6 +23,9 @@ Keys expire after 90 days by default (you can choose a shorter lifetime) and can
 key, create a new one and revoke the old one. hypequery stores only a hash of each key.
 Changes take effect on the next request, because the gateway checks the key's current state every time.
 
+Only Owners and Admins can create keys. A key isn't a member of your team, so it can query datasets that are
+[limited to groups](/docs/app/teams#datasets).
+
 ## Tenant authority
 
 For datasets with a tenant key, the tenant is the row filter, and a role or scope never decides which customer's rows

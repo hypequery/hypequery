@@ -3,6 +3,7 @@ import { PROTOCOL_SEMANTIC_FAILURE_MESSAGES } from "@hypequery/protocol";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/gateway/all-customers-audit", () => ({ recordAllCustomersRead: vi.fn() }));
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 import { queryFieldsFor, type QueryField } from "@/lib/contracts/served-capabilities";
 import { createRemoteMcpExecutor, MCP_CHART_META_KEY, MCP_REQUEST_ID_META_KEY } from "./execution";
 import { MeteringUnavailableError } from "@/lib/usage-metering/recorder";
@@ -24,6 +25,7 @@ const context = {
   principal: { subject: "credential", roles: ["analyst"], scopes: ["mcp:invoke"] },
   limiterIdentity: "credential:project-1:credential",
   projectId: "project-1",
+  datasetAccess: NOT_A_MEMBER,
   limiter: unlimited,
 };
 

@@ -1,5 +1,5 @@
 import { revokeTagGrant } from "./tag-store";
-import { json, managerRequest } from "./access-request";
+import { json, managerRequest } from "@/lib/organizations/access-request";
 import { deleteGroup, removeGroupMember } from "./group-store";
 
 /**

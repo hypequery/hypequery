@@ -10,6 +10,8 @@ import {
   deploymentReleases,
   deploymentVersions,
 } from "@/db/schema";
+import { limitsAgainst } from "@/lib/dataset-access/limits-against";
+import { closedDatasets } from "@/lib/dataset-access/rules";
 import { postgresDeploymentActivationRegistry } from "@/lib/control-plane/postgres";
 import {
   deploymentOperationState,
@@ -81,6 +83,8 @@ export async function hasDeploymentRelease(projectId: string) {
 export async function getDeploymentOverview(
   projectId: string,
   target: ProtocolDeploymentReleaseTarget,
+  /** Whose view it is: a release lists only the datasets open to them. */
+  viewer: { readonly userId: string },
 ): Promise<DeploymentOverview> {
   const [releaseRows, operationRows, current, activationHistory, versionRows] = await Promise.all([
     db
@@ -127,6 +131,7 @@ export async function getDeploymentOverview(
       });
   }
 
+  const limits = await limitsAgainst(projectId, viewer.userId);
   const activeReleaseIdentities = new Set(
     activationHistory.map((activation) => activation.releaseIdentity),
   );
@@ -144,17 +149,23 @@ export async function getDeploymentOverview(
     const operation = operationsByRelease.get(release.releaseIdentity);
     const state = operation ? stateOf(operation) : null;
     operationsByRelease.delete(release.releaseIdentity);
+    const closed = closedDatasets(release.contract, limits);
     return {
       releaseIdentity: release.releaseIdentity,
       version: versionsByRelease.get(release.releaseIdentity) ?? null,
       bundleIdentity: release.bundleIdentity,
       createdAt: (operation?.startedAt ?? release.createdAt).toISOString(),
       source: release.source,
-      datasetNames: Object.freeze(release.contract.datasets.map((dataset) => dataset.name)),
+      datasetNames: Object.freeze(
+        release.contract.datasets
+          .map((dataset) => dataset.name)
+          .filter((name) => !closed.has(String(name))),
+      ),
       wasActive: activeReleaseIdentities.has(release.releaseIdentity),
       hasRelease: true,
       operationStatus: state?.status ?? null,
-      operationError: state?.errorMessage ?? null,
+      // An error can name a dataset.
+      operationError: limits.length ? null : (state?.errorMessage ?? null),
       operationAttempt: operation?.attempt ?? null,
       operationUpdatedAt: operation?.updatedAt.toISOString() ?? null,
     };
@@ -171,7 +182,7 @@ export async function getDeploymentOverview(
       wasActive: false,
       hasRelease: false,
       operationStatus: state.status,
-      operationError: state.errorMessage,
+      operationError: limits.length ? null : state.errorMessage,
       operationAttempt: operation.attempt,
       operationUpdatedAt: operation.updatedAt.toISOString(),
     });

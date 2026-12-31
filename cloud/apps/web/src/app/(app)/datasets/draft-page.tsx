@@ -5,6 +5,8 @@ import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice"
 import { DATASET_PAGE_PADDING_X } from "@/components/datasets/data-model-layout";
 import { getWorkspaceDraft } from "@/lib/datasets/overview";
 import { setupRoute } from "@/lib/onboarding/stage";
+import { LimitedDataNotice } from "@/components/app/limited-data-notice";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
@@ -33,6 +35,8 @@ export async function loadDraftPage(
     return { denied: <WorkspaceAccessNotice /> };
   const target = await getDefaultDeploymentTarget(context.organization.id, requestHeaders);
   if (!target) redirect(setupRoute({ organization: context, target }));
+  if (!(await seesEveryDataset(target.project.id, context.session.user.id)))
+    return { denied: <LimitedDataNotice /> };
   const id = [(await searchParams).draft].flat()[0];
   const draft = id ? await getWorkspaceDraft(target.project.id, target.target, id) : undefined;
   if (!draft)

@@ -13,6 +13,7 @@ import {
   tenantMcpGrants,
   usageMeterEvents,
 } from "@/db/schema";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 import { createRemoteMcpExecutor } from "@/lib/mcp/execution";
 import { createGatewayInvocationRecord } from "@/lib/request-logs/gateway-recorder";
 import type { RequestLogOperation } from "@/lib/request-logs/model";
@@ -150,6 +151,7 @@ function tenantMcpExecutor(
       principal: { subject: `embed:${user.credentialId}:${user.subject}`, roles: [], scopes: [] },
       tenantId: user.tenantKey,
       limiterIdentity: "unused",
+      datasetAccess: NOT_A_MEMBER,
       projectId,
       limiter: { acquire: async () => ({ allowed: true as const, release: () => undefined }) },
       createInvocation: ({ requestId, traceId, datasetName, operation }) =>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RiErrorWarningLine as Warning } from "@remixicon/react";
+import { RiErrorWarningLine as Warning, RiLockLine as Lock } from "@remixicon/react";
 import {
   AnswerChart,
   CHART_HEIGHT,
@@ -228,6 +228,13 @@ export function BrokenTileNotice({
   /** The app: the viewer knows Published, so the notice names it. Unset in the embed. */
   published?: boolean;
 }) {
+  if (broken.noAccess)
+    return (
+      <div role="note" className="flex gap-2 py-2 text-base text-muted-foreground">
+        <Lock aria-hidden className="mt-px size-4 shrink-0" />
+        <p>You don&apos;t have access to this data. Ask an Owner or Admin if you need it.</p>
+      </div>
+    );
   if (!published)
     return (
       <div role="note" className="flex gap-2 py-2 text-base text-muted-foreground">

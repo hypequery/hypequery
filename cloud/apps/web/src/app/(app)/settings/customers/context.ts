@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { embedFieldCatalog } from "@/lib/embed-admin/field-catalog";
 import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { can } from "@/lib/organizations/capabilities";
@@ -19,6 +19,7 @@ export async function customersPageContext() {
   if (!can(role, "embed:view")) return null;
   return {
     organizationId: context.organization.id,
+    userId: context.session.user.id,
     requestHeaders,
     canManage: can(role, "embed:manage"),
     /** Reading the project's API keys, to show the ones bound to a customer. */
@@ -28,10 +29,16 @@ export async function customersPageContext() {
   };
 }
 
-/** The live release's published fields, for the permission set editor. */
-export async function publishedFieldCatalog(organizationId: string, requestHeaders: Headers) {
+/** The live release's published fields the member may see, for the permission set editor. */
+export async function publishedFieldCatalog(
+  organizationId: string,
+  userId: string,
+  requestHeaders: Headers,
+) {
   const target = await getDefaultDeploymentTarget(organizationId, requestHeaders);
-  const live = target ? await readActiveDeploymentContract(target.target) : null;
+  const live = target
+    ? await readMemberContract({ projectId: target.project.id, userId }, target.target)
+    : null;
   return embedFieldCatalog(live?.deployment);
 }
 

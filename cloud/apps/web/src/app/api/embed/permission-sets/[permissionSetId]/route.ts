@@ -1,3 +1,4 @@
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { z } from "zod";
 import { embedPermissionSetUpdateSchema } from "@/lib/embed-access/schemas";
 import {
@@ -19,6 +20,9 @@ export async function GET(request: Request, { params }: Context) {
   if (context instanceof Response) return context;
   const id = idSchema.safeParse((await params).permissionSetId);
   if (!id.success) return notFound();
+  // A set lists datasets and fields by name.
+  if (!(await seesEveryDataset(context.projectId, context.userId)))
+    return embedJson({ error: NEEDS_EVERY_DATASET }, 403);
   try {
     const permissionSet = await readEmbedPermissionSet(context.projectId, id.data);
     return permissionSet ? embedJson({ permissionSet }) : notFound();

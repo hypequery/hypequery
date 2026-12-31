@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ authorize: vi.fn(), replies: vi.fn() }));
+const mocks = vi.hoisted(() => ({ authorize: vi.fn(), replies: vi.fn(), thread: vi.fn() }));
 vi.mock("@/lib/semantic-draft/request", () => ({
   authorizeSemanticDraftRequest: mocks.authorize,
   json: (body: unknown, status = 200) => Response.json(body, { status }),
 }));
+vi.mock("@/lib/assistant/threads", () => ({ readThread: mocks.thread }));
 vi.mock("@/lib/chat-record/feedback", () => ({ sentRepliesInThread: mocks.replies }));
 
 import { GET } from "./route";

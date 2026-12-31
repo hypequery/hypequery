@@ -11,6 +11,7 @@ import {
   createCloudGatewayRegistry,
 } from "@/lib/endpoints/gateway-contract";
 import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { memberContract } from "@/lib/dataset-access/member";
 import { isExecutionPoolConfigured } from "@/lib/execution/executor-destination";
 
 const noStoreHeaders = { "Cache-Control": "no-store" };
@@ -68,7 +69,10 @@ export async function handleResourceRequest(
 
   let snapshot;
   try {
-    snapshot = await readSnapshot(target);
+    snapshot = await memberContract(
+      { projectId: access.projectId, userId: session.user.id },
+      await readSnapshot(target),
+    );
   } catch {
     console.error("Gateway operation failed.", {
       code: "HQ_CLOUD_ACTIVE_CONTRACT_READ_FAILED",

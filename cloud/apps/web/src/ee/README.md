@@ -8,7 +8,8 @@ Everything in this directory is under the commercial licence in
 | `billing/` | Stripe subscriptions, checkout, the customer portal and the webhook | `cloud-billing` (hosted only) |
 | `agent-feedback/` | The weekly digest of agent feedback we send ourselves | `cloud-agent-feedback-digest` (hosted only) |
 | `audit-log/` | Reading the audit log: the viewer in Settings, `audit.list` and the CSV / NDJSON export. Recording stays open (`lib/audit`) | `audit-log-viewer`, `audit-log-export` |
-| `dashboard-access/` | Making groups of members and limiting dashboard tags to them. Enforcing a limit, and undoing one, stays open (`lib/dashboards`) | `dashboard-access` |
+| `dashboard-access/` | Making groups of members and limiting dashboard tags to them. Enforcing a limit, and undoing one, stays open (`lib/dashboards`) | `dashboard-access`; groups with either this or `dataset-access` |
+| `dataset-access/` | Limiting datasets to groups of members. Enforcing a limit, and undoing one, stays open (`lib/dataset-access`) | `dataset-access` |
 
 ## Rules
 

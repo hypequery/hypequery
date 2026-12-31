@@ -84,6 +84,10 @@ function cacheKey(generation: McpDiscoveryGeneration, principal: McpPrincipalCon
     generation.draftId ?? "live",
     generation.activationRevision,
     generation.releaseIdentity,
+    // Two members with different closed datasets are different catalogs of one release.
+    generation.limitedForMember
+      ? canonicalJson(generation.deployment.datasets.map((dataset) => String(dataset.name)).sort())
+      : "every-dataset",
     authorizationShape(principal),
   ].join("|");
 }

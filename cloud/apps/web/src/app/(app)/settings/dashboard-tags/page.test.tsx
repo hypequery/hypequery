@@ -25,11 +25,6 @@ vi.mock("@/ee/dashboard-access/access", () => ({
   dashboardAccessEnabled: async () => mocks.enabled,
 }));
 vi.mock("@/lib/dashboards/group-store", () => ({ readDashboardAccess: mocks.access }));
-vi.mock("@/lib/organizations/member-queries", () => ({
-  listOrganizationMembers: async () => [
-    { id: "m2", userId: "u2", name: "Dev", email: "dev@acme.test", role: "member" },
-  ],
-}));
 
 import DashboardTagsPage from "./page";
 
@@ -71,17 +66,15 @@ it("states the rule, that it isn't data security, and who sees what", async () =
   await show();
   expect(screen.getByText(/a person needs access to each one/)).toBeTruthy();
   expect(screen.getByText(/not who can query the data/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Dataset access" }).getAttribute("href")).toBe(
+    "/settings/dataset-access",
+  );
   expect(screen.getByText("Everyone in the project")).toBeTruthy();
   expect(screen.getByText("No groups: only Owners and Admins")).toBeTruthy();
 });
 
-it("with the entitlement, makes groups and offers members and groups to add", async () => {
+it("with the entitlement, offers groups to add", async () => {
   await show();
-  await userEvent.type(screen.getByRole("textbox", { name: "New group" }), "Board");
-  await userEvent.click(screen.getByRole("button", { name: "Create group" }));
-  await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
-  expect(calls).toEqual([["POST", "/api/member-groups"]]);
-  expect(screen.getByRole("combobox", { name: "Add a member to CFO team" })).toBeTruthy();
   expect(screen.getByRole("combobox", { name: "Limit Sales to a group" })).toBeTruthy();
 });
 
@@ -89,14 +82,9 @@ it("without it, shows existing limits and only what takes access away or ends a 
   mocks.enabled = false;
   await show();
   expect(screen.getByText(/needs an enterprise licence/)).toBeTruthy();
-  expect(screen.queryByRole("textbox", { name: "New group" })).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Take Finance away from CFO team" }));
-  await userEvent.click(screen.getByRole("button", { name: "Remove f@a.co from CFO team" }));
-  expect(calls).toEqual([
-    ["DELETE", "/api/member-groups/g1/tags/t1"],
-    ["DELETE", "/api/member-groups/g1/members/m1"],
-  ]);
+  expect(calls).toEqual([["DELETE", "/api/member-groups/g1/tags/t1"]]);
 });
 
 it("asks before opening a tag to everyone, and offers no delete until then", async () => {

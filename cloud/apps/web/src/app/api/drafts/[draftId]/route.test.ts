@@ -4,6 +4,11 @@ const mocks = vi.hoisted(() => ({
   getOrganizationRequestContext: vi.fn(),
   isSameOriginRequest: vi.fn(),
   result: vi.fn(),
+  seesDraftDatasets: vi.fn(),
+}));
+vi.mock("@/lib/deployments/draft-resource", async (original) => ({
+  ...(await original<object>()),
+  seesDraftDatasets: mocks.seesDraftDatasets,
 }));
 
 // Every query-builder call returns the builder; awaiting it yields `result()`.
@@ -58,12 +63,26 @@ function patch(body: unknown) {
 describe("draft rename and delete routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.seesDraftDatasets.mockResolvedValue(true);
     mocks.isSameOriginRequest.mockReturnValue(true);
     mocks.getOrganizationRequestContext.mockResolvedValue({
       session: { user: { id: "user-id" } },
       organization: { id: "org" },
       membership: { role: "owner" },
     });
+  });
+
+  it("refuses a Developer some of the project's data is closed to, and changes nothing", async () => {
+    mocks.seesDraftDatasets.mockResolvedValue(false);
+    for (const response of [
+      await patch({ name: "New" }),
+      await DELETE(new Request("https://cloud.hypequery.com/api/drafts/x"), params),
+    ]) {
+      expect(response.status).toBe(403);
+      expect(await response.text()).toContain("limited to groups");
+    }
+    expect(mocks.seesDraftDatasets).toHaveBeenCalledWith("org", expect.any(String), "user-id");
+    expect(mocks.result).not.toHaveBeenCalled();
   });
 
   it("renames and returns the unchanged id", async () => {

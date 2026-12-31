@@ -1133,6 +1133,194 @@
     {
       "path": "apps/web/drizzle/meta/0001_snapshot.json",
       "reason": "Generated with migration 0001."
+    },
+    {
+      "path": "apps/web/src/lib/organizations/access-request.ts",
+      "reason": "Checks who is calling the tag, group and dataset limit routes."
+    },
+    {
+      "path": "apps/web/drizzle/0002_dataset_limits.sql",
+      "reason": "Adds the tables for dataset limits."
+    },
+    {
+      "path": "apps/web/drizzle/meta/0002_snapshot.json",
+      "reason": "Generated with migration 0002."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/dataset-access/page.test.tsx",
+      "reason": "Tests Settings › Dataset access."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/dataset-access/page.tsx",
+      "reason": "Settings › Dataset access."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/groups/page.test.tsx",
+      "reason": "Tests Settings › Groups."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/groups/page.tsx",
+      "reason": "Settings › Groups."
+    },
+    {
+      "path": "apps/web/src/app/api/dataset-limits/[[...path]]/route.ts",
+      "reason": "The dataset limit routes."
+    },
+    {
+      "path": "apps/web/src/components/app/limited-data-notice.tsx",
+      "reason": "Shown for a page that needs every dataset."
+    },
+    {
+      "path": "apps/web/src/components/settings/access-changes.tsx",
+      "reason": "Confirms and saves changes to who has access."
+    },
+    {
+      "path": "apps/web/src/components/settings/dataset-limit-settings.tsx",
+      "reason": "Dataset limits in Settings, without what needs a licence."
+    },
+    {
+      "path": "apps/web/src/components/settings/group-settings.tsx",
+      "reason": "Member groups in Settings, without what needs a licence."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/add-select.tsx",
+      "reason": "Picks a group or member to add."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/group-settings.tsx",
+      "reason": "Making groups and adding to them, in Settings."
+    },
+    {
+      "path": "apps/web/src/ee/dataset-access/access.ts",
+      "reason": "Checks the dataset-access entitlement."
+    },
+    {
+      "path": "apps/web/src/ee/dataset-access/handler.test.ts",
+      "reason": "Tests the dataset limit routes with and without a licence."
+    },
+    {
+      "path": "apps/web/src/ee/dataset-access/handler.ts",
+      "reason": "The dataset limit routes that need a licence."
+    },
+    {
+      "path": "apps/web/src/ee/dataset-access/limit-settings.tsx",
+      "reason": "Limiting datasets, in Settings."
+    },
+    {
+      "path": "apps/web/src/ee/dataset-access/store.ts",
+      "reason": "Limits datasets to groups."
+    },
+    {
+      "path": "apps/web/src/isolation/dataset-access.isolation.test.ts",
+      "reason": "Tests dataset limits against Postgres."
+    },
+    {
+      "path": "apps/web/src/lib/control-plane/member-contract.ts",
+      "reason": "Reads the published release as one member may see it."
+    },
+    {
+      "path": "apps/web/src/lib/control-plane/member-history.ts",
+      "reason": "Refuses a saved chat over a closed dataset."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/limited-tiles.test.ts",
+      "reason": "Tests limited-tiles.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/limited-tiles.ts",
+      "reason": "What a dashboard shows of tiles on closed datasets."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/copy.ts",
+      "reason": "What is said in place of a refused page."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/dataset-access.fixture.ts",
+      "reason": "Releases for the dataset limit tests."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/history-error.ts",
+      "reason": "The error for a chat that no longer opens."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/limit-handler.ts",
+      "reason": "The dataset limit routes that need no licence."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/limit-overview.ts",
+      "reason": "What Settings › Dataset access shows."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/limit-request.ts",
+      "reason": "Checks who is calling the dataset limit routes."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/limit-store.ts",
+      "reason": "Reads dataset limits, and removes them."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/limits-against.ts",
+      "reason": "Reads the limits a member doesn't pass."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/member.test.ts",
+      "reason": "Tests member.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/member.ts",
+      "reason": "The one rule for which datasets a member may use."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/mentions.test.ts",
+      "reason": "Tests mentions.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/mentions.ts",
+      "reason": "Finds closed datasets in saved chats."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/narrow.test.ts",
+      "reason": "Tests narrow.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/narrow.ts",
+      "reason": "A release without its closed datasets."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/rules.test.ts",
+      "reason": "Tests rules.ts."
+    },
+    {
+      "path": "apps/web/src/lib/dataset-access/rules.ts",
+      "reason": "Which datasets a limit closes, renames included."
+    },
+    {
+      "path": "apps/web/src/lib/datasets/open-inventory.ts",
+      "reason": "The Data Model page's datasets without the closed ones."
+    },
+    {
+      "path": "apps/web/src/lib/mcp/member-datasets.test.ts",
+      "reason": "Tests MCP for a member with a closed dataset."
+    },
+    {
+      "path": "apps/web/src/lib/operations/dataset-limits.test.ts",
+      "reason": "Pins that list."
+    },
+    {
+      "path": "apps/web/src/lib/operations/dataset-limits.ts",
+      "reason": "Which operations a member with a closed dataset may run."
+    },
+    {
+      "path": "apps/web/src/lib/organizations/managers.ts",
+      "reason": "The SQL for who manages an organisation."
+    },
+    {
+      "path": "apps/web/src/lib/request-logs/dataset-scope.ts",
+      "reason": "What a member's request logs leave out."
+    },
+    {
+      "path": "apps/web/vitest.setup.ts",
+      "reason": "Unit tests have no dataset limits unless they set some."
     }
   ],
   "adapted": {
@@ -1143,31 +1331,39 @@
     "apps/executor/src/connection-queries.ts": "Fixed in Core after the port: one deadline, started when the request arrives, covers the Postgres lookup, the decrypt and probe (or waiting on another request preparing the same connection) and the query; each step gets only what is left (PR #1148 review).",
     "apps/executor/src/deadline.test.ts": "New in Core: tests for deadline.ts.",
     "apps/executor/src/deadline.ts": "New in Core: a request time budget spent across steps, and waiting on work only until it runs out.",
+    "apps/executor/src/execution.test.ts": "Tests that a closed dataset is refused, joins and measures over them included.",
+    "apps/executor/src/execution.ts": "A member's query across every customer may carry the datasets open to them.",
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
-    "apps/web/drizzle/meta/_journal.json": "Dashboard tags and groups: lists migration 0001.",
+    "apps/web/drizzle/meta/_journal.json": "Dashboard tags and groups: lists migration 0001. Lists migration 0002.",
     "apps/web/next.config.mjs": "Old set-up links go to the app docs at hypequery.com/docs/app.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
-    "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape.",
+    "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape.",
-    "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one. Passes the tags on.",
+    "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one. Passes the tags on. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/(chat)/layout.tsx": "The sidebar row has its own file.",
-    "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration.",
-    "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
+    "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/datasets/review/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/datasets/update/page.tsx": "Loads its draft through the shared draft-page.tsx.",
     "apps/web/src/app/(app)/deployments/drafts/page.tsx": "Reads page-access.ts from beside the pages.",
-    "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages.",
-    "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages.",
+    "apps/web/src/app/(app)/deployments/page.tsx": "Reads page-access.ts from beside the pages. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/(app)/deployments/versions/[version]/page.test.tsx": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/(app)/deployments/versions/[version]/page.tsx": "Reads page-access.ts from beside the pages. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/(app)/inbox/page.tsx": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/layout.tsx": "Reads the connector address without an inline function, and works out the customer origin for Connect. Reads the available update. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/app/(app)/logs/(list)/page.test.tsx": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/(app)/logs/(list)/page.tsx": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/settings/audit/page.test.tsx": "Gating redesign: tests the organisation's plan instead of the instance's licence.",
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
+    "apps/web/src/app/(app)/settings/customers/context.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/settings/customers/context/page.tsx": "Uses the shared UUID pattern.",
+    "apps/web/src/app/(app)/settings/customers/permission-sets/page.tsx": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/(app)/settings/keys/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
@@ -1197,13 +1393,16 @@
     "apps/web/src/app/api/assistant/corrections/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/assistant/event-answers/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/assistant/fixes/preview/route.ts": "No longer adds a second full stop to the gateway's message. Limits the size of the request body.",
-    "apps/web/src/app/api/assistant/fixes/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/assistant/fixes/undo/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/assistant/fixes/route.ts": "Limits the size of the request body. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/assistant/fixes/undo/route.ts": "Limits the size of the request body. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/assistant/inbox/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/assistant/records/[recordId]/route.ts": "The record leaves match scores out for members who aren't Editors.",
     "apps/web/src/app/api/assistant/threads/[threadId]/changes/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.ts": "Imports assistant-key.ts from its new place.",
-    "apps/web/src/app/api/assistant/threads/[threadId]/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.ts": "Imports assistant-key.ts from its new place. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/assistant/threads/[threadId]/route.ts": "Limits the size of the request body. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/assistant/verified-answers/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/audit-events/export/route.test.ts": "Gating redesign: tests the organisation's plan and the 402.",
     "apps/web/src/app/api/audit-events/export/route.ts": "Gating redesign: asks for the organisation's plan, after the role, and answers 402 without it.",
@@ -1226,7 +1425,8 @@
     "apps/web/src/app/api/clickhouse/connection/unbounded-checks/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/clickhouse/query-history/route.test.ts": "Covers the body limit.",
     "apps/web/src/app/api/clickhouse/query-history/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
-    "apps/web/src/app/api/clickhouse/sample-policy/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
+    "apps/web/src/app/api/clickhouse/sample-policy/route.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/api/clickhouse/sample-policy/route.ts": "The body is read up to its limit, not in full before the limit is checked. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/clickhouse/test/route.test.ts": "Covers a missing default database. Follows the route.",
     "apps/web/src/app/api/clickhouse/test/route.ts": "Fixed in Core after the port: a chosen default the server doesn't have still lists the databases to choose from (PR #1169 review). Gives no advice about ClickHouse when this instance refused to dial the host. Limits the size of the request body.",
     "apps/web/src/app/api/connect/[token]/route.ts": "Limits the size of the request body.",
@@ -1236,23 +1436,29 @@
     "apps/web/src/app/api/deployment-targets/route.ts": "An unexpected failure is logged, and a taken slug is refused instead of opening the project that has it. The project cookie is Secure only when the app is served over https. Limits the size of the request body.",
     "apps/web/src/app/api/deployment-targets/selection/route.test.ts": "Covers the cookie on an http instance.",
     "apps/web/src/app/api/deployment-targets/selection/route.ts": "The project cookie is Secure only when the app is served over https. Limits the size of the request body.",
+    "apps/web/src/app/api/deployments/activate/route.test.ts": "Tests that dataset limits refuse making a release live.",
     "apps/web/src/app/api/deployments/activate/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/deployments/dashboard-impact/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/deployments/versions/[version]/rollback/route.test.ts": "New in this repository: tests that dataset limits refuse a rollback.",
     "apps/web/src/app/api/deployments/versions/[version]/rollback/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/deployments/versions/[version]/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/drafts/[draftId]/checks/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.test.ts": "Covers a malformed staged proposal. Covers the body limit for a whole model.",
     "apps/web/src/app/api/drafts/[draftId]/measures/validate/route.ts": "A malformed staged proposal is refused instead of failing the request. Limits the size of the request body.",
-    "apps/web/src/app/api/drafts/[draftId]/promote/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/drafts/[draftId]/promote/route.ts": "Limits the size of the request body. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/drafts/[draftId]/refresh-base/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/reopen/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/drafts/[draftId]/route.test.ts": "Covers a failed delete.",
-    "apps/web/src/app/api/drafts/[draftId]/route.ts": "A failed delete is logged and answered with an error. Limits the size of the request body.",
+    "apps/web/src/app/api/drafts/[draftId]/route.test.ts": "Covers a failed delete. Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/api/drafts/[draftId]/route.ts": "A failed delete is logged and answered with an error. Limits the size of the request body. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/drafts/[draftId]/save/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/[draftId]/update/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/drafts/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/embed/access/route.test.ts": "Follows the internal-only option going.",
-    "apps/web/src/app/api/embed/access/route.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/app/api/embed/access/route.ts": "Drops the internal-only option; a stored one reads as not set up. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/embed/app-listing/route.test.ts": "New in Core: tests for the customer app listing route.",
     "apps/web/src/app/api/embed/app-listing/route.ts": "Answers a storage failure in JSON, as the other embed settings do.",
+    "apps/web/src/app/api/embed/permission-sets/[permissionSetId]/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/app/api/embed/permission-sets/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/gateway-credentials/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/gateway/[project]/embed/dashboards/[[...path]]/route.ts": "Runs a dashboard's tiles too, as the customer's origin does.",
     "apps/web/src/app/api/gateway/[project]/embed/embed-tile-routes.test.ts": "New in Core: drives both tile routes through the embed SDK.",
@@ -1262,8 +1468,8 @@
     "apps/web/src/app/api/oauth/authorize/tenants/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/oauth/connector/route.test.ts": "New in Core: covers connector consent.",
     "apps/web/src/app/api/oauth/connector/route.ts": "Answers a failure as JSON, as the project consent route does. Limits the size of the request body.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Covers a member with a dataset closed to them.",
+    "apps/web/src/app/api/onboarding/customer-scope/route.ts": "Limits the size of the request body. A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/onboarding/deployment-target/route.test.ts": "Covers a taken slug and another failure.",
     "apps/web/src/app/api/onboarding/deployment-target/route.ts": "Only a taken slug is reported as one; any other failure is a logged 500. Learns that from ProjectExistsError, not a database error. Limits the size of the request body.",
     "apps/web/src/app/api/onboarding/events/route.test.ts": "Covers the body limit.",
@@ -1273,8 +1479,8 @@
     "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow. Limits the size of the request body.",
     "apps/web/src/app/api/organization/access-policy/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/business-profile/route.ts": "Limits the size of the request body.",
-    "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
-    "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed. Imports assistant-key.ts from its new place.",
+    "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start. Follows the dataset limits in the code it tests.",
+    "apps/web/src/app/api/semantic-draft/chat/route.ts": "A turn that can't start frees the chat it claimed. Imports assistant-key.ts from its new place. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/semantic-draft/column-semantics/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/document-decisions/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/grain-checks/route.ts": "Limits the size of the request body.",
@@ -1292,6 +1498,7 @@
     "apps/web/src/app/api/semantic-draft/save/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/setup/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/settings/dashboard-cache/route.ts": "Limits the size of the request body.",
+    "apps/web/src/app/api/sidebar-navigation/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/app/api/uploads/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
@@ -1403,6 +1610,7 @@
     "apps/web/src/components/deployments/code-draft-update.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson. Counts dashboards the reader can't open.",
     "apps/web/src/components/deployments/deploy-release-dialog.tsx": "Creates its key with DeployKeyCreator.",
+    "apps/web/src/components/deployments/deployment-overview.tsx": "Says when dataset limits, not a role, stop a member publishing.",
     "apps/web/src/components/deployments/draft-management-dialogs.test.tsx": "Covers the announcement and an unreachable server.",
     "apps/web/src/components/deployments/draft-management-dialogs.tsx": "Tells the header's draft list about a rename or delete; shared request helper.",
     "apps/web/src/components/deployments/drafts-table.tsx": "The columns and row actions have their own files.",
@@ -1508,47 +1716,54 @@
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
-    "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance. Links dashboard tags.",
+    "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance. Links dashboard tags. Links to Dataset access and Groups.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
-    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Adds the tables for dashboard tags and member groups.",
-    "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest. Lists dashboard access.",
+    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Adds the tables for dashboard tags and member groups. Adds the dataset limit tables.",
+    "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest. Lists dashboard access. Covers dataset limits.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
     "apps/web/src/ee/audit-log/view.test.ts": "Tests the wording of tag and group events.",
-    "apps/web/src/ee/audit-log/view.ts": "Words tag and group events.",
+    "apps/web/src/ee/audit-log/view.ts": "Words tag and group events. Describes dataset limit events.",
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
     "apps/web/src/isolation/access-matrix.isolation.test.ts": "Follows the internal-only option going.",
     "apps/web/src/isolation/agent-feedback.isolation.test.ts": "Imports the digest from ee/, where it was ported.",
     "apps/web/src/isolation/customer-access.isolation.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/isolation/customer-context.isolation.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/isolation/customer-hostname.isolation.test.ts": "Covers concurrent creators of one new project.",
+    "apps/web/src/isolation/draft-submission.isolation.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/isolation/gateway-limiter.isolation.test.ts": "Fixed in Core after the port: the race test failed now and then, because its organisation limit could refuse a caller too (PR #1170).",
     "apps/web/src/isolation/mcp-better-auth.isolation.test.ts": "Covers a grant for a draft's MCP endpoint.",
     "apps/web/src/isolation/member-roles.isolation.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/isolation/project-authoring.isolation.test.ts": "New in Core: tests claiming a project and reading an activation against real Postgres.",
     "apps/web/src/isolation/project-tables.isolation.test.ts": "Core only: tests reading a project's scanned table and column names.",
     "apps/web/src/isolation/self-hosted-migrations.isolation.test.ts": "Follows the split of the start-up lock from the migrations.",
+    "apps/web/src/isolation/tenant-activity.isolation.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/isolation/tenant-mcp-signin.isolation.test.ts": "A token that is no API key gets 401.",
     "apps/web/src/lib/agent-feedback/input.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/agent-feedback/redact.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/agent-feedback/store.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/analyses/eval-requests.test.ts": "Comment no longer names a private tracker",
+    "apps/web/src/lib/analyses/member-query.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/analytics/browser.ts": "Comments cite only documents that are here.",
     "apps/web/src/lib/api-explorer/code-samples.ts": "Shares typeName. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
+    "apps/web/src/lib/assistant/mode.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/assistant/prompts.ts": "Points to where a member sets the tenant key themselves.",
-    "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it. Carries whether the assistant has a key.",
-    "apps/web/src/lib/audit/events.ts": "Adds tag and group events.",
+    "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it. Carries whether the assistant has a key. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/assistant/threads.ts": "A chat over a dataset now closed to its member doesn't open.",
+    "apps/web/src/lib/audit/events.ts": "Adds tag and group events. Adds the dataset limit events.",
     "apps/web/src/lib/audit/store.ts": "Records an event for each row a statement changed.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
+    "apps/web/src/lib/chat-record/store.ts": "A chat over a dataset now closed to its member doesn't open.",
     "apps/web/src/lib/cli-auth/deployment.ts": "Both sign-ins return the fields.",
     "apps/web/src/lib/cli-auth/device-rate-limit.test.ts": "Covers the /cli/authorize limit.",
     "apps/web/src/lib/cli-auth/device-rate-limit.ts": "Adds the limit for signed-out /cli/authorize visits.",
@@ -1576,17 +1791,19 @@
     "apps/web/src/lib/connector/draft-runner.test.ts": "Covers the ClickHouse failure codes.",
     "apps/web/src/lib/connector/draft-runner.ts": "Fixed in Core: a ClickHouse failure keeps its cause (sign-in, query or unreachable).",
     "apps/web/src/lib/connector/executor.test.ts": "Covers the origin of links in results.",
-    "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages.",
+    "apps/web/src/lib/connector/executor.ts": "Fixed in Core: links in results use the app's origin, not the connector's own host, which serves no pages. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/connector/instructions.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/connector/prompts.test.ts": "Follows the prompt.",
     "apps/web/src/lib/connector/prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/connector/route.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
+    "apps/web/src/lib/connector/route.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/connector/trust-anchors.test.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/control-plane/access.ts": "Refuses publishing from a sign-in or management token while a dataset is closed to its member.",
     "apps/web/src/lib/control-plane/activation-state.ts": "New in Core: one reading of whether an activation was a restore, shared by the deployment guard and live state.",
     "apps/web/src/lib/control-plane/authoring.ts": "Claims a project whose onboarding preference is unset; a null comparison skipped it.",
     "apps/web/src/lib/control-plane/deployment-guard-store.ts": "Reads restores through activation-state.ts, shared with live state.",
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
-    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
+    "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin). Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Links the docs pages at /docs/app.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
@@ -1602,12 +1819,15 @@
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/client.ts": "Reads and sets dashboard tags.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
-    "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows. Tests adding and removing tags.",
-    "apps/web/src/lib/dashboards/handler.ts": "Adds and removes dashboard tags.",
-    "apps/web/src/lib/dashboards/store.ts": "Who may open a dashboard comes from access.ts, which reads limited tags.",
+    "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows. Tests adding and removing tags. Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/dashboards/handler.ts": "Adds and removes dashboard tags. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/dashboards/live-state.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/dashboards/store.ts": "Who may open a dashboard comes from access.ts, which reads limited tags. Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/dashboards/tile-endpoint.ts": "A member with closed datasets shares cached results only with members who have the same ones open.",
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's. Comments cite only documents that are here.",
+    "apps/web/src/lib/dashboards/view.ts": "A tile on a closed dataset says only that its viewer has no access.",
     "apps/web/src/lib/deployments/cli-instructions.test.ts": "Follows the pinned CLI.",
     "apps/web/src/lib/deployments/cli-instructions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/client/draft-archive.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
@@ -1615,6 +1835,7 @@
     "apps/web/src/lib/deployments/client/draft-update.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/deployments/client/version-history.ts": "Reads one release, with the shared request helper.",
     "apps/web/src/lib/deployments/draft-admin-service.ts": "Uses the shared isUniqueViolation.",
+    "apps/web/src/lib/deployments/draft-resource.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/deployments/draft-review.test.ts": "Covers the unscoped datasets in the review.",
     "apps/web/src/lib/deployments/draft-review.ts": "The review lists the datasets that hold customers' rows but aren't scoped to a customer.",
     "apps/web/src/lib/deployments/github-actions.test.ts": "Follows the CLI command.",
@@ -1625,6 +1846,8 @@
     "apps/web/src/lib/deployments/impact/dashboard-impact.ts": "Only counts dashboards the reader can't open.",
     "apps/web/src/lib/deployments/impact/draft-impact.ts": "Passes on who is reading.",
     "apps/web/src/lib/deployments/impact/release-dashboard-impact.ts": "Passes on who is reading.",
+    "apps/web/src/lib/deployments/overview.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/deployments/version-request.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -1635,8 +1858,8 @@
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
-    "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
-    "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have. Adds dashboard access.",
+    "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences. Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have. Adds dashboard access. Adds dataset-access.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
     "apps/web/src/lib/entitlements/instance.ts": "Gating redesign: answers only for our own service's features; the instance's plan moved to instance-plan.ts, which needs Node's crypto.",
     "apps/web/src/lib/entitlements/license-public-keys.ts": "Core-only: the keys a licence may be signed with.",
@@ -1648,8 +1871,18 @@
     "apps/web/src/lib/execution/executor-connection-client.ts": "Reports an answer cut off partway as an unreachable executor.",
     "apps/web/src/lib/execution/inflight-executions.test.ts": "Tests a caller that has already gone.",
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
+    "apps/web/src/lib/gateway/dataset-dispatch.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/gateway/dataset-dispatch.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/gateway/event-dispatch.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/gateway/event-dispatch.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/gateway/event-route.test.ts": "Sends an origin in the cross-origin case, as a browser does.",
+    "apps/web/src/lib/gateway/execute-handler.ts": "A dataset closed to a member is answered as one that doesn't exist.",
+    "apps/web/src/lib/gateway/member-compile.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/gateway/resource-handler.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/gateway/rest-callers.ts": "Answers a missing or malformed key with 401, not an origin error.",
+    "apps/web/src/lib/gateway/semantic-envelope.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/gateway/semantic-envelope.ts": "Every query says which datasets its caller may use.",
+    "apps/web/src/lib/gateway/serve-react-parity.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
     "apps/web/src/lib/http/bounded-body.test.ts": "Adds readJson, for a JSON body with a size limit.",
@@ -1658,11 +1891,21 @@
     "apps/web/src/lib/http/security-headers.test.ts": "Covers the CSP of a customer host's sign-in pages and localhost origins.",
     "apps/web/src/lib/id-patterns.ts": "Adds the answer id shape.",
     "apps/web/src/lib/limits/shared-limiter.ts": "Says why a member's REST queries don't spend the per-user allowance.",
+    "apps/web/src/lib/mcp-catalog/discovery.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/mcp-catalog/hosted-output-schemas.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/lib/mcp-oauth/metadata.ts": "oauthIssuer is lib/config/public-origin.ts's publicOrigin.",
     "apps/web/src/lib/mcp-oauth/resource.ts": "Recognises a draft's MCP path, for the audience check on its tokens.",
+    "apps/web/src/lib/mcp/agent-sdk.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
+    "apps/web/src/lib/mcp/discovery-cache.ts": "Doesn't share a list narrowed to a member.",
+    "apps/web/src/lib/mcp/execution.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/mcp/execution.ts": "Sends the datasets open to the member with each query, and reads a refusal as an unknown dataset.",
+    "apps/web/src/lib/mcp/route-handler.ts": "Datasets limited to groups: closed ones are left out or refused.",
+    "apps/web/src/lib/mcp/target-executor.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/mcp/target-executor.ts": "Leaves datasets closed to a member out of their tools and queries.",
+    "apps/web/src/lib/mcp/tool-annotations.test.ts": "Follows the dataset limits in the code it tests.",
     "apps/web/src/lib/onboarding/agent-prompts.test.ts": "Follows the prompts.",
     "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. Drops the prompts to scope a dataset, which nothing shows.",
     "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -1670,7 +1913,7 @@
     "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.ts": "connectionFailure moves to utils/connection-failure.ts, which draft operations also use.",
     "apps/web/src/lib/operations/customer-auth.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
-    "apps/web/src/lib/operations/customer-auth.ts": "Drops the internal-only option; a stored one reads as not set up.",
+    "apps/web/src/lib/operations/customer-auth.ts": "Drops the internal-only option; a stored one reads as not set up. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/operations/customer-context.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/operations/customers.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -1683,14 +1926,15 @@
     "apps/web/src/lib/operations/feedback.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/http.test.ts": "Covers the result origin and the body limit.",
     "apps/web/src/lib/operations/http.ts": "Fixed in Core: URLs in results use the configured origin, and a body is cut off at the limit instead of read in full.",
-    "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED.",
-    "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
+    "apps/web/src/lib/operations/observability.test.ts": "Gating redesign: tests that audit.list is refused with PLAN_FEATURE_REQUIRED. Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Lists the tag and group routes.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Lists the tag and group routes. Lists the dataset limit routes.",
+    "apps/web/src/lib/operations/projects.ts": "Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
-    "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
+    "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include. Datasets limited to groups: closed ones are left out or refused.",
     "apps/web/src/lib/operations/spec.test.ts": "The spec is committed at this repository's root, not in cloud/. Also covers PLAN_FEATURE_REQUIRED.",
     "apps/web/src/lib/operations/spec.ts": "Lists PLAN_FEATURE_REQUIRED for an operation a plan can leave out.",
     "apps/web/src/lib/operations/utils/connection-failure.ts": "New in Core: ClickHouse failures as operation errors, shared by connection and draft operations.",
@@ -1699,6 +1943,9 @@
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
     "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
     "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
+    "apps/web/src/lib/request-logs/filters.ts": "Leaves out datasets closed to the member.",
+    "apps/web/src/lib/request-logs/request-history.test.ts": "Follows the dataset limits in the code it tests.",
+    "apps/web/src/lib/request-logs/store.ts": "Leaves out requests on datasets closed to the member.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on.",
     "apps/web/src/lib/self-hosted/hosted-offer.ts": "Adds where to ask for an enterprise licence.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
@@ -1721,6 +1968,7 @@
     "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
+    "apps/web/src/lib/semantic-draft/request.ts": "Refuses drafts to a member with a closed dataset.",
     "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
     "apps/web/src/lib/semantic-draft/save-as-measure.ts": "A malformed formula is refused with a readable message.",
@@ -1739,30 +1987,31 @@
     "apps/web/src/lib/uploads/connect-origin.ts": "Accepts the same localhost origins as the CSP builder.",
     "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
     "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
+    "apps/web/vitest.config.ts": "Runs vitest.setup.ts.",
     "deploy/compose/README.md": "Builds the demo's images until a release is published.",
     "deploy/compose/demo/seed.sql": "A comment's row count.",
     "deploy/compose/docker-compose.yml": "Calls Postgres healthy only once it accepts connections over TCP, after it has set up a new volume.",
     "deploy/compose/setup.sh": "Fixed in Core: refuses --app-host without --customer-domain, and other options that can't work, before writing anything.",
     "docs/README.md": "Lists the pages that are here.",
     "docs/abuse-and-dos-protections.md": "Links to pages that are here.",
-    "docs/app-architecture.md": "Links to pages that are here. The folder table matches lib/, and planning notes are gone.",
+    "docs/app-architecture.md": "Links to pages that are here. The folder table matches lib/, and planning notes are gone. Covers dataset limits.",
     "docs/assistant-sample-policy.md": "Rewritten as a description of the setting.",
     "docs/charts.md": "Links to pages that are here. Tracker codes removed.",
     "docs/csv-uploads-local-dev.md": "Written for someone running this repository, with this repository's commands",
-    "docs/data-retention.md": "Wording. The telemetry address and where reports are kept. The update check.",
+    "docs/data-retention.md": "Wording. The telemetry address and where reports are kept. The update check. Covers dataset limits.",
     "docs/embed-origins.md": "Links to pages that are here.",
     "docs/observability-slos.md": "Describes what is emitted, without planning notes.",
     "docs/onboarding-query-history.md": "Rewritten as a description of what is read and kept.",
     "docs/request-log-retention.md": "Wording.",
-    "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at. The update check.",
+    "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at. The update check. Covers dataset limits.",
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate. The update check.",
-    "docs/self-hosting/licence.md": "Core-only: what is free, and how an enterprise licence works.",
+    "docs/self-hosting/licence.md": "Core-only: what is free, and how an enterprise licence works. Covers dataset limits.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives. The update check.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine. The update check.",
     "docs/tables.md": "Dropped the inventory of a finished clean-up.",
     "docs/tenant-failure-modes.md": "Describes how it works, not how it changed.",
-    "docs/threat-model.md": "Links to pages that are here. Says when the CSP names PostHog. The update check.",
+    "docs/threat-model.md": "Links to pages that are here. Says when the CSP names PostHog. The update check. Covers dataset limits.",
     "docs/usage-metering.md": "Rewritten for someone running an instance; the billing rules are kept to a short section.",
     "eslint.config.mjs": "Names React's version, which the root doesn't install, and drops a link to a plan that isn't ported. Refuses request.json() in route handlers.",
     "evaluation/analysis/README.md": "Describes the two modes that are left: no coverage report or private tracker",
@@ -1803,11 +2052,13 @@
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
+    "packages/embed/src/ui/dashboard/lib/record.ts": "A tile can say its viewer has no access.",
     "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": "Offers tags where the app has them.",
     "packages/embed/src/ui/dashboard/library/dashboard-card.tsx": "A place for tags.",
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows. Says when a filter matches nothing.",
     "packages/embed/src/ui/dashboard/library/use-card-actions.ts": "Lets the app update a card after its tags change.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
+    "packages/embed/src/ui/dashboard/tile-body.tsx": "Shows a tile its viewer has no access to.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
@@ -1828,7 +2079,8 @@
     "packages/execution-contract/src/project-id.test.ts": "New in Core: both parsers accept and refuse the same project IDs.",
     "packages/execution-contract/src/project-id.ts": "New in Core: the one project ID check shared by the semantic request and the connection query (PR #1144 review).",
     "packages/execution-contract/src/rejected-keys.test.ts": "New in Core: no parser quotes a rejected key in its error.",
-    "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
+    "packages/execution-contract/src/request.test.ts": "Tests that a query across every customer may carry field visibility.",
+    "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review). A query across every customer may carry field visibility.",
     "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/onboard-engine/package.json": "This repository's address.",
     "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions and can read a MATERIALIZED column (on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
@@ -1844,7 +2096,7 @@
     "pnpm-lock.yaml": "The source lockfile pruned by pnpm to the workspace ported so far, so every version matches the pinned commit. Regenerated from the source lockfile as packages land. A newer hono.",
     "pnpm-workspace.yaml": "Lists the root, so Changesets can version the app as one package.",
     "scripts/check-operation-parity.mjs": "The operations contract is in specs/cloud-api at the repository root. Every page needs an entry, as every route does.",
-    "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land.",
+    "scripts/ee-boundary-baseline.json": "Gating redesign: only the call sites ported so far. Grows back as the files that call ee/ land. Lists the dataset limit call sites.",
     "scripts/upload-store-local.mjs": "Unused export removed; wording; a local IPv6 address counts as local"
   },
   "files": {
@@ -1943,14 +2195,6 @@
     "apps/executor/src/execution-server.ts": {
       "mode": "100644",
       "blob": "00be67e109e133e0e05de44fe75d3d341785706a"
-    },
-    "apps/executor/src/execution.test.ts": {
-      "mode": "100644",
-      "blob": "fab6505cc04f85e784fcbdde31423f68065cf1a6"
-    },
-    "apps/executor/src/execution.ts": {
-      "mode": "100644",
-      "blob": "8f75d2ee0f32c218178e130810b97bc8c24aa6a7"
     },
     "apps/executor/src/http-server.test.ts": {
       "mode": "100644",
@@ -2328,10 +2572,6 @@
       "mode": "100644",
       "blob": "13e3743f3335a121f2c4d15d69c39afdcb131dc5"
     },
-    "apps/web/src/app/(app)/deployments/versions/[version]/page.test.tsx": {
-      "mode": "100644",
-      "blob": "059acd88a4d170b3fe89031c846a8f05c0b3e1c0"
-    },
     "apps/web/src/app/(app)/deployments/versions/page.tsx": {
       "mode": "100644",
       "blob": "7d4714d3b528712046d02e7432f1801fe88ea79a"
@@ -2340,10 +2580,6 @@
       "mode": "100644",
       "blob": "3b271b5715732eaf17164a3d304d4c1a5e0b8c34"
     },
-    "apps/web/src/app/(app)/inbox/page.tsx": {
-      "mode": "100644",
-      "blob": "75529f1d447edb38cc7dca787d10b6d60921799e"
-    },
     "apps/web/src/app/(app)/loading.tsx": {
       "mode": "100644",
       "blob": "b5b7219d7ecccf6ec23e25061b5209c791bd7cb4"
@@ -2351,14 +2587,6 @@
     "apps/web/src/app/(app)/logs/(list)/loading.tsx": {
       "mode": "100644",
       "blob": "4f820da724805dfe40a5c5da7289b22f3da6ef15"
-    },
-    "apps/web/src/app/(app)/logs/(list)/page.test.tsx": {
-      "mode": "100644",
-      "blob": "996c4fa4b98316b99a2ca22f8ac7952ae60c70f6"
-    },
-    "apps/web/src/app/(app)/logs/(list)/page.tsx": {
-      "mode": "100644",
-      "blob": "2d1a6ae576116a3472058bbb9e3f4c06acf5b749"
     },
     "apps/web/src/app/(app)/settings/access/page.tsx": {
       "mode": "100644",
@@ -2372,10 +2600,6 @@
       "mode": "100644",
       "blob": "bf0530b60c2726ef893a9f6794b59b419cee308b"
     },
-    "apps/web/src/app/(app)/settings/customers/context.ts": {
-      "mode": "100644",
-      "blob": "167af507d7f1b21a4e251f3d4940358a1533c8f5"
-    },
     "apps/web/src/app/(app)/settings/customers/limits/page.tsx": {
       "mode": "100644",
       "blob": "84ae8905895bc522fffbeafb0a0c5cf67ad65c35"
@@ -2387,10 +2611,6 @@
     "apps/web/src/app/(app)/settings/customers/page.tsx": {
       "mode": "100644",
       "blob": "c8f9ddb06de6e81e1f7041d4d1eecc0bf8d5227f"
-    },
-    "apps/web/src/app/(app)/settings/customers/permission-sets/page.tsx": {
-      "mode": "100644",
-      "blob": "de983a9b050a42bb9d6e86a4af3b3ff9b25cd018"
     },
     "apps/web/src/app/(app)/settings/customers/setup/page.tsx": {
       "mode": "100644",
@@ -2596,18 +2816,6 @@
       "mode": "100644",
       "blob": "c3e0a827d9026e9811ae0a84f7c77fd14544ec7d"
     },
-    "apps/web/src/app/api/assistant/threads/[threadId]/compact/route.test.ts": {
-      "mode": "100644",
-      "blob": "c4a52456b26785b6f24fe42a9d32f1bcfbb825fb"
-    },
-    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.test.ts": {
-      "mode": "100644",
-      "blob": "bb4f0433394cd716b631b7062438f39be560e742"
-    },
-    "apps/web/src/app/api/assistant/threads/[threadId]/replies/route.ts": {
-      "mode": "100644",
-      "blob": "bf49978cd5d8cbf4a5a23c86ea5df3e3eb377b40"
-    },
     "apps/web/src/app/api/assistant/threads/route.ts": {
       "mode": "100644",
       "blob": "1123ad800917c0d98722b21cb4bf9a7e2bee1317"
@@ -2672,10 +2880,6 @@
       "mode": "100644",
       "blob": "1e7cd2fcc825bd3995c8cc314b3746a7534347f2"
     },
-    "apps/web/src/app/api/clickhouse/sample-policy/route.test.ts": {
-      "mode": "100644",
-      "blob": "c97163a556d7eccceb68d0117c010296297b7f81"
-    },
     "apps/web/src/app/api/connect/[token]/route.test.ts": {
       "mode": "100644",
       "blob": "1040f560a1ae037cbf239658a015c77a18fc84f7"
@@ -2708,17 +2912,9 @@
       "mode": "100644",
       "blob": "26f2e8f74ca72dd17cd4d22cd59ca6797b092c46"
     },
-    "apps/web/src/app/api/deployments/activate/route.test.ts": {
-      "mode": "100644",
-      "blob": "5a2f91c93e3f238e63ae8fee1b42fa8199f8ff54"
-    },
     "apps/web/src/app/api/deployments/dashboard-impact/route.test.ts": {
       "mode": "100644",
       "blob": "2bb1a5446fed296621b78dd8b1604f4fb42994e5"
-    },
-    "apps/web/src/app/api/deployments/dashboard-impact/route.ts": {
-      "mode": "100644",
-      "blob": "579b0f28d2113e07a9f5b64ff92d9f35611be5f7"
     },
     "apps/web/src/app/api/deployments/status/route.test.ts": {
       "mode": "100644",
@@ -2727,10 +2923,6 @@
     "apps/web/src/app/api/deployments/status/route.ts": {
       "mode": "100644",
       "blob": "6cf069282af10a6d0b07263a74c4235b4e16b9e6"
-    },
-    "apps/web/src/app/api/deployments/versions/[version]/route.ts": {
-      "mode": "100644",
-      "blob": "f7959a216cb49fb557de99f81178a8bd3232d8ed"
     },
     "apps/web/src/app/api/deployments/versions/route.ts": {
       "mode": "100644",
@@ -2812,17 +3004,9 @@
       "mode": "100644",
       "blob": "7f4a8ae3381d1ee98458b9fad2b7530776e8ecf5"
     },
-    "apps/web/src/app/api/embed/permission-sets/[permissionSetId]/route.ts": {
-      "mode": "100644",
-      "blob": "81189a11b7d6477b1b4fccb9948736fe3ebd0c2c"
-    },
     "apps/web/src/app/api/embed/permission-sets/route.test.ts": {
       "mode": "100644",
       "blob": "7316f06cc17e563daa151fe4f0f8aceac361d303"
-    },
-    "apps/web/src/app/api/embed/permission-sets/route.ts": {
-      "mode": "100644",
-      "blob": "8ead767ff0765f4fefb818433f0f616efb8c4bcb"
     },
     "apps/web/src/app/api/embed/settings/route.test.ts": {
       "mode": "100644",
@@ -3079,10 +3263,6 @@
     "apps/web/src/app/api/settings/dashboard-cache/route.test.ts": {
       "mode": "100644",
       "blob": "bd1b5d9918ab60d63d54d686294177eaa4912f58"
-    },
-    "apps/web/src/app/api/sidebar-navigation/route.ts": {
-      "mode": "100644",
-      "blob": "cc454a524c7e52b07816edb5ffc5485a7b99303a"
     },
     "apps/web/src/app/api/uploads/[id]/complete/route.ts": {
       "mode": "100644",
@@ -3719,10 +3899,6 @@
     "apps/web/src/components/deployments/deployment-overview.test.tsx": {
       "mode": "100644",
       "blob": "628edb0ea9eac1aacc66c13153bed25c531985ac"
-    },
-    "apps/web/src/components/deployments/deployment-overview.tsx": {
-      "mode": "100644",
-      "blob": "e676da82169f64c745c7eb443f7fc3bbcc7d1851"
     },
     "apps/web/src/components/deployments/deployments-navigation.tsx": {
       "mode": "100644",
@@ -4724,10 +4900,6 @@
       "mode": "100644",
       "blob": "f94a5faf5e6ae520cbf8fd24882d7c2cd381d14a"
     },
-    "apps/web/src/isolation/customer-context.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "1b455044b56c41d8420ad3f669a04f79efaa3873"
-    },
     "apps/web/src/isolation/customers-in-app.isolation.test.ts": {
       "mode": "100644",
       "blob": "c51ec52e91b28184f0057aeeaa2e235a49515d2e"
@@ -4751,10 +4923,6 @@
     "apps/web/src/isolation/draft-gateway.isolation.test.ts": {
       "mode": "100644",
       "blob": "69df0b419127e9b1597616dbf312577fb7a18987"
-    },
-    "apps/web/src/isolation/draft-submission.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "4c99cdb7cb09f07fe6aa93121a5a9ba5311f1b2b"
     },
     "apps/web/src/isolation/draft-working-copies.isolation.test.ts": {
       "mode": "100644",
@@ -4900,10 +5068,6 @@
       "mode": "100644",
       "blob": "1043ff51a026cfd358a7e4f28c7887393e7c5704"
     },
-    "apps/web/src/isolation/tenant-activity.isolation.test.ts": {
-      "mode": "100644",
-      "blob": "384f769dc589a4ca5daa2bc643db24a589231e26"
-    },
     "apps/web/src/isolation/tenant-failure-modes.isolation.test.ts": {
       "mode": "100644",
       "blob": "6dead665969bbe4d8ca6307624f43dbbf064b6e8"
@@ -5047,10 +5211,6 @@
     "apps/web/src/lib/analyses/member-query.test.ts": {
       "mode": "100644",
       "blob": "63f81b2c872641554613c69dbe31c89f791ba0d5"
-    },
-    "apps/web/src/lib/analyses/member-query.ts": {
-      "mode": "100644",
-      "blob": "d0b4abd3010d2edb2107d446733bc03e15fd7b87"
     },
     "apps/web/src/lib/analyses/operations.test.ts": {
       "mode": "100644",
@@ -5232,10 +5392,6 @@
       "mode": "100644",
       "blob": "3eb2d32375b3a38e1935dd476c001901b240d8f3"
     },
-    "apps/web/src/lib/assistant/mode.ts": {
-      "mode": "100644",
-      "blob": "cc1ff2957ca7eb2854a146204f0a5ddc4aa43b6e"
-    },
     "apps/web/src/lib/assistant/prompt-injection.test.ts": {
       "mode": "100644",
       "blob": "82b514648c45068debb280582f4a5aa0d64bd465"
@@ -5271,10 +5427,6 @@
     "apps/web/src/lib/assistant/thread-groups.ts": {
       "mode": "100644",
       "blob": "e3f5b9e459233c78ffdd7f5f823f1635804c8ef9"
-    },
-    "apps/web/src/lib/assistant/threads.ts": {
-      "mode": "100644",
-      "blob": "5473f1704f2bc1c484ef617b32796ec80206670a"
     },
     "apps/web/src/lib/assistant/tool-run-joins.test.ts": {
       "mode": "100644",
@@ -5455,10 +5607,6 @@
     "apps/web/src/lib/chat-record/resolver/text.ts": {
       "mode": "100644",
       "blob": "f8d00472bf37140da9c76df7296c898a3c3de531"
-    },
-    "apps/web/src/lib/chat-record/store.ts": {
-      "mode": "100644",
-      "blob": "385c0386d2d388a32d61723459d0db0ed4dee4b5"
     },
     "apps/web/src/lib/chat-record/values.ts": {
       "mode": "100644",
@@ -5796,10 +5944,6 @@
       "mode": "100644",
       "blob": "29f35296bcc27e5b12ab9ca14e131dbbc7741315"
     },
-    "apps/web/src/lib/connector/route.ts": {
-      "mode": "100644",
-      "blob": "e5f2b9e9d0567d3c07791bd5ce99c3e975695aa9"
-    },
     "apps/web/src/lib/connector/tools.test.ts": {
       "mode": "100644",
       "blob": "4e11cb3ebb10ace8439940d9b6965942b01de16e"
@@ -5843,10 +5987,6 @@
     "apps/web/src/lib/contracts/served-capabilities.ts": {
       "mode": "100644",
       "blob": "782a2c7f112c82ad58326ec45e7a8f3bb435550c"
-    },
-    "apps/web/src/lib/control-plane/access.ts": {
-      "mode": "100644",
-      "blob": "d8a1728cfea1e3124c11113e1189091a0edc9d47"
     },
     "apps/web/src/lib/control-plane/activation-record.test.ts": {
       "mode": "100644",
@@ -6196,10 +6336,6 @@
       "mode": "100644",
       "blob": "ba188206a032f5796ec847fe69b8f869f39b6b2c"
     },
-    "apps/web/src/lib/dashboards/live-state.ts": {
-      "mode": "100644",
-      "blob": "cf73c4c02f57012e50c8c506fda2ece3b996e101"
-    },
     "apps/web/src/lib/dashboards/memory-dataset.fixture.ts": {
       "mode": "100644",
       "blob": "7ad56cfcfabcc471621202ad55779723c2ec26d0"
@@ -6240,10 +6376,6 @@
       "mode": "100644",
       "blob": "eeb4a81320e16a2c197d13efb30e13c739ab568f"
     },
-    "apps/web/src/lib/dashboards/tile-endpoint.ts": {
-      "mode": "100644",
-      "blob": "4475ae6d0d75f0cf8e3b5b79ca14d25659ded4d9"
-    },
     "apps/web/src/lib/dashboards/tile-periods.test.ts": {
       "mode": "100644",
       "blob": "ff32a10bd5c3ca42b23a4fa079b12fc4e286e9e8"
@@ -6275,10 +6407,6 @@
     "apps/web/src/lib/dashboards/view-state.test.ts": {
       "mode": "100644",
       "blob": "089cbb9ed9bd4f57da2cf3dbf2999840cab1cd9d"
-    },
-    "apps/web/src/lib/dashboards/view.ts": {
-      "mode": "100644",
-      "blob": "e471efed9901a2e1c2cf72aae2e6463f5638143b"
     },
     "apps/web/src/lib/datasets/canvas-camera.test.ts": {
       "mode": "100644",
@@ -6440,10 +6568,6 @@
       "mode": "100644",
       "blob": "fae3766f5cd340244a35a5e909203e8ca88e299b"
     },
-    "apps/web/src/lib/deployments/draft-resource.ts": {
-      "mode": "100644",
-      "blob": "abbc0aff73f3f02ac985536dffb46bccfa34e7f8"
-    },
     "apps/web/src/lib/deployments/draft-status.test.ts": {
       "mode": "100644",
       "blob": "cf2b6db5c13491201f43775acb5852481ec7ad8b"
@@ -6520,10 +6644,6 @@
       "mode": "100644",
       "blob": "a4d6280cec588f0ccc1972c90a8726345955c061"
     },
-    "apps/web/src/lib/deployments/overview.ts": {
-      "mode": "100644",
-      "blob": "b022fd979580654e4425ad6ab0520f5ca9b93261"
-    },
     "apps/web/src/lib/deployments/promote-service.test.ts": {
       "mode": "100644",
       "blob": "1e2a04e9bd300579ce39f8366822dfd8978935ac"
@@ -6547,10 +6667,6 @@
     "apps/web/src/lib/deployments/release-summary.ts": {
       "mode": "100644",
       "blob": "898e82e267d54972197e17186f2fda65030ce8ab"
-    },
-    "apps/web/src/lib/deployments/version-request.ts": {
-      "mode": "100644",
-      "blob": "a1f6c501822505841d96955d8acafce87d6a9d11"
     },
     "apps/web/src/lib/deployments/version-service.test.ts": {
       "mode": "100644",
@@ -7080,29 +7196,9 @@
       "mode": "100644",
       "blob": "f16d2d25e8494a365d4a19c5a9c1e082c126696a"
     },
-    "apps/web/src/lib/gateway/dataset-dispatch.test.ts": {
-      "mode": "100644",
-      "blob": "c4b91d826b08e8d7cd48238d109d5c35d7c46868"
-    },
-    "apps/web/src/lib/gateway/dataset-dispatch.ts": {
-      "mode": "100644",
-      "blob": "e2c9f8f2f94c1585345716ba148a03fe1c24a4f7"
-    },
     "apps/web/src/lib/gateway/dataset-request-body.ts": {
       "mode": "100644",
       "blob": "c7748a2c5586f2e37fb821106b91c841c05c360a"
-    },
-    "apps/web/src/lib/gateway/event-dispatch.test.ts": {
-      "mode": "100644",
-      "blob": "46e9494842bd6aab5f6b2925176646b48bf5178a"
-    },
-    "apps/web/src/lib/gateway/event-dispatch.ts": {
-      "mode": "100644",
-      "blob": "567c1e99ba4c8ff822d1051062199ca4086deefa"
-    },
-    "apps/web/src/lib/gateway/execute-handler.ts": {
-      "mode": "100644",
-      "blob": "a37b66be083de9e363f7dd63dfe4cfe222068d0f"
     },
     "apps/web/src/lib/gateway/flat-filters.test.ts": {
       "mode": "100644",
@@ -7116,10 +7212,6 @@
       "mode": "100644",
       "blob": "ca4dfbc60ae1422af15ff76b4cdbec3c907fc08c"
     },
-    "apps/web/src/lib/gateway/member-compile.ts": {
-      "mode": "100644",
-      "blob": "3656a1766d4874d7728f09d4e20032bb0e0ba284"
-    },
     "apps/web/src/lib/gateway/member-execute.test.ts": {
       "mode": "100644",
       "blob": "f4e71a5e39ab6391112266eb126a6373639ce1bb"
@@ -7132,10 +7224,6 @@
       "mode": "100644",
       "blob": "a3bb9ad89f00314ad80a9868ba1cf60fde0aa19d"
     },
-    "apps/web/src/lib/gateway/resource-handler.ts": {
-      "mode": "100644",
-      "blob": "3d930a786800ef528ee538f67e6eae618281ca9a"
-    },
     "apps/web/src/lib/gateway/response-correlation.ts": {
       "mode": "100644",
       "blob": "0c9a86839ec6411b08d3b8f000d3e28c4355b080"
@@ -7144,21 +7232,9 @@
       "mode": "100644",
       "blob": "18b281f7ebd3139158a4bccb49d225ee649f1a59"
     },
-    "apps/web/src/lib/gateway/semantic-envelope.test.ts": {
-      "mode": "100644",
-      "blob": "0dd3315356d11d4237e653f8e6d294d87a143f99"
-    },
-    "apps/web/src/lib/gateway/semantic-envelope.ts": {
-      "mode": "100644",
-      "blob": "fda219daf9b9933aea1df168287c358a6f6eb650"
-    },
     "apps/web/src/lib/gateway/semantic-failure-status.ts": {
       "mode": "100644",
       "blob": "203d227c4632f680c492501b2bcf2d3ebd5a6bf9"
-    },
-    "apps/web/src/lib/gateway/serve-react-parity.test.ts": {
-      "mode": "100644",
-      "blob": "1a4974959d9271477a7a19ac4541747e62037cb9"
     },
     "apps/web/src/lib/gateway/settle.test.ts": {
       "mode": "100644",
@@ -7328,10 +7404,6 @@
       "mode": "100644",
       "blob": "429e373cbe8f4c50d8812c1723ae818017b43cd5"
     },
-    "apps/web/src/lib/mcp-catalog/discovery.ts": {
-      "mode": "100644",
-      "blob": "9ee7d164756864936ddf795a79e60b10a97b2233"
-    },
     "apps/web/src/lib/mcp-catalog/executor-features.test.ts": {
       "mode": "100644",
       "blob": "b1c898f5fe29d8894f1d99514a38ba844ac056f2"
@@ -7339,10 +7411,6 @@
     "apps/web/src/lib/mcp-catalog/executor-features.ts": {
       "mode": "100644",
       "blob": "e71ed65c60b200ed1e3b42d7d2c4975405a68524"
-    },
-    "apps/web/src/lib/mcp-catalog/hosted-output-schemas.test.ts": {
-      "mode": "100644",
-      "blob": "7d486aa7db0a557b3706fc0ad9b125f49c64c5c1"
     },
     "apps/web/src/lib/mcp-catalog/request-budget.ts": {
       "mode": "100644",
@@ -7400,25 +7468,9 @@
       "mode": "100644",
       "blob": "32a39aee0d6424bd1f2b742925d43bf623a6ebbd"
     },
-    "apps/web/src/lib/mcp/agent-sdk.test.ts": {
-      "mode": "100644",
-      "blob": "b55d614de6e3bb9cb3fca397476fdbf6b550696a"
-    },
     "apps/web/src/lib/mcp/authorization.test.ts": {
       "mode": "100644",
       "blob": "589f101983725a4ad09542ffec1997fbe3167e31"
-    },
-    "apps/web/src/lib/mcp/discovery-cache.ts": {
-      "mode": "100644",
-      "blob": "9fe5a8cad02cb2db0ac82ade191aa3179c8c7993"
-    },
-    "apps/web/src/lib/mcp/execution.test.ts": {
-      "mode": "100644",
-      "blob": "f0d047efec6093afe7a86a0f39930af238bb0f4b"
-    },
-    "apps/web/src/lib/mcp/execution.ts": {
-      "mode": "100644",
-      "blob": "50f5634baa34d00660e4c990cf0db682361437b0"
     },
     "apps/web/src/lib/mcp/feedback-tool.test.ts": {
       "mode": "100644",
@@ -7452,10 +7504,6 @@
       "mode": "100644",
       "blob": "cd2f69f986176bddc3c0d4fc72666403571ee71b"
     },
-    "apps/web/src/lib/mcp/route-handler.ts": {
-      "mode": "100644",
-      "blob": "0c761e2f7c370aed3e1aac65228800a3de143550"
-    },
     "apps/web/src/lib/mcp/schema-notes.test.ts": {
       "mode": "100644",
       "blob": "dc93cef4888d9ac1b71e6598226b5d830d6a82ab"
@@ -7476,14 +7524,6 @@
       "mode": "100644",
       "blob": "098a34cbb563ffb82c35681d98104e80d43f0fe8"
     },
-    "apps/web/src/lib/mcp/target-executor.test.ts": {
-      "mode": "100644",
-      "blob": "770041b72beee16a121b43a9ee46b40c3a024937"
-    },
-    "apps/web/src/lib/mcp/target-executor.ts": {
-      "mode": "100644",
-      "blob": "bb03b523b4e8d7854e5023ade2c55fd059235eff"
-    },
     "apps/web/src/lib/mcp/tenant-required.test.ts": {
       "mode": "100644",
       "blob": "2ea35eef670e8aa7a549482e6749db56aad80836"
@@ -7491,10 +7531,6 @@
     "apps/web/src/lib/mcp/tenant-required.ts": {
       "mode": "100644",
       "blob": "0e0fb55875a996f77546a12cc3b7b8ce9281e9b2"
-    },
-    "apps/web/src/lib/mcp/tool-annotations.test.ts": {
-      "mode": "100644",
-      "blob": "0f001877f95a82ffeeb1ebe5a90ab77fdcd3c550"
     },
     "apps/web/src/lib/mcp/tool-annotations.ts": {
       "mode": "100644",
@@ -7619,10 +7655,6 @@
     "apps/web/src/lib/operations/path-match.ts": {
       "mode": "100644",
       "blob": "7b233fef603ca71e5bc52950790b6ac5c345c253"
-    },
-    "apps/web/src/lib/operations/projects.ts": {
-      "mode": "100644",
-      "blob": "9b79816874fa5ecc2845dfbf575ceaf0dff715b9"
     },
     "apps/web/src/lib/operations/registry.test.ts": {
       "mode": "100644",
@@ -7896,10 +7928,6 @@
       "mode": "100644",
       "blob": "bd76bbeaf12db546f0eab1ee523389f41650dad0"
     },
-    "apps/web/src/lib/request-logs/filters.ts": {
-      "mode": "100644",
-      "blob": "3bda3a90171a4de41cf2fd2e6817e20e7bd90471"
-    },
     "apps/web/src/lib/request-logs/gateway-recorder.test.ts": {
       "mode": "100644",
       "blob": "2a5249d9956658e35ad17d8a7eb9bb8a30d819c5"
@@ -7944,10 +7972,6 @@
       "mode": "100644",
       "blob": "17287b50aab20427e0f59e162460c2a27c47fc5f"
     },
-    "apps/web/src/lib/request-logs/request-history.test.ts": {
-      "mode": "100644",
-      "blob": "e9a506b52210b500fabdc435f5975d1752ad58fd"
-    },
     "apps/web/src/lib/request-logs/request-id.test.ts": {
       "mode": "100644",
       "blob": "76f3921be971c36fc2aa4c19089b255ac600c9ea"
@@ -7963,10 +7987,6 @@
     "apps/web/src/lib/request-logs/semantic-body.ts": {
       "mode": "100644",
       "blob": "f2e1ca61d6f8d573eb5411b34967ca386c9a5a80"
-    },
-    "apps/web/src/lib/request-logs/store.ts": {
-      "mode": "100644",
-      "blob": "606871f7cbd29328a443838ce5efbfe47e1e9082"
     },
     "apps/web/src/lib/request-logs/tenant-activity.ts": {
       "mode": "100644",
@@ -8620,10 +8640,6 @@
       "mode": "100644",
       "blob": "e7bec7d373b67ffab2f4a5111d39ee57184b8384"
     },
-    "apps/web/src/lib/semantic-draft/request.ts": {
-      "mode": "100644",
-      "blob": "73d242f7609d21dbe2a70354c3bf0da532a0c252"
-    },
     "apps/web/src/lib/semantic-draft/review/change-set.test.ts": {
       "mode": "100644",
       "blob": "13af1e3caf521ca3ec55e69e0547d8aa1d228d91"
@@ -9071,10 +9087,6 @@
     "apps/web/tsconfig.json": {
       "mode": "100644",
       "blob": "88d9e2c254117abc3c588042ce5b7da48219db1e"
-    },
-    "apps/web/vitest.config.ts": {
-      "mode": "100644",
-      "blob": "f93f773ee1a61852e477610d700eb5516df5aff0"
     },
     "apps/web/vitest.isolation.config.ts": {
       "mode": "100644",
@@ -9760,10 +9772,6 @@
       "mode": "100644",
       "blob": "d1da7c2c52f3678f8225949e0b7a114b5cbe4337"
     },
-    "packages/embed/src/ui/dashboard/lib/record.ts": {
-      "mode": "100644",
-      "blob": "b8be28dfad63449b6988c4ae770c37746d2c782b"
-    },
     "packages/embed/src/ui/dashboard/lib/theme.ts": {
       "mode": "100644",
       "blob": "3f266a0ba15c89dd0cfefd79f481f6386f543fca"
@@ -9803,10 +9811,6 @@
     "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": {
       "mode": "100644",
       "blob": "ae104046666750b8043e786acaf5ac46f97b0b25"
-    },
-    "packages/embed/src/ui/dashboard/tile-body.tsx": {
-      "mode": "100644",
-      "blob": "467f8700b5269bebfde16f8c799a7e806068a9c1"
     },
     "packages/embed/src/ui/dashboard/tile-drag.ts": {
       "mode": "100644",
@@ -10223,10 +10227,6 @@
     "packages/execution-contract/src/query-limits.ts": {
       "mode": "100644",
       "blob": "9e04305f9e6e3701dd43adead915110b67b98f58"
-    },
-    "packages/execution-contract/src/request.test.ts": {
-      "mode": "100644",
-      "blob": "8c6d2d2fc6a7d4cc48b8bbf54f82d27de64a64cf"
     },
     "packages/execution-contract/src/response.test.ts": {
       "mode": "100644",

@@ -16,7 +16,12 @@
 
 import type { Plan } from "./plans";
 
-export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export", "dashboard-access"] as const;
+export const ENTITLEMENTS = [
+  "audit-log-viewer",
+  "audit-log-export",
+  "dashboard-access",
+  "dataset-access",
+] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
 /** What Settings › Licence says about each. */
@@ -37,11 +42,16 @@ export const ENTITLEMENT_LABELS: Readonly<
     description:
       "Limit shared dashboards to groups of members, by tag. Limits stay in force if a licence ends.",
   },
+  "dataset-access": {
+    name: "Dataset access by group",
+    description:
+      "Limit datasets to groups of members, in chat, dashboards and connected agents. Limits stay in force if a licence ends.",
+  },
 };
 
 const AUDIT_LOG: readonly Entitlement[] = ["audit-log-viewer", "audit-log-export"];
 /** Every hosted plan and the enterprise licence have these. */
-const PAID: readonly Entitlement[] = [...AUDIT_LOG, "dashboard-access"];
+const PAID: readonly Entitlement[] = [...AUDIT_LOG, "dashboard-access", "dataset-access"];
 
 export const PLAN_ENTITLEMENTS: Readonly<Record<Plan, readonly Entitlement[]>> = Object.freeze({
   "cloud:beta": PAID,

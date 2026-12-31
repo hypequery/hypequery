@@ -82,12 +82,15 @@ export const projectsConnectInfo = defineOperation({
     clientContract: urlEntry,
   }),
   errors: [],
-  handler: async ({ project, origin }) => {
-    const [{ readActiveDeploymentContract }, { createHostedEndpoints }] = await Promise.all([
-      import("@/lib/control-plane/active-contract"),
+  handler: async ({ project, origin, actor }) => {
+    const [{ readMemberContract }, { createHostedEndpoints }] = await Promise.all([
+      import("@/lib/control-plane/member-contract"),
       import("@/lib/endpoints/hosted-endpoints"),
     ]);
-    const active = await readActiveDeploymentContract(project.target);
+    const active = await readMemberContract(
+      { projectId: project.project.id, userId: actor.userId },
+      project.target,
+    );
     const endpoints = createHostedEndpoints({
       origin,
       endpointSlug: project.project.endpointSlug,

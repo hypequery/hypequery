@@ -9,11 +9,13 @@ import { fieldVisibilityFor, fieldVisibilityOf } from "@/lib/embed-access/field-
 import { constraintFilter, type EmbedConstraint } from "@/lib/embed-tokens/constraints";
 import { endUserFieldVisibility, semanticEnvelope } from "./semantic-envelope";
 import { parseTenantHeader } from "./rest-response";
+import { NOT_A_MEMBER } from "@/lib/dataset-access/member";
 
 const base = {
   requestId: "6f1d9c2e-5b4a-4c8d-9e7f-1a2b3c4d5e6f",
   projectId: "project-1",
   activationRevision: "a".repeat(64),
+  datasetAccess: NOT_A_MEMBER,
   principal: { subject: "credential", roles: ["analyst"], scopes: [] },
 };
 const operation = { kind: "dataset", dataset: "orders", measures: ["revenue"] };
@@ -129,5 +131,29 @@ describe("parseTenantHeader", () => {
       ok: true,
       tenantId: "x".repeat(128),
     });
+  });
+});
+
+describe("the datasets a member may use", () => {
+  const visibility = { kind: "hypequery-field-visibility", version: 1, datasets: {} } as const;
+  const limited = { closed: new Set(["payroll"]), visibility };
+  const operation = { kind: "dataset", dataset: "orders", measures: ["revenue"] };
+
+  it("goes to the data plane with a member's query, across every customer or not", () => {
+    for (const allCustomers of [true, false])
+      expect(
+        semanticEnvelope({ ...base, datasetAccess: limited, allCustomers, operation }),
+      ).toMatchObject({ fieldVisibility: visibility });
+  });
+
+  it("adds nothing when nothing is closed, or for an API key", () => {
+    expect(semanticEnvelope({ ...base, operation })).not.toHaveProperty("fieldVisibility");
+  });
+
+  it("leaves an end user's own permission set as it is", () => {
+    const own = { ...visibility, datasets: { orders: { dimensions: [], measures: ["revenue"] } } };
+    expect(
+      semanticEnvelope({ ...base, tenantId: "t", fieldVisibility: own as never, operation }),
+    ).toMatchObject({ fieldVisibility: own });
   });
 });

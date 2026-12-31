@@ -48,7 +48,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   const chat = managedBy !== "code";
   // What the chat needs to open in place, for the owner who can edit with it.
   const chatData =
-    chat && view.canEdit && view.dashboard.mine ? await loadPublishedChatProps(target, role) : null;
+    chat && view.canEdit && view.dashboard.mine
+      ? await loadPublishedChatProps(target, role, context.session.user.id)
+      : null;
   return (
     <DashboardWithChat
       initial={view.dashboard}

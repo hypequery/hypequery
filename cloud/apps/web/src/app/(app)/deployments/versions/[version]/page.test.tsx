@@ -29,7 +29,11 @@ import Page from "./page";
 const params = (version = "v1") => ({ params: Promise.resolve({ version }) });
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.context.mockResolvedValue({ organization: { id: "org" }, membership: { role: "member" } });
+  mocks.context.mockResolvedValue({
+    organization: { id: "org" },
+    session: { user: { id: "user" } },
+    membership: { role: "member" },
+  });
   mocks.target.mockResolvedValue({ project: { id: "project" } });
   mocks.version.mockResolvedValue({ label: "v1" });
   mocks.history.mockResolvedValue({

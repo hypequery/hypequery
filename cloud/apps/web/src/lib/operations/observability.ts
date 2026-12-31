@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { actorCan, defineOperation, type OperationActor } from "./define";
+import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
 import { OperationError } from "./errors";
 import { record, uuid } from "./utils/shapes";
 
@@ -59,20 +60,28 @@ export const logsQuery = defineOperation({
     const overview = await getRequestLogOverview(project.project.id, {
       ...query,
       limit: input.limit,
-      ...(await logVisibility(actor)),
+      ...(await logVisibility(actor, project)),
     });
     return overview;
   },
 });
 
 /** What a viewer may see of logged requests: the same rules for the list and for one request. */
-async function logVisibility(actor: OperationActor) {
-  const { canViewRequestLogBodies } = await import("@/lib/request-logs/visibility");
+async function logVisibility(actor: OperationActor, project: ProvisionedDeploymentTarget) {
+  const [{ canViewRequestLogBodies }, { requestLogDatasetScope }] = await Promise.all([
+    import("@/lib/request-logs/visibility"),
+    import("@/lib/request-logs/dataset-scope"),
+  ]);
   return {
     // Inputs can hold customers' filter values: only roles that may see them do.
     includeRequestBodies:
       canViewRequestLogBodies(actor.role) && actorCan(actor, "logs:view-bodies"),
     includeEndUserLabels: actorCan(actor, "embed:manage"),
+    // Requests on datasets closed to the member stay out, whichever way they ask.
+    ...(await requestLogDatasetScope(
+      { projectId: project.project.id, userId: actor.userId },
+      project.target,
+    )),
   };
 }
 
@@ -107,7 +116,7 @@ export const logsGet = defineOperation({
     const entry = await getRequestLogEntry(
       project.project.id,
       input.requestId.toLowerCase(),
-      await logVisibility(actor),
+      await logVisibility(actor, project),
     );
     if (!entry) {
       throw new OperationError(

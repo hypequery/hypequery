@@ -20,6 +20,7 @@ vi.mock("@/lib/usage-metering/store", () => ({
   getOrganizationTenantUsage: mocks.getOrganizationTenantUsage,
   getOrganizationEmbedChatUsage: mocks.getOrganizationEmbedChatUsage,
 }));
+vi.mock("@/lib/control-plane/active-contract", () => ({ readActiveDeploymentContract: vi.fn() }));
 vi.mock("@/lib/audit/store", () => ({
   listAuditEvents: mocks.listAuditEvents,
   decodeAuditCursor: () => null,

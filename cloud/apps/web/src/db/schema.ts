@@ -24,6 +24,7 @@ import type { EmbedConstraint } from "@/lib/embed-tokens/constraint-schema";
 import type { EncryptedSecretPayload } from "@/lib/secrets/cipher";
 import type { AcceptedAccessMode } from "@/lib/customer-access/access-mode";
 import type { CustomColors } from "@/lib/dashboards/theme";
+import type { DatasetIdentity } from "@/lib/dataset-access/rules";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type {
   EmbedLimits,
@@ -806,8 +807,8 @@ export const cloudDashboardVersions = pgTable(
 );
 
 /**
- * A group of organisation members, for limiting dashboards by tag. Any
- * instance may hold groups; creating and filling them is in `ee/dashboard-access`.
+ * A group of organisation members, for limiting dashboards by tag and datasets.
+ * Any instance may hold groups; creating and filling them is in `ee/dashboard-access`.
  */
 export const memberGroups = pgTable(
   "member_group",
@@ -902,6 +903,49 @@ export const dashboardTagGrants = pgTable(
   (table) => [
     primaryKey({ columns: [table.tagId, table.groupId] }),
     index("dashboard_tag_grant_group_idx").on(table.groupId),
+  ],
+);
+
+/**
+ * A dataset limited to groups of members (`lib/dataset-access` enforces it). A
+ * dataset has no id of its own, so the limit remembers its name and tables,
+ * and every dataset the live release had when it was made: when the first two
+ * stop matching, whatever is new since is closed too. The row, not its grants,
+ * is the limit, so losing the last group doesn't open the dataset.
+ */
+export const datasetLimits = pgTable(
+  "dataset_limit",
+  {
+    id: uuidPk(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    datasetName: text("dataset_name").notNull(),
+    sourceTables: jsonb("source_tables").$type<readonly string[]>().notNull(),
+    knownDatasets: jsonb("known_datasets").$type<readonly DatasetIdentity[]>().notNull(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("dataset_limit_name_unique").on(table.projectId, table.datasetName)],
+);
+
+/** The groups a limited dataset is open to. */
+export const datasetLimitGrants = pgTable(
+  "dataset_limit_grant",
+  {
+    limitId: text("limit_id")
+      .notNull()
+      .references(() => datasetLimits.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => memberGroups.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.limitId, table.groupId] }),
+    index("dataset_limit_grant_group_idx").on(table.groupId),
   ],
 );
 

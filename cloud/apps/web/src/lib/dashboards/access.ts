@@ -1,6 +1,6 @@
 import { and, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { cloudDashboards } from "@/db/schema";
-import { rolesWith } from "@/lib/organizations/capabilities";
+import { managesOrganization } from "@/lib/organizations/managers";
 
 /**
  * Who may open a dashboard, in one place and in SQL: every read and write in
@@ -8,8 +8,8 @@ import { rolesWith } from "@/lib/organizations/capabilities";
  * forget it. It reads the member's role and groups as they are now, never the
  * plan: a restriction holds with no licence and after one ends.
  *
- * This decides which team members see a dashboard. It is not data-level
- * security: a member who may ask about a dataset still can.
+ * This decides which team members see a dashboard, not who may query its data:
+ * that is a dataset limit (`lib/dataset-access`).
  */
 
 /** The project the dashboards belong to. */
@@ -25,19 +25,6 @@ export type DashboardScope = {
 export type DashboardViewer = DashboardScope & {
   readonly userId: string;
 };
-
-/** The roles that manage tags and groups, and see every shared dashboard. */
-const MANAGER_ROLES = sql.join(
-  rolesWith("organization:manage").map((role) => sql`${role}`),
-  sql`, `,
-);
-
-/** The user is an Owner or Admin of the organisation (an SQL expression naming it) now. */
-export const managesOrganization = (userId: string, organizationId: SQL) => sql`EXISTS (
-  SELECT 1 FROM member manager
-  WHERE manager.organization_id = ${organizationId} AND manager.user_id = ${userId}
-    AND manager.role IN (${MANAGER_ROLES})
-)`;
 
 /** The user is in one of the groups a tag (an SQL expression for its id) is granted to. */
 export const grantedTag = (userId: string, tagId: SQL) => sql`EXISTS (

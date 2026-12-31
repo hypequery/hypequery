@@ -1,9 +1,11 @@
 import { prepareDraftContract } from "@/lib/contracts";
 import {
   authorizeDraftResource,
+  seesDraftDatasets,
   workingDraftView,
   draftResourceError,
 } from "@/lib/deployments/draft-resource";
+import { NEEDS_EVERY_DATASET } from "@/lib/dataset-access/member";
 import { MAX_MODEL_BODY_BYTES, readJson } from "@/lib/http/bounded-body";
 import { loadOrCreateDraft, saveDraftContract } from "@/lib/semantic-draft/draft/store";
 import { staticGates } from "@/lib/semantic-draft/checks/gates";
@@ -49,6 +51,8 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!parsed.success) return json({ error: "Enter a draft name." }, 400);
 
   const { draftId } = await params;
+  if (!(await seesDraftDatasets(auth.organizationId, draftId, auth.userId)))
+    return json({ error: NEEDS_EVERY_DATASET }, 403);
   try {
     const outcome = await renameDraft(auth.organizationId, draftId, parsed.data.name);
     switch (outcome.status) {
@@ -75,6 +79,8 @@ export async function DELETE(request: Request, { params }: Params) {
   if (auth.error) return auth.error;
 
   const { draftId } = await params;
+  if (!(await seesDraftDatasets(auth.organizationId, draftId, auth.userId)))
+    return json({ error: NEEDS_EVERY_DATASET }, 403);
   try {
     const deleted = await deleteDraft({
       organizationId: auth.organizationId,

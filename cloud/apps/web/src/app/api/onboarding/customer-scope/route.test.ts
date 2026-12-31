@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   target: vi.fn(),
   active: vi.fn(),
   tables: vi.fn(),
+  seesEvery: vi.fn(),
 }));
 vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.context,
@@ -14,6 +15,11 @@ vi.mock("@/lib/control-plane/active-contract", () => ({
   readActiveDeploymentContract: mocks.active,
 }));
 vi.mock("@/lib/customer-access/project-tables-store", () => ({ readProjectTables: mocks.tables }));
+
+vi.mock("@/lib/dataset-access/member", () => ({
+  NEEDS_EVERY_DATASET: "Some datasets are closed to you.",
+  seesEveryDataset: mocks.seesEvery,
+}));
 
 import { GET } from "./route";
 
@@ -54,6 +60,7 @@ beforeEach(() => {
   });
   mocks.active.mockResolvedValue({ deployment });
   mocks.tables.mockResolvedValue(null);
+  mocks.seesEvery.mockResolvedValue(true);
 });
 
 describe("customer scope review", () => {
@@ -85,6 +92,15 @@ describe("customer scope review", () => {
     expect(await (await GET(new Request(url))).json()).toMatchObject({
       datasets: [{ dataset: "regions", candidate: "tenant_id" }],
     });
+  });
+
+  it("names no dataset to a member with some closed to them", async () => {
+    mocks.seesEvery.mockResolvedValue(false);
+    const response = await GET(new Request(url));
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("orders");
+    expect(mocks.seesEvery).toHaveBeenCalledWith("env", "user-1");
+    expect(mocks.active).not.toHaveBeenCalled();
   });
 
   it("refuses requests without an organisation, or from a role that can't look", async () => {

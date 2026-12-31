@@ -11,6 +11,7 @@ export default defineConfig({
   // The runtime Next compiles components with, so a .tsx test can render them.
   esbuild: { jsx: "automatic" },
   test: {
+    setupFiles: ["./vitest.setup.ts"],
     // Isolation suites need a migrated Postgres; `pnpm test:isolation` runs them.
     exclude: ["**/node_modules/**", "**/.next/**", "**/*.isolation.test.ts"],
     // The suites describe our hosted deployment unless a test says otherwise

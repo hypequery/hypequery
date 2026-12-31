@@ -75,7 +75,7 @@ const member = {
 
 async function notesFor(principal: McpPrincipalContext, release = snapshot) {
   mocks.loadNotes = undefined;
-  createTargetDataExecutor({
+  await createTargetDataExecutor({
     request: new Request("https://cloud.example/mcp"),
     target: { project: "acme:analytics", environment: "production" } as never,
     snapshot: release,
@@ -136,10 +136,8 @@ function endUserOf(tenantId: string) {
 }
 
 async function listed(principal: McpPrincipalContext) {
-  return (await executorFor(principal).callTool("list_datasets", {})).structuredContent as Record<
-    string,
-    unknown
-  >;
+  return (await (await executorFor(principal)).callTool("list_datasets", {}))
+    .structuredContent as Record<string, unknown>;
 }
 
 describe("list_datasets customer context", () => {

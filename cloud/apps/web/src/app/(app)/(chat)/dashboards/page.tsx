@@ -11,7 +11,7 @@ import {
   type DashboardViewer,
 } from "@/lib/dashboards/store";
 import { liveState } from "@/lib/dashboards/live-state";
-import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { readDashboardTheme } from "@/lib/dashboards/theme-store";
 import { getCurrentPublishedVersion } from "@/lib/deployments/versions";
 import { can } from "@/lib/organizations/capabilities";
@@ -90,11 +90,11 @@ export default async function DashboardsPage() {
  */
 async function brokenTileCounts(
   viewer: DashboardViewer,
-  target: Parameters<typeof readActiveDeploymentContract>[0],
+  target: Parameters<typeof readMemberContract>[1],
   allCustomers: boolean,
 ): Promise<ReadonlyMap<string, number>> {
   try {
-    const active = await readActiveDeploymentContract(target);
+    const active = await readMemberContract(viewer, target);
     const documents = await listDashboardDocuments(viewer);
     const counts = new Map<string, number>();
     for (const dashboard of documents) {

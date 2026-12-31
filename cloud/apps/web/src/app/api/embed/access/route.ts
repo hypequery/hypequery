@@ -3,7 +3,7 @@ import { ACCEPTED_ACCESS_MODES, KEY_ACCESS_MODES } from "@/lib/customer-access/a
 import { provingQuery } from "@/lib/customer-access/prove-query";
 import { readCustomerAccess } from "@/lib/customer-access/store";
 import { setCustomerAccessMode } from "@/lib/customer-access/set-access-mode";
-import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import { readMemberContract } from "@/lib/control-plane/member-contract";
 import { embedJson, embedRequestContext, readEmbedJson } from "@/lib/embed-access/route-context";
 import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { keyPolicyOf } from "@/lib/gateway-credentials/key-policy";
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   try {
     const [access, active] = await Promise.all([
       readCustomerAccess(context.projectId),
-      readActiveDeploymentContract(context.target.target),
+      readMemberContract(context, context.target.target),
     ]);
     const proving = active ? provingQuery(active.deployment, "*") : null;
     return embedJson({

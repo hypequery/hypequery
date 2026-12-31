@@ -141,7 +141,7 @@ async function handleCustomerRequest(
           target: caller.target,
           principal: caller.principal,
           signal,
-          data: createTargetDataExecutor({
+          data: await createTargetDataExecutor({
             request,
             target: caller.target,
             snapshot: await readActiveDeploymentContract(caller.target),

@@ -103,7 +103,7 @@ function endUserOf(projectId: string, tenantKey: string): McpPrincipalContext {
 
 async function listFor(principal: McpPrincipalContext) {
   const snapshot = await readActiveDeploymentContract(acme.production.target);
-  const executor = createTargetDataExecutor({
+  const executor = await createTargetDataExecutor({
     request: new Request("https://cloud.example/mcp"),
     target: acme.production.target,
     snapshot,

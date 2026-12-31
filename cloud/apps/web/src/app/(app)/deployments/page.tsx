@@ -18,7 +18,9 @@ export default async function DeploymentReleasesPage({
   const page = await loadDeploymentsPage();
   if (!page) return <WorkspaceAccessNotice />;
   const [overview, previous, { view }] = await Promise.all([
-    getDeploymentOverview(page.target.project.id, page.target.target),
+    getDeploymentOverview(page.target.project.id, page.target.target, {
+      userId: page.context.session.user.id,
+    }),
     page.canManage ? getPreviousLiveVersion(page.target.project.id) : null,
     searchParams,
   ]);
@@ -46,6 +48,7 @@ export default async function DeploymentReleasesPage({
         <DeploymentOverview
           initialOverview={overview}
           canManage={page.canManage}
+          limited={page.limited}
           initialView={view === "versions" ? "versions" : "all"}
         />
       </PageSection>

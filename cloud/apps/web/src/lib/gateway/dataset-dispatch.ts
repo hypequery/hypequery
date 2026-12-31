@@ -18,6 +18,7 @@ import {
 import type { InvocationOutcome } from "@/lib/request-logs/recorder";
 import { semanticFailureHttpStatus } from "./semantic-failure-status";
 import type { EmbedConstraint } from "@/lib/embed-tokens/constraints";
+import type { DatasetAccess } from "@/lib/dataset-access/member";
 import { protocolCalculations, protocolFilters } from "./flat-filters";
 import { semanticEnvelope } from "./semantic-envelope";
 import { FORWARDED_QUERY_FIELDS, refusedQueryFields } from "./request-fields";
@@ -99,6 +100,8 @@ export interface DatasetDispatchInput {
    * onto whatever the body asks for (RFC 0019); the gateway only carries them.
    */
   readonly constraints?: readonly EmbedConstraint[];
+  /** The datasets this caller may use, read for this request (`lib/dataset-access`). */
+  readonly datasetAccess: DatasetAccess;
   /**
    * An embedded end user's permission set as Core's visibility record. The
    * executor's data plane refuses hidden datasets, fields and joins exactly
@@ -325,6 +328,7 @@ export async function dispatchDatasetRequest(
       principal: input.principal,
       tenantId: input.tenantId,
       allCustomers: input.customers === "all",
+      datasetAccess: input.datasetAccess,
       fieldVisibility: input.fieldVisibility,
       constraints: input.constraints ?? [],
       draftId: input.draftId,

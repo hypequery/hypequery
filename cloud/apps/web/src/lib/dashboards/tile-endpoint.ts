@@ -11,7 +11,7 @@ import {
 } from "@/lib/analyses/document";
 import { datasetShape } from "@/lib/analyses/run-query";
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
-import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
+import type { MemberContract } from "@/lib/control-plane/member-contract";
 import type { DashboardDatasetFields } from "./field-catalog";
 import {
   comparesTotal,
@@ -99,7 +99,7 @@ export async function runDashboardTile(input: {
   readonly display: ChartDisplay | undefined;
   readonly body: TileRunBody;
   readonly role: string;
-  readonly active: ActiveDeploymentContract | undefined;
+  readonly active: MemberContract | undefined;
   readonly run: TileRunQuery;
   readonly now?: Date;
   /** Results kept a short while, shared across viewers with the same data scope. */
@@ -138,6 +138,10 @@ export async function runDashboardTile(input: {
             scope.activationRevision,
             scope.allCustomers,
             input.role,
+            // A member with closed datasets shares only with members who have the same ones open.
+            ...(input.active?.limitedForMember
+              ? [scope.deployment.datasets.map((dataset) => String(dataset.name)).sort()]
+              : []),
           ],
           cacheSeconds: input.cacheSeconds ?? null,
         }

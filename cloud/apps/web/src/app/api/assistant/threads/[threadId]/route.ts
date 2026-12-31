@@ -7,6 +7,7 @@ import {
   renameThread,
 } from "@/lib/assistant/threads";
 import { threadView } from "@/lib/assistant/mode";
+import { LimitedHistoryError } from "@/lib/dataset-access/history-error";
 import { readJson } from "@/lib/http/bounded-body";
 import { authorizeSemanticDraftRequest, json } from "@/lib/semantic-draft/request";
 
@@ -41,12 +42,22 @@ async function authorize(request: Request, params: Params["params"], mutation: b
 
 const NOT_FOUND = "Chat not found. It may have been deleted, or expired after 90 days unused.";
 
+/** The chat as its member sees it, or why not. */
+async function opened(...read: Parameters<typeof readThread>) {
+  try {
+    const thread = await readThread(...read);
+    return thread ? json({ thread: threadView(thread) }) : json({ error: NOT_FOUND }, 404);
+  } catch (error) {
+    if (error instanceof LimitedHistoryError) return json({ error: error.message }, 403);
+    throw error;
+  }
+}
+
 /** Opens a chat, which also keeps it from expiring. */
 export async function GET(request: Request, { params }: Params) {
   const auth = await authorize(request, params, false);
   if (auth.response) return auth.response;
-  const thread = await readThread(auth.owner, auth.id);
-  return thread ? json({ thread: threadView(thread) }) : json({ error: NOT_FOUND }, 404);
+  return opened(auth.owner, auth.id);
 }
 
 /** Renames a Published chat, pins or unpins it, or tags it with the draft it handed a change to. */
@@ -64,8 +75,7 @@ export async function PATCH(request: Request, { params }: Params) {
     !(await linkHandoffDraft(auth.owner, auth.id, body.data.handoffDraftId))
   )
     return json({ error: NOT_FOUND }, 404);
-  const thread = await readThread(auth.owner, auth.id, new Date(), false);
-  return thread ? json({ thread: threadView(thread) }) : json({ error: NOT_FOUND }, 404);
+  return opened(auth.owner, auth.id, new Date(), false);
 }
 
 export async function DELETE(request: Request, { params }: Params) {

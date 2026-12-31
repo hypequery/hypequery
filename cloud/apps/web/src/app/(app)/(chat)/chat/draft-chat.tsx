@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import { LimitedDataNotice } from "@/components/app/limited-data-notice";
 import { DATASET_PAGE_PADDING_X } from "@/components/datasets/data-model-layout";
 import { SemanticDraftWorkspace } from "@/components/semantic-draft/semantic-draft-workspace";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { seesEveryDataset } from "@/lib/dataset-access/member";
 import { hasClickHouseConnection } from "@/lib/clickhouse/connection-store";
 import { getWorkspaceDraft } from "@/lib/datasets/overview";
 import { readOnboardingPreference } from "@/lib/onboarding/preference-store";
@@ -17,6 +19,7 @@ export async function draftChat({
   organizationSlug,
   draftId,
 }: ChatPageInput & { readonly organizationSlug: string; readonly draftId: string }) {
+  if (!(await seesEveryDataset(target.project.id, userId))) return <LimitedDataNotice />;
   // First-time setup needs a saved connection, whichever draft link brought the user here.
   if (!target.project.currentRevision && !(await hasClickHouseConnection(target.project.id)))
     redirect("/onboarding/clickhouse");

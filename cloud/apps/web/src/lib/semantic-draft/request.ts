@@ -5,6 +5,8 @@ import {
 import { can, type Capability } from "@/lib/organizations/capabilities";
 import { isSameOriginRequest } from "@/lib/http/same-origin";
 import { json } from "@/lib/http/json";
+import { LimitedHistoryError } from "@/lib/dataset-access/history-error";
+import { NEEDS_EVERY_DATASET, seesEveryDataset } from "@/lib/dataset-access/member";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import {
@@ -70,11 +72,19 @@ export async function authorizeSemanticDraftRequest(
   if (draftId !== undefined && !can(context.membership.role, "deployment:publish")) {
     return { response: json({ error: "Your role cannot edit the data model." }, 403) } as const;
   }
-  return { context, target, draftId, userId: context.session.user.id } as const;
+  const userId = context.session.user.id;
+  // A draft holds every table's columns, samples and SQL, so it can't be narrowed to a member.
+  if (
+    (draftId !== undefined || capability === "deployment:publish") &&
+    !(await seesEveryDataset(target.project.id, userId))
+  )
+    return { response: json({ error: NEEDS_EVERY_DATASET }, 403) } as const;
+  return { context, target, draftId, userId } as const;
 }
 
 /** Maps draft store and discovery failures; anything else is a 500. */
 export function draftErrorResponse(error: unknown, action: string) {
+  if (error instanceof LimitedHistoryError) return json({ error: error.message }, 403);
   if (error instanceof SemanticDraftNotFoundError) return json({ error: error.message }, 404);
   if (error instanceof SemanticDraftConflictError) return json({ error: error.message }, 409);
   if (error instanceof SemanticDraftReadOnlyError) {
