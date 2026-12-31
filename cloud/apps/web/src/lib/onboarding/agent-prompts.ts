@@ -45,6 +45,24 @@ export function scopeViaLinkPrompt(input: {
 Don't change any other dataset's access settings.`;
 }
 
+/**
+ * What a member asks hypequery's own assistant, for a model built in the app:
+ * it runs in a draft, so there's no code to find and nothing to deploy.
+ */
+export function scopeInChatRequest(input: {
+  dataset: string;
+  column: string;
+  /** Set when the dataset only belongs to customers through another one. */
+  via: { dataset: string; customerColumn: string | null } | null;
+}): string {
+  const { dataset, column, via } = input;
+  const goal = `Scope the "${dataset}" dataset so each customer only sees their own rows.`;
+  const rest = "Don't change any other dataset's access.";
+  if (via)
+    return `${goal} It has no customer column of its own: its rows belong to customers through "${via.dataset}" (matched on ${column})${via.customerColumn ? `, which is scoped by ${via.customerColumn}` : ""}. If it can't be scoped that way, tell me what has to change in the table first. ${rest}`;
+  return `${goal} Use ${column} as its tenant key, if that column says which customer a row belongs to; if it doesn't, ask me which one does. ${rest}`;
+}
+
 /** A published dataset to start with, or a question when none is known yet. */
 const startWith = (dataset: string | null) =>
   dataset ? `"${dataset}"` : "one of our datasets (ask me which)";

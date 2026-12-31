@@ -10,27 +10,53 @@ import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
 import { AgentPrompt } from "@/components/ui/agent-prompt";
 import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
-import { scopeInCodePrompt, scopeViaLinkPrompt } from "@/lib/onboarding/agent-prompts";
+import { useDraftHandoff } from "@/components/assistant/published/use-draft-handoff";
+import {
+  scopeInChatRequest,
+  scopeInCodePrompt,
+  scopeViaLinkPrompt,
+} from "@/lib/onboarding/agent-prompts";
 import type { DatasetCustomerScope } from "@/lib/customer-access/contract-customer-scope";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
 
 const PATH = "/api/onboarding/customer-scope";
 
-type ScopeState = { live: boolean; datasets: DatasetCustomerScope[]; unsettled: number };
+type ScopeState = {
+  live: boolean;
+  /** The model ships from the member's repository; otherwise it was built here, and changes in chat. */
+  codeManaged: boolean;
+  datasets: DatasetCustomerScope[];
+  unsettled: number;
+};
 
 /** One dataset's line: scoped, shared on purpose, or flagged with both ways to settle it. */
 export function CustomerScopeRow({
   scope,
   busy,
+  chat,
   onShared,
 }: {
   scope: DatasetCustomerScope;
   busy: boolean;
+  /** Opens a draft that asks the assistant to scope it; null when the model is managed in code. */
+  chat: { starting: boolean; disabled: boolean; start: () => void } | null;
   onShared: () => void;
 }) {
   const [fixing, setFixing] = useState(false);
   const flagged = scope.candidate !== null && !scope.shared;
+  const sharedButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      loading={busy}
+      disabled={chat?.disabled}
+      onClick={onShared}
+    >
+      It&apos;s shared on purpose
+    </Button>
+  );
   return (
     <li className="space-y-2 px-3 py-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -47,7 +73,20 @@ export function CustomerScopeRow({
                 : "Shared with every customer"}
         </span>
       </div>
-      {scope.candidate !== null && flagged ? (
+      {scope.candidate !== null && flagged && chat ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            loading={chat.starting}
+            disabled={busy || chat.disabled}
+            onClick={chat.start}
+          >
+            Fix this in chat
+          </Button>
+          {sharedButton}
+        </div>
+      ) : scope.candidate !== null && flagged ? (
         <Collapsible open={fixing} onOpenChange={setFixing}>
           <div className="flex flex-wrap gap-2">
             <CollapsibleTrigger asChild>
@@ -59,9 +98,7 @@ export function CustomerScopeRow({
                 />
               </Button>
             </CollapsibleTrigger>
-            <Button type="button" size="sm" variant="outline" loading={busy} onClick={onShared}>
-              It&apos;s shared on purpose
-            </Button>
+            {sharedButton}
           </div>
           <CollapsibleContent>
             {/* Padding, not a margin on the content: the height it opens to leaves margins out. */}
@@ -110,17 +147,39 @@ function DatasetList({
   busy: (dataset: string) => boolean;
   onShared: (dataset: string) => Promise<unknown>;
 }) {
+  const handoff = useDraftHandoff({ threadId: null, onHandoff: () => {} });
+  const [handedOff, setHandedOff] = useState<string | null>(null);
+  const startChat = (scope: DatasetCustomerScope, column: string) => {
+    setHandedOff(scope.dataset);
+    void handoff.start(
+      scopeInChatRequest({ dataset: scope.dataset, column, via: scope.via ?? null }),
+    );
+  };
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
-      {state.datasets.map((scope) => (
-        <CustomerScopeRow
-          key={scope.dataset}
-          scope={scope}
-          busy={busy(scope.dataset)}
-          onShared={() => void onShared(scope.dataset)}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {state.datasets.map((scope) => (
+          <CustomerScopeRow
+            key={scope.dataset}
+            scope={scope}
+            busy={busy(scope.dataset)}
+            chat={
+              state.codeManaged
+                ? null
+                : {
+                    starting: handoff.starting && handedOff === scope.dataset,
+                    disabled: handoff.starting,
+                    start: () => {
+                      if (scope.candidate !== null) startChat(scope, scope.candidate);
+                    },
+                  }
+            }
+            onShared={() => void onShared(scope.dataset)}
+          />
+        ))}
+      </ul>
+      {handoff.error ? <ErrorNotice message={handoff.error} /> : null}
+    </>
   );
 }
 
@@ -141,9 +200,9 @@ function settledSummary(datasets: readonly DatasetCustomerScope[]) {
 }
 
 /**
- * Code projects never see setup's customer question, so after deploy
- * each dataset with a customer column but no tenant key must be scoped in
- * code or confirmed as shared before onboarding finishes.
+ * Each live dataset with a customer column but no tenant key must be scoped or
+ * confirmed as shared before onboarding finishes. It's scoped where the model
+ * is managed: in a chat draft, or in the member's code.
  */
 export function CustomerScopeReview({
   release,
@@ -231,7 +290,7 @@ export function CustomerScopeReview({
       ) : state?.datasets.length ? (
         <DatasetList state={state} busy={confirming.isRunning} onShared={confirm} />
       ) : null}
-      {/* Re-reads the release once a flagged dataset is scoped in code and deployed. */}
+      {/* Re-reads the release once a flagged dataset is scoped and published. */}
       {state?.unsettled ? (
         <Button type="button" size="sm" variant="ghost" onClick={retry}>
           Check again

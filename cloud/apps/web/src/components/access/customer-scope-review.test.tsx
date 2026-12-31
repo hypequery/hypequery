@@ -3,15 +3,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CustomerScopeReview } from "./customer-scope-review";
+import { takeChatHandoff } from "@/components/semantic-draft/chat/chat-handoff";
 import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 afterEach(() => {
   cleanup();
+  push.mockReset();
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
 const flagged = {
   live: true,
+  codeManaged: true,
   unsettled: 1,
   datasets: [
     { dataset: "invoices", scoped: true, scopedBy: "tenant_id", candidate: null, shared: false },
@@ -95,6 +102,42 @@ describe("customer scope review", () => {
     await user.click(scope);
     expect(scope.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText(/Scope the hypequery dataset "orders"/)).toBeNull();
+  });
+
+  it("opens a draft that asks the assistant to scope it, for a model built in the app", async () => {
+    const user = userEvent.setup();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...flagged, codeManaged: false }))
+      .mockResolvedValueOnce(Response.json({ deploymentDraftId: "draft_1" }));
+    vi.stubGlobal("fetch", fetch);
+    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    const fix = await screen.findByRole("button", { name: "Fix this in chat" });
+    expect(screen.queryByRole("button", { name: "Scope it in code" })).toBeNull();
+    await user.click(fix);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/chat?draft=draft_1"));
+    const [path, init] = fetch.mock.calls[1] as [string, RequestInit];
+    expect(path).toBe("/api/semantic-draft");
+    expect(JSON.parse(String(init.body))).toEqual({ action: "start-from-live" });
+    const handoff = takeChatHandoff("draft_1");
+    expect(handoff?.message).toContain('Scope the "orders" dataset');
+    expect(handoff?.message).toContain("Use tenant_id as its tenant key");
+    expect(handoff?.message).not.toContain("deploy");
+  });
+
+  it("says why a draft couldn't be started, and stays on the page", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ ...flagged, codeManaged: false }))
+        .mockResolvedValueOnce(Response.json({ error: "Publish first." }, { status: 409 })),
+    );
+    render(<CustomerScopeReview release="rel_1" onSettledChange={() => {}} />);
+    await user.click(await screen.findByRole("button", { name: "Fix this in chat" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Publish first.");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("claims nothing about the datasets when they can't be read", async () => {

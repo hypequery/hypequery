@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   active: vi.fn(),
   shared: vi.fn(),
   tables: vi.fn(),
+  managedBy: vi.fn(),
   confirm: vi.fn(),
   origin: vi.fn(),
 }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
   confirmSharedDataset: mocks.confirm,
 }));
 vi.mock("@/lib/customer-access/project-tables-store", () => ({ readProjectTables: mocks.tables }));
+vi.mock("@/lib/semantic-draft/draft/store", () => ({ readManagedBy: mocks.managedBy }));
 
 import { GET, POST } from "./route";
 
@@ -69,6 +71,7 @@ beforeEach(() => {
   mocks.active.mockResolvedValue({ deployment });
   mocks.shared.mockResolvedValue(null);
   mocks.tables.mockResolvedValue(null);
+  mocks.managedBy.mockResolvedValue("chat");
   mocks.origin.mockReturnValue(true);
 });
 
@@ -77,6 +80,7 @@ describe("customer scope review", () => {
     mocks.active.mockResolvedValue(null);
     expect(await (await GET(new Request(url))).json()).toEqual({
       live: false,
+      codeManaged: false,
       datasets: [],
       unsettled: 0,
     });
@@ -93,6 +97,16 @@ describe("customer scope review", () => {
         { dataset: "regions", candidate: null },
       ],
     });
+  });
+
+  it("says whether the model ships from code, so the fix matches how it's built", async () => {
+    expect(await (await GET(new Request(url))).json()).toMatchObject({ codeManaged: false });
+    mocks.managedBy.mockResolvedValue("code");
+    expect(await (await GET(new Request(url))).json()).toMatchObject({ codeManaged: true });
+    expect(await (await POST(post({ dataset: "orders" }))).json()).toMatchObject({
+      codeManaged: true,
+    });
+    expect(mocks.managedBy).toHaveBeenLastCalledWith("env");
   });
 
   it("records a flagged dataset as shared, for the column it was flagged by", async () => {

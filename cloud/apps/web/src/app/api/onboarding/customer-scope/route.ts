@@ -16,6 +16,7 @@ import {
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
+import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -35,7 +36,12 @@ async function resolve(request: Request, capability: "workspace:view" | "deploym
   return { context, target };
 }
 
-async function scopes(target: NonNullable<Awaited<ReturnType<typeof getDefaultDeploymentTarget>>>) {
+type Target = NonNullable<Awaited<ReturnType<typeof getDefaultDeploymentTarget>>>;
+
+/** Whether the model ships from the member's repository, so a dataset is scoped there, not in chat. */
+const isCodeManaged = async (target: Target) => (await readManagedBy(target.project.id)) === "code";
+
+async function scopes(target: Target) {
   const [active, shared, scanned] = await Promise.all([
     readActiveDeploymentContract(target.target),
     readSharedDatasets(target.project.id),
@@ -49,9 +55,13 @@ async function scopes(target: NonNullable<Awaited<ReturnType<typeof getDefaultDe
 export async function GET(request: Request) {
   const resolved = await resolve(request, "workspace:view");
   if (resolved.response) return resolved.response;
-  const datasets = await scopes(resolved.target);
-  if (!datasets) return json({ live: false, datasets: [], unsettled: 0 });
-  return json({ live: true, datasets, unsettled: unsettledCustomerScope(datasets).length });
+  const [datasets, codeManaged] = await Promise.all([
+    scopes(resolved.target),
+    isCodeManaged(resolved.target),
+  ]);
+  if (!datasets) return json({ live: false, codeManaged, datasets: [], unsettled: 0 });
+  const unsettled = unsettledCustomerScope(datasets).length;
+  return json({ live: true, codeManaged, datasets, unsettled });
 }
 
 /** A member confirms a flagged dataset is the same for every customer. */
@@ -70,6 +80,10 @@ export async function POST(request: Request) {
     column: scope.candidate,
     userId: resolved.context.session.user.id,
   });
-  const datasets = (await scopes(resolved.target)) ?? [];
-  return json({ live: true, datasets, unsettled: unsettledCustomerScope(datasets).length });
+  const [datasets, codeManaged] = await Promise.all([
+    scopes(resolved.target).then((found) => found ?? []),
+    isCodeManaged(resolved.target),
+  ]);
+  const unsettled = unsettledCustomerScope(datasets).length;
+  return json({ live: true, codeManaged, datasets, unsettled });
 }
