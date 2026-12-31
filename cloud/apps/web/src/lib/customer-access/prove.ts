@@ -145,7 +145,6 @@ export async function proveCustomerAccess(
   const now = deps.now?.() ?? new Date();
   const access = await deps.readAccess(context.projectId);
   if (access.mode === null) return fail({ code: "access-not-chosen" });
-  if (access.mode === "internal") return fail({ code: "internal-only" });
 
   const active = await deps.readContract(context.target);
   if (!active) return fail({ code: "no-release" });

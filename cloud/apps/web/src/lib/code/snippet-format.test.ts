@@ -78,7 +78,7 @@ const snippets: [string, string][] = [
     }),
   ],
   ["App publication", TYPESCRIPT_CLOUD_PUBLICATION],
-  ...([null, "jwt", "minted", "backend", "internal"] as ConnectAccessMode[]).flatMap((mode) =>
+  ...([null, "jwt", "minted", "backend"] as ConnectAccessMode[]).flatMap((mode) =>
     reactSetupSteps(
       {
         mode,

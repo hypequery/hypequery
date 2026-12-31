@@ -256,7 +256,11 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
       {settings.mcpUrl || on ? (
         <div className="grid gap-3 text-base sm:grid-cols-2">
           {settings.mcpUrl ? (
-            <CopyField id="tenant-signin-mcp-url" label="MCP URL" value={settings.mcpUrl} />
+            <CopyField
+              id="tenant-signin-mcp-url"
+              label="MCP URL for your customers"
+              value={settings.mcpUrl}
+            />
           ) : null}
           {on ? (
             <Field id="tenant-signin-issuer-saved" label="Identity provider">

@@ -254,7 +254,7 @@ export const OPERATION_ERRORS = {
     status: 409,
     category: "correctable_input",
     retryable: false,
-    hint: "Call customer_scope_list and confirm only a dataset it lists with a candidate column.",
+    hint: "Set a tenant key on the dataset to scope it to each customer, or leave it as it is.",
   },
   FINDINGS_CHANGED: {
     status: 409,
