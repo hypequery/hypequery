@@ -1037,6 +1037,14 @@
     {
       "path": "apps/web/src/lib/customer-access/live-customer-scope.ts",
       "reason": "Reads the live datasets' customer scope, for the page and the operation."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/use-wide-enough.ts",
+      "reason": "Whether the tile editor has room for its field pane."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/editor-layout.ts",
+      "reason": "The layout both tile editors share."
     }
   ],
   "adapted": {
@@ -1685,9 +1693,10 @@
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
-    "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
+    "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
+    "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane.",
     "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
-    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Shows the field pane beside the editor when a host asks for it and there is room.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
     "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
@@ -9806,10 +9815,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": {
       "mode": "100644",
       "blob": "083e3310307a579e01dbbde4c762d6ed590a49ef"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": {
-      "mode": "100644",
-      "blob": "2f5c9057c5f8d94f8929883d5f552e2847055d48"
     },
     "packages/embed/src/ui/dashboard/tile-editor/field-options.ts": {
       "mode": "100644",

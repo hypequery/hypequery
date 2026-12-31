@@ -14,12 +14,16 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+/** jsdom lays nothing out: the editor's width, in pixels. */
+let width = 1200;
 afterEach(() => {
   cleanup();
+  width = 1200;
   vi.unstubAllGlobals();
 });
 beforeAll(() => {
   HTMLElement.prototype.scrollIntoView = () => {};
+  Object.defineProperty(HTMLElement.prototype, "offsetWidth", { get: () => width });
 });
 
 const fields: DashboardDatasetFields[] = [
@@ -39,7 +43,7 @@ const fields: DashboardDatasetFields[] = [
   },
 ];
 
-function open() {
+function open(datasets = fields) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => Response.json({ rows: [{ revenue: 1200 }] })),
@@ -59,7 +63,7 @@ function open() {
         } as unknown as DashboardJson
       }
       catalog={[{ dataset: "orders", dateFilter: null, countMeasure: null, filters: [] }]}
-      fields={fields}
+      fields={datasets}
       tileId={null}
       tab="data"
       view=""
@@ -69,27 +73,53 @@ function open() {
 }
 
 const pane = () => within(screen.getByRole("complementary", { name: "Fields" }));
-const chips = (row: string) =>
-  within(screen.getByRole("group", { name: row }))
-    .queryAllByRole("button", { name: /^Remove / })
-    .map((button) => button.getAttribute("aria-label")!.replace(/^Remove /, ""));
+const picked = () =>
+  pane()
+    .getAllByRole("button", { pressed: true })
+    .map((button) => button.getAttribute("aria-label"));
 
 describe("the tile editor's field pane", { timeout: 20_000 }, () => {
-  it("adds and removes measures and groups, in step with the chips", async () => {
+  it("picks the dataset, measures and groups in place of the rows", async () => {
     const actor = userEvent.setup({ delay: null });
     open();
-    const revenue = () => pane().getByRole("button", { name: "Revenue" });
+    expect(screen.queryByRole("button", { name: "Add measure" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add group" })).toBeNull();
+    expect(pane().queryByRole("combobox", { name: "Dataset" })).toBeNull();
 
-    await actor.click(revenue());
+    await actor.click(pane().getByRole("button", { name: "Revenue" }));
     await actor.click(pane().getByRole("button", { name: "Region" }));
-    expect(chips("Measures")).toEqual(["Revenue"]);
-    expect(chips("Group by")).toEqual(["Region"]);
-    expect(revenue().getAttribute("aria-pressed")).toBe("true");
+    expect(picked()).toEqual(["Revenue", "Region"]);
+    // Nothing repeats them beside the pane.
+    expect(screen.queryByRole("button", { name: "Remove Revenue" })).toBeNull();
+    await actor.click(pane().getByRole("button", { name: "Region" }));
+    expect(picked()).toEqual(["Revenue"]);
+  });
 
-    await actor.click(screen.getByRole("button", { name: "Remove Revenue" }));
-    expect(revenue().getAttribute("aria-pressed")).toBe("false");
-    await actor.click(pane().getByRole("button", { name: "Region" }));
-    expect(chips("Group by")).toEqual([]);
+  it("offers the dataset where there is a choice, and starts its fields afresh", async () => {
+    open([...fields, { ...fields[0]!, dataset: "users", label: "users" }]);
+    expect(pane().getByRole("combobox", { name: "Dataset" }).textContent).toBe("orders");
+    expect(screen.getAllByRole("combobox", { name: "Dataset" })).toHaveLength(1);
+  });
+
+  it("keeps a picked measure's options and the ratio of two measures", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open();
+    expect(pane().queryByRole("button", { name: "Options for Revenue" })).toBeNull();
+    await actor.click(pane().getByRole("button", { name: "Revenue" }));
+    await actor.click(pane().getByRole("button", { name: "Options for Revenue" }));
+    expect(screen.getByRole("dialog", { name: "Options for Revenue" })).toBeTruthy();
+    await actor.keyboard("{Escape}");
+    await actor.click(pane().getByRole("button", { name: "Ratio of two measures" }));
+    // A calculation isn't a field, so it shows as a chip of its own, open to change.
+    expect(await screen.findByRole("dialog", { name: /^Change / })).toBeTruthy();
+  });
+
+  it("gives way to the rows in a narrow editor", () => {
+    width = 900;
+    open();
+    expect(screen.queryByRole("complementary", { name: "Fields" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add measure" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add group" })).toBeTruthy();
   });
 
   it("is in the editor dialog only where the host asks for it", () => {
