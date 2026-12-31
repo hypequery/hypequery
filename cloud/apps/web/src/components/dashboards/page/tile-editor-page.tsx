@@ -148,7 +148,8 @@ export function TileEditorPage({
           </span>
           <h1 className="text-base font-semibold">{title}</h1>
         </PaneHeader>
-        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-5 pb-16 sm:p-6 sm:pb-16">
+        {/* From xl a Feedback button may float over the corner: Save stays clear of it. */}
+        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-4 xl:[body:has([data-slot=feedback-floating])_&]:pb-14">
           <DashboardSourceProvider source={source}>
             <DashboardTileEditor
               dashboard={dashboard}

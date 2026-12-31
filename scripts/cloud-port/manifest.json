@@ -1293,6 +1293,7 @@
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts.",
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/dashboards/page/tile-editor-page.tsx": "Less padding; keeps clear of the Feedback button only where there is one.",
     "apps/web/src/components/dashboards/page/tile-editor/field-pane.test.tsx": "New here: tests the field pane.",
     "apps/web/src/components/dashboards/pin/edit-answer.tsx": "Asks for the field pane when editing a chat answer.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
@@ -3419,10 +3420,6 @@
     "apps/web/src/components/dashboards/page/tile-editor-page.test.tsx": {
       "mode": "100644",
       "blob": "efef521e9084b0db701ba86e4ba4c7934ddebae7"
-    },
-    "apps/web/src/components/dashboards/page/tile-editor-page.tsx": {
-      "mode": "100644",
-      "blob": "ff78e93f73ab6abc1e16428bb9bcca115a3f911d"
     },
     "apps/web/src/components/dashboards/page/tile-editor/event-tile-draft.test.ts": {
       "mode": "100644",
