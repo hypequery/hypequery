@@ -60,7 +60,7 @@ export * from "./feedback-schema";
 export * from "./activation-schema";
 export * from "./instance-schema";
 import { createdAt, projectRef, tz, updatedAt, userRef, uuidPk } from "./columns";
-import { organization as authOrganization, user } from "./auth-schema";
+import { member as authMember, organization as authOrganization, user } from "./auth-schema";
 
 /**
  * Control-plane schema for the hypequery PRODUCT (not identity).
@@ -803,6 +803,106 @@ export const cloudDashboardVersions = pgTable(
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.dashboardId, table.revision] })],
+);
+
+/**
+ * A group of organisation members, for limiting dashboards by tag. Any
+ * instance may hold groups; creating and filling them is in `ee/dashboard-access`.
+ */
+export const memberGroups = pgTable(
+  "member_group",
+  {
+    id: uuidPk(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => authOrganization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("member_group_name_unique").on(table.organizationId, sql`lower(${table.name})`),
+  ],
+);
+
+/** Who is in a group. It names the membership, not the user: leaving the organisation ends it. */
+export const memberGroupMembers = pgTable(
+  "member_group_member",
+  {
+    groupId: text("group_id")
+      .notNull()
+      .references(() => memberGroups.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => authMember.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.groupId, table.memberId] }),
+    index("member_group_member_member_idx").on(table.memberId),
+  ],
+);
+
+/** A tag members put on dashboards to find them: one list for the organisation. */
+export const dashboardTags = pgTable(
+  "dashboard_tag",
+  {
+    id: uuidPk(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => authOrganization.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /**
+     * Set once the tag is limited to groups, and cleared only by an Owner or
+     * Admin. Kept apart from the grants, so a tag whose last group is deleted
+     * stays restricted instead of opening to everyone.
+     */
+    restrictedAt: tz("restricted_at"),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("dashboard_tag_name_unique").on(table.organizationId, sql`lower(${table.name})`),
+  ],
+);
+
+/** The tags on a dashboard. Not part of its document, so no save or restore changes them. */
+export const cloudDashboardTags = pgTable(
+  "cloud_dashboard_tag",
+  {
+    dashboardId: text("dashboard_id")
+      .notNull()
+      .references(() => cloudDashboards.id, { onDelete: "cascade" }),
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => dashboardTags.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dashboardId, table.tagId] }),
+    index("cloud_dashboard_tag_tag_idx").on(table.tagId),
+  ],
+);
+
+/** The groups a restricted tag is open to (`lib/dashboards/access.ts` enforces it). */
+export const dashboardTagGrants = pgTable(
+  "dashboard_tag_grant",
+  {
+    tagId: text("tag_id")
+      .notNull()
+      .references(() => dashboardTags.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => memberGroups.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tagId, table.groupId] }),
+    index("dashboard_tag_grant_group_idx").on(table.groupId),
+  ],
 );
 
 /** The project's dashboard theme: one palette for every dashboard. */

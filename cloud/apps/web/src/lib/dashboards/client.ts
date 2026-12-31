@@ -4,6 +4,7 @@ import type {
   DashboardResult as SharedResult,
 } from "@hypequery/embed/internal/dashboard-lib/record";
 import type { AnalysisDocument } from "@/lib/analyses/document";
+import type { DashboardTag } from "./tags";
 import type { DashboardTheme, DashboardThemeInput } from "./theme";
 import type { DashboardView } from "./view";
 
@@ -31,6 +32,7 @@ type DashboardAccessJson = {
   /** Shared with the project, read-only; otherwise private to its owner. */
   readonly shared: boolean;
   readonly sharedAt: string | null;
+  readonly tags: readonly DashboardTag[];
 };
 
 export type DashboardSummaryJson = DashboardAccessJson & {
@@ -143,6 +145,14 @@ export const duplicateDashboard = (id: string) =>
   call(`/${encodeURIComponent(id)}/duplicate`, (body) => body.dashboard as DashboardJson, {
     method: "POST",
   });
+
+/** Puts a tag on a dashboard, or takes it off. */
+export const setDashboardTag = (id: string, tagId: string, on: boolean) =>
+  call(
+    `/${encodeURIComponent(id)}/tags${on ? "" : `/${encodeURIComponent(tagId)}`}`,
+    (body) => body.dashboard as DashboardJson,
+    on ? { method: "POST", body: JSON.stringify({ tagId }) } : { method: "DELETE" },
+  );
 
 export const listDashboardVersions = (id: string) =>
   call(`/${encodeURIComponent(id)}/versions`, (body) => body.versions as DashboardVersionJson[]);

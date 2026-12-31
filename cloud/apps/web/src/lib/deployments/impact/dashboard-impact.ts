@@ -21,14 +21,15 @@ export type BrokenDashboard = {
 /**
  * The dashboards a publish would break: tiles that run on Published
  * today and wouldn't on the draft. A tile already broken stays out, so the
- * list is only what this publish does. Other members' private dashboards
- * are counted, never named: their titles aren't the publisher's to read.
+ * list is only what this publish does. Dashboards the viewer can't open
+ * (private, or limited to groups they aren't in) are counted, never named:
+ * their titles aren't the publisher's to read.
  */
 export type DashboardBreakage = {
   readonly dashboards: readonly BrokenDashboard[];
-  /** Other members' private dashboards that lose tiles. */
+  /** Dashboards the viewer can't open that lose tiles. */
   readonly privateCount: number;
-  /** Tiles that would break, across every dashboard, private ones included. */
+  /** Tiles that would break, across every dashboard, ones the viewer can't open included. */
   readonly tileCount: number;
 };
 
@@ -37,7 +38,8 @@ export function dashboardsBrokenBy(
     readonly id: string;
     readonly title: string;
     readonly document: AnalysisDocument;
-    readonly shared: boolean;
+    /** The viewer may open it, so may be told its title. */
+    readonly visible: boolean;
     readonly createdById: string | null;
   }[],
   before: Contract,
@@ -60,7 +62,7 @@ export function dashboardsBrokenBy(
     if (newly.length === 0) continue;
     tileCount += newly.length;
     const mine = dashboard.createdById === viewerUserId;
-    if (!mine && !dashboard.shared) {
+    if (!dashboard.visible) {
       privateCount += 1;
       continue;
     }

@@ -1037,6 +1037,102 @@
     {
       "path": "apps/web/src/lib/customer-access/live-customer-scope.ts",
       "reason": "Reads the live datasets' customer scope, for the page and the operation."
+    },
+    {
+      "path": "apps/web/src/isolation/dashboard-access.isolation.test.ts",
+      "reason": "Tests who may open a dashboard, against Postgres."
+    },
+    {
+      "path": "apps/web/src/components/settings/dashboard-tag-settings.tsx",
+      "reason": "Dashboard tags in Settings."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/dashboard-tags/page.tsx",
+      "reason": "The dashboard tags settings page."
+    },
+    {
+      "path": "apps/web/src/app/(app)/settings/dashboard-tags/page.test.tsx",
+      "reason": "Tests the dashboard tags settings page."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/access.ts",
+      "reason": "The one rule for who may open a dashboard."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/access-request.ts",
+      "reason": "Checks who is calling the tag and group routes."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/tags.ts",
+      "reason": "Tag and group types, names and limits."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/tag-store.ts",
+      "reason": "Stores dashboard tags."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/tag-handler.ts",
+      "reason": "The dashboard tag routes."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/tag-handler.test.ts",
+      "reason": "Tests the dashboard tag routes."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/group-store.ts",
+      "reason": "Reads member groups, and removes groups and their members."
+    },
+    {
+      "path": "apps/web/src/lib/dashboards/group-handler.ts",
+      "reason": "The group routes that need no licence."
+    },
+    {
+      "path": "apps/web/src/app/api/dashboard-tags/[[...path]]/route.ts",
+      "reason": "The dashboard tag routes."
+    },
+    {
+      "path": "apps/web/src/app/api/member-groups/[[...path]]/route.ts",
+      "reason": "The member group routes."
+    },
+    {
+      "path": "apps/web/src/components/dashboards/tags/tag-list.tsx",
+      "reason": "A dashboard's tags."
+    },
+    {
+      "path": "apps/web/src/components/dashboards/tags/dashboard-tags-dialog.tsx",
+      "reason": "Changes a dashboard's tags."
+    },
+    {
+      "path": "apps/web/src/components/dashboards/tags/dashboard-tags-dialog.test.tsx",
+      "reason": "Tests changing a dashboard's tags."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/access.ts",
+      "reason": "Checks the dashboard-access entitlement."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/store.ts",
+      "reason": "Makes groups, and limits tags to them."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/handler.ts",
+      "reason": "The group routes that need a licence."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/handler.test.ts",
+      "reason": "Tests the group routes with and without a licence."
+    },
+    {
+      "path": "apps/web/src/ee/dashboard-access/access-settings.tsx",
+      "reason": "Groups and tag limits in Settings."
+    },
+    {
+      "path": "apps/web/drizzle/0001_dashboard_tags_and_groups.sql",
+      "reason": "Adds the tables for dashboard tags and member groups."
+    },
+    {
+      "path": "apps/web/drizzle/meta/0001_snapshot.json",
+      "reason": "Generated with migration 0001."
     }
   ],
   "adapted": {
@@ -1050,6 +1146,7 @@
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
+    "apps/web/drizzle/meta/_journal.json": "Dashboard tags and groups: lists migration 0001.",
     "apps/web/next.config.mjs": "Old set-up links go to the app docs at hypequery.com/docs/app.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
@@ -1057,7 +1154,7 @@
     "apps/web/src/app/(app)/(chat)/chat/page.tsx": "The Analyst, Production and draft chats have their own files.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/page.tsx": "Uses the shared UUID shape.",
     "apps/web/src/app/(app)/(chat)/dashboards/[id]/tiles/[tileId]/page.tsx": "Uses the shared UUID shape.",
-    "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one.",
+    "apps/web/src/app/(app)/(chat)/dashboards/page.tsx": "Drops access checks the page has already made. Offers chat only where the project has one. Passes the tags on.",
     "apps/web/src/app/(app)/(chat)/layout.tsx": "The sidebar row has its own file.",
     "apps/web/src/app/(app)/apis/page.tsx": "Takes the customer origin from the server's configuration.",
     "apps/web/src/app/(app)/datasets/(model)/page.tsx": "The draft branch is its own function; the workspace no longer takes a Done link it never showed.",
@@ -1285,11 +1382,15 @@
     "apps/web/src/components/dashboards/chat/dashboard-pane.tsx": "Says when a new revision didn't load, and offers to try again.",
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.test.tsx": "Covers a change that didn't load.",
     "apps/web/src/components/dashboards/chat/dashboard-with-chat.tsx": "Says when the chat's change didn't load, and offers to try again.",
+    "apps/web/src/components/dashboards/landing/card-actions.test.tsx": "Dashboard tags: fixtures carry tags.",
+    "apps/web/src/components/dashboards/landing/dashboard-card.tsx": "Shows a dashboard's tags, and opens them from its menu.",
     "apps/web/src/components/dashboards/landing/dashboards-landing.test.tsx": "Follows the page.",
-    "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": "Offers chat only where the project has one. Shows only the New dashboard card when there are none.",
+    "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": "Offers chat only where the project has one. Shows only the New dashboard card when there are none. Filters by tag.",
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts.",
-    "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has.",
+    "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has. Fixtures carry tags.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/dashboards/page/use-dashboard.test.ts": "Dashboard tags: fixtures carry tags.",
+    "apps/web/src/components/dashboards/pin/add-to-dashboard.test.tsx": "Dashboard tags: fixtures carry tags.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
     "apps/web/src/components/datasets/model-table.fixtures.ts": "Declares the columns its SQL reads, which the newer protocol checks.",
@@ -1300,7 +1401,7 @@
     "apps/web/src/components/deployments/archived-draft-dialog.tsx": "A failed load can be tried again; shared helpers.",
     "apps/web/src/components/deployments/code-draft-checks.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/deployments/code-draft-update.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
-    "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson.",
+    "apps/web/src/components/deployments/dashboard-breakage-report.tsx": "Reads its report through requestJson. Counts dashboards the reader can't open.",
     "apps/web/src/components/deployments/deploy-release-dialog.tsx": "Creates its key with DeployKeyCreator.",
     "apps/web/src/components/deployments/draft-management-dialogs.test.tsx": "Covers the announcement and an unreachable server.",
     "apps/web/src/components/deployments/draft-management-dialogs.tsx": "Tells the header's draft list about a rename or delete; shared request helper.",
@@ -1407,15 +1508,17 @@
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
-    "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance.",
+    "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance. Links dashboard tags.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
-    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest.",
+    "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Adds the tables for dashboard tags and member groups.",
+    "apps/web/src/ee/README.md": "Gating redesign: documents the three entitlement checks and the feedback digest. Lists dashboard access.",
     "apps/web/src/ee/agent-feedback/digest.test.ts": "Gating redesign: moved with digest.ts.",
     "apps/web/src/ee/agent-feedback/digest.ts": "Gating redesign: moved from src/lib/agent-feedback, because only our hosted deployment sends it.",
     "apps/web/src/ee/audit-log/access.ts": "Gating redesign: asks for the organisation's plan, not the instance's.",
     "apps/web/src/ee/audit-log/export.test.ts": "Gating redesign: drops the entitlement cases, which entitlements.test.ts and organization-entitlements.test.ts cover.",
+    "apps/web/src/ee/audit-log/view.test.ts": "Tests the wording of tag and group events.",
+    "apps/web/src/ee/audit-log/view.ts": "Words tag and group events.",
     "apps/web/src/ee/billing/billing-request.ts": "Hides billing before session lookup on self-hosted instances and handles Stripe's refusals.",
     "apps/web/src/ee/self-hosted.test.ts": "Checks self-hosted billing routes return 404 before session lookup and unsigned licences leave the instance on the open-source tier.",
     "apps/web/src/instrumentation-client.ts": "Comments cite only documents that are here.",
@@ -1441,6 +1544,8 @@
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
     "apps/web/src/lib/assistant/prompts.ts": "Points to where a member sets the tenant key themselves.",
     "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it. Carries whether the assistant has a key.",
+    "apps/web/src/lib/audit/events.ts": "Adds tag and group events.",
+    "apps/web/src/lib/audit/store.ts": "Records an event for each row a statement changed.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
     "apps/web/src/lib/billing/organization-entitlements.ts": "Core-only: asks whether an organisation's plan includes a feature.",
     "apps/web/src/lib/billing/organization-plan.ts": "Gating redesign: reads the self-hosted plan from instance-plan.ts.",
@@ -1495,8 +1600,11 @@
     "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/lib/dashboards/client.ts": "Reads and sets dashboard tags.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
-    "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
+    "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows. Tests adding and removing tags.",
+    "apps/web/src/lib/dashboards/handler.ts": "Adds and removes dashboard tags.",
+    "apps/web/src/lib/dashboards/store.ts": "Who may open a dashboard comes from access.ts, which reads limited tags.",
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's. Comments cite only documents that are here.",
@@ -1513,6 +1621,10 @@
     "apps/web/src/lib/deployments/github-actions.ts": "Names no version in a comment.",
     "apps/web/src/lib/deployments/impact/breaking-usage.test.ts": "Covers nested and total measures: the measure they read and the dimensions they group by.",
     "apps/web/src/lib/deployments/impact/breaking-usage.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
+    "apps/web/src/lib/deployments/impact/dashboard-impact.test.ts": "Tests that dashboards the reader can't open are only counted.",
+    "apps/web/src/lib/deployments/impact/dashboard-impact.ts": "Only counts dashboards the reader can't open.",
+    "apps/web/src/lib/deployments/impact/draft-impact.ts": "Passes on who is reading.",
+    "apps/web/src/lib/deployments/impact/release-dashboard-impact.ts": "Passes on who is reading.",
     "apps/web/src/lib/embed-admin/api.ts": "Holds the permission set routes, on the shared request helper.",
     "apps/web/src/lib/embed-admin/permission-set-form.ts": "Names the type of what a save sends.",
     "apps/web/src/lib/embed-chat/ask.ts": "Says when a reply stopped early, and logs a question that fails before the model runs.",
@@ -1524,7 +1636,7 @@
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
-    "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
+    "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have. Adds dashboard access.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
     "apps/web/src/lib/entitlements/instance.ts": "Gating redesign: answers only for our own service's features; the instance's plan moved to instance-plan.ts, which needs Node's crypto.",
     "apps/web/src/lib/entitlements/license-public-keys.ts": "Core-only: the keys a licence may be signed with.",
@@ -1575,7 +1687,7 @@
     "apps/web/src/lib/operations/observability.ts": "Gating redesign: audit.list names its entitlement and leaves the check to the runner.",
     "apps/web/src/lib/operations/onboarding-findings.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/onboarding.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/operations/parity.json": "Lists the draft tile query and /v1/feedback routes, and every page. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Lists the tag and group routes.",
     "apps/web/src/lib/operations/releases.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/run-entitlement.test.ts": "Core-only: tests the entitlement check in run.ts.",
     "apps/web/src/lib/operations/run.ts": "Gating redesign: the runner refuses an operation the plan does not include.",
@@ -1691,7 +1803,10 @@
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
-    "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
+    "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": "Offers tags where the app has them.",
+    "packages/embed/src/ui/dashboard/library/dashboard-card.tsx": "A place for tags.",
+    "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows. Says when a filter matches nothing.",
+    "packages/embed/src/ui/dashboard/library/use-card-actions.ts": "Lets the app update a card after its tags change.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
@@ -2052,10 +2167,6 @@
     "apps/web/drizzle/meta/0000_snapshot.json": {
       "mode": "100644",
       "blob": "e68d6ec8e4aa20d30e7f539883ce591ed81b4d8b"
-    },
-    "apps/web/drizzle/meta/_journal.json": {
-      "mode": "100644",
-      "blob": "0a431b1b99347a7899958318aafba3325e591ad2"
     },
     "apps/web/next-env.d.ts": {
       "mode": "100644",
@@ -3373,17 +3484,9 @@
       "mode": "100644",
       "blob": "5e2a6da768bb92a077f7a7d8be9054225e6df89b"
     },
-    "apps/web/src/components/dashboards/landing/card-actions.test.tsx": {
-      "mode": "100644",
-      "blob": "cb18bb955c07a466f08a5b74e0c17798f4b1f03e"
-    },
     "apps/web/src/components/dashboards/landing/dashboard-card-menu.tsx": {
       "mode": "100644",
       "blob": "618797f0599e1979c3f1f07725e95018ee1f65eb"
-    },
-    "apps/web/src/components/dashboards/landing/dashboard-card.tsx": {
-      "mode": "100644",
-      "blob": "973779afdfc8787ad58584d553996b73441b8e8b"
     },
     "apps/web/src/components/dashboards/landing/use-card-actions.ts": {
       "mode": "100644",
@@ -3453,17 +3556,9 @@
       "mode": "100644",
       "blob": "b805c9cec74e74e39cc46a2e9adb060b54f86ce5"
     },
-    "apps/web/src/components/dashboards/page/use-dashboard.test.ts": {
-      "mode": "100644",
-      "blob": "82065572e4f90a0fdce95184de11e2df20c5704d"
-    },
     "apps/web/src/components/dashboards/page/use-url-location.ts": {
       "mode": "100644",
       "blob": "4393adb548a79b6e0c85c4c46c8ad531a5c7c5e8"
-    },
-    "apps/web/src/components/dashboards/pin/add-to-dashboard.test.tsx": {
-      "mode": "100644",
-      "blob": "8db1330b04063238553fb5ae5e4a289902f34b66"
     },
     "apps/web/src/components/dashboards/pin/add-to-dashboard.tsx": {
       "mode": "100644",
@@ -4505,14 +4600,6 @@
       "mode": "100644",
       "blob": "b782351b15febeb718d82403c594d798e343b397"
     },
-    "apps/web/src/ee/audit-log/view.test.ts": {
-      "mode": "100644",
-      "blob": "25d6326ad2f9e80808261e172428acb945951a76"
-    },
-    "apps/web/src/ee/audit-log/view.ts": {
-      "mode": "100644",
-      "blob": "98d61458f1a5a0908adc9f001c9ccf029ebfad01"
-    },
     "apps/web/src/ee/audit-log/viewer.ts": {
       "mode": "100644",
       "blob": "9ba2820b5b1025514ecb0028f64e9f37a06b6a66"
@@ -5225,10 +5312,6 @@
       "mode": "100644",
       "blob": "8f5493ce4906603c8f975ef686bb6dd37fbadf06"
     },
-    "apps/web/src/lib/audit/events.ts": {
-      "mode": "100644",
-      "blob": "baf86aa46327149cf130a41be8f7a35a2b5ee6c3"
-    },
     "apps/web/src/lib/audit/members.test.ts": {
       "mode": "100644",
       "blob": "d0998b9dee490040f85ed00cbe4ed54682e4126b"
@@ -5240,10 +5323,6 @@
     "apps/web/src/lib/audit/store.test.ts": {
       "mode": "100644",
       "blob": "be8c76775697591ed4f192d864b24c9830b2f7f9"
-    },
-    "apps/web/src/lib/audit/store.ts": {
-      "mode": "100644",
-      "blob": "96681ce4173b37199056f788362bcbcea2338f4d"
     },
     "apps/web/src/lib/billing/ai-credit-store.ts": {
       "mode": "100644",
@@ -6069,10 +6148,6 @@
       "mode": "100644",
       "blob": "5ea8fe6d7d25988a5729dd8114152bc0b13681ae"
     },
-    "apps/web/src/lib/dashboards/client.ts": {
-      "mode": "100644",
-      "blob": "4f1c04646fb0eeaf2d1f1830c6a10f9d9efa449c"
-    },
     "apps/web/src/lib/dashboards/defaults.test.ts": {
       "mode": "100644",
       "blob": "5bf10ff39922a5305d6fe6a10707af229ee7875c"
@@ -6121,10 +6196,6 @@
       "mode": "100644",
       "blob": "ba188206a032f5796ec847fe69b8f869f39b6b2c"
     },
-    "apps/web/src/lib/dashboards/handler.ts": {
-      "mode": "100644",
-      "blob": "96bbed508564072e8c35bbe2e06e37b250c3b625"
-    },
     "apps/web/src/lib/dashboards/live-state.ts": {
       "mode": "100644",
       "blob": "cf73c4c02f57012e50c8c506fda2ece3b996e101"
@@ -6140,10 +6211,6 @@
     "apps/web/src/lib/dashboards/routes.ts": {
       "mode": "100644",
       "blob": "4aa575c30ec56264b61cefc8ba4610014b37c2d2"
-    },
-    "apps/web/src/lib/dashboards/store.ts": {
-      "mode": "100644",
-      "blob": "f883b86515f5e579be77d7f2a18497c9d6ffcddd"
     },
     "apps/web/src/lib/dashboards/theme-store.ts": {
       "mode": "100644",
@@ -6417,25 +6484,9 @@
       "mode": "100644",
       "blob": "54e946f259088b95d2bbcf635282272ff24ecb3c"
     },
-    "apps/web/src/lib/deployments/impact/dashboard-impact.test.ts": {
-      "mode": "100644",
-      "blob": "87c3ebe8837d9e41d66acc992cda8f184e3a51d9"
-    },
-    "apps/web/src/lib/deployments/impact/dashboard-impact.ts": {
-      "mode": "100644",
-      "blob": "e8750979d84667d5deb4d1551d14b364c0f3710e"
-    },
-    "apps/web/src/lib/deployments/impact/draft-impact.ts": {
-      "mode": "100644",
-      "blob": "ef9985c1a1c0f7137b1f42118f853c919def3b47"
-    },
     "apps/web/src/lib/deployments/impact/named-draft-replay.ts": {
       "mode": "100644",
       "blob": "a818588a1988d5dc1b04693f12721f7f4a20c17b"
-    },
-    "apps/web/src/lib/deployments/impact/release-dashboard-impact.ts": {
-      "mode": "100644",
-      "blob": "56cf56e82101ced42ddd3f040eac5688d01e5b11"
     },
     "apps/web/src/lib/deployments/impact/replay-model.ts": {
       "mode": "100644",
@@ -9752,18 +9803,6 @@
     "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": {
       "mode": "100644",
       "blob": "ae104046666750b8043e786acaf5ac46f97b0b25"
-    },
-    "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": {
-      "mode": "100644",
-      "blob": "0ce86dcc35c586414c4d68ef8257d094bb3eddc6"
-    },
-    "packages/embed/src/ui/dashboard/library/dashboard-card.tsx": {
-      "mode": "100644",
-      "blob": "c6dc5849398e322a52539f48f9f2ca79b2c6c525"
-    },
-    "packages/embed/src/ui/dashboard/library/use-card-actions.ts": {
-      "mode": "100644",
-      "blob": "142336d9d8b99bbb77f8bc69f649c316f80ad639"
     },
     "packages/embed/src/ui/dashboard/tile-body.tsx": {
       "mode": "100644",

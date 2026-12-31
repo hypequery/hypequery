@@ -21,7 +21,10 @@ export async function readReleaseDashboardBreakage(input: {
     readPublishedDeploymentContract(input.target),
   ]);
   if (!stored || stored.projectId !== input.projectId || !published) return undefined;
-  const dashboards = await listDashboardDocuments({ projectId: input.projectId });
+  const dashboards = await listDashboardDocuments({
+    projectId: input.projectId,
+    userId: input.viewerUserId,
+  });
   return dashboardsBrokenBy(
     dashboards,
     published.deployment,

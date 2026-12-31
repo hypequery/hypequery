@@ -19,6 +19,8 @@ import {
   type ReadActiveContract,
 } from "./live-state";
 import type * as Store from "./store";
+import type * as TagStore from "./tag-store";
+import { MAX_TAGS_PER_DASHBOARD } from "./tags";
 import type { TileRunBody } from "./tile-endpoint";
 import type { TileCache } from "./tile-cache";
 import type { TileRunQuery } from "./tile-runner";
@@ -48,6 +50,9 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: noStore });
 }
 const notFound = () => json({ error: "Dashboard not found." }, 404);
+const tagSchema = z.object({ tagId: idSchema }).strict();
+const LIMITED_TAG =
+  "This tag limits who can see the dashboard. Only an Owner or Admin can take it off.";
 const NOT_YOURS = "Only its owner can change this dashboard. Duplicate it to get your own copy.";
 
 /** Who is asking, and for which project. */
@@ -62,6 +67,7 @@ export interface DashboardsDependencies {
   readonly authorize: (request: Request) => Promise<DashboardCaller | null>;
   readonly store?: typeof Store;
   readonly themeStore?: typeof ThemeStore;
+  readonly tagStore?: Pick<typeof TagStore, "addDashboardTag" | "removeDashboardTag">;
   readonly readContract?: ReadActiveContract;
   /** Everything a dashboard renders with; `loadDashboardView` by default. */
   readonly loadView?: (typeof import("./view"))["loadDashboardView"];
@@ -328,6 +334,9 @@ export async function handleDashboardsRequest(
     return dashboard ? json({ dashboard }) : notFound();
   }
 
+  if (path[1] === "tags" && path.length <= 3)
+    return handleDashboardTags(request, id.data, path[2], store, viewer, caller.role, dependencies);
+
   if (path[1] === "duplicate" && path.length === 2) {
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
     const full = await overCap(store, scope);
@@ -380,6 +389,46 @@ async function ownDashboard(
   if (!dashboard) return notFound();
   if (!dashboard.mine) return json({ error: NOT_YOURS }, 403);
   return dashboard;
+}
+
+/**
+ * `POST /:id/tags` and `DELETE /:id/tags/:tag`, for the dashboard's owner, and
+ * for Owners and Admins on any shared one. The store decides what each may do;
+ * this reads the dashboard again to say what happened.
+ */
+async function handleDashboardTags(
+  request: Request,
+  dashboardId: string,
+  removing: string | undefined,
+  store: typeof Store,
+  viewer: Store.DashboardViewer,
+  role: string,
+  dependencies: DashboardsDependencies,
+) {
+  if (request.method !== (removing ? "DELETE" : "POST"))
+    return json({ error: "Method not allowed." }, 405);
+  const before = await store.readDashboard(viewer, dashboardId);
+  if (!before) return notFound();
+  if (!before.mine && !can(role, "organization:manage")) return json({ error: NOT_YOURS }, 403);
+  const tags = dependencies.tagStore ?? (await import("./tag-store"));
+
+  if (removing) {
+    await tags.removeDashboardTag(viewer, dashboardId, removing);
+    const dashboard = await store.readDashboard(viewer, dashboardId);
+    if (!dashboard) return notFound();
+    return dashboard.tags.some((tag) => tag.id === removing)
+      ? json({ error: LIMITED_TAG }, 403)
+      : json({ dashboard });
+  }
+  const body = await readBody(request, tagSchema);
+  if (body instanceof Response) return body;
+  await tags.addDashboardTag(viewer, dashboardId, body.tagId);
+  const dashboard = await store.readDashboard(viewer, dashboardId);
+  if (!dashboard) return notFound();
+  if (dashboard.tags.some((tag) => tag.id === body.tagId)) return json({ dashboard });
+  return dashboard.tags.length >= MAX_TAGS_PER_DASHBOARD
+    ? json({ error: `A dashboard can have ${MAX_TAGS_PER_DASHBOARD} tags.` }, 409)
+    : json({ error: "Tag not found." }, 404);
 }
 
 /** The project's dashboard theme: every member reads it, editors save it. */

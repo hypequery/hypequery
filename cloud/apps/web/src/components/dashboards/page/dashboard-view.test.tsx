@@ -60,6 +60,7 @@ const dashboard = (overrides: Partial<DashboardJson> = {}): DashboardJson => ({
   mine: true,
   shared: false,
   sharedAt: null,
+  tags: [],
   createdBy: { id: "u1", name: "Luke" },
   updatedBy: { id: "u1", name: "Luke" },
   createdAt: "2026-10-27T09:00:00.000Z",

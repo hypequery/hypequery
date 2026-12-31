@@ -40,6 +40,7 @@ const summary = (id: string, title: string, mine = true): DashboardSummaryJson =
   mine,
   shared: !mine,
   sharedAt: mine ? null : "2026-10-27T00:00:00Z",
+  tags: [],
   createdBy: null,
   updatedBy: null,
   createdAt: "2026-10-27T00:00:00Z",

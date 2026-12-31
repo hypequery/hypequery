@@ -45,7 +45,8 @@ Job names are the scheduler's; see [Retention jobs](#retention-jobs).
 | Chat turn records | `chat_turn_record`, `chat_turn_event` | With their thread | Cascade from the thread |
 | Embedded daily message counters | `embed_message_usage` | 90 days | `thread-retention` job |
 | Embedded analyses | `embed_analysis`, `embed_analysis_version` | Until the end user deletes it | Delete in the embed; with the tenant; with the project |
-| Dashboards | `cloud_dashboard`, `cloud_dashboard_version` | Until deleted | Delete in the app; with the project |
+| Dashboards | `cloud_dashboard`, `cloud_dashboard_version`, `cloud_dashboard_tag` | Until deleted | Delete in the app; with the project |
+| Dashboard tags and member groups | `dashboard_tag`, `dashboard_tag_grant`, `member_group`, `member_group_member` | Until deleted | Delete in Settings; with the organisation. Leaving the organisation removes a member from its groups |
 | Answer feedback and verified answers | `answer_feedback`, `verified_answer`, `metric_request` | While the project exists; the sender's words go with their chat | With the project |
 | Drafts, discovered schema and sample values | `deployment_draft`, `semantic_draft` | Until the draft is deleted | Delete the draft; reset the model; with the project |
 | Onboarding evidence ledger | `onboarding_entry` | While its draft exists | `data-retention` job, daily, once the draft is gone |

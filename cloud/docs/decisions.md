@@ -172,7 +172,8 @@ another's.
   It is an argument in code, not a request field.
 - **§4** An answer over customers' data says it covers every customer.
 - **§5** A dashboard is private to the member who made it until they share it,
-  and shared ones are read-only to others.
+  and shared ones are read-only to others. A tag limited to groups narrows who
+  sees a shared one; it doesn't change what anyone may query.
 - **§6** It applies in the app's chat, dashboards and draft chat, and in the
   member connector. The API explorer keeps showing what an API caller gets.
 

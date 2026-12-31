@@ -18,6 +18,8 @@ import { DEFAULT_DASHBOARD_THEME, type DashboardTheme } from "@/lib/dashboards/t
 import { dashboardHref } from "@/lib/dashboards/routes";
 import { DashboardCard } from "./dashboard-card";
 import { DashboardCardMenu } from "./dashboard-card-menu";
+import { DashboardTagsDialog } from "@/components/dashboards/tags/dashboard-tags-dialog";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { useCardActions } from "./use-card-actions";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
@@ -54,18 +56,31 @@ export function DashboardsLanding({
   chat?: boolean;
   /** Set the project's dashboard theme, which every dashboard shares (editors only). */
   canEditTheme?: boolean;
-  /** Admins also delete dashboards others shared (moderation); others only their own. */
+  /** Admins also delete and tag dashboards others shared (moderation); others only their own. */
   canDeleteAll?: boolean;
   /** The project's dashboard theme, which colours the card previews. */
   theme?: DashboardTheme;
 }) {
   const router = useRouter();
-  const { dashboards, errors, rename, remove, share, duplicate } = useCardActions(initial);
+  const { dashboards, errors, update, rename, remove, share, duplicate } = useCardActions(initial);
   const [theme, setTheme] = useState(initialTheme);
   const now = useNow();
   const [query, setQuery] = useState("");
+  const [tagNames, setTagNames] = useState<readonly string[]>([]);
+  const [tagging, setTagging] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Only tags on dashboards this member can open, so the filter names nothing else.
+  const offered = [
+    ...new Set(dashboards.flatMap((dashboard) => dashboard.tags.map((tag) => tag.name))),
+  ].sort((a, b) => a.localeCompare(b));
+  // A tag taken off its last dashboard stops filtering.
+  const chosen = tagNames.filter((name) => offered.includes(name));
+  const shown = dashboards.filter((dashboard) =>
+    chosen.every((name) => dashboard.tags.some((tag) => tag.name === name)),
+  );
+  const tagged = dashboards.find((dashboard) => dashboard.id === tagging);
 
   async function copy(id: string) {
     const copied = await duplicate(id);
@@ -95,7 +110,7 @@ export function DashboardsLanding({
         }
         aside={
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-full sm:w-60">
+            <div className="w-full sm:w-52">
               <SearchInput
                 placeholder="Search dashboards"
                 className="h-8"
@@ -104,6 +119,16 @@ export function DashboardsLanding({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
+            {offered.length ? (
+              <MultiSelect
+                ariaLabel="Filter by tag"
+                placeholder="All tags"
+                className="h-8 min-h-8 w-36"
+                options={offered.map((name) => ({ value: name, label: name }))}
+                value={chosen}
+                onChange={setTagNames}
+              />
+            ) : null}
             {canEditTheme ? <DashboardThemePicker theme={theme} onChange={setTheme} /> : null}
             {canEdit ? (
               <Button
@@ -122,8 +147,9 @@ export function DashboardsLanding({
       />
       {error ? <ErrorNotice message={error} /> : null}
       <DashboardCollection
-        dashboards={dashboards}
+        dashboards={shown}
         query={query}
+        filtered={chosen.length > 0}
         canEdit={canEdit}
         creating={creating}
         onCreate={create}
@@ -141,6 +167,9 @@ export function DashboardsLanding({
                   canDelete={dashboard.mine || (canDeleteAll && dashboard.shared)}
                   onRename={(title) => void rename(dashboard.id, title)}
                   onShare={(shared) => void share(dashboard.id, shared)}
+                  {...(dashboard.mine || canDeleteAll
+                    ? { onTags: () => setTagging(dashboard.id) }
+                    : {})}
                   onDuplicate={() => void copy(dashboard.id)}
                   onDelete={() => void remove(dashboard.id)}
                 />
@@ -149,6 +178,14 @@ export function DashboardsLanding({
           />
         )}
       />
+      {tagged ? (
+        <DashboardTagsDialog
+          dashboard={tagged}
+          canManage={canDeleteAll}
+          onChange={(tags) => update(tagged.id, { tags })}
+          onClose={() => setTagging(null)}
+        />
+      ) : null}
     </div>
   );
 }

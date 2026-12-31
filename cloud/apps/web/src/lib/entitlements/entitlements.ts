@@ -16,7 +16,7 @@
 
 import type { Plan } from "./plans";
 
-export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export"] as const;
+export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export", "dashboard-access"] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
 /** What Settings › Licence says about each. */
@@ -32,16 +32,23 @@ export const ENTITLEMENT_LABELS: Readonly<
     name: "Audit log export",
     description: "Download the audit log as CSV or NDJSON.",
   },
+  "dashboard-access": {
+    name: "Dashboard access by group",
+    description:
+      "Limit shared dashboards to groups of members, by tag. Limits stay in force if a licence ends.",
+  },
 };
 
 const AUDIT_LOG: readonly Entitlement[] = ["audit-log-viewer", "audit-log-export"];
+/** Every hosted plan and the enterprise licence have these. */
+const PAID: readonly Entitlement[] = [...AUDIT_LOG, "dashboard-access"];
 
 export const PLAN_ENTITLEMENTS: Readonly<Record<Plan, readonly Entitlement[]>> = Object.freeze({
-  "cloud:beta": AUDIT_LOG,
-  "cloud:starter": AUDIT_LOG,
-  "cloud:pro": AUDIT_LOG,
+  "cloud:beta": PAID,
+  "cloud:starter": PAID,
+  "cloud:pro": PAID,
   oss: [],
-  "self-hosted:enterprise": AUDIT_LOG,
+  "self-hosted:enterprise": PAID,
 });
 
 export function hasEntitlement(plan: Plan, entitlement: Entitlement): boolean {

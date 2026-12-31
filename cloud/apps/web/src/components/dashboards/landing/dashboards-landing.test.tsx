@@ -31,6 +31,7 @@ function summary(
     mine: owner === luke,
     shared,
     sharedAt: shared ? "2026-10-21T10:00:00.000Z" : null,
+    tags: [],
     createdBy: owner,
     updatedBy: owner,
     createdAt: "2026-10-20T10:00:00.000Z",
@@ -65,6 +66,45 @@ describe("Dashboards landing", () => {
     landing({ dashboards: [], chat: false });
     expect(screen.queryByText(/chat/i)).toBeNull();
     expect(screen.getAllByRole("button", { name: /New dashboard/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows tags and filters by them, naming only tags on dashboards the member can open", () => {
+    const tag = (id: string, name: string, restricted = false) => ({ id, name, restricted });
+    const sales = tag("t1", "Sales");
+    const board = tag("t2", "Board", true);
+    landing({
+      dashboards: [
+        { ...summary("d1", "Revenue overview"), tags: [sales, board] },
+        { ...summary("d3", "Refunds watch"), tags: [sales] },
+        summary("d4", "Untagged"),
+      ],
+    });
+    expect(screen.getAllByLabelText("Limited to groups:")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Filter by tag" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sales" }));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    const titles = () =>
+      screen.queryAllByText(/^(Revenue overview|Refunds watch|Untagged)$/).length;
+    expect(titles()).toBe(2);
+  });
+
+  it("says when a tag filter leaves none of the member's own dashboards", () => {
+    const tags = [{ id: "t1", name: "Sales", restricted: false }];
+    landing({
+      dashboards: [
+        summary("d1", "Revenue overview"),
+        { ...summary("d2", "Customer retention", sam), tags },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Filter by tag" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sales" }));
+    expect(screen.getByText("No dashboards match.")).toBeTruthy();
+  });
+
+  it("offers no tag filter while nothing is tagged", () => {
+    landing();
+    expect(screen.queryByRole("button", { name: "Filter by tag" })).toBeNull();
   });
 
   it("opens on the member's own dashboards on Published, with no version number, linking each card", () => {

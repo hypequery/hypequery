@@ -156,4 +156,24 @@ describe("audit event view", () => {
       }),
     ).toBe("“Production” · hqsk_abc");
   });
+
+  it("summarizes groups and limited dashboard tags", () => {
+    const summary = (action: string, metadata: Record<string, string | string[]>) =>
+      auditEventSummary({ ...base, targetId: "id-1", action, metadata });
+    expect(summary("member_group.member_added", { group: "Finance", email: "a@b.co" })).toBe(
+      "Finance · a@b.co",
+    );
+    expect(summary("member_group.renamed", { group: "Money", previousGroup: "Finance" })).toBe(
+      "Finance → Money",
+    );
+    expect(summary("member_group.deleted", { group: "Finance", tags: ["Pay", "Tax"] })).toBe(
+      "Finance · tags Pay, Tax",
+    );
+    expect(summary("dashboard_tag.granted", { tag: "Pay", group: "Finance" })).toBe(
+      "“Pay” · Finance",
+    );
+    expect(summary("dashboard.restricted_tag_removed", { tag: "Pay" })).toBe(
+      "“Pay” · dashboard id-1",
+    );
+  });
 });

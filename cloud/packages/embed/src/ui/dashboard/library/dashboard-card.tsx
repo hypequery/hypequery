@@ -56,6 +56,7 @@ export function DashboardCard({
   dashboard,
   meta,
   sharing,
+  tags,
   link,
   actions,
   error,
@@ -65,6 +66,8 @@ export function DashboardCard({
   meta: string;
   /** e.g. "Shared", or "Shared by Sam K."; null when it isn't. */
   sharing?: string | null;
+  /** Its tags, where the host has them (the app). */
+  tags?: ReactNode;
   link: DashboardCardLink;
   actions?: ReactNode;
   /** Why the last rename or delete failed. */
@@ -84,6 +87,7 @@ export function DashboardCard({
               </span>
               <span className="text-base text-muted-foreground">{meta}</span>
               {sharing ? <span className="text-base text-muted-foreground">{sharing}</span> : null}
+              {tags}
               {dashboard.brokenTileCount ? (
                 <span className="text-base font-medium text-destructive">
                   {dashboard.brokenTileCount} broken{" "}
