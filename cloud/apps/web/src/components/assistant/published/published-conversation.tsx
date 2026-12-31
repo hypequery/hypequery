@@ -24,6 +24,7 @@ import { PublishedLanding, type PublishedConnection } from "./published-landing"
 import { ProposalCard, type ChatDraft } from "@/components/semantic-draft/chat/proposal-card";
 import { PublishedCard, type PublishedDatasetSummary } from "./published-welcome";
 import { YoureLiveDialog } from "@/components/semantic-draft/review/youre-live-dialog";
+import { AssistantKeyNotice } from "@/components/assistant/assistant-key-notice";
 import { DASHBOARD_STARTERS, QUESTION_STARTERS, STARTERS } from "./chat-starters";
 import { DataSummaryCard } from "./data-summary-card";
 import { useDraftHandoff } from "./use-draft-handoff";
@@ -57,6 +58,8 @@ export type PublishedChatProps = {
    * `@`, and nothing that offers to change the model.
    */
   modelHidden?: boolean;
+  /** Why the assistant can't answer (the instance has no AI key); null when it can. */
+  assistantUnavailable?: string | null;
   /** An Analyst's recent metric requests, with the team's replies, on a new chat. */
   myRequests?: readonly MyMetricRequest[];
 };
@@ -75,6 +78,7 @@ export function PublishedConversation({
   datasetNotes,
   summary,
   modelHidden = false,
+  assistantUnavailable = null,
   myRequests = [],
   threadId,
   onThread,
@@ -208,12 +212,15 @@ export function PublishedConversation({
         {welcome && published ? (
           <YoureLiveDialog
             canConnect={Boolean(welcome.connection)}
-            onChat={() =>
-              window.requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLTextAreaElement>('[data-slot="assistant-chat"] textarea')
-                  ?.focus(),
-              )
+            onChat={
+              assistantUnavailable !== null
+                ? null
+                : () =>
+                    window.requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLTextAreaElement>('[data-slot="assistant-chat"] textarea')
+                        ?.focus(),
+                    )
             }
           />
         ) : null}
@@ -221,6 +228,7 @@ export function PublishedConversation({
           chat={chat}
           config={{
             busy: busy || handoff.starting,
+            disabled: assistantUnavailable !== null,
             emptyTitle: dashboard
               ? "Change this dashboard"
               : published
@@ -229,15 +237,19 @@ export function PublishedConversation({
             emptyDescription: published
               ? undefined
               : "Nothing is published yet. I'll set it up in a draft for you.",
-            starters: dashboard
-              ? DASHBOARD_STARTERS
-              : (starters ?? (modelHidden ? QUESTION_STARTERS : STARTERS)),
+            // A starter sends its question, which nothing could answer.
+            starters:
+              assistantUnavailable !== null
+                ? []
+                : dashboard
+                  ? DASHBOARD_STARTERS
+                  : (starters ?? (modelHidden ? QUESTION_STARTERS : STARTERS)),
             emptyFooter: dashboard ? null : (
               <div className="flex flex-col gap-3">
                 {summary ? (
                   <DataSummaryCard
                     summary={summary}
-                    disabled={busy || handoff.starting}
+                    disabled={busy || handoff.starting || assistantUnavailable !== null}
                     onAsk={(question) => void chat.send(question)}
                   />
                 ) : null}
@@ -317,6 +329,13 @@ export function PublishedConversation({
             ),
             aboveComposer: (
               <>
+                {assistantUnavailable !== null ? (
+                  <AssistantKeyNotice
+                    message={assistantUnavailable}
+                    canFix={!modelHidden}
+                    {...(modelHidden || dashboardId ? {} : { modelHref: "/datasets" })}
+                  />
+                ) : null}
                 {flagged.step ? (
                   <FlagBar
                     label={flagLabel(flagged.step.partId)}

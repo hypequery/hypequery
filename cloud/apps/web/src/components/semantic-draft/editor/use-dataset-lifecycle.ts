@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { ModelPage } from "@/components/datasets/model-navigation";
+import type { DatasetPageId, ModelPage } from "@/components/datasets/model-navigation";
 import { announceDraftsChanged } from "@/lib/client/drafts-refresh";
 import { errorMessage } from "@/lib/client/error-message";
 import { RequestError } from "@/lib/client/fetch";
@@ -8,12 +8,14 @@ import type { AnyContract } from "@/lib/contracts";
 import { saveMeasureChanges } from "@/lib/semantic-draft/client/measure-editor";
 import type { DraftState } from "@/lib/semantic-draft/draft-state";
 import { addDataset, removeDataset } from "@/lib/semantic-draft/edits/dataset-lifecycle";
+import { setTenantKey } from "@/lib/semantic-draft/edits/tenant-key";
 import type { DraftWorkingCopy } from "../use-draft-working-copy";
 
 /**
- * Adding or removing a dataset. Each saves at once (there is nothing half-typed
- * to wait for), but only from a settled editor, so no edit is ever overwritten.
- * Both resolve whether it was saved; `error` says why not.
+ * Adding or removing a dataset, and setting its tenant key. Each saves at once
+ * (there is nothing half-typed to wait for), but only from a settled editor, so
+ * no edit is ever overwritten.
+ * All resolve whether it was saved; `error` says why not.
  */
 export function useDatasetLifecycle({
   model,
@@ -65,6 +67,15 @@ export function useDatasetLifecycle({
           view: "dataset",
           dataset: name,
           tab: "measures",
+        })),
+      ),
+    /** Scopes the dataset by `column`, or shares it with every customer when null. */
+    setTenantKey: (name: string, column: string | null, tab: DatasetPageId) =>
+      whenSettled(() =>
+        change(setTenantKey(state.draft, state.schema, name, column), () => ({
+          view: "dataset",
+          dataset: name,
+          tab,
         })),
       ),
     remove: (name: string) =>

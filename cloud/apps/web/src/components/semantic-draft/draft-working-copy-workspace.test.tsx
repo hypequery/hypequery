@@ -13,6 +13,7 @@ const fixtures = vi.hoisted(() => ({
       deploymentDraftId: "draft-one",
       revision: 1,
       name: "First model",
+      assistantUnavailable: null as string | null,
       schema: { tables: [{ name: "orders" }] },
       draft: { datasets: [] as { name: string; measures: unknown[] }[] },
     },
@@ -67,13 +68,17 @@ vi.mock("./chat/draft-chat", () => ({
       intro?: import("react").ReactNode;
       toolbarEnd?: import("react").ReactNode;
       afterEntries?: import("react").ReactNode;
+      aboveComposer?: import("react").ReactNode;
+      disabled?: boolean;
     };
   }) => (
     <div>
       {config.intro}
       {config.toolbarEnd}
       <section aria-label="Below the conversation">{config.afterEntries}</section>
+      {config.aboveComposer}
       <input
+        disabled={config.disabled}
         aria-label={`Chat in ${model.state.deploymentDraftId}`}
         defaultValue="My business context"
       />
@@ -115,6 +120,27 @@ describe("shared first deployment workspace", () => {
     fixtures.staging = { kind: "idle" };
     fixtures.model.state.draft.datasets = [];
     fixtures.model.state.revision = 1;
+    fixtures.model.state.assistantUnavailable = null;
+  });
+  it("says once that the assistant has no key: above the setup, then above the composer", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    fixtures.model.state.assistantUnavailable = "It needs a key.";
+    const workspace = () => (
+      <DraftWorkingCopyWorkspace draftId="draft-one" onDraftCreated={() => {}} showModelEditor />
+    );
+    const { rerender } = render(workspace());
+    expect(screen.getAllByLabelText("Assistant unavailable")).toHaveLength(1);
+    fixtures.model.state.draft.datasets = [{ name: "orders", measures: [] }];
+    rerender(workspace());
+    expect(screen.getByRole("note", { name: "Assistant unavailable" }).textContent).toContain(
+      "It needs a key.",
+    );
+    expect(screen.getAllByLabelText("Assistant unavailable")).toHaveLength(1);
+    expect((screen.getByLabelText("Chat in draft-one") as HTMLInputElement).disabled).toBe(true);
   });
   it("doesn't open the split for a draft that already had datasets when it loaded", () => {
     fixtures.loaded = false;
