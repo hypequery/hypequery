@@ -19,14 +19,14 @@ const review = (over: Partial<DraftReview>) =>
     ...over,
   }) as DraftReview;
 
-it("names the dataset and its column, and links to the assistant to scope it", () => {
+it("names the dataset and its column, and links to where to scope it", () => {
   render(<UnscopedDatasetsWarning review={review({})} />);
   const note = screen.getByRole("note");
   expect(note.textContent).toContain("subscriptions has a tenant_id column");
   expect(note.textContent).toContain("Any API key can read every customer's rows.");
-  expect(screen.getByRole("link", { name: "ask the assistant" }).getAttribute("href")).toBe(
-    "/chat?draft=a%20b",
-  );
+  expect(
+    screen.getByRole("link", { name: "Set the tenant key for subscriptions" }).getAttribute("href"),
+  ).toBe("/datasets?draft=a+b&dataset=subscriptions&tab=measures");
   expect(note.textContent).not.toContain("shared on purpose");
 });
 
@@ -39,10 +39,10 @@ it("says what a dataset without its own customer column belongs to", () => {
   expect(text).toContain("topics belongs to projects by project_id");
 });
 
-it("sends a code project to its code, not the assistant", () => {
+it("sends a code project to its code, not the Data Model", () => {
   render(<UnscopedDatasetsWarning review={review({ source: "code" })} />);
   expect(screen.getByRole("note").textContent).toContain("set tenantKey in your code");
-  expect(screen.queryByRole("link", { name: "ask the assistant" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Set the tenant key for subscriptions" })).toBeNull();
 });
 
 it("shows nothing when every dataset is scoped", () => {

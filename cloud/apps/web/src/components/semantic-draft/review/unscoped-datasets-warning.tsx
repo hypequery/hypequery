@@ -6,7 +6,7 @@ import type { UnscopedDataset } from "@/lib/customer-access/unscoped-datasets";
 const LINK = "font-medium underline underline-offset-2";
 
 /** Why one dataset is listed: its own customer column, or what it belongs to. */
-function Reason({ item }: { item: UnscopedDataset }) {
+function Reason({ item, href }: { item: UnscopedDataset; href: string | null }) {
   return (
     <>
       <code className="font-mono">{item.dataset}</code>
@@ -20,6 +20,18 @@ function Reason({ item }: { item: UnscopedDataset }) {
         <>
           {" "}
           has a <code className="font-mono">{item.column}</code> column
+          {href ? (
+            <>
+              {" · "}
+              <Link
+                href={href}
+                className={LINK}
+                aria-label={`Set the tenant key for ${item.dataset}`}
+              >
+                Set its tenant key
+              </Link>
+            </>
+          ) : null}
         </>
       )}
     </>
@@ -44,7 +56,15 @@ export function UnscopedDatasetsWarning({ review }: { review: DraftReview }) {
       <ul className="my-1 space-y-1">
         {items.map((item) => (
           <li key={item.dataset}>
-            <Reason item={item} />
+            <Reason
+              item={item}
+              // Code is changed in its repository.
+              href={
+                review.source === "code"
+                  ? null
+                  : `/datasets?${new URLSearchParams({ draft: review.draftId, dataset: item.dataset, tab: "measures" })}`
+              }
+            />
           </li>
         ))}
       </ul>
@@ -55,12 +75,7 @@ export function UnscopedDatasetsWarning({ review }: { review: DraftReview }) {
             set <code className="font-mono">tenantKey</code> in your code and deploy again.
           </>
         ) : (
-          <>
-            <Link href={`/chat?draft=${encodeURIComponent(review.draftId)}`} className={LINK}>
-              ask the assistant
-            </Link>{" "}
-            to scope {one ? "it" : "them"} before you publish.
-          </>
+          <>choose {one ? "its" : "each one's"} tenant key in the Data Model before you publish.</>
         )}
       </p>
     </Callout>

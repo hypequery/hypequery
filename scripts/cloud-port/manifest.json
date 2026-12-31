@@ -603,6 +603,26 @@
       "reason": "What the draft editor's tables share."
     },
     {
+      "path": "apps/web/src/components/semantic-draft/editor/tenant-key-setting.tsx",
+      "reason": "Sets which column says whose row it is."
+    },
+    {
+      "path": "apps/web/src/components/semantic-draft/editor/tenant-key-setting.test.tsx",
+      "reason": "Tests the tenant key setting."
+    },
+    {
+      "path": "apps/web/src/components/assistant/assistant-key-notice.tsx",
+      "reason": "Says in chat that the instance has no AI key."
+    },
+    {
+      "path": "apps/web/src/lib/semantic-draft/edits/tenant-key.ts",
+      "reason": "Sets a dataset's tenant key without the assistant."
+    },
+    {
+      "path": "apps/web/src/lib/semantic-draft/edits/tenant-key.test.ts",
+      "reason": "Tests setting a dataset's tenant key."
+    },
+    {
       "path": "apps/web/src/components/semantic-draft/editor/use-dataset-lifecycle.ts",
       "reason": "Adds and removes a dataset."
     },
@@ -1319,8 +1339,8 @@
     "apps/web/src/components/assistant/inbox/inbox-list.tsx": "The rows, item text and requests have their own files; a failed load is forgotten once a list loads.",
     "apps/web/src/components/assistant/published/data-summary-card.tsx": "Uses the shared plural.",
     "apps/web/src/components/assistant/published/published-chat.tsx": "Uses the shared UUID shape; drops an unused re-export.",
-    "apps/web/src/components/assistant/published/published-conversation.test.tsx": "Tests that a flagged step's message clears the composer.",
-    "apps/web/src/components/assistant/published/published-conversation.tsx": "The replies, draft hand-off, flag and starters have their own files; a flag's reason isn't kept for another answer.",
+    "apps/web/src/components/assistant/published/published-conversation.test.tsx": "Tests that a flagged step's message clears the composer. Covers the notice for an instance with no AI key.",
+    "apps/web/src/components/assistant/published/published-conversation.tsx": "The replies, draft hand-off, flag and starters have their own files; a flag's reason isn't kept for another answer. Says above the composer when the assistant has no key.",
     "apps/web/src/components/assistant/published/published-welcome.tsx": "Uses the shared plural.",
     "apps/web/src/components/assistant/question-stepper.test.tsx": "Covers arrow keys in a text field. Covers arrow keys on a single question.",
     "apps/web/src/components/assistant/question-stepper.tsx": "Arrow keys in the \"Tell the assistant\" box move the caret, not the question. The answers and one question moved to question-answers.ts and question-step.tsx. Arrow keys stay on a single question.",
@@ -1423,11 +1443,12 @@
     "apps/web/src/components/semantic-draft/documents/model-documents.tsx": "Polls through usePoll while the tab is visible; a failed read says why.",
     "apps/web/src/components/semantic-draft/documents/use-profile-autosave.ts": "A save that throws no longer stops later saves.",
     "apps/web/src/components/semantic-draft/draft-working-copy-workspace.test.tsx": "Follows the split files and the dropped props.",
-    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.tsx": "Panes, review tools, the handed-off message and the first dataset have their own hooks; drops unused props. Says before the setup questions that the assistant has no key.",
+    "apps/web/src/components/semantic-draft/draft-working-copy-workspace.tsx": "Panes, review tools, the handed-off message and the first dataset have their own hooks; drops unused props. Says before the setup questions that the assistant has no key. Says above the composer when the assistant has no key.",
     "apps/web/src/components/semantic-draft/editor/dataset-field-contents.tsx": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
-    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents.",
+    "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents. Shows the dataset's tenant key beside its title.",
+    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": "Covers the tenant key setting.",
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
@@ -1446,7 +1467,8 @@
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
     "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts. Carries the subset's unscoped datasets.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
-    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Expects the docs pages at /docs/app.",
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Covers an instance with no AI key. Expects the docs pages at /docs/app.",
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": "Doesn't offer chat when the assistant has no key.",
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
     "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/semantic-draft/setup/code-export-setup.tsx": "Uses the shared file download.",
@@ -1515,7 +1537,8 @@
     "apps/web/src/lib/api-explorer/model.test.ts": "Follows the starting query's selected field. Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed.",
     "apps/web/src/lib/api-explorer/response-type.ts": "Shares typeName.",
     "apps/web/src/lib/api-explorer/schema-example.ts": "The starting query selects a field, so it can run as it is.",
-    "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it.",
+    "apps/web/src/lib/assistant/prompts.ts": "Points to where a member sets the tenant key themselves.",
+    "apps/web/src/lib/assistant/published-chat-props.ts": "Split so the chat page shares it. Carries whether the assistant has a key.",
     "apps/web/src/lib/assistant/threads.ts": "Goes by the organisation's own retention period, when it has one.",
     "apps/web/src/lib/audit/events.ts": "Adds the retention change event.",
     "apps/web/src/lib/billing/organization-entitlements.test.ts": "Core-only: tests organization-entitlements.ts.",
@@ -4024,10 +4047,6 @@
       "mode": "100644",
       "blob": "a30e8e5cc8a627f8d72c1d7f6bd050a078cdbc8d"
     },
-    "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": {
-      "mode": "100644",
-      "blob": "8522e897e1539726ef24b674ec6655a1218f57ab"
-    },
     "apps/web/src/components/semantic-draft/editor/filter-row-form.test.tsx": {
       "mode": "100644",
       "blob": "8d387dfc1b61a79c158af668d0ab4684c3b6f778"
@@ -4127,10 +4146,6 @@
     "apps/web/src/components/semantic-draft/review/draft-update-skeleton.tsx": {
       "mode": "100644",
       "blob": "308bf23eeb7b8744dc2a29769ed26016527b4d42"
-    },
-    "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": {
-      "mode": "100644",
-      "blob": "6b986bef7b3b336d147cdf9312821c0cfa93e614"
     },
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
       "mode": "100644",
@@ -5183,10 +5198,6 @@
     "apps/web/src/lib/assistant/prompts.test.ts": {
       "mode": "100644",
       "blob": "70555869a5767ebe96bd50bd9cf61c15e23029bd"
-    },
-    "apps/web/src/lib/assistant/prompts.ts": {
-      "mode": "100644",
-      "blob": "bba8d1591f3a4c9dc10e7e54e8f41b6f8207aa17"
     },
     "apps/web/src/lib/assistant/published-starters.test.ts": {
       "mode": "100644",
