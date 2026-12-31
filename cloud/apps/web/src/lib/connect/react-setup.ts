@@ -1,6 +1,6 @@
 import type { CustomerAccessMode } from "@/lib/customer-access/access-mode";
 import { constString, jsLiteral } from "@/lib/code/js-literal";
-import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
 import { PLACEHOLDER_APP_ORIGIN } from "@/lib/endpoints/placeholder-origin";
 
 /** How the member's app identifies signed-in users, from Customer access; null until chosen. */
@@ -27,13 +27,13 @@ export interface ReactSetupInput {
 export const GENERATED_CLIENT_PATH = "src/hypequery-client.ts";
 
 /**
- * Step 1 with the pinned CLI: `npx hypequery` alone resolves to an
- * unrelated npm package with no binary.
+ * Step 1 with the pinned CLI: `npx hypequery` alone has no command to run.
+ * Copied as one block, so npm mustn't stop to ask.
  */
 export function generateClientCommands(cloudOrigin: string = PLACEHOLDER_APP_ORIGIN) {
   return `npm install @hypequery/react @tanstack/react-query
-${HYPEQUERY_CLI_COMMAND} login --cloud-url ${cloudOrigin}
-${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output ${GENERATED_CLIENT_PATH}`;
+${HYPEQUERY_CLI_UNATTENDED_COMMAND} login --cloud-url ${cloudOrigin}
+${HYPEQUERY_CLI_UNATTENDED_COMMAND} generate:client --cloud --output ${GENERATED_CLIENT_PATH}`;
 }
 
 /** The per-user provider: hooks read the client it supplies, so switching users never reuses cached rows. */
@@ -102,19 +102,15 @@ export async function POST() {
 }`;
 }
 
-function backendCall(input: ReactSetupInput, path: string, perCustomer: boolean) {
+function backendCall(input: ReactSetupInput, path: string) {
   const selection = input.measure ? `{ measures: ["${input.measure}"] }` : "{}";
   return `// On your server: the key never reaches the browser.
 ${constString("url", `${input.customerOrigin}${path}`)}
 const response = await fetch(url, {
   method: "POST",
   headers: {
-    authorization: \`Bearer \${process.env.HYPEQUERY_API_KEY}\`,${
-      perCustomer
-        ? `
-    "x-hypequery-tenant-id": customerId, // the signed-in user's customer`
-        : ""
-    }
+    authorization: \`Bearer \${process.env.HYPEQUERY_API_KEY}\`,
+    "x-hypequery-tenant-id": customerId, // the signed-in user's customer
     "content-type": "application/json",
   },
   body: JSON.stringify(${selection}),
@@ -169,13 +165,7 @@ async function fetchToken() {
         ts("3. Query", query(input)),
       ];
     case "backend":
-    case "internal":
-      return [
-        ts(
-          "Call datasets from your server",
-          backendCall(input, datasetPath, input.mode === "backend"),
-        ),
-      ];
+      return [ts("Call datasets from your server", backendCall(input, datasetPath))];
     default:
       return [
         generate,

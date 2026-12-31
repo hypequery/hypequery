@@ -26,7 +26,8 @@ export function YoureLiveDialog({
 }: {
   /** The viewer can see how to connect (the API origin is visible to them). */
   canConnect: boolean;
-  onChat: () => void;
+  /** Null when the assistant can't answer (the instance has no AI key): chat isn't offered. */
+  onChat: (() => void) | null;
 }) {
   const [open, setOpen] = useState(true);
   const close = () => setOpen(false);
@@ -41,15 +42,17 @@ export function YoureLiveDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <ChoiceButton
-            icon={Chat}
-            title="Chat to your data"
-            description="Ask a question here; answers run on your live model."
-            onClick={() => {
-              close();
-              onChat();
-            }}
-          />
+          {onChat ? (
+            <ChoiceButton
+              icon={Chat}
+              title="Chat to your data"
+              description="Ask a question here; answers run on your live model."
+              onClick={() => {
+                close();
+                onChat();
+              }}
+            />
+          ) : null}
           {canConnect ? (
             <>
               <ChoiceButton

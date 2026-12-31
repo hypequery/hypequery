@@ -3,6 +3,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { DraftReview } from "@/lib/deployments/draft-review";
 import type { DashboardBreakage } from "@/lib/deployments/impact/dashboard-impact";
+import { UnscopedDatasetsLine } from "./unscoped-datasets-warning";
 import type { PassingPreview } from "./publish-passing";
 
 /** What publishing does, by what it replaces. Nothing is live on a first publication. */
@@ -55,6 +56,7 @@ export function PublishDialog({
               breaks&rdquo; in the review.
             </span>
           ) : null}
+          <UnscopedDatasetsLine items={review.unscopedDatasets} />
         </>
       }
       confirmLabel="Publish"
@@ -85,9 +87,12 @@ export function PublishReadyDialog({
       open={preview !== null}
       title="Publish what's ready?"
       description={
-        preview
-          ? `${ready} measure${ready === 1 ? " goes" : "s go"} live. The ${preview.selection.held.length} still held stay in this draft for you to fix.`
-          : null
+        preview ? (
+          <>
+            {`${ready} measure${ready === 1 ? " goes" : "s go"} live. The ${preview.selection.held.length} still held stay in this draft for you to fix.`}
+            <UnscopedDatasetsLine items={preview.unscopedDatasets} />
+          </>
+        ) : null
       }
       confirmLabel={`Publish ${ready} measure${ready === 1 ? "" : "s"}`}
       pendingLabel="Publishing…"

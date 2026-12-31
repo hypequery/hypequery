@@ -10,7 +10,7 @@ import type { ConnectAccessMode } from "./react-setup";
 export function chatTokenSource(mode: ConnectAccessMode): "jwt" | "minted" | "unsupported" {
   if (mode === "jwt") return "jwt";
   if (mode === "minted") return "minted";
-  // Server-only and team-only access give the browser no token of its own.
+  // Server-only access gives the browser no token of its own.
   return mode === null ? "minted" : "unsupported";
 }
 

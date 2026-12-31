@@ -3,6 +3,11 @@ import { SQLFormatter } from '../formatters/sql-formatter.js';
 import { formatIntervalLiteral } from '../utils/sql-literals.js';
 import type { CompileQueryContext, SqlDialect } from './sql-dialect.js';
 
+/** Appends without spreading: a spread of a very long `IN` list overflows the stack. */
+function appendAll(target: unknown[], values: readonly unknown[]): void {
+  for (const value of values) target.push(value);
+}
+
 export class ClickHouseDialect implements SqlDialect {
   readonly name = 'clickhouse';
   private formatter = new SQLFormatter();
@@ -15,7 +20,7 @@ export class ClickHouseDialect implements SqlDialect {
       // CTE parameters lead the positional list because WITH renders first.
       const compiled = this.formatter.compileCtes(query);
       parts.push(`WITH ${query.recursiveCtes ? 'RECURSIVE ' : ''}${compiled.query}`);
-      parameters.push(...compiled.parameters);
+      appendAll(parameters, compiled.parameters);
     }
 
     parts.push(`SELECT ${this.formatter.formatSelect(query)}`);
@@ -24,7 +29,7 @@ export class ClickHouseDialect implements SqlDialect {
       context,
     );
     parts.push(`FROM ${compiledSource.query}`);
-    parameters.push(...compiledSource.parameters);
+    appendAll(parameters, compiledSource.parameters);
 
     if (query.arrayJoins?.length) {
       parts.push(this.formatter.formatArrayJoins(query));
@@ -33,19 +38,19 @@ export class ClickHouseDialect implements SqlDialect {
     if (query.joins?.length) {
       const compiled = this.formatter.compileJoins(query);
       parts.push(compiled.query);
-      parameters.push(...compiled.parameters);
+      appendAll(parameters, compiled.parameters);
     }
 
     if (query.prewhere) {
       const compiled = this.formatter.compileExpr(query.prewhere);
       parts.push(`PREWHERE ${compiled.query}`);
-      parameters.push(...compiled.parameters);
+      appendAll(parameters, compiled.parameters);
     }
 
     if (query.where) {
       const compiled = this.formatter.compileExpr(query.where);
       parts.push(`WHERE ${compiled.query}`);
-      parameters.push(...compiled.parameters);
+      appendAll(parameters, compiled.parameters);
     }
 
     if (query.groupBy?.length) {
@@ -56,7 +61,7 @@ export class ClickHouseDialect implements SqlDialect {
     if (query.having?.length) {
       const compiled = this.formatter.compileHaving(query);
       parts.push(`HAVING ${compiled.query}`);
-      parameters.push(...compiled.parameters);
+      appendAll(parameters, compiled.parameters);
     }
 
     if (query.orderBy?.length) {

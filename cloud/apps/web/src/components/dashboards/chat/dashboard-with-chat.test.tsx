@@ -94,6 +94,7 @@ const chatData = {
   datasets: [],
   datasetNotes: {},
   modelHidden: false,
+  assistantUnavailable: null,
 };
 
 it("opens the chat in place on the left, with the chat's address, and Back closes it", async () => {

@@ -4,7 +4,7 @@ import { embedSettings, gatewayCredentials } from "@/db/schema";
 import { isLiveCredential } from "@/lib/gateway-credentials/store";
 import { auditActingFor, withVia } from "@/lib/audit/acting";
 import { atomically, auditEventForProject } from "@/lib/audit/store";
-import type { CustomerAccessMode } from "./access-mode";
+import { chosenAccessMode, type AcceptedAccessMode } from "./access-mode";
 
 /**
  * What Customer access step 2 recorded for a project, and the server key
@@ -35,10 +35,11 @@ export async function readCustomerAccess(projectId: string) {
     .where(eq(embedSettings.projectId, projectId))
     .limit(1);
   const credential = row?.credential ?? null;
+  const mode = chosenAccessMode(row?.mode ?? null);
   return {
-    mode: row?.mode ?? null,
-    completedAt: row?.completedAt ?? null,
-    completedByUserId: row?.completedByUserId ?? null,
+    mode,
+    completedAt: mode === null ? null : (row?.completedAt ?? null),
+    completedByUserId: mode === null ? null : (row?.completedByUserId ?? null),
     credential: credential
       ? {
           id: credential.id,
@@ -61,7 +62,7 @@ export type CustomerAccess = Awaited<ReturnType<typeof readCustomerAccess>>;
 export async function saveCustomerAccessMode(
   projectId: string,
   input: {
-    readonly mode: CustomerAccessMode;
+    readonly mode: AcceptedAccessMode;
     readonly userId: string;
     readonly credentialId?: string;
     readonly now?: Date;

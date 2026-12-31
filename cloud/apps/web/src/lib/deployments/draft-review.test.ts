@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   eligibility: vi.fn(),
   codeChecks: vi.fn(),
   savedContext: vi.fn(),
+  projectTables: vi.fn(),
+}));
+vi.mock("@/lib/customer-access/project-tables-store", () => ({
+  readProjectTables: mocks.projectTables,
 }));
 vi.mock("./code-draft-check-store", () => ({ readCodeDraftChecks: mocks.codeChecks }));
 vi.mock("@/lib/semantic-draft/evidence/ledger-store", () => ({ readDraftLedger: async () => [] }));
@@ -339,4 +343,84 @@ it("compares the selected draft against current production rather than its older
       }),
     ]),
   );
+});
+it("warns about customers' rows any key could read, without blocking", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: {
+      access: { kind: "authenticated", roles: [], scopes: [] },
+      tenant: { kind: "not-required" },
+    },
+    dimensions: [
+      { name: "tenant", type: "string", source: { kind: "column", column: "tenant_id" } },
+    ],
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.working.mockResolvedValue({ contract: unscoped, revision: 2, archived: false });
+  expect(await readDraftReview(auth)).toMatchObject({
+    unscopedDatasets: [{ dataset: "orders", column: "tenant_id", via: null }],
+    canPublish: true,
+    blockedReason: null,
+  });
+});
+it("warns only about what publishes when just the ready measures can go live", async () => {
+  const dataset = (name: string) => ({
+    ...contract("Revenue").datasets[0]!,
+    name,
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+    dimensions: [{ name: "tenant", source: { kind: "column", column: "tenant_id" } }],
+  });
+  const whole = { ...before, datasets: [dataset("orders"), dataset("held")] };
+  const first = {
+    ...auth,
+    named: { ...auth.named, baseRevision: null },
+    target: { ...auth.target, project: { ...auth.target.project, currentRevision: null } },
+  } as typeof auth;
+  mocks.saved.mockResolvedValue(savedRelease(whole));
+  mocks.working.mockResolvedValue({ contract: whole, revision: 2, archived: false });
+  mocks.eligibility.mockReturnValue({
+    contract: { ...whole, datasets: [dataset("orders")] },
+    held: [{ dataset: "held", measure: "revenue", reasons: [], issueIds: [] }],
+    ready: [{ dataset: "orders", measure: "revenue" }],
+    blockingReasons: [],
+  });
+  expect(await readDraftReview(first)).toMatchObject({
+    readyOnly: true,
+    unscopedDatasets: [{ dataset: "orders" }],
+  });
+});
+it("warns when the table has a customer column the dataset leaves out", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.working.mockResolvedValue({
+    contract: unscoped,
+    revision: 2,
+    archived: false,
+    schema: { tables: [{ name: "orders", columns: [{ name: "amount" }, { name: "tenant_id" }] }] },
+  });
+  expect((await readDraftReview(auth))?.unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
+});
+it("finds a code draft's left-out customer column in the project's scan", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.projectTables.mockResolvedValue({
+    tables: [{ name: "orders", columns: [{ name: "tenant_id" }] }],
+  });
+  const code = { ...auth, named: { ...auth.named, source: "code" } } as typeof auth;
+  expect((await readDraftReview(code))?.unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
+  expect(mocks.projectTables).toHaveBeenCalledWith("project");
 });

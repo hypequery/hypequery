@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CUSTOMER_ACCESS_MODES, KEY_ACCESS_MODE_LIST } from "@/lib/customer-access/access-mode";
+import { ACCEPTED_ACCESS_MODES, KEY_ACCESS_MODE_LIST } from "@/lib/customer-access/access-mode";
 import { embedJwtIssuerFieldsSchema, embedJwtIssuerInputSchema } from "@/lib/embed-jwt/schemas";
 import { MAX_ALLOWED_ORIGINS } from "@/lib/embed-settings/origins";
 import { permissionListSchema } from "@/lib/gateway-credentials/permission-schema";
@@ -79,7 +79,7 @@ export const customerAccessSetMode = defineOperation({
   capability: "credentials:manage",
   destructive: false,
   http: { method: "PATCH", path: "/projects/{project}/customers/access" },
-  input: z.object({ project: z.string(), mode: z.enum(CUSTOMER_ACCESS_MODES) }),
+  input: z.object({ project: z.string(), mode: z.enum(ACCEPTED_ACCESS_MODES) }),
   output: z.object({ access: record }),
   errors: [],
   handler: async ({ project, actor }, input) => {

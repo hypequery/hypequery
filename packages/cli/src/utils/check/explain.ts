@@ -60,24 +60,38 @@ function sequentialScans(node: PlanNode | undefined, found: Set<string> = new Se
   return found;
 }
 
-/** The subset of `@clickhouse/client` the ClickHouse planner uses. */
-export interface ClickHouseExplainClient {
-  query(params: { query: string; format: 'JSONEachRow' }): Promise<{ json(): Promise<unknown> }>;
+/** The parts of the project's `@hypequery/clickhouse` that plan a statement. */
+export interface ClickHouseStatements {
+  /** From 2.16.0: values stay out of the SQL. */
+  toCompiledStatement?(sql: string, parameters: readonly unknown[]): { readonly sql: string };
+  /** Before 2.16.0: renders values into the SQL, as those versions' builders do. */
+  substituteParameters?(sql: string, parameters: unknown[]): string;
+}
+
+/** The subset of a `createQueryBuilder()` result the ClickHouse planner uses. */
+export interface ClickHouseExplainBuilder {
+  query?(statement: { readonly sql: string }): Promise<unknown>;
+  rawQuery?(sql: string): Promise<unknown>;
 }
 
 /**
  * Plan a statement on ClickHouse with `EXPLAIN`, which resolves every column
- * and function without reading data. *substitute* is the project's
- * `@hypequery/clickhouse` `substituteParameters`, which binds values exactly
- * as the query builder does.
+ * and function without reading data. Values are bound by the project's own
+ * `@hypequery/clickhouse`, exactly as its queries bind them.
  */
 export function clickhouseExplainer(
-  client: ClickHouseExplainClient,
-  substitute: (sql: string, parameters: unknown[]) => string,
+  db: ClickHouseExplainBuilder,
+  { toCompiledStatement, substituteParameters }: ClickHouseStatements,
 ): ExplainStatement {
   return async ({ sql, parameters }) => {
-    const result = await client.query({ query: `EXPLAIN ${substitute(sql, [...parameters])}`, format: 'JSONEachRow' });
-    await result.json();
+    if (toCompiledStatement && db.query) {
+      const statement = toCompiledStatement(sql, parameters);
+      await db.query({ ...statement, sql: `EXPLAIN ${statement.sql}` });
+    } else if (substituteParameters && db.rawQuery) {
+      await db.rawQuery(`EXPLAIN ${substituteParameters(sql, [...parameters])}`);
+    } else {
+      throw new Error('This version of @hypequery/clickhouse cannot plan statements. Upgrade it to 2.16 or later.');
+    }
     return [];
   };
 }

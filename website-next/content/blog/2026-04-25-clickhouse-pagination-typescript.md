@@ -161,6 +161,6 @@ Keyset pagination is fast because ClickHouse can evaluate the WHERE condition ag
 | Cursor | Infinite scroll, chronological feeds | Good |
 | Keyset | High-volume analytics, large result sets | Best |
 
-For most analytics dashboards built on ClickHouse, keyset or cursor pagination is the right default. If you're building a simple admin table with a few thousand rows, offset/limit is fine and easier to implement.
+For most analytics dashboards built on ClickHouse, keyset or cursor pagination is the right default. If you're building a simple admin table with a few thousand rows, offset/limit is fine and easier to implement. For a worked case where the table only grows, see [building a ClickHouse audit log](/clickhouse-audit-log).
 
 hypequery's fluent API makes all three patterns clean to write. The `.limit()`, `.offset()`, and `.where()` methods chain naturally, and the TypeScript types ensure your cursor values match the schema columns you're filtering on.

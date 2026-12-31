@@ -82,6 +82,8 @@ export function PublishedDraftSwitcher({
     ? { recent: selected ? [selected] : listed.recent.slice(0, 1), hidden: 0 }
     : listed;
   const offerCreate = canCreate && !firstPublish;
+  // Its chat and Data Model are where a draft is edited: there, the button would lead nowhere.
+  const offerEdit = selected?.source === "chat" && pathname !== "/chat" && pathname !== "/datasets";
   // Before the first publish the one working copy keeps its generated name
   // (keen-otter-70) in storage only: nobody chose it, so the UI doesn't show it.
   const draftLabel = (draft: WorkspaceDraftOption | undefined) =>
@@ -146,11 +148,11 @@ export function PublishedDraftSwitcher({
                   ? "Production has changed. Update this draft before publishing."
                   : selected.latestReleaseIdentity
                     ? "Saved revision available"
-                    : "Save this draft before publishing."}
+                    : "Nothing to publish yet. Changes are saved as you make them."}
               </p>
-              {canManage ? (
+              {canManage && (offerEdit || selected.stale || selected.latestReleaseIdentity) ? (
                 <div className="flex items-center gap-2">
-                  {selected.source === "chat" ? (
+                  {offerEdit ? (
                     <Button
                       asChild
                       size="sm"
@@ -170,11 +172,7 @@ export function PublishedDraftSwitcher({
                     <Button asChild size="sm" onClick={() => setSelectorOpen(false)}>
                       <Link href={draftReviewHref(selected.id)}>Review & publish</Link>
                     </Button>
-                  ) : (
-                    <Button size="sm" disabled>
-                      Review & publish
-                    </Button>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </div>

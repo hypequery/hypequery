@@ -12,7 +12,7 @@ status: published
 
 Prisma is one of the most widely used TypeScript ORMs for transactional databases such as Postgres and MySQL. Its model is clean and well understood: define your schema, run a migration, get a typed client. The developer experience is polished and the ecosystem is large.
 
-ClickHouse is not in Prisma's supported database list, which for Prisma ORM 7 covers PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, CockroachDB and MongoDB (checked 8 November 2026). Prisma is built around transactional relational workflows, which is a poor fit for a columnar analytics database like ClickHouse.
+ClickHouse is not in Prisma's supported database list, which for Prisma ORM 7 covers PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, CockroachDB and MongoDB (checked 8 November 2026). Prisma is built around transactional relational workflows, which is a poor fit for a columnar analytics database like ClickHouse. For what happens when you try it anyway, see [does Prisma support ClickHouse?](/blog/does-prisma-support-clickhouse)
 
 ## Why Prisma and ClickHouse do not fit
 

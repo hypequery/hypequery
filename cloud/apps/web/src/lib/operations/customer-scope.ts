@@ -27,32 +27,15 @@ const customerScopeShape = z.object({
         .object({ dataset: z.string(), customerColumn: z.string().nullable() })
         .nullable()
         .describe(
-          "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared.",
+          "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped.",
         ),
-      shared: z.boolean().describe("A member confirmed it is the same for every customer."),
+      shared: z
+        .boolean()
+        .describe("Deprecated: always false. Datasets are no longer confirmed as shared."),
     }),
   ),
-  unsettled: z.number().int().describe("Flagged datasets nobody has settled yet."),
+  unsettled: z.number().int().describe("How many datasets are flagged, with a candidate column."),
 });
-
-type ProjectTarget = Parameters<
-  typeof import("@/lib/control-plane/active-contract").readActiveDeploymentContract
->[0];
-
-async function customerScopes(target: ProjectTarget, projectId: string) {
-  const [{ readActiveDeploymentContract }, { readSharedDatasets }, scope] = await Promise.all([
-    import("@/lib/control-plane/active-contract"),
-    import("@/lib/customer-access/shared-datasets-store"),
-    import("@/lib/customer-access/contract-customer-scope"),
-  ]);
-  const [active, shared] = await Promise.all([
-    readActiveDeploymentContract(target),
-    readSharedDatasets(projectId),
-  ]);
-  if (!active) return { live: false, datasets: [], unsettled: 0 };
-  const datasets = scope.contractCustomerScope(active.deployment, shared);
-  return { live: true, datasets, unsettled: scope.unsettledCustomerScope(datasets).length };
-}
 
 export const customerScopeList = defineOperation({
   name: "customerScope.list",
@@ -65,38 +48,39 @@ export const customerScopeList = defineOperation({
   input: z.object({ project: z.string() }),
   output: customerScopeShape,
   errors: [],
-  handler: async ({ project }) => customerScopes(project.target, project.project.id),
+  handler: async ({ project }) => {
+    const { readLiveCustomerScope } = await import("@/lib/customer-access/live-customer-scope");
+    const datasets = await readLiveCustomerScope(project.project.id, project.target);
+    if (!datasets) return { live: false, datasets: [], unsettled: 0 };
+    return {
+      live: true,
+      datasets: datasets.map((dataset) => ({ ...dataset, shared: false })),
+      unsettled: datasets.filter((dataset) => dataset.candidate !== null).length,
+    };
+  },
 });
 
+/**
+ * Kept because the CLI and the cloud client shipped it: it always refuses, so
+ * a caller learns the choice is gone instead of believing it was recorded.
+ */
 export const customerScopeConfirmShared = defineOperation({
   name: "customerScope.confirmShared",
   summary:
-    "Record that a flagged dataset is the same for every customer, so it stays unscoped on purpose. Only the user can decide this.",
+    "Deprecated: always refused. Datasets are no longer confirmed as shared; set a tenant key to scope one to each customer.",
   scope: "project",
   capability: "deployment:publish",
   destructive: true,
   http: { method: "POST", path: "/projects/{project}/onboarding/customer-scope/confirm" },
+  surfaces: { connector: false },
   input: z.object({ project: z.string(), dataset: z.string().min(1).max(128) }),
   output: customerScopeShape,
   errors: ["NOTHING_TO_CONFIRM"],
-  handler: async ({ project, actor }, input) => {
-    const before = await customerScopes(project.target, project.project.id);
-    // Only a dataset flagged in the live release, for the column it was flagged by.
-    const scope = before.datasets.find((item) => item.dataset === input.dataset);
-    if (!scope?.candidate) {
-      throw new OperationError(
-        "NOTHING_TO_CONFIRM",
-        `${input.dataset} isn't flagged in the live release.`,
-      );
-    }
-    const { confirmSharedDataset } = await import("@/lib/customer-access/shared-datasets-store");
-    await confirmSharedDataset({
-      projectId: project.project.id,
-      dataset: scope.dataset,
-      column: scope.candidate,
-      userId: actor.userId,
-    });
-    return customerScopes(project.target, project.project.id);
+  handler: async (_context, input) => {
+    throw new OperationError(
+      "NOTHING_TO_CONFIRM",
+      `Nothing was recorded for ${input.dataset}: datasets are no longer confirmed as shared. A dataset without a tenant key only shows a warning.`,
+    );
   },
 });
 

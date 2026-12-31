@@ -7,7 +7,6 @@ describe("Connect's prompts", () => {
     expect(chatTokenSource("minted")).toBe("minted");
     expect(chatTokenSource(null)).toBe("minted");
     expect(chatTokenSource("backend")).toBe("unsupported");
-    expect(chatTokenSource("internal")).toBe("unsupported");
     expect(embedChatPrompt({ origin: "https://acme.hypequery.app", source: "minted" })).toContain(
       "https://acme.hypequery.app/embed/tokens",
     );

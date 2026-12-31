@@ -65,6 +65,8 @@ export function DashboardCollection<T extends DashboardCardData>({
   const shown = lists[tab];
   const creatable = canEdit && tab === "mine" && onCreate !== undefined;
 
+  // The "New dashboard" card already says an empty Mine is empty, unless there's a chat to offer.
+  const showEmpty = shown.length === 0 && (Boolean(needle) || !creatable || Boolean(emptyAction));
   const emptyMessage = needle
     ? `No dashboards match “${query.trim()}”.`
     : tab === "shared"
@@ -90,7 +92,7 @@ export function DashboardCollection<T extends DashboardCardData>({
       </TabsList>
       {(["mine", "shared"] as const).map((value) => (
         <TabsContent key={value} value={value} className="pt-5">
-          {shown.length === 0 ? (
+          {showEmpty ? (
             <p role="status" className="pb-4 text-base text-muted-foreground">
               {emptyMessage}
               {canEdit && !needle && tab === "mine" && emptyAction ? <> {emptyAction}</> : null}
