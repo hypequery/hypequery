@@ -29,6 +29,12 @@ describe("You're live", () => {
     expect(screen.queryByRole("link", { name: /Connect/ })).toBeNull();
   });
 
+  it("doesn't offer chat when the assistant can't answer", () => {
+    render(<YoureLiveDialog canConnect onChat={null} />);
+    expect(screen.queryByRole("button", { name: /Chat to your data/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Connect via MCP/ })).toBeTruthy();
+  });
+
   it("leads to Customer access", () => {
     render(<YoureLiveDialog canConnect onChat={() => {}} />);
     const link = screen.getByRole("link", { name: /Set up customer access/ });
