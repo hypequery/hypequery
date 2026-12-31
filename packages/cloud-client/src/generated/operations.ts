@@ -277,7 +277,7 @@ export const CLOUD_ERRORS = {
     status: 409,
     category: "correctable_input",
     retryable: false,
-    hint: "Call customer_scope_list and confirm only a dataset it lists with a candidate column.",
+    hint: "Set a tenant key on the dataset to scope it to each customer, or leave it as it is.",
     docsUrl: "https://hypequery.com/docs/errors/nothing-to-confirm",
   },
   FINDINGS_CHANGED: {
@@ -1050,15 +1050,15 @@ export interface CustomerScopeListOutput {
     scopedBy: string | null;
     /** A customer-looking column the dataset exposes without being scoped by it, or with via, the key linking it to a scoped dataset. */
     candidate: string | null;
-    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared. */
+    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped. */
     via: {
       dataset: string;
       customerColumn: string | null;
     } | null;
-    /** A member confirmed it is the same for every customer. */
+    /** Deprecated: always false. Datasets are no longer confirmed as shared. */
     shared: boolean;
   }>;
-  /** Flagged datasets nobody has settled yet. */
+  /** How many datasets are flagged, with a candidate column. */
   unsettled: number;
 }
 
@@ -1081,15 +1081,15 @@ export interface CustomerScopeConfirmSharedOutput {
     scopedBy: string | null;
     /** A customer-looking column the dataset exposes without being scoped by it, or with via, the key linking it to a scoped dataset. */
     candidate: string | null;
-    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared. */
+    /** The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped. */
     via: {
       dataset: string;
       customerColumn: string | null;
     } | null;
-    /** A member confirmed it is the same for every customer. */
+    /** Deprecated: always false. Datasets are no longer confirmed as shared. */
     shared: boolean;
   }>;
-  /** Flagged datasets nobody has settled yet. */
+  /** How many datasets are flagged, with a candidate column. */
   unsettled: number;
 }
 
@@ -2907,7 +2907,7 @@ export const OPERATIONS = {
   },
   "customerScope.confirmShared": {
     name: "customerScope.confirmShared",
-    summary: "Record that a flagged dataset is the same for every customer, so it stays unscoped on purpose. Only the user can decide this.",
+    summary: "Deprecated: always refused. Datasets are no longer confirmed as shared; set a tenant key to scope one to each customer.",
     scope: "project",
     capability: "deployment:publish",
     destructive: true,
@@ -3829,7 +3829,7 @@ export interface CloudClientOperations {
      */
     list(input: CustomerScopeListInput, options?: CallOptions): Promise<CustomerScopeListOutput>;
     /**
-     * Record that a flagged dataset is the same for every customer, so it stays unscoped on purpose. Only the user can decide this.
+     * Deprecated: always refused. Datasets are no longer confirmed as shared; set a tenant key to scope one to each customer.
      *
      * `POST /projects/{project}/onboarding/customer-scope/confirm` · project scope · needs `deployment:publish`
      * Destructive: requires `confirm: true`.

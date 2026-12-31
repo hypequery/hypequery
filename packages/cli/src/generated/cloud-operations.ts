@@ -1182,11 +1182,11 @@ export const CLOUD_OPERATION_SPECS: readonly CloudOperationSpec[] = [
   },
   {
     "name": "customerScope.confirmShared",
-    "summary": "Record that a flagged dataset is the same for every customer, so it stays unscoped on purpose. Only the user can decide this.",
+    "summary": "Deprecated: always refused. Datasets are no longer confirmed as shared; set a tenant key to scope one to each customer.",
     "scope": "project",
     "capability": "deployment:publish",
     "destructive": true,
-    "connector": true,
+    "connector": false,
     "method": "POST",
     "path": "/projects/{project}/onboarding/customer-scope/confirm",
     "input": {

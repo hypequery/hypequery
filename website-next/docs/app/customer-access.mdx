@@ -12,9 +12,10 @@ set this up once per project in **Settings › Customer access › Setup**.
 A dataset with a tenant key is filtered to the requesting customer's rows. A dataset without one is the same for every
 customer, such as a list of countries.
 
-Setup lists each published dataset and how it is scoped. It flags a dataset that has a customer-looking column but no
-tenant key, because any key could then read every customer's rows. Either add the tenant key in code and deploy again,
-or confirm the dataset is shared on purpose. See [Tenant authority](/docs/app/api-keys#tenant-authority) for how
+Setup lists each published dataset and whether it is scoped. It warns about a dataset that has a customer-looking column
+but no tenant key, because any key could then read every customer's rows. To scope it, add the tenant key in code and
+deploy again, or ask the assistant to set the customer column in a draft and publish. The warning blocks nothing: if the
+data really is the same for every customer, dismiss it. See [Tenant authority](/docs/app/api-keys#tenant-authority) for how
 tenants and keys interact.
 
 ## Choose how your app identifies users
@@ -24,7 +25,6 @@ tenants and keys interact.
 | **Tokens from your server** (recommended) | Most apps, whatever sign-in you use. It's what the embed's `getToken` calls. | A server key and one token route |
 | **Your sign-in provider's tokens** | Your users sign in with Clerk, Auth0, Supabase, Cognito, Firebase or another OIDC provider, and its token already carries the customer ID. | Your provider's details in Setup; no server code |
 | **Only your server calls hypequery** | You draw your own charts from your own API, and no browser calls hypequery. Not for the embed. | A server key, and the customer named on each request |
-| **Internal only** | Only your team uses this data for now. | Nothing; set customer access up later |
 
 If you are not sure, use tokens from your server.
 

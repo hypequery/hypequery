@@ -149,6 +149,8 @@ describe("Connect's endpoints", () => {
     );
     expect(api.getByRole("button", { name: "Copy the REST API URL" })).toBeTruthy();
     const mcp = within(screen.getByRole("group", { name: "MCP server" }));
+    // Customers' users have an address of their own, in Customer access.
+    expect(mcp.getByText("For your team, in Claude, Cursor and other AI tools")).toBeTruthy();
     expect(mcp.getByText("Your hypequery account, no key needed")).toBeTruthy();
     // No release to choose without a draft; the guides follow.
     expect(screen.queryByRole("tab")).toBeNull();

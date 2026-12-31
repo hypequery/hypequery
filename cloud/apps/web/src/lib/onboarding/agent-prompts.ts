@@ -1,49 +1,11 @@
 import type { CustomerAccessMode } from "@/lib/customer-access/access-mode";
-import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
 
 /**
  * Prompts a member pastes into their coding agent (Claude Code, Cursor…) to
  * do an onboarding step in their own repo. Each one names the exact change,
  * how to check it, and when to stop and ask rather than guess.
  */
-
-/** Scope one flagged dataset to each customer in code. */
-export function scopeInCodePrompt(input: { dataset: string; column: string }): string {
-  const { dataset, column } = input;
-  return `Scope the hypequery dataset "${dataset}" so each customer only sees their own rows.
-
-1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
-2. Add tenantKey: '${column}' to it. ${column} must be the column that says which customer a row belongs to; if it isn't, stop and ask me which column is.
-3. Run \`${HYPEQUERY_CLI_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts\`.
-4. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
-
-Don't change any other dataset's access settings.`;
-}
-
-/**
- * Scope a dataset that has no customer column of its own: its rows belong to
- * customers through another dataset (e.g. topics → projects by project_id).
- */
-export function scopeViaLinkPrompt(input: {
-  dataset: string;
-  key: string;
-  via: string;
-  customerColumn: string | null;
-}): string {
-  const { dataset, key, via } = input;
-  const column = input.customerColumn ?? "the customer column";
-  return `Scope the hypequery dataset "${dataset}" so each customer only sees their own rows.
-
-"${dataset}" has no customer column of its own. Its rows belong to customers through "${via}" (matched on ${key}), which is scoped by ${column}.
-
-1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
-2. Give it ${column}: point it at a table or view that carries ${column} for each row (joined from the "${via}" table on ${key}). If you can't tell how, stop and ask me.
-3. Add tenantKey: '${column}' to it.
-4. Run \`${HYPEQUERY_CLI_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_COMMAND} deploy analytics/cloud.ts\`.
-5. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
-
-Don't change any other dataset's access settings.`;
-}
 
 /** A published dataset to start with, or a question when none is known yet. */
 const startWith = (dataset: string | null) =>
@@ -58,8 +20,8 @@ export function connectReactPrompt(input: {
   mode: CustomerAccessMode | null;
 }): string {
   const { appOrigin, customerOrigin, dataset, mode } = input;
-  if (mode === "backend" || mode === "internal")
-    return connectServerPrompt({ customerOrigin, dataset, perCustomer: mode === "backend" });
+  if (mode === "backend")
+    return connectServerPrompt({ customerOrigin, dataset, perCustomer: true });
   const token =
     mode === "minted"
       ? `getUserToken must call a POST /api/hypequery-token route you add on our server. That route checks who is signed in, then calls ${customerOrigin}/embed/tokens with process.env.HYPEQUERY_API_KEY and { subject, tenantId, permissionSet }, and returns the token.`
@@ -69,11 +31,11 @@ export function connectReactPrompt(input: {
   return `Connect this React app to our hypequery datasets.
 
 1. Install @hypequery/react and @tanstack/react-query.
-2. Run \`${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output src/hypequery-client.ts\` (run \`${HYPEQUERY_CLI_COMMAND} login --cloud-url ${appOrigin}\` first if it asks). Use this exact command: plain \`npx hypequery\` installs an unrelated package. Don't edit the generated file.
+2. Run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} generate:client --cloud --output src/hypequery-client.ts\` (run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} login --cloud-url ${appOrigin}\` first if it asks). Use this exact command: plain \`npx hypequery\` works only where the CLI is installed. Don't edit the generated file.
 3. Create src/analytics.tsx: export useDataset from createAnalyticsHooks<ClientApi>() with no config, and an AnalyticsProvider that builds createHypequeryClient<ClientApi>({ baseUrl: clientBaseUrl, manifest: clientManifest, token: () => getUserToken() }) per signed-in user and renders <HypequeryProvider key={userId} client={client}>.
 4. ${token}
 5. Render AnalyticsProvider inside the sign-in boundary and replace one chart with useDataset on ${startWith(dataset)} to prove it works.
-6. Add \`${HYPEQUERY_CLI_COMMAND} generate:client --cloud --output src/hypequery-client.ts --check\` to CI.
+6. Add \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} generate:client --cloud --output src/hypequery-client.ts --check\` to CI.
 7. If the browser's requests are refused because of their origin, tell me to add our app's origin (for example http://localhost:3000) in hypequery under Settings › Customer access › Setup › Where your app runs.
 
 Never put an API key (hqgw_) in browser code, and don't build a proxy route for queries.`;
@@ -127,7 +89,7 @@ Datasets are served at: ${endpoint}
 MCP server for our team (each person signs in with their hypequery account): ${mcp}
 
 First ask me which of these I want, then do only that one:
-- React: typed hooks in the browser, called with each signed-in user's token. Generate the client with \`${HYPEQUERY_CLI_COMMAND} generate:client --cloud\`; never hand-write routes, never put an API key in browser code, and don't build a proxy.
+- React: typed hooks in the browser, called with each signed-in user's token. Generate the client with \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} generate:client --cloud\`; never hand-write routes, never put an API key in browser code, and don't build a proxy.
 - Server: POST to ${endpoint}<dataset path> with Authorization: Bearer <key from process.env.HYPEQUERY_API_KEY>${perCustomer ? " and x-hypequery-tenant-id for the signed-in user's customer" : ""}.
 - MCP: add the server URL above to the MCP client as a Streamable HTTP server ("type": "http") and sign in with OAuth when it asks.
 

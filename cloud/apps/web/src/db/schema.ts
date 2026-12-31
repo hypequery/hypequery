@@ -5,7 +5,6 @@ import type {
   ProtocolDeploymentReleaseEnvelope,
 } from "@hypequery/protocol";
 import type { OnboardingPreference } from "@/lib/onboarding/preference";
-import type { SharedDatasetChoices } from "@/lib/customer-access/shared-dataset-choices";
 import type { DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import type { CodeDraftCheckReport } from "@/lib/deployments/code-draft-check-report";
 import type { OnboardingResolution } from "@/lib/semantic-draft/issues/resolution";
@@ -23,7 +22,7 @@ import type { AuditAction, AuditActorType, AuditMetadata } from "@/lib/audit/eve
 import type { AnalysisDocument } from "@/lib/analyses/document";
 import type { EmbedConstraint } from "@/lib/embed-tokens/constraint-schema";
 import type { EncryptedSecretPayload } from "@/lib/secrets/cipher";
-import type { CustomerAccessMode } from "@/lib/customer-access/access-mode";
+import type { AcceptedAccessMode } from "@/lib/customer-access/access-mode";
 import type { CustomColors } from "@/lib/dashboards/theme";
 import type { BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type {
@@ -83,8 +82,8 @@ export const projects = pgTable(
     protocolName: text("protocol_name").notNull().unique(),
     managedBy: text("managed_by").$type<"code" | "chat">(),
     onboardingPreference: jsonb("onboarding_preference").$type<OnboardingPreference>(),
-    /** Datasets a member confirmed are shared by every customer, by dataset name. */
-    sharedDatasets: jsonb("shared_datasets").$type<SharedDatasetChoices>(),
+    /** Unused: datasets members once confirmed as shared. Kept so an older version still runs. */
+    sharedDatasets: jsonb("shared_datasets"),
     // One immutable DNS label identifies this project on hypequery.app.
     endpointSlug: text("endpoint_slug")
       .notNull()
@@ -335,10 +334,10 @@ export const embedSettings = pgTable(
       .default("automatic"),
     /**
      * How the member's app identifies its users (Customer access step
-     * 2): customer JWTs, minted tokens, backend-only keys, or internal only
-     * (a recorded skip). Null until chosen.
+     * 2): customer JWTs, minted tokens or backend-only keys. Null until
+     * chosen; `internal`, an old recorded skip, reads as null too.
      */
-    accessMode: text("access_mode").$type<CustomerAccessMode>(),
+    accessMode: text("access_mode").$type<AcceptedAccessMode>(),
     /** The server key the step created for `minted` or `backend`, which Prove it runs under. */
     accessCredentialId: text("access_credential_id").references(() => gatewayCredentials.id, {
       onDelete: "set null",

@@ -3251,11 +3251,11 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared."
+                  "description": "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped."
                 },
                 "shared": {
                   "type": "boolean",
-                  "description": "A member confirmed it is the same for every customer."
+                  "description": "Deprecated: always false. Datasets are no longer confirmed as shared."
                 }
               },
               "required": [
@@ -3273,7 +3273,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Flagged datasets nobody has settled yet."
+            "description": "How many datasets are flagged, with a candidate column."
           }
         },
         "required": [
@@ -3294,11 +3294,11 @@
     },
     {
       "name": "customerScope.confirmShared",
-      "summary": "Record that a flagged dataset is the same for every customer, so it stays unscoped on purpose. Only the user can decide this.",
+      "summary": "Deprecated: always refused. Datasets are no longer confirmed as shared; set a tenant key to scope one to each customer.",
       "scope": "project",
       "capability": "deployment:publish",
       "destructive": true,
-      "connector": true,
+      "connector": false,
       "http": {
         "method": "POST",
         "path": "/projects/{project}/onboarding/customer-scope/confirm"
@@ -3379,11 +3379,11 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped or confirmed shared."
+                  "description": "The customer-scoped dataset its rows belong to when it has no customer column of its own; every customer reads every row until it is scoped."
                 },
                 "shared": {
                   "type": "boolean",
-                  "description": "A member confirmed it is the same for every customer."
+                  "description": "Deprecated: always false. Datasets are no longer confirmed as shared."
                 }
               },
               "required": [
@@ -3401,7 +3401,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Flagged datasets nobody has settled yet."
+            "description": "How many datasets are flagged, with a candidate column."
           }
         },
         "required": [
@@ -8383,7 +8383,7 @@
       "status": 409,
       "category": "correctable_input",
       "retryable": false,
-      "hint": "Call customer_scope_list and confirm only a dataset it lists with a candidate column.",
+      "hint": "Set a tenant key on the dataset to scope it to each customer, or leave it as it is.",
       "docsUrl": "https://hypequery.com/docs/errors/nothing-to-confirm"
     },
     "FINDINGS_CHANGED": {
