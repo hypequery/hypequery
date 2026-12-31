@@ -3,30 +3,25 @@ import {
   deleteExpiredRequestLogBatch,
   enforceRequestLogRetention,
   REQUEST_LOG_TABLES,
-  requestLogRetentionCutoff,
 } from "./cleanup-request-logs.mjs";
 
 describe("request log retention", () => {
-  it("calculates the private-beta seven-day cutoff", () => {
-    expect(requestLogRetentionCutoff(new Date("2026-09-21T12:00:00.000Z"))).toEqual(
-      new Date("2026-09-14T12:00:00.000Z"),
-    );
-  });
-
-  it("uses a bounded, parameterized oldest-first delete", async () => {
+  it("uses a bounded, parameterized delete, each project on its organisation's period", async () => {
     const query = vi.fn(async (text: string, values: readonly unknown[]) => {
       void text;
       void values;
       return { rowCount: 3 };
     });
-    const cutoff = new Date("2026-09-14T12:00:00.000Z");
+    const now = new Date("2026-09-21T12:00:00.000Z");
 
-    await expect(deleteExpiredRequestLogBatch({ query }, cutoff, 50)).resolves.toBe(3);
+    await expect(deleteExpiredRequestLogBatch({ query }, now, 50)).resolves.toBe(3);
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining("ORDER BY started_at ASC, request_id ASC"),
-      [cutoff, 50],
+      expect.stringContaining("LEFT JOIN organization_retention AS retention"),
+      [now, 50],
     );
-    expect(query.mock.calls[0]![0]).toContain("WHERE started_at < $1");
+    expect(query.mock.calls[0]![0]).toMatch(
+      /started_at < \(\$1::timestamptz - make_interval\(hours => 24 \* \(CASE WHEN retention\.request_log_days BETWEEN 1 AND 365 .* ELSE 7 END\)\)\)/,
+    );
     expect(query.mock.calls[0]![0]).toContain("LIMIT $2");
   });
 
@@ -44,9 +39,9 @@ describe("request log retention", () => {
         { query },
         { now: new Date("2026-09-21T12:00:00.000Z"), batchSize: 2 },
       ),
-    ).resolves.toEqual({ cutoff: new Date("2026-09-14T12:00:00.000Z"), deleted: 7 });
+    ).resolves.toEqual({ deleted: 7 });
     expect(query).toHaveBeenCalledTimes(5);
-    const tables = query.mock.calls.map(([text]) => String(text).match(/FROM (\w+)\s+WHERE/)?.[1]);
+    const tables = query.mock.calls.map(([text]) => String(text).match(/DELETE FROM (\w+)/)?.[1]);
     expect(tables).toEqual([
       "gateway_request_log",
       "gateway_request_log",

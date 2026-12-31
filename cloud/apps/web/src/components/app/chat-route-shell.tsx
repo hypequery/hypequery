@@ -48,6 +48,7 @@ export function ChatRouteShell({
   published = true,
   initialThreads,
   initialHasMore,
+  chatDays,
   chats = true,
   children,
 }: {
@@ -59,6 +60,8 @@ export function ChatRouteShell({
   initialThreads?: readonly ThreadListItem[];
   /** The member has more chats than the page loaded. */
   initialHasMore?: boolean;
+  /** How many days the organisation keeps an unused chat. */
+  chatDays?: number;
   /** The project has a Production chat; a code-managed one has none, so no chats are listed. */
   chats?: boolean;
   children: ReactNode;
@@ -94,6 +97,7 @@ export function ChatRouteShell({
               dashboardsActive={!onChat}
               chats={chats}
               refreshKey={refreshKey}
+              {...(chatDays === undefined ? {} : { chatDays })}
               {...(initialThreads
                 ? { initialThreads, initialHasMore: initialHasMore ?? false }
                 : {})}

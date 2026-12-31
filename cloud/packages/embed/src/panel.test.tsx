@@ -186,7 +186,7 @@ function fakeClient(turn: TurnEvent[] = []) {
     listAnalyses: vi.fn(async () => [
       { id: "an-1", title: "Carriers", tileCount: 2, updatedAt: "2026-10-21T00:00:00Z" },
     ]),
-    listThreads: vi.fn(async () => []),
+    threadList: vi.fn(async () => ({ threads: [], retentionDays: 30 })),
     createThread: vi.fn(async () => ({ id: "t1", title: "New chat", lastActivityAt: "" })),
     getThread: vi.fn(),
     sendMessage: vi.fn(async function* () {

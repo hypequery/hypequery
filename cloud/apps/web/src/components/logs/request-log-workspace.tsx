@@ -11,6 +11,7 @@ import type { GitHubActionsDeploymentTarget } from "@/lib/deployments/github-act
 import type { DraftBreakingWarning as BreakingWarning } from "@/lib/deployments/impact/draft-impact";
 import type { AssistantLogEntry } from "@/lib/request-logs/assistant-model";
 import type { RequestLogEntry, RequestLogSummary as Summary } from "@/lib/request-logs/model";
+import { requestLogRanges } from "@/lib/request-logs/query";
 import { REQUEST_LOG_PARAM } from "@/lib/request-logs/request-id";
 import { plural } from "@/lib/text/format";
 import { cn } from "@/lib/utils";
@@ -35,12 +36,12 @@ import { RequestLogToolbar } from "./request-log-toolbar";
 type LogOverview<Entry> = {
   readonly entries: readonly Entry[];
   readonly summary: Summary;
-  readonly retentionDays: number;
   readonly nextCursor: string | null;
 };
 
 export function RequestLogWorkspace({
   overview,
+  retentionDays,
   initialFilters,
   connectionConfigured,
   hasActiveDeployment,
@@ -55,6 +56,8 @@ export function RequestLogWorkspace({
   linkedRequest = null,
 }: {
   overview: LogOverview<RequestLogEntry>;
+  /** How long the organisation keeps request logs. */
+  retentionDays: number;
   /** Assistant turns, shown instead of data requests when the source filter picks a chat. */
   assistantOverview?: LogOverview<AssistantLogEntry> | null;
   initialFilters: RequestLogFilters;
@@ -85,7 +88,8 @@ export function RequestLogWorkspace({
   const [filtering, startFiltering] = useTransition();
   const [selected, setSelected] = useState<RequestLogEntry | null>(linkedRequest?.entry ?? null);
   const [selectedTurn, setSelectedTurn] = useState<AssistantLogEntry | null>(null);
-  const filters = readFilters(searchParams, initialFilters);
+  const ranges = useMemo(() => requestLogRanges(retentionDays), [retentionDays]);
+  const filters = readFilters(searchParams, initialFilters, ranges);
   const draftNames = useMemo(
     () => new Map(targetFilter.drafts.map((draft) => [draft.id, draft.name])),
     [targetFilter.drafts],
@@ -185,6 +189,7 @@ export function RequestLogWorkspace({
 
       <RequestLogToolbar
         filters={filters}
+        ranges={ranges}
         assistant={assistantOverview !== null}
         target={targetFilter}
         onFilter={updateFilter}
@@ -229,19 +234,22 @@ export function RequestLogWorkspace({
         )}
       </div>
 
-      <p className="mt-2 px-3 pb-3 text-xs text-muted-foreground">
-        {shown.retentionDays}-day history
-      </p>
+      <p className="mt-2 px-3 pb-3 text-xs text-muted-foreground">{retentionDays}-day history</p>
 
       {selected ? (
         <RequestDetail
           entry={selected}
+          retentionDays={retentionDays}
           canViewRequestBodies={canViewRequestBodies}
           onClose={closeRequest}
         />
       ) : null}
       {selectedTurn ? (
-        <AssistantRequestDetail entry={selectedTurn} onClose={() => setSelectedTurn(null)} />
+        <AssistantRequestDetail
+          entry={selectedTurn}
+          retentionDays={retentionDays}
+          onClose={() => setSelectedTurn(null)}
+        />
       ) : null}
     </div>
   );

@@ -58,6 +58,18 @@ describe("data retention sweep", () => {
     expect(query.mock.calls[3]![1]).toEqual([new Date("2026-11-13T00:00:00.000Z"), 10]);
   });
 
+  it("deletes audit events on each organisation's own period, and usage on the fixed one", async () => {
+    const query = vi.fn().mockResolvedValue({ rowCount: 0 });
+    await deleteRetentionBatch({ query }, rule("auditEvents"), NOW, 10);
+    expect(query.mock.calls[0]![0]).toContain("LEFT JOIN organization_retention AS retention");
+    expect(query.mock.calls[0]![0]).toMatch(
+      /created_at < \(\$1::timestamptz .*retention\.audit_log_days BETWEEN 90 AND 3650 .* ELSE 400 END/,
+    );
+    expect(query.mock.calls[0]![1]).toEqual([NOW, 10]);
+    await deleteRetentionBatch({ query }, rule("usageMeterEvents"), NOW, 10);
+    expect(query.mock.calls[1]![0]).not.toContain("organization_retention");
+  });
+
   it("finds orphans by reference, without a cutoff", async () => {
     const query = vi.fn().mockResolvedValue({ rowCount: 0 });
     await deleteRetentionBatch({ query }, rule("orphanedOnboardingEntries"), NOW, 10);

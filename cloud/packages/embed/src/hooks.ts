@@ -20,15 +20,20 @@ import { useChatThread } from "./ui/use-chat-thread";
 
 export { useAnswerData } from "./ui/answer-card";
 
-/** The end user's threads, newest first, with `reload` and `remove`. */
+/**
+ * The end user's threads, newest first, with `reload` and `remove`.
+ * `retentionDays` is how long an unused one is kept; null until they load.
+ */
 export function useThreads() {
   const { client } = useEmbed();
   const [threads, setThreads] = useState<readonly ThreadSummary[] | null>(null);
+  const [retentionDays, setRetentionDays] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(() => {
-    client.listThreads().then(
+    client.threadList().then(
       (loaded) => {
-        setThreads(loaded);
+        setThreads(loaded.threads);
+        setRetentionDays(loaded.retentionDays);
         setError(null);
       },
       (cause: unknown) => setError((cause as Error).message),
@@ -43,7 +48,7 @@ export function useThreads() {
     },
     [client],
   );
-  return { threads, error, reload, remove };
+  return { threads, retentionDays, error, reload, remove };
 }
 
 /**
@@ -103,6 +108,8 @@ export function useChatThreads(
   };
   return {
     threads: list.threads,
+    /** How many days an unused thread is kept; null until the threads load. */
+    retentionDays: list.retentionDays,
     error: list.error,
     activeId: open.active,
     /** The open thread's title; "New chat" before a new one is named. */

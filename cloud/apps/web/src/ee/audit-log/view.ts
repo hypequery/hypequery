@@ -90,6 +90,20 @@ const KEY_KINDS: Readonly<Record<string, string>> = {
   management: "Management token",
 };
 
+const RETENTION_FIELDS = [
+  ["Request logs", "requestLogDays", "previousRequestLogDays"],
+  ["Chats", "chatDays", "previousChatDays"],
+  ["Audit log", "auditLogDays", "previousAuditLogDays"],
+] as const;
+
+/** Each period that changed, e.g. `Request logs 7 → 30 days`. */
+function retentionSummary(m: AuditMetadata): string {
+  return RETENTION_FIELDS.flatMap(([name, field, previous]) => {
+    const days = changed(text(m, previous), text(m, field));
+    return days ? [`${name} ${days} days`] : [];
+  }).join(" · ");
+}
+
 /** What changed, in one line, from the event's non-secret metadata. */
 export function auditEventSummary(event: Viewable): string {
   const m = event.metadata;
@@ -171,6 +185,7 @@ export function auditEventSummary(event: Viewable): string {
       .filter(Boolean)
       .join(" · ");
   }
+  if (event.action === "organization.retention_changed") return retentionSummary(m);
   if (event.action.startsWith("billing.")) {
     const from = text(m, "previousPlan");
     const to = text(m, "plan");

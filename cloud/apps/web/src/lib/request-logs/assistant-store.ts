@@ -16,6 +16,7 @@ import {
 import { db } from "@/db";
 import { member, user } from "@/db/auth-schema";
 import { assistantRequestLogs, projects } from "@/db/schema";
+import { retentionCutoff } from "@/lib/retention/cutoff";
 import {
   ASSISTANT_LOG_ERROR_OUTCOMES,
   assistantLogToolCalls,
@@ -42,7 +43,9 @@ export async function recordAssistantRequest(input: RecordAssistantRequestInput)
 }
 
 export type AssistantLogFilterOptions = {
-  readonly since: Date;
+  /** How far back to look; without it, as far as the organisation keeps request logs. */
+  readonly since?: Date;
+  readonly now?: Date;
   readonly cursor?: RequestLogCursor | null;
   readonly surface?: AssistantLogSurface;
   readonly target?: RequestLogTarget;
@@ -55,13 +58,13 @@ export type AssistantLogFilterOptions = {
 const log = assistantRequestLogs;
 const ERROR_OUTCOMES = ASSISTANT_LOG_ERROR_OUTCOMES;
 
-/** The project is always the first condition, as for gateway history. */
+/** The project is always the first condition and the period always applies, as for gateway history. */
 export function assistantLogFilter(projectId: string, options: AssistantLogFilterOptions): SQL {
   const search = options.search?.trim().slice(0, 128);
   const target = options.target;
   const filters = [
     eq(log.projectId, projectId),
-    gte(log.startedAt, options.since),
+    options.since ? gte(log.startedAt, options.since) : undefined,
     options.surface ? eq(log.surface, options.surface) : undefined,
     target?.kind === "published" ? isNull(log.draftId) : undefined,
     target?.kind === "draft" ? eq(log.draftId, target.draftId) : undefined,
@@ -90,19 +93,15 @@ export function assistantLogFilter(projectId: string, options: AssistantLogFilte
           ),
         )
       : undefined,
+    gte(log.startedAt, retentionCutoff(projectId, "requestLogs", options.now ?? new Date())),
   ].filter((filter) => filter !== undefined);
   return and(...filters)!;
 }
 
 export async function getAssistantLogOverview(
   projectId: string,
-  options: {
-    readonly now?: Date;
-    readonly limit?: number;
-  } & Partial<AssistantLogFilterOptions> = {},
+  options: { readonly limit?: number } & AssistantLogFilterOptions = {},
 ) {
-  const now = options.now ?? new Date();
-  const since = options.since ?? new Date(now.getTime() - 7 * 24 * 60 * 60 * 1_000);
   const limit = Math.max(1, Math.min(100, options.limit ?? 50));
   const rows = await db
     .select({
@@ -139,7 +138,7 @@ export async function getAssistantLogOverview(
       ),
     )
     .leftJoin(user, eq(user.id, member.userId))
-    .where(assistantLogFilter(projectId, { ...options, since }))
+    .where(assistantLogFilter(projectId, options))
     .orderBy(desc(log.startedAt), desc(log.requestId))
     .limit(limit + 1);
 
@@ -183,7 +182,6 @@ export async function getAssistantLogOverview(
         cacheStatus: "not-applicable" as const,
       })),
     ),
-    retentionDays: 7,
     nextCursor:
       rows.length > limit && pageRows.length
         ? encodeRequestLogCursor({

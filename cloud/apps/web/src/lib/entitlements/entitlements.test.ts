@@ -9,14 +9,16 @@ vi.mock("./license-public-keys", async () => ({
   LICENSE_PUBLIC_KEYS: [(await import("./license.fixtures")).TEST_PUBLIC_KEY],
 }));
 
+const PAID = ["audit-log-viewer", "audit-log-export", "custom-data-retention"];
+
 describe("plan entitlements", () => {
   it("pins what each plan includes", () => {
     expect(PLAN_ENTITLEMENTS).toEqual({
-      "cloud:beta": ["audit-log-viewer", "audit-log-export"],
-      "cloud:starter": ["audit-log-viewer", "audit-log-export"],
-      "cloud:pro": ["audit-log-viewer", "audit-log-export"],
+      "cloud:beta": PAID,
+      "cloud:starter": PAID,
+      "cloud:pro": PAID,
       oss: [],
-      "self-hosted:enterprise": ["audit-log-viewer", "audit-log-export"],
+      "self-hosted:enterprise": PAID,
     });
   });
 

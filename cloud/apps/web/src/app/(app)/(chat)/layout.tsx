@@ -5,6 +5,8 @@ import { ChatRouteShell } from "@/components/app/chat-route-shell";
 import { listPublishedThreads } from "@/lib/assistant/threads";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
+import { retentionDays } from "@/lib/retention/periods";
+import { readRetention } from "@/lib/retention/store";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 
@@ -23,8 +25,15 @@ export default async function ChatRouteLayout({ children }: { children: ReactNod
   if (!context || !target || !can(context.membership.role, "chat:ask"))
     return <ChatRouteShell chat={false}>{children}</ChatRouteShell>;
   const owner = { projectId: target.project.id, userId: context.session.user.id };
-  const [managedBy, threads] = await Promise.all([
+  const [managedBy, chatDays, threads] = await Promise.all([
     readManagedBy(target.project.id),
+    readRetention(context.organization.id).then(
+      (retention) => retentionDays(retention, "chats"),
+      (error: unknown) => {
+        console.error("Reading the chat retention period failed.", error);
+        return undefined;
+      },
+    ),
     // The sidebar opens with the member's chats; it fetches them again only after a change.
     listPublishedThreads(owner).then(
       (list): { threads: ThreadListItem[]; hasMore: boolean } => ({
@@ -46,6 +55,7 @@ export default async function ChatRouteLayout({ children }: { children: ReactNod
       chat
       chats={managedBy !== "code"}
       published={Boolean(target.project.currentRevision)}
+      {...(chatDays === undefined ? {} : { chatDays })}
       {...(threads && managedBy !== "code"
         ? { initialThreads: threads.threads, initialHasMore: threads.hasMore }
         : {})}

@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   target: vi.fn(),
   entry: vi.fn(),
   overview: vi.fn(),
+  retention: vi.fn(),
 }));
 vi.mock("@/db", () => ({ db: {} }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -21,11 +22,11 @@ vi.mock("@/lib/clickhouse/connection-store", () => ({ hasClickHouseConnection: a
 vi.mock("@/lib/deployments/drafts", () => ({ listProjectDrafts: async () => [] }));
 vi.mock("@/lib/deployments/impact/draft-impact", () => ({ readDraftBreakingWarning: vi.fn() }));
 vi.mock("@/lib/request-logs/assistant-store", () => ({ getAssistantLogOverview: vi.fn() }));
+vi.mock("@/lib/retention/store", () => ({ readRetention: mocks.retention }));
 vi.mock("@/lib/request-logs/tenant-activity", () => ({ getTenantActivity: vi.fn() }));
 vi.mock("@/lib/request-logs/store", () => ({
   getRequestLogEntry: mocks.entry,
   getRequestLogOverview: mocks.overview,
-  REQUEST_LOG_RETENTION_DAYS: 7,
 }));
 
 import Page from "./page";
@@ -33,6 +34,8 @@ import Page from "./page";
 const REQUEST_ID = "3f1d9c2e-5b4a-4c8d-9e7f-1a2b3c4d5e6f";
 const entry = { requestId: REQUEST_ID };
 type Props = {
+  retentionDays: number;
+  initialFilters: { timeRange: string };
   linkedRequest: { entry: unknown; notFoundMessage: string } | null;
 };
 const props = async (search: Record<string, string>) =>
@@ -48,10 +51,10 @@ beforeEach(() => {
   mocks.overview.mockResolvedValue({
     entries: [],
     summary: {},
-    retentionDays: 7,
     nextCursor: null,
   });
   mocks.entry.mockResolvedValue(entry);
+  mocks.retention.mockResolvedValue({ requestLogs: null, chats: null, auditLog: null });
 });
 
 describe("Logs ?request=", () => {
@@ -70,6 +73,21 @@ describe("Logs ?request=", () => {
     const { linkedRequest } = await props({ request: REQUEST_ID });
     expect(linkedRequest?.entry).toBeNull();
     expect(linkedRequest?.notFoundMessage).toContain("No request with this ID in Analytics");
+  });
+
+  it("goes back, and says it does, as far as the organisation keeps request logs", async () => {
+    mocks.entry.mockResolvedValue(null);
+    const byDefault = await props({ request: REQUEST_ID, range: "90d" });
+    expect(byDefault.retentionDays).toBe(7);
+    expect(byDefault.initialFilters.timeRange).toBe("7d");
+    expect(byDefault.linkedRequest?.notFoundMessage).toContain("last 7 days");
+
+    mocks.retention.mockResolvedValue({ requestLogs: 180, chats: null, auditLog: null });
+    const longer = await props({ request: REQUEST_ID, range: "90d" });
+    expect(mocks.retention).toHaveBeenLastCalledWith("org");
+    expect(longer.retentionDays).toBe(180);
+    expect(longer.initialFilters.timeRange).toBe("90d");
+    expect(longer.linkedRequest?.notFoundMessage).toContain("kept for 180 days");
   });
 
   it("ignores a malformed or missing ID without reading", async () => {

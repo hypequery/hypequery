@@ -144,7 +144,7 @@ export const CLOUD_ERRORS = {
     status: 404,
     category: "correctable_input",
     retryable: false,
-    hint: "Check the request ID and project: request history keeps seven days, and search it with `logs.query`.",
+    hint: "Check the request ID and project: request history goes back seven days unless the organisation set its own period. Search it with `logs.query`.",
     docsUrl: "https://hypequery.com/docs/errors/request-not-found",
   },
   TENANT_NOT_FOUND: {
@@ -1227,7 +1227,8 @@ export interface ConnectionsSetQueryHistoryOutput {
 /** Input for `logs.query`. */
 export interface LogsQueryInput {
   project: string;
-  range?: "1h" | "24h" | "7d";
+  /** How far back to look; 24h by default. A range longer than request logs are kept (retentionDays in the answer; 7 unless the organisation set its own) returns all that is kept. */
+  range?: "1h" | "24h" | "7d" | "30d" | "90d" | "365d";
   status?: "success" | "error";
   transport?: "rest" | "mcp";
   source?: "api" | "mcp" | "app";
@@ -3005,7 +3006,7 @@ export const OPERATIONS = {
   },
   "logs.query": {
     name: "logs.query",
-    summary: "Search the project's request history (7 days): who queried what, how long it took, and what failed.",
+    summary: "Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.",
     scope: "project",
     capability: "workspace:view",
     destructive: false,
@@ -3898,7 +3899,7 @@ export interface CloudClientOperations {
   };
   logs: {
     /**
-     * Search the project's request history (7 days): who queried what, how long it took, and what failed.
+     * Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.
      *
      * `GET /projects/{project}/logs` · project scope · needs `workspace:view`
      * Errors: FORBIDDEN, INTERNAL, INVALID_INPUT, INVALID_REQUEST_ORIGIN, PROJECT_NOT_FOUND, UNAUTHENTICATED

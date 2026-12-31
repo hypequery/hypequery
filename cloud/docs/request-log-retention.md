@@ -1,15 +1,15 @@
 # Request-log retention
 
-Request logs are kept for seven days in the instance's own Postgres, in two
-tables: `gateway_request_log` (REST and MCP data requests) and
-`assistant_request_log` (assistant turns). The period is the constant
-`REQUEST_LOG_RETENTION_DAYS` in `apps/web/scripts/cleanup-request-logs.mjs`.
-It is fixed in this release: there is no setting for it.
+Request logs are kept for seven days by default in the instance's own Postgres,
+in two tables: `gateway_request_log` (REST and MCP data requests) and
+`assistant_request_log` (assistant turns). With an enterprise licence an
+organisation can set its own period, from 1 to 365 days: see
+[custom periods](./data-retention.md#custom-periods).
 
 A `gateway_request_log` row stores the validated semantic query in
 `request_body`, **filter values included**. If your callers filter on personal
 data (an email address, a customer name), those values sit in this table for
-up to seven days. Response rows, headers and URL query strings are never
+as long as the row does. Response rows, headers and URL query strings are never
 stored.
 
 ## How old rows are deleted
@@ -20,13 +20,16 @@ job (`apps/web/src/lib/self-hosted/jobs.ts`) every hour, over the web
 service's own database connection (`DATABASE_URL`). Nothing else needs to be
 set up, and cleanup does not depend on someone opening the Logs page.
 
-- The job deletes both tables in bounded, oldest-first batches of 5,000 rows,
-  so it never holds one large transaction.
-- A row can outlive its seven days by up to an hour. The Logs page does not
-  show a row past seven days even before the job has removed it.
-- The job reads only `request_id` and `started_at` and returns a cutoff and a
-  deleted-row count. It never reads or logs row contents, request IDs, tenant
-  IDs or actor metadata.
+- The job deletes both tables in bounded batches of 5,000 rows, so it never
+  holds one large transaction. It looks project by project through the
+  `(project_id, started_at)` index, so rows an organisation keeps for longer
+  are not scanned on every run.
+- A row can outlive its period by up to an hour. The Logs page and `logs.query`
+  do not show a row past its period even before the job has removed it.
+- The job reads only `request_id`, `project_id` and `started_at`, with each
+  project's organisation and its saved period, and returns a deleted-row count.
+  It never reads or logs row contents, request IDs, tenant IDs or actor
+  metadata.
 - A failed run leaves rows in place and is tried again within the hour; the
   next successful run resumes from the oldest remaining row. The web
   service's log names a failed job, and the `scheduled_job` table holds each
@@ -49,10 +52,10 @@ this repository with dependencies installed, and
 REQUEST_LOG_RETENTION_DATABASE_URL=postgres://… pnpm --filter @hypequery-app/web request-logs:cleanup
 ```
 
-It prints one line with the cutoff and the number of rows deleted. The role in
-that URL needs `SELECT` on `request_id` and `started_at`, and `DELETE`, on both
-tables; it does not need to read `request_body`. Running it while the
-scheduler is also running is safe.
+It prints one line with the number of rows deleted. The role in that URL needs
+`SELECT` on `request_id`, `project_id` and `started_at`, and `DELETE`, on both
+tables, and `SELECT` on `project` and `organization_retention`; it does not need
+to read `request_body`. Running it while the scheduler is also running is safe.
 
 ## Validated bodies only
 
@@ -103,7 +106,7 @@ under the credential they act under.
   subject, and the store drops any value that is not a 64-character hex
   digest.
 - **Why not the subject.** The subject is your
-  identifier for your user, often an email, and a seven-day log readable by
+  identifier for your user, often an email, and a log readable by
   every Developer is a wider audience than the grant list. The log stores only
   the pseudonym, which is not the subject.
 - **How an Admin recognises a user.** A pseudonym alone means little, so the
@@ -141,11 +144,11 @@ project per minute are recorded by each web process.
 
 Logs takes `?tenant=<key>` (and `?user=<digest>`). Filtered to a tenant, it
 shows that tenant's calls, queries, discovery calls, distinct users, errors by
-code, datasets used and its users for the selected range (1h, 24h or 7d), from
-request history, with the same project-first filter as the list
-(`requestLogFilter`). A customer's page in Settings links to it. Like the
-history it reads, the view is best-effort; the usage ledger stays the billing
-record.
+code, datasets used and its users for the selected range (an hour up to
+the whole period), from request history, with the same project-first filter as
+the list (`requestLogFilter`). A customer's page in Settings links to it. Like
+the history it reads, the view is best-effort; the usage ledger stays the
+billing record.
 
 ## Assistant turns
 
@@ -153,7 +156,7 @@ The app's chat (draft and Published) and embedded chat each record one row per
 turn in `assistant_request_log`, shown on Logs under the source filter's
 **App chat** and **Embedded chat** options, with the same page permission
 (`workspace:view`) and project-first filter as data requests. The same
-`request-log-retention` job deletes them after seven days.
+`request-log-retention` job deletes them on the same period.
 
 - **Stored.** Organisation (read from the project in the insert, so a row
   can't name another organisation), project, surface, draft and thread IDs,

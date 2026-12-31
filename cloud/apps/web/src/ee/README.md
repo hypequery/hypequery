@@ -8,6 +8,7 @@ Everything in this directory is under the commercial licence in
 | `billing/` | Stripe subscriptions, checkout, the customer portal and the webhook | `cloud-billing` (hosted only) |
 | `agent-feedback/` | The weekly digest of agent feedback we send ourselves | `cloud-agent-feedback-digest` (hosted only) |
 | `audit-log/` | Reading the audit log: the viewer in Settings, `audit.list` and the CSV / NDJSON export. Recording stays open (`lib/audit`) | `audit-log-viewer`, `audit-log-export` |
+| `data-retention/` | Setting an organisation's own retention periods. The defaults, applying what is saved and returning to a default stay open (`lib/retention`) | `custom-data-retention` |
 
 ## Rules
 

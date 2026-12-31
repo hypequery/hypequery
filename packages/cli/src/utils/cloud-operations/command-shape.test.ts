@@ -40,7 +40,7 @@ describe('fields from the input schema', () => {
   });
 
   it('reads kinds, choices and nullability', () => {
-    expect(field('logs.query', 'range')).toMatchObject({ kind: 'string', choices: ['1h', '24h', '7d'], required: false });
+    expect(field('logs.query', 'range')).toMatchObject({ kind: 'string', choices: ['1h', '24h', '7d', '30d', '90d', '365d'], required: false });
     expect(field('logs.query', 'limit')).toMatchObject({ kind: 'integer' });
     expect(field('drafts.promote', 'expectedRevision')).toMatchObject({ kind: 'string', nullable: true, required: true });
     expect(field('customerLimits.set', 'requestsPerMinute')).toMatchObject({ kind: 'integer', nullable: true });
@@ -66,7 +66,7 @@ describe('parseFieldValue', () => {
   it('parses by kind and refuses what does not fit, naming the flag', () => {
     expect(parseFieldValue(field('logs.query', 'limit'), '10')).toBe(10);
     expect(() => parseFieldValue(field('logs.query', 'limit'), 'ten')).toThrow('--limit expects a whole number.');
-    expect(() => parseFieldValue(field('logs.query', 'range'), '1y')).toThrow('--range must be one of: 1h, 24h, 7d.');
+    expect(() => parseFieldValue(field('logs.query', 'range'), '1y')).toThrow('--range must be one of: 1h, 24h, 7d, 30d, 90d, 365d.');
     expect(parseFieldValue(field('customerLimits.set', 'requestsPerMinute'), 'null')).toBeNull();
     expect(parseFieldValue(field('permissionSets.create', 'datasets'), '"*"')).toBe('*');
     expect(() => parseFieldValue(field('permissionSets.create', 'datasets'), '{')).toThrow('--datasets expects JSON.');

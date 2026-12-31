@@ -39,10 +39,10 @@ describe("Logs with an assistant source", () => {
   it("lists assistant turns with caller, tenant, tools, outcome and tokens", () => {
     const html = renderToStaticMarkup(
       <RequestLogWorkspace
+        retentionDays={7}
         overview={{
           entries: [],
           summary: summarizeRequestLogs([]),
-          retentionDays: 7,
           nextCursor: null,
         }}
         assistantOverview={{
@@ -50,7 +50,6 @@ describe("Logs with an assistant source", () => {
           summary: summarizeRequestLogs([
             { status: 200, durationMs: 2_400, cacheStatus: "not-applicable" },
           ]),
-          retentionDays: 7,
           nextCursor: null,
         }}
         initialFilters={{

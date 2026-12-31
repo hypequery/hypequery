@@ -25,7 +25,7 @@ function fakeClient(threads: ThreadSummary[]) {
     ],
   };
   return {
-    listThreads: vi.fn(async () => threads),
+    threadList: vi.fn(async () => ({ threads, retentionDays: 30 })),
     getCatalog: vi.fn(async () => ({
       datasets: [],
       permissions: { starterPrompts: [], allowExport: false, showQuery: true },
@@ -86,7 +86,7 @@ describe("EmbedWorkspace", () => {
     expect(onThreadChange).toHaveBeenCalledWith("t3");
     // Not reloaded from the server: the chat that created the thread stays.
     expect(client.getThread).not.toHaveBeenCalled();
-    await waitFor(() => expect(client.listThreads).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.threadList).toHaveBeenCalledTimes(2));
   });
 
   it("opens a thread the host sets, and deletes one from the list", async () => {

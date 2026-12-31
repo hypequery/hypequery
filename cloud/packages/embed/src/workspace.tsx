@@ -141,7 +141,11 @@ export function EmbedWorkspace({
       {...threads.listProps}
       onSelect={select}
       onNew={() => select(null)}
-      footer="Private to you. Chats unused for 90 days are deleted."
+      footer={
+        threads.retentionDays === null
+          ? "Private to you."
+          : `Private to you. Chats unused for ${threads.retentionDays} ${threads.retentionDays === 1 ? "day" : "days"} are deleted.`
+      }
     />
   );
   // With the panel open, the thread sidebar waits for more room.

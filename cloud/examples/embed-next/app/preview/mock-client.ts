@@ -511,10 +511,13 @@ export function mockClient({
       await sleep(150);
       return catalog(allowExport);
     },
-    listThreads: async () =>
-      [...threads.values()]
+    listThreads: async () => (await client.threadList()).threads,
+    threadList: async () => ({
+      threads: [...threads.values()]
         .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))
         .map(({ id, title, lastActivityAt }) => ({ id, title, lastActivityAt })),
+      retentionDays: 90,
+    }),
     createThread: async () => {
       const id = crypto.randomUUID();
       const thread = { id, title: "New chat", lastActivityAt: new Date().toISOString(), items: [] };

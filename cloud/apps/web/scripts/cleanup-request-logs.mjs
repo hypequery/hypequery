@@ -1,7 +1,8 @@
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 
-export const REQUEST_LOG_RETENTION_DAYS = 7;
+import { RETENTION_PERIODS, retentionCutoffSql } from "./retention-periods.mjs";
+
 export const REQUEST_LOG_DELETE_BATCH_SIZE = 5_000;
 /**
  * Every request-history table, on one retention: gateway data requests and
@@ -9,13 +10,15 @@ export const REQUEST_LOG_DELETE_BATCH_SIZE = 5_000;
  */
 export const REQUEST_LOG_TABLES = Object.freeze(["gateway_request_log", "assistant_request_log"]);
 
-export function requestLogRetentionCutoff(now = new Date()) {
-  return new Date(now.getTime() - REQUEST_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1_000);
-}
-
+/**
+ * Deletes one batch past its organisation's period (`organization_retention`,
+ * or the default). It asks project by project, so each lookup is a short read
+ * of the (project_id, started_at) index: rows an organisation keeps for longer
+ * are never scanned. A row always has a project; both go together.
+ */
 export async function deleteExpiredRequestLogBatch(
   client,
-  cutoff,
+  now = new Date(),
   batchSize = REQUEST_LOG_DELETE_BATCH_SIZE,
   table = "gateway_request_log",
 ) {
@@ -28,17 +31,25 @@ export async function deleteExpiredRequestLogBatch(
   }
   const result = await client.query(
     `WITH expired AS (
-       SELECT request_id
-       FROM ${table}
-       WHERE started_at < $1
-       ORDER BY started_at ASC, request_id ASC
+       SELECT log.request_id
+       FROM project
+       LEFT JOIN organization_retention AS retention
+         ON retention.organization_id = project.organization_id
+       CROSS JOIN LATERAL (
+         SELECT request_id
+         FROM ${table}
+         WHERE project_id = project.id
+           AND started_at < ${retentionCutoffSql(RETENTION_PERIODS.requestLogs)}
+         ORDER BY started_at ASC
+         LIMIT $2
+       ) AS log
        LIMIT $2
      )
      DELETE FROM ${table} AS request_log
      USING expired
      WHERE request_log.request_id = expired.request_id
      RETURNING request_log.request_id`,
-    [cutoff, batchSize],
+    [now, batchSize],
   );
   return result.rowCount ?? 0;
 }
@@ -47,16 +58,15 @@ export async function enforceRequestLogRetention(
   client,
   { now = new Date(), batchSize = REQUEST_LOG_DELETE_BATCH_SIZE } = {},
 ) {
-  const cutoff = requestLogRetentionCutoff(now);
   let deleted = 0;
   for (const table of REQUEST_LOG_TABLES) {
     let batch;
     do {
-      batch = await deleteExpiredRequestLogBatch(client, cutoff, batchSize, table);
+      batch = await deleteExpiredRequestLogBatch(client, now, batchSize, table);
       deleted += batch;
     } while (batch === batchSize);
   }
-  return { cutoff, deleted };
+  return { deleted };
 }
 
 async function main() {
@@ -73,7 +83,6 @@ async function main() {
     console.log(
       JSON.stringify({
         event: "request_log_retention_complete",
-        cutoff: result.cutoff.toISOString(),
         deleted: result.deleted,
       }),
     );

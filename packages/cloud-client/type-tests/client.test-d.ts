@@ -39,7 +39,8 @@ void cloud.call('drafts.delete', input);
 void cloud.projects.get({ project: 'shop', confirm: true });
 
 // Enums stay literal.
-// @ts-expect-error range is "1h" | "24h" | "7d"
+void cloud.logs.query({ project: 'shop', range: '30d' });
+// @ts-expect-error range is one of the listed periods
 void cloud.logs.query({ project: 'shop', range: '2h' });
 
 // Unknown operations are rejected.

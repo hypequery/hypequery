@@ -22,7 +22,7 @@ timed-out queries, and MCP discovery calls, aren't counted.
   names. Rows are kept 400 days ([data retention](./data-retention.md)).
 
 It is separate from request logs, which are best effort and kept for seven days
-([request-log retention](./request-log-retention.md)).
+by default ([request-log retention](./request-log-retention.md)).
 
 ### Tenant and end user
 

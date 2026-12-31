@@ -46,7 +46,7 @@ minute per app instance, so a replayed expired token can't flood your
 history. The caller's response is the same whether or not a row was written.
 No request ID header is added to a refusal, which keeps refusals identical
 whether or not they were recorded. Rows follow request-log retention (seven
-days). The end user appears as their pseudonym, never their subject.
+days by default). The end user appears as their pseudonym, never their subject.
 
 ## What the caller sees
 

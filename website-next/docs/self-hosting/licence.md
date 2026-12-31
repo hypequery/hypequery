@@ -23,12 +23,13 @@ licence adds features that security and compliance teams ask for.
 | Usage limits set by us | None | None |
 | Audit log in the app, `audit.list` in the API and CLI | Events are recorded | Yes |
 | Audit log export, as CSV or NDJSON | No | Yes |
+| Your own periods for request logs, chats and the audit log | 7, 90 and 400 days | Yes |
 | Support | GitHub issues | By agreement |
 
 Everything that keeps your customers' data apart is open source, and so is
 every sign-in provider.
 
-Audit events are recorded on every instance and kept for 400 days, so a
+Audit events are recorded on every instance and kept for 400 days by default, so a
 licence added later shows the history you already have.
 
 ## Get a licence
@@ -62,7 +63,9 @@ Owners and Admins see the licence, and what it turns on, under
 1. From 30 days before, Owners and Admins see a notice in the app.
 2. For 14 days after the last day, enterprise features stay on.
 3. Then they turn off. Nothing else changes: the instance keeps running, and
-   no data is deleted.
+   no data is deleted early. [Retention periods you
+   set](/docs/self-hosting/configuration#what-is-kept-and-for-how-long) keep applying; all you
+   can do with one is return it to its default.
 
 To renew, replace the key and run `docker compose up -d`.
 

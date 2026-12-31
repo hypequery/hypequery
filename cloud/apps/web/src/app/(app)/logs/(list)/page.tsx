@@ -10,11 +10,7 @@ import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 import { setupRoute } from "@/lib/onboarding/stage";
 import { readDraftBreakingWarning } from "@/lib/deployments/impact/draft-impact";
 import { parseRequestLogQuery } from "@/lib/request-logs/query";
-import {
-  getRequestLogEntry,
-  getRequestLogOverview,
-  REQUEST_LOG_RETENTION_DAYS,
-} from "@/lib/request-logs/store";
+import { getRequestLogEntry, getRequestLogOverview } from "@/lib/request-logs/store";
 import { getAssistantLogOverview } from "@/lib/request-logs/assistant-store";
 import { summarizeRequestLogs } from "@/lib/request-logs/model";
 import { getTenantActivity } from "@/lib/request-logs/tenant-activity";
@@ -22,6 +18,9 @@ import { canViewRequestLogBodies } from "@/lib/request-logs/visibility";
 import { parseRequestId, REQUEST_LOG_PARAM } from "@/lib/request-logs/request-id";
 import { WorkspaceAccessNotice } from "@/components/app/workspace-access-notice";
 import { can } from "@/lib/organizations/capabilities";
+import { retentionDays } from "@/lib/retention/periods";
+import { readRetention } from "@/lib/retention/store";
+import { plural } from "@/lib/text/format";
 
 export const metadata: Metadata = { title: "Logs" };
 export const dynamic = "force-dynamic";
@@ -37,8 +36,12 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   const target = await getDefaultDeploymentTarget(context.organization.id, requestHeaders);
   if (!target) redirect(setupRoute({ organization: context, target }));
 
-  const params = await searchParams;
-  const query = parseRequestLogQuery(params);
+  const [params, retention] = await Promise.all([
+    searchParams,
+    readRetention(context.organization.id),
+  ]);
+  const keptDays = retentionDays(retention, "requestLogs");
+  const query = parseRequestLogQuery(params, keptDays);
   // `?request=<id>` opens one request in the side panel: what a
   // support person follows from a request ID a customer quotes, or from a
   // failed dashboard tile. It is read on its own, whatever the filters show.
@@ -67,7 +70,6 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       ? Object.freeze({
           entries: [],
           summary: summarizeRequestLogs([]),
-          retentionDays: 7,
           nextCursor: null,
         })
       : getRequestLogOverview(target.project.id, {
@@ -124,6 +126,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
     <RequestLogWorkspace
       key={`${target.project.id}:${JSON.stringify(params)}`}
       overview={overview}
+      retentionDays={keptDays}
       initialFilters={{
         query: query.search ?? "",
         timeRange: query.range,
@@ -158,7 +161,7 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
         linkedRequestId
           ? {
               entry: linkedEntry,
-              notFoundMessage: `No request with this ID in ${target.project.name}'s last ${REQUEST_LOG_RETENTION_DAYS} days. Check the project, and that the ID came from this environment: request history is best-effort and kept for ${REQUEST_LOG_RETENTION_DAYS} days.`,
+              notFoundMessage: `No request with this ID in ${target.project.name}'s last ${plural(keptDays, "day")}. Check the project, and that the ID came from this environment: request history is best-effort and kept for ${plural(keptDays, "day")}.`,
             }
           : null
       }

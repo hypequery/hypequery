@@ -454,6 +454,9 @@
     "PUT /api/settings/dashboard-cache": {
       "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."
     },
+    "PUT /api/settings/data-retention": {
+      "exempt": "A shorter period permanently deletes data, so a person confirms it on the page"
+    },
     "POST /api/clickhouse/connection/unbounded-checks": {
       "exempt": "Item 22: an Owner or Admin's consent, given on screen after a warning, to run checks without ClickHouse limits; never a model's or a script's choice."
     },
@@ -883,6 +886,9 @@
     },
     "app/(app)/settings/dashboards/page.tsx": {
       "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."
+    },
+    "app/(app)/settings/data-retention/page.tsx": {
+      "exempt": "The form for PUT /api/settings/data-retention, which is exempt"
     },
     "app/(app)/settings/keys/page.tsx": {
       "operation": "releases.get"

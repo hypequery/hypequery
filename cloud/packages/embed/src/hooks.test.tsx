@@ -35,7 +35,10 @@ const analysis = {
 /** A client with only what each hook calls; tests override the parts they need. */
 function fakeClient(overrides: Record<string, unknown> = {}) {
   return {
-    listThreads: vi.fn(async () => [{ id: "t1", title: "Revenue", lastActivityAt: today }]),
+    threadList: vi.fn(async () => ({
+      threads: [{ id: "t1", title: "Revenue", lastActivityAt: today }],
+      retentionDays: 30,
+    })),
     deleteThread: vi.fn(async () => undefined),
     getThread: vi.fn(async (id: string) => ({
       id,
@@ -92,7 +95,7 @@ describe("useThreads", () => {
 
   it("reports a failed load", async () => {
     const client = fakeClient({
-      listThreads: vi.fn(async () => Promise.reject(new Error("Nope."))),
+      threadList: vi.fn(async () => Promise.reject(new Error("Nope."))),
     });
     const { result } = renderHook(() => useThreads(), { wrapper: wrapperFor(client) });
     await waitFor(() => expect(result.current.error).toBe("Nope."));
@@ -446,7 +449,7 @@ describe("useChatThreads", () => {
     expect(await within(chat).findByText("Forty.")).toBeTruthy();
     expect(onThreadChange).toHaveBeenLastCalledWith("t9");
     expect(client.getThread).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(client.listThreads).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.threadList).toHaveBeenCalledTimes(2));
   });
 
   it("opens the thread a host controls", async () => {

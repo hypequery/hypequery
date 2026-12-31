@@ -245,12 +245,7 @@ describe("assistant request log", () => {
     });
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
     try {
-      await deleteExpiredRequestLogBatch(
-        pool,
-        new Date(Date.now() - 7 * 24 * 60 * 60 * 1_000),
-        100,
-        "assistant_request_log",
-      );
+      await deleteExpiredRequestLogBatch(pool, new Date(), 100, "assistant_request_log");
     } finally {
       await pool.end();
     }

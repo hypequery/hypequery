@@ -32,6 +32,7 @@ describe("DraftBreakingWarning", () => {
               fields: ["orders.revenue"],
             },
           ],
+          days: 7,
           truncated: false,
         }}
       />,
@@ -52,6 +53,7 @@ describe("DraftBreakingWarning", () => {
           draftName: "drop-revenue",
           fields: [field],
           callers: [],
+          days: 7,
           truncated: false,
         }}
       />,

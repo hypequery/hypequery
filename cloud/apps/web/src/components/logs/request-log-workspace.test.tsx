@@ -124,13 +124,13 @@ const EMPTY_OVERVIEW = {
     p95DurationMs: null,
     cacheHitRate: null,
   },
-  retentionDays: 7,
   nextCursor: null,
 };
 
 function mount(linkedRequest: LinkedRequest = null, assistant = false) {
   return render(
     <RequestLogWorkspace
+      retentionDays={7}
       overview={EMPTY_OVERVIEW}
       assistantOverview={assistant ? EMPTY_OVERVIEW : null}
       initialFilters={{

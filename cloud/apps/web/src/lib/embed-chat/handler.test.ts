@@ -27,6 +27,7 @@ const THREADS = { ...OWNER, accessKey: threadAccessKey("ps-1", []) };
 function setup(overrides: Record<string, unknown> = {}) {
   const store = {
     listThreads: vi.fn(async () => []),
+    threadRetentionDays: vi.fn(async () => 30),
     createThread: vi.fn(async (_o, title: string) => ({ id: ID, title })),
     readThread: vi.fn(async () => ({ id: ID, title: "t", messageCount: 2, messages: [] })),
     deleteThread: vi.fn(async () => true),

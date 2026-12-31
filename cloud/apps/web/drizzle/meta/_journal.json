@@ -8,6 +8,13 @@
       "when": 1797686729378,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798485375221,
+      "tag": "0001_organization_retention",
+      "breakpoints": true
     }
   ]
 }

@@ -34,7 +34,7 @@ Two things in the repository are outside this model:
 | API keys and deploy keys | Postgres (`gateway_credential`, `deployment_credential`), as domain-separated SHA-256 hashes | A forged or stolen key acts as a customer |
 | The web service's own secrets (identity-provider client secrets, refresh tokens) | Postgres, AES-256-GCM under `HYPEQUERY_WEB_SECRETS_KEYS` in `web.env` | Disclosure of those secrets |
 | Team sessions and end-user (embed) tokens | Signed with `BETTER_AUTH_SECRET` and `EMBED_TOKEN_SIGNING_KEYS` in `web.env` | A forged session or token acts as a member or as any tenant |
-| Request history | Postgres (`gateway_request_log`), kept 7 days | Leaking query arguments, which can hold customer data |
+| Request history | Postgres (`gateway_request_log`), kept 7 days by default | Leaking query arguments, which can hold customer data |
 | The instance's own secrets | The env files beside `docker-compose.yml` (`web.env`, `executor.env`, `postgres.env`) | Control of the instance |
 
 ## Actors

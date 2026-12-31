@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { plural } from "@/lib/text/format";
 import { actorCan, defineOperation, type OperationActor } from "./define";
 import { OperationError } from "./errors";
 import { record, uuid } from "./utils/shapes";
@@ -10,14 +11,19 @@ const records = z.array(record);
 export const logsQuery = defineOperation({
   name: "logs.query",
   summary:
-    "Search the project's request history (7 days): who queried what, how long it took, and what failed.",
+    "Search the project's request history, as far back as the organisation keeps it: who queried what, how long it took, and what failed.",
   scope: "project",
   capability: "workspace:view",
   destructive: false,
   http: { method: "GET", path: "/projects/{project}/logs" },
   input: z.object({
     project: z.string(),
-    range: z.enum(["1h", "24h", "7d"]).optional(),
+    range: z
+      .enum(["1h", "24h", "7d", "30d", "90d", "365d"])
+      .optional()
+      .describe(
+        "How far back to look; 24h by default. A range longer than request logs are kept (retentionDays in the answer; 7 unless the organisation set its own) returns all that is kept.",
+      ),
     status: z.enum(["success", "error"]).optional(),
     transport: z.enum(["rest", "mcp"]).optional(),
     source: z.enum(["api", "mcp", "app"]).optional(),
@@ -38,30 +44,36 @@ export const logsQuery = defineOperation({
   }),
   errors: [],
   handler: async ({ actor, project }, input) => {
-    const [{ parseRequestLogQuery }, { getRequestLogOverview }] = await Promise.all([
-      import("@/lib/request-logs/query"),
-      import("@/lib/request-logs/store"),
-    ]);
+    const [{ parseRequestLogQuery }, { getRequestLogOverview }, { readProjectRetentionDays }] =
+      await Promise.all([
+        import("@/lib/request-logs/query"),
+        import("@/lib/request-logs/store"),
+        import("@/lib/retention/store"),
+      ]);
+    const retentionDays = await readProjectRetentionDays(project.project.id, "requestLogs");
     // The page's own filter parser, given the filters as the page would.
-    const query = parseRequestLogQuery({
-      range: input.range,
-      status: input.status,
-      transport: input.transport,
-      source: input.source,
-      target: input.target,
-      draft: input.draft,
-      outcome: input.outcome,
-      dataset: input.dataset,
-      tenant: input.tenant,
-      q: input.q,
-      cursor: input.cursor,
-    });
+    const query = parseRequestLogQuery(
+      {
+        range: input.range,
+        status: input.status,
+        transport: input.transport,
+        source: input.source,
+        target: input.target,
+        draft: input.draft,
+        outcome: input.outcome,
+        dataset: input.dataset,
+        tenant: input.tenant,
+        q: input.q,
+        cursor: input.cursor,
+      },
+      retentionDays,
+    );
     const overview = await getRequestLogOverview(project.project.id, {
       ...query,
       limit: input.limit,
       ...(await logVisibility(actor)),
     });
-    return overview;
+    return { ...overview, retentionDays };
   },
 });
 
@@ -102,20 +114,22 @@ export const logsGet = defineOperation({
   }),
   errors: ["REQUEST_NOT_FOUND"],
   handler: async ({ actor, project }, input) => {
-    const { getRequestLogEntry, REQUEST_LOG_RETENTION_DAYS } =
-      await import("@/lib/request-logs/store");
-    const entry = await getRequestLogEntry(
-      project.project.id,
-      input.requestId.toLowerCase(),
-      await logVisibility(actor),
-    );
+    const [{ getRequestLogEntry }, { readProjectRetentionDays }] = await Promise.all([
+      import("@/lib/request-logs/store"),
+      import("@/lib/retention/store"),
+    ]);
+    const visibility = await logVisibility(actor);
+    const [entry, retentionDays] = await Promise.all([
+      getRequestLogEntry(project.project.id, input.requestId.toLowerCase(), visibility),
+      readProjectRetentionDays(project.project.id, "requestLogs"),
+    ]);
     if (!entry) {
       throw new OperationError(
         "REQUEST_NOT_FOUND",
-        `No request ${input.requestId} in this project's last ${REQUEST_LOG_RETENTION_DAYS} days.`,
+        `No request ${input.requestId} in this project's last ${plural(retentionDays, "day")}.`,
       );
     }
-    return { entry, retentionDays: REQUEST_LOG_RETENTION_DAYS };
+    return { entry, retentionDays };
   },
 });
 

@@ -21,15 +21,16 @@ import {
   releaseTurn,
 } from "@/lib/embed-chat/store";
 import { messagesToday, reserveMessage } from "@/lib/embed-chat/usage-store";
-import { CHAT_THREAD_RETENTION_MS } from "@/lib/chat/turn-limits";
+import { RETENTION_PERIODS } from "@/lib/retention/periods";
 import {
   deleteDeletedEmbedThreadBatch,
   deleteExpiredThreadBatch,
   deletedEmbedThreadCutoff,
-  embedThreadRetentionCutoff,
 } from "../../scripts/cleanup-embed-threads.mjs";
 import { threadAccessKey } from "@/lib/embed-chat/thread-access";
 import { purgeIsolationRows, seedOrganisation, type SeededOrganisation } from "./fixtures";
+
+const RETENTION_MS = RETENTION_PERIODS.chats.defaultDays * 24 * 60 * 60 * 1_000;
 
 let acme: SeededOrganisation;
 let globex: SeededOrganisation;
@@ -207,7 +208,7 @@ describe("embedded chat threads (real Postgres)", () => {
     const thread = await createThread(owner("dave"), "Old");
     await db
       .update(embedThreads)
-      .set({ lastActivityAt: new Date(Date.now() - CHAT_THREAD_RETENTION_MS - 60_000) })
+      .set({ lastActivityAt: new Date(Date.now() - RETENTION_MS - 60_000) })
       .where(eq(embedThreads.id, thread.id));
     expect(await readThread(owner("dave"), thread.id)).toBeNull();
     expect((await listThreads(owner("dave"))).length).toBe(0);
@@ -217,7 +218,7 @@ describe("embedded chat threads (real Postgres)", () => {
     const client = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
     try {
       expect(
-        await deleteExpiredThreadBatch(client, embedThreadRetentionCutoff(), 100, "embed_thread"),
+        await deleteExpiredThreadBatch(client, new Date(), 100, "embed_thread"),
       ).toBeGreaterThanOrEqual(1);
     } finally {
       await client.end();

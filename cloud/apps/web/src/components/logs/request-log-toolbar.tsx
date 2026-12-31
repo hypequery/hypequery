@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { REQUEST_LOG_RANGES } from "@/lib/request-logs/query";
+import type { RequestLogRange } from "@/lib/request-logs/query";
 import { parseRequestId } from "@/lib/request-logs/request-id";
 import { cn } from "@/lib/utils";
 import {
@@ -78,6 +78,7 @@ function targetOptions(target: RequestLogTargetFilter): FilterOption[] {
 /** Logs' search box, filters and time range. */
 export function RequestLogToolbar({
   filters,
+  ranges,
   assistant,
   target,
   onFilter,
@@ -85,6 +86,8 @@ export function RequestLogToolbar({
   onRequest,
 }: {
   filters: Required<RequestLogFilters>;
+  /** The time ranges to pick from, up to how long request logs are kept. */
+  ranges: readonly RequestLogRange[];
   /** Assistant turns are listed: the filters only data requests have are left out. */
   assistant: boolean;
   target: RequestLogTargetFilter;
@@ -174,7 +177,7 @@ export function RequestLogToolbar({
             aria-label="Time range"
             className="rounded-md border border-border bg-card p-0.5"
           >
-            {REQUEST_LOG_RANGES.map((range) => (
+            {ranges.map((range) => (
               <TabsTrigger
                 key={range}
                 value={range}

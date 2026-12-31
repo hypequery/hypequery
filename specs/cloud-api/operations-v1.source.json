@@ -1,4 +1,4 @@
 {
   "note": "Written by `pnpm --filter @hypequery/cloud-client spec:update`. Do not edit operations-v1.json by hand: change the operations in cloud/apps/web/src/lib/operations, then see README.md.",
-  "sha256": "d5ae4a7906e3873fc3c76c44af15f8a6d7d6a121e3ee31318680f0e2855d3460"
+  "sha256": "5236f6c1a5937063fa82c6382a0a08c91dfc393b9872ba6496b87a74cab0a9a9"
 }

@@ -47,6 +47,7 @@ export function SettingsNavigation({
   canManageOrganization,
   canManageKeys,
   canReadAudit = false,
+  canManageRetention = false,
   canViewAccess = false,
   canViewLicense = false,
   children,
@@ -55,6 +56,8 @@ export function SettingsNavigation({
   canManageOrganization: boolean;
   canManageKeys: boolean;
   canReadAudit?: boolean;
+  /** How long the organisation keeps its history. */
+  canManageRetention?: boolean;
   /** Customer access: who sees which customer's rows. */
   canViewAccess?: boolean;
   /** The instance's licence: Admins of a self-hosted instance. */
@@ -92,6 +95,9 @@ export function SettingsNavigation({
       ? [{ href: "/settings/members", label: "Organisation & members", group: organisation }]
       : []),
     ...(canReadAudit ? [{ href: "/settings/audit", label: "Audit log", group: organisation }] : []),
+    ...(canManageRetention
+      ? [{ href: "/settings/data-retention", label: "Data retention", group: organisation }]
+      : []),
     ...(canViewLicense
       ? [{ href: "/settings/licence", label: "Licence", group: "This instance" }]
       : []),

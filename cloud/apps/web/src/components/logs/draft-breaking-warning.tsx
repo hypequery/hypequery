@@ -4,6 +4,7 @@ import { RiErrorWarningLine as AlertTriangle } from "@remixicon/react";
 import { draftReviewHref } from "@/components/app/workspace-selection";
 import { Button } from "@/components/ui/button";
 import type { DraftBreakingWarning as Warning } from "@/lib/deployments/impact/draft-impact";
+import { plural } from "@/lib/text/format";
 
 function list(items: readonly string[], limit = 3) {
   const shown = items.slice(0, limit);
@@ -54,8 +55,8 @@ export function DraftBreakingWarning({ warning }: { warning: Warning }) {
               ))}
             </ul>
             <p className="text-muted-foreground">
-              From Published requests in the last 7 days, matched on the dataset, measures,
-              dimensions and filters each request named.
+              From Published requests in the last {plural(warning.days, "day")}, matched on the
+              dataset, measures, dimensions and filters each request named.
               {warning.truncated ? " Only the most recent query shapes were checked." : ""}
             </p>
           </>
@@ -63,7 +64,7 @@ export function DraftBreakingWarning({ warning }: { warning: Warning }) {
           <p className="text-muted-foreground">
             Draft <span className="font-mono">{warning.draftName}</span> has breaking changes (
             <span className="font-mono">{list(fields)}</span>), but no API key or MCP client used
-            them on Published in the last 7 days.
+            them on Published in the last {plural(warning.days, "day")}.
           </p>
         )}
       </div>
