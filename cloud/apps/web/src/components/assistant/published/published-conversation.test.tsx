@@ -181,3 +181,13 @@ it("says nothing when the assistant can answer", () => {
   expect(chat.disabled).toBe(false);
   expect(chat.starters?.length).toBeGreaterThan(0);
 });
+
+it("doesn't offer chat after the first publish when the assistant can't answer", () => {
+  const welcome = { host: null, datasets: [] };
+  const view = render(conversation({ welcome, assistantUnavailable: KEY }));
+  expect(screen.getByRole("dialog", { name: "You're live" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Chat to your data/ })).toBeNull();
+  view.unmount();
+  render(conversation({ welcome }));
+  expect(screen.getByRole("button", { name: /Chat to your data/ })).toBeTruthy();
+});

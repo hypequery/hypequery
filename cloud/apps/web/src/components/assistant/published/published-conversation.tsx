@@ -212,12 +212,15 @@ export function PublishedConversation({
         {welcome && published ? (
           <YoureLiveDialog
             canConnect={Boolean(welcome.connection)}
-            onChat={() =>
-              window.requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLTextAreaElement>('[data-slot="assistant-chat"] textarea')
-                  ?.focus(),
-              )
+            onChat={
+              assistantUnavailable !== null
+                ? null
+                : () =>
+                    window.requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLTextAreaElement>('[data-slot="assistant-chat"] textarea')
+                        ?.focus(),
+                    )
             }
           />
         ) : null}

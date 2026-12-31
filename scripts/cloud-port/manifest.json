@@ -1369,6 +1369,8 @@
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
     "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts. Carries the subset's unscoped datasets.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Covers an instance with no AI key.",
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": "Doesn't offer chat when the assistant has no key.",
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
     "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/semantic-draft/setup/code-export-setup.tsx": "Uses the shared file download.",
@@ -4075,14 +4077,6 @@
     "apps/web/src/components/semantic-draft/review/draft-update-skeleton.tsx": {
       "mode": "100644",
       "blob": "308bf23eeb7b8744dc2a29769ed26016527b4d42"
-    },
-    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": {
-      "mode": "100644",
-      "blob": "3c36554de96273fc3bdf9216dcc190304ec1df61"
-    },
-    "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": {
-      "mode": "100644",
-      "blob": "6b986bef7b3b336d147cdf9312821c0cfa93e614"
     },
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.test.ts": {
       "mode": "100644",
