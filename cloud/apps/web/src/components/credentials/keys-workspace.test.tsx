@@ -42,7 +42,7 @@ beforeEach(() => {
       roles: [],
       scopes: ["mcp:invoke"],
       tenantAuthority: { kind: "trusted-server" },
-      tokenPrefix: "hqgw_v1_abc",
+      tokenPrefix: "hqgw_v1_abc…",
       createdAt: "2026-11-01T00:00:00Z",
       expiresAt: future,
       lastUsedAt: null,
@@ -54,7 +54,7 @@ beforeEach(() => {
       id: "d1",
       label: "GitHub Actions",
       scope: "deploy:submit",
-      tokenPrefix: "hqdp_v1_xyz",
+      tokenPrefix: "hqdp_v1_xyz…",
       createdAt: "2026-11-02T00:00:00Z",
       expiresAt: future,
       lastUsedAt: null,
@@ -97,7 +97,7 @@ describe("KeysWorkspace", () => {
     await user.click(screen.getByRole("button", { name: "Options for GitHub Actions" }));
     await user.click(await screen.findByRole("menuitem", { name: /Revoke/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Update your CI first/)).toBeTruthy();
+    expect(within(dialog).getByText(/stop working straight away/)).toBeTruthy();
     expect(api.revoke).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(api.revoke).toHaveBeenCalledWith("deploy", "d1"));
@@ -123,7 +123,7 @@ describe("CreateKeyDialog", () => {
       roles: ["finance"],
       scopes: ["mcp:invoke"],
       tenantAuthority: { kind: "bound", tenants: ["acme"] },
-      tokenPrefix: "hqgw_v1_new",
+      tokenPrefix: "hqgw_v1_new…",
       createdAt: "2026-11-20T00:00:00Z",
       expiresAt: future,
       lastUsedAt: null,
@@ -183,7 +183,7 @@ describe("CreateKeyDialog", () => {
       id: "d2",
       label: "CI",
       scope: "deploy:submit",
-      tokenPrefix: "hqdp_v1_new",
+      tokenPrefix: "hqdp_v1_new…",
       createdAt: "2026-11-20T00:00:00Z",
       expiresAt: future,
       lastUsedAt: null,

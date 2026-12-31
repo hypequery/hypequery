@@ -253,8 +253,8 @@ export function CreateKeyDialog({
                   label="Customers"
                   hint={
                     customerMode === "any"
-                      ? "Your server checks who's signed in and names their customer in x-hypequery-tenant-id on each request. Data that isn't per customer needs no header."
-                      : "The key only ever sees these customers' rows. With several, each request names one."
+                      ? "Each request names the customer in the x-hypequery-tenant-id header."
+                      : "Only these customers' rows. With several, each request names one."
                   }
                 >
                   <Select
@@ -284,20 +284,12 @@ export function CreateKeyDialog({
               </>
             ) : null}
 
-            {type === "deploy" ? (
-              <p className="text-base text-muted-foreground">
-                Lets <code className="font-mono">hypequery deploy</code> publish to this project. It
-                can&apos;t query data.
-              </p>
-            ) : null}
-
             {type === "api" || type === "signing" ? (
               <section aria-label="Access" className="space-y-2">
                 <p className="text-base font-medium text-foreground">Access</p>
                 {type === "signing" ? (
                   <p className="text-base text-muted-foreground">
-                    Tokens this key signs act with these roles and scopes, narrowed by each
-                    token&apos;s permission set and customer.
+                    The most a token signed with this key can do.
                   </p>
                 ) : null}
                 <KeyAccessFields

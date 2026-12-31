@@ -67,9 +67,7 @@ function FieldGroup({
         />
         <span>
           All {kind}, including ones added later
-          <span className="block text-text-dim">
-            Untick to choose; new {kind} then stay hidden until you add them.
-          </span>
+          <span className="block text-text-dim">Untick to pick which ones.</span>
         </span>
       </label>
       {selection.all && fields.some((field) => field.sensitive) ? (
@@ -172,7 +170,7 @@ export function DatasetAccess({
   const summary = !value.included
     ? "Hidden"
     : !dataset
-      ? "Not in the Published model"
+      ? "Not published"
       : hidden === 0
         ? `All ${total} fields`
         : `${total - hidden} of ${total} fields · ${hidden} hidden`;
@@ -207,7 +205,7 @@ export function DatasetAccess({
             ) : null}
             <span className="font-mono text-base font-medium text-foreground">{name}</span>
             {dataset && !dataset.tenantScoped ? (
-              <Badge tone="warning">Same rows for every tenant</Badge>
+              <Badge tone="warning">Same rows for every customer</Badge>
             ) : null}
             {!dataset ? <Badge>Not published</Badge> : null}
           </Button>

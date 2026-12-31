@@ -132,8 +132,8 @@ describe("readonlyAccessReport", () => {
   });
 
   it("explains each readonly level in one line", () => {
-    expect(readonlyLevelSummary(2)).toMatch(/Recommended/);
-    expect(readonlyLevelSummary(1)).toMatch(/refuses hypequery's per-query limits/);
+    expect(readonlyLevelSummary(2)).toMatch(/read-only/);
+    expect(readonlyLevelSummary(1)).toMatch(/profile limits apply/);
     expect(readonlyLevelSummary(0)).toMatch(/can write/);
   });
 

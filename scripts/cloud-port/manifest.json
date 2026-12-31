@@ -1372,8 +1372,12 @@
     "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": "Covers a missing default database.",
     "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": "Fixed in Core after the port: a missing default database is dropped from the selection (PR #1169 review).",
     "apps/web/src/components/credentials/create-key-dialog.tsx": "Shows a new key in its own component, and uses the shared field and helpers.",
+    "apps/web/src/components/credentials/key-access-fields.test.tsx": "Plainer settings wording.",
+    "apps/web/src/components/credentials/key-access-fields.tsx": "Plainer settings wording.",
     "apps/web/src/components/credentials/key-audience.ts": "A first request selects a dimension where the dataset has no measures.",
     "apps/web/src/components/credentials/keys-api.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/credentials/keys-model.ts": "Plainer settings wording.",
+    "apps/web/src/components/credentials/keys-workspace.test.tsx": "Plainer settings wording.",
     "apps/web/src/components/credentials/keys-workspace.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/credentials/test-key-button.test.tsx": "Tests the roles and scopes a key asks for, and a request without measures.",
     "apps/web/src/components/credentials/test-key-button.tsx": "Uses the shared request helper.",
@@ -1411,6 +1415,8 @@
     "apps/web/src/components/deployments/rollback-to-previous.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/deployments/use-deployment-status-refresh.ts": "Reads the tab's visibility through use-document-visible.ts.",
     "apps/web/src/components/embed-admin/add-customer-dialog.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/embed-admin/customer-access-model.test.ts": "Key prefixes already end in an ellipsis.",
+    "apps/web/src/components/embed-admin/customer-detail.test.tsx": "Plainer settings wording.",
     "apps/web/src/components/embed-admin/customer-detail.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-mcp-users.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-users.tsx": "Uses the shared request, action and loading helpers.",
@@ -1521,6 +1527,7 @@
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.test.tsx": "A save confirms with a toast.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
+    "apps/web/src/components/settings/usage-tables.tsx": "Plainer settings wording.",
     "apps/web/src/components/ui/copyable-code-block.tsx": "Renders the code block shared with the embed.",
     "apps/web/src/components/ui/field.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/ui/page-section.tsx": "Long explanations are behind an info icon.",
@@ -1856,6 +1863,8 @@
     "packages/execution-contract/src/request.ts": "Fixed in Core after the port: a rejected key no longer enters the error path, and the project ID check moved to project-id.ts (PR #1144 review).",
     "packages/execution-contract/src/response.ts": "Fixed in Core after the port: a rejected key no longer enters the error path (PR #1144 review).",
     "packages/onboard-engine/package.json": "This repository's address.",
+    "packages/onboard-engine/src/access-profile.test.ts": "Plainer settings wording.",
+    "packages/onboard-engine/src/access-profile.ts": "Plainer settings wording.",
     "packages/onboard-engine/src/column-semantics-current-rows.test.ts": "New in Core: a current-rows breakdown ignores unmerged old versions and can read a MATERIALIZED column (on real ClickHouse when CLICKHOUSE_LOCAL_BINARY is set).",
     "packages/onboard-engine/src/column-semantics-sql.ts": "Fixed in Core after the port: unit and status breakdowns of a current-rows dataset read FINAL rows with the deletion or sign filter, as the measure verifier does, in their own WHERE so ALIAS and MATERIALIZED columns stay readable (PR #1145 review).",
     "packages/onboard-engine/src/grain-checks.test.ts": "New in Core: grain checks run against a qualified table and still refuse an unsafe source.",
@@ -3441,25 +3450,9 @@
       "mode": "100644",
       "blob": "4cbba189ba67718e6545792292099533b3809925"
     },
-    "apps/web/src/components/credentials/key-access-fields.test.tsx": {
-      "mode": "100644",
-      "blob": "aaa14efa63708843474c1fe639d011872e9e615c"
-    },
-    "apps/web/src/components/credentials/key-access-fields.tsx": {
-      "mode": "100644",
-      "blob": "9e95987fa1f1a4a5937240c9dc0ee6cde429cfb7"
-    },
     "apps/web/src/components/credentials/keys-model.test.ts": {
       "mode": "100644",
       "blob": "085678e9084b55358d62fc93dd15db01928137f7"
-    },
-    "apps/web/src/components/credentials/keys-model.ts": {
-      "mode": "100644",
-      "blob": "5f90d29393e1419498f5acf715b524609c530a65"
-    },
-    "apps/web/src/components/credentials/keys-workspace.test.tsx": {
-      "mode": "100644",
-      "blob": "08b50e5770b61d647432c13bf7095c9250c1d834"
     },
     "apps/web/src/components/customer-context/context-model.test.ts": {
       "mode": "100644",
@@ -3765,17 +3758,9 @@
       "mode": "100644",
       "blob": "61076a1fcc874d08c8e0b417645736a5ff3b737d"
     },
-    "apps/web/src/components/embed-admin/customer-access-model.test.ts": {
-      "mode": "100644",
-      "blob": "10c5cdb85c658390b654b3739bdd14bf443f87df"
-    },
     "apps/web/src/components/embed-admin/customer-access-model.ts": {
       "mode": "100644",
       "blob": "3a8f437bd486404fc8372e1c29312802d51e2047"
-    },
-    "apps/web/src/components/embed-admin/customer-detail.test.tsx": {
-      "mode": "100644",
-      "blob": "d709b4fee92c61d45c94f644913fe5b9be5793e5"
     },
     "apps/web/src/components/embed-admin/loading-rows.tsx": {
       "mode": "100644",
@@ -4228,10 +4213,6 @@
     "apps/web/src/components/settings/settings-navigation.tsx": {
       "mode": "100644",
       "blob": "13c61c4581473bb391e46a47045f3e6b4eac3e90"
-    },
-    "apps/web/src/components/settings/usage-tables.tsx": {
-      "mode": "100644",
-      "blob": "d83585bb86be28f6f93c0b4180b8992b8744b8d3"
     },
     "apps/web/src/components/ui/action-menu.tsx": {
       "mode": "100644",
@@ -10148,14 +10129,6 @@
     "packages/onboard-engine/scripts/esm-specifiers.mjs": {
       "mode": "100644",
       "blob": "7f386d9181432a163c0b3c18b6232824c9a594f9"
-    },
-    "packages/onboard-engine/src/access-profile.test.ts": {
-      "mode": "100644",
-      "blob": "bb6ef671c740197e3a321ce5ce6a3e48cdd9b1ac"
-    },
-    "packages/onboard-engine/src/access-profile.ts": {
-      "mode": "100644",
-      "blob": "ab653743c72e1fd2ce7d3e9c1d1199e562cd372f"
     },
     "packages/onboard-engine/src/bounded-sample.ts": {
       "mode": "100644",

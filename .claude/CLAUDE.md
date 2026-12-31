@@ -75,6 +75,7 @@ pnpm examples:validate  # validate every example.json / recipe.json
 - **Nothing is hidden behind a choice.** A page shows its controls from the start. If one doesn't apply yet, show it disabled with a short reason; never make a button, field or section appear because of a selection, and don't fold a page's own content away. Exceptions: fields that belong to the kind of thing being created (a key's type, a provider), and long per-item lists such as a dataset's fields.
 - **One clearly named button per action.** A button does what it says ("Sync" must sync). Two buttons side by side must differ in a way their labels make obvious; otherwise merge them. Edit in a dialog rather than replacing the page.
 - **Save is disabled until something has changed.**
+- **No text that narrates the UI.** Don't say what a control will do when used ("It changes once you save"), what is currently selected or stored, how a list is sorted, or how the app works inside ("a test query ran"). If removing a line leaves the page just as clear, remove it. Say "customer" in the UI, not "tenant".
 
 ## Releases
 

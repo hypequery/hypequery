@@ -139,7 +139,7 @@ export function ClickHouseConnectionForm({
           />
           {connectionIsCurrent && connection.status === "success" ? (
             <>
-              <ConnectionSuccess>Connected: a test query ran.</ConnectionSuccess>
+              <ConnectionSuccess>Connected</ConnectionSuccess>
               {connection.missingDatabase ? (
                 <ErrorNotice
                   message={`This server has no database named ${connection.missingDatabase}. Check the databases chosen below.`}
@@ -155,7 +155,7 @@ export function ClickHouseConnectionForm({
               />
               {selection.databases.length && !grantsCurrent ? (
                 <p className="text-base text-muted-foreground">
-                  Test again to check SELECT access on the databases you chose.
+                  Test again to check access to these databases.
                 </p>
               ) : null}
             </>

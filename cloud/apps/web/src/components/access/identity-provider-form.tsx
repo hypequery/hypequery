@@ -205,8 +205,8 @@ function ProviderForm({
       ) : null}
       {saved && loaded.access && !loaded.access.managed ? (
         <Callout>
-          Sign-ins act under one of your API keys today. Saving here switches them to a credential
-          hypequery keeps for this provider, with the roles and scopes above.
+          Sign-ins use one of your API keys today. Saving gives them the roles and scopes above
+          instead.
         </Callout>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
@@ -217,7 +217,7 @@ function ProviderForm({
           disabled={disabled || incomplete}
           onClick={() => void saveProvider()}
         >
-          {saved ? "Save provider" : "Save and use JWTs"}
+          Save provider
         </Button>
         {incomplete ? (
           <span className="text-base text-muted-foreground">
@@ -235,8 +235,8 @@ function ProviderForm({
       (loaded.health.credential !== "active" || loaded.health.permissionSet !== "ok") ? (
         <Callout variant="warning">
           {loaded.health.credential !== "active"
-            ? "The credential sign-ins act under was revoked, so every token is refused. Save the provider again to fix it."
-            : "No permission set applies to sign-ins. Choose one and save again."}
+            ? "Sign-ins are failing: their credential was revoked. Save the provider again to fix it."
+            : "Sign-ins have no permission set. Choose one and save."}
         </Callout>
       ) : null}
     </div>

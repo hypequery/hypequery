@@ -198,8 +198,8 @@ function CustomerKeys({ customer, canReadKeys }: { customer: CustomerView; canRe
           />
           {anyCustomer ? (
             <p className="text-base text-muted-foreground">
-              {anyCustomer === 1 ? "1 other key acts" : `${anyCustomer} other keys act`} for any
-              customer, {customer.displayName} included.
+              {anyCustomer === 1 ? "1 other key" : `${anyCustomer} other keys`} can read any
+              customer&apos;s data, including {customer.displayName}.
             </p>
           ) : null}
         </div>

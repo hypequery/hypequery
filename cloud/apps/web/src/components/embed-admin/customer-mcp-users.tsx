@@ -148,8 +148,7 @@ export function CustomerMcpUsers({
               ariaLabel={!grants ? "Loading MCP users" : "MCP users"}
               emptyMessage={
                 <span>
-                  None of {customerName}&apos;s users are signed in to MCP. Customer sign-in for MCP
-                  is in{" "}
+                  No one is signed in. Turn on MCP sign-in for customers in{" "}
                   <Link
                     href="/settings/customers/setup#customer-mcp-sign-in-heading"
                     className="text-foreground underline underline-offset-2"

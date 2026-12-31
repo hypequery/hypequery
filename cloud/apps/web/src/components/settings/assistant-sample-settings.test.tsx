@@ -83,7 +83,7 @@ describe("example values the assistant may read", () => {
       })),
     );
     render(<AssistantSampleSettings connected={true} />);
-    await screen.findByText("No column is read.");
+    await screen.findByText("Not used with “None”.");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Choose columns" }).disabled).toBe(
       true,
     );

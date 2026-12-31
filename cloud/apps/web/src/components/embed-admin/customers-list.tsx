@@ -249,7 +249,7 @@ export function CustomersList({
             options={STATUS_OPTIONS}
             onChange={setStatus}
           />
-          {customers ? (
+          {customers?.length ? (
             <span className="ml-auto text-base text-text-dim">
               {enabledCount} of {customers.length} enabled
             </span>

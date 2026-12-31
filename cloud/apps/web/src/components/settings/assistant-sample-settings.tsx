@@ -144,7 +144,7 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
             ? `Looks like ${column.patterns.join(", ") || "personal data, from its name"}`
             : column.sampled
               ? "Nothing personal found in its values"
-              : "Not sampled; checked by name only"}
+              : "Checked by name only"}
         </p>
         {column.samples.length ? (
           <p className="mt-0.5 truncate font-mono text-text-dim">{column.samples.join(" · ")}</p>
@@ -197,7 +197,7 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
           Choose columns
         </Button>
         {policy?.mode === "none" ? (
-          <span className="text-muted-foreground">No column is read.</span>
+          <span className="text-muted-foreground">Not used with “None”.</span>
         ) : null}
       </div>
       <Dialog open={choosing} onOpenChange={setChoosing}>

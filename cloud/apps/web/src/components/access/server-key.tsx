@@ -60,7 +60,7 @@ export function ServerKey({
       {key ? (
         <p className="text-base text-muted-foreground">
           <span className="font-medium text-foreground">{key.label}</span>{" "}
-          <code className="font-mono">{key.tokenPrefix}…</code>
+          <code className="font-mono">{key.tokenPrefix}</code>
           {key.active ? "" : " (revoked or expired)"}
         </p>
       ) : null}

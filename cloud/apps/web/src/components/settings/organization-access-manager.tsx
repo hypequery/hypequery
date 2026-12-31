@@ -145,8 +145,8 @@ export function OrganizationAccessManager({
         title="Invite a member"
         description={
           initialPolicy.inviteMode === "approved-domains" && initialPolicy.approvedDomains.length
-            ? `Invite a teammate and choose their role. Invitations are limited to ${initialPolicy.approvedDomains.join(", ")}.`
-            : "Invite a teammate and choose their role."
+            ? `Only ${initialPolicy.approvedDomains.join(", ")} addresses.`
+            : undefined
         }
       >
         <form
@@ -253,7 +253,7 @@ export function OrganizationAccessManager({
             ? `Make ${roleChange.target.name || roleChange.target.email} ${roleLabel(roleChange.role)}?`
             : "Change role?"
         }
-        description={roleChange ? roleDescription(roleChange.role) : "This changes their access."}
+        description={roleChange ? roleDescription(roleChange.role) : ""}
         confirmLabel="Change role"
         pendingLabel="Changing…"
         pending={roleChange ? roles.isRunning(roleChange.target.id) : false}

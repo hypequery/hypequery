@@ -28,7 +28,7 @@ const key = (id: string, tenantAuthority: unknown, extra: object = {}) => ({
   roles: [],
   scopes: [],
   tenantAuthority,
-  tokenPrefix: "hq_live_ab",
+  tokenPrefix: "hq_live_ab…",
   createdAt: "2026-11-01T00:00:00.000Z",
   expiresAt: null,
   lastUsedAt: null,

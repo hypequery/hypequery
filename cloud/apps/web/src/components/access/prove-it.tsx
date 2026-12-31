@@ -124,8 +124,7 @@ export function ProveIt({
             className="font-code text-base"
           />
           <p className="text-base text-muted-foreground">
-            Tests a real token from your app; the customer is read from it. Cleared when the test
-            runs, never stored.
+            Test with a real token from your app. Never stored.
           </p>
         </div>
       ) : null}

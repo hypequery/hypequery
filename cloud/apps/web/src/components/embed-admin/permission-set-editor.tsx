@@ -183,8 +183,8 @@ export function PermissionSetEditor({
                 </FormControl>
                 <FormDescription>
                   {stored
-                    ? "Fixed: tokens refer to the set by this name."
-                    : "What your backend puts in tokens. It can't change later."}
+                    ? "Can't be changed."
+                    : "Your backend puts this in tokens. Can't be changed later."}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -198,8 +198,8 @@ export function PermissionSetEditor({
               Data
             </h3>
             <InfoTip about="data access">
-              Choose which datasets and fields end users can see. Rows are always limited to the end
-              user&apos;s tenant where the dataset is tenant-scoped.
+              Choose which datasets and fields end users can see. Where a dataset is per customer,
+              they only ever see their own customer&apos;s rows.
             </InfoTip>
           </div>
           <label className="flex items-start gap-2.5 py-2 text-base">
@@ -293,15 +293,12 @@ export function PermissionSetEditor({
             <Checkbox {...form.register("showQuery")} />
             <span>
               Show the query behind an answer
-              <span className="block text-text-dim">In business terms; never SQL.</span>
+              <span className="block text-text-dim">In plain terms, not SQL.</span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-base">
             <Checkbox {...form.register("allowExport")} />
-            <span>
-              Allow CSV and image export
-              <span className="block text-text-dim">Exports contain only what the set shows.</span>
-            </span>
+            <span>Allow CSV and image export</span>
           </label>
           <FormField
             control={form.control}
@@ -358,7 +355,7 @@ export function PermissionSetEditor({
             }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Messages per tenant per day</FormLabel>
+                <FormLabel>Messages per customer per day</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -368,7 +365,6 @@ export function PermissionSetEditor({
                     onChange={(event) => field.onChange(event.target.valueAsNumber)}
                   />
                 </FormControl>
-                <FormDescription>Within your plan&apos;s allowance.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}

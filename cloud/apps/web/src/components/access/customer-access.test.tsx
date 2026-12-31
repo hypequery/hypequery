@@ -198,13 +198,13 @@ describe("Customer access", () => {
     expect((screen.getByLabelText("Issuer (iss)") as HTMLInputElement).value).toBe(issuer.issuer);
     expect((screen.getByLabelText("Audience (aud)") as HTMLInputElement).value).toBe("acme-prod");
     // No set yet: offer the one covering every dataset (decision 2).
-    await user.click(screen.getByRole("button", { name: "Create an All datasets set" }));
+    await user.click(screen.getByRole("button", { name: "Create one with every dataset" }));
     expect(calls.find((call) => call.key === "POST /api/embed/permission-sets")?.body).toEqual({
       name: "all-datasets",
       label: "All datasets",
       datasets: "*",
     });
-    await user.click(await screen.findByRole("button", { name: "Save and use JWTs" }));
+    await user.click(await screen.findByRole("button", { name: "Save provider" }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Provider saved"));
     const body = calls.find((call) => call.key === "PUT /api/embed/jwt-issuer")?.body as Record<
@@ -234,7 +234,7 @@ describe("Customer access", () => {
     const credential = {
       id: "key-1",
       label: "Token minting (Customers)",
-      tokenPrefix: "hqgw_v1_ab",
+      tokenPrefix: "hqgw_v1_ab…",
       active: true,
     };
     const calls = server({
@@ -333,7 +333,7 @@ describe("Customer access", () => {
     const credential = {
       id: "key-1",
       label: "Token minting (Customers)",
-      tokenPrefix: "hqgw_v1_abc",
+      tokenPrefix: "hqgw_v1_abc…",
       active: true,
     };
     server({

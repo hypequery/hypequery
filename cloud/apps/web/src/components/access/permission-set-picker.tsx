@@ -32,7 +32,7 @@ export function PermissionSetPicker({
     });
   return (
     <div className="space-y-2">
-      <p className="text-base font-medium">What signed-in users may see</p>
+      <p className="text-base font-medium">What signed-in users can see</p>
       {sets.length ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Permission set">
           {sets.map((set) => (
@@ -51,10 +51,7 @@ export function PermissionSetPicker({
           ))}
         </div>
       ) : (
-        <p className="text-base text-muted-foreground">
-          No permission set yet. All datasets lets each user see every published dataset, only for
-          their own customer.
-        </p>
+        <p className="text-base text-muted-foreground">No permission sets yet.</p>
       )}
       {sets.some((set) => set.datasets === "*") ? null : (
         <Button
@@ -65,7 +62,7 @@ export function PermissionSetPicker({
           disabled={disabled}
           onClick={() => void create()}
         >
-          Create an All datasets set
+          Create one with every dataset
         </Button>
       )}
       {creating.error ? <ErrorNotice message={creating.error} /> : null}

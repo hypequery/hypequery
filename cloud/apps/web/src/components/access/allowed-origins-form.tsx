@@ -47,7 +47,7 @@ export function AllowedOriginsForm({
       <Field
         id="allowed-origins"
         label="Allowed origins, one per line"
-        info="Like https://app.acme.com or https://*.acme.com. Use https, except for localhost. Server calls carry no origin and aren't affected."
+        info="Like https://app.acme.com or https://*.acme.com. Use https, except for localhost."
       >
         <Textarea
           id="allowed-origins"
@@ -66,12 +66,10 @@ export function AllowedOriginsForm({
           disabled={!canManage}
           onClick={() => void save()}
         >
-          {unsaved ? "Allow these origins" : "Save origins"}
+          Save origins
         </Button>
         {unsaved ? (
-          <span className="text-base text-muted-foreground">
-            No origin is allowed yet, so browsers are refused.
-          </span>
+          <span className="text-base text-muted-foreground">No origins allowed yet.</span>
         ) : null}
         <FormStatus error={saving.error} />
       </div>

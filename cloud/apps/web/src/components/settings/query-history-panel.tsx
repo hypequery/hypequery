@@ -24,7 +24,7 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
   const [revision, setRevision] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   // Saving consent and inspecting are separate requests: neither ends the other's lock.
-  const saving = useAsyncAction({ fallback: "Could not save consent." });
+  const saving = useAsyncAction({ fallback: "Could not save." });
   const inspecting = useAsyncAction({ fallback: "Could not inspect queries." });
   const error = loadError ?? saving.error ?? inspecting.error;
   useEffect(() => {
@@ -119,8 +119,8 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
         </div>
         {/* What consent covers stays in view. */}
         <p className="text-muted-foreground">
-          The assistant sees their shape, never their values. Turning this off clears what it
-          learned.
+          The assistant sees which tables and columns are used, never the values. Turning this off
+          clears what it learned.
         </p>
       </div>
       <label className="flex items-center gap-2">

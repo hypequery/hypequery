@@ -325,7 +325,7 @@ export function CustomerAccess({
           actions={testButton}
           layout={layout}
           title="Which data is per customer"
-          description="Each dataset shows every customer only their own rows, or is the same for everyone."
+          description="Which rows each customer can see in your datasets."
           docs="which-data-is-per-customer"
           done={unscoped === 0}
         >
@@ -350,7 +350,7 @@ export function CustomerAccess({
           number={2}
           layout={layout}
           title="How your app knows who's signed in"
-          description="Each request has to say which of your customers it's for."
+          description="How a request names the customer it's for."
           docs="choose-how-your-app-identifies-users"
           done={done}
         >
@@ -402,7 +402,7 @@ export function CustomerAccess({
           number={3}
           layout={layout}
           title="Server key"
-          description="Your server calls hypequery with it."
+          description="Your server uses it to call hypequery."
           done={mode === "jwt" || Boolean(view.access.credential?.active)}
         >
           <ServerKey
@@ -421,7 +421,7 @@ export function CustomerAccess({
           number={5}
           layout={layout}
           title="Where your app runs"
-          description="Browsers on these origins may call hypequery with a signed-in user's token."
+          description="The websites allowed to call hypequery from a browser."
           docs="where-your-app-runs"
           done={settings.allowedOrigins.length > 0}
         >
@@ -429,7 +429,7 @@ export function CustomerAccess({
             <AllowedOriginsForm settings={settings} canManage={canManage} onSaved={setSettings} />
           ) : (
             <p className="text-base text-muted-foreground">
-              Only your server calls hypequery, so no browser origin is needed.
+              Not needed: only your server calls hypequery.
             </p>
           )}
         </AccessStep>
@@ -438,7 +438,7 @@ export function CustomerAccess({
           number={6}
           layout={layout}
           title="Code for your app"
-          description={`For “${CUSTOMER_ACCESS_MODE_LABELS[codeMode].title}”, with this project's values filled in.`}
+          description="Ready to paste, with this project's values."
           done={false}
         >
           <AppCode
@@ -456,7 +456,7 @@ export function CustomerAccess({
           <AccessStep number={7} layout={layout} title="Test tenant isolation" done={false}>
             {mode === null ? (
               <p className="text-base text-muted-foreground">
-                Available once you&apos;ve chosen how your app knows who&apos;s signed in.
+                Choose how your app knows who&apos;s signed in first.
               </p>
             ) : (
               <ProveIt mode={mode} origins={settings.allowedOrigins} canManage={canManage} />

@@ -67,7 +67,7 @@ describe("permission set editor", () => {
     await user.click(screen.getByLabelText(/All dimensions, including ones added later/));
     await user.click(screen.getByLabelText(/Carrier/));
     expect(screen.getByText("2 of 3 fields · 1 hidden")).toBeTruthy();
-    expect(screen.getByText("Same rows for every tenant")).toBeTruthy();
+    expect(screen.getByText("Same rows for every customer")).toBeTruthy();
     // Beside the field in the list, and in the note under "All".
     expect(screen.getAllByText("Sensitive")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Create permission set" }));

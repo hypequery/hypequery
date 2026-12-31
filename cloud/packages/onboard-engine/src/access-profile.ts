@@ -252,10 +252,10 @@ export function readonlyProfileFix(risks: readonly ReadonlyRisk[], username: str
 /** One line on what the user's readonly level means for the app. */
 export function readonlyLevelSummary(level: 0 | 1 | 2) {
   return level === 2
-    ? "readonly = 2: writes are blocked and hypequery sets its own limits on every query. Recommended."
+    ? "This user is read-only (readonly = 2)."
     : level === 1
-      ? "readonly = 1: writes are blocked, but ClickHouse refuses hypequery's per-query limits, so queries and checks run within this user's profile limits."
-      : "readonly = 0: this user can write. hypequery only reads and sets its own limits, but a read-only user (readonly = 2) is safer.";
+      ? "This user is read-only (readonly = 1). hypequery can't set its own query limits, so the user's profile limits apply."
+      : "This user can write. hypequery only reads, but a read-only user (readonly = 2) is safer.";
 }
 
 /**
