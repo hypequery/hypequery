@@ -1,5 +1,6 @@
 import { RiCheckboxCircleLine as CheckCircle2, RiLockLine as Lock } from "@remixicon/react";
 import type { UseFormReturn } from "react-hook-form";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button } from "@/components/ui/button";
 import { OnboardingBackButton } from "@/components/onboarding/onboarding-actions";
 import { ONBOARDING_PRIMARY } from "@/components/onboarding/onboarding-styles";
@@ -183,10 +184,11 @@ export function ClickHouseConnectionForm({
           <p className="flex gap-2.5 text-base leading-relaxed text-muted-foreground">
             <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <span>
-              Encrypted at rest and never shown to the assistant or written to chat. We recommend a
-              dedicated read-only user with SELECT on the tables hypequery should query.
-              Write-capable credentials are accepted; hypequery forces its data queries to run
-              read-only.
+              Encrypted at rest and never shown to the assistant. We recommend a read-only user.{" "}
+              <InfoTip about="the ClickHouse user" className="align-text-bottom">
+                Give it SELECT on the tables hypequery should query. Write-capable credentials are
+                accepted; hypequery forces its data queries to run read-only.
+              </InfoTip>
             </span>
           </p>
         </div>

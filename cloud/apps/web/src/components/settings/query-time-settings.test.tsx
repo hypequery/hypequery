@@ -2,7 +2,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { QueryTimeSettings } from "./query-time-settings";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
@@ -16,15 +19,17 @@ it("explains the trade-off and saves a longer maximum query time", async () => {
   const user = userEvent.setup();
   render(<QueryTimeSettings seconds={null} onSaved={onSaved} />);
 
-  expect(screen.getByText(/people and AI agents wait longer/)).toBeTruthy();
-  expect(screen.getByText(/holds your cluster longer/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "About maximum query time (seconds)" }));
+  expect((await screen.findByRole("tooltip")).textContent).toMatch(
+    /people and AI agents wait longer.*holds your cluster longer/,
+  );
   const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
   expect(save.disabled).toBe(true);
 
   await user.type(screen.getByLabelText("Maximum query time (seconds)"), "120");
   await user.click(save);
 
-  expect(await screen.findByText(/New queries use it straight away/)).toBeTruthy();
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Query time saved"));
   expect(fetcher).toHaveBeenCalledWith(
     "/api/clickhouse/connection",
     expect.objectContaining({ method: "PATCH", body: JSON.stringify({ maxQuerySeconds: 120 }) }),

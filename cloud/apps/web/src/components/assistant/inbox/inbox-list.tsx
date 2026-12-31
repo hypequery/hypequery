@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RiInboxLine as InboxIcon } from "@remixicon/react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,13 +63,13 @@ export function InboxList({
   return (
     // The full content width, padded like the Dashboards list.
     <div className="w-full space-y-5 p-4 sm:px-8 sm:py-6">
-      <header className="space-y-1">
+      <header className="flex items-center gap-1.5">
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">Inbox</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">
+        <InfoTip about="the inbox">
           {codeManaged
             ? "Flags, corrections and metric requests from your team and customers. This project ships from its repository: copy an item into an issue, then close it here."
             : "Flags, corrections and metric requests from your team and customers. Start a draft to act on one, or close it."}
-        </p>
+        </InfoTip>
       </header>
       <Tabs value={view} onValueChange={(next) => setView(next as InboxView)}>
         <TabsList aria-label="Show">

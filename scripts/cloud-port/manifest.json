@@ -1105,6 +1105,14 @@
     {
       "path": "apps/web/src/components/settings/dashboard-theme-settings.test.tsx",
       "reason": "Tests the dashboard theme in settings"
+    },
+    {
+      "path": "apps/web/src/components/ui/info-tip.tsx",
+      "reason": "An info icon that explains what it sits beside"
+    },
+    {
+      "path": "packages/embed/src/ui/info-tip.tsx",
+      "reason": "An info icon that explains what it sits beside"
     }
   ],
   "adapted": {
@@ -1138,12 +1146,15 @@
     "apps/web/src/app/(app)/settings/audit/page.tsx": "Gating redesign: asks for the organisation's plan, so after the session is read.",
     "apps/web/src/app/(app)/settings/clickhouse/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/customers/context/page.tsx": "Uses the shared UUID pattern.",
+    "apps/web/src/app/(app)/settings/customers/limits/page.tsx": "Long explanations are behind an info icon.",
+    "apps/web/src/app/(app)/settings/customers/permission-sets/page.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/app/(app)/settings/dashboards/page.tsx": "Holds the dashboard theme.",
     "apps/web/src/app/(app)/settings/keys/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
     "apps/web/src/app/(app)/settings/members/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/projects/page.tsx": "Creates a project from a button beside the title.",
+    "apps/web/src/app/(app)/settings/usage/page.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/app/(auth)/cli/authorize/page.test.tsx": "New in Core: the signed-out rate limit.",
     "apps/web/src/app/(auth)/cli/authorize/page.tsx": "Fixed in Core: signed-out visits, which each write a row, are rate-limited by address.",
     "apps/web/src/app/(auth)/cli/device/page.tsx": "Mentions a sign-in email only when the instance sends one.",
@@ -1336,6 +1347,7 @@
     "apps/web/src/components/auth/sign-in-form.tsx": "Fixed in Core: a new account's confirmation link leads back to the invitation it signed up for.",
     "apps/web/src/components/billing/plan-limit-notice.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/clickhouse/clickhouse-connection-form.tsx": "Says when the chosen default isn't on the server.",
+    "apps/web/src/components/clickhouse/clickhouse-database-picker.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": "Covers a missing default database.",
     "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": "Fixed in Core after the port: a missing default database is dropped from the selection (PR #1169 review).",
     "apps/web/src/components/credentials/create-key-dialog.tsx": "Shows a new key in its own component, and uses the shared field and helpers.",
@@ -1382,11 +1394,13 @@
     "apps/web/src/components/embed-admin/customer-mcp-users.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-users.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customers-list.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/embed-admin/dataset-access.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/embed-admin/permission-set-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/logs/assistant-log-columns.tsx": "Shares the draft badge and customer cells.",
     "apps/web/src/components/logs/assistant-request-detail.tsx": "Shares the detail panel; a tool's request opens itself, not a search for it.",
+    "apps/web/src/components/logs/consumer-impact-report.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/logs/draft-data-replay.test.tsx": "Covers comparing without a connection.",
     "apps/web/src/components/logs/draft-data-replay.tsx": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/components/logs/request-detail.tsx": "Shares the detail panel with assistant turns.",
@@ -1394,6 +1408,7 @@
     "apps/web/src/components/logs/request-log-format.ts": "Holds formatTokens too.",
     "apps/web/src/components/logs/request-log-workspace.test.tsx": "Covers the empty messages.",
     "apps/web/src/components/logs/request-log-workspace.tsx": "The filters, toolbar, summary and empty message have their own files; an empty list says whether filters caused it.",
+    "apps/web/src/components/logs/tenant-activity.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/onboarding/deployment-automation.tsx": "Creates its key with DeployKeyCreator, and says when the project could not be loaded.",
     "apps/web/src/components/onboarding/onboarding-actions.tsx": "Holds the Back and Continue controls the steps share.",
     "apps/web/src/components/onboarding/organisation-onboarding-form.tsx": "Checks a URL through lib/onboarding/client.ts.",
@@ -1424,7 +1439,10 @@
     "apps/web/src/components/semantic-draft/editor/derived-measure-builder.tsx": "A label branch that could not be reached is gone.",
     "apps/web/src/components/semantic-draft/editor/draft-field-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/draft-measure-editor.tsx": "Adding and removing a dataset moved to use-dataset-lifecycle.ts. Review counts a change to the documents. Shows the dataset's tenant key beside its title.",
+    "apps/web/src/components/semantic-draft/editor/draft-row-form.tsx": "Long explanations are behind an info icon.",
+    "apps/web/src/components/semantic-draft/editor/filter-editing-table.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/semantic-draft/editor/filter-editor-integration.test.tsx": "Covers the tenant key setting.",
+    "apps/web/src/components/semantic-draft/editor/filter-row-form.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/semantic-draft/editor/measure-display.ts": "Imports through the @/ alias.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-columns.tsx": "Built from the shared editing-table-parts.tsx.",
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.tsx": "Built from the shared editing-table-parts.tsx.",
@@ -1469,12 +1487,20 @@
     "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers, and reads back the connection the first uploaded file creates.",
     "apps/web/src/components/settings/dashboard-cache-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/settings/database-editor.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/settings/organization-access-manager.test.tsx": "A save confirms with a toast.",
+    "apps/web/src/components/settings/organization-access-manager.tsx": "Invitations, role changes and removals confirm with a toast.",
     "apps/web/src/components/settings/organization-access-sections.tsx": "Says whether an invitation link was copied, and shows it when it couldn't be.",
+    "apps/web/src/components/settings/organization-settings.test.tsx": "A save confirms with a toast.",
     "apps/web/src/components/settings/organization-settings.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
+    "apps/web/src/components/settings/query-history-panel.test.tsx": "A save confirms with a toast.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/settings/query-time-settings.test.tsx": "A save confirms with a toast.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/ui/copyable-code-block.tsx": "Renders the code block shared with the embed.",
+    "apps/web/src/components/ui/field.tsx": "Long explanations are behind an info icon.",
+    "apps/web/src/components/ui/page-section.tsx": "Long explanations are behind an info icon.",
+    "apps/web/src/components/ui/sonner.tsx": "Toasts follow the light or dark theme.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
     "apps/web/src/db/schema.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
@@ -1521,6 +1547,7 @@
     "apps/web/src/lib/clickhouse/join-measurement.clickhouse.test.ts": "Updated to the join sampling rules the engine follows; it had gone stale because it only runs with a ClickHouse binary.",
     "apps/web/src/lib/clickhouse/query-errors.test.ts": "Follows the helper.",
     "apps/web/src/lib/clickhouse/test-connection.ts": "Exports whether a host was refused before it was dialled.",
+    "apps/web/src/lib/client/browser-state.ts": "Reads the page's colour theme.",
     "apps/web/src/lib/client/download-file.test.ts": "downloadFile is tested in lib/dashboards/download-result.test.ts.",
     "apps/web/src/lib/client/download-file.ts": "saveFile, for a file the browser already has. downloadFile is in lib/dashboards/download-result.ts.",
     "apps/web/src/lib/client/fetch.test.ts": "Reads errors from /api and /v1, carries the status, and says in words when there is no connection.",
@@ -1774,6 +1801,7 @@
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
     "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane. Options can open beside a row.",
     "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
+    "packages/embed/src/ui/dashboard/tile-editor/option-controls.tsx": "Long explanations are behind an info icon.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": "A measure's own filter opens on the list of fields.",
@@ -2357,10 +2385,6 @@
       "mode": "100644",
       "blob": "167af507d7f1b21a4e251f3d4940358a1533c8f5"
     },
-    "apps/web/src/app/(app)/settings/customers/limits/page.tsx": {
-      "mode": "100644",
-      "blob": "84ae8905895bc522fffbeafb0a0c5cf67ad65c35"
-    },
     "apps/web/src/app/(app)/settings/customers/mcp/page.tsx": {
       "mode": "100644",
       "blob": "759512ebde581da2fda655ce141a881e61ee4c3d"
@@ -2368,10 +2392,6 @@
     "apps/web/src/app/(app)/settings/customers/page.tsx": {
       "mode": "100644",
       "blob": "c8f9ddb06de6e81e1f7041d4d1eecc0bf8d5227f"
-    },
-    "apps/web/src/app/(app)/settings/customers/permission-sets/page.tsx": {
-      "mode": "100644",
-      "blob": "de983a9b050a42bb9d6e86a4af3b3ff9b25cd018"
     },
     "apps/web/src/app/(app)/settings/customers/setup/page.tsx": {
       "mode": "100644",
@@ -2388,10 +2408,6 @@
     "apps/web/src/app/(app)/settings/settings-permissions.test.ts": {
       "mode": "100644",
       "blob": "032c27c20d8172406d62778601e855ed04d5cf5d"
-    },
-    "apps/web/src/app/(app)/settings/usage/page.tsx": {
-      "mode": "100644",
-      "blob": "60aae26e501bd7b4a9f0b651d54ff572e3d8c3e1"
     },
     "apps/web/src/app/(app)/settings/workspace-access.ts": {
       "mode": "100644",
@@ -3373,10 +3389,6 @@
       "mode": "100644",
       "blob": "3d12bee239b4913784642b2b9aa7d667f94e4363"
     },
-    "apps/web/src/components/clickhouse/clickhouse-database-picker.tsx": {
-      "mode": "100644",
-      "blob": "212646ba00bbecc3fc045d199582d730a26c0f33"
-    },
     "apps/web/src/components/clickhouse/connection-capability-notice.test.tsx": {
       "mode": "100644",
       "blob": "f946f61089439a02d083a4037dc01a0dcfd8a03b"
@@ -3753,10 +3765,6 @@
       "mode": "100644",
       "blob": "2ca4781032b18a4e2820af980ed074ed5294af4e"
     },
-    "apps/web/src/components/embed-admin/dataset-access.tsx": {
-      "mode": "100644",
-      "blob": "74a5f6fb5a3ac4c088f2e943f043b34531e4eb1b"
-    },
     "apps/web/src/components/embed-admin/loading-rows.tsx": {
       "mode": "100644",
       "blob": "3cb86b10a10b0c28ee9bc838ca4c1d99552de96b"
@@ -3773,10 +3781,6 @@
       "mode": "100644",
       "blob": "42f8e5ef1bf02475d477abd9c344a67bfc7fae09"
     },
-    "apps/web/src/components/logs/consumer-impact-report.tsx": {
-      "mode": "100644",
-      "blob": "c513be9ab7c6c68710ebf54d76b4af7b8a3b21c1"
-    },
     "apps/web/src/components/logs/draft-breaking-warning.test.tsx": {
       "mode": "100644",
       "blob": "03d23ca950ee6eb472968e61ddb005de358afb95"
@@ -3792,10 +3796,6 @@
     "apps/web/src/components/logs/tenant-activity-tables.tsx": {
       "mode": "100644",
       "blob": "230a53fa4784ff1a13c1047ae23b9851b86df49b"
-    },
-    "apps/web/src/components/logs/tenant-activity.tsx": {
-      "mode": "100644",
-      "blob": "055f7d5c68c6fd3f5c9016a92b4e4cc3a8e3ed44"
     },
     "apps/web/src/components/onboarding/customer-domain.tsx": {
       "mode": "100644",
@@ -4045,21 +4045,9 @@
       "mode": "100644",
       "blob": "6f5d4706bf788a21cca78c04c43d47efdfe3cb12"
     },
-    "apps/web/src/components/semantic-draft/editor/draft-row-form.tsx": {
-      "mode": "100644",
-      "blob": "576101945e9d1e9b6d19df150eab99115e3fba2c"
-    },
-    "apps/web/src/components/semantic-draft/editor/filter-editing-table.tsx": {
-      "mode": "100644",
-      "blob": "a30e8e5cc8a627f8d72c1d7f6bd050a078cdbc8d"
-    },
     "apps/web/src/components/semantic-draft/editor/filter-row-form.test.tsx": {
       "mode": "100644",
       "blob": "8d387dfc1b61a79c158af668d0ab4684c3b6f778"
-    },
-    "apps/web/src/components/semantic-draft/editor/filter-row-form.tsx": {
-      "mode": "100644",
-      "blob": "19200414583799862c0c2218c8c7cf9e036b4129"
     },
     "apps/web/src/components/semantic-draft/editor/measure-editing-table.test.tsx": {
       "mode": "100644",
@@ -4225,29 +4213,9 @@
       "mode": "100644",
       "blob": "e734e5bc49b3af39d4eb2fe7225e408acc727814"
     },
-    "apps/web/src/components/settings/organization-access-manager.test.tsx": {
-      "mode": "100644",
-      "blob": "766dc30762bf83ce5d0e530e3d7a325f15556e71"
-    },
-    "apps/web/src/components/settings/organization-access-manager.tsx": {
-      "mode": "100644",
-      "blob": "44c8255040aa0db3bf59781fda2eb3f79beb97a4"
-    },
-    "apps/web/src/components/settings/organization-settings.test.tsx": {
-      "mode": "100644",
-      "blob": "925eecdf57475f1f6dc889b5ad8e94430829709d"
-    },
     "apps/web/src/components/settings/project-settings.test.tsx": {
       "mode": "100644",
       "blob": "c47c0a35a2bb4a64d8876c624781760e198500c0"
-    },
-    "apps/web/src/components/settings/query-history-panel.test.tsx": {
-      "mode": "100644",
-      "blob": "3b5092852d2cdef64d37ed97fae23c260e03ebb0"
-    },
-    "apps/web/src/components/settings/query-time-settings.test.tsx": {
-      "mode": "100644",
-      "blob": "9a97057ed7f65992cdaaf28559821bb2e6d34408"
     },
     "apps/web/src/components/settings/settings-navigation.test.tsx": {
       "mode": "100644",
@@ -4349,10 +4317,6 @@
       "mode": "100644",
       "blob": "8c62daca591842ee2530a20ceee4d8dd82d479dc"
     },
-    "apps/web/src/components/ui/field.tsx": {
-      "mode": "100644",
-      "blob": "6004cde3e9968bf27c2abf8cee961abce7292090"
-    },
     "apps/web/src/components/ui/form.tsx": {
       "mode": "100644",
       "blob": "2a2c67b22b4cc6d9023bb084d2250f6316bb9230"
@@ -4376,10 +4340,6 @@
     "apps/web/src/components/ui/multi-select.tsx": {
       "mode": "100644",
       "blob": "0c56df7032530645fd06aa184f920b52218c5206"
-    },
-    "apps/web/src/components/ui/page-section.tsx": {
-      "mode": "100644",
-      "blob": "54c86f4b9d1d52be62b13b3f88b6843cda26eacc"
     },
     "apps/web/src/components/ui/pane-header.tsx": {
       "mode": "100644",
@@ -4432,10 +4392,6 @@
     "apps/web/src/components/ui/skeleton.tsx": {
       "mode": "100644",
       "blob": "5b51afc192089035ed13d537b04a2fb79efcd191"
-    },
-    "apps/web/src/components/ui/sonner.tsx": {
-      "mode": "100644",
-      "blob": "6b5fd9afb169ebc162eba2c70f97d04a340e436e"
     },
     "apps/web/src/components/ui/split-copy-button.tsx": {
       "mode": "100644",
@@ -5664,10 +5620,6 @@
     "apps/web/src/lib/client/auth-client.ts": {
       "mode": "100644",
       "blob": "27fa8a891ad5cae053a2a984c4617f345c124b03"
-    },
-    "apps/web/src/lib/client/browser-state.ts": {
-      "mode": "100644",
-      "blob": "3467e8e5b400986f6741f5587841314ab9ec4e61"
     },
     "apps/web/src/lib/client/browser-url.ts": {
       "mode": "100644",
@@ -9840,10 +9792,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/missing-notice.tsx": {
       "mode": "100644",
       "blob": "b30286571fb554773d9559abe672476c0b61a683"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/option-controls.tsx": {
-      "mode": "100644",
-      "blob": "9bf871892cc041b1fee3654846b69633a69ae9e6"
     },
     "packages/embed/src/ui/dashboard/tile-editor/query-controls.tsx": {
       "mode": "100644",

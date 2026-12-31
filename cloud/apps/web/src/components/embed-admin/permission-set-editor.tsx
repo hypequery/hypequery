@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { RiAddLine as Plus, RiCloseLine as X } from "@remixicon/react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button, IconButton } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -110,7 +111,7 @@ export function PermissionSetEditor({
         <SectionHeading
           id="permission-set-editor-heading"
           title={stored ? stored.label : "New permission set"}
-          description="What a group of end users can see and do. Tokens name a permission set; changes apply on their next request."
+          info="What a group of end users can see and do. Tokens name a permission set; changes apply on their next request."
         />
         <AdminError
           message={error?.message ?? null}
@@ -184,13 +185,15 @@ export function PermissionSetEditor({
         </fieldset>
 
         <section aria-labelledby="permission-set-data-heading" className="space-y-1">
-          <h3 id="permission-set-data-heading" className="text-lg font-semibold text-foreground">
-            Data
-          </h3>
-          <p className="text-base text-text-dim">
-            Rows are always limited to the end user&apos;s tenant where the dataset is
-            tenant-scoped. Here you choose which datasets and fields they can see.
-          </p>
+          <div className="flex items-center gap-1.5">
+            <h3 id="permission-set-data-heading" className="text-lg font-semibold text-foreground">
+              Data
+            </h3>
+            <InfoTip about="data access">
+              Choose which datasets and fields end users can see. Rows are always limited to the end
+              user&apos;s tenant where the dataset is tenant-scoped.
+            </InfoTip>
+          </div>
           <label className="flex items-start gap-2.5 py-2 text-base">
             <Checkbox {...form.register("allDatasets")} disabled={readOnly} className="mt-0.5" />
             <span>

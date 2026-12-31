@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { InfoTip } from "./info-tip";
 import { Label } from "./label";
 
 /**
@@ -10,13 +11,17 @@ import { Label } from "./label";
 export function Field({
   id,
   label,
+  info,
   hint,
   className,
   children,
 }: {
   /** The control's id, which the label points at. */
   id: string;
-  label: ReactNode;
+  label: string;
+  /** What the setting does, behind an info icon beside the label. */
+  info?: ReactNode;
+  /** One short line under the control; anything longer belongs in `info`. */
   hint?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -24,9 +29,12 @@ export function Field({
   return (
     <div className={cn("space-y-2", className)}>
       {/* Block, so the spacing applies under it; margins skip inline boxes. */}
-      <Label htmlFor={id} className="block text-base">
-        {label}
-      </Label>
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor={id} className="block text-base">
+          {label}
+        </Label>
+        {info ? <InfoTip about={label.toLowerCase()}>{info}</InfoTip> : null}
+      </div>
       {children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>

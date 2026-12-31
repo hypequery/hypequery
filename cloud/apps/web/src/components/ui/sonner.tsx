@@ -8,10 +8,13 @@ import {
   RiInformationLine,
   RiLoader4Line,
 } from "@remixicon/react";
+import { useResolvedTheme } from "@/lib/client/browser-state";
 
 export function Toaster() {
+  const theme = useResolvedTheme();
   return (
     <Sonner
+      theme={theme}
       position="bottom-right"
       richColors
       icons={{

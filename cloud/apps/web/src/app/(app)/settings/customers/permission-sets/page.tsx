@@ -15,7 +15,7 @@ export default async function PermissionSetsPage() {
         <PageSection
           id="permission-sets-heading"
           title="Permission sets"
-          description="Which datasets and fields a group of your customers' users can see, and what they can do. Your backend names one in each token."
+          info="Which datasets and fields a group of your customers' users can see, and what they can do. Your backend names one in each token."
         >
           <PermissionSetsManager
             catalog={await publishedFieldCatalog(context.organizationId, context.requestHeaders)}

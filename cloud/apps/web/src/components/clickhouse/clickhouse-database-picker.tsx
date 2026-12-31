@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -59,8 +60,11 @@ export function ClickHouseDatabasePicker({
     <fieldset className="space-y-3" disabled={disabled}>
       <legend className="text-base font-medium">Databases</legend>
       <p className="text-base leading-relaxed text-muted-foreground">
-        Choose the databases hypequery can read. Datasets in the default database use bare table
-        names, so the default can&apos;t change once a release is live.
+        The default can&apos;t change once a release is live.{" "}
+        <InfoTip about="databases" className="align-text-bottom">
+          Choose the databases hypequery can read. Datasets in the default database use bare table
+          names.
+        </InfoTip>
       </p>
       {error ? (
         <ErrorNotice message={`Couldn't list databases: ${error} Add them by name below.`} />

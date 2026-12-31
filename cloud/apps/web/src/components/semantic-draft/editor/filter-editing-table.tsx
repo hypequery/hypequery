@@ -1,4 +1,5 @@
 "use client";
+import { InfoTip } from "@/components/ui/info-tip";
 import { GeneratedBadge } from "@/components/datasets/data-model-columns";
 import type { GateIssue } from "@/lib/semantic-draft/checks/gate-types";
 import type { FilterEdit } from "@/lib/semantic-draft/contract/filter-input";
@@ -49,12 +50,15 @@ export function FilterEditingTable(
       {...props}
       kind="filter"
       fields={fields}
-      suggestions={
-        <p className="max-w-2xl text-base text-muted-foreground">
-          A dimension ticked Filterable can already be filtered by its own name, so it isn&apos;t
-          listed here. Add a custom filter to filter on a column that isn&apos;t a dimension, to
-          allow only some operators, or to give a filter its own name and description.
-        </p>
+      toolbarStart={
+        <>
+          {props.toolbarStart}
+          <InfoTip about="filters">
+            A dimension ticked Filterable can already be filtered by its own name, so it isn&apos;t
+            listed here. Add a custom filter to filter on a column that isn&apos;t a dimension, to
+            allow only some operators, or to give a filter its own name and description.
+          </InfoTip>
+        </>
       }
       renderContext={props.isGenerated}
       renderEditor={(editor, adding) => (

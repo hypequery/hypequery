@@ -222,7 +222,7 @@ export function KeysWorkspace({
       <PageSection
         id="keys-heading"
         title="Keys"
-        description="Secrets your servers and CI use with hypequery. API keys query your data, deploy keys publish models, and signing keys sign tokens for your users. Each is shown once."
+        info="Secrets your servers and CI use with hypequery. API keys query your data, deploy keys publish models, and signing keys sign tokens for your users. Each is shown once."
         actions={
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus aria-hidden />

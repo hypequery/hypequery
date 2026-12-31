@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 const auth = vi.hoisted(() => ({
   removeMember: vi.fn(),
@@ -19,6 +20,8 @@ vi.mock("@/lib/client/auth-client", () => ({
 }));
 
 import { OrganizationAccessManager } from "./organization-access-manager";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const members = [
   { id: "m-owner", userId: "u-owner", name: "Olive", email: "olive@acme.com", role: "owner" },
@@ -79,7 +82,7 @@ it("changes a member's role and updates the row after the server accepts it", as
     memberId: "m-dev",
     role: "admin",
   });
-  expect(await screen.findByText("dev@acme.com is now Admin.")).toBeTruthy();
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("dev@acme.com is now Admin"));
   expect(screen.getByRole("combobox", { name: "Role for dev@acme.com" }).textContent).toContain(
     "Admin",
   );
@@ -121,7 +124,7 @@ it("removes a member only after confirming, and says what keeps working", async 
     memberIdOrEmail: "m-dev",
   });
   await vi.waitFor(() => expect(screen.queryByText("dev@acme.com")).toBeNull());
-  expect(screen.getByText("dev@acme.com was removed.")).toBeTruthy();
+  expect(toast.success).toHaveBeenCalledWith("dev@acme.com removed");
 });
 
 it("keeps the member and shows the server's reason when removal is refused", async () => {

@@ -211,7 +211,7 @@ export function CustomersList({
       <PageSection
         id="customers-heading"
         title="Customers"
-        description="By the customer ID your data uses. An end user's token names one; disabling a customer ends its users' access on their next request."
+        info="By the customer ID your data uses. An end user's token names one; disabling a customer ends its users' access on their next request."
         actions={
           canManage ? (
             <div className="flex flex-wrap gap-2">

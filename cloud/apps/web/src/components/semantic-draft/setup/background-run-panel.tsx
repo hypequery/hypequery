@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import type { runProgress } from "@/lib/semantic-draft/runs/state";
@@ -83,7 +84,14 @@ export function BackgroundRunPanel({
       className="space-y-3 rounded-xl border border-border bg-card p-4 text-base"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Background onboarding checks</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-semibold">Background onboarding checks</h3>
+          <InfoTip about="background checks">
+            Checks save their progress in the background. Resume keeps finished checks whose inputs
+            still match. Run checks again and Recheck all start every check afresh. Observations and
+            skipped checks are not verification passes; query history requires your existing opt-in.
+          </InfoTip>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={refresh}>
             Refresh progress
@@ -124,11 +132,6 @@ export function BackgroundRunPanel({
           ) : null}
         </div>
       </div>
-      <p className="text-base text-muted-foreground">
-        Checks save their progress in the background. Resume keeps finished checks whose inputs
-        still match. Run checks again and Recheck all start every check afresh. Observations and
-        skipped checks are not verification passes; query history requires your existing opt-in.
-      </p>
       {error || statusError ? (
         <ErrorNotice message={(error ?? statusError)!} onRetry={error ? undefined : refresh} />
       ) : null}

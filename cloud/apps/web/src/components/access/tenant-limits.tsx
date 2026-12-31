@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -52,12 +53,10 @@ function TenantLimitsForm({
   const [rate, setRate] = useState(text(limits.requestsPerMinute));
   const [daily, setDaily] = useState(text(limits.dailyExecutions));
   const [chatTokens, setChatTokens] = useState(text(limits.chatTokensPerMonth));
-  const [justSaved, setJustSaved] = useState(false);
   const saving = useAsyncAction({ fallback: "Could not save the customer limits." });
   const disabled = !canManage || saving.running;
 
   function save() {
-    setJustSaved(false);
     return saving.run(async () => {
       const requestsPerMinute = parse(rate);
       const dailyExecutions = parse(daily);
@@ -76,17 +75,12 @@ function TenantLimitsForm({
       setRate(text(saved.limits.requestsPerMinute));
       setDaily(text(saved.limits.dailyExecutions));
       setChatTokens(text(saved.limits.chatTokensPerMonth));
-      setJustSaved(true);
+      toast.success("Limits saved");
     });
   }
 
   return (
     <div className="space-y-4 text-base">
-      <p className="text-muted-foreground">
-        Each customer&apos;s API and MCP queries, whichever key or user makes them, and their
-        embedded chat. A customer over a limit is refused with a retry time while your other
-        customers keep working. Leave a field blank for the default.
-      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="tenant-limits-rate" label="Queries a minute, per customer">
           <Input
@@ -132,10 +126,7 @@ function TenantLimitsForm({
             Ask an organisation owner or admin to change these.
           </span>
         )}
-        <FormStatus
-          error={saving.error}
-          success={justSaved ? "Saved. Takes effect within a minute." : null}
-        />
+        <FormStatus error={saving.error} />
       </div>
     </div>
   );

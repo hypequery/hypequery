@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button } from "@/components/ui/button";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { useAsyncAction } from "@/lib/client/use-async-action";
@@ -54,14 +55,19 @@ export function DraftDataReplay({
       aria-labelledby="data-replay-title"
       className="space-y-3 rounded-md border border-border p-3"
     >
-      <h2 id="data-replay-title" className="text-lg font-medium">
-        Compare sampled results
-      </h2>
-      <p className="text-base leading-5 text-muted-foreground">
-        Run up to {REPLAY_LIMITS.queries} recent query shapes on both models: at most 6 metered
-        executions, {REPLAY_LIMITS.rows} rows per result and a {REPLAY_LIMITS.durationMs / 1000}
-        -second execution budget. Queries run under your current session; tenant or access
-        requirements can refuse them. Source data can change between calls.
+      <div className="flex items-center gap-1.5">
+        <h2 id="data-replay-title" className="text-lg font-medium">
+          Compare sampled results
+        </h2>
+        <InfoTip about="comparing sampled results">
+          Each query returns up to {REPLAY_LIMITS.rows} rows, within{" "}
+          {REPLAY_LIMITS.durationMs / 1000} seconds in all. Queries run under your current session;
+          tenant or access requirements can refuse them. Source data can change between calls.
+        </InfoTip>
+      </div>
+      <p className="text-base text-muted-foreground">
+        Runs up to {REPLAY_LIMITS.queries} recent queries on both models: at most 6 metered
+        executions.
       </p>
       {releaseIdentity ? (
         <Button

@@ -44,6 +44,21 @@ export function useAppOrigin(): string {
   return useWindowOrigin() ?? PLACEHOLDER_APP_ORIGIN;
 }
 
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+/** The colour theme the page is drawn in, following every change to it. */
+export function useResolvedTheme(): "light" | "dark" {
+  return useSyncExternalStore(
+    subscribeToTheme,
+    () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
+    () => "light",
+  );
+}
+
 /** A localStorage value, or null before hydration or when unset. */
 export function useLocalStorageItem(key: string) {
   return useSyncExternalStore(

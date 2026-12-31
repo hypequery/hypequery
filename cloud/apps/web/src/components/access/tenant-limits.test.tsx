@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { TenantLimits } from "./tenant-limits";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
@@ -50,10 +53,7 @@ describe("TenantLimits", () => {
 
     await userEvent.type(rate, "60");
     await userEvent.click(screen.getByRole("button", { name: "Save limits" }));
-    expect(await screen.findByRole("status")).toHaveProperty(
-      "textContent",
-      "Saved. Takes effect within a minute.",
-    );
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Limits saved"));
     expect(sent).toEqual([
       { requestsPerMinute: 60, dailyExecutions: null, chatTokensPerMonth: null },
     ]);
@@ -66,7 +66,7 @@ describe("TenantLimits", () => {
     expect(tokens).toHaveProperty("placeholder", "Default: 10,000,000");
     await userEvent.type(tokens, "2,500,000");
     await userEvent.click(screen.getByRole("button", { name: "Save limits" }));
-    await screen.findByRole("status");
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(sent).toEqual([
       { requestsPerMinute: null, dailyExecutions: null, chatTokensPerMonth: 2_500_000 },
     ]);

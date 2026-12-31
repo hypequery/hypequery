@@ -134,12 +134,7 @@ export function FilterRowForm({
       form={form}
       label={adding ? "Add filter" : `Edit filter ${initial.originalName ?? initial.name}`}
       title={adding ? "Add filter" : "Edit filter"}
-      note={
-        <p className="text-base text-text-dim">
-          Named after its field. Every filterable dimension is filterable with its type&apos;s
-          operators without one; this overrides its operators, label and description.
-        </p>
-      }
+      note="Named after its field. Every filterable dimension is filterable with its type's operators without one; this overrides its operators, label and description."
       closeLabel="Close filter editor"
       canApply={canApply}
       checking={checking}

@@ -1,9 +1,10 @@
 "use client";
 
-import { InlineNotice, PageSection } from "@/components/ui/page-section";
+import { PageSection } from "@/components/ui/page-section";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { RiErrorWarningLine as CircleAlert, RiSendPlaneLine as Send } from "@remixicon/react";
+import { RiSendPlaneLine as Send } from "@remixicon/react";
+import { toast } from "sonner";
 
 import { authClient } from "@/lib/client/auth-client";
 import { useAsyncAction } from "@/lib/client/use-async-action";
@@ -55,8 +56,7 @@ export function OrganizationAccessManager({
     null,
   );
   const [invitations, setInvitations] = useState(initialInvitations);
-  // What last went well; each action keeps its own error and running flag (one per row).
-  const [notice, setNotice] = useState<string | null>(null);
+  // Each action keeps its own error and running flag (one per row).
   const inviting = useAsyncAction({ fallback: "Could not send the invitation." });
   const roles = useAsyncAction({ fallback: "Could not change the role." });
   const removal = useAsyncAction({ fallback: "Could not remove the member." });
@@ -65,7 +65,6 @@ export function OrganizationAccessManager({
     defaultValues: { email: "", role: "member" },
   });
   const invite = (values: { email: string; role: "member" | "admin" | "analyst" }) => {
-    setNotice(null);
     return inviting.run(async () => {
       if (!canInviteEmail(values.email, initialPolicy))
         throw new Error("This email domain is not in the approved list.");
@@ -86,17 +85,16 @@ export function OrganizationAccessManager({
         },
       ]);
       form.reset();
-      setNotice(
-        sendsMail
-          ? `Invitation sent to ${values.email}.`
-          : `Invitation created for ${values.email}. Copy its link from Pending invitations.`,
-      );
+      if (sendsMail) toast.success(`Invitation sent to ${values.email}`);
+      else
+        toast.success(`Invitation created for ${values.email}`, {
+          description: "Copy its link from Pending invitations.",
+        });
     });
   };
 
   // Better Auth checks the roles again, keeps the last owner, and audits both.
   const changeRole = (target: MemberSummary, role: string) => {
-    setNotice(null);
     return roles.run(
       async () => {
         const { error } = await authClient.organization.updateMemberRole({
@@ -109,7 +107,7 @@ export function OrganizationAccessManager({
         setMembers((current) =>
           current.map((entry) => (entry.id === target.id ? { ...entry, role } : entry)),
         );
-        setNotice(`${target.email} is now ${roleLabel(role)}.`);
+        toast.success(`${target.email} is now ${roleLabel(role)}`);
         return true;
       },
       { key: target.id },
@@ -125,11 +123,10 @@ export function OrganizationAccessManager({
       if (error) throw new Error(error.message ?? "Could not remove the member.");
       setMembers((current) => current.filter((entry) => entry.id !== target.id));
       setRemoving(null);
-      setNotice(`${target.email} was removed.`);
+      toast.success(`${target.email} removed`);
     });
 
   const cancel = (invitationId: string) => {
-    setNotice(null);
     return cancels.run(
       async () => {
         const { error } = await authClient.organization.cancelInvitation({ invitationId });
@@ -192,14 +189,7 @@ export function OrganizationAccessManager({
         </form>
       </PageSection>
 
-      {failure ? (
-        <ErrorNotice message={failure} />
-      ) : notice ? (
-        <InlineNotice className="flex items-center gap-2">
-          <CircleAlert className="size-3.5" />
-          {notice}
-        </InlineNotice>
-      ) : null}
+      {failure ? <ErrorNotice message={failure} /> : null}
 
       <OrganizationPeople
         viewer={viewer}

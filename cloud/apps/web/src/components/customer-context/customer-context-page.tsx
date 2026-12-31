@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useUnsavedChangesGuard } from "@/components/semantic-draft/use-unsaved-changes-guard";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export function CustomerContextPage({
   );
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState<LayerKey | null>(null);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
 
   // Typed text that isn't saved yet: warn before leaving the page.
@@ -150,14 +151,13 @@ export function CustomerContextPage({
       }
       const checked = sanitizeContextNote(text);
       if (!checked.ok) {
-        setStatus({
-          ok: false,
-          text: `Not saved: over ${MAX_CONTEXT_NOTE_CHARACTERS.toLocaleString("en-US")} characters.`,
-        });
+        setSaveError(
+          `Not saved: over ${MAX_CONTEXT_NOTE_CHARACTERS.toLocaleString("en-US")} characters.`,
+        );
         return;
       }
       setSaving(key);
-      setStatus(null);
+      setSaveError(null);
       const tenant = tenantOf(key);
       try {
         const note =
@@ -178,10 +178,10 @@ export function CustomerContextPage({
           delete rest[key];
           return rest;
         });
-        // Only a redaction is worth a line: the save state already says "Saved".
-        if (checked.redacted.length) setStatus({ ok: true, text: "Credential redacted." });
+        // Only a redaction is worth a toast: the save state already says "Saved".
+        if (checked.redacted.length) toast.success("Credential redacted");
       } catch (failure) {
-        setStatus({ ok: false, text: errorMessage(failure, "Could not save the note.") });
+        setSaveError(errorMessage(failure, "Could not save the note."));
       } finally {
         setSaving(null);
       }
@@ -198,7 +198,7 @@ export function CustomerContextPage({
 
   function select(key: LayerKey) {
     setSelected(key);
-    setStatus(null);
+    setSaveError(null);
     const tenant = tenantOf(key);
     const url = new URL(window.location.href);
     if (tenant) url.searchParams.set("customer", tenant);
@@ -338,10 +338,7 @@ export function CustomerContextPage({
                   {length.toLocaleString("en-US")} /{" "}
                   {MAX_CONTEXT_NOTE_CHARACTERS.toLocaleString("en-US")}
                 </span>
-                <FormStatus
-                  error={status?.ok === false ? status.text : null}
-                  success={status?.ok ? status.text : null}
-                />
+                <FormStatus error={saveError} />
                 {canManage && !saved ? (
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-muted-foreground">Start from</p>
@@ -376,7 +373,7 @@ function ContextHeader() {
   return (
     <PageHeader
       title="Context"
-      description="Background the assistant reads before answering your customers' users: what your terms mean and how your business works. A customer's own note adds to the note for all customers."
+      info="Background the assistant reads before answering your customers' users: what your terms mean and how your business works. A customer's own note adds to the note for all customers."
     />
   );
 }

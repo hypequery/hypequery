@@ -42,7 +42,8 @@ export function TenantActivity({
       <PageSection
         id="tenant-activity-heading"
         title={`Customer ${activity.tenantId}`}
-        description={`Activity in the last ${rangeLabel}, from request history. Discovery calls (listing datasets, reading a schema) are shown here and never billed.`}
+        info="From request history. Discovery calls (listing datasets, reading a schema) are shown here and never billed."
+        description={`Last ${rangeLabel}`}
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href={clearHref}>All customers</Link>

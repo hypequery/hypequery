@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RiArrowRightSLine as ChevronRight } from "@remixicon/react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -229,13 +230,19 @@ export function DatasetAccess({
           {dataset.description ? (
             <p className="mb-3 text-base text-text-dim">{dataset.description}</p>
           ) : null}
-          <SearchInput
-            aria-label={`Search ${name} fields`}
-            placeholder="Search fields"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="mb-3 h-8 max-w-xs"
-          />
+          <div className="mb-3 flex items-center gap-2">
+            <SearchInput
+              aria-label={`Search ${name} fields`}
+              placeholder="Search fields"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="h-8 max-w-xs"
+            />
+            <InfoTip about="hidden fields">
+              A measure built on a hidden measure, and a joined field whose join key is hidden, stay
+              hidden too. Filters follow their dimension.
+            </InfoTip>
+          </div>
           <div className="grid gap-5 md:grid-cols-2">
             <FieldGroup
               title="Dimensions"
@@ -254,10 +261,6 @@ export function DatasetAccess({
               onChange={(measures) => onChange({ ...value, measures })}
             />
           </div>
-          <p className="mt-3 text-base text-text-dim">
-            A measure built on a hidden measure, and a joined field whose join key is hidden, stay
-            hidden too. Filters follow their dimension.
-          </p>
         </CollapsibleContent>
       ) : null}
     </Collapsible>

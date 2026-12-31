@@ -105,7 +105,7 @@ export default async function UsagePage() {
       <PageSection
         id="execution-usage-heading"
         title="Execution usage"
-        description={`Across all projects in ${context.organization.name}. Calendar months are measured in UTC. Earlier activity before metering was enabled is not included.`}
+        info={`Across all projects in ${context.organization.name}. Calendar months are measured in UTC. Earlier activity before metering was enabled is not included.`}
       >
         <section
           aria-label="Execution usage summary"

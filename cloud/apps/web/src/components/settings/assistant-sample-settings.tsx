@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { InfoTip } from "@/components/ui/info-tip";
 import { RadioCard } from "@/components/ui/radio-card";
 import { RadioGroup } from "@/components/ui/radio-group";
 import {
@@ -140,16 +141,16 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
 
   return (
     <section aria-labelledby="sample-values-heading" className="space-y-3 text-base">
-      <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
         <h4 id="sample-values-heading" className="text-lg font-semibold text-foreground">
           Example values
         </h4>
-        <p className="text-muted-foreground">
+        <InfoTip about="example values">
           When the assistant drafts and checks your data model, it reads a few example values per
           column (like &ldquo;EMEA&rdquo; or &ldquo;pro&rdquo;) to name and describe fields well.
           Choose which columns it may read them from. This applies while it sets up and edits the
           model; when it answers a question, it reads the rows its query returns.
-        </p>
+        </InfoTip>
       </div>
       <RadioGroup
         value={policy?.mode ?? ""}
@@ -184,14 +185,19 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
           </Button>
         ) : (
           <div className="space-y-1">
-            <p className="font-medium text-foreground">
-              {detected.length
-                ? `${detected.length} column${detected.length === 1 ? "" : "s"} look${detected.length === 1 ? "s" : ""} personal`
-                : "No column looks personal"}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="font-medium text-foreground">
+                {detected.length
+                  ? `${detected.length} column${detected.length === 1 ? "" : "s"} look${detected.length === 1 ? "s" : ""} personal`
+                  : "No column looks personal"}
+              </p>
+              <InfoTip about="personal columns">
+                Detection reads column names and a sample of values, including JSON; it can&apos;t
+                check every row.
+              </InfoTip>
+            </div>
             <p className="text-muted-foreground">
-              Detection reads column names and a sample of values, including JSON; it can&apos;t
-              check every row. Tick a column to let the assistant read its examples.
+              Tick a column to let the assistant read its examples.
             </p>
             {detected.length ? (
               <ul className="divide-y divide-border">{detected.map(row)}</ul>

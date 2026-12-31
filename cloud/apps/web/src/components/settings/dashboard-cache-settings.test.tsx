@@ -2,7 +2,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { DashboardCacheSettings } from "./dashboard-cache-settings";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
@@ -23,12 +26,10 @@ it("saves 0 as always fresh, and blank as the default", async () => {
   const input = screen.getByLabelText("Keep tile results for (seconds)");
   await user.type(input, "0");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  expect((await screen.findByRole("status")).textContent).toContain("Saved.");
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Cache time saved"));
   await user.clear(input);
-  // Editing again takes the old answer away.
-  expect(screen.queryByRole("status")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByRole("status");
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
   expect(sent).toEqual([{ seconds: 0 }, { seconds: null }]);
 });
 

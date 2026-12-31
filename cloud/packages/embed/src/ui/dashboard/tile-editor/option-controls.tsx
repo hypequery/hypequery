@@ -1,12 +1,11 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { RiInformationLine as Info } from "@remixicon/react";
 import { Button } from "../../button";
 import { Checkbox } from "../../checkbox";
+import { InfoTip } from "../../info-tip";
 import { Input } from "../../input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../tooltip";
 import { cn } from "../../utils";
 
 /**
@@ -31,24 +30,7 @@ export function OptionSection({
       <fieldset className="min-w-0 space-y-2">
         <legend className="mb-2 flex items-center gap-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {title}
-          {info ? (
-            <TooltipProvider delayDuration={150}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`About ${title.toLowerCase()}`}
-                    className="inline-flex size-4 items-center justify-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Info aria-hidden className="size-3.5" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-64 text-base font-normal tracking-normal normal-case">
-                  {info}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : null}
+          {info ? <InfoTip about={title.toLowerCase()}>{info}</InfoTip> : null}
         </legend>
         {children}
       </fieldset>

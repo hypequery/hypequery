@@ -117,7 +117,7 @@ export function CustomerUsers({
     <PageSection
       id="customer-users-heading"
       title="Users"
-      description="Everyone at this customer who has used the embed or MCP, by the user ID your app sends. hypequery keeps no profiles; names appear for users who signed in to MCP."
+      info="Everyone at this customer who has used the embed or MCP, by the user ID your app sends. hypequery keeps no profiles; names appear for users who signed in to MCP."
     >
       {!canManage ? (
         <p className="text-base text-muted-foreground">

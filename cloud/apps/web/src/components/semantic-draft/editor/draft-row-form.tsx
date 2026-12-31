@@ -9,6 +9,7 @@ import {
   type UseFormReturn,
 } from "react-hook-form";
 import { RiCloseLine } from "@remixicon/react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button, IconButton } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import type { GateIssue } from "@/lib/semantic-draft/checks/gate-types";
@@ -90,6 +91,7 @@ export function DraftRowForm<T extends FieldValues>({
   /** The form's accessible name. */
   label: string;
   title: string;
+  /** What the row is, behind an info icon beside the title. */
   note?: ReactNode;
   closeLabel: string;
   canApply: boolean;
@@ -102,7 +104,6 @@ export function DraftRowForm<T extends FieldValues>({
   onCancel: () => void;
   children: ReactNode;
 }) {
-  const heading = <p className="text-base font-medium">{title}</p>;
   const buttons = (
     <>
       <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
@@ -145,14 +146,10 @@ export function DraftRowForm<T extends FieldValues>({
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          {note ? (
-            <div className="space-y-0.5">
-              {heading}
-              {note}
-            </div>
-          ) : (
-            heading
-          )}
+          <div className="flex items-center gap-1.5">
+            <p className="text-base font-medium">{title}</p>
+            {note ? <InfoTip about={title.toLowerCase()}>{note}</InfoTip> : null}
+          </div>
           <IconButton
             type="button"
             variant="ghost"

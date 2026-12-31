@@ -272,7 +272,7 @@ function CustomerNote({ customer }: { customer: CustomerView }) {
     <PageSection
       id="customer-note-heading"
       title="Note for the assistant"
-      description={`What the assistant is told about ${customer.displayName} when its users chat, on top of the note for all customers.`}
+      info={`What the assistant is told about ${customer.displayName} when its users chat, on top of the note for all customers.`}
       actions={
         <Button asChild size="sm" variant="outline">
           <Link href={`/settings/customers/context?customer=${encodeURIComponent(customer.id)}`}>

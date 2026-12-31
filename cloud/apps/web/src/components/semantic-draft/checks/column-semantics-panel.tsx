@@ -1,4 +1,5 @@
 "use client";
+import { InfoTip } from "@/components/ui/info-tip";
 import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import type { UnitBinding } from "@hypequery/onboard-engine/column-semantics";
 import { useState } from "react";
@@ -130,7 +131,14 @@ export function ColumnSemanticsPanel({ model }: { model: DraftWorkingCopy }) {
       className="space-y-3 rounded-xl border border-border bg-card p-4 text-base"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Column meanings and value dictionaries</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-semibold">Column meanings and value dictionaries</h3>
+          <InfoTip about="column meanings">
+            Possible roles come from metadata. Sampled counts and aggregates help review units and
+            included statuses; they do not verify business meaning. Dictionaries with detected
+            sensitive values are suppressed.
+          </InfoTip>
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -142,11 +150,6 @@ export function ColumnSemanticsPanel({ model }: { model: DraftWorkingCopy }) {
           Review columns
         </Button>
       </div>
-      <p className="text-base text-muted-foreground">
-        Possible roles come from metadata. Sampled counts and aggregates help review units and
-        included statuses; they do not verify business meaning. Dictionaries with detected sensitive
-        values are suppressed.
-      </p>
       {datasetTables(state.draft.datasets).length > 20 ? (
         <p className="text-base text-muted-foreground">
           This review checks the first 20 supported sources. Additional sources remain unreviewed.
