@@ -67,6 +67,11 @@ pnpm examples:validate  # validate every example.json / recipe.json
 - **New builders must mirror QueryBuilder's architecture** (state + node + features design), not merely be immutable. Study `packages/clickhouse`'s query builder before adding a builder elsewhere.
 - **Dataset client docs and examples lead with `createDatasetClient({ queryBuilder })`.** `createBackend` is documented as advanced-only, never the primary path.
 
+## App UI (`cloud/`)
+
+- **Temporary confirmations are toasts.** When something saved, copied, sent or was removed, call `toast.success("Theme saved")` from `sonner` (the `Toaster` is in the app's root layout). Never add inline "Saved." text beside a button. Keep it to a few words, and don't explain what saving does.
+- **Errors the user must act on stay inline**, beside the control that failed (`FormStatus` or `ErrorNotice`), so they don't disappear.
+
 ## Releases
 
 - **Canary**: PRs provide `npm-snapshots` tarballs. Nightly CI publishes changed

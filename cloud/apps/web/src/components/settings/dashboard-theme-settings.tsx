@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { RiCheckLine as Check } from "@remixicon/react";
+import { toast } from "sonner";
 import { DashboardThemeScope } from "@/components/dashboards/theme/dashboard-theme-scope";
 import { ThemePreview, ThemeSwatches } from "@/components/dashboards/theme/theme-preview";
 import { Button } from "@/components/ui/button";
@@ -70,14 +71,12 @@ export function DashboardThemeSettings({
   const [theme, setTheme] = useState(initial);
   const [draft, setDraft] = useState<DashboardThemeInput>(() => inputOf(initial));
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const colors = customFrom(draft);
   const changed = JSON.stringify(draft) !== JSON.stringify(inputOf(theme));
 
   function change(next: DashboardThemeInput) {
     setDraft(next);
-    setSaved(false);
     setError(null);
   }
 
@@ -96,7 +95,7 @@ export function DashboardThemeSettings({
     if (result.ok) {
       setTheme(result.value);
       setDraft(inputOf(result.value));
-      setSaved(true);
+      toast.success("Theme saved");
       // Dashboards already visited draw again in the new colours.
       router.refresh();
       return;
@@ -174,10 +173,7 @@ export function DashboardThemeSettings({
           >
             Save
           </Button>
-          <FormStatus
-            error={error}
-            success={saved ? "Saved. Every dashboard uses it now." : null}
-          />
+          <FormStatus error={error} />
         </div>
       ) : (
         <p className="text-base text-text-dim">

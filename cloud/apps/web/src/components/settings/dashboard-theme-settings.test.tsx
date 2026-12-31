@@ -2,10 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { DEFAULT_DASHBOARD_THEME, type DashboardTheme } from "@/lib/dashboards/theme";
 
 const saveDashboardTheme = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/dashboards/client", () => ({ saveDashboardTheme }));
 import { DashboardThemeSettings } from "./dashboard-theme-settings";
@@ -32,7 +34,8 @@ describe("dashboard theme settings", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Sunset" }));
     await userEvent.click(save());
     expect(saveDashboardTheme).toHaveBeenCalledWith({ palette: "sunset", custom: null }, 2);
-    expect(await screen.findByText("Saved. Every dashboard uses it now.")).toBeTruthy();
+    expect(toast.success).toHaveBeenCalledWith("Theme saved");
+    expect(screen.queryByRole("status")).toBeNull();
     expect(refresh).toHaveBeenCalled();
     expect(save().disabled).toBe(true);
   });
