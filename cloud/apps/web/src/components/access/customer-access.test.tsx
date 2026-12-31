@@ -99,6 +99,18 @@ describe("Customer access", () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById("customer-access-step-2"));
   });
 
+  it("keeps finished setup open when its datasets can't be read, so they can be retried", async () => {
+    server({
+      ...base("minted"),
+      "GET /api/onboarding/customer-scope": () =>
+        Response.json({ error: "Boom." }, { status: 500 }),
+    });
+    render(<CustomerAccess canManage layout="sections" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Boom.");
+    expect(screen.queryByRole("button", { name: "Review setup" })).toBeNull();
+    expect(screen.getAllByRole("radio").length).toBeGreaterThan(0);
+  });
+
   it("warns when a dataset shows every customer's rows, chosen mode or not", async () => {
     for (const mode of [null, "minted"]) {
       const routes = {

@@ -6,6 +6,10 @@ const mocks = vi.hoisted(() => ({
   eligibility: vi.fn(),
   codeChecks: vi.fn(),
   savedContext: vi.fn(),
+  projectTables: vi.fn(),
+}));
+vi.mock("@/lib/customer-access/project-tables-store", () => ({
+  readProjectTables: mocks.projectTables,
 }));
 vi.mock("./code-draft-check-store", () => ({ readCodeDraftChecks: mocks.codeChecks }));
 vi.mock("@/lib/semantic-draft/evidence/ledger-store", () => ({ readDraftLedger: async () => [] }));
@@ -403,4 +407,20 @@ it("warns when the table has a customer column the dataset leaves out", async ()
   expect((await readDraftReview(auth))?.unscopedDatasets).toEqual([
     { dataset: "orders", column: "tenant_id", via: null },
   ]);
+});
+it("finds a code draft's left-out customer column in the project's scan", async () => {
+  const unscoped = contract("Revenue");
+  Object.assign(unscoped.datasets[0]!, {
+    tenant: { kind: "not-required" },
+    endpoint: { tenant: { kind: "not-required" } },
+  });
+  mocks.saved.mockResolvedValue(savedRelease(unscoped));
+  mocks.projectTables.mockResolvedValue({
+    tables: [{ name: "orders", columns: [{ name: "tenant_id" }] }],
+  });
+  const code = { ...auth, named: { ...auth.named, source: "code" } } as typeof auth;
+  expect((await readDraftReview(code))?.unscopedDatasets).toEqual([
+    { dataset: "orders", column: "tenant_id", via: null },
+  ]);
+  expect(mocks.projectTables).toHaveBeenCalledWith("project");
 });
