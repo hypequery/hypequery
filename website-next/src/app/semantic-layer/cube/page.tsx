@@ -164,7 +164,7 @@ const clickhouseTestRows = [
   ['Cube, `sql_table: orders`', '1,300', '44,850', 'Counts the 300 old row versions as well'],
   ['Cube, `sql: SELECT * FROM orders FINAL`', '1,000', '34,500', 'Correct'],
   ['hypequery, `source: orders`', '1,300', '44,850', 'Counts the 300 old row versions as well'],
-  ['hypequery, with `rowResolution: { kind: final }`', '1,000', '34,500', 'Correct'],
+  ["hypequery, with `rowResolution: { kind: 'final' }`", '1,000', '34,500', 'Correct'],
 ];
 
 const faqItems: FaqItem[] = [

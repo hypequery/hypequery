@@ -82,7 +82,7 @@ const faqItems: FaqItem[] = [
   {
     question: 'How much does ClickHouse Cloud cost?',
     answer:
-      'Compute is billed per minute in compute units of 8 GiB RAM and 2 vCPUs. On AWS us-east-1 the rate is $0.2181 per unit-hour on Basic, $0.2985 on Scale and $0.3903 on Enterprise. Storage is $25.30 per TB-month of compressed data on every plan. One Basic unit running all month is about $159 of compute. A production-sized Scale service with 32 GiB of memory and 500 GB of data is about $884 a month on one replica, or $1,756 on two. Prices checked on clickhouse.com/pricing on December 31, 2026.',
+      'Compute is billed per minute in compute units of 8 GiB RAM and 2 vCPUs. On AWS us-east-1 the rate is $0.2181 per unit-hour on Basic, $0.2985 on Scale and $0.3903 on Enterprise. Storage is $25.30 per TB-month of compressed data on every plan. One Basic unit running all month is about $159 of compute. A production-sized Scale service with 500 GB of data and 32 GiB of memory per replica is about $884 a month on one replica, or $1,756 on two (64 GiB in total). Prices checked on clickhouse.com/pricing on December 31, 2026.',
   },
   {
     question: 'Is ClickHouse free?',
@@ -156,7 +156,8 @@ export default function ClickHouseCloudPricingPage() {
       lead={
         <p>
           ClickHouse Cloud starts at about $159 a month for the smallest service running all day. A production service
-          with 32 GiB of memory and 500 GB of data costs about $884 a month on one replica or $1,756 on two.{' '}
+          with 500 GB of data and 32 GiB of memory per replica costs about $884 a month on one replica, or $1,756 on two
+          (64 GiB in total).{' '}
           <a href="#self-hosted" className={inlineLink}>
             Self-hosting the same setup
           </a>{' '}
