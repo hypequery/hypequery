@@ -236,7 +236,7 @@ export function CustomersList({
               <>
                 {" "}
                 <Link
-                  href="/settings/customers/setup#customer-access-step-3"
+                  href="/settings/customers/setup#customer-access-step-4"
                   className="font-medium underline underline-offset-2"
                 >
                   Change

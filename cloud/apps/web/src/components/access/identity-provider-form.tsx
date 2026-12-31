@@ -1,17 +1,8 @@
 "use client";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { AgentPrompt } from "@/components/ui/agent-prompt";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -30,8 +21,6 @@ import {
   type IssuerView,
   type PermissionSetSummary,
 } from "@/lib/customer-access/client";
-import { browserQuerySnippet } from "@/lib/customer-access/token-snippets";
-import { jwtAccessPrompt } from "@/lib/onboarding/agent-prompts";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { useLoaded } from "@/lib/client/use-loaded";
 import { PermissionSetPicker } from "./permission-set-picker";
@@ -87,7 +76,6 @@ function ProviderForm({
   onLoaded,
 }: ProviderFormProps & { loaded: IssuerView; onLoaded: (loaded: IssuerView) => void }) {
   const saved = loaded.issuer;
-  const [showingCode, setShowingCode] = useState(false);
   const [presetId, setPresetId] = useState<AuthPresetId>(
     saved ? presetForIssuer(saved.issuer) : "auth0",
   );
@@ -250,47 +238,6 @@ function ProviderForm({
             ? "The credential sign-ins act under was revoked, so every token is refused. Save the provider again to fix it."
             : "No permission set applies to sign-ins. Choose one and save again."}
         </Callout>
-      ) : null}
-      {saved && view.access.mode === "jwt" ? (
-        <>
-          <Button type="button" size="sm" variant="outline" onClick={() => setShowingCode(true)}>
-            Set up your app
-          </Button>
-          <Dialog open={showingCode} onOpenChange={setShowingCode}>
-            <DialogContent className="max-h-[calc(100vh-2rem)] max-w-3xl overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-lg">Set up your app</DialogTitle>
-                <DialogDescription>
-                  Send the signed-in user&apos;s {preset.id === "custom" ? "" : `${preset.label} `}
-                  token with each request; hypequery reads the customer from {saved.tenantClaim}.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3">
-                <CopyableCodeBlock
-                  label="Query from the browser with the user's token"
-                  language="typescript"
-                  code={browserQuerySnippet({
-                    customerOrigin: view.customerOrigin,
-                    path: view.dataset?.path ?? "/api/analytics/datasets/<dataset>/query",
-                    body: view.dataset?.body ?? { measures: ["<measure>"] },
-                    getToken: preset.getToken,
-                  })}
-                />
-                <AgentPrompt
-                  prompt={jwtAccessPrompt({
-                    customerOrigin: view.customerOrigin,
-                    dataset: view.dataset,
-                    provider: preset.id === "custom" ? "identity provider" : preset.label,
-                    issuer: saved.issuer,
-                    audience: saved.audience,
-                    tenantClaim: saved.tenantClaim,
-                    getToken: preset.getToken,
-                  })}
-                />
-              </div>
-            </DialogContent>
-          </Dialog>
-        </>
       ) : null}
     </div>
   );

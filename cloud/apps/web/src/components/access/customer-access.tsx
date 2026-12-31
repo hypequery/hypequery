@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { RiCheckboxCircleLine as Done, RiCloseLine as Close } from "@remixicon/react";
 import { CustomerScopeReview } from "@/components/access/customer-scope-review";
@@ -29,12 +30,14 @@ import {
   type EmbedSettingsView,
   type PermissionSetSummary,
 } from "@/lib/customer-access/client";
+import { useAsyncAction } from "@/lib/client/use-async-action";
 import { errorMessage } from "@/lib/client/error-message";
 import { plural } from "@/lib/text/format";
+import { AppCode } from "./app-code";
 import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-form";
 import { IdentityProviderForm } from "./identity-provider-form";
 import { ProveIt } from "./prove-it";
-import { ServerKeySetup } from "./server-key-setup";
+import { ServerKey } from "./server-key";
 import { useDismissedWarning } from "./use-dismissed-warning";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { ExternalLink } from "@/components/ui/external-link";
@@ -44,7 +47,7 @@ const stepId = (number: number) => `customer-access-step-${number}`;
 
 /** The step a link opened this page on (e.g. Customers › Change registration), if any. */
 function linkedStepId() {
-  const match = /^#customer-access-step-([1-5])$/.exec(window.location.hash);
+  const match = /^#customer-access-step-([1-7])$/.exec(window.location.hash);
   return match ? stepId(Number(match[1])) : null;
 }
 
@@ -152,7 +155,9 @@ export function CustomerAccess({
   // early; null when it couldn't read the datasets.
   const [unscoped, setUnscoped] = useState<number | null>();
   const [testing, setTesting] = useState(false);
+  const savingMode = useAsyncAction({ fallback: "Could not save customer access." });
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [savedCount, setSavedCount] = useState(0);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -177,6 +182,8 @@ export function CustomerAccess({
 
   const mode = view?.access.mode ?? null;
   const done = mode !== null;
+  // The code always shows: for what is saved, else the choice made so far.
+  const codeMode = mode ?? choice ?? RECOMMENDED_ACCESS_MODE;
   const release = view?.release ?? null;
   const scopeKnown = view !== null && (release === null || unscoped !== undefined);
   const { dismissed, dismiss } = useDismissedWarning(release);
@@ -190,9 +197,19 @@ export function CustomerAccess({
 
   const recorded = async (access: CustomerAccessView["access"]) => {
     setView((current) => (current ? { ...current, access } : current));
+    setSavedCount((count) => count + 1);
     // Recording a mode may create the settings row, which moves its revision.
     setSettings(await customerAccessApi.settings().catch(() => settings));
   };
+
+  /** Records a choice that needs nothing more; a sign-in provider saves with its own form. */
+  const saveChoice = () =>
+    savingMode.run(async () => {
+      if (!choice) return;
+      const { access } = await customerAccessApi.chooseMode(choice);
+      await recorded(access);
+      toast.success("Customer access saved");
+    });
 
   if (!view || !settings) {
     return loadError ? (
@@ -211,7 +228,7 @@ export function CustomerAccess({
       >
         <span className="sr-only">Loading customer access…</span>
         <Skeleton className="h-8 w-full" />
-        {(layout === "sections" ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((step) => (
+        {(layout === "sections" ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((step) => (
           <div
             key={step}
             aria-hidden="true"
@@ -367,32 +384,41 @@ export function CustomerAccess({
               canManage={canManage}
               onSaved={(access) => void recorded(access)}
             />
-          ) : choice === "minted" || choice === "backend" ? (
-            <ServerKeySetup
-              key={choice}
-              mode={choice}
-              layout={layout}
-              view={view}
-              sets={sets}
-              onSetsChange={setSets}
-              canManage={canManage}
-              onSaved={(access) => void recorded(access)}
-            />
-          ) : null}
-          {mode !== null && choice !== mode ? (
-            <p className="text-base text-muted-foreground">
-              Currently recorded: {CUSTOMER_ACCESS_MODE_LABELS[mode].title}. It changes once you
-              save the new choice.
-            </p>
-          ) : null}
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              loading={savingMode.running}
+              disabled={!canManage || choice === null || choice === mode}
+              onClick={() => void saveChoice()}
+            >
+              Save
+            </Button>
+          )}
+          {savingMode.error ? <ErrorNotice message={savingMode.error} /> : null}
         </AccessStep>
 
-        <AccessStep number={3} layout={layout} title="How customers are registered" done={true}>
+        <AccessStep
+          number={3}
+          layout={layout}
+          title="Server key"
+          description="Your server calls hypequery with it."
+          done={mode === "jwt" || Boolean(view.access.credential?.active)}
+        >
+          <ServerKey
+            mode={mode}
+            view={view}
+            canManage={canManage}
+            onSaved={(access) => void recorded(access)}
+          />
+        </AccessStep>
+
+        <AccessStep number={4} layout={layout} title="How customers are registered" done={true}>
           <TenantRegistrationForm settings={settings} canManage={canManage} onSaved={setSettings} />
         </AccessStep>
 
         <AccessStep
-          number={4}
+          number={5}
           layout={layout}
           title="Where your app runs"
           description="Browsers on these origins may call hypequery with a signed-in user's token."
@@ -408,8 +434,26 @@ export function CustomerAccess({
           )}
         </AccessStep>
 
+        <AccessStep
+          number={6}
+          layout={layout}
+          title="Code for your app"
+          description={`For “${CUSTOMER_ACCESS_MODE_LABELS[codeMode].title}”, with this project's values filled in.`}
+          done={false}
+        >
+          <AppCode
+            // A saved provider's code reads that save.
+            key={`${codeMode}-${savedCount}`}
+            mode={codeMode}
+            view={view}
+            sets={sets}
+            onSetsChange={setSets}
+            canManage={canManage}
+          />
+        </AccessStep>
+
         {layout === "steps" ? (
-          <AccessStep number={5} layout={layout} title="Test tenant isolation" done={false}>
+          <AccessStep number={7} layout={layout} title="Test tenant isolation" done={false}>
             {mode === null ? (
               <p className="text-base text-muted-foreground">
                 Available once you&apos;ve chosen how your app knows who&apos;s signed in.

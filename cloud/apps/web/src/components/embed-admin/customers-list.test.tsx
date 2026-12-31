@@ -82,7 +82,7 @@ describe("Settings › Customer access › Customers list", () => {
 
     expect(await screen.findByText("Registered customers only")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Change" }).getAttribute("href")).toBe(
-      "/settings/customers/setup#customer-access-step-3",
+      "/settings/customers/setup#customer-access-step-4",
     );
     const acmeRow = (await screen.findByText("Acme Corp")).closest("tr")!;
     // Active bound keys only; a key for any customer isn't counted as Acme's.

@@ -467,6 +467,10 @@
     {
       "path": "apps/web/src/lib/self-hosted/hosted-offer.test.ts",
       "reason": "The app no longer links to hosted hypequery."
+    },
+    {
+      "path": "apps/web/src/components/access/server-key-setup.tsx",
+      "reason": "Split into components/access/server-key.tsx and app-code.tsx."
     }
   ],
   "local": [
@@ -1121,6 +1125,14 @@
     {
       "path": "packages/embed/src/ui/info-tip.tsx",
       "reason": "An info icon that explains what it sits beside"
+    },
+    {
+      "path": "apps/web/src/components/access/server-key.tsx",
+      "reason": "The server key section of Customer access setup"
+    },
+    {
+      "path": "apps/web/src/components/access/app-code.tsx",
+      "reason": "The code section of Customer access setup"
     }
   ],
   "adapted": {
@@ -1296,7 +1308,6 @@
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request and loading helpers. Lists each dataset and whether it's scoped, with nothing to act on; nothing confirms one as shared.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
-    "apps/web/src/components/access/server-key-setup.tsx": "Saves confirm with a toast.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
@@ -1402,6 +1413,7 @@
     "apps/web/src/components/embed-admin/customer-detail.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-mcp-users.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/customer-users.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/embed-admin/customers-list.test.tsx": "The registration section moved.",
     "apps/web/src/components/embed-admin/customers-list.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/dataset-access.tsx": "Long explanations are behind an info icon.",
     "apps/web/src/components/embed-admin/permission-set-editor.tsx": "Uses the shared request, action and loading helpers.",
@@ -3765,10 +3777,6 @@
     "apps/web/src/components/embed-admin/customer-detail.test.tsx": {
       "mode": "100644",
       "blob": "d709b4fee92c61d45c94f644913fe5b9be5793e5"
-    },
-    "apps/web/src/components/embed-admin/customers-list.test.tsx": {
-      "mode": "100644",
-      "blob": "2ca4781032b18a4e2820af980ed074ed5294af4e"
     },
     "apps/web/src/components/embed-admin/loading-rows.tsx": {
       "mode": "100644",

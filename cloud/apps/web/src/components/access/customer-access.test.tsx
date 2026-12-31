@@ -68,7 +68,7 @@ const base = (mode: string | null = null, sets: unknown[] = [SET]) => ({
 });
 
 describe("Customer access", () => {
-  it("shows a loading placeholder for each of the five steps", () => {
+  it("shows a loading placeholder for each of the seven steps", () => {
     server({
       ...base(),
       "GET /api/embed/access": () => new Promise(() => {}),
@@ -78,7 +78,7 @@ describe("Customer access", () => {
       screen
         .getByRole("status", { name: "Loading customer access" })
         .querySelectorAll(':scope > [aria-hidden="true"].space-y-2'),
-    ).toHaveLength(5);
+    ).toHaveLength(7);
   });
 
   it("is a neutral note while nothing is at risk", async () => {
@@ -223,8 +223,7 @@ describe("Customer access", () => {
     expect(calls.find((call) => call.key === "PUT /api/embed/access")?.body).toEqual({
       mode: "jwt",
     });
-    // The code and the agent prompt are in a dialog, not on the page.
-    await user.click(screen.getByRole("button", { name: "Set up your app" }));
+    // The code and the agent prompt are on the page.
     const prompt = await screen.findByText(/Make this app's signed-in users query hypequery/);
     expect(prompt.textContent).toContain("issuer (iss): https://securetoken.google.com/acme-prod");
     expect(prompt.textContent).toContain(`POST ${ORIGIN}/api/analytics/datasets/orders/query`);
@@ -238,12 +237,12 @@ describe("Customer access", () => {
       tokenPrefix: "hqgw_v1_ab",
       active: true,
     };
-    server({
+    const calls = server({
       ...base(),
-      "PUT /api/embed/access": {
-        access: view("minted", credential).access,
-        token: "hqgw_v1_secret",
-      },
+      "PUT /api/embed/access": (init: RequestInit | undefined) =>
+        JSON.parse(String(init?.body)).key
+          ? { access: view("minted", credential).access, token: "hqgw_v1_secret" }
+          : { access: view("minted").access },
     });
     render(<CustomerAccess canManage />);
     const minted = await screen.findByRole("radio", { name: /Tokens from your server/ });
@@ -254,13 +253,22 @@ describe("Customer access", () => {
     ).toContain(
       "https://hypequery.com/docs/cloud/customer-access#choose-how-your-app-identifies-users",
     );
+    // Every control is there from the start; the key waits for a saved choice.
+    const createKey = screen.getByRole("button", { name: "Create server key" });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(createKey).toHaveProperty("disabled", true);
+    expect(save).toHaveProperty("disabled", true);
+    expect(screen.getByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
     await user.click(minted);
-    await user.click(screen.getByRole("button", { name: "Create server key" }));
+    await user.click(save);
+    await waitFor(() => expect(createKey).toHaveProperty("disabled", false));
+    expect(toast.success).toHaveBeenCalledWith("Customer access saved");
+    await user.click(createKey);
     expect(await screen.findByText("hqgw_v1_secret")).toBeTruthy();
     expect(screen.getByText(/hypequery can't show it again/)).toBeTruthy();
-    // The server code waits in a dialog rather than filling the page.
-    expect(screen.queryByText(/app\/api\/hypequery-token\/route\.ts/)).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Server code" }));
+    expect(
+      calls.filter((call) => call.key === "PUT /api/embed/access").map((call) => call.body),
+    ).toEqual([{ mode: "minted" }, { mode: "minted", key: { roles: [], scopes: [] } }]);
     expect(await screen.findByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
     const prompt = screen.getByText(/Add a server route that gives each signed-in user/);
     expect(prompt.textContent).not.toContain("hqgw_v1_secret");
@@ -320,7 +328,7 @@ describe("Customer access", () => {
     );
   });
 
-  it("in Settings, tests isolation from a dialog and leaves new keys to Keys", async () => {
+  it("in Settings, tests isolation from a dialog and links to Keys", async () => {
     const user = userEvent.setup();
     const credential = {
       id: "key-1",
@@ -349,8 +357,9 @@ describe("Customer access", () => {
     expect(within(dialog).getByRole("button", { name: "Run test" })).toBeTruthy();
     await user.keyboard("{Escape}");
 
-    expect(screen.getByRole("link", { name: "Manage it in Keys" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Create a new server key/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Manage keys" }).getAttribute("href")).toBe(
+      "/settings/keys",
+    );
     // The default is register on first sign-in; neither registration option is singled out.
     const listed = screen.getByRole("radio", { name: /Registered customers only/ });
     expect(within(listed.closest("label")!).queryByText("Recommended")).toBeNull();

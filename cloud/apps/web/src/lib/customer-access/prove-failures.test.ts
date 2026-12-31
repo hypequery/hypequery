@@ -25,7 +25,7 @@ describe("named Customer access failures", () => {
       ],
       [
         { code: "origin-not-listed", origin: "https://app.acme.com" },
-        /https:\/\/app\.acme\.com isn't an allowed origin.*step 3/,
+        /https:\/\/app\.acme\.com isn't an allowed origin.*Where your app runs/,
       ],
       [{ code: "no-scoped-dataset" }, /No published dataset is scoped by customer/],
       [{ code: "permission-set-missing" }, /No permission set/],
