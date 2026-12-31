@@ -13,10 +13,10 @@ A dataset with a tenant key is filtered to the requesting customer's rows. A dat
 customer, such as a list of countries.
 
 Setup lists each published dataset and whether it is scoped. It warns about a dataset that has a customer-looking column
-but no tenant key, because any key could then read every customer's rows. To scope it, add the tenant key in code and
-deploy again, or ask the assistant to set the customer column in a draft and publish. The warning blocks nothing: if the
-data really is the same for every customer, dismiss it. See [Tenant authority](/docs/app/api-keys#tenant-authority) for how
-tenants and keys interact.
+but no tenant key, because any key could then read every customer's rows. To scope it, choose its
+customer column beside the dataset's title in a draft's Data Model and publish; for a project managed in code, add the
+tenant key there and deploy again. The warning blocks nothing: if the data really is the same for every customer, dismiss
+it. See [Tenant authority](/docs/app/api-keys#tenant-authority) for how tenants and keys interact.
 
 ## Choose how your app identifies users
 

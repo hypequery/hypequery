@@ -14,6 +14,9 @@ import { filterIssueField } from "@/lib/semantic-draft/edits/filter-field-errors
 import { measureIssueField } from "@/lib/semantic-draft/edits/measure-field-errors";
 import { rowChangesOf } from "@/lib/semantic-draft/review/row-changes";
 import { AddDatasetDialog } from "./add-dataset-dialog";
+import { contractCustomerScope } from "@/lib/customer-access/contract-customer-scope";
+import { tenantKeyOptions } from "@/lib/semantic-draft/edits/tenant-key";
+import { TenantKeySetting } from "./tenant-key-setting";
 import { DraftEditorAlerts } from "./draft-editor-alerts";
 import { sameDraftPage, useUnsavedChangesGuard } from "../use-unsaved-changes-guard";
 import { DraftEditorHeader } from "./draft-editor-header";
@@ -205,6 +208,13 @@ export function DraftMeasureEditor({
 
   const tableColumns =
     state.schema.tables.find((table) => table.name === dataset?.source)?.columns ?? [];
+  const customerScope = useMemo(
+    () =>
+      contractCustomerScope(state.draft, state.schema).find(
+        (scope) => scope.dataset === datasetName,
+      ),
+    [state.draft, state.schema, datasetName],
+  );
   const columns = tableColumns.filter((column) => column.supported);
   const fields = datasetFieldContents({
     state,
@@ -305,6 +315,20 @@ export function DraftMeasureEditor({
             error={lifecycle.error}
             onAdd={lifecycle.add}
           />
+        }
+        datasetActions={
+          page?.view === "dataset" && dataset && customerScope && !model.readOnly ? (
+            <TenantKeySetting
+              scope={customerScope}
+              columns={tenantKeyOptions(
+                state.schema,
+                typeof dataset.source === "string" ? dataset.source : null,
+              )}
+              disabled={!settled}
+              error={lifecycle.error}
+              onChange={(column) => lifecycle.setTenantKey(dataset.name, column, page.tab)}
+            />
+          ) : undefined
         }
         filterCount={filters.length}
         filterContent={fields.filters}
