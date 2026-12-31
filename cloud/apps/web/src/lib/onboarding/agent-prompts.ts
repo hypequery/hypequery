@@ -7,62 +7,6 @@ import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
  * how to check it, and when to stop and ask rather than guess.
  */
 
-/** Scope one flagged dataset to each customer in code. */
-export function scopeInCodePrompt(input: { dataset: string; column: string }): string {
-  const { dataset, column } = input;
-  return `Scope the hypequery dataset "${dataset}" so each customer only sees their own rows.
-
-1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
-2. Add tenantKey: '${column}' to it. ${column} must be the column that says which customer a row belongs to; if it isn't, stop and ask me which column is.
-3. Run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deploy analytics/cloud.ts\`.
-4. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
-
-Don't change any other dataset's access settings.`;
-}
-
-/**
- * Scope a dataset that has no customer column of its own: its rows belong to
- * customers through another dataset (e.g. topics → projects by project_id).
- */
-export function scopeViaLinkPrompt(input: {
-  dataset: string;
-  key: string;
-  via: string;
-  customerColumn: string | null;
-}): string {
-  const { dataset, key, via } = input;
-  const column = input.customerColumn ?? "the customer column";
-  return `Scope the hypequery dataset "${dataset}" so each customer only sees their own rows.
-
-"${dataset}" has no customer column of its own. Its rows belong to customers through "${via}" (matched on ${key}), which is scoped by ${column}.
-
-1. Find where the "${dataset}" dataset is defined (a dataset('${dataset}', …) call, usually imported by analytics/cloud.ts).
-2. Give it ${column}: point it at a table or view that carries ${column} for each row (joined from the "${via}" table on ${key}). If you can't tell how, stop and ask me.
-3. Add tenantKey: '${column}' to it.
-4. Run \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deployment:build analytics/cloud.ts\` and fix any errors, then \`${HYPEQUERY_CLI_UNATTENDED_COMMAND} deploy analytics/cloud.ts\`.
-5. Server code that queries "${dataset}" with an API key must now name the customer: send the x-hypequery-tenant-id header, or use a key bound to one customer. Update those calls and their tests.
-
-Don't change any other dataset's access settings.`;
-}
-
-/**
- * What a member asks hypequery's own assistant, for a model built in the app:
- * it runs in a draft, so there's no code to find and nothing to deploy.
- */
-export function scopeInChatRequest(input: {
-  dataset: string;
-  column: string;
-  /** Set when the dataset only belongs to customers through another one. */
-  via: { dataset: string; customerColumn: string | null } | null;
-}): string {
-  const { dataset, column, via } = input;
-  const goal = `Scope the "${dataset}" dataset so each customer only sees their own rows.`;
-  const rest = "Don't change any other dataset's access.";
-  if (via)
-    return `${goal} It has no customer column of its own: its rows belong to customers through "${via.dataset}" (matched on ${column})${via.customerColumn ? `, which is scoped by ${via.customerColumn}` : ""}. If it can't be scoped that way, tell me what has to change in the table first. ${rest}`;
-  return `${goal} Use ${column} as its tenant key, if that column says which customer a row belongs to; if it doesn't, ask me which one does. ${rest}`;
-}
-
 /** A published dataset to start with, or a question when none is known yet. */
 const startWith = (dataset: string | null) =>
   dataset ? `"${dataset}"` : "one of our datasets (ask me which)";

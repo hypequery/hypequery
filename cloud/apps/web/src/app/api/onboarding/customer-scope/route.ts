@@ -9,7 +9,6 @@ import { readProjectTables } from "@/lib/customer-access/project-tables-store";
 import { can } from "@/lib/organizations/capabilities";
 import { getOrganizationRequestContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
-import { readManagedBy } from "@/lib/semantic-draft/draft/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -30,9 +29,6 @@ async function resolve(request: Request) {
 
 type Target = NonNullable<Awaited<ReturnType<typeof getDefaultDeploymentTarget>>>;
 
-/** Whether the model ships from the member's repository, so a dataset is scoped there, not in chat. */
-const isCodeManaged = async (target: Target) => (await readManagedBy(target.project.id)) === "code";
-
 async function scopes(target: Target) {
   const [active, scanned] = await Promise.all([
     readActiveDeploymentContract(target.target),
@@ -46,11 +42,8 @@ async function scopes(target: Target) {
 export async function GET(request: Request) {
   const resolved = await resolve(request);
   if (resolved.response) return resolved.response;
-  const [datasets, codeManaged] = await Promise.all([
-    scopes(resolved.target),
-    isCodeManaged(resolved.target),
-  ]);
-  if (!datasets) return json({ live: false, codeManaged, datasets: [], unscoped: 0 });
+  const datasets = await scopes(resolved.target);
+  if (!datasets) return json({ live: false, datasets: [], unscoped: 0 });
   const unscoped = flaggedCustomerScope(datasets).length;
-  return json({ live: true, codeManaged, datasets, unscoped });
+  return json({ live: true, datasets, unscoped });
 }

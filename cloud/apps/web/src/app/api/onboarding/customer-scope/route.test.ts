@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   target: vi.fn(),
   active: vi.fn(),
   tables: vi.fn(),
-  managedBy: vi.fn(),
 }));
 vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.context,
@@ -15,7 +14,6 @@ vi.mock("@/lib/control-plane/active-contract", () => ({
   readActiveDeploymentContract: mocks.active,
 }));
 vi.mock("@/lib/customer-access/project-tables-store", () => ({ readProjectTables: mocks.tables }));
-vi.mock("@/lib/semantic-draft/draft/store", () => ({ readManagedBy: mocks.managedBy }));
 
 import { GET } from "./route";
 
@@ -56,7 +54,6 @@ beforeEach(() => {
   });
   mocks.active.mockResolvedValue({ deployment });
   mocks.tables.mockResolvedValue(null);
-  mocks.managedBy.mockResolvedValue("chat");
 });
 
 describe("customer scope review", () => {
@@ -64,7 +61,6 @@ describe("customer scope review", () => {
     mocks.active.mockResolvedValue(null);
     expect(await (await GET(new Request(url))).json()).toEqual({
       live: false,
-      codeManaged: false,
       datasets: [],
       unscoped: 0,
     });
@@ -81,13 +77,6 @@ describe("customer scope review", () => {
         { dataset: "regions", candidate: null },
       ],
     });
-  });
-
-  it("says whether the model ships from code, so the fix matches how it's built", async () => {
-    expect(await (await GET(new Request(url))).json()).toMatchObject({ codeManaged: false });
-    mocks.managedBy.mockResolvedValue("code");
-    expect(await (await GET(new Request(url))).json()).toMatchObject({ codeManaged: true });
-    expect(mocks.managedBy).toHaveBeenLastCalledWith("env");
   });
 
   it("flags a dataset whose table has a customer column it leaves out", async () => {
