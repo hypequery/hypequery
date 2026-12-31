@@ -82,70 +82,66 @@ function FieldGroup({
           .
         </p>
       ) : null}
-      {selection.all ? null : (
-        <>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2"
-              onClick={() =>
-                onChange({
-                  all: false,
-                  selected: [
-                    ...new Set([...selection.selected, ...shown.map((field) => field.name)]),
-                  ],
-                })
-              }
-            >
-              Select {term ? "matching" : "all"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2"
-              onClick={() => {
-                const hide = new Set(shown.map((field) => field.name));
-                onChange({
-                  all: false,
-                  selected: selection.selected.filter((name) => !hide.has(name)),
-                });
-              }}
-            >
-              Clear {term ? "matching" : "all"}
-            </Button>
-          </div>
-          <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
-            {shown.map((field) => (
-              <li key={field.name}>
-                <label className="flex items-start gap-2 text-base" title={field.description}>
-                  <Checkbox
-                    checked={chosen.has(field.name)}
-                    onChange={(event) =>
-                      onChange({
-                        all: false,
-                        selected: event.target.checked
-                          ? [...selection.selected, field.name]
-                          : selection.selected.filter((name) => name !== field.name),
-                      })
-                    }
-                  />
-                  <span className="min-w-0">
-                    <span className="text-foreground">{field.label}</span>{" "}
-                    <span className="font-mono text-text-dim">{field.name}</span>{" "}
-                    {field.sensitive ? <Badge tone="warning">Sensitive</Badge> : null}
-                  </span>
-                </label>
-              </li>
-            ))}
-            {shown.length === 0 ? (
-              <li className="text-base text-text-dim">No {kind} match.</li>
-            ) : null}
-          </ul>
-        </>
-      )}
+      {/* Always listed: with "All" ticked, every field shows ticked and locked. */}
+      <div className="flex gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2"
+          disabled={disabled || selection.all}
+          onClick={() =>
+            onChange({
+              all: false,
+              selected: [...new Set([...selection.selected, ...shown.map((field) => field.name)])],
+            })
+          }
+        >
+          Select {term ? "matching" : "all"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2"
+          disabled={disabled || selection.all}
+          onClick={() => {
+            const hide = new Set(shown.map((field) => field.name));
+            onChange({
+              all: false,
+              selected: selection.selected.filter((name) => !hide.has(name)),
+            });
+          }}
+        >
+          Clear {term ? "matching" : "all"}
+        </Button>
+      </div>
+      <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+        {shown.map((field) => (
+          <li key={field.name}>
+            <label className="flex items-start gap-2 text-base" title={field.description}>
+              <Checkbox
+                checked={selection.all || chosen.has(field.name)}
+                disabled={disabled || selection.all}
+                onChange={(event) =>
+                  onChange({
+                    all: false,
+                    selected: event.target.checked
+                      ? [...selection.selected, field.name]
+                      : selection.selected.filter((name) => name !== field.name),
+                  })
+                }
+              />
+              <span className="min-w-0">
+                <span className="text-foreground">{field.label}</span>{" "}
+                <span className="font-mono text-text-dim">{field.name}</span>{" "}
+                {field.sensitive ? <Badge tone="warning">Sensitive</Badge> : null}
+              </span>
+            </label>
+          </li>
+        ))}
+        {shown.length === 0 ? <li className="text-base text-text-dim">No {kind} match.</li> : null}
+      </ul>
     </fieldset>
   );
 }

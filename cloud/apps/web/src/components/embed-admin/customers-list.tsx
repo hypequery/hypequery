@@ -73,12 +73,6 @@ export function CustomersList({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [adding, setAdding] = useState(false);
-  // Kept while the dialog closes, so its content doesn't switch during the exit animation.
-  const [purpose, setPurpose] = useState<"manual" | "sync">("manual");
-  const openDialog = (next: "manual" | "sync") => {
-    setPurpose(next);
-    setAdding(true);
-  };
   const [removing, setRemoving] = useState<CustomerView | null>(null);
   const enabling = useAsyncAction({ fallback: "Could not change the customer." });
   const removal = useAsyncAction({ fallback: "Could not remove the customer." });
@@ -214,15 +208,10 @@ export function CustomersList({
         info="By the customer ID your data uses. An end user's token names one; disabling a customer ends its users' access on their next request."
         actions={
           canManage ? (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => openDialog("sync")}>
-                Sync customers
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => openDialog("manual")}>
-                <Plus aria-hidden />
-                Add manually
-              </Button>
-            </div>
+            <Button size="sm" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
+              Add customers
+            </Button>
           ) : null
         }
       >
@@ -281,11 +270,7 @@ export function CustomersList({
             loading={!customers}
             ariaLabel={!customers ? "Loading customers" : "Customers"}
             emptyMessage={
-              customers?.length === 0
-                ? canManage
-                  ? "No customers yet. Add one, or sync them from your backend."
-                  : "No customers yet."
-                : "No customers match these filters."
+              customers?.length === 0 ? "No customers yet." : "No customers match these filters."
             }
           />
         )}
@@ -293,7 +278,6 @@ export function CustomersList({
 
       <AddCustomerDialog
         open={adding}
-        purpose={purpose}
         onOpenChange={setAdding}
         apiOrigin={apiOrigin}
         onAdded={(customer) =>

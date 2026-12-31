@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,29 +110,24 @@ export function ProveIt({
         </div>
       </div>
       {mode === "jwt" ? (
-        <Collapsible>
-          <CollapsibleTrigger className="text-base text-muted-foreground underline-offset-2 hover:underline">
-            Use a real token from your app instead
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-2 space-y-1">
-            <Label htmlFor="prove-token">Signed-in user&apos;s token</Label>
-            <Textarea
-              id="prove-token"
-              rows={3}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="eyJ…"
-              value={sampleToken}
-              disabled={!canManage || busy}
-              onChange={(event) => setSampleToken(event.target.value)}
-              className="font-code text-base"
-            />
-            <p className="text-base text-muted-foreground">
-              hypequery checks it against your provider and reads the customer from it. It is
-              cleared from this form when you run the check and is never stored.
-            </p>
-          </CollapsibleContent>
-        </Collapsible>
+        <div className="space-y-1">
+          <Label htmlFor="prove-token">Signed-in user&apos;s token (optional)</Label>
+          <Textarea
+            id="prove-token"
+            rows={3}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="eyJ…"
+            value={sampleToken}
+            disabled={!canManage || busy}
+            onChange={(event) => setSampleToken(event.target.value)}
+            className="font-code text-base"
+          />
+          <p className="text-base text-muted-foreground">
+            Tests a real token from your app; the customer is read from it. Cleared when the test
+            runs, never stored.
+          </p>
+        </div>
       ) : null}
       <Button
         type="button"

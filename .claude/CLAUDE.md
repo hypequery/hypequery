@@ -72,6 +72,9 @@ pnpm examples:validate  # validate every example.json / recipe.json
 - **Temporary confirmations are toasts.** When something saved, copied, sent or was removed, call `toast.success("Theme saved")` from `sonner` (the `Toaster` is in the app's root layout). Never add inline "Saved." text beside a button. Keep it to a few words, and don't explain what saving does.
 - **Errors the user must act on stay inline**, beside the control that failed (`FormStatus` or `ErrorNotice`), so they don't disappear.
 - **Long explanations go behind an info icon.** Beside a title or field, keep at most one short line in view and put the rest in `InfoTip` (`info` on `Field`, `PageSection` and `PageHeader`). Keep in view: warnings, costs, anything that can't be undone, what someone is consenting to, empty states and step-by-step instructions.
+- **Nothing is hidden behind a choice.** A page shows its controls from the start. If one doesn't apply yet, show it disabled with a short reason; never make a button, field or section appear because of a selection, and don't fold a page's own content away. Exceptions: fields that belong to the kind of thing being created (a key's type, a provider), and long per-item lists such as a dataset's fields.
+- **One clearly named button per action.** A button does what it says ("Sync" must sync). Two buttons side by side must differ in a way their labels make obvious; otherwise merge them. Edit in a dialog rather than replacing the page.
+- **Save is disabled until something has changed.**
 
 ## Releases
 

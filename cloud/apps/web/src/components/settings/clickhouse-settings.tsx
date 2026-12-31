@@ -15,6 +15,13 @@ import { OnboardingFormSkeleton } from "@/components/onboarding/onboarding-form-
 import { useClickHouseConnection } from "@/components/clickhouse/use-clickhouse-connection";
 import { UploadedFilesSettings } from "@/components/uploads/uploaded-files-settings";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { requestJson } from "@/lib/client/fetch";
@@ -94,6 +101,40 @@ export function ClickHouseSettings({
       {to === "to-upload" ? "Upload files instead" : "Connect your own ClickHouse instead"}
     </Button>
   );
+  const connectionForm = {
+    form: clickhouse.form,
+    connection: clickhouse.connection,
+    connectionIsCurrent: clickhouse.connectionIsCurrent,
+    connected: clickhouse.connected,
+    selection: clickhouse.selection,
+    onSelectionChange: clickhouse.setSelection,
+    grantsCurrent: clickhouse.grantsCurrent,
+    advancing: clickhouse.saving,
+    savedConnection: Boolean(clickhouse.savedConnection),
+    onSubmit: clickhouse.saveConnection,
+    onTest: clickhouse.testConnection,
+    submitLabel: "Save connection",
+    framed: false,
+  };
+  // Over the page, so the settings under it stay where they are.
+  const connectionDialog = (
+    <Dialog
+      open={clickhouse.replacing}
+      onOpenChange={(open) => {
+        if (!open && !clickhouse.saving) clickhouse.setReplacing(false);
+      }}
+    >
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Change connection</DialogTitle>
+          <DialogDescription className="sr-only">
+            Test the new connection, then save it in place of the current one.
+          </DialogDescription>
+        </DialogHeader>
+        <ClickHouseConnectionForm {...connectionForm} className="mt-0" />
+      </DialogContent>
+    </Dialog>
+  );
   if (clickhouse.loadingExisting) return <OnboardingFormSkeleton fields={4} />;
   // What the assistant may see sits under the connection it reads from.
   const assistant = (
@@ -109,7 +150,7 @@ export function ClickHouseSettings({
   );
   // Decision 0023: an upload project has files, not a host and password.
   if (
-    (clickhouse.savedConnection?.origin === "upload" && !clickhouse.replacing) ||
+    clickhouse.savedConnection?.origin === "upload" ||
     (uploadMode && !clickhouse.savedConnection)
   )
     return (
@@ -129,22 +170,11 @@ export function ClickHouseSettings({
           <div className="mt-5">{switchAction("to-clickhouse")}</div>
         ) : null}
         {switchDialog}
+        {connectionDialog}
         {assistant}
       </>
     );
-  if (clickhouse.savedConnection && editingDatabases)
-    return (
-      <DatabaseEditor
-        connection={clickhouse.savedConnection}
-        onCancel={() => setEditingDatabases(false)}
-        onSaved={(connection) => {
-          clickhouse.setSavedConnection(connection);
-          setEditingDatabases(false);
-          toast.success("Databases saved");
-        }}
-      />
-    );
-  if (clickhouse.savedConnection && !clickhouse.replacing)
+  if (clickhouse.savedConnection)
     return (
       <>
         <ClickHouseConnectionSummary
@@ -156,6 +186,26 @@ export function ClickHouseSettings({
         />
         {uploads ? <div className="mt-5">{switchAction("to-upload")}</div> : null}
         {switchDialog}
+        {connectionDialog}
+        <Dialog open={editingDatabases} onOpenChange={setEditingDatabases}>
+          <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Change databases</DialogTitle>
+              <DialogDescription className="sr-only">
+                Choose which databases hypequery reads, and the default.
+              </DialogDescription>
+            </DialogHeader>
+            <DatabaseEditor
+              connection={clickhouse.savedConnection}
+              onCancel={() => setEditingDatabases(false)}
+              onSaved={(connection) => {
+                clickhouse.setSavedConnection(connection);
+                setEditingDatabases(false);
+                toast.success("Databases saved");
+              }}
+            />
+          </DialogContent>
+        </Dialog>
         <QueryTimeSettings
           seconds={clickhouse.savedConnection.maxQuerySeconds ?? null}
           onSaved={(maxQuerySeconds) =>
@@ -169,24 +219,8 @@ export function ClickHouseSettings({
     );
   return (
     <>
-      <ClickHouseConnectionForm
-        form={clickhouse.form}
-        connection={clickhouse.connection}
-        connectionIsCurrent={clickhouse.connectionIsCurrent}
-        connected={clickhouse.connected}
-        selection={clickhouse.selection}
-        onSelectionChange={clickhouse.setSelection}
-        grantsCurrent={clickhouse.grantsCurrent}
-        advancing={clickhouse.saving}
-        savedConnection={Boolean(clickhouse.savedConnection)}
-        onSubmit={clickhouse.saveConnection}
-        onTest={clickhouse.testConnection}
-        onBack={clickhouse.savedConnection ? () => clickhouse.setReplacing(false) : undefined}
-        submitLabel="Save connection"
-        className="mt-0 max-w-2xl"
-        framed={false}
-      />
-      {clickhouse.replacing ? null : assistant}
+      <ClickHouseConnectionForm {...connectionForm} className="mt-0 max-w-2xl" />
+      {assistant}
     </>
   );
 }

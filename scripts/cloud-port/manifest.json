@@ -1308,6 +1308,7 @@
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request and loading helpers. Lists each dataset and whether it's scoped, with nothing to act on; nothing confirms one as shared.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/access/prove-it.tsx": "Shows the real-token field for provider tokens instead of folding it away.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
@@ -1416,6 +1417,7 @@
     "apps/web/src/components/embed-admin/customers-list.test.tsx": "The registration section moved.",
     "apps/web/src/components/embed-admin/customers-list.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/dataset-access.tsx": "Long explanations are behind an info icon.",
+    "apps/web/src/components/embed-admin/permission-set-editor.test.tsx": "Fields are always listed, so a sensitive one shows twice.",
     "apps/web/src/components/embed-admin/permission-set-editor.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/embed-admin/permission-sets-manager.test.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
     "apps/web/src/components/embed-admin/permission-sets-manager.tsx": "Says why the sets can't be read, with a retry, instead of calling the list empty.",
@@ -1503,6 +1505,7 @@
     "apps/web/src/components/semantic-draft/setup/use-setup-answers.ts": "Uses the shared request helper.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.test.tsx": "Covers saving and rescanning without a connection.",
     "apps/web/src/components/semantic-draft/use-draft-working-copy.ts": "A failed save, rescan or start from live says why.",
+    "apps/web/src/components/settings/assistant-sample-settings.test.tsx": "Covers the Choose columns dialog and its toast.",
     "apps/web/src/components/settings/assistant-sample-settings.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/clickhouse-settings.test.tsx": "Covers offering ClickHouse again after the first uploaded file.",
     "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers, and reads back the connection the first uploaded file creates.",
@@ -3174,10 +3177,6 @@
       "mode": "100644",
       "blob": "831adc24117f982ea527caa5c05b2dd3e0356292"
     },
-    "apps/web/src/components/access/prove-it.tsx": {
-      "mode": "100644",
-      "blob": "ad9cb6a66bbb4c9e86d7207a725e200f364a65a9"
-    },
     "apps/web/src/components/api-explorer/api-explorer-shared.tsx": {
       "mode": "100644",
       "blob": "1e860c445cae79c0ad3f4c4266a98d94939156ee"
@@ -3782,10 +3781,6 @@
       "mode": "100644",
       "blob": "3cb86b10a10b0c28ee9bc838ca4c1d99552de96b"
     },
-    "apps/web/src/components/embed-admin/permission-set-editor.test.tsx": {
-      "mode": "100644",
-      "blob": "0d4f1c2f027c45781d3c5ff884a2b9b694fdb7ad"
-    },
     "apps/web/src/components/logs/assistant-log-workspace.test.tsx": {
       "mode": "100644",
       "blob": "10b7db7dcd89e0d20423eda2ab68d02357e9977b"
@@ -4217,10 +4212,6 @@
     "apps/web/src/components/semantic-draft/workspace-types.ts": {
       "mode": "100644",
       "blob": "1fbc98bd2c9f9436ef1d9defce205878248931ee"
-    },
-    "apps/web/src/components/settings/assistant-sample-settings.test.tsx": {
-      "mode": "100644",
-      "blob": "56046acdbe865b77bc8cce113f0863c8c286b67c"
     },
     "apps/web/src/components/settings/clickhouse-settings-switch.test.tsx": {
       "mode": "100644",

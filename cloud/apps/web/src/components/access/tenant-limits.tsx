@@ -50,11 +50,17 @@ function TenantLimitsForm({
   initial: TenantLimitsView;
   canManage: boolean;
 }) {
+  const [savedLimits, setSavedLimits] = useState(limits);
   const [rate, setRate] = useState(text(limits.requestsPerMinute));
   const [daily, setDaily] = useState(text(limits.dailyExecutions));
   const [chatTokens, setChatTokens] = useState(text(limits.chatTokensPerMonth));
   const saving = useAsyncAction({ fallback: "Could not save the customer limits." });
   const disabled = !canManage || saving.running;
+
+  const changed =
+    rate !== text(savedLimits.requestsPerMinute) ||
+    daily !== text(savedLimits.dailyExecutions) ||
+    chatTokens !== text(savedLimits.chatTokensPerMonth);
 
   function save() {
     return saving.run(async () => {
@@ -72,6 +78,7 @@ function TenantLimitsForm({
         dailyExecutions,
         chatTokensPerMonth,
       });
+      setSavedLimits(saved.limits);
       setRate(text(saved.limits.requestsPerMinute));
       setDaily(text(saved.limits.dailyExecutions));
       setChatTokens(text(saved.limits.chatTokensPerMonth));
@@ -118,7 +125,13 @@ function TenantLimitsForm({
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {canManage ? (
-          <Button type="button" size="sm" loading={saving.running} onClick={() => void save()}>
+          <Button
+            type="button"
+            size="sm"
+            loading={saving.running}
+            disabled={!changed}
+            onClick={() => void save()}
+          >
             Save limits
           </Button>
         ) : (

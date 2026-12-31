@@ -270,18 +270,16 @@ export function CreateKeyDialog({
                       <SelectItem value="specific">Only specific customers</SelectItem>
                     </SelectContent>
                   </Select>
-                  {customerMode === "specific" ? (
-                    <MultiSelect
-                      ariaLabel="Customer IDs"
-                      options={knownCustomers}
-                      value={customers}
-                      onChange={setCustomers}
-                      disabled={pending}
-                      placeholder="Choose customers"
-                      searchPlaceholder="Search customers"
-                      canAdd={(text) => TENANT_ID.test(text)}
-                    />
-                  ) : null}
+                  <MultiSelect
+                    ariaLabel="Customer IDs"
+                    options={knownCustomers}
+                    value={customerMode === "specific" ? customers : []}
+                    onChange={setCustomers}
+                    disabled={pending || customerMode !== "specific"}
+                    placeholder="Choose customers"
+                    searchPlaceholder="Search customers"
+                    canAdd={(text) => TENANT_ID.test(text)}
+                  />
                 </Field>
               </>
             ) : null}

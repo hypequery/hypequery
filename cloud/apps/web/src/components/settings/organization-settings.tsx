@@ -41,9 +41,15 @@ export function OrganizationSettings({
   const [confirmSlug, setConfirmSlug] = useState(false);
   const savingIdentity = useAsyncAction({ fallback: "Could not save the organisation." });
 
+  const [savedPolicy, setSavedPolicy] = useState(initialPolicy);
   const [policy, setPolicy] = useState(initialPolicy);
   const [domains, setDomains] = useState(initialPolicy.approvedDomains.join("\n"));
   const savingPolicy = useAsyncAction({ fallback: "Could not save invitation access." });
+
+  const identityChanged = name.trim() !== identity.name || slug.trim() !== identity.slug;
+  const policyChanged =
+    policy.inviteMode !== savedPolicy.inviteMode ||
+    domains !== savedPolicy.approvedDomains.join("\n");
 
   function saveIdentity() {
     return savingIdentity.run(async () => {
@@ -80,6 +86,7 @@ export function OrganizationSettings({
         withJson("PUT", { inviteMode: policy.inviteMode, approvedDomains }),
       );
       setPolicy(saved);
+      setSavedPolicy(saved);
       setDomains(saved.approvedDomains.join("\n"));
       toast.success("Invitation access saved");
       router.refresh();
@@ -118,7 +125,7 @@ export function OrganizationSettings({
             size="sm"
             loading={savingIdentity.running}
             loadingText="Saving…"
-            disabled={!name.trim() || !slug.trim()}
+            disabled={!name.trim() || !slug.trim() || !identityChanged}
           >
             Save organisation
           </Button>
@@ -143,23 +150,27 @@ export function OrganizationSettings({
               </SelectContent>
             </Select>
           </Field>
-          {policy.inviteMode === "approved-domains" ? (
-            <Field id="approved-domains" label="Approved domains">
-              <Textarea
-                id="approved-domains"
-                placeholder="acme.com"
-                value={domains}
-                rows={4}
-                onChange={(event) => setDomains(event.target.value)}
-              />
-            </Field>
-          ) : null}
+          <Field
+            id="approved-domains"
+            label="Approved domains"
+            hint="Used with “Only approved domains”."
+          >
+            <Textarea
+              id="approved-domains"
+              placeholder="acme.com"
+              value={domains}
+              rows={4}
+              disabled={policy.inviteMode !== "approved-domains"}
+              onChange={(event) => setDomains(event.target.value)}
+            />
+          </Field>
           {savingPolicy.error ? <ErrorNotice message={savingPolicy.error} /> : null}
           <Button
             type="button"
             size="sm"
             loading={savingPolicy.running}
             loadingText="Saving…"
+            disabled={!policyChanged}
             onClick={() => void savePolicy()}
           >
             Save invitation access

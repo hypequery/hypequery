@@ -339,9 +339,9 @@ export function CustomerContextPage({
                   {MAX_CONTEXT_NOTE_CHARACTERS.toLocaleString("en-US")}
                 </span>
                 <FormStatus error={saveError} />
-                {canManage && !saved ? (
+                {canManage ? (
                   <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">Start from</p>
+                    <p className="text-sm font-medium text-muted-foreground">Add a line</p>
                     <div className="flex flex-wrap gap-2">
                       {starters.map((starter) => (
                         <Button

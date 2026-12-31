@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { RiArrowLeftLine as Back } from "@remixicon/react";
+import { RiAddLine as Plus, RiArrowLeftLine as Back } from "@remixicon/react";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import { ActionMenuItem, MoreActionsMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { ErrorNotice } from "@/components/ui/error-notice";
+import { PageSection } from "@/components/ui/page-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { useLoaded } from "@/lib/client/use-loaded";
@@ -192,14 +193,19 @@ export function PermissionSetsManager({
   ];
 
   return (
-    <div className="space-y-5">
-      {canManage ? (
-        <div className="flex justify-end">
+    <PageSection
+      id="permission-sets-heading"
+      title="Permission sets"
+      info="Which datasets and fields a group of your customers' users can see, and what they can do. Your backend names one in each token."
+      actions={
+        canManage ? (
           <Button size="sm" onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
             New permission set
           </Button>
-        </div>
-      ) : null}
+        ) : null
+      }
+    >
       {error ? <ErrorNotice message={error} onRetry={() => void reload()} /> : null}
       {!sets ? (
         error ? null : (
@@ -233,6 +239,6 @@ export function PermissionSetsManager({
         onConfirm={() => deleting && void remove(deleting)}
         onCancel={() => setDeleting(null)}
       />
-    </div>
+    </PageSection>
   );
 }

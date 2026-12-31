@@ -132,7 +132,7 @@ describe("Settings › Customer access › Customers list", () => {
     await waitFor(() => expect(screen.queryByText("Acme Corp")).toBeNull());
   });
 
-  it("offers backend sync first and keeps manual entry for a test customer", async () => {
+  it("offers one Add button, with the form and the backend request together", async () => {
     const fetch = api({
       ...reads,
       "GET /api/embed/tenants": () => [200, { tenants: [] }],
@@ -148,13 +148,9 @@ describe("Settings › Customer access › Customers list", () => {
     );
     await screen.findByText(/No customers yet/);
 
-    await user.click(screen.getByRole("button", { name: "Sync customers" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/orders-1\.hypequery\.app\/embed\/tenants/)).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Close" }));
-
-    await user.click(screen.getByRole("button", { name: "Add manually" }));
+    await user.click(screen.getByRole("button", { name: "Add customers" }));
     const manual = await screen.findByRole("dialog");
+    expect(within(manual).getByText(/orders-1\.hypequery\.app\/embed\/tenants/)).toBeTruthy();
     await user.type(within(manual).getByLabelText("Customer ID"), "has space");
     await user.type(within(manual).getByLabelText("Name"), "Globex");
     await user.click(within(manual).getByRole("button", { name: "Add customer" }));
@@ -182,7 +178,7 @@ describe("Settings › Customer access › Customers list", () => {
     const user = userEvent.setup();
     render(<CustomersList canManage canReadKeys={false} apiOrigin={null} />);
     await screen.findByText("Acme Corp");
-    await user.click(screen.getByRole("button", { name: "Add manually" }));
+    await user.click(screen.getByRole("button", { name: "Add customers" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Customer ID"), "acme");
     await user.type(within(dialog).getByLabelText("Name"), "Acme");
@@ -201,7 +197,7 @@ describe("Settings › Customer access › Customers list", () => {
     const user = userEvent.setup();
     render(<CustomersList canManage={false} canReadKeys={false} apiOrigin={null} />);
     await screen.findByText("Acme Corp");
-    expect(screen.queryByRole("button", { name: "Add manually" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add customers" })).toBeNull();
     // Registration shows, but only those who can change it get the link.
     expect(await screen.findByText("Registered customers only")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Change" })).toBeNull();

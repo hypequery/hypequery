@@ -31,6 +31,7 @@ import type { CatalogDataset } from "@/lib/embed-admin/field-catalog";
 import {
   permissionSetFormValues,
   permissionSetPayload,
+  type DatasetSelection,
   type PermissionSetFormValues,
   type StoredPermissionSet,
 } from "@/lib/embed-admin/permission-set-form";
@@ -39,6 +40,13 @@ import { DatasetAccess } from "./dataset-access";
 
 const NAME = /^[a-z][a-z0-9-]{0,63}$/;
 const MAX_STARTER_PROMPTS = 6;
+
+/** How each dataset shows while "Every dataset" is ticked. */
+const EVERY_FIELD: DatasetSelection = {
+  included: true,
+  dimensions: { all: true, selected: [] },
+  measures: { all: true, selected: [] },
+};
 
 /** A permission set name from its label, until the admin edits the name themselves. */
 export function nameFromLabel(label: string) {
@@ -203,7 +211,7 @@ export function PermissionSetEditor({
               </span>
             </span>
           </label>
-          {allDatasets ? null : datasetNames.length === 0 ? (
+          {datasetNames.length === 0 ? (
             <p className="py-3 text-base text-text-dim">
               Nothing is published yet. Publish a data model, then choose what end users see.
             </p>
@@ -218,8 +226,9 @@ export function PermissionSetEditor({
                     <DatasetAccess
                       name={name}
                       dataset={byName.get(name)}
-                      value={field.value}
-                      disabled={readOnly}
+                      // "Every dataset" shows each one ticked and locked, keeping the choices under it.
+                      value={allDatasets ? EVERY_FIELD : field.value}
+                      disabled={readOnly || allDatasets}
                       onChange={field.onChange}
                     />
                   )}

@@ -76,6 +76,13 @@ it("explains and confirms a slug change before saving it", async () => {
   );
 });
 
+it("shows the approved domains before they apply, and saves only a change", () => {
+  renderSettings();
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Approved domains").disabled).toBe(true);
+  for (const name of ["Save organisation", "Save invitation access"])
+    expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+});
+
 it("edits and saves approved invitation domains", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
     Response.json({

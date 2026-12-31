@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+const toast = vi.hoisted(() => ({ success: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 import { AssistantSampleSettings } from "./assistant-sample-settings";
 
 afterEach(() => {
@@ -52,11 +54,10 @@ describe("example values the assistant may read", () => {
     }));
     vi.stubGlobal("fetch", fetcher);
     render(<AssistantSampleSettings connected={true} />);
-    fireEvent.click(await screen.findByText("See which columns are held back"));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose columns" }));
     await screen.findByText("alice@example.com");
     expect(screen.getByText("1 column looks personal")).toBeTruthy();
-    // The other columns are folded away until asked for.
-    expect(screen.queryByText("EMEA")).toBeNull();
+    expect(screen.getByText("EMEA")).toBeTruthy();
     const checkbox = screen.getByRole("checkbox", { name: "Send examples from events.contact" });
     expect((checkbox as HTMLInputElement).checked).toBe(false);
     fireEvent.click(checkbox);
@@ -68,7 +69,23 @@ describe("example values the assistant may read", () => {
       mode: "detected",
       overrides: [{ table: "events", column: "contact", send: true }],
     });
-    fireEvent.click(screen.getByText("Show 1 other column"));
-    expect(screen.getByText("EMEA")).toBeTruthy();
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Example values saved", { id: "example-values" }),
+    );
+  });
+
+  it("keeps Choose columns on the page when no column is read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ canManage: true, policy: { mode: "none", overrides: [] } }),
+      })),
+    );
+    render(<AssistantSampleSettings connected={true} />);
+    await screen.findByText("No column is read.");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Choose columns" }).disabled).toBe(
+      true,
+    );
   });
 });
