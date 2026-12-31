@@ -90,10 +90,8 @@ describe("connectPrompts", () => {
       const c = context({ accessMode });
       expect(labels(connectPrompts(c, connectUrls(c)))).toEqual(all);
     }
-    for (const accessMode of ["backend", "internal"] as const) {
-      const c = context({ accessMode });
-      expect(labels(connectPrompts(c, connectUrls(c)))).toEqual(all.slice(0, -1));
-    }
+    const backend = context({ accessMode: "backend" });
+    expect(labels(connectPrompts(backend, connectUrls(backend)))).toEqual(all.slice(0, -1));
     const onDraft = context({ accessMode: "jwt", draft: { id: "draft-id" } });
     expect(labels(connectPrompts(onDraft, connectUrls(onDraft)))).toEqual(all.slice(0, -1));
   });
@@ -120,7 +118,6 @@ describe("connectGuideLine", () => {
     for (const method of CONNECT_METHODS) expect(connectGuideLine(method, null)).toBeTruthy();
     expect(connectGuideLine("react", "jwt")).toBe("Typed hooks, with each user's token.");
     expect(connectGuideLine("react", "backend")).toBe("Typed queries from your app's server.");
-    expect(connectGuideLine("react", "internal")).toBe("Typed queries from your app's server.");
     expect(connectGuideLine("mcp", "backend")).toBe("Claude, Cursor and other AI tools.");
   });
 });

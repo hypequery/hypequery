@@ -35,6 +35,13 @@ function integerType(value: bigint): string {
   throw new Error(`Cannot bind integer ${value} as a ClickHouse parameter: it is outside the 256-bit range.`);
 }
 
+/** The narrowest integer type that holds both ends of a range, if there is one. */
+export function integerTypeForRange(min: bigint, max: bigint): string | undefined {
+  if (min >= 0n) return integerType(max);
+  // A signed type with lower bound -N holds up to N - 1.
+  return SIGNED_RANGES.find(([bound]) => min >= bound && max <= -bound - 1n)?.[1];
+}
+
 /**
  * Chooses the ClickHouse type for a value bound in place of the literal
  * `escapeValue` would render, so the two forms run the same way:

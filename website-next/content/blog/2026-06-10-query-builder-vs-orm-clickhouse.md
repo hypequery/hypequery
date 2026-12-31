@@ -120,7 +120,7 @@ whereas that's a query builder's home turf. ORMs treat aggregation as an escape 
 
 **3. Denormalized tables, not relation graphs.** ORMs shine at traversing normalized schemas via foreign keys. ClickHouse best practice pushes the opposite way: wide, denormalized tables so queries scan one table instead of joining five. There's no foreign-key graph for an ORM to model. Joins exist and hypequery supports them (`.leftJoin()`, `.innerJoin()`), but they're a query decision, not a schema-level relationship an ORM should own.
 
-This is also the honest answer to "why is there no Prisma for ClickHouse": the entity model at the heart of Prisma, TypeORM, and [Drizzle](/compare/hypequery-vs-drizzle)'s relational layer assumes row-level transactional semantics that ClickHouse intentionally doesn't have. Prisma has no native ClickHouse connector, and the MySQL-wire workaround breaks on ClickHouse-specific syntax — the practical details are in [using Prisma with ClickHouse](/clickhouse-orm).
+This is also the honest answer to "why is there no Prisma for ClickHouse": the entity model at the heart of Prisma, TypeORM, and [Drizzle](/compare/hypequery-vs-drizzle)'s relational layer assumes row-level transactional semantics that ClickHouse intentionally doesn't have. Prisma has no native ClickHouse connector, and the [MySQL-wire workaround for Prisma](/blog/does-prisma-support-clickhouse) breaks on ClickHouse-specific syntax. The practical details are in [using Prisma with ClickHouse](/clickhouse-orm).
 
 ## Where hypequery sits — and what it deliberately isn't
 
@@ -184,6 +184,7 @@ The mistake to avoid is dragging the ORM abstraction across the boundary — for
 - [ClickHouse ORM: what exists and what to use instead](/clickhouse-orm) — the full landscape of ORM-ish options for ClickHouse
 - [Does ClickHouse have an ORM?](/clickhouse-orm) — the direct answer to the adjacent question
 - [hypequery vs Kysely](/compare/hypequery-vs-kysely) — if you're weighing general-purpose query builders
+- [Migrate from Kysely to hypequery](/blog/migrating-kysely-to-hypequery): each Kysely pattern and its hypequery equivalent
 - [Set up the query builder](/docs/query-building/setup) — install `@hypequery/clickhouse`, generate types and run a first typed query without datasets
 - [Selecting columns](/docs/query-building/select) — how `select()` sets the TypeScript type of the result rows
 - [Quick start](/docs/quick-start) — generate types from your schema and run a typed query in minutes

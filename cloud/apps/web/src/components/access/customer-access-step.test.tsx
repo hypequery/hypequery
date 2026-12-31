@@ -1,26 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
-const step = vi.hoisted(() => ({ done: vi.fn() as (done: boolean) => void }));
-vi.mock("./customer-access", () => ({
-  CustomerAccess: ({ onDoneChange }: { onDoneChange: (done: boolean) => void }) => {
-    step.done = onDoneChange;
-    return <p>customer access</p>;
-  },
-}));
+vi.mock("./customer-access", () => ({ CustomerAccess: () => <p>customer access</p> }));
 import { CustomerAccessStep } from "./customer-access-step";
 
 afterEach(cleanup);
 
 describe("Customer access onboarding step", () => {
-  it("holds Finish until customer access is done, and lets it be skipped", () => {
+  it("can be finished whatever is set up", () => {
     render(<CustomerAccessStep canView canManage />);
-    expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("link", { name: "Skip for now" }).getAttribute("href")).toBe(
-      "/datasets",
-    );
-    act(() => step.done(true));
     expect(screen.getByRole("link", { name: /Finish/ }).getAttribute("href")).toBe("/datasets");
     expect(screen.getByRole("link", { name: /Back/ }).getAttribute("href")).toBe(
       "/onboarding/datasets",

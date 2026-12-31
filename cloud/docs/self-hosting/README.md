@@ -53,8 +53,8 @@ your own instance first; without `--cloud-url` it signs in to hypequery Cloud.
 From the repository that holds the model:
 
 ```bash
-npx --yes --package=@hypequery/cli hypequery login --cloud-url http://localhost:3000
-npx --yes --package=@hypequery/cli hypequery deploy analytics/cloud.ts
+npx --yes @hypequery/cli login --cloud-url http://localhost:3000
+npx --yes @hypequery/cli deploy analytics/cloud.ts
 ```
 
 Use your app's address instead of `http://localhost:3000` on a public instance.
@@ -63,7 +63,7 @@ it prints on any machine that can reach the app. An instance at
 `http://localhost:3000` answers only on its own machine, so forward the port
 first: `ssh -L 3000:localhost:3000 <the machine>`. In a repository
 with `@hypequery/cli` installed, `npx hypequery` is enough; elsewhere npm
-resolves that name to a different package.
+finds no command under that name.
 
 Deploying a model makes the project code-managed: its model changes only
 through deploys, and it has no chat. Dashboards, the API, the MCP server and
@@ -73,7 +73,7 @@ To check the MCP server, create an API key under **API keys** with the
 `mcp:invoke` scope, set it as `HYPEQUERY_API_KEY`, and run:
 
 ```bash
-npx --yes --package=@hypequery/cli hypequery mcp --self-test --url http://demo.projects.localhost:3000/mcp
+npx --yes @hypequery/cli mcp --self-test --url http://demo.projects.localhost:3000/mcp
 ```
 
 ## Embedding in your product
@@ -82,10 +82,10 @@ Once a model is published, your own app can show each customer its data. From
 a repository where the CLI is signed in to your instance:
 
 ```bash
-npx --yes --package=@hypequery/cli hypequery customer-access set-mode --mode minted --yes
-npx --yes --package=@hypequery/cli hypequery customer-access create-key --mode minted --yes
-npx --yes --package=@hypequery/cli hypequery permission-sets create --name customers --label Customers --datasets '"*"' --yes
-npx --yes --package=@hypequery/cli hypequery customer-access prove --tenant-id 7
+npx --yes @hypequery/cli customer-access set-mode --mode minted --yes
+npx --yes @hypequery/cli customer-access create-key --mode minted --yes
+npx --yes @hypequery/cli permission-sets create --name customers --label Customers --datasets '"*"' --yes
+npx --yes @hypequery/cli customer-access prove --tenant-id 7
 ```
 
 `create-key` prints the server key once: your backend uses it to mint a token

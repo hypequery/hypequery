@@ -3,6 +3,7 @@ import { z } from "zod";
 import { readJson } from "@/lib/http/bounded-body";
 import { SHA256_HEX } from "@/lib/id-patterns";
 import { partialPublishGates } from "@/lib/semantic-draft/publish/partial-publish";
+import { unscopedDatasets } from "@/lib/customer-access/unscoped-datasets";
 import { draftIdentityOf } from "@/lib/semantic-draft/publish/publish";
 import {
   authorizeSemanticDraftRequest,
@@ -52,6 +53,10 @@ export async function GET(request: Request) {
         ? draftIdentityOf(result.selection.contract)
         : null,
       selection: result.selection,
+      // Of the subset, not the draft: some datasets stay behind or lose their endpoint.
+      unscopedDatasets: result.selection.contract
+        ? unscopedDatasets(result.selection.contract, draft.schema)
+        : [],
       gates: result.gates,
       canPublish: Boolean(result.selection.contract),
     });

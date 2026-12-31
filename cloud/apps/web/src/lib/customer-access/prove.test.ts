@@ -169,9 +169,6 @@ describe("Prove it", () => {
     expect(await failure({ readAccess: async () => ({ mode: null, credential: null }) })).toBe(
       "access-not-chosen",
     );
-    expect(
-      await failure({ readAccess: async () => ({ mode: "internal", credential: null }) }),
-    ).toBe("internal-only");
     expect(await failure({ readContract: async () => undefined })).toBe("no-release");
     expect(await failure({ readAccess: async () => ({ mode: "backend", credential: null }) })).toBe(
       "server-key-missing",

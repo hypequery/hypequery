@@ -4,11 +4,9 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
   target: vi.fn(),
   active: vi.fn(),
-  shared: vi.fn(),
-  confirm: vi.fn(),
-  origin: vi.fn(),
+  tables: vi.fn(),
+  seesEvery: vi.fn(),
 }));
-vi.mock("@/lib/http/same-origin", () => ({ isSameOriginRequest: mocks.origin }));
 vi.mock("@/lib/organizations/request-context", () => ({
   getOrganizationRequestContext: mocks.context,
 }));
@@ -16,20 +14,16 @@ vi.mock("@/lib/projects/provisioning", () => ({ getDefaultDeploymentTarget: mock
 vi.mock("@/lib/control-plane/active-contract", () => ({
   readActiveDeploymentContract: mocks.active,
 }));
-vi.mock("@/lib/customer-access/shared-datasets-store", () => ({
-  readSharedDatasets: mocks.shared,
-  confirmSharedDataset: mocks.confirm,
+vi.mock("@/lib/customer-access/project-tables-store", () => ({ readProjectTables: mocks.tables }));
+
+vi.mock("@/lib/dataset-access/member", () => ({
+  NEEDS_EVERY_DATASET: "Some datasets are closed to you.",
+  seesEveryDataset: mocks.seesEvery,
 }));
 
-import { GET, POST } from "./route";
+import { GET } from "./route";
 
 const url = "https://cloud.hypequery.com/api/onboarding/customer-scope";
-const post = (body: unknown) =>
-  new Request(url, {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers: { "content-type": "application/json" },
-  });
 const deployment = {
   datasets: [
     {
@@ -65,17 +59,15 @@ beforeEach(() => {
     target: { project: "acme:analytics", environment: "production" },
   });
   mocks.active.mockResolvedValue({ deployment });
-  mocks.shared.mockResolvedValue(null);
-  mocks.origin.mockReturnValue(true);
+  mocks.tables.mockResolvedValue(null);
+  mocks.seesEvery.mockResolvedValue(true);
 });
 
 describe("customer scope review", () => {
   it("reports nothing to review before a release is live", async () => {
     mocks.active.mockResolvedValue(null);
     expect(await (await GET(new Request(url))).json()).toEqual({
-      live: false,
       datasets: [],
-      unsettled: 0,
     });
   });
 
@@ -83,8 +75,6 @@ describe("customer scope review", () => {
     const response = await GET(new Request(url));
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toMatchObject({
-      live: true,
-      unsettled: 1,
       datasets: [
         { dataset: "orders", candidate: "tenant_id" },
         { dataset: "regions", candidate: null },
@@ -92,40 +82,35 @@ describe("customer scope review", () => {
     });
   });
 
-  it("records a flagged dataset as shared, for the column it was flagged by", async () => {
-    mocks.shared.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      orders: { column: "tenant_id", by: "user-1", at: "now" },
+  it("flags a dataset whose table has a customer column it leaves out", async () => {
+    mocks.active.mockResolvedValue({
+      deployment: { datasets: [{ ...deployment.datasets[1]!, source: "regions" }] },
     });
-    const response = await POST(post({ dataset: "orders" }));
-    expect(mocks.confirm).toHaveBeenCalledWith({
-      projectId: "env",
-      dataset: "orders",
-      column: "tenant_id",
-      userId: "user-1",
+    mocks.tables.mockResolvedValue({
+      tables: [{ name: "regions", columns: [{ name: "code" }, { name: "tenant_id" }] }],
     });
-    expect(await response.json()).toMatchObject({ unsettled: 0 });
+    expect(await (await GET(new Request(url))).json()).toMatchObject({
+      datasets: [{ dataset: "regions", candidate: "tenant_id" }],
+    });
   });
 
-  it("refuses datasets with nothing to confirm, and members who can't publish", async () => {
-    expect((await POST(post({ dataset: "regions" }))).status).toBe(409);
-    expect((await POST(post({ dataset: "missing" }))).status).toBe(409);
-    mocks.context.mockResolvedValue({
-      organization: { id: "org" },
-      membership: { role: "analyst" },
-      session: { user: { id: "user-2" } },
-    });
-    expect((await POST(post({ dataset: "orders" }))).status).toBe(403);
-    expect(mocks.confirm).not.toHaveBeenCalled();
+  it("names no dataset to a member with some closed to them", async () => {
+    mocks.seesEvery.mockResolvedValue(false);
+    const response = await GET(new Request(url));
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("orders");
+    expect(mocks.seesEvery).toHaveBeenCalledWith("env", "user-1");
+    expect(mocks.active).not.toHaveBeenCalled();
   });
 
-  it("refuses cross-site confirmations and requests without an organisation", async () => {
-    mocks.origin.mockReturnValue(false);
-    expect((await POST(post({ dataset: "orders" }))).status).toBe(403);
-    expect(mocks.context).not.toHaveBeenCalled();
-    mocks.origin.mockReturnValue(true);
+  it("refuses requests without an organisation, or from a role that can't look", async () => {
     mocks.context.mockResolvedValue(null);
     expect((await GET(new Request(url))).status).toBe(401);
-    expect((await POST(post({ dataset: "orders" }))).status).toBe(401);
-    expect(mocks.confirm).not.toHaveBeenCalled();
+    mocks.context.mockResolvedValue({
+      organization: { id: "org" },
+      membership: { role: "unknown" },
+    });
+    expect((await GET(new Request(url))).status).toBe(403);
+    expect(mocks.active).not.toHaveBeenCalled();
   });
 });
