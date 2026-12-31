@@ -236,6 +236,7 @@ export default function ClickHouseProductAnalyticsPage() {
         { href: '/clickhouse-analytics', label: 'ClickHouse Analytics' },
         { href: '/clickhouse-saas-analytics', label: 'ClickHouse SaaS Analytics' },
         { href: '/clickhouse-dashboard', label: 'ClickHouse Dashboard' },
+        { href: '/clickhouse-audit-log', label: 'ClickHouse Audit Log' },
         { href: '/clickhouse-real-time-analytics', label: 'ClickHouse Real-Time Analytics' },
         { href: '/clickhouse-semantic-layer', label: 'ClickHouse Semantic Layer' },
       ]}
