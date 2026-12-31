@@ -99,11 +99,13 @@ function Harness({
   revision,
   readOnly = false,
   withDependency = false,
+  over = {},
 }: {
   id: string;
   revision?: number;
   readOnly?: boolean;
   withDependency?: boolean;
+  over?: Partial<DraftState>;
 }) {
   const [state, setState] = useState({
     ...initial,
@@ -129,6 +131,7 @@ function Harness({
           })),
         }).contract
       : contract,
+    ...over,
   });
   const model = {
     state: revision ? { ...state, revision } : state,
@@ -316,4 +319,18 @@ describe("filter editing in the shared draft session", () => {
       ((await rowAction(user, "Edit filter status_filter")) as HTMLButtonElement).disabled,
     ).toBe(true);
   }, 15000);
+});
+
+describe("the dataset's tenant key", () => {
+  it("is a plain setting that suggests a customer column the dataset leaves out", async () => {
+    const [orders] = initial.schema.tables;
+    const tenant = { name: "tenant_id", type: "String", supported: true, comment: "" };
+    const schema = {
+      ...initial.schema,
+      tables: [{ ...orders!, columns: [...orders!.columns, tenant] }],
+    };
+    render(<Harness id="tenant-key" over={{ schema }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Tenant key: none" }));
+    expect(screen.getByRole("dialog").textContent).toContain("where tenant_id matches it");
+  });
 });

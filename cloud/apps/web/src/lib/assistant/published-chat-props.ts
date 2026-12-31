@@ -5,6 +5,7 @@ import { listProjectDrafts, type DraftSummary } from "@/lib/deployments/drafts";
 import { getCurrentPublishedVersion } from "@/lib/deployments/versions";
 import { currentRowsAnswerNotes } from "@/lib/datasets/current-rows";
 import { can } from "@/lib/organizations/capabilities";
+import { assistantUnavailable } from "@/lib/entitlements/assistant-key";
 import { publishedDataSummary, publishedStarterChips } from "./published-starters";
 
 /**
@@ -33,6 +34,7 @@ export function publishedChatProps(
     datasetNotes: currentRowsAnswerNotes(deployment?.datasets ?? []),
     // Analysts don't see the data model: no dataset names, nothing that changes it.
     modelHidden: !can(role, "deployment:publish"),
+    assistantUnavailable: assistantUnavailable(),
   };
 }
 
