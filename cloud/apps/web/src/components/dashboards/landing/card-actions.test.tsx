@@ -10,7 +10,6 @@ const client = vi.hoisted(() => ({
   deleteDashboard: vi.fn(),
   setDashboardShared: vi.fn(),
   duplicateDashboard: vi.fn(),
-  saveDashboardTheme: vi.fn(),
 }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -170,10 +169,9 @@ describe("landing card actions", () => {
     expect((await openMenu("Retention")).getByRole("menuitem", { name: "Delete" })).toBeTruthy();
   });
 
-  it("shows no menu or theme to roles that cannot edit", () => {
+  it("shows no menu to roles that cannot edit", () => {
     landing({ canEdit: false });
     expect(screen.queryByRole("button", { name: /Options for/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Theme" })).toBeNull();
   });
 });
 
@@ -183,31 +181,5 @@ describe("landing theme", () => {
   it("colours the card previews with the project's theme", () => {
     const { container } = landing({ theme: { ...saved, palette: "forest" } });
     expect(container.querySelector("style")?.textContent).toContain("--chart-1:#2e7d32;");
-  });
-
-  it("saves a preset for every dashboard and recolours the previews", async () => {
-    client.saveDashboardTheme.mockResolvedValue({ ok: true, value: saved });
-    const { container } = landing();
-    await userEvent.click(screen.getByRole("button", { name: "Theme" }));
-    expect(screen.getByText("Applies to every dashboard in this project.")).toBeTruthy();
-    await userEvent.click(screen.getByRole("radio", { name: "Sunset" }));
-    expect(screen.getByRole("radio", { name: "Sunset" }).getAttribute("aria-checked")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(client.saveDashboardTheme).toHaveBeenCalledWith({ palette: "sunset", custom: null }, 0);
-    await waitFor(() =>
-      expect(container.querySelector("style")?.textContent).toContain("--chart-1:#c9384f;"),
-    );
-  });
-
-  it("edits custom colours from the current palette", async () => {
-    client.saveDashboardTheme.mockResolvedValue({ ok: false, status: 409, message: "Stale." });
-    landing();
-    await userEvent.click(screen.getByRole("button", { name: "Theme" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
-    const first = screen.getByLabelText("Light colour 1") as HTMLInputElement;
-    expect(first.value).toBe("#2a78d6");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(client.saveDashboardTheme.mock.calls[0]![0].palette).toBe("custom");
-    expect((await screen.findByRole("alert")).textContent).toBe("Stale.");
   });
 });

@@ -73,6 +73,8 @@ export function TileEditorPage({
   const source = useMemo(() => cloudDashboardSource(true, { sql: canViewSql }), [canViewSql]);
   const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
+  // Cancel and Save sit in the header, beside the breadcrumb.
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const [saving, setSaving] = useState<SaveAsMeasureRequest | null>(null);
   const dirtyRef = useRef(false);
   const markDirty = useCallback((next: boolean) => {
@@ -147,10 +149,10 @@ export function TileEditorPage({
           <span aria-hidden className="text-muted-foreground">
             /
           </span>
-          <h1 className="text-base font-semibold">{title}</h1>
+          <h1 className="shrink-0 text-base font-semibold">{title}</h1>
+          <div ref={setActions} className="ml-auto flex shrink-0 items-center gap-2" />
         </PaneHeader>
-        {/* From xl a Feedback button may float over the corner: Save stays clear of it. */}
-        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-4 xl:[body:has([data-slot=feedback-floating])_&]:pb-14">
+        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-4">
           <DashboardSourceProvider source={source}>
             <DashboardTileEditor
               dashboard={dashboard}
@@ -160,6 +162,7 @@ export function TileEditorPage({
               catalog={catalog}
               view={view}
               formId={FORM_ID}
+              actionsSlot={actions}
               {...(kind ? { kind } : {})}
               {...(canSaveMeasures ? { onSaveAsMeasure: setSaving } : {})}
               onDirty={markDirty}

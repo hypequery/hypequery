@@ -51,6 +51,7 @@ export type FilteredMeasure = {
 /** What the editor holds while the user builds a tile. */
 export type TileDraft = {
   readonly title: string;
+  readonly hideTitle: boolean;
   readonly dataset: string;
   readonly measures: readonly string[];
   /** Measures with their own filter, drawn after the plain measures. */
@@ -230,6 +231,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
   if (!tile)
     return {
       title: "",
+      hideTitle: false,
       dataset,
       measures: [],
       filtered: [],
@@ -254,6 +256,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
     };
   return {
     title: tile.title,
+    hideTitle: tile.hideTitle ?? false,
     dataset: tile.dataset,
     measures: pickedOf(tile),
     filtered: filteredOf(tile.query),
@@ -545,6 +548,7 @@ export function buildTile(
 ): DashboardTileContent {
   return {
     title: draft.title.trim() || suggestedTitle(draft, fields, filterLabel) || UNTITLED_TILE,
+    ...(draft.hideTitle ? { hideTitle: true } : {}),
     dataset: draft.dataset,
     query: draftQuery(draft),
     chart: draftChart(draft, labeller(fields, filterLabel)),

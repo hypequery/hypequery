@@ -519,6 +519,8 @@ export const tileSchema = z
   .object({
     id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
     title: z.string().trim().min(1).max(120),
+    /** The tile shows without its title, which still names it, e.g. to screen readers. */
+    hideTitle: z.boolean().optional(),
     dataset: identifier,
     query: tileQuerySchema,
     chart: chartSpecSchema,

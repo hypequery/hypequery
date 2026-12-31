@@ -10,14 +10,7 @@ import {
 import { Button, IconButton } from "../../button";
 import { ChartSkeleton } from "../../charts/skeleton";
 import { EventAnalysisView } from "../../charts/event-analysis";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../dialog";
 import { ErrorNotice } from "../../error-notice";
 import { useEventAnalysisData } from "../../event-answer-card";
 import { Input } from "../../input";
@@ -28,6 +21,8 @@ import { cn } from "../../utils";
 import { valueLoader } from "../filters/value-loader";
 import { ValueList } from "../filters/value-list";
 import type { ValueLoader } from "../filters/types";
+import { EditorActions } from "./editor-actions";
+import { TileTitleField } from "./tile-title-field";
 import type { EventOperation, EventTile } from "../lib/event-tile";
 import {
   DEFAULT_BREAKDOWN_LIMIT,
@@ -292,11 +287,13 @@ function EventPreview({
   dataset,
   operation,
   title,
+  hideTitle,
   problem,
 }: {
   dataset: string;
   operation: EventOperation | null;
   title: string;
+  hideTitle: boolean;
   problem: string | null;
 }) {
   const { runEventTile } = useDashboardSource();
@@ -318,8 +315,12 @@ function EventPreview({
   });
   return (
     <section aria-label="Preview" className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <h3 className="truncate text-lg font-semibold text-foreground">{title || "Preview"}</h3>
-      <div className="pt-2">
+      {hideTitle ? null : (
+        <h3 className="mb-2 truncate text-lg font-semibold text-foreground">
+          {title || "Preview"}
+        </h3>
+      )}
+      <div>
         {problem ? (
           <p className="py-16 text-center text-base text-muted-foreground">{problem}</p>
         ) : !runEventTile ? (
@@ -358,6 +359,7 @@ function EventTileForm({
   onCancel,
   onDirty,
   id,
+  actionsSlot,
 }: {
   datasets: readonly (DashboardDatasetFields & { readonly events: EventDatasetModel })[];
   filterCatalog: readonly DashboardDatasetFilters[];
@@ -370,6 +372,8 @@ function EventTileForm({
   onDirty?: (dirty: boolean) => void;
   /** The form's id, so a button outside it can save it (`form=`). */
   id?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
 }) {
   const [draft, setDraft] = useState<EventTileDraft>(() => {
     const entry = datasets.find((item) => item.dataset === initial?.dataset) ?? datasets[0]!;
@@ -560,13 +564,12 @@ function EventTileForm({
     >
       <div className={cn(EDITOR_GRID, EDITOR_COLUMNS)}>
         <div className={EDITOR_CONTROLS}>
-          <Input
-            aria-label="Title"
-            className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
-            maxLength={120}
-            placeholder={suggestedEventTitle(draft)}
-            value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+          <TileTitleField
+            title={draft.title}
+            suggested={suggestedEventTitle(draft)}
+            hidden={draft.hideTitle}
+            onTitle={(title) => setDraft({ ...draft, title })}
+            onHidden={(hideTitle) => setDraft({ ...draft, hideTitle })}
           />
           <div className="space-y-2">
             <SentenceRow word="A" label="Analysis">
@@ -794,33 +797,21 @@ function EventTileForm({
             dataset={draft.dataset}
             operation={"tile" in built ? built.tile.operation : null}
             title={draft.title.trim() || suggestedEventTitle(draft)}
+            hideTitle={draft.hideTitle}
             problem={problem}
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        {onCancel ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : (
-          <DialogClose asChild>
-            <Button type="button" size="sm" variant="ghost">
-              Cancel
-            </Button>
-          </DialogClose>
-        )}
-        {saveError ? <ErrorNotice message={saveError} className="mr-auto self-center" /> : null}
-        <Button
-          type="submit"
-          size="sm"
-          disabled={Boolean(problem)}
-          title={problem ?? undefined}
-          loading={saving}
-        >
-          {initial ? "Save tile" : "Add tile"}
-        </Button>
-      </div>
+      <EditorActions
+        slot={actionsSlot}
+        formId={id}
+        onCancel={onCancel}
+        saveLabel={initial ? "Save tile" : "Add tile"}
+        blocked={problem ?? undefined}
+        disabled={Boolean(problem)}
+        saving={saving}
+        error={saveError}
+      />
     </form>
   );
 }
@@ -844,6 +835,7 @@ export function EventTileEditorBody({
   onCancel,
   onDirty,
   formId,
+  actionsSlot,
 }: {
   kind?: EventKind;
   fields: readonly DashboardDatasetFields[];
@@ -853,6 +845,8 @@ export function EventTileEditorBody({
   onCancel: () => void;
   onDirty?: (dirty: boolean) => void;
   formId?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
 }) {
   const datasets = eventDatasetsOf(fields);
   const missing =
@@ -881,6 +875,7 @@ export function EventTileEditorBody({
       onCancel={onCancel}
       {...(onDirty ? { onDirty } : {})}
       {...(formId ? { id: formId } : {})}
+      actionsSlot={actionsSlot}
     />
   );
 }

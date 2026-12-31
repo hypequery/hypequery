@@ -34,6 +34,10 @@ const SPANS: Record<Width, string> = {
   4: "col-span-1 @lg:col-span-2 @3xl:col-span-4",
 };
 
+/** A tile's header with nothing to say: out of the flow, so the chart takes its place under the controls. */
+export const BARE_HEADER =
+  "pointer-events-none absolute inset-x-0 top-0 z-10 [&>*]:pointer-events-auto";
+
 /** Where a tile sits in the grid. */
 export function tileSpan(tile: Pick<AnalysisTile, "chart" | "layout">) {
   return SPANS[tileWidth(tile)];
@@ -128,6 +132,8 @@ export function DashboardTile({
   // A chart the rules would draw differently still shows as what it is.
   const choices = viewsFor(tile.query, tile.chart.type);
   const sized = resize.preview;
+  const hidden = Boolean(tile.hideTitle) && !renaming;
+  const bare = hidden && !filterNote && !note;
   const label = (field: string) => tile.chart.labels?.[field] ?? field;
   return (
     <section
@@ -159,7 +165,7 @@ export function DashboardTile({
       }}
     >
       <TilePalette display={tile.chart.display} selector={`[data-tile="${id}"]`} />
-      <header className="flex items-start gap-1 px-3.5 pt-3">
+      <header className={cn("flex items-start gap-1 px-3.5 pt-3", bare && BARE_HEADER)}>
         {drag ? (
           <span
             draggable
@@ -181,7 +187,9 @@ export function DashboardTile({
             <Grip aria-hidden className="size-3.5" />
           </span>
         ) : null}
-        <div className="flex min-h-7 min-w-0 flex-1 flex-col justify-center">
+        <div
+          className={cn("flex min-h-7 min-w-0 flex-1 flex-col justify-center", bare && "invisible")}
+        >
           {renaming ? (
             <InlineTitle
               label="Tile title"
@@ -193,7 +201,7 @@ export function DashboardTile({
                   onEdit({ op: "rename_tile", tileId: tile.id, title });
               }}
             />
-          ) : (
+          ) : hidden ? null : (
             <div className="flex min-w-0 items-center gap-1.5">
               <h2
                 className="truncate text-lg font-semibold text-foreground"
@@ -254,6 +262,7 @@ export function DashboardTile({
           data-slot="tile-controls"
           className={cn(
             "-mr-1.5 flex shrink-0 items-center transition-opacity print:hidden",
+            bare && "rounded-md bg-card",
             menuOpen || switchOpen
               ? "opacity-100"
               : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 [@media(hover:none)]:opacity-100",
@@ -325,7 +334,7 @@ export function DashboardTile({
           />
         ) : null}
       </header>
-      <div ref={body} className="min-w-0 flex-1 bg-card px-3.5 pt-2 pb-3">
+      <div ref={body} className={cn("min-w-0 flex-1 bg-card px-3.5 pb-3", bare ? "pt-3" : "pt-2")}>
         {children}
       </div>
       {canEdit ? (

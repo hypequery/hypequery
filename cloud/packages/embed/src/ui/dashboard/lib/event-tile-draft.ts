@@ -40,6 +40,7 @@ export type EventTileDraft = {
   readonly kind: EventKind;
   readonly dataset: string;
   readonly title: string;
+  readonly hideTitle: boolean;
   /** A funnel's steps, or retention's starting then returning event. */
   readonly steps: readonly EventStepDraft[];
   readonly window: { readonly amount: number; readonly unit: WindowUnit };
@@ -100,6 +101,7 @@ export function emptyEventDraft(
     kind,
     dataset,
     title: "",
+    hideTitle: false,
     steps: [emptyStep(model), emptyStep(model)],
     window: { amount: 7, unit: "day" },
     order: null,
@@ -180,6 +182,7 @@ export function eventDraftOf(tile: EventTile, model: EventDatasetModel): EventTi
   const shared = {
     ...base,
     title: tile.title,
+    hideTitle: tile.hideTitle ?? false,
     range: preset,
     keptRange: preset === null ? timeFilters : null,
     keptFilters,
@@ -372,6 +375,7 @@ export function eventTileOf(
   return {
     tile: {
       title: (draft.title.trim() || suggestedEventTitle(draft)).slice(0, 120),
+      ...(draft.hideTitle ? { hideTitle: true } : {}),
       dataset: draft.dataset,
       operation: built.operation,
       ...(saved?.layout ? { layout: saved.layout } : {}),

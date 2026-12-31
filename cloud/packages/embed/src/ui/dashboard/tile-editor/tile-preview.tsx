@@ -129,8 +129,10 @@ export function TilePreview({
       className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
       <header className="flex min-w-0 items-center justify-between gap-3 px-3.5 pt-3">
-        <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
-        <div className="flex shrink-0 items-center gap-2">
+        {tile.hideTitle ? null : (
+          <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {zoomed ? (
             <Button
               type="button"

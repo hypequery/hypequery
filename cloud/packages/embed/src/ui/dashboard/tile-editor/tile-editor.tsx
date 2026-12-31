@@ -5,15 +5,7 @@ import { RiAddLine as Add } from "@remixicon/react";
 import { resultFields, seriesNames, type AnswerSource, type Row } from "../../index";
 import { Button } from "../../button";
 import { describeFilter } from "../../describe-query";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../dialog";
-import { Input } from "../../input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../tabs";
 import {
@@ -107,10 +99,11 @@ import {
   type FilteredMeasure,
   type TileDraft,
 } from "./tile-draft";
+import { EditorActions } from "./editor-actions";
+import { TileTitleField } from "./tile-title-field";
 import { TilePreview } from "./tile-preview";
 import { useWideEnough } from "./use-wide-enough";
 import { cn } from "../../utils";
-import { ErrorNotice } from "../../error-notice";
 
 /** The editor's width from which its fields are listed beside it. */
 const FIELD_PANE_REM = 60;
@@ -147,6 +140,7 @@ export function TileEditorForm({
   onDirty,
   onSaveAsMeasure,
   id,
+  actionsSlot,
   fieldPane = false,
 }: {
   fields: readonly DashboardDatasetFields[];
@@ -166,6 +160,8 @@ export function TileEditorForm({
   onDirty?: (dirty: boolean) => void;
   /** The form's id, so a button outside it can save it (`form=`), e.g. "Apply" as a page closes. */
   id?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
   /** Saves a filtered measure or a ratio into the host's model; not offered when absent. */
   onSaveAsMeasure?: (request: SaveAsMeasureRequest) => void;
   /** Lists the dataset's fields beside the editor when it is wide enough, e.g. on a page. */
@@ -573,7 +569,11 @@ export function TileEditorForm({
       value={catalog ? draft.dataset : ""}
       onValueChange={(dataset) =>
         // Fields belong to a dataset: another one starts them afresh.
-        setDraft({ ...draftOf(undefined, dataset), title: draft.title })
+        setDraft({
+          ...draftOf(undefined, dataset),
+          title: draft.title,
+          hideTitle: draft.hideTitle,
+        })
       }
     >
       <SelectTrigger
@@ -758,13 +758,12 @@ export function TileEditorForm({
           />
         ) : null}
         <div className={cn(EDITOR_CONTROLS, "-ml-2 pl-2")}>
-          <Input
-            aria-label="Title"
-            className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
-            maxLength={120}
-            placeholder={suggestedTitle(draft, catalog) || UNTITLED_TILE}
-            value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+          <TileTitleField
+            title={draft.title}
+            suggested={suggestedTitle(draft, catalog) || UNTITLED_TILE}
+            hidden={draft.hideTitle}
+            onTitle={(title) => setDraft({ ...draft, title })}
+            onHidden={(hideTitle) => setDraft({ ...draft, hideTitle })}
           />
           <Tabs value={tab} onValueChange={(value) => setTab(value as TileEditorTab)}>
             <TabsList>
@@ -1025,23 +1024,16 @@ export function TileEditorForm({
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        {onCancel ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : (
-          <DialogClose asChild>
-            <Button type="button" size="sm" variant="ghost">
-              Cancel
-            </Button>
-          </DialogClose>
-        )}
-        {saveError ? <ErrorNotice message={saveError} className="mr-auto self-center" /> : null}
-        <Button type="submit" size="sm" disabled={!canSave} title={saveBlocked} loading={saving}>
-          {saveLabel ?? (initial ? "Save tile" : "Add tile")}
-        </Button>
-      </div>
+      <EditorActions
+        slot={actionsSlot}
+        formId={id}
+        onCancel={onCancel}
+        saveLabel={saveLabel ?? (initial ? "Save tile" : "Add tile")}
+        blocked={saveBlocked}
+        disabled={!canSave}
+        saving={saving}
+        error={saveError}
+      />
     </form>
   );
 }

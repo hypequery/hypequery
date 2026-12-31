@@ -5,6 +5,8 @@ import {
   RiArrowUpLine as Earlier,
   RiDeleteBinLine as Remove,
   RiEqualizerLine as Change,
+  RiEyeLine as Show,
+  RiEyeOffLine as Hide,
   RiFileCopyLine as Duplicate,
   RiMoreLine as More,
   RiPencilLine as Rename,
@@ -151,6 +153,14 @@ export function TileMenu({
           <MenuItem onSelect={run(onRename)}>
             <Rename aria-hidden />
             Rename
+          </MenuItem>
+          <MenuItem
+            onSelect={run(() =>
+              onEdit({ op: "set_tile_title_hidden", tileId: tile.id, hidden: !tile.hideTitle }),
+            )}
+          >
+            {tile.hideTitle ? <Show aria-hidden /> : <Hide aria-hidden />}
+            {tile.hideTitle ? "Show title" : "Remove title"}
           </MenuItem>
           {onChange ? (
             // Data, filters and display are tabs of the one editor.

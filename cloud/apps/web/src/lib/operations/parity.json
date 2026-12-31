@@ -882,7 +882,7 @@
       "exempt": "Only reads who is signed in and what is set up; the browser reads the rest from routes listed above"
     },
     "app/(app)/settings/dashboards/page.tsx": {
-      "exempt": "A project setting changed on screen in Settings › Dashboards (how long tiles keep results); not an operation agents run."
+      "exempt": "A project setting changed on screen in Settings › Dashboards (chart colours, how long tiles keep results); not an operation agents run."
     },
     "app/(app)/settings/keys/page.tsx": {
       "operation": "releases.get"
