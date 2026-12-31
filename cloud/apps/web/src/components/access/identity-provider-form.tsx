@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { AgentPrompt } from "@/components/ui/agent-prompt";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ function ProviderForm({
       ]);
       onLoaded(current);
       onSaved(recorded.access);
+      toast.success("Provider saved");
     });
 
   const disabled = !canManage || saving;
@@ -240,19 +242,14 @@ function ProviderForm({
         ) : null}
       </div>
       {save.error ? <ErrorNotice message={save.error} /> : null}
-      {saved && loaded.health ? (
-        loaded.health.credential === "active" && loaded.health.permissionSet === "ok" ? (
-          <Callout variant="success">
-            hypequery accepts tokens from {saved.issuer} for {saved.audience}; the customer comes
-            from {saved.tenantClaim}.
-          </Callout>
-        ) : (
-          <Callout variant="warning">
-            {loaded.health.credential !== "active"
-              ? "The credential sign-ins act under was revoked, so every token is refused. Save the provider again to fix it."
-              : "No permission set applies to sign-ins. Choose one and save again."}
-          </Callout>
-        )
+      {saved &&
+      loaded.health &&
+      (loaded.health.credential !== "active" || loaded.health.permissionSet !== "ok") ? (
+        <Callout variant="warning">
+          {loaded.health.credential !== "active"
+            ? "The credential sign-ins act under was revoked, so every token is refused. Save the provider again to fix it."
+            : "No permission set applies to sign-ins. Choose one and save again."}
+        </Callout>
       ) : null}
       {saved && view.access.mode === "jwt" ? (
         <>

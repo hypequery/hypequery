@@ -46,9 +46,9 @@ it("keeps failures local, permits explicit retry and does not auto-retry", async
   await userEvent.setup().click(screen.getByRole("button", { name: /^Compar/ }));
   expect((await screen.findByRole("alert")).textContent).toContain("Reload");
   expect(fetcher).toHaveBeenCalledOnce();
-  expect(
-    (screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement).disabled,
-  ).toBe(false);
+  expect((screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
 });
 it("cancels in-flight work when the frozen report identity changes", async () => {
   const fetcher = vi.fn<typeof fetch>(async () => new Promise<Response>(() => {}));
@@ -56,10 +56,9 @@ it("cancels in-flight work when the frozen report identity changes", async () =>
   const view = render(<DraftDataReplay key="one" {...props} />);
   await userEvent.setup().click(screen.getByRole("button", { name: /^Compar/ }));
   await waitFor(() =>
-    expect(
-      (screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true),
+    expect((screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement).disabled).toBe(
+      true,
+    ),
   );
   const signal = (fetcher.mock.calls[0]![1] as RequestInit).signal!;
   view.rerender(<DraftDataReplay key="two" {...props} releaseIdentity="new-release" />);
@@ -96,8 +95,7 @@ it("says it could not connect, then compares on a second try", async () => {
       ),
   );
   render(<DraftDataReplay {...props} />);
-  const compare = () =>
-    userEvent.click(screen.getByRole("button", { name: /^Compar/ }));
+  const compare = () => userEvent.click(screen.getByRole("button", { name: /^Compar/ }));
   await compare();
   expect(await screen.findByText(/Could not connect/)).toBeTruthy();
   await compare();

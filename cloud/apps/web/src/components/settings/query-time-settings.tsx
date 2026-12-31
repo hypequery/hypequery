@@ -30,7 +30,7 @@ export function QueryTimeSettings({
       <SecondsSettingForm
         id="max-query-seconds"
         label="Maximum query time (seconds)"
-        info={`How long one query may run before it's stopped. Leave blank for the default (${MIN_SECONDS} seconds), or set up to ${MAX_SECONDS}. A longer limit lets bigger questions finish, but people and AI agents wait longer for an answer, and each query holds your cluster longer. Dashboard tiles load in the background, so they may run for up to 2 minutes either way.`}
+        info={`How long one query may run before it's stopped, up to ${MAX_SECONDS}. Leave blank for ${MIN_SECONDS}. A longer limit lets bigger questions finish, but people and AI agents wait longer and each query holds your cluster longer. Dashboard tiles may run for up to 2 minutes either way.`}
         invalidHint={`Enter whole seconds from ${MIN_SECONDS} to ${MAX_SECONDS} (5 minutes), or leave it blank.`}
         savedToast="Query time saved"
         defaultSeconds={MIN_SECONDS}

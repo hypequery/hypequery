@@ -41,7 +41,7 @@ export function InfoTip({
             <Info aria-hidden className="size-3.5" />
           </button>
         </TooltipTrigger>
-        <TooltipContent className="max-w-72 px-3 py-2 text-base leading-relaxed font-normal tracking-normal normal-case">
+        <TooltipContent className="max-w-sm px-3 py-2 text-base leading-relaxed font-normal tracking-normal normal-case">
           {children}
         </TooltipContent>
       </Tooltip>

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { customerAccessApi, type PermissionSetSummary } from "@/lib/customer-access/client";
 import { useAsyncAction } from "@/lib/client/use-async-action";
@@ -27,6 +28,7 @@ export function PermissionSetPicker({
       const created = await customerAccessApi.createAllDatasetsSet();
       onCreated(created);
       onChange(created.id);
+      toast.success("Permission set created");
     });
   return (
     <div className="space-y-2">

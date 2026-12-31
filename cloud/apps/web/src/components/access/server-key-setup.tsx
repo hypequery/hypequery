@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useState } from "react";
 import { AgentPrompt } from "@/components/ui/agent-prompt";
@@ -88,6 +89,8 @@ export function ServerKeySetup({
       setToken(result.token ?? null);
       setReplacing(false);
       onSaved(result.access);
+      // A new key shows on the page, once.
+      if (!result.token) toast.success("Customer access saved");
     });
 
   const disabled = !canManage || busy;

@@ -1288,6 +1288,7 @@
     "apps/web/src/components/access/customer-scope-review.tsx": "Uses the shared request and loading helpers. Lists each dataset and whether it's scoped, with nothing to act on; nothing confirms one as shared.",
     "apps/web/src/components/access/identity-provider-form.tsx": "Shows an error with a retry, not a blank form, when the saved provider can't be read.",
     "apps/web/src/components/access/permission-set-picker.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/access/server-key-setup.tsx": "Saves confirm with a toast.",
     "apps/web/src/components/access/tenant-limits.test.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/access/tenant-limits.tsx": "Offers a retry when the limits can't be read.",
     "apps/web/src/components/api-explorer/api-explorer.tsx": "Reading and changing the input is in playground-input.ts.",
@@ -3156,10 +3157,6 @@
     "apps/web/src/components/access/prove-it.tsx": {
       "mode": "100644",
       "blob": "ad9cb6a66bbb4c9e86d7207a725e200f364a65a9"
-    },
-    "apps/web/src/components/access/server-key-setup.tsx": {
-      "mode": "100644",
-      "blob": "c378dc96e9d081844c31b492e875ee40fc44be3e"
     },
     "apps/web/src/components/api-explorer/api-explorer-shared.tsx": {
       "mode": "100644",
