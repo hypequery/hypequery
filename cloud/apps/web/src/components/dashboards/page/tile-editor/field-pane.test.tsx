@@ -86,6 +86,14 @@ const picked = () =>
     .getAllByRole("button", { pressed: true })
     .map((button) => button.getAttribute("aria-label"));
 
+const current = () => screen.getByRole("tab", { selected: true }).textContent;
+
+/** Picks "Region is EMEA" in the filter just opened: its fields are listed at once. */
+async function pickRegion(actor: ReturnType<typeof userEvent.setup>) {
+  await actor.click(await screen.findByRole("option", { name: "Region" }));
+  await actor.keyboard("EMEA{Enter}");
+}
+
 describe("the tile editor's field pane", { timeout: 20_000 }, () => {
   it("picks the dataset, measures and groups in place of the rows", async () => {
     const actor = userEvent.setup({ delay: null });
@@ -109,7 +117,7 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(screen.getAllByRole("combobox", { name: "Dataset" })).toHaveLength(1);
   });
 
-  it("keeps a picked measure's options and the ratio of two measures", async () => {
+  it("keeps ratios and a measure's options in the list, on any tab", async () => {
     const actor = userEvent.setup({ delay: null });
     open();
     expect(pane().queryByRole("button", { name: "Options for Revenue" })).toBeNull();
@@ -118,26 +126,50 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(screen.getByRole("dialog", { name: "Options for Revenue" })).toBeTruthy();
     await actor.keyboard("{Escape}");
     await actor.click(pane().getByRole("button", { name: "Ratio of two measures" }));
-    // Its options are on the Data tab, whichever was open.
-    expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
-    // A calculation isn't a field, so it shows as a chip of its own, open to change.
     expect(await screen.findByRole("dialog", { name: /^Change / })).toBeTruthy();
+    await actor.keyboard("{Escape}");
+    // A row of the list: no "Show" row comes back, and the tab stays.
+    expect(pane().getByRole("button", { name: "Change Revenue / Orders" })).toBeTruthy();
+    expect(current()).toBe("Filters");
+    await actor.click(screen.getByRole("tab", { name: "Data" }));
+    expect(screen.queryByRole("group", { name: "Measures" })).toBeNull();
+    await actor.click(pane().getByRole("button", { name: "Remove Revenue / Orders" }));
+    expect(pane().queryByRole("button", { name: "Change Revenue / Orders" })).toBeNull();
+    expect(picked()).toEqual(["Revenue"]);
   });
 
-  it("leads with Filters, and shows a measure's own filter on Data", async () => {
+  it("leads with Filters, with a name for a tile that has nothing picked", () => {
+    open();
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs.slice(0, 3)).toEqual(["Filters", "Data", "Display"]);
+    expect(current()).toBe("Filters");
+    expect(screen.getByRole("heading", { name: "Untitled tile" })).toBeTruthy();
+  });
+
+  it("filters a measure from its row, which stays picked", async () => {
     const actor = userEvent.setup({ delay: null });
     open();
-    const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
-    const current = () => screen.getByRole("tab", { selected: true }).textContent;
-    expect(tabs().slice(0, 3)).toEqual(["Filters", "Data", "Display"]);
-    expect(current()).toBe("Filters");
-    // The table's name is no title for a tile with nothing picked.
-    expect(screen.getByRole("heading", { name: "Untitled tile" })).toBeTruthy();
     await actor.click(pane().getByRole("button", { name: "Revenue" }));
-    expect(current()).toBe("Filters");
+    const filter = () => screen.getByRole("dialog", { name: /^Filter Revenue/ });
     await actor.click(pane().getByRole("button", { name: "Filter Revenue" }));
-    expect(current()).toBe("Data");
-    expect(screen.getByRole("group", { name: "Filtered Revenue" })).toBeTruthy();
+    expect(filter()).toBeTruthy();
+    expect(picked()).toEqual(["Revenue"]);
+    // Closed with no condition (its list of fields, then itself), nothing changed.
+    await actor.keyboard("{Escape}{Escape}");
+    expect(picked()).toEqual(["Revenue"]);
+    expect(current()).toBe("Filters");
+
+    await actor.click(pane().getByRole("button", { name: "Filter Revenue" }));
+    await pickRegion(actor);
+    // The first condition makes it another column of the query; its filter stays open.
+    expect(filter()).toBeTruthy();
+    expect(picked()).toHaveLength(1);
+    expect(picked()[0]).toMatch(/^Revenue \(Region.*EMEA/);
+
+    // Beside the whole, e.g. to compare the two.
+    await actor.click(within(filter()).getByRole("button", { name: "Also show it unfiltered" }));
+    expect(picked()).toHaveLength(2);
+    expect(picked()[0]).toBe("Revenue");
   });
 
   it("gives way to the rows in a narrow editor", () => {

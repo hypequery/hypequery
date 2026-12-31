@@ -1077,6 +1077,14 @@
     {
       "path": "apps/web/src/components/ui/code-format.test.ts",
       "reason": "Tests the guess and layout"
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/measure-filter.ts",
+      "reason": "Gives a measure its own filter, and what was set on it with it"
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/measure-filter.test.ts",
+      "reason": "Tests a measure's own filter"
     }
   ],
   "adapted": {
@@ -1731,11 +1739,14 @@
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": "The host holds which entry's options are open, so one added from another tab opens.",
     "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
+    "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": "No axis choice for charts drawn apart.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
-    "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane.",
+    "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane. Options can open beside a row.",
     "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": "A measure's own filter opens on the list of fields.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-preview.tsx": "Chart and SQL stay on one line beside a long title.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-sql-view.tsx": "Shows SQL in the shared code block.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
@@ -9822,10 +9833,6 @@
       "mode": "100644",
       "blob": "9fd46d556c9cffafe3ff0d47577547be55053274"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": {
-      "mode": "100644",
-      "blob": "083e3310307a579e01dbbde4c762d6ed590a49ef"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/field-options.ts": {
       "mode": "100644",
       "blob": "7a09861d158a8cc43c4b73b64694fdbc9906b432"
@@ -9878,17 +9885,9 @@
       "mode": "100644",
       "blob": "f361ec1b201f6fd11a24e6eb5308e28a843ae61c"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": {
-      "mode": "100644",
-      "blob": "7a6bcd1564766658245b961586581766fd2828f8"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/tile-kind-menu.tsx": {
       "mode": "100644",
       "blob": "576e6c81c4f3b57ad6d6dfc25a22cfbc8a8b07c8"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/tile-preview.tsx": {
-      "mode": "100644",
-      "blob": "8f5f1fb61cbd4e632c525b5469b2eb74c6d00c10"
     },
     "packages/embed/src/ui/dashboard/tile-menu.tsx": {
       "mode": "100644",

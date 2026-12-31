@@ -4,29 +4,56 @@ import { useState, type ReactNode } from "react";
 import {
   RiAddLine as Add,
   RiCheckLine as Picked,
+  RiCloseLine as Close,
   RiEqualizerLine as Options,
+  RiFilter3Fill as Filtered,
+  RiFilter3Line as Filter,
   RiSearchLine as Search,
 } from "@remixicon/react";
+import { IconButton } from "../../button";
 import { Input } from "../../input";
+import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
 import { cn } from "../../utils";
-import { FieldOptionsButton, FilterFieldButton, type FieldOptions } from "./field-chip";
-import { filterGroups, type FieldGroup } from "./field-options";
+import { BESIDE_ROW, BESIDE_ROW_INNER, FieldOptionsButton, type FieldOptions } from "./field-chip";
+import { filterGroups, type FieldGroup, type FieldOption } from "./field-options";
+
+/** A picked measure's own filter, opened from its row. */
+export type PaneFilter = {
+  /** Why it can't take one: the button shows greyed, saying so. */
+  readonly blocked: string | null;
+  /** What it keeps, e.g. "Plan is “pro”"; null while it has no condition. */
+  readonly summary: string | null;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly content: ReactNode;
+};
+
+/** A field as picked. A measure may be picked twice: on its own, and with its own filter. */
+export type PaneEntry = {
+  readonly name: string;
+  readonly label: string;
+  readonly onRemove: () => void;
+  readonly options?: FieldOptions | undefined;
+  readonly filter?: PaneFilter | undefined;
+};
 
 /** One kind of field the pane lists: what is picked, and what picking another does. */
 export type PaneSection = {
   /** "Measures" or "Group by", its heading. */
   readonly title: string;
   readonly groups: readonly FieldGroup[];
-  readonly picked: ReadonlySet<string>;
+  /** How a field is picked now; empty when it isn't. */
+  readonly entriesOf: (name: string) => readonly PaneEntry[];
+  readonly onPick: (name: string) => void;
   /** Fields not to offer, e.g. a timestamp under a grain. */
   readonly hidden?: ReadonlySet<string>;
   /** Why nothing more can be picked; picked fields can still be removed. */
   readonly disabledReason?: string | null;
-  readonly onToggle: (name: string) => void;
-  /** A picked measure's own options, and its own filter where that is offered. */
-  readonly optionsOf?: (name: string) => FieldOptions | undefined;
-  readonly filterOf?: (name: string) => { blocked: string | null; onFilter: () => void };
-  /** Something made from these fields rather than picked: "Ratio of two measures". */
+  /** Picked fields the dataset no longer has, which can only be removed. */
+  readonly missing?: readonly PaneEntry[];
+  /** What was made from these fields rather than picked, e.g. ratios, as rows. */
+  readonly made?: ReactNode;
+  /** Makes another: "Ratio of two measures". */
   readonly action?: {
     readonly label: string;
     /** Why it can't be made now: it shows greyed, saying so on hover. */
@@ -35,10 +62,106 @@ export type PaneSection = {
   };
 };
 
+const ROW =
+  "flex w-full min-w-0 flex-1 items-start gap-2 rounded-[5px] px-2 py-1 text-left text-base outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring";
+const ROW_ICON = "mt-[3px] size-3.5 shrink-0";
+const ROW_BUTTON =
+  "mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground hover:text-foreground [&_svg]:size-3.5";
+
+function PaneFilterButton({ label, filter }: { label: string; filter: PaneFilter }) {
+  return (
+    <Popover open={filter.open} onOpenChange={filter.onOpenChange}>
+      <PopoverTrigger asChild>
+        <IconButton
+          type="button"
+          variant="ghost"
+          tooltip={filter.blocked ?? `Filter ${label}`}
+          aria-label={`Filter ${label}`}
+          disabled={Boolean(filter.blocked)}
+          className={cn(ROW_BUTTON, filter.summary && "text-accent hover:text-accent")}
+        >
+          {filter.summary ? <Filtered aria-hidden /> : <Filter aria-hidden />}
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent
+        {...BESIDE_ROW_INNER}
+        aria-label={`Filter ${label}`}
+        className="w-[min(24rem,calc(100vw-2rem))] rounded-lg p-3"
+      >
+        {filter.content}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** A picked field: press it to take it out. What is set on it reads under its name. */
+function PickedRow({ option, entry }: { option: FieldOption; entry: PaneEntry }) {
+  const { options, filter } = entry;
+  const set = [filter?.summary, options?.summary].filter(Boolean).join(" · ");
+  return (
+    <div className="flex items-start rounded-[5px] bg-accent-soft pr-0.5">
+      <button
+        type="button"
+        aria-label={entry.label}
+        aria-pressed
+        title={option.description ?? option.name}
+        className={cn(ROW, "font-medium text-foreground")}
+        onClick={entry.onRemove}
+      >
+        <Picked aria-hidden className={ROW_ICON} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{option.label}</span>
+          {set ? (
+            <span className="block break-words text-xs font-normal text-muted-foreground">
+              {set}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {filter ? <PaneFilterButton label={entry.label} filter={filter} /> : null}
+      {options ? (
+        <FieldOptionsButton
+          label={entry.label}
+          options={options}
+          placement={BESIDE_ROW}
+          className={ROW_BUTTON}
+        >
+          <Options aria-hidden />
+        </FieldOptionsButton>
+      ) : null}
+    </div>
+  );
+}
+
+function MissingRow({ entry }: { entry: PaneEntry }) {
+  return (
+    <div
+      title={`${entry.label} is not on Published`}
+      className="flex items-start rounded-[5px] border border-destructive/50 pl-2 pr-0.5 text-base text-destructive"
+    >
+      <span className="min-w-0 flex-1 break-words py-1">
+        <code className="font-mono">{entry.label}</code>
+        <span className="opacity-80"> · not on Published</span>
+      </span>
+      <IconButton
+        type="button"
+        variant="ghost"
+        tooltip={`Remove ${entry.label}`}
+        className={cn(ROW_BUTTON, "text-destructive")}
+        onClick={entry.onRemove}
+      >
+        <Close aria-hidden />
+      </IconButton>
+    </div>
+  );
+}
+
 /**
  * Where a wide editor picks what the tile shows: the dataset, then its fields.
- * Press one to add it, press it again to take it out. It replaces the "From",
- * "Show" and "by" rows, which narrower editors use.
+ * Press one to add it, press it again to take it out. All that belongs to one
+ * measure (its options, its filter) opens from its row, so the rest of the
+ * editor is about the tile as a whole. It replaces the "From", "Show" and "by"
+ * rows, which narrower editors use.
  */
 export function FieldPane({
   dataset,
@@ -49,12 +172,14 @@ export function FieldPane({
   sections: readonly PaneSection[];
 }) {
   const [search, setSearch] = useState("");
+  const searching = Boolean(search.trim());
   const shown = sections
     .map((section) => ({
       ...section,
       groups: filterGroups(section.groups, search, section.hidden ?? new Set()),
+      missing: searching ? [] : (section.missing ?? []),
     }))
-    .filter((section) => section.groups.length > 0);
+    .filter((section) => section.groups.length > 0 || section.missing.length > 0);
   return (
     <aside aria-label="Fields" className="flex min-h-0 min-w-0 flex-col gap-2">
       {dataset}
@@ -72,75 +197,67 @@ export function FieldPane({
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         {shown.map((section) => (
-          <div key={section.title} role="group" aria-label={`${section.title} fields`}>
+          <div
+            key={section.title}
+            role="group"
+            aria-label={`${section.title} fields`}
+            className="space-y-px"
+          >
             <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">{section.title}</h3>
+            {section.missing.map((entry) => (
+              <MissingRow key={entry.name} entry={entry} />
+            ))}
             {section.groups.map((group) => (
-              <div key={group.heading ?? ""}>
+              <div key={group.heading ?? ""} className="space-y-px">
                 {group.heading ? (
                   <h4 className="px-2 pb-0.5 pt-1.5 text-xs text-muted-foreground">
                     {group.heading}
                   </h4>
                 ) : null}
                 {group.options.map((option) => {
-                  const on = section.picked.has(option.name);
-                  const blocked = on ? null : section.disabledReason;
+                  const entries = section.entriesOf(option.name);
                   const { icon: Icon } = option;
-                  const options = on ? section.optionsOf?.(option.name) : undefined;
-                  const filter = on ? section.filterOf?.(option.name) : undefined;
+                  // By place, not name: a measure given a filter is a new column in the same
+                  // row, whose open filter must stay open.
+                  if (entries.length)
+                    return entries.map((entry, index) => (
+                      <PickedRow key={`${option.name}:${index}`} option={option} entry={entry} />
+                    ));
                   return (
-                    <div
+                    <button
                       key={option.name}
-                      className={cn("flex items-center rounded-[5px]", on && "bg-accent-soft")}
+                      type="button"
+                      aria-label={option.label}
+                      aria-pressed={false}
+                      disabled={Boolean(section.disabledReason)}
+                      title={section.disabledReason ?? option.description ?? option.name}
+                      className={cn(
+                        ROW,
+                        "text-foreground disabled:text-muted-foreground disabled:hover:bg-transparent",
+                      )}
+                      onClick={() => section.onPick(option.name)}
                     >
-                      <button
-                        type="button"
-                        aria-label={option.label}
-                        aria-pressed={on}
-                        disabled={Boolean(blocked)}
-                        title={blocked ?? option.description ?? option.name}
-                        className={cn(
-                          "flex min-w-0 flex-1 items-center gap-2 rounded-[5px] px-2 py-1 text-left text-base text-foreground outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground disabled:hover:bg-transparent",
-                          on && "font-medium",
-                        )}
-                        onClick={() => section.onToggle(option.name)}
-                      >
-                        <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 truncate">
-                          {option.label}
-                          {options?.summary ? (
-                            <span className="font-normal text-muted-foreground">
-                              {" "}
-                              · {options.summary}
-                            </span>
-                          ) : null}
-                        </span>
-                        {on ? <Picked aria-hidden className="size-3.5 shrink-0" /> : null}
-                      </button>
-                      {filter ? <FilterFieldButton label={option.label} {...filter} /> : null}
-                      {options ? (
-                        <FieldOptionsButton
-                          label={option.label}
-                          options={options}
-                          className="mr-1 grid size-6 shrink-0 place-items-center text-muted-foreground hover:text-foreground"
-                        >
-                          <Options aria-hidden className="size-3.5" />
-                        </FieldOptionsButton>
-                      ) : null}
-                    </div>
+                      <Icon aria-hidden className={cn(ROW_ICON, "text-muted-foreground")} />
+                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                    </button>
                   );
                 })}
               </div>
             ))}
+            {searching ? null : section.made}
             {section.action ? (
               // A disabled button shows no hover text, so its reason sits on a wrapper.
               <span title={section.action.reason ?? undefined} className="block">
                 <button
                   type="button"
                   disabled={Boolean(section.action.reason)}
-                  className="flex w-full items-center gap-2 rounded-[5px] px-2 py-1 text-left text-base text-muted-foreground outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
+                  className={cn(
+                    ROW,
+                    "text-muted-foreground disabled:pointer-events-none disabled:opacity-60",
+                  )}
                   onClick={section.action.onSelect}
                 >
-                  <Add aria-hidden className="size-3.5 shrink-0" />
+                  <Add aria-hidden className={ROW_ICON} />
                   {section.action.label}
                 </button>
               </span>
@@ -149,7 +266,7 @@ export function FieldPane({
         ))}
         {shown.length === 0 ? (
           <p className="px-2 text-base text-muted-foreground">
-            {search.trim() ? "No fields match." : "Pick a dataset to see its fields."}
+            {searching ? "No fields match." : "Pick a dataset to see its fields."}
           </p>
         ) : null}
       </div>

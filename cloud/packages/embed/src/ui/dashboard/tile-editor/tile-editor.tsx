@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RiAddLine as Add } from "@remixicon/react";
 import { resultFields, seriesNames, type AnswerSource, type Row } from "../../index";
 import { Button } from "../../button";
+import { describeFilter } from "../../describe-query";
 import {
   Dialog,
   DialogClose,
@@ -45,12 +47,13 @@ import {
   measureShapes,
 } from "./field-options";
 import { EDITOR_COLUMNS, EDITOR_CONTROLS, EDITOR_GRID, EDITOR_PREVIEW } from "./editor-layout";
-import { FieldPane } from "./field-pane";
+import { FieldPane, type PaneEntry } from "./field-pane";
 import { FieldAdder } from "./field-picker";
 import { MissingNotice } from "./missing-notice";
 import { GrainPicker, MoreOptions } from "./query-controls";
 import { CalculationControls } from "./calculation-controls";
 import type { QueryCalculation } from "../lib/calculations";
+import { withMeasureFilter, withoutMeasure, withoutMeasureFilter } from "./measure-filter";
 import { MeasureOptionsPanel } from "./measure-options-panel";
 import {
   SaveAsMeasureButton,
@@ -235,12 +238,13 @@ export function TileEditorForm({
     catalog?.dimensions.filter((dimension) => isTimeType(dimension.type)).map((item) => item.name),
   );
   /** Changes the picked fields, dropping a sort on a field no longer picked. */
-  const pick = (patch: Partial<TileDraft>) =>
+  const repick = (change: (current: TileDraft) => TileDraft) =>
     setDraft((current) => {
-      const next = { ...current, ...patch };
+      const next = change(current);
       const picked = new Set([...resultFields(next), ...measureColumns(next)]);
       return { ...next, orderBy: next.orderBy.filter((order) => picked.has(order.field)) };
     });
+  const pick = (patch: Partial<TileDraft>) => repick((current) => ({ ...current, ...patch }));
   /** A change from the result controls: Top N may set the row limit, which its field shows. */
   const changeResult = (patch: Partial<TileDraft>) => {
     if ("limit" in patch) setLimitText(patch.limit == null ? "" : String(patch.limit));
@@ -373,7 +377,6 @@ export function TileEditorForm({
         { name, formula: { op: "divide", args: [left, right] } },
       ],
     });
-    setTab("data");
     setEditingCalculation(name);
   };
   // A ratio's chip can save it as a derived measure over the dataset's own measures.
@@ -410,27 +413,16 @@ export function TileEditorForm({
   const canFilterMeasures = Boolean(
     filterCatalog?.filters.some((option) => option.type !== "timestamp"),
   );
-  const filterMeasure = (measure: string) => {
-    // Its condition is picked there; the pane's button may be pressed from any tab.
-    setTab("data");
-    pick({
-      measures: without(draft.measures, measure),
-      filtered: [
-        ...draft.filtered,
-        {
-          name: filteredName(measure, [
-            ...(catalog?.measures ?? []).map((field) => field.name),
-            ...(catalog?.dimensions ?? []).map((field) => field.name),
-            ...resultFields(draft),
-            ...measureColumns(draft),
-            ...draft.filtered.map((entry) => entry.name),
-          ]),
-          measure,
-          where: [],
-        },
-      ],
-    });
-  };
+  const freshFilteredName = (measure: string) =>
+    filteredName(measure, [
+      ...(catalog?.measures ?? []).map((field) => field.name),
+      ...(catalog?.dimensions ?? []).map((field) => field.name),
+      ...resultFields(draft),
+      ...measureColumns(draft),
+      ...draft.filtered.map((entry) => entry.name),
+    ]);
+  const filterMeasure = (measure: string) =>
+    repick((current) => withMeasureFilter(current, measure, freshFilteredName(measure), []));
   const changeFiltered = (entry: FilteredMeasure, where: readonly TileFilter[] | null) =>
     pick({
       filtered: where
@@ -439,6 +431,98 @@ export function TileEditorForm({
       // Calculations reading it go with it: its column is no more.
       ...(where ? {} : { calculations: withoutInputs(draft.calculations, [entry.name]) }),
     });
+  // The pane's open filter, by its column. The measure stays plain until a condition is
+  // picked, and is plain again if it closes with none.
+  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  const paneFilter = (
+    column: string,
+    measure: string,
+    where: readonly TileFilter[],
+  ): PaneEntry["filter"] => {
+    if (!canFilterMeasures) return undefined;
+    const plain = column === measure;
+    const saving = filteredSaving(column);
+    return {
+      blocked: filterBlockedOf(measure),
+      summary: where.map((filter) => describeFilter(filter, modelLabel)).join(", ") || null,
+      open: openFilter === column,
+      onOpenChange: (open) => {
+        setOpenFilter(open ? column : null);
+        if (!open && !plain && !where.length)
+          repick((current) => withoutMeasureFilter(current, column));
+      },
+      content: (
+        <div className="space-y-3">
+          <p className="text-base font-medium">Only rows where</p>
+          <FilterConditions
+            catalog={filterCatalog}
+            filters={where}
+            // The chips make field/operator/value comparisons, which a measure's filter takes.
+            onFilters={(filters) => {
+              const next = filters as TileFilter[];
+              if (!plain)
+                return pick({
+                  filtered: draft.filtered.map((item) =>
+                    item.name === column ? { ...item, where: next } : item,
+                  ),
+                });
+              if (!next.length) return;
+              const name = freshFilteredName(measure);
+              repick((current) => withMeasureFilter(current, measure, name, next));
+              setOpenFilter(name);
+            }}
+            loadValues={loadValues}
+            label={`Conditions on ${labelOf(measure)}`}
+            opensToPick
+          />
+          {where.length && !draft.measures.includes(measure) ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-[26px] gap-1.5 px-2 text-base font-normal text-muted-foreground [&_svg]:size-3.5"
+              disabled={Boolean(full(measuresPicked))}
+              onClick={() => pick({ measures: [...draft.measures, measure] })}
+            >
+              <Add aria-hidden />
+              Also show it unfiltered
+            </Button>
+          ) : null}
+          {saving ? (
+            <SaveAsMeasureButton action={saving} onDone={() => setOpenFilter(null)} />
+          ) : null}
+        </div>
+      ),
+    };
+  };
+  const paneOptions = (column: string) => {
+    const options = measureOptionsFor(column);
+    // Saving a filtered measure is offered with its filter here.
+    return options && { content: options.content, summary: options.summary };
+  };
+  /** How a measure is picked: on its own, with its own filter, or both. */
+  const measureEntries = (measure: string): PaneEntry[] => [
+    ...(draft.measures.includes(measure)
+      ? [
+          {
+            name: measure,
+            label: labelOf(measure),
+            onRemove: () => repick((current) => withoutMeasure(current, measure)),
+            options: paneOptions(measure),
+            filter: paneFilter(measure, measure, []),
+          },
+        ]
+      : []),
+    ...draft.filtered
+      .filter((entry) => entry.measure === measure)
+      .map((entry) => ({
+        name: entry.name,
+        label: labelOf(entry.name),
+        onRemove: () => changeFiltered(entry, null),
+        options: paneOptions(entry.name),
+        filter: paneFilter(entry.name, measure, entry.where),
+      })),
+  ];
   const measuresPicked = [...draft.measures, ...draft.filtered.map((entry) => entry.name)];
 
   const blocked = !catalog
@@ -456,8 +540,8 @@ export function TileEditorForm({
         : (limit.error ?? zone.error ?? undefined);
   const canSave = !saveBlocked;
 
-  // Wide enough, the pane picks the dataset and its fields. The "Show" and "by" rows
-  // then hold only what it can't: calculations, and fields Published lacks.
+  // Wide enough, the pane holds the dataset, its fields and all that is set on one of
+  // them; the tabs beside it are about the tile as a whole.
   const pane = fieldPane && wide;
   // The pane holds what a tile must have, so filters lead; without it, the Data tab does.
   const tab = chosenTab ?? (pane ? "filters" : "data");
@@ -491,11 +575,32 @@ export function TileEditorForm({
     </Select>
   );
   const looseCalculations = draft.calculations.filter((entry) => !ownCalculations.has(entry.name));
-  const chipsFor = (picked: readonly string[]) =>
-    pane ? picked.filter((name) => missing.includes(name)) : picked;
-  const measureChips = chipsFor(draft.measures);
-  const dimensionChips = chipsFor(draft.dimensions);
-  const showRowHidden = pane && !measureChips.length && !looseCalculations.length;
+  const calculationControls = (
+    <CalculationControls
+      calculations={draft.calculations}
+      only={new Set(looseCalculations.map((entry) => entry.name))}
+      rows={pane}
+      editing={editingCalculation}
+      onEditing={setEditingCalculation}
+      ratioMeasures={ratioMeasures}
+      {...(formulaSaving ? { saveAsMeasure: formulaSaving } : {})}
+      inputs={calculationInputs}
+      shapes={measureShapes(catalog?.measures)}
+      joined={pickedMeasures(draft).filter((name) => joinedMeasures.has(name))}
+      partitions={[...draft.dimensions, ...(draft.by ? ["period"] : [])]}
+      by={draft.by}
+      conditions={draft.having.length}
+      limited={draft.limit !== null}
+      timeField={Boolean(catalog?.timeField)}
+      count={draft.filtered.length + draft.calculations.length}
+      compared={Boolean(initial?.compare)}
+      held={new Set((query.calculations ?? []).map((entry) => entry.name))}
+      missing={missing}
+      taken={takenColumns}
+      labelOf={columnLabelOf}
+      onCalculations={(calculations) => pick({ calculations })}
+    />
+  );
   // The tile as it opened, to tell a host when it has changed.
   const [opened] = useState(() => JSON.stringify(tile));
   const dirty = JSON.stringify(tile) !== opened;
@@ -564,7 +669,7 @@ export function TileEditorForm({
         className={cn(
           EDITOR_GRID,
           "-mx-2 px-2",
-          pane ? "grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]" : EDITOR_COLUMNS,
+          pane ? "grid-cols-[15rem_minmax(0,1.15fr)_minmax(0,1fr)]" : EDITOR_COLUMNS,
         )}
       >
         {pane ? (
@@ -574,38 +679,47 @@ export function TileEditorForm({
               {
                 title: "Measures",
                 groups: measureGroups,
-                picked: new Set(draft.measures),
+                entriesOf: measureEntries,
+                onPick: (name) => pick({ measures: [...draft.measures, name] }),
                 disabledReason: full(measuresPicked),
-                onToggle: (name) =>
-                  pick({
-                    measures: draft.measures.includes(name)
-                      ? without(draft.measures, name)
-                      : [...draft.measures, name],
-                  }),
-                optionsOf: measureOptionsFor,
-                ...(canFilterMeasures
-                  ? {
-                      filterOf: (name: string) => ({
-                        blocked: filterBlockedOf(name),
-                        onFilter: () => filterMeasure(name),
+                missing: [...new Set([...draft.measures, ...draft.filtered.map((e) => e.measure)])]
+                  .filter((name) => missing.includes(name))
+                  .map((name) => ({
+                    name,
+                    label: name,
+                    onRemove: () =>
+                      pick({
+                        measures: without(draft.measures, name),
+                        filtered: draft.filtered.filter((entry) => entry.measure !== name),
                       }),
-                    }
-                  : {}),
+                  })),
+                made: calculationControls,
                 action: { label: "Ratio of two measures", reason: ratioBlocked, onSelect: ratio },
               },
               {
                 title: "Group by",
                 groups: dimensionGroups,
-                picked: new Set(draft.dimensions),
+                entriesOf: (name) =>
+                  draft.dimensions.includes(name)
+                    ? [
+                        {
+                          name,
+                          label: labelOf(name),
+                          onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
+                        },
+                      ]
+                    : [],
+                onPick: (name) => pick({ dimensions: [...draft.dimensions, name] }),
+                missing: draft.dimensions
+                  .filter((name) => missing.includes(name))
+                  .map((name) => ({
+                    name,
+                    label: name,
+                    onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
+                  })),
                 // A grain groups by time already: a date dimension would split every period.
                 hidden: draft.by ? timeDimensions : new Set<string>(),
                 disabledReason: full(draft.dimensions),
-                onToggle: (name) =>
-                  pick({
-                    dimensions: draft.dimensions.includes(name)
-                      ? without(draft.dimensions, name)
-                      : [...draft.dimensions, name],
-                  }),
               },
             ]}
           />
@@ -619,13 +733,7 @@ export function TileEditorForm({
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
           />
-          <Tabs
-            value={tab}
-            onValueChange={(value) => {
-              setTab(value as TileEditorTab);
-              setEditingCalculation(null);
-            }}
-          >
+          <Tabs value={tab} onValueChange={(value) => setTab(value as TileEditorTab)}>
             <TabsList>
               {(pane ? (["filters", "data"] as const) : (["data", "filters"] as const)).map(
                 (name) => (
@@ -638,97 +746,75 @@ export function TileEditorForm({
             </TabsList>
             <TabsContent value="data" className="mt-3 space-y-3">
               <div className="space-y-2">
-                {picksDataset && !pane ? (
-                  <SentenceRow word="From" label="Dataset">
-                    {datasetSelect}
-                  </SentenceRow>
-                ) : null}
-                <SentenceRow word="Show" label="Measures" hidden={showRowHidden}>
-                  {chips(
-                    measureChips,
-                    (name) => pick({ measures: without(draft.measures, name) }),
-                    canFilterMeasures ? filterMeasure : undefined,
-                    measureOptionsFor,
-                  )}
-                  <CalculationControls
-                    calculations={draft.calculations}
-                    only={new Set(looseCalculations.map((entry) => entry.name))}
-                    editing={editingCalculation}
-                    onEditing={setEditingCalculation}
-                    ratioMeasures={ratioMeasures}
-                    {...(formulaSaving ? { saveAsMeasure: formulaSaving } : {})}
-                    inputs={calculationInputs}
-                    shapes={measureShapes(catalog?.measures)}
-                    joined={pickedMeasures(draft).filter((name) => joinedMeasures.has(name))}
-                    partitions={[...draft.dimensions, ...(draft.by ? ["period"] : [])]}
-                    by={draft.by}
-                    conditions={draft.having.length}
-                    limited={draft.limit !== null}
-                    timeField={Boolean(catalog?.timeField)}
-                    count={draft.filtered.length + draft.calculations.length}
-                    compared={Boolean(initial?.compare)}
-                    held={new Set((query.calculations ?? []).map((entry) => entry.name))}
-                    missing={missing}
-                    taken={takenColumns}
-                    labelOf={columnLabelOf}
-                    onCalculations={(calculations) => pick({ calculations })}
-                  />
-                  {pane ? null : (
-                    <FieldAdder
-                      noun="Measure"
-                      groups={measureGroups}
-                      hidden={new Set(draft.measures)}
-                      disabledReason={full(measuresPicked)}
-                      onPick={(name) => pick({ measures: [...draft.measures, name] })}
-                      actions={[
-                        { label: "Ratio of two measures", reason: ratioBlocked, onSelect: ratio },
-                      ]}
-                    />
-                  )}
-                </SentenceRow>
-                {draft.filtered.map((entry, index) => (
-                  <SentenceRow
-                    key={entry.name}
-                    word={showRowHidden && index === 0 ? "Show" : "and"}
-                    label={`Filtered ${labelOf(entry.measure)}`}
-                  >
-                    <FieldChip
-                      label={
-                        missing.includes(entry.measure) ? entry.measure : labelOf(entry.measure)
-                      }
-                      title={entry.measure}
-                      missing={missing.includes(entry.measure)}
-                      options={measureOptionsFor(entry.name)}
-                      onRemove={() => changeFiltered(entry, null)}
-                    />
-                    <span className="text-base text-muted-foreground">where</span>
-                    <FilterConditions
-                      catalog={filterCatalog}
-                      filters={entry.where}
-                      // The chips make field/operator/value comparisons, which a measure's filter takes.
-                      onFilters={(where) => changeFiltered(entry, where as TileFilter[])}
-                      loadValues={loadValues}
-                      label={`Conditions on ${labelOf(entry.measure)}`}
-                    />
-                  </SentenceRow>
-                ))}
-                <SentenceRow word="by" label="Group by" hidden={pane && !dimensionChips.length}>
-                  {chips(dimensionChips, (name) =>
-                    pick({ dimensions: without(draft.dimensions, name) }),
-                  )}
-                  {pane ? null : (
-                    <FieldAdder
-                      noun="Group"
-                      groups={dimensionGroups}
-                      // A grain groups by time already: a date dimension would split every period.
-                      hidden={new Set([...draft.dimensions, ...(draft.by ? timeDimensions : [])])}
-                      disabledReason={full(draft.dimensions)}
-                      onPick={(name) => pick({ dimensions: [...draft.dimensions, name] })}
-                    />
-                  )}
-                </SentenceRow>
+                {pane ? null : (
+                  <>
+                    {picksDataset ? (
+                      <SentenceRow word="From" label="Dataset">
+                        {datasetSelect}
+                      </SentenceRow>
+                    ) : null}
+                    <SentenceRow word="Show" label="Measures">
+                      {chips(
+                        draft.measures,
+                        (name) => pick({ measures: without(draft.measures, name) }),
+                        canFilterMeasures ? filterMeasure : undefined,
+                        measureOptionsFor,
+                      )}
+                      {calculationControls}
+                      <FieldAdder
+                        noun="Measure"
+                        groups={measureGroups}
+                        hidden={new Set(draft.measures)}
+                        disabledReason={full(measuresPicked)}
+                        onPick={(name) => pick({ measures: [...draft.measures, name] })}
+                        actions={[
+                          { label: "Ratio of two measures", reason: ratioBlocked, onSelect: ratio },
+                        ]}
+                      />
+                    </SentenceRow>
+                    {draft.filtered.map((entry) => (
+                      <SentenceRow
+                        key={entry.name}
+                        word="and"
+                        label={`Filtered ${labelOf(entry.measure)}`}
+                      >
+                        <FieldChip
+                          label={
+                            missing.includes(entry.measure) ? entry.measure : labelOf(entry.measure)
+                          }
+                          title={entry.measure}
+                          missing={missing.includes(entry.measure)}
+                          options={measureOptionsFor(entry.name)}
+                          onRemove={() => changeFiltered(entry, null)}
+                        />
+                        <span className="text-base text-muted-foreground">where</span>
+                        <FilterConditions
+                          catalog={filterCatalog}
+                          filters={entry.where}
+                          // The chips make field/operator/value comparisons, which a measure's filter takes.
+                          onFilters={(where) => changeFiltered(entry, where as TileFilter[])}
+                          loadValues={loadValues}
+                          label={`Conditions on ${labelOf(entry.measure)}`}
+                        />
+                      </SentenceRow>
+                    ))}
+                    <SentenceRow word="by" label="Group by">
+                      {chips(draft.dimensions, (name) =>
+                        pick({ dimensions: without(draft.dimensions, name) }),
+                      )}
+                      <FieldAdder
+                        noun="Group"
+                        groups={dimensionGroups}
+                        // A grain groups by time already: a date dimension would split every period.
+                        hidden={new Set([...draft.dimensions, ...(draft.by ? timeDimensions : [])])}
+                        disabledReason={full(draft.dimensions)}
+                        onPick={(name) => pick({ dimensions: [...draft.dimensions, name] })}
+                      />
+                    </SentenceRow>
+                  </>
+                )}
                 {catalog?.timeField || draft.by ? (
-                  <SentenceRow word="over" label="Time">
+                  <SentenceRow word={pane ? "Time" : "over"} label="Time" named={pane}>
                     <GrainPicker
                       grain={draft.by}
                       onGrain={(by) =>
@@ -746,7 +832,7 @@ export function TileEditorForm({
                     />
                   </SentenceRow>
                 ) : null}
-                <SentenceRow word="keep" label="Top N">
+                <SentenceRow word={pane ? "Limit to" : "keep"} label="Top N" named={pane}>
                   <TopControls
                     draft={draft}
                     fields={catalog}
@@ -755,14 +841,18 @@ export function TileEditorForm({
                     onChange={changeResult}
                   />
                 </SentenceRow>
-                <SentenceRow word="only" label="Conditions on results">
+                <SentenceRow
+                  word={pane ? "Only where" : "only"}
+                  label="Conditions on results"
+                  named={pane}
+                >
                   <HavingControls
                     draft={draft}
                     labelOf={(name) => draft.chart.labels?.[name] ?? labelOf(name)}
                     onHaving={(having) => changeResult({ having })}
                   />
                 </SentenceRow>
-                <SentenceRow word="as" label="Chart">
+                <SentenceRow word={pane ? "Chart" : "as"} label="Chart" named={pane}>
                   <ChartTypePicker
                     choices={chartChoices(query)}
                     current={chartType}

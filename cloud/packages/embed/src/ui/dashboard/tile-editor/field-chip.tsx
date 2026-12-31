@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { RiCloseLine as Close, RiFilter3Line as FilterIcon } from "@remixicon/react";
 import { IconButton } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
@@ -17,16 +17,34 @@ export type FieldOptions = {
   readonly footer?: (close: () => void) => ReactNode;
 };
 
+type PopoverPlacement = Pick<
+  ComponentProps<typeof PopoverContent>,
+  "side" | "align" | "sideOffset" | "collisionPadding"
+>;
+
+/** Beside a row of the field pane, clear of its last button, so the row stays in view. */
+export const BESIDE_ROW: PopoverPlacement = {
+  side: "right",
+  align: "start",
+  sideOffset: 14,
+  collisionPadding: 12,
+};
+/** The same place, from the button before the last. */
+export const BESIDE_ROW_INNER: PopoverPlacement = { ...BESIDE_ROW, sideOffset: 38 };
+
 /** The button that opens a measure's options, whatever it shows. */
 export function FieldOptionsButton({
   label,
   options,
   className,
+  placement = { align: "start" },
   children,
 }: {
   label: string;
   options: FieldOptions;
   className?: string;
+  /** Where they open; under the button by default. */
+  placement?: PopoverPlacement;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -46,7 +64,7 @@ export function FieldOptionsButton({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        align="start"
+        {...placement}
         aria-label={`Options for ${label}`}
         className="w-[min(26rem,calc(100vw-2rem))] rounded-lg p-3"
       >
@@ -161,21 +179,24 @@ export function FieldChip({
 export function SentenceRow({
   word,
   label,
-  hidden = false,
+  named = false,
   children,
 }: {
   word: string;
   /** What the row sets, e.g. "Measures", as the group's accessible name. */
   label: string;
-  /** Not shown, with its state kept, while it has nothing to say. */
-  hidden?: boolean;
+  /** The word is a name ("Time"), not part of a sentence ("over"), so its column is wider. */
+  named?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn("grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-2", hidden && "hidden")}
+      className={cn(
+        "grid items-start gap-2",
+        named ? "grid-cols-[5rem_minmax(0,1fr)]" : "grid-cols-[2.75rem_minmax(0,1fr)]",
+      )}
     >
       <span aria-hidden className="pt-1.5 text-base text-muted-foreground">
         {word}

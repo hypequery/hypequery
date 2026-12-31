@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RiCloseLine as Close } from "@remixicon/react";
+import { RiCheckLine as Picked, RiCloseLine as Close } from "@remixicon/react";
 import { IconButton } from "../../button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
 import { cn } from "../../utils";
+import { BESIDE_ROW_INNER } from "./field-chip";
 import { calculationColumns, type QueryCalculation } from "../lib/calculations";
 import {
   ROLLING_PRESETS,
@@ -73,6 +74,8 @@ type Props = {
   readonly onEditing: (name: string | null) => void;
   /** What a ratio may read beyond the picked measures: the dataset's own measures. */
   readonly ratioMeasures?: readonly string[];
+  /** As rows of the field pane, opening beside it, rather than chips. */
+  readonly rows?: boolean;
   /** "Save as a measure" for an entry the host's model can hold; none when null. */
   readonly saveAsMeasure?: (entry: QueryCalculation) => SaveAsMeasureAction | null;
 };
@@ -95,7 +98,7 @@ function chipText(entry: QueryCalculation, labelOf: (name: string) => string) {
  */
 export function CalculationControls(props: Props) {
   const { calculations, held, by, missing, labelOf, onCalculations, only } = props;
-  const { editing, onEditing: setEditing } = props;
+  const { editing, onEditing: setEditing, rows = false } = props;
   const change = (name: string, next: QueryCalculation) =>
     onCalculations(calculations.map((entry) => (entry.name === name ? next : entry)));
   return (
@@ -123,23 +126,32 @@ export function CalculationControls(props: Props) {
             <span
               title={waiting ?? entry.name}
               className={cn(
-                "inline-flex h-7 max-w-full items-center gap-0.5 rounded-md border border-border bg-card pl-2 pr-0.5 text-base text-foreground",
+                "text-base text-foreground",
+                rows
+                  ? "flex items-start gap-2 rounded-[5px] border border-transparent bg-accent-soft py-0.5 pl-2 pr-0.5 font-medium"
+                  : "inline-flex h-7 max-w-full items-center gap-0.5 rounded-md border border-border bg-card pl-2 pr-0.5",
                 waiting && "border-dashed text-muted-foreground",
                 lacking.length && "border-destructive/50 text-destructive",
               )}
             >
+              {rows ? <Picked aria-hidden className="mt-[5px] size-3.5 shrink-0" /> : null}
               {choice ? (
                 <PopoverTrigger asChild>
                   <button
                     type="button"
                     aria-label={`Change ${label}`}
-                    className="truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className={cn(
+                      "rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      rows ? "min-w-0 flex-1 break-words py-0.5" : "truncate",
+                    )}
                   >
                     {label}
                   </button>
                 </PopoverTrigger>
               ) : (
-                <span className="truncate">{label}</span>
+                <span className={rows ? "min-w-0 flex-1 break-words py-0.5" : "truncate"}>
+                  {label}
+                </span>
               )}
               <IconButton
                 type="button"
@@ -156,7 +168,7 @@ export function CalculationControls(props: Props) {
             </span>
             {choice ? (
               <PopoverContent
-                align="start"
+                {...(rows ? BESIDE_ROW_INNER : { align: "start" })}
                 aria-label={`Change ${label}`}
                 className="w-[min(22rem,calc(100vw-2rem))] space-y-2 rounded-lg p-3"
               >
