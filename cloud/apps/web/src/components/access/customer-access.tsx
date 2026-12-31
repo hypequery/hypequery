@@ -178,7 +178,8 @@ export function CustomerAccess({
   const scopeKnown = view !== null && (release === null || unscoped !== undefined);
   const { dismissed, dismiss } = useDismissedWarning(release);
   const warned = Boolean(unscoped) && !dismissed;
-  if (scopeKnown && arrivedDone === null) setArrivedDone(done && !warned);
+  // Unread datasets keep it open, so their error and its retry are on the page.
+  if (scopeKnown && arrivedDone === null) setArrivedDone(done && !warned && unscoped !== null);
   // Only finished setup folds away, so a step left to do is always on the page.
   const folded = arrivedDone === true && !reviewing;
   // Called once, when the loaded steps first mount: the browser's own jump to the
