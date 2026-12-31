@@ -37,29 +37,6 @@ const customerScopeShape = z.object({
   unsettled: z.number().int().describe("How many datasets are flagged, with a candidate column."),
 });
 
-type ProjectTarget = Parameters<
-  typeof import("@/lib/control-plane/active-contract").readActiveDeploymentContract
->[0];
-
-async function customerScopes(target: ProjectTarget, projectId: string) {
-  const [{ readActiveDeploymentContract }, { readProjectTables }, scope] = await Promise.all([
-    import("@/lib/control-plane/active-contract"),
-    import("@/lib/customer-access/project-tables-store"),
-    import("@/lib/customer-access/contract-customer-scope"),
-  ]);
-  const [active, scanned] = await Promise.all([
-    readActiveDeploymentContract(target),
-    readProjectTables(projectId),
-  ]);
-  if (!active) return { live: false, datasets: [], unsettled: 0 };
-  const datasets = scope.contractCustomerScope(active.deployment, scanned);
-  return {
-    live: true,
-    datasets: datasets.map((dataset) => ({ ...dataset, shared: false })),
-    unsettled: scope.flaggedCustomerScope(datasets).length,
-  };
-}
-
 export const customerScopeList = defineOperation({
   name: "customerScope.list",
   summary:
@@ -71,7 +48,16 @@ export const customerScopeList = defineOperation({
   input: z.object({ project: z.string() }),
   output: customerScopeShape,
   errors: [],
-  handler: async ({ project }) => customerScopes(project.target, project.project.id),
+  handler: async ({ project }) => {
+    const { readLiveCustomerScope } = await import("@/lib/customer-access/live-customer-scope");
+    const datasets = await readLiveCustomerScope(project.project.id, project.target);
+    if (!datasets) return { live: false, datasets: [], unsettled: 0 };
+    return {
+      live: true,
+      datasets: datasets.map((dataset) => ({ ...dataset, shared: false })),
+      unsettled: datasets.filter((dataset) => dataset.candidate !== null).length,
+    };
+  },
 });
 
 /**

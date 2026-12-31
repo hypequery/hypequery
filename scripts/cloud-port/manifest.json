@@ -443,6 +443,10 @@
     {
       "path": "apps/web/src/isolation/shared-datasets.isolation.test.ts",
       "reason": "Recorded or read datasets confirmed as shared, which the app no longer does."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/shared-dataset-choices.ts",
+      "reason": "Typed the datasets confirmed as shared, which the app no longer records."
     }
   ],
   "local": [
@@ -1005,6 +1009,14 @@
     {
       "path": "apps/web/src/components/settings/create-project-dialog.tsx",
       "reason": "The dialog that names a new project, opened from the page's header."
+    },
+    {
+      "path": "apps/web/src/components/access/use-dismissed-warning.ts",
+      "reason": "Remembers the unscoped data warning was dismissed."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/live-customer-scope.ts",
+      "reason": "Reads the live datasets' customer scope, for the page and the operation."
     }
   ],
   "adapted": {
@@ -1449,7 +1461,6 @@
     "apps/web/src/lib/customer-access/prove.test.ts": "Tests the permission set a pasted token carries. Follows the internal-only option going.",
     "apps/web/src/lib/customer-access/prove.ts": "Proves a pasted token with the permission set it carries, as the gateway does. Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
-    "apps/web/src/lib/customer-access/shared-dataset-choices.ts": "An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",

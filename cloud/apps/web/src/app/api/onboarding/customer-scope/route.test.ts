@@ -60,9 +60,7 @@ describe("customer scope review", () => {
   it("reports nothing to review before a release is live", async () => {
     mocks.active.mockResolvedValue(null);
     expect(await (await GET(new Request(url))).json()).toEqual({
-      live: false,
       datasets: [],
-      unscoped: 0,
     });
   });
 
@@ -70,8 +68,6 @@ describe("customer scope review", () => {
     const response = await GET(new Request(url));
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toMatchObject({
-      live: true,
-      unscoped: 1,
       datasets: [
         { dataset: "orders", candidate: "tenant_id" },
         { dataset: "regions", candidate: null },
@@ -87,7 +83,6 @@ describe("customer scope review", () => {
       tables: [{ name: "regions", columns: [{ name: "code" }, { name: "tenant_id" }] }],
     });
     expect(await (await GET(new Request(url))).json()).toMatchObject({
-      unscoped: 1,
       datasets: [{ dataset: "regions", candidate: "tenant_id" }],
     });
   });

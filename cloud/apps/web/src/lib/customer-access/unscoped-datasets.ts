@@ -1,9 +1,5 @@
 import type { ProtocolDeploymentContractAnyVersion } from "@hypequery/protocol";
-import {
-  contractCustomerScope,
-  flaggedCustomerScope,
-  type ScannedTables,
-} from "./contract-customer-scope";
+import { contractCustomerScope, type ScannedTables } from "./contract-customer-scope";
 
 /** A dataset holding customers' rows that a request can read without naming a customer. */
 export type UnscopedDataset = {
@@ -19,7 +15,7 @@ export const unscopedDatasets = (
   contract: ProtocolDeploymentContractAnyVersion,
   scanned: ScannedTables | null,
 ): UnscopedDataset[] =>
-  flaggedCustomerScope(contractCustomerScope(contract, scanned)).flatMap((scope) =>
+  contractCustomerScope(contract, scanned).flatMap((scope) =>
     scope.candidate === null
       ? []
       : [{ dataset: scope.dataset, column: scope.candidate, via: scope.via?.dataset ?? null }],

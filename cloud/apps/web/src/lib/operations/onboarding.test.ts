@@ -23,8 +23,6 @@ vi.mock("@/lib/customer-access/project-tables-store", () => ({
 }));
 vi.mock("@/lib/customer-access/contract-customer-scope", () => ({
   contractCustomerScope: mocks.contractCustomerScope,
-  flaggedCustomerScope: (items: { candidate: string | null }[]) =>
-    items.filter((item) => item.candidate),
 }));
 vi.mock("@/lib/projects/project-target", () => ({
   resolveProjectTarget: async () => ({

@@ -1,6 +1,6 @@
 import type { ProtocolDeploymentContract } from "@hypequery/protocol";
 import { describe, expect, it } from "vitest";
-import { contractCustomerScope, flaggedCustomerScope } from "./contract-customer-scope";
+import { contractCustomerScope } from "./contract-customer-scope";
 
 const dimension = (name: string, column = name) => ({
   name,
@@ -136,7 +136,6 @@ describe("customer scope of a code-deployed contract", () => {
       },
       { dataset: "countries", scoped: false, scopedBy: null, candidate: null, ...none },
     ]);
-    expect(flaggedCustomerScope(contractCustomerScope(contract, null))).toHaveLength(5);
   });
 });
 

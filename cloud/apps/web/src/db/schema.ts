@@ -5,7 +5,6 @@ import type {
   ProtocolDeploymentReleaseEnvelope,
 } from "@hypequery/protocol";
 import type { OnboardingPreference } from "@/lib/onboarding/preference";
-import type { SharedDatasetChoices } from "@/lib/customer-access/shared-dataset-choices";
 import type { DiscoveredSchema } from "@hypequery/onboard-engine/introspection";
 import type { CodeDraftCheckReport } from "@/lib/deployments/code-draft-check-report";
 import type { OnboardingResolution } from "@/lib/semantic-draft/issues/resolution";
@@ -83,7 +82,7 @@ export const projects = pgTable(
     managedBy: text("managed_by").$type<"code" | "chat">(),
     onboardingPreference: jsonb("onboarding_preference").$type<OnboardingPreference>(),
     /** Unused: datasets members once confirmed as shared. Kept so an older version still runs. */
-    sharedDatasets: jsonb("shared_datasets").$type<SharedDatasetChoices>(),
+    sharedDatasets: jsonb("shared_datasets"),
     // One immutable DNS label identifies this project on hypequery.app.
     endpointSlug: text("endpoint_slug")
       .notNull()

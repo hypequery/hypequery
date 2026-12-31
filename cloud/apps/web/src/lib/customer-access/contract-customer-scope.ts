@@ -116,7 +116,3 @@ export function contractCustomerScope(
       };
     });
 }
-
-/** The flagged ones: customers' rows that a request can read without naming a customer. */
-export const flaggedCustomerScope = (scopes: readonly DatasetCustomerScope[]) =>
-  scopes.filter((scope) => scope.candidate !== null);

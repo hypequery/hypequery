@@ -41,29 +41,9 @@ import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-fo
 import { IdentityProviderForm } from "./identity-provider-form";
 import { ProveIt } from "./prove-it";
 import { ServerKeySetup } from "./server-key-setup";
+import { useDismissedWarning } from "./use-dismissed-warning";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { ExternalLink } from "@/components/ui/external-link";
-
-const dismissedKey = (release: string) => `hq:unscoped-data-dismissed:${release}`;
-
-/** Whether this browser dismissed the warning for this release; a new release warns again. */
-function warningDismissed(release: string | null) {
-  if (release === null) return false;
-  try {
-    return window.localStorage.getItem(dismissedKey(release)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function dismissWarning(release: string | null) {
-  if (release === null) return;
-  try {
-    window.localStorage.setItem(dismissedKey(release), "1");
-  } catch {
-    /* Without storage it stays dismissed for this visit. */
-  }
-}
 
 /** A step's heading id, which the "Not set up" note links to. */
 const stepId = (number: number) => `customer-access-step-${number}`;
@@ -163,7 +143,6 @@ export function CustomerAccess({
   // Undefined until the scope review has answered, so the page never claims "not set up" too
   // early; null when it couldn't read the datasets.
   const [unscoped, setUnscoped] = useState<number | null>();
-  const [dismissedNow, setDismissedNow] = useState(false);
   // Whether setup was already complete when the page first knew; then the steps start folded away.
   const [arrivedDone, setArrivedDone] = useState<boolean | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -194,13 +173,14 @@ export function CustomerAccess({
   }, [load]);
 
   const mode = view?.access.mode ?? null;
-  const scopeKnown = view !== null && (view.release === null || unscoped !== undefined);
-  const release = view?.release ?? null;
-  const warned = Boolean(unscoped) && !dismissedNow && !warningDismissed(release);
   const done = mode !== null;
+  const release = view?.release ?? null;
+  const scopeKnown = view !== null && (release === null || unscoped !== undefined);
+  const { dismissed, dismiss } = useDismissedWarning(release);
+  const warned = Boolean(unscoped) && !dismissed;
   if (scopeKnown && arrivedDone === null) setArrivedDone(done && !warned);
   // Only finished setup folds away, so a step left to do is always on the page.
-  const folded = arrivedDone === true && done && !reviewing;
+  const folded = arrivedDone === true && !reviewing;
   // Called once, when the loaded steps first mount: the browser's own jump to the
   // hash happened before they existed.
   const scrollToLinkedStep = useCallback((node: HTMLDivElement | null) => {
@@ -250,9 +230,8 @@ export function CustomerAccess({
   }
 
   // Settings tests isolation from a dialog beside the status; onboarding walks it as the last step.
-  const testable = mode !== null;
   const testButton =
-    layout === "sections" && testable ? (
+    layout === "sections" && done ? (
       <Button type="button" size="sm" variant="outline" onClick={() => setTesting(true)}>
         Test isolation
       </Button>
@@ -282,10 +261,7 @@ export function CustomerAccess({
                 tooltip="Dismiss"
                 aria-label="Dismiss"
                 className="-my-1.5 size-7 shrink-0"
-                onClick={() => {
-                  dismissWarning(release);
-                  setDismissedNow(true);
-                }}
+                onClick={dismiss}
               >
                 <Close aria-hidden className="size-4" />
               </IconButton>
@@ -369,9 +345,9 @@ export function CustomerAccess({
             title="Which data is per customer"
             description="Each dataset shows every customer only their own rows, or is the same for everyone."
             docs="which-data-is-per-customer"
-            done={release !== null && unscoped === 0}
+            done={unscoped === 0}
           >
-            {view.release ? (
+            {release ? (
               <>
                 {scopeKnown ? null : (
                   <div aria-hidden="true" className="space-y-2">
@@ -379,12 +355,7 @@ export function CustomerAccess({
                     <Skeleton className="h-9 w-full" />
                   </div>
                 )}
-                <CustomerScopeReview
-                  release={view.release}
-                  onLoaded={setUnscoped}
-                  className="space-y-3"
-                  titled={false}
-                />
+                <CustomerScopeReview release={release} onLoaded={setUnscoped} />
               </>
             ) : (
               <p className="text-base text-muted-foreground">
@@ -399,7 +370,7 @@ export function CustomerAccess({
             title="How your app knows who's signed in"
             description="Each request has to say which of your customers it's for."
             docs="choose-how-your-app-identifies-users"
-            done={mode !== null}
+            done={done}
           >
             <RadioGroup
               value={choice ?? ""}

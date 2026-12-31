@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CustomerScopeReview } from "./customer-scope-review";
 
@@ -9,78 +9,65 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const flagged = {
-  live: true,
-  unscoped: 1,
+const scope = { scoped: false, scopedBy: null, candidate: null, via: null };
+const loaded = {
   datasets: [
-    { dataset: "invoices", scoped: true, scopedBy: "tenant_id", candidate: null },
-    { dataset: "orders", scoped: false, scopedBy: null, candidate: "tenant_id" },
+    { ...scope, dataset: "invoices", scoped: true, scopedBy: "tenant_id" },
+    { ...scope, dataset: "orders", candidate: "tenant_id" },
+    {
+      ...scope,
+      dataset: "line_items",
+      candidate: "invoice_id",
+      via: { dataset: "invoices", customerColumn: "tenant_id" },
+    },
+    { ...scope, dataset: "countries" },
   ],
 };
 
 describe("customer scope review", () => {
-  it("lists each dataset with its warning, and nothing to press", async () => {
-    const loaded = vi.fn();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(flagged)));
-    render(<CustomerScopeReview release="rel_1" onLoaded={loaded} />);
-    expect(await screen.findByText(/Every customer's rows are readable/)).toBeTruthy();
-    expect(screen.getByText(/Each customer sees only their rows \(by tenant_id\)/)).toBeTruthy();
-    expect(loaded).toHaveBeenLastCalledWith(1);
+  it("lists each dataset and whether it's scoped, with nothing to press", async () => {
+    const onLoaded = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(loaded)));
+    render(<CustomerScopeReview release="rel_1" onLoaded={onLoaded} />);
+    const list = await screen.findByRole("list", { name: "Which data is per customer" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "invoicesEach customer sees only their rows (by tenant_id)",
+      "ordersEvery customer's rows are readable (tenant_id isn't used)",
+      "line_itemsEvery customer's rows are readable (belongs to invoices by invoice_id)",
+      "countriesShared with every customer",
+    ]);
+    expect(onLoaded).toHaveBeenLastCalledWith(2);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("folds a list with nothing to scope to a count, with the datasets a click away", async () => {
-    const user = userEvent.setup();
+  it("claims nothing about the datasets when they can't be read, and offers a retry", async () => {
+    const onLoaded = vi.fn();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({
-          ...flagged,
-          unscoped: 0,
-          datasets: [
-            flagged.datasets[0],
-            { ...flagged.datasets[1], candidate: null },
-            { dataset: "topics", scoped: false, scopedBy: null, candidate: null },
-          ],
-        }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ error: "Boom." }, { status: 500 }))
+        .mockResolvedValueOnce(Response.json(loaded)),
     );
-    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
-    expect(
-      await screen.findByText(
-        "1 dataset shows each customer only their rows; 2 datasets are the same for everyone.",
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByText("invoices")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Show datasets" }));
-    expect(screen.getByText("invoices")).toBeTruthy();
-    expect(screen.getByText(/Each customer sees only their rows \(by tenant_id\)/)).toBeTruthy();
-  });
-
-  it("claims nothing about the datasets when they can't be read", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(Response.json({ error: "Boom." }, { status: 500 })),
-    );
-    render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
+    render(<CustomerScopeReview release="rel_1" onLoaded={onLoaded} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Boom.");
-    expect(screen.queryByText(/No datasets are published/)).toBeNull();
+    expect(onLoaded).toHaveBeenLastCalledWith(null);
+    expect(screen.queryByRole("list")).toBeNull();
+    await userEvent.click(screen.getByRole("button"));
+    expect(await screen.findByText("orders")).toBeTruthy();
   });
 
-  it("reviews a new release afresh", async () => {
-    const fetch = vi.fn().mockImplementation(async () => Response.json(flagged));
+  it("reads a new release afresh", async () => {
+    const fetch = vi.fn().mockImplementation(async () => Response.json(loaded));
     vi.stubGlobal("fetch", fetch);
-    const { rerender } = render(<CustomerScopeReview release="rel_1" onLoaded={() => {}} />);
+    const onLoaded = vi.fn();
+    const { rerender } = render(<CustomerScopeReview release="rel_1" onLoaded={onLoaded} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    rerender(<CustomerScopeReview release="rel_2" onLoaded={() => {}} />);
+    rerender(<CustomerScopeReview release="rel_2" onLoaded={onLoaded} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  });
-
-  it("asks for nothing before a release is live", () => {
-    const fetch = vi.fn();
-    vi.stubGlobal("fetch", fetch);
-    const { container } = render(<CustomerScopeReview release={null} onLoaded={() => {}} />);
-    expect(container.innerHTML).toBe("");
-    expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -35,9 +35,7 @@ const view = (mode: string | null = null, credential: unknown = null) => ({
     body: { dimensions: ["status"], measures: ["revenue"], limit: 100 },
   },
 });
-const settled = {
-  live: true,
-  unscoped: 0,
+const scoped = {
   datasets: [{ dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null }],
 };
 
@@ -62,7 +60,7 @@ const base = (mode: string | null = null, sets: unknown[] = [SET]) => ({
     settings: { allowedOrigins: [], tenantRegistration: "automatic", revision: 0 },
   },
   "GET /api/embed/permission-sets": { permissionSets: sets },
-  "GET /api/onboarding/customer-scope": settled,
+  "GET /api/onboarding/customer-scope": scoped,
   "GET /api/embed/tenants": { tenants: [{ tenantKey: "northwind", enabled: true }] },
 });
 
@@ -106,8 +104,6 @@ describe("Customer access", () => {
       const routes = {
         ...base(mode),
         "GET /api/onboarding/customer-scope": {
-          live: true,
-          unscoped: 1,
           datasets: [
             {
               dataset: "users",
