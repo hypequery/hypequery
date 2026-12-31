@@ -34,6 +34,10 @@ describe('settings policy', () => {
     } as any)).not.toThrow();
   });
 
+  it('allows the setting datasets sends when it reads a source with FINAL', () => {
+    expect(() => createSettingsChecker({ mode: 'enforce' })({ optimize_move_to_prewhere_if_final: 0 } as any)).not.toThrow();
+  });
+
   it('enforce rejects unlisted settings unless allowed explicitly', () => {
     expect(() => createSettingsChecker({ mode: 'enforce' })({ allow_experimental_object_type: 1 } as any))
       .toThrow(/"allow_experimental_object_type" is not on the settings allowlist/);

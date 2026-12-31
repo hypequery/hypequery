@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CUSTOMER_ACCESS_MODES, KEY_ACCESS_MODES } from "@/lib/customer-access/access-mode";
+import { ACCEPTED_ACCESS_MODES, KEY_ACCESS_MODES } from "@/lib/customer-access/access-mode";
 import { provingQuery } from "@/lib/customer-access/prove-query";
 import { readCustomerAccess } from "@/lib/customer-access/store";
 import { setCustomerAccessMode } from "@/lib/customer-access/set-access-mode";
@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 const bodySchema = z
   .object({
-    mode: z.enum(CUSTOMER_ACCESS_MODES),
+    mode: z.enum(ACCEPTED_ACCESS_MODES),
     /** Creates the mode's server key: shown once, in this response only. */
     key: z
       .object({ roles: permissionListSchema, scopes: permissionListSchema })
@@ -73,7 +73,7 @@ export async function PUT(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return embedJson(
-      { error: "Choose jwt, minted, backend or internal; only minted and backend create a key." },
+      { error: "Choose jwt, minted or backend; only minted and backend create a key." },
       400,
     );
   }

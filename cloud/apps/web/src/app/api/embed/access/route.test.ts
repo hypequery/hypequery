@@ -97,8 +97,8 @@ describe("customer access route", () => {
     expect(body.keyPolicy).toMatchObject({ roles: ["analyst"], scopes: [] });
   });
 
-  it("records a skip as internal only, by whom", async () => {
-    mocks.readCustomerAccess.mockResolvedValue({ ...recorded, mode: "internal" });
+  it("still accepts the old internal-only skip, by whom", async () => {
+    mocks.readCustomerAccess.mockResolvedValue({ ...recorded, mode: null });
     const response = await put({ mode: "internal" });
     expect(response.status).toBe(200);
     expect(mocks.saveCustomerAccessMode).toHaveBeenCalledWith("proj-1", {

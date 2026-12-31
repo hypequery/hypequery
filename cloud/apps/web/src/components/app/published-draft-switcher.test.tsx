@@ -5,14 +5,15 @@ import { act, cleanup, fireEvent, render as mount, screen } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceDraftOption } from "./workspace-selection";
 
-const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+const mocks = vi.hoisted(() => ({ push: vi.fn(), pathname: "/datasets" }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/datasets",
+  usePathname: () => mocks.pathname,
   useRouter: () => ({ push: mocks.push }),
 }));
 afterEach(() => {
   cleanup();
   mocks.push.mockReset();
+  mocks.pathname = "/datasets";
 });
 vi.mock("@/components/ui/popover", () => ({
   Popover: ({ children }: { children: ReactNode }) => children,
@@ -60,10 +61,20 @@ describe("draft publication entry point", () => {
   it("keeps publication out of the switcher for roles that cannot publish", () => {
     expect(render("code", false)).not.toContain("Review &amp; publish");
   });
-  it("disables review until the draft has a saved release", () => {
-    expect(render("chat", true, false)).toMatch(
-      /<button[^>]*disabled=""[^>]*>Review &amp; publish<\/button>/,
-    );
+  it("says there's nothing to publish until the draft has a saved release", () => {
+    const html = render("chat", true, false);
+    expect(html).toContain("Nothing to publish yet.");
+    expect(html).not.toContain("Review &amp; publish");
+  });
+  it("offers Edit draft only away from the chat and Data Model it would open", () => {
+    for (const pathname of ["/chat", "/datasets"]) {
+      mocks.pathname = pathname;
+      expect(render("chat")).not.toContain("Edit draft");
+    }
+    mocks.pathname = "/settings/keys";
+    expect(render("chat")).toContain('href="/chat?draft=draft-one"');
+    expect(render("chat")).toContain("Edit draft");
+    expect(render("code")).not.toContain("Edit draft");
   });
 });
 
@@ -130,7 +141,6 @@ describe("before the first publish", () => {
     expect(html).toContain(">Draft<");
     expect(html).toContain("Open now");
     expect(html).not.toContain("New draft");
-    expect(html).toContain("Edit draft");
     expect(html).toContain(">Deployments<");
   });
 

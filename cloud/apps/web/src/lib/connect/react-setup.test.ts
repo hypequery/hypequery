@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HYPEQUERY_CLI_COMMAND } from "@/lib/code/cli";
+import { HYPEQUERY_CLI_UNATTENDED_COMMAND } from "@/lib/code/cli";
 import { reactSetupSteps, type ConnectAccessMode } from "./react-setup";
 
 const input = (mode: ConnectAccessMode) => ({
@@ -17,8 +17,10 @@ describe("React setup snippets", () => {
     (mode) => {
       const steps = reactSetupSteps(input(mode), PATH);
       const all = steps.map((step) => step.code).join("\n");
-      expect(all).toContain(`${HYPEQUERY_CLI_COMMAND} generate:client --cloud`);
-      expect(all).toContain(`${HYPEQUERY_CLI_COMMAND} login --cloud-url http://localhost:3000`);
+      expect(all).toContain(`${HYPEQUERY_CLI_UNATTENDED_COMMAND} generate:client --cloud`);
+      expect(all).toContain(
+        `${HYPEQUERY_CLI_UNATTENDED_COMMAND} login --cloud-url http://localhost:3000`,
+      );
       // The bare `hypequery` npm package is a stub with no binary.
       expect(all).not.toMatch(/npx hypequery /);
       expect(all).toContain('useDataset("orders", { measures: ["revenue"] })');
@@ -40,8 +42,5 @@ describe("React setup snippets", () => {
     const [step] = reactSetupSteps(input("backend"), PATH);
     expect(step?.code).toContain(`https://acme.hypequery.app${PATH}`);
     expect(step?.code).toContain("x-hypequery-tenant-id");
-    expect(reactSetupSteps(input("internal"), PATH)[0]?.code).not.toContain(
-      "x-hypequery-tenant-id",
-    );
   });
 });

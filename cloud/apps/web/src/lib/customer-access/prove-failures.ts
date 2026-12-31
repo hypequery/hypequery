@@ -5,7 +5,6 @@
  */
 export type ProveFailure =
   | { readonly code: "access-not-chosen" }
-  | { readonly code: "internal-only" }
   | { readonly code: "no-release" }
   | { readonly code: "no-scoped-dataset" }
   | { readonly code: "issuer-missing" }
@@ -52,8 +51,6 @@ export function describeProveFailure(failure: ProveFailure): string {
   switch (failure.code) {
     case "access-not-chosen":
       return "Choose how your app knows who's signed in (step 2) before proving it.";
-    case "internal-only":
-      return "This project is set to internal only, so there are no customers to prove. Choose another option in step 2 to serve customers.";
     case "no-release":
       return "Nothing is published yet. Deploy a release, then prove it.";
     case "no-scoped-dataset":

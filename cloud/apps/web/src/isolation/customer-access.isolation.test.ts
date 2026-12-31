@@ -57,7 +57,6 @@ import { db } from "@/db";
 import { embedTenants } from "@/db/schema";
 import { proveCustomerAccess, type ProveInput } from "@/lib/customer-access/prove";
 import { proveDependencies } from "@/lib/customer-gateway/prove-dependencies";
-import { readCustomerAccessStatus } from "@/lib/customer-access/status";
 import { readCustomerAccess, saveCustomerAccessMode } from "@/lib/customer-access/store";
 import { createEmbedPermissionSet, createEmbedTenant } from "@/lib/embed-access/store";
 import { saveEmbedJwtIssuer } from "@/lib/embed-jwt/store";
@@ -179,17 +178,18 @@ beforeEach(() => {
 });
 
 describe("Customer access (real Postgres)", () => {
-  it("records the mode per project, and is done only with step 1 settled", async () => {
-    expect((await readCustomerAccessStatus(acme.staging.id, acme.staging.target)).done).toBe(false);
-    await saveCustomerAccessMode(acme.staging.id, { mode: "internal", userId: acme.ownerId });
+  it("records the mode per project", async () => {
+    expect((await readCustomerAccess(acme.staging.id)).mode).toBeNull();
+    await saveCustomerAccessMode(acme.staging.id, { mode: "jwt", userId: acme.ownerId });
     const recorded = await readCustomerAccess(acme.staging.id);
-    expect(recorded).toMatchObject({ mode: "internal", completedByUserId: acme.ownerId });
+    expect(recorded).toMatchObject({ mode: "jwt", completedByUserId: acme.ownerId });
     expect(recorded.completedAt).toBeInstanceOf(Date);
-    expect(await readCustomerAccessStatus(acme.staging.id, acme.staging.target)).toEqual({
-      mode: "internal",
-      live: true,
-      unsettled: 0,
-      done: true,
+    // The old internal-only skip reads as nothing chosen.
+    await saveCustomerAccessMode(acme.staging.id, { mode: "internal", userId: acme.ownerId });
+    expect(await readCustomerAccess(acme.staging.id)).toMatchObject({
+      mode: null,
+      completedAt: null,
+      completedByUserId: null,
     });
     // Recording a mode leaves the origins' revision guard alone.
     expect((await readEmbedSettings(acme.staging.id)).allowedOrigins).toEqual([]);
