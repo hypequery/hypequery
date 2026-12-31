@@ -1,5 +1,16 @@
 # @hypequery/clickhouse Changelog
 
+## 2.17.0
+
+### Minor Changes
+
+- 2343b8c: Type inserts from the table's column defaults. `hypequery generate` now also writes `IntrospectedColumnDefaults`; pass it as the second type argument, `createQueryBuilder<IntrospectedSchema, IntrospectedColumnDefaults>(...)`. Inserts can then leave out `DEFAULT` columns, and can't set `MATERIALIZED` or `ALIAS` columns, whose values ClickHouse silently ignores or rejects. `EPHEMERAL` columns are accepted through `.columns([...])`. Without the second argument nothing changes. New projects from `hypequery init` pass it.
+- cf3b92d: Warn in development when a query reads a `ReplacingMergeTree` without `FINAL`, which can return rows that have since been replaced. `hypequery generate` now also writes `tables`, with each table's engine; pass it to `createQueryBuilder({ ..., tables })` to turn the warning on. Add `.final()` to fix a query, or the new `.allowDuplicates()` when duplicates are fine. The generated schema also notes each table's engine and sorting key in a comment, so regenerate before running `hypequery generate --check`.
+
+### Patch Changes
+
+- ea39fc9: Importing `@hypequery/clickhouse` no longer loads the working directory's `.env` into `process.env`. The `hypequery` and `hypequery-generate-types` commands still load it. If your own script or server relied on the import to load `.env`, load it yourself, for example with `node --env-file=.env` or `import 'dotenv/config'`.
+
 ## 2.16.0
 
 ### Minor Changes

@@ -43,6 +43,7 @@ import { hasEnvFile, hasGitignore } from '../utils/find-files.js';
 import { generateEnvTemplate, generatePostgresEnvTemplate, appendToEnv } from '../templates/env.js';
 import { generateClientTemplate } from '../templates/client.js';
 import { supportsColumnDefaults } from '../utils/column-defaults-support.js';
+import { isNextProject, withoutRelativeImportExtensions } from '../utils/next-project-imports.js';
 import { generateQueriesTemplate, type AuthTemplateMode } from '../templates/queries.js';
 import { generateApiTemplate } from '../templates/api.js';
 import { generateCloudTemplate } from '../templates/cloud.js';
@@ -645,11 +646,13 @@ export const tables = {};
 
   // Step 10: Create client.ts
   const clientPath = path.join(resolvedOutputDir, 'client.ts');
-  await writeFile(clientPath, generateClientTemplate({
+  const nextProject = await isNextProject(clientPath);
+  const forProject = (source: string) => nextProject ? withoutRelativeImportExtensions(source) : source;
+  await writeFile(clientPath, forProject(generateClientTemplate({
     database,
     chdbPath,
     columnDefaults: database !== 'postgres' && await supportsColumnDefaults(resolvedOutputDir),
-  }));
+  })));
   written.push(clientPath);
   const clientLabel = database === 'chdb' ? 'embedded chDB' : database === 'postgres' ? 'Postgres' : 'ClickHouse';
   logger.success(`Created ${clientLabel} client (${path.relative(process.cwd(), clientPath)})`);
@@ -705,22 +708,22 @@ export const tables = {};
     logger.success(`Created datasets file (${path.relative(process.cwd(), datasetsPath)})`);
 
     apiPath = path.join(resolvedOutputDir, 'api.ts');
-    await writeFile(apiPath, generateApiTemplate({ auth }));
+    await writeFile(apiPath, forProject(generateApiTemplate({ auth })));
     written.push(apiPath);
     logger.success(`Created API file (${path.relative(process.cwd(), apiPath)})`);
     const cloudPath = path.join(resolvedOutputDir, 'cloud.ts');
-    await writeFile(cloudPath, generateCloudTemplate());
+    await writeFile(cloudPath, forProject(generateCloudTemplate()));
     written.push(cloudPath);
     logger.success(`Created Cloud publication (${path.relative(process.cwd(), cloudPath)})`);
   } else {
     apiPath = path.join(resolvedOutputDir, 'queries.ts');
     await writeFile(
       apiPath,
-      generateQueriesTemplate({
+      forProject(generateQueriesTemplate({
         hasExample: generateExample,
         tableName: selectedTable || undefined,
         auth,
-      })
+      }))
     );
     written.push(apiPath);
     logger.success(`Created queries file (${path.relative(process.cwd(), apiPath)})`);
@@ -779,7 +782,7 @@ export const tables = {};
     } else {
       logger.info('Try your first query:');
       logger.newline();
-      logger.indent(`import { api } from './${path.relative(process.cwd(), apiPath).replace(/\.ts$/, '.js')}'`);
+      logger.indent(forProject(`import { api } from './${path.relative(process.cwd(), apiPath).replace(/\.ts$/, '.js')}'`));
       const exampleQueryKey = generateExample && selectedTable
         ? `${selectedTable.replace(/_([a-z])/g, (_, l) => l.toUpperCase())}Query`
         : 'exampleMetric';

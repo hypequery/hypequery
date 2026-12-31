@@ -193,7 +193,7 @@ The Python SDK covers datasets, derived measures, relationships, execution, cach
 
 ## Get started
 
-- [Python quick start](/docs/python/quick-start): define a dataset and run your first query
+- [Python quick start](/docs/quick-start#python): define a dataset and run your first query
 - [Serve your datasets](/docs/python/serving): expose datasets as authenticated endpoints and mount them anywhere
 - [Django](/docs/python/django), [Flask](/docs/python/flask), and [FastAPI](/docs/python/fastapi): framework guides
 - [React and MCP clients](/docs/python/client-endpoints): typed React hooks and agent tools over the same endpoints

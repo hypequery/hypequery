@@ -55,6 +55,11 @@ pnpm examples:validate  # validate every example.json / recipe.json
 
 - The TypeDoc docs pipeline (`pnpm docs:api` / `docs:mdx` / `fix:mdx`, scripts in `packages/clickhouse/scripts/`) still writes to the deleted `website/` directory. Don't run it expecting docs updates; docs are hand-maintained in `website-next/docs/` until the pipeline is repointed.
 
+## Pull requests
+
+- **A PR that changes anything people can see, in `cloud/` or `website-next/`, has a `## Screenshots` section.** Take them from the running app on that PR's branch, with a short caption each, and add new ones when a later commit changes the screen. If nothing visible changed, say so there.
+- Upload with `node scripts/pr-screenshots.mjs <pr> <image>...`, which prints the Markdown. The images are public: made-up people and demo data only, no real names, emails, keys or customer data.
+
 ## API & architecture policies
 
 - **Never delete a shipped export.** If a released API is superseded, restore/keep it with a `@deprecated` JSDoc tag pointing at the replacement. Removal happens only in a planned major.
