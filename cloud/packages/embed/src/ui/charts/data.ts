@@ -1,4 +1,4 @@
-import { formatLabel, formatPeriod, formatValue, type TimeGrain } from "../../format";
+import { formatLabel, formatPeriod, formatValue, isDateColumn, type TimeGrain } from "../../format";
 import { budgetOf } from "../../charts/kinds";
 import { nextPeriod, OTHER, periodTime } from "../../charts/results";
 import type { ChartSpec, Row, ValueFormat } from "../../protocol";
@@ -30,6 +30,10 @@ export function numeric(value: unknown): number | null {
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+/** Whether a chart's axis is time: periods in order, rather than categories. */
+export const runsOverTime = (spec: ChartSpec, rows: readonly Row[]) =>
+  spec.x === undefined || spec.x === "period" || isDateColumn(rows, spec.x);
 
 export const labelOf = (spec: ChartSpec, field: string) => spec.labels?.[field] ?? field;
 export const formatOf = (spec: ChartSpec, measure: string): ValueFormat | undefined =>

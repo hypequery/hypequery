@@ -418,7 +418,11 @@ async function ranked(
         result.rows.map((row) => ({ ...row, [x]: OTHER, [series]: OTHER })),
       ),
     );
-  return { rows: (await Promise.all(runs)).flat(), notes };
+  // The chart draws split categories as they come, so they come as ranked.
+  const rank = new Map(xs.rows.map((row, index) => [String(row[x]), index]));
+  const at = (row: Row) => rank.get(String(row[x])) ?? rank.size;
+  const rows = (await Promise.all(runs)).flat().sort((a, b) => at(a) - at(b));
+  return { rows, notes };
 }
 
 /** A chart over time, optionally split: the split ranked, the grain stepped to fit. */

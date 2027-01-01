@@ -1225,6 +1225,22 @@
     {
       "path": "packages/embed/src/ui/dashboard/tile-editor/display-controls.test.tsx",
       "reason": "Tests a tile's display options over its dashboard's."
+    },
+    {
+      "path": "packages/embed/src/ui/charts/options.test.tsx",
+      "reason": "Chart options take effect; large charts draw a readable number of points"
+    },
+    {
+      "path": "packages/embed/src/ui/charts/thin.test.ts",
+      "reason": "Chart options take effect; large charts draw a readable number of points"
+    },
+    {
+      "path": "packages/embed/src/ui/charts/thin.ts",
+      "reason": "Chart options take effect; large charts draw a readable number of points"
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/lib/chart-labels.test.ts",
+      "reason": "Chart options take effect; large charts draw a readable number of points"
     }
   ],
   "adapted": {
@@ -1920,12 +1936,16 @@
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
+    "packages/embed/src/ui/charts/cartesian-layout.ts": "Chart options take effect; large charts draw a readable number of points",
     "packages/embed/src/ui/charts/cartesian.test.tsx": "Covers a chart drawing its whole range in its own width.",
     "packages/embed/src/ui/charts/cartesian.tsx": "Draws every period in the width there is instead of scrolling sideways. Says which year a period is in.",
+    "packages/embed/src/ui/charts/data.ts": "Chart options take effect; large charts draw a readable number of points",
     "packages/embed/src/ui/charts/event-funnel.tsx": "Says which year a period is in.",
     "packages/embed/src/ui/charts/frame.tsx": "A compared line's longer name fits in the legend, and a pie's legend sits level with its middle.",
     "packages/embed/src/ui/charts/heatmap.tsx": "Says which year a period is in.",
     "packages/embed/src/ui/charts/parts.tsx": "The pie's legend sits level with its middle.",
+    "packages/embed/src/ui/charts/pivot-table.tsx": "Chart options take effect; large charts draw a readable number of points",
+    "packages/embed/src/ui/charts/table-parts.tsx": "Chart options take effect; large charts draw a readable number of points",
     "packages/embed/src/ui/charts/tables.tsx": "A period stays on one line in a table.",
     "packages/embed/src/ui/code-block.tsx": "The one code block, with syntax colours, for the app and the embed.",
     "packages/embed/src/ui/dashboard/dashboard-actions.tsx": "Names the button for what it does next: share or unshare.",
@@ -9401,10 +9421,6 @@
       "mode": "100644",
       "blob": "2dae83651ea182c10ff383b9f06e0b2ac8ff580b"
     },
-    "packages/embed/src/ui/charts/cartesian-layout.ts": {
-      "mode": "100644",
-      "blob": "05812edba6a7745f7d40faaa86c392b3816f9f47"
-    },
     "packages/embed/src/ui/charts/charts.test.tsx": {
       "mode": "100644",
       "blob": "8193d792899bfbad0344e07a4ad52bbf11dfe184"
@@ -9420,10 +9436,6 @@
     "packages/embed/src/ui/charts/data.test.ts": {
       "mode": "100644",
       "blob": "0ad5589cfdfeb31eaf5e2cb46cfde4a6bd41d5b1"
-    },
-    "packages/embed/src/ui/charts/data.ts": {
-      "mode": "100644",
-      "blob": "5d0a63a2a2a0681b727d09156e9a9dff79bfcfba"
     },
     "packages/embed/src/ui/charts/event-analysis.tsx": {
       "mode": "100644",
@@ -9457,10 +9469,6 @@
       "mode": "100644",
       "blob": "8615d444b98cbb52e6ae60510054198f3c21e6a4"
     },
-    "packages/embed/src/ui/charts/pivot-table.tsx": {
-      "mode": "100644",
-      "blob": "6473985eb16bca687acc9cc23bf02b3ea5cf1da4"
-    },
     "packages/embed/src/ui/charts/registry.tsx": {
       "mode": "100644",
       "blob": "8aabf3016a4b01937f974b28fb8b4e6b5073db14"
@@ -9476,10 +9484,6 @@
     "packages/embed/src/ui/charts/skeleton.tsx": {
       "mode": "100644",
       "blob": "feb0fd79a15326ee42337743d72db6a9a9d08563"
-    },
-    "packages/embed/src/ui/charts/table-parts.tsx": {
-      "mode": "100644",
-      "blob": "2c8d50677eeb27e9f317aa8bb334bcb31ec2f79f"
     },
     "packages/embed/src/ui/charts/tables.test.tsx": {
       "mode": "100644",

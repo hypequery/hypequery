@@ -13,6 +13,9 @@ import {
   type Row,
 } from "../../index";
 import { Button } from "../../button";
+import type { StackMode } from "../../charts/cartesian-layout";
+import { runsOverTime } from "../../charts/data";
+import { InfoTip } from "../../info-tip";
 import { Input } from "../../input";
 import type { ChartDisplay, ChartSpec, TableOptions, ValueFormat } from "../lib/document";
 import { displayOver } from "../lib/chart-labels";
@@ -65,6 +68,8 @@ export function DisplayOptionsForm({
   inherited = {},
   onDisplay,
   hasRightAxis = false,
+  overTime = false,
+  stack = "none",
 }: {
   /** The chart's type; null when setting a dashboard's defaults. */
   type: ChartType | null;
@@ -73,6 +78,10 @@ export function DisplayOptionsForm({
   inherited?: ChartDisplay | undefined;
   onDisplay: (display: ChartDisplay | undefined) => void;
   hasRightAxis?: boolean;
+  /** Its axis is time: periods run in order, so there are no categories to sort or cut. */
+  overTime?: boolean;
+  /** How it stacks: a stack can't be drawn on a log scale, and a 100% one always runs 0 to 100%. */
+  stack?: StackMode;
 }) {
   // What the chart draws with. An option is stored only where it differs from what it would
   // be unset, so going back to "Solid" under a dashboard of dashed grids is stored, and holds.
@@ -93,6 +102,9 @@ export function DisplayOptionsForm({
       axis(key, { show: show === (inherited[key]?.show !== false) ? undefined : show }),
   });
   const any = type === null;
+  const categories = shows(type, "categories") && !overTime;
+  // A line joins points in time: across categories, a combo's lines are bars.
+  const lines = shows(type, "lines") && (type !== "combo" || overTime);
   return (
     <div className="space-y-3">
       {shows(type, "legend") ? (
@@ -142,20 +154,30 @@ export function DisplayOptionsForm({
               <NumberOption
                 label="Value axis minimum"
                 placeholder="Min"
+                disabled={stack === "percent"}
                 value={display.yAxis?.min}
                 onChange={(min) => axis("yAxis", { min })}
               />
               <NumberOption
                 label="Value axis maximum"
                 placeholder="Max"
+                disabled={stack === "percent"}
                 value={display.yAxis?.max}
                 onChange={(max) => axis("yAxis", { max })}
               />
               <CheckOption
                 label="Log scale"
-                checked={shown.yAxis?.scale === "log"}
+                disabled={stack !== "none"}
+                checked={stack === "none" && shown.yAxis?.scale === "log"}
                 onChange={(log) => axis("yAxis", { scale: log ? "log" : undefined })}
               />
+              {stack === "none" ? null : (
+                <InfoTip about="the value axis">
+                  {stack === "percent"
+                    ? "A 100% stack always runs from 0 to 100%."
+                    : "Stacked values can't be drawn on a log scale."}
+                </InfoTip>
+              )}
             </OptionRow>
           )}
           {hasRightAxis ? (
@@ -197,7 +219,7 @@ export function DisplayOptionsForm({
           </OptionRow>
         </OptionSection>
       ) : null}
-      {shows(type, "lines") ? (
+      {lines ? (
         <OptionSection title="Lines">
           <OptionRow label="Shape">
             <Segmented
@@ -244,7 +266,7 @@ export function DisplayOptionsForm({
           </OptionRow>
         </OptionSection>
       ) : null}
-      {shows(type, "labels") || shows(type, "categories") ? (
+      {shows(type, "labels") || categories ? (
         <OptionSection title="Values">
           {shows(type, "labels") ? (
             <OptionRow label="Data labels">
@@ -273,7 +295,7 @@ export function DisplayOptionsForm({
               )}
             </OptionRow>
           ) : null}
-          {shows(type, "categories") ? (
+          {categories ? (
             <OptionRow label="Categories">
               <SelectOption
                 label="Category order"
@@ -517,10 +539,12 @@ export function TableOptionsForm({
           </Button>
         </OptionRow>
       ) : null}
-      <p className="text-xs text-muted-foreground">
-        Viewers can click a column header to sort it for themselves. Drag a column&apos;s edge to
-        resize it; the tile keeps the width.
-      </p>
+      {type === "table" ? (
+        <p className="text-xs text-muted-foreground">
+          Viewers can click a column header to sort it for themselves. Drag a column&apos;s edge to
+          resize it; the tile keeps the width.
+        </p>
+      ) : null}
     </OptionSection>
   );
 }
@@ -725,6 +749,8 @@ export function TileDisplayOptions({
           display={look.display}
           inherited={defaults}
           hasRightAxis={right.length > 0}
+          overTime={runsOverTime(chart, preview.rows ?? [])}
+          stack={stackOf(chart)}
           onDisplay={(display) => set({ display })}
         />
       )}

@@ -60,23 +60,25 @@ export function partsOf(
   }
   const measure = measures[0]!;
   const time = grain !== undefined || isDateColumn(rows, spec.x);
+  const scale = percentScale(rows, measure, formatOf(spec, measure));
   const totals = new Map<string, number>();
   const order: string[] = [];
   for (const row of rows) {
     const name = time ? formatPeriod(row[spec.x], grain) : formatLabel(row[spec.x]);
     if (!totals.has(name)) order.push(name);
-    totals.set(name, (totals.get(name) ?? 0) + (numeric(row[measure]) ?? 0));
+    totals.set(name, (totals.get(name) ?? 0) + (numeric(row[measure]) ?? 0) * scale);
   }
   // An "Other" the server built is the remainder, kept last.
   const serverOther = totals.get(OTHER);
   totals.delete(OTHER);
   const listed = order.filter((name) => name !== OTHER);
-  const ranked =
-    options.keepOrder || spec.display?.order === "label"
-      ? spec.display?.order === "label"
-        ? [...listed].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-        : listed
-      : [...listed].sort((a, b) => totals.get(b)! - totals.get(a)!);
+  const sort = spec.display?.order ?? (options.keepOrder ? null : "value-desc");
+  const ranked = [...listed];
+  if (sort === "label") ranked.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  else if (sort) {
+    const up = sort === "value-asc" ? 1 : -1;
+    ranked.sort((a, b) => up * (totals.get(a)! - totals.get(b)!));
+  }
   const cap = spec.display?.topN ?? options.cap ?? budgetOf(spec.type).categories ?? MAX_SLICES;
   const named = ranked.length > cap + 1 ? ranked.slice(0, cap) : ranked;
   const parts = named.map((name, index) => ({

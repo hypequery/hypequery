@@ -12,6 +12,7 @@ import {
   type QueryShape,
   type Row,
 } from "../../index";
+import { runsOverTime } from "../../charts/data";
 import type { ChartSpec } from "../lib/document";
 import type { ChartLook } from "./tile-draft";
 import { compact, OptionRow, Segmented, SelectOption } from "./option-controls";
@@ -56,6 +57,7 @@ export function EncodingControls({
     !chart.series &&
     stackOf(chart) === "none" &&
     measureGroups(chart).length > 1;
+  const overTime = runsOverTime(chart, preview.rows ?? []);
   const separate = layout && drawsSeparately(preview.chart, preview.rows ?? []);
   const rows = {
     // One field has nowhere else to go.
@@ -63,8 +65,9 @@ export function EncodingControls({
     split: encoding.split !== null && axes.length > 1,
     // Stacking needs something to stack: a split, or several measures.
     stacking: offers(type, "stacking") && (axes.length > 1 || measures.length > 1),
-    orientation: offers(type, "orientation"),
-    mix: offers(type, "mix"),
+    // Time always runs left to right, and only time has points for a line to join.
+    orientation: offers(type, "orientation") && !overTime,
+    mix: offers(type, "mix") && overTime,
     // Charts drawn apart each have an axis of their own, so there is no second one to read.
     rightAxis: offers(type, "right-axis") && measures.length > 1 && !separate,
     // Several measures on a cartesian chart with no split or stacking: one chart, or one each.

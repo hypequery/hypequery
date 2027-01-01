@@ -103,6 +103,36 @@ export function chartWithModel(
   };
 }
 
+/**
+ * The chart a tile's run drew (a comparison adds columns to it), in the tile's
+ * look as it is now. A change to the look alone never runs the tile again, so
+ * the run's own copy of it may be out of date. From the run come the columns,
+ * and the names and formats of those the tile itself doesn't have.
+ */
+export function inLookOf(ran: ChartSpec, own: ChartSpec): ChartSpec {
+  const added = (entries: Readonly<Record<string, unknown>> | undefined) =>
+    Object.fromEntries(
+      Object.entries(entries ?? {}).filter(
+        ([field]) => ran.previous?.[field] || (ran.y?.includes(field) && !own.y?.includes(field)),
+      ),
+    );
+  const labels = { ...added(ran.labels), ...own.labels } as ChartSpec["labels"];
+  const formats = { ...added(ran.formats), ...own.formats } as ChartSpec["formats"];
+  const { type, x, y, series, compare, previous, additive } = ran;
+  return {
+    ...own,
+    type,
+    ...(x ? { x } : {}),
+    ...(y ? { y } : {}),
+    ...(series ? { series } : {}),
+    ...(compare ? { compare } : {}),
+    ...(previous ? { previous } : {}),
+    ...(additive ? { additive } : {}),
+    ...(Object.keys(labels!).length ? { labels } : {}),
+    ...(Object.keys(formats!).length ? { formats } : {}),
+  };
+}
+
 /** A chart with the dashboard's display defaults under its own options. */
 export function withDisplayDefaults(
   chart: ChartSpec,

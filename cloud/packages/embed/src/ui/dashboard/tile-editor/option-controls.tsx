@@ -176,17 +176,26 @@ export function SelectOption<T extends string>({
 export function CheckOption({
   label,
   checked,
+  disabled = false,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
   return (
     <span className="inline-flex items-center gap-1.5 text-base">
-      <Checkbox id={id} checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <label htmlFor={id}>{label}</label>
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <label htmlFor={id} className={disabled ? "text-muted-foreground" : undefined}>
+        {label}
+      </label>
     </span>
   );
 }
@@ -227,6 +236,7 @@ export function NumberOption({
   min,
   max,
   integer = false,
+  disabled = false,
   onChange,
 }: {
   label: string;
@@ -235,6 +245,7 @@ export function NumberOption({
   min?: number;
   max?: number;
   integer?: boolean;
+  disabled?: boolean;
   onChange: (value: number | undefined) => void;
 }) {
   const [text, setText] = useState(value === undefined ? "" : String(value));
@@ -257,6 +268,7 @@ export function NumberOption({
       className="h-7 w-20 px-2 text-base"
       placeholder={placeholder}
       value={text}
+      disabled={disabled}
       aria-invalid={invalid || undefined}
       onChange={(event) => {
         setText(event.target.value);

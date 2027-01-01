@@ -232,6 +232,20 @@ describe("splits", () => {
     }
   });
 
+  it("returns a split's categories largest first, as the chart draws them", async () => {
+    const drawn = async (order?: "value-asc") => {
+      const { input } = plan(
+        { dimensions: ["region", "customer"], measures: ["revenue"] },
+        { type: "bar", x: "region", series: "customer", ...(order ? { display: { order } } : {}) },
+      );
+      return [...new Set((await runTile(input)).rows.map((row) => row.region))];
+    };
+    const revenue = (region: string) => sum(rows.filter((row) => row.region === region));
+    const largest = [...REGIONS].sort((a, b) => revenue(b) - revenue(a));
+    expect(await drawn()).toEqual(largest);
+    expect(await drawn("value-asc")).toEqual(largest.reverse());
+  });
+
   it("adds Other on both axes, with the corner, when both overflow", async () => {
     const { input } = plan(
       { dimensions: ["customer", "plan"], measures: ["revenue"] },

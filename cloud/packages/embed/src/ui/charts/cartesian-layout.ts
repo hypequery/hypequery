@@ -1,3 +1,4 @@
+import { budgetOf } from "../../charts/kinds";
 import { formatAxis, formatLabel, isDateColumn, type TimeGrain } from "../../format";
 import type { ChartDisplay, ChartSpec, Row, ValueFormat } from "../../protocol";
 import {
@@ -8,9 +9,11 @@ import {
   numeric,
   percentScale,
   type ChartData,
+  type Point,
   type Series,
 } from "./data";
 import { colorOf } from "./frame";
+import { thinPoints } from "./thin";
 
 /**
  * What a cartesian chart draws (line, area, bar, stacked bar, combo), worked
@@ -257,6 +260,21 @@ function withoutRunningChange(spec: ChartSpec, data: ChartData): ChartData {
   };
 }
 
+/** Periods as drawn: all of them, up to the most this type of chart can draw. */
+function drawable(spec: ChartSpec, { points, series }: ChartData): ChartData["points"] {
+  const values = series.map((entry) => (point: Point) => numeric(point[entry.key]));
+  // A stack peaks where its parts add up to most, which may be no part's own peak.
+  const total = (point: Point) => {
+    const parts = values.map((value) => value(point)).filter((part) => part !== null);
+    return parts.length ? parts.reduce((sum, part) => sum + part, 0) : null;
+  };
+  return thinPoints(
+    points,
+    budgetOf(spec.type).points ?? 500,
+    stackOf(spec) === "none" ? values : [...values, total],
+  );
+}
+
 export function cartesianLayout(
   spec: ChartSpec,
   rows: readonly Row[],
@@ -269,7 +287,8 @@ export function cartesianLayout(
     spec,
     chartData(spec, rows, { time, ...(grain ? { grain } : {}) }),
   );
-  const { series, points } = data;
+  const { series } = data;
+  const points = time ? drawable(spec, data) : data.points;
   // One point is a value, not a trend: draw it as a bar.
   const type =
     points.length === 1 && (spec.type === "line" || spec.type === "area") ? "bar" : spec.type;

@@ -90,4 +90,30 @@ describe("a tile's display options over its dashboard's", () => {
     pick("Show values on the chart", "Auto");
     expect(chart.own()).toBeUndefined();
   });
+
+  it("says why a stack has no log scale, and a 100% one no bounds", () => {
+    const box = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
+    const log = () => screen.getByRole("checkbox", { name: "Log scale" }) as HTMLInputElement;
+    const { rerender } = render(
+      <DisplayOptionsForm type="bar" stack="stacked" display={{}} onDisplay={() => {}} />,
+    );
+    expect(log().disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "About the value axis" })).toBeTruthy();
+    expect(box("Value axis maximum").disabled).toBe(false);
+    rerender(<DisplayOptionsForm type="bar" stack="percent" display={{}} onDisplay={() => {}} />);
+    expect(box("Value axis maximum").disabled).toBe(true);
+    rerender(<DisplayOptionsForm type="bar" display={{}} onDisplay={() => {}} />);
+    expect(log().disabled).toBe(false);
+  });
+
+  it("offers category options across categories and line options over time", () => {
+    const { rerender } = render(
+      <DisplayOptionsForm type="combo" display={{}} onDisplay={() => {}} />,
+    );
+    expect(screen.queryByRole("textbox", { name: "Categories shown" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Line shape" })).toBeNull();
+    rerender(<DisplayOptionsForm type="combo" overTime display={{}} onDisplay={() => {}} />);
+    expect(screen.queryByRole("textbox", { name: "Categories shown" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Line shape" })).toBeTruthy();
+  });
 });

@@ -474,7 +474,11 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
       )}
     >
       <figcaption className="sr-only">{chartSummary(spec, data, grain)}</figcaption>
-      <ChartFrame display={display} legend={legend} notes={<ChartNotes data={data} />}>
+      <ChartFrame
+        display={display}
+        legend={legend}
+        notes={<ChartNotes data={data} drawn={points.length} />}
+      >
         <div ref={frame} className="min-w-0">
           <ResponsiveContainer width="100%" height={height}>
             <ComposedChart
@@ -596,10 +600,13 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   );
 }
 
-function ChartNotes({ data }: { readonly data: ChartData }) {
+function ChartNotes({ data, drawn }: { readonly data: ChartData; readonly drawn: number }) {
   const parts = [
     data.hidden
       ? `Top ${data.points.length} of ${data.points.length + data.hidden}; the table has them all.`
+      : null,
+    drawn < data.points.length
+      ? `Drawn from ${formatValue(drawn)} of ${formatValue(data.points.length)} points, highs and lows kept; the table has them all.`
       : null,
   ].filter(Boolean);
   if (!parts.length) return null;

@@ -15,6 +15,7 @@ import {
 import { CHART_KINDS, defaultPageSize } from "../../charts/kinds";
 import { cn } from "../utils";
 import { ResultFrame, useKeptResult } from "../result-frame";
+import { inLookOf } from "./lib/chart-labels";
 import type { AnalysisTile, ChartSpec } from "./lib/document";
 import type { BrokenTile } from "./lib/record";
 import { useOptionalDashboardSource, type DashboardSource } from "./source";
@@ -113,7 +114,7 @@ export function TileData({
   // chart settings over old rows. The view may draw it otherwise, e.g. compared with the
   // previous period (AN-V2).
   const shown = useKeptResult(
-    rows ? { rows, result, chart: result?.chart ?? own, grain } : null,
+    rows ? { rows, result, chart: result?.chart ? inLookOf(result.chart, own) : own, grain } : null,
     (kept) => [kept.rows, kept.result, JSON.stringify(kept.chart), kept.grain],
   );
   const chart = shown?.chart ?? own;
