@@ -1659,8 +1659,44 @@ export function createQueryBuilder<
     dialect: resolvedDialect,
   });
 
+  const runPositional = async <TResult = any>(
+    sql: string,
+    params: unknown[] = [],
+    options?: QueryExecutionOptions
+  ): Promise<TResult[]> => resolvedAdapter.query<TResult>(sql, params, options);
+  const streamPositional = async <TResult = any>(
+    sql: string,
+    params: unknown[] = [],
+    options?: QueryExecutionOptions
+  ): Promise<ReadableStream<TResult[]>> => {
+    if (!resolvedAdapter.stream) {
+      throw new Error(`Streaming is not supported by adapter "${resolvedAdapter.name}".`);
+    }
+    return resolvedAdapter.stream<TResult>(sql, params, options);
+  };
+  const streamArrowPositional = async (
+    sql: string,
+    params: unknown[] = [],
+    options?: QueryExecutionOptions
+  ): Promise<ReadableStream<Uint8Array>> => {
+    if (!resolvedAdapter.streamArrow) {
+      throw new Error(`Arrow streaming is not supported by adapter "${resolvedAdapter.name}".`);
+    }
+    return resolvedAdapter.streamArrow(sql, params, options);
+  };
+
   return {
     cache: cacheController,
+    /**
+     * How `@hypequery/datasets` runs the SQL it plans around a builder. Values
+     * follow the adapter's `parameterBinding`. Not for application code: use
+     * `db.query(compiled\`...\`)`.
+     */
+    datasetStatements: {
+      query: runPositional,
+      stream: streamPositional,
+      streamArrow: streamArrowPositional,
+    },
     adapter: resolvedAdapter,
     dialect: resolvedDialect,
     /**
@@ -1734,28 +1770,13 @@ export function createQueryBuilder<
      * `parameterBinding: 'server'`. Use `db.query(compiled\`...\`)` for queries
      * and `db.command(...)` for DDL. Removed in 3.0.
      */
-    async rawQuery<TResult = any>(
-      sql: string,
-      params: unknown[] = [],
-      options?: QueryExecutionOptions
-    ) {
-      return resolvedAdapter.query<TResult>(sql, params, options);
-    },
+    rawQuery: runPositional,
     /**
      * Streams a raw statement's rows in batches. See {@link QueryBuilder.stream}.
      *
      * @deprecated Use `db.stream(compiled\`...\`)`. Removed in 3.0.
      */
-    async rawStream<TResult = any>(
-      sql: string,
-      params: unknown[] = [],
-      options?: QueryExecutionOptions
-    ): Promise<ReadableStream<TResult[]>> {
-      if (!resolvedAdapter.stream) {
-        throw new Error(`Streaming is not supported by adapter "${resolvedAdapter.name}".`);
-      }
-      return resolvedAdapter.stream<TResult>(sql, params, options);
-    },
+    rawStream: streamPositional,
     /**
      * Streams a raw statement's result as Arrow IPC stream bytes. Leave out a
      * `FORMAT` clause: the adapter appends `FORMAT ArrowStream` itself, after
@@ -1764,16 +1785,7 @@ export function createQueryBuilder<
      *
      * @deprecated Use `db.streamArrow(compiled\`...\`)`. Removed in 3.0.
      */
-    async rawArrowStream(
-      sql: string,
-      params: unknown[] = [],
-      options?: QueryExecutionOptions
-    ): Promise<ReadableStream<Uint8Array>> {
-      if (!resolvedAdapter.streamArrow) {
-        throw new Error(`Arrow streaming is not supported by adapter "${resolvedAdapter.name}".`);
-      }
-      return resolvedAdapter.streamArrow(sql, params, options);
-    },
+    rawArrowStream: streamArrowPositional,
     /**
      * Closes the underlying connection pool for graceful shutdown. A client
      * passed in through config is closed too, and the builder must not be used
