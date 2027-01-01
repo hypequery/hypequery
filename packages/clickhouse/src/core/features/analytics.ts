@@ -87,13 +87,20 @@ export class AnalyticsFeature<
 
   addScalar(alias: string, expression: PredicateExpression): SelectQueryNode<State['output'], Schema> {
     const query = this.builder.getQueryNode();
-    const scalarExpression = substituteParameters(
-      terminateTrailingLineComment(expression.sql),
-      expression.parameters
-    );
+    const sql = terminateTrailingLineComment(expression.sql);
+    const parameters = [...expression.parameters];
     return {
       ...query,
-      ctes: [...(query.ctes || []), { kind: 'cte' as const, expression: `${scalarExpression} AS ${alias}` }]
+      ctes: [
+        ...(query.ctes || []),
+        {
+          kind: 'cte' as const,
+          body: `${sql} AS ${alias}`,
+          parameters,
+          // Preserve the rendered AST field for existing consumers.
+          expression: `${substituteParameters(sql, parameters)} AS ${alias}`,
+        }
+      ]
     };
   }
 

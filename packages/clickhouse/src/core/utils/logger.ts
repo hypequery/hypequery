@@ -143,7 +143,7 @@ class Logger {
  * The process-wide query logger.
  *
  * @deprecated A global singleton is shared by every builder in the process and
- * its log entries include parameter values. An injected logger with
- * metadata-only events replaces it in 3.0; until then it keeps working.
+ * its log entries include parameter values. Pass `onQuery` to
+ * `createQueryBuilder()` instead: its events hold no bound values. Removed in 3.0.
  */
 export const logger = Logger.getInstance();

@@ -1,5 +1,3 @@
-import { clickhouse, formatDialect } from "sql-formatter";
-
 /**
  * A small syntax colourer for copyable snippets (commands, short TypeScript,
  * JSON, YAML, SQL). It only splits text into coloured spans; the output joined
@@ -16,6 +14,13 @@ const SINGLE = String.raw`'(?:\\.|[^'\\\n])*'`;
 const DOUBLE = String.raw`"(?:\\.|[^"\\\n])*"`;
 const TEMPLATE = String.raw`\`(?:\\.|[^\`\\])*\``;
 const NUMBER = String.raw`\b\d+(?:\.\d+)?\b`;
+
+const SQL_KEYWORDS = [
+  "SELECT|DISTINCT|FROM|FINAL|SAMPLE|PREWHERE|WHERE|GROUP|BY|HAVING|ORDER|ASC|DESC|NULLS|LIMIT|OFFSET|FORMAT",
+  "JOIN|LEFT|RIGHT|INNER|FULL|OUTER|CROSS|ALL|ANY|SEMI|ANTI|ASOF|ON|USING|UNION|EXCEPT|INTERSECT",
+  "AND|OR|NOT|IN|IS|NULL|LIKE|ILIKE|BETWEEN|EXISTS|CASE|WHEN|THEN|ELSE|END|AS|WITH|INTERVAL|OVER|PARTITION",
+  "GRANT|REVOKE|TO|CREATE|ALTER|DROP|TABLE|INSERT|INTO|VALUES|USER|ROLE|SETTINGS|PROFILE|SET|DEFAULT|READONLY|IDENTIFIED",
+].join("|");
 
 /** Ordered rules: at any position the first rule that matches wins. */
 const RULES: Record<Exclude<CodeLanguage, "plain">, [CodeTokenKind, string][]> = {
@@ -59,12 +64,12 @@ const RULES: Record<Exclude<CodeLanguage, "plain">, [CodeTokenKind, string][]> =
     ["keyword", String.raw`\b(?:true|false|null)\b`],
   ],
   sql: [
-    ["comment", String.raw`--[^\n]*`],
+    ["comment", String.raw`--[^\n]*|\/\*[\s\S]*?\*\/`],
     ["string", SINGLE],
-    [
-      "keyword",
-      String.raw`\b(?:SELECT|FROM|WHERE|AND|OR|NOT|AS|ON|TO|GRANT|REVOKE|CREATE|ALTER|DROP|USER|ROLE|SETTINGS|PROFILE|SET|DEFAULT|READONLY|IDENTIFIED|BY|WITH|IN|IS|NULL)\b`,
-    ],
+    // A quoted name is one name, whatever word is inside.
+    ["property", TEMPLATE],
+    ["keyword", String.raw`\b(?:${SQL_KEYWORDS})\b`],
+    ["command", String.raw`\b[A-Za-z_]\w*(?=\()`],
     ["number", NUMBER],
   ],
 };
@@ -103,61 +108,4 @@ export function tokenizeCode(code: string, language: CodeLanguage): CodeToken[] 
   }
   if (last < code.length) tokens.push({ text: code.slice(last) });
   return tokens;
-}
-
-/** Picks a language from the block's label when the caller does not name one. */
-export function inferCodeLanguage(label: string, prefix?: string, code = ""): CodeLanguage {
-  if (prefix?.trim() === "$") return "shell";
-  if (/\.(?:[cm]?[jt]sx?)$/i.test(label)) return "typescript";
-  if (/\.py$/i.test(label)) return "python";
-  if (/\.ya?ml$/i.test(label)) return "yaml";
-  if (/\.json$/i.test(label)) return "json";
-  if (/\.sql$/i.test(label)) return "sql";
-  return languageOfCode(code);
-}
-
-/** A label that names no file: what the code itself starts with. */
-function languageOfCode(code: string): CodeLanguage {
-  const start = code.trimStart();
-  if (/^(?:curl|npm|npx|pnpm|yarn|pip|uv|hypequery|export [A-Z_]+=)\b/.test(start)) return "shell";
-  if (/^(?:GRANT|REVOKE|CREATE|ALTER|SELECT|SET)\b/i.test(start)) return "sql";
-  if (
-    /^(?:import|export|const|let|async|function|type|interface|declare)\b|^"use client"|^\/\/ /.test(
-      start,
-    )
-  )
-    return "typescript";
-  if (/^[{[]/.test(start)) {
-    try {
-      JSON.parse(start);
-      return "json";
-    } catch {
-      /* not JSON */
-    }
-  }
-  return "plain";
-}
-
-/**
- * Code as it should be read: JSON pretty-printed and SQL laid out clause by
- * clause (ClickHouse's dialect) when it arrives on one line. Anything else is
- * shown as written, and so is a value that doesn't parse.
- */
-export function formatCode(code: string, language: CodeLanguage): string {
-  if (code.includes("\n")) return code;
-  try {
-    if (language === "json") return JSON.stringify(JSON.parse(code), null, 2);
-    if (language === "sql")
-      return (
-        formatDialect(code, { dialect: clickhouse, tabWidth: 2, keywordCase: "preserve" })
-          // The formatter ends a line on a join's strictness (ALL LEFT JOIN); keep it with its join.
-          .replace(
-            / (ALL|ANY|SEMI|ANTI|ASOF)\n(\s*)((?:LEFT|RIGHT|INNER|FULL|CROSS)\b[^\n]*?JOIN)/g,
-            "\n$2$1 $3",
-          )
-      );
-  } catch {
-    /* Shown as written. */
-  }
-  return code;
 }

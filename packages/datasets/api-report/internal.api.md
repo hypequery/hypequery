@@ -79,6 +79,7 @@ export interface CreateDatasetClientOptions {
     cache?: SemanticCacheOptions;
     now?: () => Date;
     queryBuilder?: QueryBuilderFactoryInput;
+    queryCost?: QueryCostSetting;
     timezone?: string;
 }
 
@@ -460,6 +461,7 @@ export interface DatasetQueryExecutionOptions {
     builderFactory: QueryBuilderFactoryLike;
     // (undocumented)
     context?: ExecutionContext;
+    costs?: StatementCostCollector;
     executionLimit?: number;
     periodAsBucket?: boolean;
     seriesLimit?: number;
@@ -638,6 +640,18 @@ export type DatasetSqlParameterType = DimensionType | {
 };
 
 // @public
+interface DatasetStatementRunner {
+    // (undocumented)
+    query<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
+    stream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<T[]>>;
+    streamArrow?(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<Uint8Array>>;
+}
+
+// @public
 type DatasetTimeKeyNames<TDataset extends DatasetInstance<any, any, any, any>> = Exclude<TDataset['timeKey'], undefined> | (NonNullable<TDataset['timeKeys']> extends readonly (infer TKey)[] ? TKey & string : never);
 
 // @public
@@ -747,6 +761,7 @@ type EffectiveDatasetFilters<TDimensions extends Record<string, DimensionDefinit
 interface ExecutionContext {
     abortSignal?: AbortSignal;
     cache?: SemanticCacheRuntime | false;
+    queryCost?: QueryCostSetting;
     // (undocumented)
     runtime?: SemanticExecutionRuntime;
 }
@@ -1052,6 +1067,7 @@ interface MetricResultFor<TDataset extends DatasetInstance<any, any, any, any>, 
 interface MetricResultMeta {
     cache?: SemanticCacheMetaInfo;
     calculations?: DatasetCalculationColumn[];
+    cost?: QueryCost;
     pagination?: {
         limit: number;
         offset: number;
@@ -1164,7 +1180,10 @@ interface QueryBuilderFactoryCompatible {
     // (undocumented)
     readonly datasetSqlDialect?: DatasetSqlDialect;
     // (undocumented)
-    rawQuery(sql: string, params?: never): Promise<unknown>;
+    readonly datasetStatements?: DatasetStatementRunner;
+    // (undocumented)
+    readonly datasetTable?: ((name: never) => unknown) | undefined;
+    rawQuery?(sql: string, params?: never): Promise<unknown>;
     // (undocumented)
     table(name: never): unknown;
 }
@@ -1175,13 +1194,13 @@ type QueryBuilderFactoryInput = QueryBuilderFactoryLike | QueryBuilderFactoryCom
 // @public
 export interface QueryBuilderFactoryLike {
     readonly datasetSqlDialect?: DatasetSqlDialect;
+    readonly datasetStatements?: DatasetStatementRunner;
+    readonly datasetTable?: ((name: string) => QueryBuilderLike) | undefined;
     rawArrowStream?(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
     rawStream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<T[]>>;
@@ -1211,9 +1230,7 @@ export interface QueryBuilderLike {
     // (undocumented)
     countDistinct(column: string, alias?: string): QueryBuilderLike;
     // (undocumented)
-    execute<T = Record<string, unknown>>(options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    execute<T = Record<string, unknown>>(options?: StatementOptions): Promise<T[]>;
     final?(): QueryBuilderLike;
     // (undocumented)
     groupBy(columns: string | string[]): QueryBuilderLike;
@@ -1273,6 +1290,22 @@ interface QueryCalculationInterval {
 
 // @public (undocumented)
 type QueryCalculationKind = 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share' | 'total' | 'nested';
+
+// @public
+interface QueryCost {
+    cached: boolean;
+    dataset: string;
+    elapsedMs?: number;
+    queryIds?: string[];
+    readBytes?: number;
+    readRows?: number;
+    statements?: number;
+    // (undocumented)
+    tenant?: string;
+}
+
+// @public
+type QueryCostSetting = boolean | ((cost: QueryCost) => void);
 
 // @public
 export function queryFieldReferences(dataset: AnyDatasetInstance, query: DatasetQuery): string[];
@@ -1705,6 +1738,20 @@ type SqlDimensions<TDimensions> = {
 }[keyof TDimensions & string];
 
 // @public
+interface StatementCostCollector {
+    // (undocumented)
+    statement(): Required<Pick<StatementOptions, 'onStatistics' | 'onCached'>>;
+}
+
+// @public
+interface StatementOptions {
+    // (undocumented)
+    abortSignal?: AbortSignal;
+    onCached?: () => void;
+    onStatistics?: (statistics: StatementStatistics) => void;
+}
+
+// @public
 interface StatementRunner {
     // (undocumented)
     execute(): Promise<Rows>;
@@ -1712,6 +1759,16 @@ interface StatementRunner {
     stream(): Promise<ReadableStream<Rows>>;
     // (undocumented)
     streamArrow(): Promise<ReadableStream<Uint8Array>>;
+}
+
+// @public
+interface StatementStatistics {
+    elapsedMs?: number;
+    queryId?: string;
+    // (undocumented)
+    readBytes: number;
+    // (undocumented)
+    readRows: number;
 }
 
 // @public (undocumented)

@@ -304,6 +304,9 @@ export { validateFilterValue, matchesFieldType } from './validation.js';
 // Query builder protocol (duck-typed interfaces for DB-agnostic builder usage)
 export type {
   QueryBuilderLike,
+  DatasetStatementRunner,
+  StatementOptions,
+  StatementStatistics,
   QueryBuilderFactoryLike,
   QueryBuilderFactoryCompatible,
   QueryBuilderFactoryInput,
@@ -372,6 +375,8 @@ export type {
   SemanticArrowStreamResult,
   MetricHandle,
   ExecutionContext,
+  QueryCost,
+  QueryCostSetting,
   SemanticExecutionRuntime,
   SemanticTenantRuntime,
   SemanticFilterDefinition,

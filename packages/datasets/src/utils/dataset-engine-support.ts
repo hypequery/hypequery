@@ -3,6 +3,7 @@ import { toQueryBuilderFactory } from '../query-builder-protocol.js';
 import type { AggregationType, AnyDatasetInstance } from '../types.js';
 import { isMultiStageMeasure, isNestedMeasure } from './dataset-measures.js';
 import { resolveDatasetSqlDialect } from './dataset-sql-dialect.js';
+import { startDatasetTable } from './dataset-source.js';
 import { listRelationshipMeasures } from './relationship-measures.js';
 import { rawSqlErrorMessage } from './raw-sql-dialect-check.js';
 
@@ -110,7 +111,7 @@ function dimensionType(ds: Partial<AnyDatasetInstance>, field: string): string |
 /** A builder over *source*, or undefined when the factory cannot produce one without a query. */
 function probeBuilder(factory: ReturnType<typeof toQueryBuilderFactory>, source: string): Partial<QueryBuilderLike> | undefined {
   try {
-    const builder: unknown = typeof factory.table === 'function' ? factory.table(source) : undefined;
+    const builder: unknown = typeof factory.table === 'function' ? startDatasetTable(factory, source) : undefined;
     return builder !== null && typeof builder === 'object' ? builder as Partial<QueryBuilderLike> : undefined;
   } catch {
     return undefined;

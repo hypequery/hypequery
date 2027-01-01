@@ -27,7 +27,7 @@ import type { AnalysisDocument } from "../lib/document";
 export function DashboardTileEditor({
   dashboard,
   tileId,
-  initialTab = "data",
+  initialTab,
   fields,
   catalog,
   view = "",
@@ -126,13 +126,14 @@ export function DashboardTileEditor({
           fields={fields}
           catalog={catalog}
           initial={tile}
-          initialTab={initialTab}
+          {...(initialTab ? { initialTab } : {})}
           defaults={display}
           dashboardFilters={{
             view: shown,
             pinned: document.pinnedFilters ?? [],
             label: (name) => labels.get(name) ?? name,
           }}
+          fieldPane
           source={undefined}
           saveLabel={undefined}
           onSave={save}

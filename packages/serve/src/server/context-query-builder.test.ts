@@ -23,4 +23,19 @@ describe('createContextQueryBuilder', () => {
     expect(builder.rawStream).toBeUndefined();
     expect(builder.rawArrowStream).toBeUndefined();
   });
+
+  it('forwards datasetStatements, and no rawQuery, for a builder without one', () => {
+    const datasetStatements = { query: vi.fn() };
+    const real = { table: vi.fn(), datasetStatements } as unknown as QueryBuilderFactoryLike;
+    const builder = createContextQueryBuilder().resolve(real);
+    expect(builder.datasetStatements).toBe(datasetStatements);
+    expect(builder.rawQuery).toBeUndefined();
+  });
+
+  it('starts dataset queries on the bound builder, not on the stand-in', () => {
+    const datasetTable = vi.fn();
+    const real = { ...base(), datasetTable };
+    createContextQueryBuilder().resolve(real).datasetTable!('events');
+    expect(datasetTable.mock.contexts[0]).toBe(real);
+  });
 });

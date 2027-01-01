@@ -1,0 +1,15 @@
+/*
+ * Syntax colours for code blocks, for the app and the embed. Code blocks are
+ * dark in light and dark themes alike, so one set serves both.
+ */
+@theme {
+  --color-code-text: #e8eaf0;
+  --color-code-comment: #6b7280;
+  --color-code-string: #86efac;
+  --color-code-keyword: #c4b5fd;
+  --color-code-number: #fcd34d;
+  --color-code-command: #7dd3fc;
+  --color-code-flag: #f9a8d4;
+  --color-code-variable: #fdba74;
+  --color-code-property: #93c5fd;
+}

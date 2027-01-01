@@ -22,6 +22,8 @@ export * from "./chart-type-menu";
 export * from "./query-edit";
 export * from "./chat";
 export * from "./checkbox";
+export * from "./code-block";
+export * from "./code-tokens";
 export * from "./collapsible";
 export * from "./composer";
 export * from "./conversation";

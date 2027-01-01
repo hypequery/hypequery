@@ -1,4 +1,5 @@
-import type { QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder-protocol.js';
+import type { DatasetStatementRunner, QueryBuilderFactoryLike, QueryBuilderLike } from '../query-builder-protocol.js';
+import type { StatementCostCollector } from './query-cost.js';
 
 type Rows = Record<string, unknown>[];
 
@@ -26,6 +27,25 @@ export interface StatementRunnerOptions {
   abortSignal?: AbortSignal;
   /** Raw statements that must succeed, in order, before the query runs. */
   preflight?: readonly RawStatement[];
+  /** Collects what each statement of `execute()` cost. */
+  costs?: StatementCostCollector;
+}
+
+/**
+ * The factory's `raw*` methods, or its `datasetStatements` when it has none.
+ * `raw*` comes first so a factory that overrides `rawQuery`, for logging say,
+ * keeps seeing every statement.
+ */
+function factoryStatements(factory: QueryBuilderFactoryLike): DatasetStatementRunner {
+  if (typeof factory.rawQuery !== 'function') {
+    if (factory.datasetStatements) return factory.datasetStatements;
+    throw new Error('This query needs a query builder factory with datasetStatements or rawQuery().');
+  }
+  return {
+    query: (sql, params, options) => factory.rawQuery(sql, params, options),
+    stream: factory.rawStream && ((sql, params, options) => factory.rawStream!(sql, params, options)),
+    streamArrow: factory.rawArrowStream && ((sql, params, options) => factory.rawArrowStream!(sql, params, options)),
+  };
 }
 
 export function statementRunner(
@@ -33,10 +53,11 @@ export function statementRunner(
   target: StatementTarget,
   options: StatementRunnerOptions = {},
 ): StatementRunner {
-  const { abortSignal, preflight = [] } = options;
+  const { abortSignal, preflight = [], costs } = options;
+  const statementOptions = () => (costs ? { abortSignal, ...costs.statement() } : { abortSignal });
   const run = async <T>(open: () => Promise<T>): Promise<T> => {
     for (const statement of preflight) {
-      await factory.rawQuery(statement.sql, [...statement.parameters], { abortSignal });
+      await factoryStatements(factory).query(statement.sql, [...statement.parameters], statementOptions());
     }
     return open();
   };
@@ -44,7 +65,7 @@ export function statementRunner(
   if (target.kind === 'builder') {
     const { builder } = target;
     return {
-      execute: () => run(() => builder.execute({ abortSignal })),
+      execute: () => run(() => builder.execute(statementOptions())),
       stream: () => run(() => {
         if (!builder.stream) throw unsupported('stream()', 'query builder');
         return builder.stream({ abortSignal });
@@ -59,14 +80,16 @@ export function statementRunner(
   const { sql } = target.statement;
   const parameters = () => [...target.statement.parameters];
   return {
-    execute: () => run(() => factory.rawQuery(sql, parameters(), { abortSignal })),
+    execute: () => run(() => factoryStatements(factory).query(sql, parameters(), statementOptions())),
     stream: () => run(() => {
-      if (!factory.rawStream) throw unsupported('rawStream()', 'query builder factory');
-      return factory.rawStream(sql, parameters(), { abortSignal });
+      const statements = factoryStatements(factory);
+      if (!statements.stream) throw unsupported('rawStream()', 'query builder factory');
+      return statements.stream(sql, parameters(), { abortSignal });
     }),
     streamArrow: () => run(() => {
-      if (!factory.rawArrowStream) throw unsupported('rawArrowStream()', 'query builder factory');
-      return factory.rawArrowStream(sql, parameters(), { abortSignal });
+      const statements = factoryStatements(factory);
+      if (!statements.streamArrow) throw unsupported('rawArrowStream()', 'query builder factory');
+      return statements.streamArrow(sql, parameters(), { abortSignal });
     }),
   };
 }

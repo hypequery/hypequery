@@ -1,9 +1,10 @@
 import type { BuilderState, SchemaDefinition } from '../types/builder-state.js';
 import { QueryBuilder } from '../query-builder.js';
-import { logger, type QueryLog } from '../utils/logger.js';
+import type { QueryLog } from '../utils/logger.js';
+import { recordQuery } from '../utils/query-events.js';
 import { substituteParameters } from '../utils.js';
 import { splitSqlPlaceholders } from '../utils/sql-parens.js';
-import type { DatabaseAdapter } from '../adapters/database-adapter.js';
+import type { DatabaseAdapter, QueryStatistics } from '../adapters/database-adapter.js';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import type { CompiledStatement } from '../compiled/compiled-statement.js';
 import { toCompiledStatement } from '../compiled/from-positional.js';
@@ -11,6 +12,7 @@ import { toCompiledStatement } from '../compiled/from-positional.js';
 interface ExecutorRunOptions {
   queryId?: string;
   abortSignal?: AbortSignal;
+  onStatistics?: (statistics: QueryStatistics) => void;
   logContext?: Partial<QueryLog>;
 }
 
@@ -56,28 +58,30 @@ export class ExecutorFeature<
   async execute(options?: ExecutorRunOptions): Promise<State['output'][]> {
     const adapter = this.builder.getAdapter();
     const queryNode = this.builder.toQueryNode();
+    const { onQuery } = this.builder.getRuntimeContext();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
 
     const startTime = Date.now();
-    logger.logQuery({
+    recordQuery({
       query: sql,
       parameters,
       startTime,
       status: 'started',
       queryId: options?.queryId,
       ...options?.logContext
-    });
+    }, onQuery);
 
     try {
       const rows = await adapter.query<State['output']>(sql, parameters, {
         clickhouseSettings: queryNode.settings,
         queryId: options?.queryId,
         abortSignal: options?.abortSignal,
+        ...(options?.onStatistics ? { onStatistics: options.onStatistics } : {}),
       });
       const endTime = Date.now();
 
-      logger.logQuery({
+      recordQuery({
         query: sql,
         parameters,
         startTime,
@@ -88,12 +92,12 @@ export class ExecutorFeature<
         queryId: options?.queryId,
         cacheRowCount: rows.length,
         ...options?.logContext
-      });
+      }, onQuery);
 
       return rows;
     } catch (error) {
       const endTime = Date.now();
-      logger.logQuery({
+      recordQuery({
         query: sql,
         parameters,
         startTime,
@@ -103,7 +107,7 @@ export class ExecutorFeature<
         error: error as Error,
         queryId: options?.queryId,
         ...options?.logContext
-      });
+      }, onQuery);
       throw error;
     }
   }
@@ -143,34 +147,35 @@ export class ExecutorFeature<
   ): Promise<R> {
     const adapter = this.builder.getAdapter();
     const queryNode = this.builder.toQueryNode();
+    const { onQuery } = this.builder.getRuntimeContext();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
 
     const startTime = Date.now();
-    logger.logQuery({
+    recordQuery({
       query: sql,
       parameters,
       startTime,
       status: 'started'
-    });
+    }, onQuery);
 
     try {
       const stream = await open(adapter, sql, parameters, queryNode.settings);
 
       const endTime = Date.now();
-      logger.logQuery({
+      recordQuery({
         query: sql,
         parameters,
         startTime,
         endTime,
         duration: endTime - startTime,
         status: 'completed'
-      });
+      }, onQuery);
 
       return stream;
     } catch (error) {
       const endTime = Date.now();
-      logger.logQuery({
+      recordQuery({
         query: sql,
         parameters,
         startTime,
@@ -178,7 +183,7 @@ export class ExecutorFeature<
         duration: endTime - startTime,
         status: 'error',
         error: error as Error
-      });
+      }, onQuery);
       throw error;
     }
   }

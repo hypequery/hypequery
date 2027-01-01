@@ -11,6 +11,28 @@
 
 import type { DatasetSqlDialect } from './dataset-sql-dialect.js';
 
+/** What the database did to answer one statement. */
+export interface StatementStatistics {
+  readRows: number;
+  readBytes: number;
+  /** Server-side execution time, when the database reports it. */
+  elapsedMs?: number;
+  /** The database's identifier for the statement. */
+  queryId?: string;
+}
+
+/** Options for a statement that returns all its rows at once. */
+export interface StatementOptions {
+  abortSignal?: AbortSignal;
+  /** Called once with the statement's statistics, by factories that have them. */
+  onStatistics?: (statistics: StatementStatistics) => void;
+  /**
+   * Called when the rows come from the factory's own cache, so no statement
+   * was sent for this call. Statistics that follow are a background refresh's.
+   */
+  onCached?: () => void;
+}
+
 /**
  * A chainable query builder instance (what `.table(name)` returns).
  *
@@ -139,7 +161,7 @@ export interface QueryBuilderLike {
    * `@hypequery/clickhouse` implements it from 2.14.0.
    */
   toSQLWithPlaceholders?(placeholder: (value: unknown) => string): string;
-  execute<T = Record<string, unknown>>(options?: { abortSignal?: AbortSignal }): Promise<T[]>;
+  execute<T = Record<string, unknown>>(options?: StatementOptions): Promise<T[]>;
   /**
    * Optional: stream the rows in batches. Required by the dataset client's
    * `stream()`; `@hypequery/clickhouse` implements it.
@@ -159,15 +181,51 @@ export interface QueryBuilderJoinCondition {
   value: unknown;
 }
 
+/**
+ * Runs the SQL the datasets planner writes around a builder: positional `?`
+ * placeholders (or the dialect's own) with their values beside it. The factory
+ * decides how the values reach the database.
+ */
+export interface DatasetStatementRunner {
+  query<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    options?: StatementOptions,
+  ): Promise<T[]>;
+  /** Required by the dataset client's `stream()` for plans that run raw SQL. */
+  stream?<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<ReadableStream<T[]>>;
+  /** Required by `streamArrow()` for the same plans. The SQL has no `FORMAT` clause. */
+  streamArrow?(
+    sql: string,
+    params?: unknown[],
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<ReadableStream<Uint8Array>>;
+}
+
 /** A query builder factory (what `createQueryBuilder(config)` returns). */
 export interface QueryBuilderFactoryLike {
   /** Advanced datasets rendering hook. Omission preserves legacy ClickHouse SQL. */
   readonly datasetSqlDialect?: DatasetSqlDialect;
+  /**
+   * Optional: runs planner-written SQL on a factory without `rawQuery`,
+   * `rawStream` and `rawArrowStream`. `@hypequery/clickhouse` provides it from
+   * 2.18.0, and drops the `raw*` methods in 3.0.
+   */
+  readonly datasetStatements?: DatasetStatementRunner;
+  /**
+   * Optional: used instead of `table()` for the queries datasets plans, by a
+   * factory whose `table()` rejects SQL expressions passed as column names.
+   */
+  readonly datasetTable?: ((name: string) => QueryBuilderLike) | undefined;
   table(name: string): QueryBuilderLike;
   rawQuery<T = Record<string, unknown>>(
     sql: string,
     params?: unknown[],
-    options?: { abortSignal?: AbortSignal },
+    options?: StatementOptions,
   ): Promise<T[]>;
   /**
    * Optional: stream a raw statement's rows in batches. Required by the
@@ -205,7 +263,10 @@ export interface QueryBuilderFactoryLike {
 export interface QueryBuilderFactoryCompatible {
   readonly datasetSqlDialect?: DatasetSqlDialect;
   table(name: never): unknown;
-  rawQuery(sql: string, params?: never): Promise<unknown>;
+  readonly datasetTable?: ((name: never) => unknown) | undefined;
+  readonly datasetStatements?: DatasetStatementRunner;
+  /** Needed only when the factory has no `datasetStatements`. */
+  rawQuery?(sql: string, params?: never): Promise<unknown>;
 }
 
 /** Any query builder factory accepted by public entry points. */

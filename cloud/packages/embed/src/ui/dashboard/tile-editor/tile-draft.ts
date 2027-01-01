@@ -512,6 +512,9 @@ const ADVERB: Record<TimeGrain, string> = {
   year: "yearly",
 };
 
+/** A tile whose picks suggest no title, e.g. a new one. */
+export const UNTITLED_TILE = "Untitled tile";
+
 /** A title from the fields, e.g. "Revenue by Region, monthly", for a tile left untitled. */
 export function suggestedTitle(
   draft: TileDraft,
@@ -541,7 +544,7 @@ export function buildTile(
   filterLabel?: (name: string) => string,
 ): DashboardTileContent {
   return {
-    title: draft.title.trim() || suggestedTitle(draft, fields, filterLabel) || draft.dataset,
+    title: draft.title.trim() || suggestedTitle(draft, fields, filterLabel) || UNTITLED_TILE,
     dataset: draft.dataset,
     query: draftQuery(draft),
     chart: draftChart(draft, labeller(fields, filterLabel)),

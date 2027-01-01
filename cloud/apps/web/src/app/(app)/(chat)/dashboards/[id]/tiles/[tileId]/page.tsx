@@ -83,7 +83,7 @@ export default async function TileEditorRoute({
       catalog={view.catalog}
       fields={view.fields}
       tileId={adding ? null : tileId}
-      tab={tab && TABS.has(tab) ? (tab as "data" | "filters" | "display") : "data"}
+      {...(tab && TABS.has(tab) ? { tab: tab as "data" | "filters" | "display" } : {})}
       view={one(query.view) ?? ""}
       back={back}
       theme={view.theme}

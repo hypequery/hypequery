@@ -88,6 +88,7 @@ export function EditAnswer({
             catalog={fields.catalog}
             initial={tile}
             saveLabel="Show"
+            fieldPane
             onSave={(content) =>
               onChange({
                 ...answer,

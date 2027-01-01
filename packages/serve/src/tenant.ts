@@ -18,7 +18,7 @@
  * });
  * ```
  */
-export function createTenantScope<TDb extends { table: (name: string) => any }>(
+export function createTenantScope<TDb extends { table: (name: string) => any; datasetTable?: unknown }>(
   db: TDb,
   options: {
     tenantId: string | null | undefined;
@@ -29,20 +29,22 @@ export function createTenantScope<TDb extends { table: (name: string) => any }>(
     return db;
   }
 
-  const originalTable = db.table.bind(db);
+  const scoped = (start: (name: string) => any) => (name: string) => {
+    const query = start(name);
+    // Auto-inject tenant filter
+    return query && typeof query.where === 'function'
+      ? query.where(options.column, 'eq', options.tenantId)
+      : query;
+  };
 
   return {
     ...db,
-    table: (name: string) => {
-      const query = originalTable(name);
-
-      // Auto-inject tenant filter
-      if (query && typeof query.where === 'function') {
-        return query.where(options.column, 'eq', options.tenantId);
-      }
-
-      return query;
-    },
+    table: scoped(db.table.bind(db)),
+    // Datasets starts its queries here instead of at `table()` when the
+    // builder has an identifier policy, so it needs the same filter.
+    ...(typeof db.datasetTable === 'function' && {
+      datasetTable: scoped(db.datasetTable.bind(db)),
+    }),
   };
 }
 

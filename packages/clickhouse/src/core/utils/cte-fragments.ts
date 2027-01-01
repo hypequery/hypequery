@@ -22,7 +22,8 @@ export function renderCteBody(
  * `expression`, which has its values already inlined.
  */
 export function cteFragment(node: CteNode): { sql: string; parameters: readonly unknown[] } {
-  return node.name !== undefined && node.body !== undefined
-    ? { sql: `${node.name} AS (${node.body})`, parameters: node.parameters ?? [] }
-    : { sql: node.expression, parameters: [] };
+  if (node.body === undefined) return { sql: node.expression, parameters: [] };
+  // A scalar body already includes its trailing AS alias.
+  const sql = node.name === undefined ? node.body : `${node.name} AS (${node.body})`;
+  return { sql, parameters: node.parameters ?? [] };
 }

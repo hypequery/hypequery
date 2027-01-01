@@ -23,6 +23,6 @@ export function semanticResponseMeta(
       maxResultSize: meta.resultLimit.maxResultSize,
       applied: meta.resultLimit.applied,
     },
-    ...(trustedDiagnostics ? { sql: meta.sql, tenant: meta.tenant } : {}),
+    ...(trustedDiagnostics ? { sql: meta.sql, tenant: meta.tenant, ...(meta.cost ? { cost: meta.cost } : {}) } : {}),
   };
 }

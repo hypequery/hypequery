@@ -427,6 +427,18 @@ interface DatasetSqlSource {
     sql: string;
 }
 
+// @public
+interface DatasetStatementRunner {
+    // (undocumented)
+    query<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
+    stream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<T[]>>;
+    streamArrow?(sql: string, params?: unknown[], options?: {
+        abortSignal?: AbortSignal;
+    }): Promise<ReadableStream<Uint8Array>>;
+}
+
 // @public (undocumented)
 export interface DatasetToolAnalytics {
     // (undocumented)
@@ -557,6 +569,7 @@ type DimensionType = FieldType;
 interface ExecutionContext {
     abortSignal?: AbortSignal;
     cache?: SemanticCacheRuntime | false;
+    queryCost?: QueryCostSetting;
     // (undocumented)
     runtime?: SemanticExecutionRuntime;
 }
@@ -898,7 +911,10 @@ interface QueryBuilderFactoryCompatible {
     // (undocumented)
     readonly datasetSqlDialect?: DatasetSqlDialect;
     // (undocumented)
-    rawQuery(sql: string, params?: never): Promise<unknown>;
+    readonly datasetStatements?: DatasetStatementRunner;
+    // (undocumented)
+    readonly datasetTable?: ((name: never) => unknown) | undefined;
+    rawQuery?(sql: string, params?: never): Promise<unknown>;
     // (undocumented)
     table(name: never): unknown;
 }
@@ -909,13 +925,13 @@ type QueryBuilderFactoryInput = QueryBuilderFactoryLike | QueryBuilderFactoryCom
 // @public
 interface QueryBuilderFactoryLike {
     readonly datasetSqlDialect?: DatasetSqlDialect;
+    readonly datasetStatements?: DatasetStatementRunner;
+    readonly datasetTable?: ((name: string) => QueryBuilderLike) | undefined;
     rawArrowStream?(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
     rawStream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<T[]>>;
@@ -945,9 +961,7 @@ interface QueryBuilderLike {
     // (undocumented)
     countDistinct(column: string, alias?: string): QueryBuilderLike;
     // (undocumented)
-    execute<T = Record<string, unknown>>(options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    execute<T = Record<string, unknown>>(options?: StatementOptions): Promise<T[]>;
     final?(): QueryBuilderLike;
     // (undocumented)
     groupBy(columns: string | string[]): QueryBuilderLike;
@@ -1004,6 +1018,22 @@ interface QueryCalculationInterval {
     // (undocumented)
     readonly unit: TimeGrain;
 }
+
+// @public
+interface QueryCost {
+    cached: boolean;
+    dataset: string;
+    elapsedMs?: number;
+    queryIds?: string[];
+    readBytes?: number;
+    readRows?: number;
+    statements?: number;
+    // (undocumented)
+    tenant?: string;
+}
+
+// @public
+type QueryCostSetting = boolean | ((cost: QueryCost) => void);
 
 // @public
 type QueryFormulaArgument = string | number | QueryFormulaNode;
@@ -1284,6 +1314,24 @@ interface ShiftMeasureDefinition<TMeasureName extends string = string> extends S
     readonly label?: string;
     // (undocumented)
     readonly measure: TMeasureName;
+}
+
+// @public
+interface StatementOptions {
+    // (undocumented)
+    abortSignal?: AbortSignal;
+    onCached?: () => void;
+    onStatistics?: (statistics: StatementStatistics) => void;
+}
+
+// @public
+interface StatementStatistics {
+    elapsedMs?: number;
+    queryId?: string;
+    // (undocumented)
+    readBytes: number;
+    // (undocumented)
+    readRows: number;
 }
 
 // @public (undocumented)
