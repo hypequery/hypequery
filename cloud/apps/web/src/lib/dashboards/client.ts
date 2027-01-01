@@ -147,6 +147,13 @@ export const duplicateDashboard = (id: string) =>
 export const listDashboardVersions = (id: string) =>
   call(`/${encodeURIComponent(id)}/versions`, (body) => body.versions as DashboardVersionJson[]);
 
+/** An earlier version's document, as it was saved. */
+export const readDashboardVersion = (id: string, revision: number) =>
+  call(
+    `/${encodeURIComponent(id)}/versions/${revision}`,
+    (body) => (body.version as { readonly document: AnalysisDocument }).document,
+  );
+
 export const restoreDashboardVersion = (id: string, revision: number, expectedRevision: number) =>
   call(`/${encodeURIComponent(id)}/restore`, (body) => body.dashboard as DashboardJson, {
     method: "POST",

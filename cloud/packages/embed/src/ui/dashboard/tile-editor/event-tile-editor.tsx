@@ -10,7 +10,6 @@ import {
 import { Button, IconButton } from "../../button";
 import { ChartSkeleton } from "../../charts/skeleton";
 import { EventAnalysisView } from "../../charts/event-analysis";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../dialog";
 import { ErrorNotice } from "../../error-notice";
 import { useEventAnalysisData } from "../../event-answer-card";
 import { Input } from "../../input";
@@ -22,6 +21,7 @@ import { valueLoader } from "../filters/value-loader";
 import { ValueList } from "../filters/value-list";
 import type { ValueLoader } from "../filters/types";
 import { EditorActions } from "./editor-actions";
+import { EditorDialog } from "./editor-dialog";
 import { TileTitleField } from "./tile-title-field";
 import { useDirty } from "./use-dirty";
 import { useSaveTile } from "./use-save-tile";
@@ -893,46 +893,36 @@ export function EventTileEditor({
       ? initial.dataset
       : null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement | null)?.focus();
-        }}
-      >
-        <DialogHeader className="space-y-0.5">
-          <DialogTitle className="text-lg">
-            {initial ? `Edit ${shownKind}` : `Add ${shownKind}`}
-          </DialogTitle>
-          {/* For screen readers: the dialog's purpose, not shown. */}
-          <DialogDescription className="sr-only">
-            Events come from Published. The tile follows each entity through the steps, run as each
-            viewer.
-          </DialogDescription>
-        </DialogHeader>
-        {open && missing ? (
+    <EditorDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={initial ? `Edit ${shownKind}` : `Add ${shownKind}`}
+      description="Events come from Published. The tile follows each entity through the steps, run as each viewer."
+    >
+      {({ onDirty, close }) =>
+        missing ? (
           <ErrorNotice
             message={`"${missing}" isn't an event dataset members can query on Published, so this tile can't be changed here.`}
           />
-        ) : open && datasets.length ? (
+        ) : datasets.length ? (
           <EventTileForm
             datasets={datasets}
             filterCatalog={catalog}
             initialKind={kind}
             {...(initial ? { initial } : {})}
+            onDirty={onDirty}
             onSave={async (tile) => {
               const saved = await onSave(tile);
-              if (saved !== false) onOpenChange(false);
+              if (saved !== false) close();
               return saved;
             }}
           />
-        ) : open ? (
+        ) : (
           <p className="text-base text-muted-foreground">
             No dataset on Published declares events, so funnels and retention can&apos;t be built.
           </p>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        )
+      }
+    </EditorDialog>
   );
 }

@@ -336,9 +336,15 @@ async function ranked(
   const notes: string[] = [];
 
   if (!series) {
+    // "Top 5 by orders" keeps those five however the chart then puts them in order.
+    const asked = limits.own
+      ? base.orderBy?.filter((order) => order.field === x || measures.includes(order.field))
+      : undefined;
     const { rows, more } = await rowsAndMore(
       plan,
-      project(base, [x], measures, { orderBy: [orderFor(chart, x, first)] }),
+      project(base, [x], measures, {
+        orderBy: asked?.length ? asked : [orderFor(chart, x, first)],
+      }),
       limits.x,
     );
     if (!more) return { rows, notes };
@@ -349,7 +355,11 @@ async function ranked(
       };
     const rested = pooled(plan, measures);
     if (!limits.other || !rested.length)
-      return { rows, notes: limits.own ? [] : [`The first ${limits.x}; more matched.`] };
+      return {
+        rows,
+        notes:
+          limits.own && base.limit! <= limits.x ? [] : [`The first ${limits.x}; more matched.`],
+      };
     const rest = membership(catalog, x, valuesOf(rows, x), true);
     const other = rest
       ? (await rowsOf(plan, project(base, [], rested, { filters: [rest] }))).rows[0]
@@ -765,6 +775,9 @@ async function transformed(plan: TilePlan): Promise<TileResult> {
 
 // ---------------------------------------------------------------------------
 
+/** The most categories a chart's own cut may draw (`ownTop`). */
+const MAX_TOP = 50;
+
 /** Runs a tile as its chart kind needs, within that kind's budget. */
 export async function runTile(plan: TilePlan): Promise<TileResult> {
   const { chart, base } = plan;
@@ -800,9 +813,14 @@ export async function runTile(plan: TilePlan): Promise<TileResult> {
       other: true,
     });
   // A tile saved as "the top 10" keeps its own cut, without an "Other".
-  const own = base.limit !== undefined && base.limit < (budget.categories ?? 15);
+  // Without a split the chart's budget is that cut already (`ownTop`); with one, a limit
+  // past the budget counts rows, not categories.
+  const categories = budget.categories ?? 15;
+  const own =
+    base.limit !== undefined &&
+    (series ? base.limit < categories : Math.min(base.limit, MAX_TOP) <= categories);
   return ranked(plan, x, series, {
-    x: own ? base.limit! : (budget.categories ?? 15),
+    x: own ? Math.min(base.limit!, MAX_TOP) : categories,
     series: budget.series ?? 6,
     own,
     // A funnel's steps are its own: no "Other" step.

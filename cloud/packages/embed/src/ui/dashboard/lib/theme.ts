@@ -113,7 +113,7 @@ export function isDefaultTheme(theme: DashboardThemeInput) {
 /**
  * A stylesheet setting the series colours under `selector`, with the dark
  * values where the app's dark theme is on (`html.dark` or `data-theme`, as in
- * globals.css). Colours are re-validated so nothing but `#rrggbb` is written.
+ * globals.css). Dark is for the screen: a dashboard prints light. Colours are re-validated so nothing but `#rrggbb` is written.
  */
 export function themeCss(theme: DashboardThemeInput, selector: string) {
   const block = (scheme: ColorScheme) =>
@@ -127,7 +127,7 @@ export function themeCss(theme: DashboardThemeInput, selector: string) {
       .join("");
   return (
     `${selector}{${block("light")}}` +
-    `:is(html.dark,html[data-theme="dark"]) ${selector}{${block("dark")}}`
+    `@media screen{:is(html.dark,html[data-theme="dark"]) ${selector}{${block("dark")}}}`
   );
 }
 

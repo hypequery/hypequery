@@ -84,12 +84,20 @@ export function dashboardToolCallbacks(input: {
       : tenantScopedMessage(tenantScopedDatasets(after, deployment));
     if (scoped) return scoped;
     const queryable = new Set(memberQueryableDatasets(deployment, input.allCustomers));
-    const already = new Set(
-      before ? brokenTiles(before, deployment, queryable).map((tile) => tile.tileId) : [],
+    // A tile already broken stays as it is, but this edit may not break it further.
+    const already = new Map(
+      (before ? brokenTiles(before, deployment, queryable) : []).map((tile) => [tile.tileId, tile]),
     );
-    const fresh = brokenTiles(after, deployment, queryable).filter(
-      (tile) => !already.has(tile.tileId),
-    );
+    const datasetOf = (document: AnalysisDocument | null, tileId: string) =>
+      document?.tiles.find((tile) => tile.id === tileId)?.dataset;
+    const fresh = brokenTiles(after, deployment, queryable).filter((tile) => {
+      const was = already.get(tile.tileId);
+      return (
+        !was ||
+        datasetOf(before, tile.tileId) !== datasetOf(after, tile.tileId) ||
+        tile.missing.some((name) => !was.missing.includes(name))
+      );
+    });
     if (fresh.length > 0) {
       const named = fresh.map((broken) => {
         const tile = after.tiles.find((item) => item.id === broken.tileId);

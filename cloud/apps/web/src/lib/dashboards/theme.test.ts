@@ -90,10 +90,12 @@ describe("dashboard theme", () => {
     ]);
   });
 
-  it("writes a scoped stylesheet with a dark override", () => {
+  it("writes a scoped stylesheet with a dark override for the screen, so print is light", () => {
     const css = themeCss({ palette: "forest", custom: null }, '[data-dashboard-theme="x"]');
     expect(css).toContain('[data-dashboard-theme="x"]{--chart-1:#2e7d32;');
-    expect(css).toContain(':is(html.dark,html[data-theme="dark"]) [data-dashboard-theme="x"]{');
+    expect(css).toContain(
+      '@media screen{:is(html.dark,html[data-theme="dark"]) [data-dashboard-theme="x"]{',
+    );
     expect(css).toContain("--chart-1:#5cb860;");
   });
 });

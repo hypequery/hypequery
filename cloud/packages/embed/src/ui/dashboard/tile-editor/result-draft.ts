@@ -20,6 +20,8 @@ type Direction = "asc" | "desc";
 
 /** Core's caps: "Other" keeps at most this many values; a tile at most this many rows. */
 export const MAX_OTHER = 1000;
+/** The most categories a chart's own count (`display.topN`) may ask for. */
+export const MAX_SHOWN = 50;
 export const MAX_OTHER_LABEL = 64;
 export const MAX_HAVING = 20;
 
@@ -33,6 +35,8 @@ export type TopValues = {
   readonly measure: string;
   /** The rest group as one row, `label` ("Other" when unsaid). */
   readonly other: boolean;
+  /** The chart's own count of categories (`display.topN`), not the query's. */
+  readonly shown?: true;
   readonly label?: string;
 };
 
@@ -58,6 +62,11 @@ export function topValuesOf(draft: TileDraft): TopValues | null {
       other: true,
       ...(draft.other.label !== undefined ? { label: draft.other.label } : {}),
     };
+  const shown = draft.chart.display?.topN;
+  const [measure] = measureColumns(draft);
+  const dimension = draft.dimensions.find((name) => name === draft.chart.x) ?? draft.dimensions[0];
+  if (shown && !draft.by && dimension && measure && draft.chartType !== "table")
+    return { n: shown, dimension, measure, other: true, shown: true };
   if (draft.limitBy || !plainTopAllowed(draft) || draft.limit === null) return null;
   const [order] = draft.orderBy;
   if (draft.orderBy.length !== 1 || !order || order.direction !== "desc") return null;
@@ -140,6 +149,16 @@ export function newTopValues(
 /** The draft with these Top N values, or none. */
 export function withTopValues(draft: TileDraft, top: TopValues | null): Partial<TileDraft> {
   const current = topValuesOf(draft);
+  if (current?.shown) {
+    const { topN: _shown, ...display } = draft.chart.display ?? {};
+    void _shown;
+    if (top?.shown && top.other)
+      return {
+        chart: { ...draft.chart, display: { ...display, topN: Math.min(top.n, MAX_SHOWN) } },
+      };
+    const chart = { ...draft.chart, display };
+    return { chart, ...(top ? withTopValues({ ...draft, chart }, top) : {}) };
+  }
   if (!top) return current?.other === false ? { orderBy: [], limit: null } : { other: null };
   if (top.other) {
     const measure = plainMeasures(draft).includes(top.measure)

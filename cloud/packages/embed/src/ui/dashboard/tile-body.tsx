@@ -174,7 +174,7 @@ export function TileData({
           className={cn(
             tile.layout?.height &&
               table &&
-              "overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] [&_[data-slot=table-container]]:max-h-none",
+              "overflow-x-hidden overflow-y-auto print:max-h-none! print:overflow-visible [scrollbar-gutter:stable] [&_[data-slot=table-container]]:max-h-none",
           )}
         >
           <AnswerChart

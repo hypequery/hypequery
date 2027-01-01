@@ -7,7 +7,14 @@
 /* The chat components shared with the embedded chat (packages/embed). */
 @source "../../../../packages/embed/src/ui";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* On screen only: paper is white, so a page prints in the light theme. */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
 
 /* ════════════════════════════════════════════════════════════
    THEME TOKENS — ported from hypequery marketing site
@@ -75,59 +82,62 @@ html.light {
   --chart-8: #e34948;
 }
 
-html[data-theme="dark"],
-html.dark {
-  --bg: #0c0e14;
-  --bg-alt: #13161f;
-  --bg-card: #161922;
-  --chart-1: #3987e5;
-  --chart-2: #d95926;
-  --chart-3: #199e70;
-  --chart-4: #c98500;
-  --chart-5: #d55181;
-  --chart-6: #008300;
-  --chart-7: #9085e9;
-  --chart-8: #e66767;
-  --bg-code: #0a0c12;
+/* On screen only, like the `dark` variant. */
+@media screen {
+  html[data-theme="dark"],
+  html.dark {
+    --bg: #0c0e14;
+    --bg-alt: #13161f;
+    --bg-card: #161922;
+    --chart-1: #3987e5;
+    --chart-2: #d95926;
+    --chart-3: #199e70;
+    --chart-4: #c98500;
+    --chart-5: #d55181;
+    --chart-6: #008300;
+    --chart-7: #9085e9;
+    --chart-8: #e66767;
+    --bg-code: #0a0c12;
 
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.13);
 
-  --text: #f5f3ee;
-  --text-muted: #a0a3ad;
-  --text-dim: #8b8f99;
+    --text: #f5f3ee;
+    --text-muted: #a0a3ad;
+    --text-dim: #8b8f99;
 
-  --accent: #a5b4fc;
-  --accent-soft: rgba(165, 180, 252, 0.1);
-  --accent-hi: rgba(165, 180, 252, 0.4);
+    --accent: #a5b4fc;
+    --accent-soft: rgba(165, 180, 252, 0.1);
+    --accent-hi: rgba(165, 180, 252, 0.4);
 
-  --status-green: #34d399;
-  --status-green-soft: rgba(52, 211, 153, 0.12);
+    --status-green: #34d399;
+    --status-green-soft: rgba(52, 211, 153, 0.12);
 
-  --status-draft: #f59e0b;
-  --status-draft-soft: rgba(245, 158, 11, 0.1);
-  --bubble: #1f2330;
+    --status-draft: #f59e0b;
+    --status-draft-soft: rgba(245, 158, 11, 0.1);
+    --bubble: #1f2330;
 
-  --noise-opacity: 0.03;
+    --noise-opacity: 0.03;
 
-  --background: var(--bg);
-  --foreground: var(--text);
-  --card: var(--bg-card);
-  --card-foreground: var(--text);
-  --popover: var(--bg-card);
-  --popover-foreground: var(--text);
-  --primary: var(--accent);
-  --primary-foreground: #0a0a0a;
-  --secondary: var(--bg-alt);
-  --secondary-foreground: var(--text);
-  --muted: var(--bg-alt);
-  --muted-foreground: var(--text-muted);
-  --accent-fg: var(--accent);
-  --accent-foreground: var(--text);
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --input: rgba(255, 255, 255, 0.1);
-  --ring: var(--accent);
+    --background: var(--bg);
+    --foreground: var(--text);
+    --card: var(--bg-card);
+    --card-foreground: var(--text);
+    --popover: var(--bg-card);
+    --popover-foreground: var(--text);
+    --primary: var(--accent);
+    --primary-foreground: #0a0a0a;
+    --secondary: var(--bg-alt);
+    --secondary-foreground: var(--text);
+    --muted: var(--bg-alt);
+    --muted-foreground: var(--text-muted);
+    --accent-fg: var(--accent);
+    --accent-foreground: var(--text);
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --input: rgba(255, 255, 255, 0.1);
+    --ring: var(--accent);
+  }
 }
 
 @theme inline {
@@ -426,24 +436,34 @@ body::before {
 /*
  * Printing a dashboard: "Print or save as PDF" prints only the
  * dashboard, every tile in full, on a white page; the app's chrome and the
- * chat beside it are left out.
+ * chat beside it are left out. What holds the dashboard stops clipping and
+ * scrolling, so it runs over as many pages as it needs.
  */
 @media print {
   @page {
     margin: 12mm;
   }
-  body:has([data-print-root]) {
-    visibility: hidden;
-    background: #fff;
+  body:has([data-print-root])
+    *:not([data-print-root], [data-print-root] *, :has([data-print-root])) {
+    display: none;
   }
-  body:has([data-print-root]) [data-print-root],
-  body:has([data-print-root]) [data-print-root] * {
-    visibility: visible;
+  html:has([data-print-root]),
+  body:has([data-print-root]),
+  body :has([data-print-root]),
+  [data-print-root] {
+    display: block;
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
   }
-  body:has([data-print-root]) [data-print-root] {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
+  /* A chart drawn for the screen's width (the browser's own Print) shrinks to the paper's. */
+  [data-print-root] .recharts-responsive-container > div,
+  [data-print-root] .recharts-wrapper {
+    width: 100% !important;
   }
   [data-print-root] main,
   [data-print-root] [data-slot="table-container"] {
@@ -453,7 +473,8 @@ body::before {
   [data-print-root] [data-slot="dashboard-tile"] {
     break-inside: avoid;
   }
-  [data-print-root] [role="toolbar"] button:not([aria-label*="filter"]) {
+  /* The filters in force print; the controls that change them don't. */
+  [data-print-root] [role="toolbar"] button:not([aria-label*=" filter: "]) {
     display: none;
   }
 }

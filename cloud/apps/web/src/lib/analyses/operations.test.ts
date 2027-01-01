@@ -223,7 +223,7 @@ describe("analysis operations", () => {
     expect(formatted.ok && formatted.document.tiles[0]!.chart).toMatchObject({
       type: "area",
       compare: "previous-year",
-      format: { kind: "percent" },
+      formats: { shipments: { kind: "percent" } },
     });
     const requeried = applyAnalysisOperations(area, [
       {
@@ -288,20 +288,48 @@ describe("analysis operations", () => {
     expect(cleared.ok && cleared.document).not.toHaveProperty("display");
   });
 
-  it("says a funnel or retention tile can't be changed from chat", () => {
+  it("renames, resizes and removes a funnel or retention tile, and says what it can't do", () => {
+    const step = (value: string) => ({
+      kind: "comparison",
+      operator: "eq",
+      left: { kind: "reference", name: "event" },
+      right: { kind: "literal", value },
+    });
     const withFunnel = {
       ...base,
-      eventTiles: [{ id: "event-1", title: "Signup funnel" }],
+      eventTiles: [
+        {
+          id: "event-1",
+          title: "Signup funnel",
+          dataset: "events",
+          operation: {
+            kind: "funnel",
+            window: "7 day",
+            filters: [step("visit")],
+            steps: [
+              { name: "visit", where: [step("visit")] },
+              { name: "signup", where: [step("signup")] },
+            ],
+          },
+        },
+      ],
     } as unknown as AnalysisDocument;
+    const edited = applyAnalysisOperations(withFunnel, [
+      { op: "update_tile", tileId: "event-1", title: "Funnel", hideTitle: true, layout: { w: 4 } },
+    ]);
+    expect(edited.ok && edited.document.eventTiles![0]).toMatchObject({
+      title: "Funnel",
+      hideTitle: true,
+      layout: { w: 4 },
+    });
+    const removed = applyAnalysisOperations(withFunnel, [{ op: "remove_tile", tileId: "event-1" }]);
+    expect(removed.ok && removed.document).not.toHaveProperty("eventTiles");
     for (const operation of [
-      { op: "remove_tile", tileId: "event-1" },
       { op: "move_tile", tileId: "event-1", position: 0 },
-      { op: "update_tile", tileId: "event-1", title: "Funnel" },
+      { op: "update_tile", tileId: "event-1", chart: { type: "bar" } },
     ] as const) {
       const outcome = applyAnalysisOperations(withFunnel, [operation]);
-      expect(!outcome.ok && outcome.message).toMatch(
-        /"event-1" is a funnel or retention tile, which can't be changed from chat/,
-      );
+      expect(!outcome.ok && outcome.message).toMatch(/"event-1" is a funnel or retention tile/);
     }
   });
 });

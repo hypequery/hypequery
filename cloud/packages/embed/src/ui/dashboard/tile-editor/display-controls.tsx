@@ -307,15 +307,18 @@ export function DisplayOptionsForm({
                   { value: "label", label: "By name" },
                 ]}
               />
-              <NumberOption
-                label="Categories shown"
-                placeholder={`Top ${inherited.topN ?? (type && budgetOf(type).categories) ?? 15}`}
-                integer
-                min={1}
-                max={50}
-                value={display.topN}
-                onChange={(value) => set("topN", value)}
-              />
+              {/* A tile's own count is its Top N, with its data. */}
+              {type ? null : (
+                <NumberOption
+                  label="Categories shown"
+                  placeholder={`Top ${inherited.topN ?? (type && budgetOf(type).categories) ?? 15}`}
+                  integer
+                  min={1}
+                  max={50}
+                  value={display.topN}
+                  onChange={(value) => set("topN", value)}
+                />
+              )}
             </OptionRow>
           ) : null}
         </OptionSection>
@@ -418,13 +421,10 @@ export function TableOptionsForm({
   type,
   table = {},
   onTable,
-  columns = [],
 }: {
   type: ChartType;
   table: TableOptions | undefined;
   onTable: (table: TableOptions | undefined) => void;
-  /** The table's columns, for its default sort. */
-  columns?: readonly { readonly value: string; readonly label: string }[];
 }) {
   const set = <K extends keyof TableOptions>(key: K, value: TableOptions[K]) =>
     onTable(compact({ ...table, [key]: value }));
@@ -498,33 +498,6 @@ export function TableOptionsForm({
           onChange={(value) => set("density", value)}
         />
       </OptionRow>
-      {type === "table" && columns.length ? (
-        <OptionRow label="Default sort">
-          <SelectOption
-            label="Default sort"
-            value={table.sort?.field}
-            autoLabel="As the query returns"
-            options={columns}
-            onChange={(field) =>
-              set("sort", field ? { field, direction: table.sort?.direction ?? "desc" } : undefined)
-            }
-          />
-          {table.sort ? (
-            <Segmented
-              label="Sort direction"
-              value={table.sort.direction}
-              options={[
-                { value: "desc", label: "Descending" },
-                { value: "asc", label: "Ascending" },
-              ]}
-              onChange={(direction) =>
-                table.sort &&
-                set("sort", { field: table.sort.field, direction: direction ?? "desc" })
-              }
-            />
-          ) : null}
-        </OptionRow>
-      ) : null}
       {table.widths ? (
         <OptionRow label="Column widths">
           <span className="text-muted-foreground">Saved from dragging</span>
@@ -591,7 +564,6 @@ export function TileDisplayOptions({
   fieldLabels,
   modelFormats,
   seriesNames,
-  queryFields = [],
   defaults,
   preview,
 }: {
@@ -609,8 +581,6 @@ export function TileDisplayOptions({
   modelFormats: Readonly<Record<string, ValueFormat>>;
   /** The series the preview drew, for pinning colours. */
   seriesNames: readonly string[];
-  /** The query's columns in order (`period`, dimensions, measures), for a table's default sort. */
-  queryFields?: readonly string[];
 }) {
   const measures = chart.y ?? [];
   const fields = [
@@ -622,8 +592,6 @@ export function TileDisplayOptions({
   ];
   const set = (patch: Partial<ChartLook>) => onLook(compact({ ...look, ...patch }) ?? {});
   const label = (field: string) => fieldLabels[field] ?? field;
-  const formatFor = (measure: string, index: number) =>
-    look.formats?.[measure] ?? (index === 0 ? look.format : undefined);
   const right = rightAxisOf(preview.chart, preview.rows ?? []);
   const colored = offers(chart.type, "colors");
   // A cartesian chart without a split draws one series per measure: those are named and
@@ -659,10 +627,6 @@ export function TileDisplayOptions({
           type={chart.type}
           table={look.table}
           onTable={(table) => set({ table })}
-          columns={queryFields.map((field) => ({
-            value: field,
-            label: look.labels?.[field] ?? label(field),
-          }))}
         />
       ) : null}
       {named.length ? (
@@ -727,17 +691,15 @@ export function TileDisplayOptions({
       ) : null}
       {measures.length ? (
         <OptionSection title="Numbers">
-          {measures.map((measure, index) => (
+          {measures.map((measure) => (
             <FormatOption
               key={measure}
               label={look.labels?.[measure] ?? label(measure)}
-              format={formatFor(measure, index)}
+              format={look.formats?.[measure]}
               fallback={modelFormats[measure]}
-              onFormat={(format) => {
-                const formats = entries({ ...look.formats, [measure]: format });
-                // The chart's own `format` is its first measure's: keep the two in step.
-                set({ formats, ...(index === 0 ? { format } : {}) });
-              }}
+              onFormat={(format) =>
+                set({ formats: entries({ ...look.formats, [measure]: format }) })
+              }
             />
           ))}
         </OptionSection>

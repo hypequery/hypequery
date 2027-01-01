@@ -1,6 +1,7 @@
 import type { AnalysisTile, ChartDisplay, ChartSpec } from "./document";
 import type { DashboardDatasetFields } from "./field-catalog";
 import { calculationLabels } from "./calculations";
+import { formatsByColumn, withOwnTop } from "./chart-look";
 import { transformFormats } from "./transforms";
 
 type ValueFormat = NonNullable<ChartSpec["format"]>;
@@ -29,7 +30,7 @@ export function chartWithModel(
   defaults?: ChartDisplay,
 ): ChartSpec {
   const { query } = tile;
-  const chart = withDisplayDefaults(tile.chart, defaults);
+  const chart = withOwnTop(formatsByColumn(withDisplayDefaults(tile.chart, defaults), query), tile);
   const catalog = fields?.find((entry) => entry.dataset === tile.dataset);
   const measures = query.measures ?? [];
   const used = [
@@ -67,17 +68,15 @@ export function chartWithModel(
   if (query.by && !chart.labels?.period) labels.period = GRAIN_LABELS[query.by];
 
   const formats: Record<string, ValueFormat> = {};
-  for (const [index, name] of measures.entries()) {
+  for (const name of measures) {
     const format = catalog?.measures.find((measure) => measure.name === name)?.format;
-    // The chart's own `format` is its first measure's.
-    if (!format || chart.formats?.[name] || (index === 0 && chart.format)) continue;
+    if (!format || chart.formats?.[name]) continue;
     formats[name] = format;
   }
   // Columns a transform or calculation adds read as the measures they come from
   // (revenue_current, revenue_previous), a change with its sign.
   if (query.transforms?.length || query.calculations?.length) {
-    const first = measures[0] && chart.format ? { [measures[0]]: chart.format } : {};
-    const from = { ...formats, ...first, ...chart.formats };
+    const from = { ...formats, ...chart.formats };
     // What a chart chosen without the model's formats carries for them, which the model's replace.
     const plain = transformFormats(query, {});
     for (const [name, format] of Object.entries(transformFormats(query, from))) {

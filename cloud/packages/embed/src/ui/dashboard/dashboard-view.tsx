@@ -43,7 +43,7 @@ import { usePresentMode } from "./use-present-mode";
 import { AddTileButton } from "./tile-editor/add-tile-button";
 import type { TileEditorTab } from "./tile-editor/tile-editor";
 import { tileNarrowedBy, tileNotes } from "./tile-notes";
-import { usePrinting } from "./use-printing";
+import { PAPER_WIDTH, usePrinting } from "./use-printing";
 import { useTileFlip } from "./use-tile-flip";
 import { useTileOrder } from "./use-tile-order";
 import { useTileRuns } from "./use-tile-runs";
@@ -228,7 +228,7 @@ export function DashboardView({
   const words = actionLabels(noun, audience);
   const { ranAt, refreshedAt, refresh } = useTileRuns();
   const grid = useRef<HTMLDivElement>(null);
-  const { printing, print } = usePrinting(grid);
+  const { printing, print } = usePrinting(grid, canPrint && shortcuts);
   const [rowsOf, setRowsOf] = useState<ReadonlyMap<string, readonly Row[] | null>>(new Map());
   const busy = state.saving || state.stale;
   const defaults = useMemo(
@@ -329,6 +329,7 @@ export function DashboardView({
     <DashboardSourceProvider source={source}>
       <div
         data-print-root
+        style={printing ? { width: PAPER_WIDTH, flex: "none" } : undefined}
         className={
           presenting.present
             ? // Over the app's header, rail and chat: the dashboard alone on the screen.
@@ -427,6 +428,7 @@ export function DashboardView({
                 current={dashboard.revision}
                 viewing={viewing?.revision ?? null}
                 onView={history.view}
+                onClose={history.toggle}
               />
             ) : null}
             {viewing ? (

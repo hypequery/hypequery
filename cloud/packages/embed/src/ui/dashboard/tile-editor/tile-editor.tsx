@@ -5,7 +5,6 @@ import { RiAddLine as Add } from "@remixicon/react";
 import { resultFields, seriesNames, type AnswerSource, type Row } from "../../index";
 import { Button } from "../../button";
 import { describeFilter } from "../../describe-query";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../tabs";
 import {
@@ -83,7 +82,7 @@ import {
   showsTimeOptions,
   timeSummaries,
 } from "./result-controls";
-import { parseTimezone } from "./result-draft";
+import { parseTimezone, topValuesOf } from "./result-draft";
 import { OptionSection } from "./option-controls";
 import {
   MAX_FIELDS,
@@ -105,8 +104,10 @@ import {
   withoutMadeLabels,
   type FilteredMeasure,
   type TileDraft,
+  withoutTableSort,
 } from "./tile-draft";
 import { EditorActions } from "./editor-actions";
+import { EditorDialog } from "./editor-dialog";
 import { TileTitleField } from "./tile-title-field";
 import { TilePreview } from "./tile-preview";
 import { useDirty } from "./use-dirty";
@@ -220,6 +221,7 @@ export function TileEditorForm({
   const sortsRows =
     tile.chart.type === "table" ||
     Boolean(query.calculations?.length || query.transforms?.length || query.limitBy || query.other);
+  const savedLimit = initial?.query.limit !== undefined;
   const filteredByName = new Map(draft.filtered.map((entry) => [entry.name, entry] as const));
   // Calculation columns read from their measures' labels: "Revenue (7-day trailing)".
   const columnLabels = calculationColumnLabels(draft, modelLabel);
@@ -787,6 +789,18 @@ export function TileEditorForm({
             onTitle={(title) => setDraft({ ...draft, title })}
             onHidden={(hideTitle) => setDraft({ ...draft, hideTitle })}
           />
+          {chartType ? (
+            <SentenceRow word="Chart">
+              <ChartTypePicker
+                choices={chartChoices(query)}
+                current={chartType}
+                onPick={(type) => setDraft({ ...draft, chartType: type })}
+              />
+              <span className="text-base text-muted-foreground">
+                {CHART_TYPE_META[chartType].label}
+              </span>
+            </SentenceRow>
+          ) : null}
           <Tabs value={tab} onValueChange={(value) => setTab(value as TileEditorTab)}>
             <TabsList>
               {(pane ? (["filters", "data"] as const) : (["data", "filters"] as const)).map(
@@ -803,11 +817,9 @@ export function TileEditorForm({
                 {pane ? null : (
                   <>
                     {picksDataset ? (
-                      <SentenceRow word="From" label="Dataset">
-                        {datasetSelect}
-                      </SentenceRow>
+                      <SentenceRow word="Dataset">{datasetSelect}</SentenceRow>
                     ) : null}
-                    <SentenceRow word="Show" label="Measures">
+                    <SentenceRow word="Measures">
                       {chips(
                         draft.measures,
                         (name) => pick({ measures: without(draft.measures, name) }),
@@ -852,7 +864,7 @@ export function TileEditorForm({
                         />
                       </SentenceRow>
                     ))}
-                    <SentenceRow word="by" label="Group by">
+                    <SentenceRow word="Group by">
                       {chips(draft.dimensions, (name) =>
                         pick({ dimensions: without(draft.dimensions, name) }),
                       )}
@@ -868,7 +880,7 @@ export function TileEditorForm({
                   </>
                 )}
                 {catalog?.timeField || draft.by ? (
-                  <SentenceRow word={pane ? "Time" : "over"} label="Time" named={pane}>
+                  <SentenceRow word="Time">
                     <GrainPicker
                       grain={draft.by}
                       onGrain={(by) =>
@@ -886,7 +898,7 @@ export function TileEditorForm({
                     />
                   </SentenceRow>
                 ) : null}
-                <SentenceRow word={pane ? "Limit to" : "keep"} label="Top N" named={pane}>
+                <SentenceRow word="Limit to" label="Top N">
                   <TopControls
                     draft={draft}
                     fields={catalog}
@@ -895,28 +907,12 @@ export function TileEditorForm({
                     onChange={changeResult}
                   />
                 </SentenceRow>
-                <SentenceRow
-                  word={pane ? "Only where" : "only"}
-                  label="Conditions on results"
-                  named={pane}
-                >
+                <SentenceRow word="Only where" label="Conditions on results">
                   <HavingControls
                     draft={draft}
                     labelOf={(name) => draft.chart.labels?.[name] ?? labelOf(name)}
                     onHaving={(having) => changeResult({ having })}
                   />
-                </SentenceRow>
-                <SentenceRow word={pane ? "Chart" : "as"} label="Chart" named={pane}>
-                  <ChartTypePicker
-                    choices={chartChoices(query)}
-                    current={chartType}
-                    onPick={(type) => setDraft({ ...draft, chartType: type })}
-                  />
-                  {chartType ? (
-                    <span className="text-base text-muted-foreground">
-                      {CHART_TYPE_META[chartType].label}
-                    </span>
-                  ) : null}
                 </SentenceRow>
               </div>
               {chartType ? (
@@ -941,10 +937,12 @@ export function TileEditorForm({
                         .map((name) => ({ name, label: labelOf(name) }))
                     : null
                 }
-                sort={draft.orderBy[0] ?? null}
+                // A table may hold its sort apart from its query's; it wins, and one pick sets both.
+                sort={draft.chart.table?.sort ?? draft.orderBy[0] ?? null}
                 onSort={(sort) =>
                   setDraft({
                     ...draft,
+                    chart: withoutTableSort(draft.chart),
                     orderBy: sort
                       ? [
                           sort,
@@ -953,7 +951,12 @@ export function TileEditorForm({
                       : [],
                   })
                 }
-                limit={limitText}
+                // A chart's categories are limited by Top N; a limit already saved on one stays in reach.
+                limit={
+                  sortsRows || (savedLimit && topValuesOf(draft)?.other !== false)
+                    ? limitText
+                    : null
+                }
                 limitError={limit.error}
                 onLimit={(text) => {
                   setLimitText(text);
@@ -1028,9 +1031,6 @@ export function TileEditorForm({
                   fieldLabels={fieldLabels}
                   modelFormats={modelFormats}
                   seriesNames={seriesNames(drawn, previewRows, draft.by ?? undefined)}
-                  queryFields={[...resultFields(draft), ...measureColumns(draft)].filter(
-                    (field, index, all) => all.indexOf(field) === index,
-                  )}
                 />
               )}
             </TabsContent>
@@ -1113,50 +1113,34 @@ export function TileEditor({
   fieldPane?: boolean;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        // One size whatever the tile: the dialog never jumps as its content changes.
-        className={cn(
-          "flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6",
-          fieldPane && "max-w-7xl",
-        )}
-        // The dialog itself takes focus, not the title, which would select a saved one.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement | null)?.focus();
-        }}
-      >
-        <DialogHeader className="space-y-0.5">
-          <DialogTitle className="text-lg">
-            {title ?? (initial ? "Edit tile" : "Add tile")}
-          </DialogTitle>
-          {/* For screen readers: the dialog's purpose, not shown. */}
-          <DialogDescription className="sr-only">
-            Fields come from Published. The tile reruns its query for each viewer, with its own
-            filters and the dashboard&apos;s.
-          </DialogDescription>
-        </DialogHeader>
-        {open ? (
-          <TileEditorForm
-            fields={fields}
-            catalog={catalog}
-            initial={initial}
-            {...(initialTab ? { initialTab } : {})}
-            defaults={defaults}
-            dashboardFilters={dashboardFilters}
-            saveLabel={saveLabel}
-            source={source}
-            {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
-            fieldPane={fieldPane}
-            onSave={async (tile) => {
-              const saved = await onSave(tile);
-              // The editor stays open with what was picked when the save fails.
-              if (saved !== false) onOpenChange(false);
-              return saved;
-            }}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <EditorDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title ?? (initial ? "Edit tile" : "Add tile")}
+      description="Fields come from Published. The tile reruns its query for each viewer, with its own filters and the dashboard's."
+      wide={fieldPane}
+    >
+      {({ onDirty, close }) => (
+        <TileEditorForm
+          fields={fields}
+          catalog={catalog}
+          initial={initial}
+          {...(initialTab ? { initialTab } : {})}
+          defaults={defaults}
+          dashboardFilters={dashboardFilters}
+          saveLabel={saveLabel}
+          source={source}
+          {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
+          fieldPane={fieldPane}
+          onDirty={onDirty}
+          onSave={async (tile) => {
+            const saved = await onSave(tile);
+            // The editor stays open with what was picked when the save fails.
+            if (saved !== false) close();
+            return saved;
+          }}
+        />
+      )}
+    </EditorDialog>
   );
 }

@@ -48,13 +48,7 @@ export function KpiView({ spec, rows, grain, compact }: ChartViewProps) {
               <div className="mt-1 text-base text-muted-foreground">{labelOf(spec, measure)}</div>
             )}
             {kpiDeltas(spec, row, measure).map((delta) => (
-              <Delta
-                key={delta.column}
-                delta={delta}
-                format={format}
-                scale={scale}
-                compact={compact}
-              />
+              <Delta key={delta.column} delta={delta} format={format} scale={scale} />
             ))}
           </div>
         );
@@ -138,12 +132,10 @@ function Delta({
   delta,
   format,
   scale,
-  compact,
 }: {
   readonly delta: KpiDelta;
   readonly format: ChartSpec["format"];
   readonly scale: number;
-  readonly compact: boolean;
 }) {
   const { change, ratio, period } = delta;
   if (change === null)
@@ -154,14 +146,17 @@ function Delta({
     );
   const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
   // The arrow carries the sign. A percent changes by percentage points (40% to
-  // 42% is 2 pp, not 5%); otherwise a % when there is one to give, and,
-  // rising from nothing, the change itself.
+  // 42% is 2 pp, not 5%); otherwise a % when there is one to give. From
+  // nothing there is none, and the change would only repeat the number.
+  const fromNothing = ratio === null && change !== 0 && format?.kind !== "percent";
   const amount =
     format?.kind === "percent"
       ? `${formatValue(Math.abs(change) * scale * 100, { kind: "number", decimals: 1 })} pp`
       : ratio !== null
         ? formatValue(Math.abs(ratio), { kind: "percent", decimals: 1 })
-        : (compact ? formatCompact : formatValue)(Math.abs(change) * scale, format);
+        : fromNothing
+          ? `from ${formatValue(0, format)}`
+          : formatValue(0, format);
   return (
     <div
       data-slot="kpi-delta"
@@ -182,7 +177,7 @@ function Delta({
         </span>
         {amount}
       </span>
-      <span className="text-muted-foreground">vs {period}</span>
+      <span className="text-muted-foreground">{fromNothing ? `(${period})` : `vs ${period}`}</span>
     </div>
   );
 }

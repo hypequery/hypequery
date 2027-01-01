@@ -1,3 +1,4 @@
+import { formatsByColumn } from "../lib/chart-look";
 import { chartTypesFor, chooseChart } from "../lib/chart-rules";
 import { describeFilter } from "../../describe-query";
 import {
@@ -192,8 +193,16 @@ export function filteredName(measure: string, taken: Iterable<string>): string {
   for (let n = 1; ; n++) if (!used.has(`${base}_${n}`)) return `${base}_${n}`;
 }
 
-const lookOf = (chart: ChartSpec): ChartLook => {
-  const look: Partial<ChartSpec> = { ...chart };
+/** The look without the table's own sort, which the query's replaces. */
+export function withoutTableSort(look: ChartLook): ChartLook {
+  if (!look.table?.sort) return look;
+  const { sort: _sort, ...table } = look.table;
+  void _sort;
+  return { ...look, table };
+}
+
+const lookOf = (tile: AnalysisTile): ChartLook => {
+  const look: Partial<ChartSpec> = { ...formatsByColumn(tile.chart, tile.query) };
   delete look.type;
   delete look.y;
   delete look.additive;
@@ -278,7 +287,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
     fill: tile.query.fill ?? null,
     timezone: tile.query.timezone ?? null,
     chartType: tile.chart.type,
-    chart: lookOf(tile.chart),
+    chart: lookOf(tile),
     compare: tile.compare ?? null,
     ignoreFilters: tile.ignoreFilters ?? [],
     ignoreDateRange: tile.ignoreDateRange ?? false,

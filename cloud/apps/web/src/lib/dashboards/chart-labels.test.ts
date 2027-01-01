@@ -95,9 +95,11 @@ describe("a tile's chart with the data model", () => {
     );
     const chart = chartWithModel(pinned, fields);
     expect(chart.labels).toEqual({ revenue: "Net revenue", margin: "Margin" });
-    expect(chart.format).toEqual({ kind: "number" });
     // The chart's format is its first measure's; the second keeps its own.
-    expect(chart.formats).toEqual({ margin: { kind: "number", decimals: 2 } });
+    expect(chart.formats).toEqual({
+      revenue: { kind: "number" },
+      margin: { kind: "number", decimals: 2 },
+    });
   });
 
   it("formats a compare's columns as its measure, and its change percent as a percent", () => {

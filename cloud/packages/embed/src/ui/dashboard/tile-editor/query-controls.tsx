@@ -81,7 +81,8 @@ export function MoreOptions({
   sortFields: readonly { readonly name: string; readonly label: string }[] | null;
   sort: Sort | null;
   onSort: (sort: Sort | null) => void;
-  limit: string;
+  /** The row limit as typed; null where one would cut nothing the chart lists. */
+  limit: string | null;
   limitError: string | null;
   onLimit: (text: string) => void;
   /** What the options below say is set, e.g. "Europe/Madrid", for the folded summary. */
@@ -90,17 +91,17 @@ export function MoreOptions({
   children?: ReactNode;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(
-    Boolean((sortFields && sort) || limit.trim() || summaries.length),
-  );
+  const rows = limit?.trim();
+  const [open, setOpen] = useState(Boolean((sortFields && sort) || rows || summaries.length));
   const sortLabel = sortFields?.find((field) => field.name === sort?.field)?.label;
   const summary = [
     sortLabel ? `Sorted by ${sortLabel} ${sort?.direction === "asc" ? "↑" : "↓"}` : null,
-    limit.trim() && !limitError ? `${limit.trim()} rows` : null,
+    rows && !limitError ? `${rows} rows` : null,
     ...summaries,
   ]
     .filter(Boolean)
     .join(" · ");
+  if (!sortFields && limit === null && !children) return null;
   return (
     <Collapsible open={open || Boolean(limitError)} onOpenChange={setOpen}>
       <CollapsibleTrigger asChild>
@@ -180,21 +181,23 @@ export function MoreOptions({
               </Select>
             </div>
           ) : null}
-          <div className="flex items-center gap-1.5">
-            <label htmlFor={`${id}-limit`} className="text-muted-foreground">
-              Row limit
-            </label>
-            <Input
-              id={`${id}-limit`}
-              inputMode="numeric"
-              placeholder="None"
-              className="h-7 w-20 px-2 text-base"
-              value={limit}
-              aria-invalid={limitError ? true : undefined}
-              aria-describedby={limitError ? `${id}-limit-error` : undefined}
-              onChange={(event) => onLimit(event.target.value)}
-            />
-          </div>
+          {limit === null ? null : (
+            <div className="flex items-center gap-1.5">
+              <label htmlFor={`${id}-limit`} className="text-muted-foreground">
+                Row limit
+              </label>
+              <Input
+                id={`${id}-limit`}
+                inputMode="numeric"
+                placeholder="None"
+                className="h-7 w-20 px-2 text-base"
+                value={limit}
+                aria-invalid={limitError ? true : undefined}
+                aria-describedby={limitError ? `${id}-limit-error` : undefined}
+                onChange={(event) => onLimit(event.target.value)}
+              />
+            </div>
+          )}
         </div>
         {limitError ? (
           <p id={`${id}-limit-error`} className="pt-1 text-xs text-destructive">

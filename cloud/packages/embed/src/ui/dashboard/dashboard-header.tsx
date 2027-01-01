@@ -66,7 +66,7 @@ export function DashboardHeader({
           </div>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-1">{children}</div>
+      <div className="flex shrink-0 items-center gap-1 print:hidden">{children}</div>
     </header>
   );
 }

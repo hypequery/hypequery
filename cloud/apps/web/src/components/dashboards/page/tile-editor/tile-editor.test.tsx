@@ -76,7 +76,7 @@ function source() {
 const user = () => userEvent.setup({ delay: null });
 const chartTypes = () =>
   within(screen.getByRole("group", { name: "Chart type" }))
-    .queryAllByRole("button")
+    .getAllByRole("button")
     .map((button) => button.getAttribute("aria-label"));
 /** The picked fields' chips in a sentence row, by their remove buttons. */
 const chips = (row: string) =>
@@ -180,7 +180,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
     // One dataset: nothing to choose. No time field: no grain.
     expect(screen.queryByRole("combobox", { name: "Dataset" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Time grain" })).toBeNull();
-    expect(chartTypes()).toEqual([]);
+    expect(screen.queryByRole("group", { name: "Chart type" })).toBeNull();
     await addField(actor, "measure", "Customers");
     expect(chartTypes()).toEqual(["Number", "Table"]);
     await addField(actor, "group", "Segment");
@@ -214,10 +214,10 @@ describe("the tile editor", { timeout: 20_000 }, () => {
     await actor.click(screen.getByRole("button", { name: "Add tile" }));
     await addField(actor, "measure", "Revenue");
     await addField(actor, "group", "Region");
-    await actor.click(screen.getByRole("button", { name: /More options/ }));
-    // Bars order themselves; only a table shows the query's own order.
-    expect(screen.queryByRole("combobox", { name: "Sort by" })).toBeNull();
+    // Bars order themselves and take a Top N; only a table has the query's own order and rows.
+    expect(screen.queryByRole("button", { name: /More options/ })).toBeNull();
     await actor.click(screen.getByRole("button", { name: "Table" }));
+    await actor.click(screen.getByRole("button", { name: /More options/ }));
     await actor.click(screen.getByRole("combobox", { name: "Sort by" }));
     await actor.click(await screen.findByRole("option", { name: "Revenue" }));
     await actor.type(screen.getByRole("textbox", { name: "Row limit" }), "10");
@@ -249,6 +249,63 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       chart: { type: "table" },
     });
     await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+  });
+
+  it("has one sort for a table, and one Top N for a chart, whichever way each was saved", async () => {
+    const actor = user();
+    const onSave = vi.fn();
+    const table: AnalysisTile = {
+      id: "t",
+      title: "T",
+      dataset: "orders",
+      query: { measures: ["revenue"], dimensions: ["region"] },
+      chart: { type: "table", table: { sort: { field: "region", direction: "asc" } } },
+    };
+    open({ initial: table, onSave });
+    expect(screen.getByRole("combobox", { name: "Sort by" }).textContent).toBe("Region");
+    await actor.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await actor.click(await screen.findByRole("option", { name: "Revenue" }));
+    await actor.click(screen.getByRole("button", { name: "Save tile" }));
+    // The table's own sort would win over the one just picked.
+    expect(onSave.mock.calls[0]![0].chart.table ?? {}).not.toHaveProperty("sort");
+    expect(onSave.mock.calls[0]![0].query.orderBy).toEqual([
+      { field: "revenue", direction: "asc" },
+    ]);
+
+    cleanup();
+    open({
+      initial: {
+        ...table,
+        chart: { type: "bar", x: "region", y: ["revenue"], display: { topN: 8 } },
+      },
+      onSave,
+    });
+    const top = screen.getByRole("group", { name: "Top values" });
+    expect((within(top).getByRole("textbox") as HTMLInputElement).value).toBe("8");
+    await actor.click(within(top).getByRole("button", { name: "Remove top values" }));
+    await actor.click(screen.getByRole("button", { name: "Save tile" }));
+    expect(onSave.mock.calls[1]![0].chart.display ?? {}).not.toHaveProperty("topN");
+  });
+
+  it("asks before closing with changes, and closes at once without any", async () => {
+    const actor = user();
+    const onSave = vi.fn();
+    render(<AddTileButton fields={fields} source={source()} onAdd={onSave} />);
+    const start = () => actor.click(screen.getByRole("button", { name: "Add tile" }));
+    await start();
+    await actor.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+    await start();
+    await addField(actor, "measure", "Revenue");
+    await actor.keyboard("{Escape}");
+    await actor.click(await screen.findByRole("button", { name: "Apply changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await start();
+    await addField(actor, "measure", "Revenue");
+    await actor.keyboard("{Escape}");
+    await actor.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it("never queries an empty tile", async () => {
@@ -304,7 +361,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
         type: "line",
         x: "period",
         y: ["revenue"],
-        format: { kind: "currency", currency: "USD" },
+        formats: { revenue: { kind: "currency", currency: "USD" } },
       },
     });
   });
@@ -780,7 +837,6 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       // "is not" negates a condition where the filter takes it.
       await actor.click(screen.getByRole("button", { name: "Country filter: condition is" }));
       await actor.click(await screen.findByRole("menuitemradio", { name: "is not" }));
-      await actor.keyboard("{Escape}");
       await save(actor);
       expect(onSave.mock.calls[0]![0].query.filters).toEqual([
         {

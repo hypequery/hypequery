@@ -131,6 +131,64 @@ const queryShape = {
 /** The chart answer cards take (`run_query`): one shape for chat and tiles (AN-V1). */
 const chartShape = CHART_INPUT_SHAPE;
 
+/** The chart an edit changes: every option may also be null, back to its default. */
+const chartPatchShape = {
+  ...CHART_INPUT_SHAPE,
+  description:
+    "Merged over the tile's chart, option by option, so send only what changes. null puts an option back to its default: " +
+    '{"display":{"yAxis":{"max":null},"topN":null,"colors":{"Revenue":null}},"referenceLines":null}.',
+  properties: Object.fromEntries(
+    Object.entries(CHART_INPUT_SHAPE.properties).map(([name, shape]) => [
+      name,
+      {
+        ...shape,
+        type: [shape.type, "null"],
+        ...("enum" in shape ? { enum: [...shape.enum, null] } : {}),
+      },
+    ]),
+  ),
+};
+
+/** How a tile sits on the dashboard, besides what it shows: on a new tile and an edit alike. */
+const tileSettingsShape = {
+  hideTitle: {
+    type: "boolean",
+    description: "Whether the tile shows without its title; false shows it again.",
+  },
+  compare: {
+    type: ["string", "null"],
+    enum: ["previous-period", "previous-year", null],
+    description:
+      "Sets the whole tile beside its earlier period, whatever date range the dashboard shows: a chart along time draws it dashed, a number shows its change. " +
+      "Needs no calculation, so prefer it to chart.compare. null stops comparing.",
+  },
+  ignoreFilters: {
+    type: "array",
+    items: { type: "string" },
+    description:
+      "Dashboard filter names this tile ignores, e.g. for an all-regions total; [] takes them all.",
+  },
+  ignoreDateRange: {
+    type: "boolean",
+    description: "Whether the dashboard's date range skips this tile.",
+  },
+  ignoreDashboardFilters: {
+    type: "boolean",
+    description:
+      "Whether every dashboard filter, the date range included, skips this tile, now and as filters are added; false takes them again. Prefer it to listing each filter in ignoreFilters.",
+  },
+  layout: {
+    type: "object",
+    description:
+      "The tile's size, merged over its current one: w columns of a 4-column grid (1 quarter to 4 full width), h 1 normal or 2 tall, or height its chart's height in pixels (80-900). Left out, a new tile sizes by its chart type.",
+    properties: {
+      w: { type: "integer", enum: [1, 2, 3, 4] },
+      h: { type: "integer", enum: [1, 2] },
+      height: { type: "integer", minimum: 80, maximum: 900 },
+    },
+  },
+} as const;
+
 const tileShape = {
   type: "object",
   required: ["title", "dataset", "query"],
@@ -139,6 +197,7 @@ const tileShape = {
     dataset: { type: "string", description: "A dataset name from the catalog." },
     query: queryShape,
     chart: chartShape,
+    ...tileSettingsShape,
   },
 } as const;
 
@@ -197,40 +256,17 @@ const operationShapes = [
       op: { const: "update_tile" },
       tileId: tileIdShape,
       title: { type: "string" },
+      dataset: {
+        type: "string",
+        description: "To move the tile to another dataset; send the query for it too.",
+      },
       query: {
         ...queryShape,
         description:
-          "Replaces the whole query. Its filters are this tile's own, and hold together with the dashboard's.",
+          "Replaces the whole query, so send all of it, what stays the same included. Its filters are this tile's own, and hold together with the dashboard's.",
       },
-      chart: {
-        ...chartShape,
-        description: "Merged over the tile's chart: display and table options merge.",
-      },
-      ignoreFilters: {
-        type: "array",
-        items: { type: "string" },
-        description:
-          "Dashboard filter names this tile ignores, e.g. for an all-regions total; [] takes them all.",
-      },
-      ignoreDateRange: {
-        type: "boolean",
-        description: "Whether the dashboard's date range skips this tile.",
-      },
-      ignoreDashboardFilters: {
-        type: "boolean",
-        description:
-          "Whether every dashboard filter, the date range included, skips this tile, now and as filters are added; false takes them again. Prefer it to listing each filter in ignoreFilters.",
-      },
-      layout: {
-        type: "object",
-        description:
-          "The tile's size, merged over its current one: w columns of a 4-column grid (1 quarter to 4 full width), h 1 normal or 2 tall, or height its chart's height in pixels (80-900).",
-        properties: {
-          w: { type: "integer", enum: [1, 2, 3, 4] },
-          h: { type: "integer", enum: [1, 2] },
-          height: { type: "integer", minimum: 80, maximum: 900 },
-        },
-      },
+      chart: chartPatchShape,
+      ...tileSettingsShape,
     },
   },
   {
@@ -322,7 +358,8 @@ const operationShapes = [
     type: "object",
     required: ["op", "display"],
     description:
-      "Sets display defaults every chart on the dashboard takes unless a tile sets its own (same fields as a chart's display), or null to clear them.",
+      "Changes the display defaults every chart on the dashboard takes unless a tile sets its own (same fields as a chart's display). " +
+      "Merged option by option like a tile's chart: an option set to null goes back to its default, and display null clears them all.",
     properties: {
       op: { const: "set_display" },
       display: { type: ["object", "null"] },

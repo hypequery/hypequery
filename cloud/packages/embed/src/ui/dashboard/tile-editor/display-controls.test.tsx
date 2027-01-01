@@ -110,10 +110,10 @@ describe("a tile's display options over its dashboard's", () => {
     const { rerender } = render(
       <DisplayOptionsForm type="combo" display={{}} onDisplay={() => {}} />,
     );
-    expect(screen.queryByRole("textbox", { name: "Categories shown" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Category order" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Line shape" })).toBeNull();
     rerender(<DisplayOptionsForm type="combo" overTime display={{}} onDisplay={() => {}} />);
-    expect(screen.queryByRole("textbox", { name: "Categories shown" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Category order" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Line shape" })).toBeTruthy();
   });
 });

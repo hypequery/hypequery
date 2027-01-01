@@ -336,7 +336,7 @@ const valueFormatSchema = z
   .strict();
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const axisSchema = z
+export const axisSchema = z
   .object({
     show: z.boolean().optional(),
     title: z.string().trim().max(60).optional(),

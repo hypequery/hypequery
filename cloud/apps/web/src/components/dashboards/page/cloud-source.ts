@@ -1,5 +1,6 @@
 import type {
   AnalysisTile,
+  DashboardResult,
   DashboardSource,
   TileResult,
   TileRun,
@@ -13,13 +14,22 @@ import { downloadFile } from "@/lib/dashboards/download-result";
 import { requestLogHref } from "@/lib/request-logs/request-id";
 import {
   duplicateDashboard,
+  listDashboardVersions,
   readDashboard,
+  readDashboardVersion,
   restoreDashboardVersion,
   saveDashboard,
 } from "@/lib/dashboards/client";
 import { shareDashboard } from "../share-dashboard";
 import { draftFetch, draftJson } from "@/lib/semantic-draft/client/fetch";
 import { viewBody } from "@hypequery/embed/internal/dashboard-lib/tile-query";
+
+/** What a read gave, or its refusal thrown: version history shows it with a retry. */
+async function valueOf<T>(read: Promise<DashboardResult<T>>): Promise<T> {
+  const result = await read;
+  if (!result.ok) throw new Error(result.message);
+  return result.value;
+}
 
 /** Runs one tile on the server as the member: a saved tile, or a draft as it stands. */
 export async function fetchTile(
@@ -108,6 +118,10 @@ export function cloudDashboardSource(
     save: (id, document, expectedRevision) => saveDashboard(id, document, expectedRevision),
     restore: (id, revision, expectedRevision) =>
       restoreDashboardVersion(id, revision, expectedRevision),
+    versions: {
+      list: (id) => valueOf(listDashboardVersions(id)),
+      read: (id, revision) => valueOf(readDashboardVersion(id, revision)),
+    },
     setShared: (id, shared) => shareDashboard(id, shared),
     duplicate: (id) => duplicateDashboard(id),
     download: (dashboardId, tile, view, format) =>
