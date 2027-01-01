@@ -405,12 +405,7 @@ export function CustomerAccess({
           description="Your server uses it to call hypequery."
           done={mode === "jwt" || Boolean(view.access.credential?.active)}
         >
-          <ServerKey
-            mode={mode}
-            view={view}
-            canManage={canManage}
-            onSaved={(access) => void recorded(access)}
-          />
+          <ServerKey mode={mode} credential={view.access.credential} />
         </AccessStep>
 
         <AccessStep number={4} layout={layout} title="How customers are registered" done={true}>

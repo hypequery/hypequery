@@ -210,6 +210,53 @@ describe("Customer access (real Postgres)", () => {
     expect(mocks.dispatchDatasetRequest).not.toHaveBeenCalled();
   });
 
+  it("uses the newest live key from Keys that may name any customer", async () => {
+    const key = async (
+      label: string,
+      tenantAuthority: NonNullable<
+        Parameters<typeof createGatewayCredential>[0]["tenantAuthority"]
+      >,
+    ) =>
+      (
+        await createGatewayCredential({
+          projectId: acme.staging.id,
+          createdByUserId: acme.ownerId,
+          label,
+          roles: [],
+          scopes: [],
+          tenantAuthority,
+        })
+      ).id;
+    const used = async () => (await readCustomerAccess(acme.staging.id)).credential;
+    await saveCustomerAccessMode(acme.staging.id, { mode: "backend", userId: acme.ownerId });
+
+    // A key limited to some customers can't name the one being tested.
+    await key("one customer", { kind: "bound", tenants: ["northwind"] });
+    expect(await used()).toBeNull();
+
+    const first = await key("first", { kind: "trusted-server" });
+    expect(await used()).toMatchObject({ id: first, active: true });
+    const second = await key("second", { kind: "trusted-server" });
+    expect(await used()).toMatchObject({ id: second });
+
+    // A recorded key keeps its place while it's live, then the next one takes over.
+    await saveCustomerAccessMode(acme.staging.id, {
+      mode: "backend",
+      userId: acme.ownerId,
+      credentialId: first,
+    });
+    expect(await used()).toMatchObject({ id: first });
+    await revokeGatewayCredential(acme.staging.id, first);
+    expect(await used()).toMatchObject({ id: second, active: true });
+    await revokeGatewayCredential(acme.staging.id, second);
+    expect(await used()).toMatchObject({ id: first, active: false });
+
+    // Customers' own tokens need no server key.
+    await saveCustomerAccessMode(acme.staging.id, { mode: "jwt", userId: acme.ownerId });
+    await key("third", { kind: "trusted-server" });
+    expect(await used()).toMatchObject({ id: first });
+  });
+
   describe("with customer JWTs and the credential the app keeps", () => {
     beforeAll(async () => {
       const [set] = await db.query.embedPermissionSets.findMany({

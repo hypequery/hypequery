@@ -1,14 +1,46 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { embedSettings, gatewayCredentials } from "@/db/schema";
-import { isLiveCredential } from "@/lib/gateway-credentials/store";
+import { isLiveCredential, liveCredential } from "@/lib/gateway-credentials/store";
 import { auditActingFor, withVia } from "@/lib/audit/acting";
 import { atomically, auditEventForProject } from "@/lib/audit/store";
-import { chosenAccessMode, type AcceptedAccessMode } from "./access-mode";
+import { KEY_ACCESS_MODES, chosenAccessMode, type AcceptedAccessMode } from "./access-mode";
+
+const SERVER_KEY_COLUMNS = {
+  id: gatewayCredentials.id,
+  label: gatewayCredentials.label,
+  tokenPrefix: gatewayCredentials.tokenPrefix,
+  revokedAt: gatewayCredentials.revokedAt,
+  expiresAt: gatewayCredentials.expiresAt,
+};
 
 /**
- * What Customer access step 2 recorded for a project, and the server key
- * it created when the mode needs one. Null fields until a mode is chosen.
+ * The newest live API key made on the Keys page that may name any customer.
+ * Never a key limited to some customers, an MCP sign-in, or one the app keeps
+ * for itself.
+ */
+async function newestServerKey(projectId: string) {
+  const [key] = await db
+    .select(SERVER_KEY_COLUMNS)
+    .from(gatewayCredentials)
+    .where(
+      and(
+        eq(gatewayCredentials.projectId, projectId),
+        eq(gatewayCredentials.kind, "server"),
+        isNull(gatewayCredentials.managedBy),
+        sql`${gatewayCredentials.tenantAuthority}->>'kind' = 'trusted-server'`,
+        liveCredential(),
+      ),
+    )
+    .orderBy(desc(gatewayCredentials.createdAt), desc(gatewayCredentials.id))
+    .limit(1);
+  return key ?? null;
+}
+
+/**
+ * How a project's app knows who's signed in, and the server key it uses when
+ * the mode needs one: the recorded key while it's live, otherwise the newest
+ * that fits. Null fields until a mode is chosen.
  */
 export async function readCustomerAccess(projectId: string) {
   const [row] = await db
@@ -16,13 +48,7 @@ export async function readCustomerAccess(projectId: string) {
       mode: embedSettings.accessMode,
       completedAt: embedSettings.accessCompletedAt,
       completedByUserId: embedSettings.accessCompletedByUserId,
-      credential: {
-        id: gatewayCredentials.id,
-        label: gatewayCredentials.label,
-        tokenPrefix: gatewayCredentials.tokenPrefix,
-        revokedAt: gatewayCredentials.revokedAt,
-        expiresAt: gatewayCredentials.expiresAt,
-      },
+      credential: SERVER_KEY_COLUMNS,
     })
     .from(embedSettings)
     .leftJoin(
@@ -34,8 +60,12 @@ export async function readCustomerAccess(projectId: string) {
     )
     .where(eq(embedSettings.projectId, projectId))
     .limit(1);
-  const credential = row?.credential ?? null;
   const mode = chosenAccessMode(row?.mode ?? null);
+  const recorded = row?.credential ?? null;
+  const credential =
+    mode !== null && KEY_ACCESS_MODES.has(mode) && !(recorded && isLiveCredential(recorded))
+      ? ((await newestServerKey(projectId)) ?? recorded)
+      : recorded;
   return {
     mode,
     completedAt: mode === null ? null : (row?.completedAt ?? null),

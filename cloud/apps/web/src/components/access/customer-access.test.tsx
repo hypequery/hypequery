@@ -229,20 +229,11 @@ describe("Customer access", () => {
     expect(prompt.textContent).toContain(`POST ${ORIGIN}/api/analytics/datasets/orders/query`);
   });
 
-  it("creates the minting key once and shows the token route, never in the prompt", async () => {
+  it("saves the choice, and sends people to Keys for the server key", async () => {
     const user = userEvent.setup();
-    const credential = {
-      id: "key-1",
-      label: "Token minting (Customers)",
-      tokenPrefix: "hqgw_v1_ab…",
-      active: true,
-    };
     const calls = server({
       ...base(),
-      "PUT /api/embed/access": (init: RequestInit | undefined) =>
-        JSON.parse(String(init?.body)).key
-          ? { access: view("minted", credential).access, token: "hqgw_v1_secret" }
-          : { access: view("minted").access },
+      "PUT /api/embed/access": { access: view("minted").access },
     });
     render(<CustomerAccess canManage />);
     const minted = await screen.findByRole("radio", { name: /Tokens from your server/ });
@@ -253,25 +244,22 @@ describe("Customer access", () => {
     ).toContain(
       "https://hypequery.com/docs/cloud/customer-access#choose-how-your-app-identifies-users",
     );
-    // Every control is there from the start; the key waits for a saved choice.
-    const createKey = screen.getByRole("button", { name: "Create server key" });
+    // Keys are only created on the Keys page.
+    expect(screen.getByRole("link", { name: "Create a key" }).getAttribute("href")).toBe(
+      "/settings/keys",
+    );
+    expect(screen.queryByRole("button", { name: /server key/i })).toBeNull();
     const save = screen.getByRole("button", { name: "Save" });
-    expect(createKey).toHaveProperty("disabled", true);
     expect(save).toHaveProperty("disabled", true);
     expect(screen.getByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
     await user.click(minted);
     await user.click(save);
-    await waitFor(() => expect(createKey).toHaveProperty("disabled", false));
-    expect(toast.success).toHaveBeenCalledWith("Customer access saved");
-    await user.click(createKey);
-    expect(await screen.findByText("hqgw_v1_secret")).toBeTruthy();
-    expect(screen.getByText(/hypequery can't show it again/)).toBeTruthy();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Customer access saved"));
     expect(
       calls.filter((call) => call.key === "PUT /api/embed/access").map((call) => call.body),
-    ).toEqual([{ mode: "minted" }, { mode: "minted", key: { roles: [], scopes: [] } }]);
+    ).toEqual([{ mode: "minted" }]);
     expect(await screen.findByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
     const prompt = screen.getByText(/Add a server route that gives each signed-in user/);
-    expect(prompt.textContent).not.toContain("hqgw_v1_secret");
     expect(prompt.textContent).toContain('"permissionSet": "all-datasets"');
   });
 

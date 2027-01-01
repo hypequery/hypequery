@@ -84,7 +84,7 @@ export function describeProveFailure(failure: ProveFailure): string {
     case "tenant-disabled":
       return `"${failure.tenantId}" is disabled, so its users are refused. Enable it in your customers first.`;
     case "tenant-not-allowed-by-key":
-      return `The server key can't name "${failure.tenantId}": it is bound to other customers. Create a new one under Server key.`;
+      return `The server key can't name "${failure.tenantId}": it only works for other customers. Create one for any customer in Keys.`;
     case "origin-not-listed":
       return `${failure.origin} isn't an allowed origin, so browsers there are refused. Add it under Where your app runs.`;
     case "permission-set-missing":
@@ -94,9 +94,9 @@ export function describeProveFailure(failure: ProveFailure): string {
     case "dataset-not-in-permission-set":
       return `The permission set doesn't include ${failure.dataset}, so its users can't query it. Choose a set that covers it, or use All datasets.`;
     case "server-key-missing":
-      return "There is no server key for this option yet. Create one under Server key.";
+      return "There is no server key yet. Create one for any customer in Keys.";
     case "server-key-revoked":
-      return "The server key for this option was revoked or has expired. Create a new one under Server key.";
+      return "The server key was revoked or has expired. Create a new one in Keys.";
     case "signing-not-configured":
       return "This hypequery deployment can't sign tokens (EMBED_TOKEN_SIGNING_KEYS isn't set). Ask whoever runs it to configure embed signing keys.";
     case "token-rejected":
