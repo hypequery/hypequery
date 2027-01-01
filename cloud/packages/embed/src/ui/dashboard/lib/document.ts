@@ -494,8 +494,6 @@ export const chartSpecSchema = z
 
 /** A tile's chart height in pixels, when dragged to its own size. */
 export const MIN_TILE_HEIGHT = 80;
-/** A small tile's chart height: the S of a tile's S, M and T heights. */
-export const SMALL_TILE_HEIGHT = 140;
 export const MAX_TILE_HEIGHT = 900;
 
 /**

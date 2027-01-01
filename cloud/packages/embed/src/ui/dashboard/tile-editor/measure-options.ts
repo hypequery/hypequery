@@ -57,7 +57,7 @@ export type OptionContext = {
   readonly shapes?: MeasureShapes;
   /** How many calculations the query holds, filtered measures included. */
   readonly count: number;
-  /** The tile compares itself from its ⋯ menu. */
+  /** The whole tile is compared already (`TileDraft.compare`). */
   readonly compared: boolean;
   readonly conditions: number;
   readonly limited: boolean;

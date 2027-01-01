@@ -15,7 +15,7 @@ import {
   type TileFilter,
 } from "../lib/document";
 import { chartWithModel, withDisplayDefaults } from "../lib/chart-labels";
-import type { DashboardDatasetFilters } from "../lib/tile-query";
+import { comparesTotal, type DashboardDatasetFilters } from "../lib/tile-query";
 import { useDashboardSource } from "../source";
 import { valueLoader } from "../filters/value-loader";
 import { TileDisplayOptions } from "./display-controls";
@@ -46,7 +46,7 @@ import { GrainPicker, MoreOptions } from "./query-controls";
 import { CalculationControls } from "./calculation-controls";
 import type { QueryCalculation } from "../lib/calculations";
 import { withMeasureFilter, withoutMeasure, withoutMeasureFilter } from "./measure-filter";
-import { MeasureOptionsPanel } from "./measure-options-panel";
+import { MeasureOptionsPanel, type WholeTileCompare } from "./measure-options-panel";
 import {
   SaveAsMeasureButton,
   filterSaveReason,
@@ -330,7 +330,7 @@ export function TileEditorForm({
     taken: takenColumns,
     shapes: measureShapes(catalog?.measures),
     count: draft.filtered.length + draft.calculations.length,
-    compared: Boolean(initial?.compare),
+    compared: Boolean(tile.compare),
     conditions: draft.having.length,
     limited: draft.limit !== null,
     joined: joinedMeasures.has(column),
@@ -352,6 +352,30 @@ export function TileEditorForm({
         }),
     };
   };
+  // A number over its range is compared as a whole, and so is a chart saved that way
+  // until it's set to None; otherwise each measure is compared on its own.
+  const wholeTile: WholeTileCompare | undefined =
+    tile.compare || comparesTotal(tile)
+      ? {
+          value: tile.compare
+            ? tile.compare === "previous-year"
+              ? "previousYear"
+              : "previousPeriod"
+            : null,
+          reason:
+            comparesTotal(tile) && !filterCatalog?.dateFilter
+              ? "Needs a date range, and this dataset has no date to filter by."
+              : null,
+          onChange: (to) =>
+            pick({
+              compare: to ? (to === "previousYear" ? "previous-year" : "previous-period") : null,
+            }),
+        }
+      : undefined;
+  const summaryOf = (column: string) => {
+    const options = measureOptionsOf(draft.calculations, column);
+    return optionSummary(wholeTile ? { ...options, compare: wholeTile.value } : options, draft.by);
+  };
   const measureOptionsFor = (column: string) =>
     missing.includes(column)
       ? undefined
@@ -360,13 +384,14 @@ export function TileEditorForm({
             const saving = filteredSaving(column);
             return saving ? <SaveAsMeasureButton action={saving} onDone={close} /> : null;
           },
-          summary: optionSummary(measureOptionsOf(draft.calculations, column), draft.by),
+          summary: summaryOf(column),
           content: (
             <MeasureOptionsPanel
               column={column}
               context={optionContext(column)}
               partitions={[...draft.dimensions, ...(draft.by ? ["period"] : [])]}
               labelOf={columnLabelOf}
+              wholeTile={wholeTile}
               onCalculations={(calculations) => pick({ calculations })}
             />
           ),
@@ -615,7 +640,7 @@ export function TileEditorForm({
       limited={draft.limit !== null}
       timeField={Boolean(catalog?.timeField)}
       count={draft.filtered.length + draft.calculations.length}
-      compared={Boolean(initial?.compare)}
+      compared={Boolean(tile.compare)}
       held={new Set((query.calculations ?? []).map((entry) => entry.name))}
       missing={missing}
       taken={takenColumns}

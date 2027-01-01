@@ -2,14 +2,14 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { RiDraggable as Grip, RiFilter3Line as FilterIcon } from "@remixicon/react";
-import { ChartTypeMenu, ExportMenu, viewsFor, type Row } from "../index";
+import { ExportMenu, type Row } from "../index";
 import { Button } from "../button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../tooltip";
 import type { AnalysisTile, ChartDisplay } from "./lib/document";
 import type { DashboardEdit } from "./lib/edits";
 import type { DashboardDatasetFields } from "./lib/field-catalog";
 import { DASHBOARD_PALETTES, themeCss, type PaletteKey } from "./lib/theme";
-import { comparesTotal, takesCompare, type DashboardDatasetFilters } from "./lib/tile-query";
+import type { DashboardDatasetFilters } from "./lib/tile-query";
 import { cn } from "../utils";
 import { dropSide, type TileDrag } from "./tile-drag";
 import { TileEditor, type TileEditorTab } from "./tile-editor/tile-editor";
@@ -56,14 +56,12 @@ function TilePalette({
 }
 
 /**
- * A tile's frame: its title, then its chart switch and menu (shown on hover
+ * A tile's frame: its title, then its download and menu (shown on hover
  * or focus, always on touch) around the body (data, or why it can't run).
  * The owner drags it by its grip to reorder and by its corner to resize.
  */
 export function DashboardTile({
   tile,
-  index,
-  count,
   canEdit,
   busy,
   note,
@@ -73,7 +71,6 @@ export function DashboardTile({
   fields,
   catalog,
   defaults,
-  broken = false,
   enterDelayMs,
   rows,
   download,
@@ -84,8 +81,6 @@ export function DashboardTile({
   children,
 }: {
   tile: AnalysisTile;
-  index: number;
-  count: number;
   canEdit: boolean;
   busy: boolean;
   /** A quiet line under the title, e.g. that the date range doesn't apply. */
@@ -102,8 +97,6 @@ export function DashboardTile({
   catalog?: readonly DashboardDatasetFilters[];
   /** The dashboard's display defaults, for the editor's preview. */
   defaults?: ChartDisplay;
-  /** Published can't run it, so there is no chart to switch; Edit tile fixes it. */
-  broken?: boolean;
   /** Fades the tile in after this delay: it was just added while the chat builds. */
   enterDelayMs?: number;
   /** The rows the tile drew: its picture's, and its downloads' without `download`. */
@@ -122,13 +115,10 @@ export function DashboardTile({
 }) {
   const [changing, setChanging] = useState<TileEditorTab | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [switchOpen, setSwitchOpen] = useState(false);
   const section = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const resize = useTileResize(tile, section, onEdit);
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
-  // A chart the rules would draw differently still shows as what it is.
-  const choices = viewsFor(tile.query, tile.chart.type);
   const sized = resize.preview;
   const hidden = Boolean(tile.hideTitle);
   const bare = hidden && !filterNote && !note;
@@ -250,7 +240,7 @@ export function DashboardTile({
           className={cn(
             "-mr-1.5 flex shrink-0 items-center transition-opacity print:hidden",
             bare && "rounded-md bg-card",
-            menuOpen || switchOpen
+            menuOpen
               ? "opacity-100"
               : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 [@media(hover:none)]:opacity-100",
           )}
@@ -266,28 +256,9 @@ export function DashboardTile({
               {...(download ? { download } : {})}
             />
           ) : null}
-          {canEdit && choices.length > 1 && !broken ? (
-            // Switches between the types the chart rules keep for its query, saved to the dashboard.
-            <ChartTypeMenu
-              views={choices}
-              view={tile.chart.type}
-              onChange={(type) => {
-                if (type !== tile.chart.type)
-                  onEdit({ op: "set_tile_chart", tileId: tile.id, type });
-              }}
-              label={(name) => `Chart: ${name}`}
-              listLabel={`Show ${tile.title} as`}
-              title="Chart type"
-              disabled={busy}
-              open={switchOpen}
-              onOpenChange={setSwitchOpen}
-            />
-          ) : null}
           {canEdit ? (
             <TileMenu
               tile={tile}
-              index={index}
-              count={count}
               disabled={busy}
               open={menuOpen}
               onOpenChange={setMenuOpen}
@@ -295,12 +266,6 @@ export function DashboardTile({
                 fields ? (tab) => (onOpenEditor ? onOpenEditor(tab) : setChanging(tab)) : undefined
               }
               onEdit={onEdit}
-              // A number compares one range with the one before: its dataset needs a date range.
-              compares={
-                takesCompare(tile) &&
-                (!comparesTotal(tile) ||
-                  Boolean(catalog?.find((entry) => entry.dataset === tile.dataset)?.dateFilter))
-              }
             />
           ) : null}
         </div>

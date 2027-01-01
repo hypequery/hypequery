@@ -1,12 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import {
-  RiAddLine as Plus,
-  RiCloseLine as Remove,
-  RiLockLine as Lock,
-  RiZoomOutLine as ZoomOut,
-} from "@remixicon/react";
+import { RiAddLine as Plus, RiCloseLine as Remove, RiLockLine as Lock } from "@remixicon/react";
 import { Button, IconButton } from "../button";
 import { entryKey } from "./lib/filter-groups";
 import { chipOf, filterOfChip, type FilterChip as Chip } from "./lib/filter-value";
@@ -88,7 +83,6 @@ export function FilterBar({
   now,
   saving,
   onViewChange,
-  onResetZoom,
   onSaveDefault,
   pinned = [],
   onUnpin,
@@ -109,8 +103,6 @@ export function FilterBar({
   now: Date;
   saving: boolean;
   onViewChange: (view: DashboardViewState) => void;
-  /** Puts back the dates from before a chart was dragged across; absent unless one was. */
-  onResetZoom?: () => void;
   /** Only for members who can edit the dashboard. */
   onSaveDefault?: () => void;
   /**
@@ -397,18 +389,6 @@ export function FilterBar({
           }
           onRemove={() => remove(DATE_CHIP)}
         />
-      ) : null}
-      {onResetZoom ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-[26px] gap-1.5 px-2 text-base font-normal [&_svg]:size-3.5"
-          onClick={onResetZoom}
-        >
-          <ZoomOut aria-hidden />
-          Reset zoom
-        </Button>
       ) : null}
       {chips.map((chip) => (
         <FilterChip

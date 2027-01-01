@@ -1143,14 +1143,6 @@
       "reason": "The server key section of Customer access setup"
     },
     {
-      "path": "packages/embed/src/ui/dashboard/filters/use-zoom.ts",
-      "reason": "Goes back to the dates from before a chart was dragged across."
-    },
-    {
-      "path": "packages/embed/src/ui/dashboard/filters/use-zoom.test.tsx",
-      "reason": "Goes back to the dates from before a chart was dragged across."
-    },
-    {
       "path": "apps/web/src/components/dashboards/share-dashboard.ts",
       "reason": "One confirmation for sharing a dashboard, from its page or the list."
     }
@@ -1412,11 +1404,12 @@
     "apps/web/src/components/dashboards/landing/dashboards-landing.tsx": "Offers chat only where the project has one. Shows only the New dashboard card when there are none.",
     "apps/web/src/components/dashboards/landing/use-card-actions.ts": "Confirms sharing with a toast.",
     "apps/web/src/components/dashboards/page/cloud-source.ts": "Reads tiles and refusals through lib/dashboards/answer-request.ts. Confirms sharing with a toast.",
-    "apps/web/src/components/dashboards/page/dashboard-tile.test.tsx": "Follows a tile's title being changed in its editor only.",
-    "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has. Confirms sharing with a toast.",
+    "apps/web/src/components/dashboards/page/dashboard-tile.test.tsx": "Follows the tile menu: edit, duplicate and remove only.",
+    "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has. Confirms sharing with a toast. Comparing moved to the tile editor.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
     "apps/web/src/components/dashboards/page/tile-editor-page.tsx": "Less padding; keeps clear of the Feedback button only where there is one.",
     "apps/web/src/components/dashboards/page/tile-editor/field-pane.test.tsx": "New here: tests the field pane.",
+    "apps/web/src/components/dashboards/page/tile-editor/tile-editor.test.tsx": "Follows a tile's comparison being set in its editor.",
     "apps/web/src/components/dashboards/pin/edit-answer.tsx": "Asks for the field pane when editing a chat answer.",
     "apps/web/src/components/datasets/data-model-columns.tsx": "A comment corrected.",
     "apps/web/src/components/datasets/database-badge.tsx": "Each doc comment moved to the function it describes.",
@@ -1643,6 +1636,7 @@
     "apps/web/src/lib/customer-access/set-access-mode.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-access/store.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/customer-context/client.ts": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/lib/dashboards/edits.test.ts": "Follows a tile's comparison being set in its editor.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
@@ -1829,7 +1823,7 @@
     "packages/embed/src/format.ts": "Says which year a period is in.",
     "packages/embed/src/hooks.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
     "packages/embed/src/library.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
-    "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has.",
+    "packages/embed/src/panel.test.tsx": "Test double gains identityVersion and onIdentityChange, which EmbedClient now has. Saves over a change with Duplicate: a tile's menu no longer moves it.",
     "packages/embed/src/token-scope.ts": "New in Core: what a token lets its holder see, as a comparable string.",
     "packages/embed/src/ui/answer-source.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; answer cards use its answers lane.",
     "packages/embed/src/ui/assistant-chat.tsx": "Enter keeps the message while sending is held, as the button does.",
@@ -1839,8 +1833,8 @@
     "packages/embed/src/ui/charts/heatmap.tsx": "Says which year a period is in.",
     "packages/embed/src/ui/code-block.tsx": "The one code block, with syntax colours, for the app and the embed.",
     "packages/embed/src/ui/dashboard/dashboard-actions.tsx": "Names the button for what it does next: share or unshare.",
-    "packages/embed/src/ui/dashboard/dashboard-tile.tsx": "A tile can go without its title, which its editor changes.",
-    "packages/embed/src/ui/dashboard/dashboard-view.tsx": "Reads the drag-to-zoom rule shared with the tile editor. Goes back to the dates from before a zoom. Names the button for what it does next: share or unshare.",
+    "packages/embed/src/ui/dashboard/dashboard-tile.tsx": "A tile can go without its title, which its editor changes. Leaves its chart type and comparison to the editor.",
+    "packages/embed/src/ui/dashboard/dashboard-view.tsx": "Reads the drag-to-zoom rule shared with the tile editor. Names the button for what it does next: share or unshare. Passes tiles only what their shorter menu needs.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filter-bar.tsx": "Offers to reset a zoom.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
@@ -1848,7 +1842,8 @@
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
     "packages/embed/src/ui/dashboard/lib/date-range.test.ts": "New in Core: rolling ranges end on the day they end.",
     "packages/embed/src/ui/dashboard/lib/date-range.ts": "Fixed in Core after the port: the last day of a range whose exclusive end isn't midnight (last hour, last 24 hours) is the day before that end instant, not the day before its date (PR #1147 review).",
-    "packages/embed/src/ui/dashboard/lib/document.ts": "Stores whether a tile's title is hidden.",
+    "packages/embed/src/ui/dashboard/lib/document.ts": "Stores whether a tile's title is hidden. Drops the height only the tile menu set.",
+    "packages/embed/src/ui/dashboard/lib/edits.ts": "Drops the edits only the tile menu sent; the editor sets a tile's comparison.",
     "packages/embed/src/ui/dashboard/lib/event-tile-draft.ts": "Keeps whether an event tile's title is hidden.",
     "packages/embed/src/ui/dashboard/lib/event-tile.ts": "Stores whether an event tile's title is hidden.",
     "packages/embed/src/ui/dashboard/lib/tile-query.ts": "Holds the drag-to-zoom rule the dashboard and the tile editor share.",
@@ -1856,18 +1851,22 @@
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
     "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": "The host holds which entry's options are open, so one added from another tab opens.",
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.test.ts": "A tile's comparison is set in the editor, not its menu.",
+    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.ts": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
     "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": "No axis choice for charts drawn apart.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
     "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane. Options can open beside a row.",
     "packages/embed/src/ui/dashboard/tile-editor/field-pane.tsx": "New here: the dataset's fields, listed beside the tile editor.",
+    "packages/embed/src/ui/dashboard/tile-editor/measure-options-panel.tsx": "A tile's comparison is set in the editor, not its menu.",
+    "packages/embed/src/ui/dashboard/tile-editor/measure-options.ts": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/option-controls.tsx": "Long explanations are behind an info icon.",
-    "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name.",
-    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name. Holds a tile's comparison.",
+    "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't. Sets a tile's comparison.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-filters-editor.tsx": "A measure's own filter opens on the list of fields.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-preview.tsx": "Chart and SQL stay on one line beside a long title.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-sql-view.tsx": "Shows SQL in the shared code block.",
-    "packages/embed/src/ui/dashboard/tile-menu.tsx": "Leaves a tile's title to its editor.",
+    "packages/embed/src/ui/dashboard/tile-menu.tsx": "Edit, duplicate and remove only: a tile's title and comparison are in its editor, and it is dragged to move or resize it.",
     "packages/embed/src/ui/dashboard/use-tile-result.test.tsx": "Tests recent tile results through the query store instead of forgetTileResults.",
     "packages/embed/src/ui/dashboard/use-tile-result.ts": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; tiles use its tiles lane, and forgetTileResults is gone.",
     "packages/embed/src/ui/event-analysis-cache.test.tsx": "New in Core: event analysis results are kept apart per asker within a query store.",
@@ -3562,10 +3561,6 @@
     "apps/web/src/components/dashboards/page/tile-editor/tile-editor.joined-measures.test.tsx": {
       "mode": "100644",
       "blob": "a9648e4a12719db353c771d21ccfd0a34a614475"
-    },
-    "apps/web/src/components/dashboards/page/tile-editor/tile-editor.test.tsx": {
-      "mode": "100644",
-      "blob": "b5149113032b604b75f66b4e4518bae9b3bfaab7"
     },
     "apps/web/src/components/dashboards/page/tile-editor/tile-sql.test.tsx": {
       "mode": "100644",
@@ -6090,10 +6085,6 @@
     "apps/web/src/lib/dashboards/describe.ts": {
       "mode": "100644",
       "blob": "7177fa81973af7528dde9022390fd7d1441ea892"
-    },
-    "apps/web/src/lib/dashboards/edits.test.ts": {
-      "mode": "100644",
-      "blob": "ef41cdf2d09425ad936cf6f16f27cae077c0291b"
     },
     "apps/web/src/lib/dashboards/export-parity.test.ts": {
       "mode": "100644",
@@ -9607,10 +9598,6 @@
       "mode": "100644",
       "blob": "5eb19b28fb2e5d833f9b115f8b64c7e89eb34066"
     },
-    "packages/embed/src/ui/dashboard/lib/edits.ts": {
-      "mode": "100644",
-      "blob": "f283b51c5ff8f1d40f9ad06227dc865e621b02e7"
-    },
     "packages/embed/src/ui/dashboard/lib/event-tile.test.ts": {
       "mode": "100644",
       "blob": "37e587dc653025fac14b9fd47f56f52d545a042d"
@@ -9707,14 +9694,6 @@
       "mode": "100644",
       "blob": "fbc44636c1367bb1aa03400a10a00fff23124656"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.test.ts": {
-      "mode": "100644",
-      "blob": "7c9c25e01cabb63d7a0a72a8c376f7965c113f9c"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.ts": {
-      "mode": "100644",
-      "blob": "c03dd18e3055a86ebdcfea6f65d31f4ace3abdb4"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/chart-types.tsx": {
       "mode": "100644",
       "blob": "d696da22cd0b8ceba144775143797af8856a04a9"
@@ -9735,17 +9714,9 @@
       "mode": "100644",
       "blob": "2e8d8b1fcb542c22e497caaf54df6405f8e2e004"
     },
-    "packages/embed/src/ui/dashboard/tile-editor/measure-options-panel.tsx": {
-      "mode": "100644",
-      "blob": "d23ea057556fcef914b9127d6b97902c28a351ca"
-    },
     "packages/embed/src/ui/dashboard/tile-editor/measure-options.test.ts": {
       "mode": "100644",
       "blob": "33252714e925fd254d9923d56af86de36314f06e"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/measure-options.ts": {
-      "mode": "100644",
-      "blob": "5938c4ba8102b85e6f476dd2288c9f544e188aa6"
     },
     "packages/embed/src/ui/dashboard/tile-editor/missing-notice.tsx": {
       "mode": "100644",

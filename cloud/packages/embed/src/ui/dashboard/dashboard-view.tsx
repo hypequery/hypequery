@@ -43,7 +43,6 @@ import { DashboardSettings } from "./dashboard-settings";
 import type { FilterGroup } from "./filters/types";
 import { describeSharedFilter, describeTileFilter } from "./tile-editor/tile-filters-editor";
 import { useDashboardView } from "./filters/use-dashboard-view";
-import { useZoom } from "./filters/use-zoom";
 import { valueLoader } from "./filters/value-loader";
 import { BrokenTileNotice, TileData } from "./tile-body";
 import { useDashboard } from "./use-dashboard";
@@ -297,9 +296,6 @@ export function DashboardView({
     [document.filters, document.dateRange],
   );
   const { view, setView, showDefault } = useDashboardView(defaults, location);
-  const { zoom: zoomTo, resetZoom } = useZoom(view.dateRange, (dateRange) =>
-    setView({ ...view, dateRange }),
-  );
   const showVersion = (revision: number | null) => {
     if (revision === null || !versions) return setViewing(null);
     setViewing({ revision, document: null });
@@ -434,7 +430,7 @@ export function DashboardView({
   /** Dragging across a time axis narrows the date range to those periods. */
   const zoom = (from: string, to: string, grain: AnalysisTile["query"]["by"]) => {
     const days = periodDays(from, to, grain);
-    if (days) zoomTo(days);
+    if (days) setView({ ...view, dateRange: days });
   };
   /** Clicking a category filters the dashboard by it, where a filter reads that field. */
   const select = (field: string, value: string) => {
@@ -618,7 +614,6 @@ export function DashboardView({
               now={now}
               saving={busy}
               onViewChange={setView}
-              {...(resetZoom ? { onResetZoom: resetZoom } : {})}
               onSaveDefault={
                 canEdit
                   ? () =>
@@ -732,8 +727,6 @@ export function DashboardView({
                       <DashboardTile
                         key={tile.id}
                         tile={tile}
-                        index={index}
-                        count={document.tiles.length}
                         canEdit={canEdit}
                         busy={busy}
                         note={notes.length ? notes.join(" · ") : null}
@@ -747,7 +740,6 @@ export function DashboardView({
                         fields={fields}
                         catalog={catalog}
                         defaults={document.display}
-                        broken={Boolean(unrunnable)}
                         rows={rowsOf.get(tile.id) ?? null}
                         canExport={source.canExport}
                         {...(source.download && !preview

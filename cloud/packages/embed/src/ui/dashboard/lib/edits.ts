@@ -29,7 +29,6 @@ export type DashboardEdit =
   | { readonly op: "remove_tile"; readonly tileId: string }
   | { readonly op: "add_tile"; readonly tile: DashboardTileContent }
   | { readonly op: "update_tile"; readonly tileId: string; readonly tile: DashboardTileContent }
-  | { readonly op: "set_tile_chart"; readonly tileId: string; readonly type: ChartSpec["type"] }
   /** A tile's size; null (or nothing set) sizes it by its chart type again. */
   | { readonly op: "set_tile_layout"; readonly tileId: string; readonly layout: TileLayout | null }
   /** Changes to a tile's chart: display and table options merge over its own. */
@@ -54,25 +53,8 @@ export type DashboardEdit =
       readonly ignoreDashboardFilters?: boolean;
     }
   | { readonly op: "duplicate_tile"; readonly tileId: string }
-  | {
-      readonly op: "set_tile_compare";
-      readonly tileId: string;
-      readonly compare: AnalysisTile["compare"] | null;
-    }
   /** Every chart's display defaults; null clears them. */
   | { readonly op: "set_display"; readonly display: ChartDisplay | null };
-
-/**
- * The tile's chart drawn as another type, as `update_tile` in
- * `lib/analyses/operations.ts` builds it: the chart rules decide, keeping the
- * tile's format and comparison, and the labels it carries stay. Null when the
- * rules won't draw this query as that type.
- */
-export function chartAs(tile: AnalysisTile, type: ChartSpec["type"]): ChartSpec | null {
-  // The look carries over: the chart rules settle the encoding for the new type.
-  const chart = chooseChart(tile.query, { ...tile.chart, type });
-  return chart.type === type ? chart : null;
-}
 
 /**
  * A layout with only what differs from the default: a normal height isn't
@@ -140,20 +122,9 @@ export function applyDashboardEdit(
                 ...edit.tile,
                 id: tile.id,
                 ...(tile.layout ? { layout: tile.layout } : {}),
-                // The editor doesn't set the comparison: the tile's menu does.
-                ...(tile.compare && !("compare" in edit.tile) ? { compare: tile.compare } : {}),
               }
             : tile,
         ),
-      };
-    case "set_tile_chart":
-      return {
-        ...document,
-        tiles: document.tiles.map((tile) => {
-          if (tile.id !== edit.tileId) return tile;
-          const chart = chartAs(tile, edit.type);
-          return chart ? { ...tile, chart } : tile;
-        }),
       };
     case "update_tile_chart":
       return withTileChange(document, edit.tileId, (tile) => ({
@@ -181,12 +152,6 @@ export function applyDashboardEdit(
           ...(edit.ignoreDateRange ? { ignoreDateRange: true } : {}),
           ...(edit.ignoreDashboardFilters ? { ignoreDashboardFilters: true } : {}),
         };
-      });
-    case "set_tile_compare":
-      return withTileChange(document, edit.tileId, (tile) => {
-        const rest: AnalysisTile = { ...tile };
-        delete rest.compare;
-        return edit.compare ? { ...rest, compare: edit.compare } : rest;
       });
     case "duplicate_tile": {
       const at = document.tiles.findIndex((tile) => tile.id === edit.tileId);

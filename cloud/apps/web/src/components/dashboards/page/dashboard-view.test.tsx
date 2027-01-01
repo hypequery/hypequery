@@ -246,22 +246,6 @@ describe("the dashboard page", () => {
     expect(within(kpi).queryByText("orders")).toBeNull();
   });
 
-  it("switches a tile's chart and saves it", async () => {
-    const user = userEvent.setup();
-    const { saves } = api();
-    view();
-    await screen.findByText("EMEA");
-    const tile = screen.getByRole("region", { name: "Orders by region" });
-    await user.click(within(tile).getByRole("button", { name: "Chart: Table" }));
-    await user.click(await screen.findByRole("option", { name: "Bar" }));
-    await waitFor(() => expect(saves).toHaveLength(1));
-    expect((saves[0]!.document as AnalysisDocument).tiles[1]!.chart).toEqual({
-      type: "bar",
-      x: "region",
-      y: ["orders"],
-    });
-  });
-
   it("shows a dragged tile where it would land, and saves the move dropped anywhere on the grid", async () => {
     const { saves } = api();
     view();
@@ -602,36 +586,6 @@ describe("the dashboard's header", () => {
     expect(within(filters).queryByRole("button", { name: "Refresh all tiles" })).toBeNull();
     // Tiles compare themselves: the filter row has no comparison.
     expect(within(filters).queryByRole("button", { name: "Compare" })).toBeNull();
-  });
-
-  it("compares one tile from its own menu, and saves it on that tile", async () => {
-    const user = userEvent.setup();
-    const { saves } = api();
-    const trend: AnalysisDocument = {
-      ...document,
-      tiles: [
-        ...document.tiles,
-        {
-          id: "t5",
-          title: "Revenue by month",
-          dataset: "orders",
-          query: { measures: ["revenue"], by: "month" },
-          chart: { type: "line", x: "period", y: ["revenue"] },
-        },
-      ],
-    };
-    view(dashboard({ document: trend }));
-    // A table has nothing to draw an earlier period beside.
-    await user.click(screen.getByRole("button", { name: "Options for Orders by region" }));
-    expect(screen.queryByRole("group", { name: "Compare" })).toBeNull();
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Options for Revenue by month" }));
-    const compare = await screen.findByRole("group", { name: "Compare" });
-    await user.click(within(compare).getByRole("menuitemradio", { name: "Previous year" }));
-    await waitFor(() => expect(saves).toHaveLength(1));
-    const saved = (saves[0]!.document as AnalysisDocument).tiles;
-    expect(saved.find((tile) => tile.id === "t5")?.compare).toBe("previous-year");
-    expect(saved.filter((tile) => tile.compare)).toHaveLength(1);
   });
 });
 

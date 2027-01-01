@@ -299,7 +299,7 @@ describe("editing an analysis", () => {
     await screen.findByRole("button", { name: "Carriers, rename" });
     client.bumpElsewhere();
     await user.click(screen.getByRole("button", { name: "Options for Shipments" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Move later" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Someone changed this dashboard");
     await user.click(screen.getByRole("button", { name: "Reload" }));

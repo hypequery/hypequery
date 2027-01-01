@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import type { AnswerSource } from "@hypequery/embed/internal/ui";
 import type { AnalysisTile } from "@/lib/analyses/document";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
+import type { DashboardDatasetFilters } from "@/lib/dashboards/tile-query";
 import {
   AddTileButton,
   TileEditor,
@@ -880,6 +881,10 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       }) as HTMLButtonElement;
     const reasonFor = (control: HTMLElement) =>
       control.closest("span[title]")?.getAttribute("title") ?? "";
+    const undated: DashboardDatasetFilters[] = [
+      { dataset: "orders", filters: [], dateFilter: null, countMeasure: null },
+    ];
+    const dated = undated.map((entry) => ({ ...entry, dateFilter: "created" }));
 
     it("shows a measure as a rolling window in its place, changes it, previews and saves it", async () => {
       const actor = user();
@@ -1047,14 +1052,47 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       });
     });
 
-    it("leaves comparing to the tile's menu when the tile compares itself there", async () => {
+    it("sets a chart saved as compared to None, then compares the measure on its own", async () => {
       const actor = user();
+      const onSave = vi.fn();
       open({
         initial: tile({ measures: ["revenue"], by: "month" }, { compare: "previous-period" }),
+        catalog: dated,
+        onSave,
       });
+      expect(screen.getByRole("button", { name: "Options for Revenue" }).textContent).toBe(
+        "Revenue · vs previous month",
+      );
+      // Saved as it is, it stays compared.
+      await save(actor);
+      expect(onSave.mock.calls[0]![0].compare).toBe("previous-period");
       const options = await measureOptions(actor, "Revenue");
-      expect(option(options, "Compare", "Previous period").disabled).toBe(true);
-      expect(reasonFor(option(options, "Compare", "Previous period"))).toContain("⋯ menu");
+      await actor.click(option(options, "Compare", "None"));
+      await save(actor);
+      expect(onSave.mock.calls[1]![0]).not.toHaveProperty("compare");
+      await actor.click(option(await measureOptions(actor, "Revenue"), "Compare", "Previous year"));
+      await save(actor);
+      expect(onSave.mock.calls[2]![0]).not.toHaveProperty("compare");
+      expect(onSave.mock.calls[2]![0].query.calculations).toEqual([
+        { name: "vs_previous", compare: { to: "previousYear", measures: ["revenue"] } },
+      ]);
+    });
+
+    it("compares a number with the range before, where its dataset has a date range", async () => {
+      const actor = user();
+      const onSave = vi.fn();
+      const number = tile({ measures: ["revenue"] }, { chart: { type: "kpi" } });
+      open({ initial: number, catalog: dated, onSave });
+      const options = await measureOptions(actor, "Revenue");
+      await actor.click(option(options, "Compare", "Previous year"));
+      await save(actor);
+      expect(onSave.mock.calls[0]![0].compare).toBe("previous-year");
+      expect(onSave.mock.calls[0]![0].query).not.toHaveProperty("calculations");
+      cleanup();
+      open({ initial: number, catalog: undated });
+      const without = await measureOptions(actor, "Revenue");
+      expect(option(without, "Compare", "Previous period").disabled).toBe(true);
+      expect(reasonFor(option(without, "Compare", "Previous period"))).toContain("date range");
     });
   });
 });

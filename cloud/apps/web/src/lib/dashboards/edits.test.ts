@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisDocument } from "@/lib/analyses/document";
-import { applyDashboardEdit, chartAs } from "@hypequery/embed/internal/dashboard-lib/edits";
+import { chooseChart } from "@hypequery/embed/internal/dashboard-lib/chart-rules";
+import { applyDashboardEdit } from "@hypequery/embed/internal/dashboard-lib/edits";
 
 const tile = (id: string) => ({
   id,
@@ -108,45 +109,6 @@ describe("direct dashboard edits", () => {
       applyDashboardEdit(tall, { op: "set_tile_layout", tileId: "a", layout: { h: 1 } }).tiles[0],
     ).not.toHaveProperty("layout");
   });
-
-  it("switches a tile's chart type when the rules allow it, keeping labels and format", () => {
-    const byMonth: AnalysisDocument = {
-      ...document,
-      tiles: [
-        {
-          id: "m",
-          title: "Revenue by month",
-          dataset: "orders",
-          query: { measures: ["revenue"], by: "month" },
-          chart: {
-            type: "line",
-            x: "period",
-            y: ["revenue"],
-            format: { kind: "currency", currency: "USD" },
-            labels: { revenue: "Revenue" },
-          },
-          layout: { w: 4 },
-        },
-      ],
-    };
-    const bars = applyDashboardEdit(byMonth, { op: "set_tile_chart", tileId: "m", type: "bar" });
-    expect(bars.tiles[0]).toMatchObject({
-      layout: { w: 4 },
-      chart: {
-        type: "bar",
-        x: "period",
-        y: ["revenue"],
-        format: { kind: "currency", currency: "USD" },
-        labels: { revenue: "Revenue" },
-      },
-    });
-    const table = applyDashboardEdit(byMonth, { op: "set_tile_chart", tileId: "m", type: "table" });
-    expect(table.tiles[0]!.chart.type).toBe("table");
-    // A trend can't be one number: the tile stays as it was.
-    expect(applyDashboardEdit(byMonth, { op: "set_tile_chart", tileId: "m", type: "kpi" })).toEqual(
-      byMonth,
-    );
-  });
 });
 
 describe("chart, size and filter edits", () => {
@@ -174,21 +136,6 @@ describe("chart, size and filter edits", () => {
       display: { legend: "top", dataLabels: true },
       table: { totals: "bottom" },
     });
-  });
-
-  it("switches type keeping the look, and refuses what the shape can't draw", () => {
-    const pie = applyDashboardEdit(byRegion, { op: "set_tile_chart", tileId: "r", type: "pie" });
-    expect(pie.tiles[0]!.chart).toMatchObject({
-      type: "pie",
-      x: "region",
-      display: { legend: "top" },
-    });
-    const heatmap = applyDashboardEdit(byRegion, {
-      op: "set_tile_chart",
-      tileId: "r",
-      type: "heatmap",
-    });
-    expect(heatmap.tiles[0]!.chart.type).toBe("bar");
   });
 
   it("sets a tile's own filters and which dashboard filters it ignores", () => {
@@ -265,19 +212,13 @@ describe("switching a compared tile's chart type", () => {
       ],
     };
     const line = {
-      id: "t",
-      title: "Revenue",
-      dataset: "orders",
-      query,
-      chart: {
-        type: "line" as const,
-        x: "period",
-        y: ["revenue", "revenue_previous", "revenue_change_pct"],
-      },
+      type: "line" as const,
+      x: "period",
+      y: ["revenue", "revenue_previous", "revenue_change_pct"],
     };
-    const kpi = chartAs(line, "kpi")!;
+    const kpi = chooseChart(query, { ...line, type: "kpi" });
     expect(kpi.y).toEqual(["revenue"]);
-    const back = chartAs({ ...line, chart: kpi }, "line")!;
+    const back = chooseChart(query, { ...kpi, type: "line" });
     expect(back.y).toEqual(["revenue", "revenue_previous"]);
     expect(back.previous).toHaveProperty("revenue_previous");
   });

@@ -18,6 +18,7 @@ import {
 } from "../lib/document";
 import type { DashboardTileContent } from "../lib/edits";
 import type { DashboardDatasetFields } from "../lib/field-catalog";
+import { takesCompare } from "../lib/tile-query";
 
 type TileQuery = AnalysisTile["query"];
 export type ChartType = ChartSpec["type"];
@@ -86,6 +87,8 @@ export type TileDraft = {
   readonly chartType: ChartType | null;
   /** Axis, split, stacking and how the chart looks. */
   readonly chart: ChartLook;
+  /** The whole tile beside an earlier period: a number over its range, or a chart saved so. */
+  readonly compare: AnalysisTile["compare"] | null;
   /** Dashboard filters the tile doesn't take, and whether the date range does. */
   readonly ignoreFilters: readonly string[];
   readonly ignoreDateRange: boolean;
@@ -250,6 +253,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
       timezone: null,
       chartType: null,
       chart: {},
+      compare: null,
       ignoreFilters: [],
       ignoreDateRange: false,
       ignoreDashboardFilters: false,
@@ -275,6 +279,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
     timezone: tile.query.timezone ?? null,
     chartType: tile.chart.type,
     chart: lookOf(tile.chart),
+    compare: tile.compare ?? null,
     ignoreFilters: tile.ignoreFilters ?? [],
     ignoreDateRange: tile.ignoreDateRange ?? false,
     ignoreDashboardFilters: tile.ignoreDashboardFilters ?? false,
@@ -546,7 +551,7 @@ export function buildTile(
   fields: DashboardDatasetFields | undefined,
   filterLabel?: (name: string) => string,
 ): DashboardTileContent {
-  return {
+  const tile = {
     title: draft.title.trim() || suggestedTitle(draft, fields, filterLabel) || UNTITLED_TILE,
     ...(draft.hideTitle ? { hideTitle: true } : {}),
     dataset: draft.dataset,
@@ -556,4 +561,6 @@ export function buildTile(
     ...(draft.ignoreDateRange ? { ignoreDateRange: true } : {}),
     ...(draft.ignoreDashboardFilters ? { ignoreDashboardFilters: true } : {}),
   };
+  // Only where the tile can show it; the draft keeps it, so it comes back with the grain or chart.
+  return draft.compare && takesCompare(tile) ? { ...tile, compare: draft.compare } : tile;
 }

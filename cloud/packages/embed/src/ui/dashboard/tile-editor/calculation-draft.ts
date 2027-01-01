@@ -511,7 +511,7 @@ export function choiceBlocked(
     readonly calculations: readonly QueryCalculation[];
     /** How many calculations the query has, filtered measures included. */
     readonly count: number;
-    /** The tile compares itself from its ⋯ menu. */
+    /** The whole tile is compared already (`TileDraft.compare`). */
     readonly compared: boolean;
     /** The picked measures' aggregations: a choice none of them can take is held back. */
     readonly shapes?: MeasureShapes;
@@ -546,7 +546,7 @@ export function choiceBlocked(
   const own = inputsFor(choice, inputs, shapes);
   if (!own.length) return NO_INPUT_REASONS[choice] ?? null;
   if ((choice === "change" || choice === "previous") && compared)
-    return "The tile compares itself from its ⋯ menu: turn that off to add this.";
+    return "The tile is compared already: set Compare to None in a measure's options first.";
   if (choice === "change" && !comparable(own, calculations).length)
     return "Every measure is compared already.";
   return null;

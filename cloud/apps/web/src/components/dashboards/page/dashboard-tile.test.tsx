@@ -47,7 +47,7 @@ const fields: DashboardDatasetFields[] = [
 function frame(props: { canEdit: boolean; fields?: DashboardDatasetFields[] }) {
   const onEdit = vi.fn();
   render(
-    <DashboardTile tile={tile} index={0} count={1} busy={false} onEdit={onEdit} {...props}>
+    <DashboardTile tile={tile} busy={false} onEdit={onEdit} {...props}>
       <p>body</p>
     </DashboardTile>,
   );
@@ -110,69 +110,32 @@ const byMonth: AnalysisTile = {
 function frameTile(shown: AnalysisTile) {
   const onEdit = vi.fn();
   render(
-    <DashboardTile tile={shown} index={0} count={1} canEdit busy={false} onEdit={onEdit}>
+    <DashboardTile tile={shown} canEdit busy={false} onEdit={onEdit}>
       <p>body</p>
     </DashboardTile>,
   );
   return onEdit;
 }
 
-describe("a dashboard tile's chart and size", () => {
-  it("switches the chart among the types its query allows, in two clicks", async () => {
-    const onEdit = frameTile(byMonth);
-    await userEvent.click(screen.getByRole("button", { name: "Chart: Line" }));
-    const options = screen.getAllByRole("option").map((option) => option.textContent);
-    expect(options).toEqual([
-      "Line",
-      "Area",
-      "Bar",
-      "Pie",
-      "Donut",
-      "Funnel",
-      "Pivot table",
-      "Table",
-    ]);
-    await userEvent.click(screen.getByRole("option", { name: "Bar" }));
-    expect(onEdit).toHaveBeenCalledWith({ op: "set_tile_chart", tileId: "t2", type: "bar" });
-  });
-
-  it("offers no switch when the query has one way to be drawn", () => {
-    frameTile({ ...tile, query: { dimensions: ["region"] }, chart: { type: "table" } });
+describe("a dashboard tile's actions", () => {
+  it("are to edit, duplicate or remove it: its chart and comparison are in the editor", async () => {
+    const onEdit = vi.fn();
+    render(
+      <DashboardTile tile={byMonth} canEdit busy={false} fields={fields} onEdit={onEdit}>
+        <p>body</p>
+      </DashboardTile>,
+    );
     expect(screen.queryByRole("button", { name: /^Chart:/ })).toBeNull();
-  });
-
-  it("sizes the tile from its menu, with the current size checked", async () => {
-    const onEdit = frameTile(byMonth);
     await openMenu("Revenue by month");
-    const width = screen.getByRole("group", { name: "Width" });
+    const menu = screen.getByRole("menu");
     expect(
-      within(width).getByRole("menuitemradio", { name: "Medium" }).getAttribute("aria-checked"),
-    ).toBe("true");
-    await userEvent.click(within(width).getByRole("menuitemradio", { name: "Full width" }));
-    expect(onEdit).toHaveBeenLastCalledWith({
-      op: "set_tile_layout",
-      tileId: "t2",
-      layout: { w: 4 },
-    });
-    await openMenu("Revenue by month");
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Tall" }));
-    expect(onEdit).toHaveBeenLastCalledWith({
-      op: "set_tile_layout",
-      tileId: "t2",
-      layout: { h: 2 },
-    });
-    // Small is a set height, named S with its name as the tooltip.
-    await openMenu("Revenue by month");
-    const small = within(screen.getByRole("group", { name: "Height" })).getByRole("menuitemradio", {
-      name: "Small",
-    });
-    expect(small.textContent).toBe("S");
-    await userEvent.click(small);
-    expect(onEdit).toHaveBeenLastCalledWith({
-      op: "set_tile_layout",
-      tileId: "t2",
-      layout: { height: 140 },
-    });
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Edit tile", "Duplicate", "Remove"]);
+    expect(within(menu).queryByRole("menuitemradio")).toBeNull();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Remove" }));
+    expect(onEdit).toHaveBeenCalledWith({ op: "remove_tile", tileId: "t2" });
   });
 
   it("spans its stored width, and names its dataset in the menu rather than under the title", async () => {
@@ -182,16 +145,6 @@ describe("a dashboard tile's chart and size", () => {
     expect(within(section).queryByText("orders")).toBeNull();
     await openMenu("Revenue by month");
     expect(screen.getByRole("menu").textContent).toContain("From orders");
-    expect(screen.getByRole("menuitemradio", { name: "Tall" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-  });
-
-  it("gives a KPI no height choice", async () => {
-    frameTile(tile);
-    await openMenu();
-    expect(screen.getByRole("group", { name: "Width" })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Height" })).toBeNull();
   });
 });
 
@@ -224,7 +177,7 @@ describe("resizing a tile by its corner", () => {
     } as DOMRect);
     const onEdit = vi.fn();
     const { container } = render(
-      <DashboardTile tile={chart} index={0} count={1} canEdit busy={false} onEdit={onEdit}>
+      <DashboardTile tile={chart} canEdit busy={false} onEdit={onEdit}>
         <p>body</p>
       </DashboardTile>,
     );

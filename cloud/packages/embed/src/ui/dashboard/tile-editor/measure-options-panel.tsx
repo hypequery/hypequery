@@ -18,6 +18,13 @@ import type { TimeGrain } from "./tile-draft";
 const unitLabel = (unit: string, amount: number) =>
   `${unit.charAt(0).toUpperCase()}${unit.slice(1)}${amount === 1 ? "" : "s"}`;
 
+export type WholeTileCompare = {
+  readonly value: CompareTo | null;
+  /** Why it can't be compared now. */
+  readonly reason: string | null;
+  readonly onChange: (to: CompareTo | null) => void;
+};
+
 /**
  * A measure's own options: how it shows, and what it's compared with. Each writes one of Core's calculations reading the
  * measure; an option the tile can't take now is greyed, saying why on hover.
@@ -27,6 +34,7 @@ export function MeasureOptionsPanel({
   context,
   partitions,
   labelOf,
+  wholeTile,
   onCalculations,
 }: {
   /** The measure's column: a measure's name, or a filtered measure's. */
@@ -35,6 +43,8 @@ export function MeasureOptionsPanel({
   /** What a share may be of: the tile's groups, and `period` with a grain. */
   readonly partitions: readonly string[];
   readonly labelOf: (name: string) => string;
+  /** Set where Compare is the whole tile's, not this measure's: a number over its range has no periods. */
+  readonly wholeTile?: WholeTileCompare | undefined;
   readonly onCalculations: (calculations: QueryCalculation[]) => void;
 }) {
   const options = measureOptionsOf(context.calculations, column);
@@ -42,6 +52,7 @@ export function MeasureOptionsPanel({
   const replace = (entry: QueryCalculation, next: QueryCalculation) =>
     onCalculations(context.calculations.map((item) => (item === entry ? next : item)));
   const shown = options.shown;
+  const compareReason = wholeTile ? wholeTile.reason : reasons.compare;
   const grain: TimeGrain = context.by ?? "day";
   return (
     <div className="space-y-2">
@@ -138,15 +149,18 @@ export function MeasureOptionsPanel({
       <OptionRow label="Compare">
         <Segmented<CompareTo | "none">
           label="Compare"
-          value={options.compare ?? "none"}
+          value={(wholeTile ? wholeTile.value : options.compare) ?? "none"}
           options={[
             { value: "none", label: "None" },
-            { value: "previousPeriod", label: "Previous period", reason: reasons.compare },
-            { value: "previousYear", label: "Previous year", reason: reasons.compare },
+            { value: "previousPeriod", label: "Previous period", reason: compareReason },
+            { value: "previousYear", label: "Previous year", reason: compareReason },
           ]}
-          onChange={(value) =>
-            value && onCalculations(withCompare(column, value === "none" ? null : value, context))
-          }
+          onChange={(value) => {
+            if (!value) return;
+            const to = value === "none" ? null : value;
+            if (wholeTile) wholeTile.onChange(to);
+            else onCalculations(withCompare(column, to, context));
+          }}
         />
       </OptionRow>
     </div>
