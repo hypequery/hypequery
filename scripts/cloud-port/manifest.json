@@ -1145,6 +1145,66 @@
     {
       "path": "apps/web/src/components/dashboards/share-dashboard.ts",
       "reason": "One confirmation for sharing a dashboard, from its page or the list."
+    },
+    {
+      "path": "apps/web/src/components/dashboards/page/use-leave-guard.ts",
+      "reason": "Asks before leaving the tile editor page with unsaved changes; taken out of the page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/filters/day-calendar.tsx",
+      "reason": "The calendar both date menus draw."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/filters/offered-filters.ts",
+      "reason": "What the filter bar offers, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/filters/use-day-range.ts",
+      "reason": "Picking a range of days, shared by both date menus."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/filters/use-open-menu.ts",
+      "reason": "The one menu open among filters, shared by the filter bar and a tile's filters."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/lib/category-filter.ts",
+      "reason": "Filtering by a clicked category, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/use-dirty.ts",
+      "reason": "Shared by both tile editors."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/use-save-tile.ts",
+      "reason": "Saving, shared by both tile editors."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-notes.ts",
+      "reason": "Why filters do or don't narrow a tile, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-printing.ts",
+      "reason": "Printing, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-tile-order.test.ts",
+      "reason": "Tests dragging tiles into order."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-tile-order.ts",
+      "reason": "Dragging tiles into order, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-tile-runs.ts",
+      "reason": "When tiles last ran, taken out of the dashboard page."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-version-preview.test.ts",
+      "reason": "Tests looking at an earlier version."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/use-version-preview.ts",
+      "reason": "Looking at an earlier version, taken out of the dashboard page."
     }
   ],
   "adapted": {
@@ -1837,6 +1897,9 @@
     "packages/embed/src/ui/dashboard/dashboard-view.tsx": "Reads the drag-to-zoom rule shared with the tile editor. Names the button for what it does next: share or unshare. Passes tiles only what their shorter menu needs.",
     "packages/embed/src/ui/dashboard/event-dashboard-tile.tsx": "Uses the per-runner useEventAnalysisData added in Core.",
     "packages/embed/src/ui/dashboard/filter-bar.tsx": "Offers to reset a zoom.",
+    "packages/embed/src/ui/dashboard/filters/date-menu.tsx": "Holds its state in one place and shares it with its twin where it has one.",
+    "packages/embed/src/ui/dashboard/filters/filter-chip.tsx": "Holds its state in one place and shares it with its twin where it has one.",
+    "packages/embed/src/ui/dashboard/filters/types.ts": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/filters/value-list-enter.test.tsx": "New in Core: Enter picks the exact match.",
     "packages/embed/src/ui/dashboard/filters/value-list.tsx": "Fixed in Core after the port: Enter toggles the value matching the search exactly, not the first one containing it (PR #1147 review).",
     "packages/embed/src/ui/dashboard/index.ts": "Drops the forgetTileResults export, replaced by the query store.",
@@ -1847,13 +1910,17 @@
     "packages/embed/src/ui/dashboard/lib/event-tile-draft.ts": "Keeps whether an event tile's title is hidden.",
     "packages/embed/src/ui/dashboard/lib/event-tile.ts": "Stores whether an event tile's title is hidden.",
     "packages/embed/src/ui/dashboard/lib/tile-query.ts": "Holds the drag-to-zoom rule the dashboard and the tile editor share.",
+    "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": "Names the button for what it does next: share or unshare.",
     "packages/embed/src/ui/dashboard/library/dashboard-collection.tsx": "Offers chat only where there is a way to it. Says nothing about an empty list the New dashboard card already shows.",
+    "packages/embed/src/ui/dashboard/library/use-card-actions.ts": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/source.tsx": "DashboardSourceProvider runs through the store around it, or its own when none is above or it runs tiles differently.",
+    "packages/embed/src/ui/dashboard/tile-body.tsx": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/tile-editor/calculation-controls.tsx": "The host holds which entry's options are open, so one added from another tab opens.",
     "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.test.ts": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/calculation-draft.ts": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/dashboard-tile-editor.tsx": "Asks for the field pane: a page has room for it.",
+    "packages/embed/src/ui/dashboard/tile-editor/date-condition.tsx": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/tile-editor/encoding-controls.tsx": "No axis choice for charts drawn apart.",
     "packages/embed/src/ui/dashboard/tile-editor/event-tile-editor.tsx": "Uses the per-runner useEventAnalysisData added in Core. Stacks without overlapping in a narrow editor.",
     "packages/embed/src/ui/dashboard/tile-editor/field-chip.tsx": "Its options and filter buttons are shared with the field pane. Options can open beside a row.",
@@ -9530,17 +9597,9 @@
       "mode": "100644",
       "blob": "26b381085d7b3a435fe5ef370010802f8c1c9f26"
     },
-    "packages/embed/src/ui/dashboard/filters/date-menu.tsx": {
-      "mode": "100644",
-      "blob": "39b63930bf57448cf063dc70a6869b870a5d49d7"
-    },
     "packages/embed/src/ui/dashboard/filters/field-menu.tsx": {
       "mode": "100644",
       "blob": "37b92142b014263475f744314580b549aa70f0ce"
-    },
-    "packages/embed/src/ui/dashboard/filters/filter-chip.tsx": {
-      "mode": "100644",
-      "blob": "3671b1f3a79f876d73f7b37c9f25d152c611785b"
     },
     "packages/embed/src/ui/dashboard/filters/list-keys.ts": {
       "mode": "100644",
@@ -9553,10 +9612,6 @@
     "packages/embed/src/ui/dashboard/filters/range-value.tsx": {
       "mode": "100644",
       "blob": "7d429cfea4d0f5e3e9486a69e7de7f792252c0d1"
-    },
-    "packages/embed/src/ui/dashboard/filters/types.ts": {
-      "mode": "100644",
-      "blob": "53ee35906b4c8060f72dca2aa95a2ebb951d5149"
     },
     "packages/embed/src/ui/dashboard/filters/use-dashboard-view.ts": {
       "mode": "100644",
@@ -9670,21 +9725,9 @@
       "mode": "100644",
       "blob": "8af2f7ea0fa36b7a7e2932b42696843f8ef1ab4c"
     },
-    "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": {
-      "mode": "100644",
-      "blob": "ae104046666750b8043e786acaf5ac46f97b0b25"
-    },
     "packages/embed/src/ui/dashboard/library/dashboard-card.tsx": {
       "mode": "100644",
       "blob": "c6dc5849398e322a52539f48f9f2ca79b2c6c525"
-    },
-    "packages/embed/src/ui/dashboard/library/use-card-actions.ts": {
-      "mode": "100644",
-      "blob": "142336d9d8b99bbb77f8bc69f649c316f80ad639"
-    },
-    "packages/embed/src/ui/dashboard/tile-body.tsx": {
-      "mode": "100644",
-      "blob": "467f8700b5269bebfde16f8c799a7e806068a9c1"
     },
     "packages/embed/src/ui/dashboard/tile-drag.ts": {
       "mode": "100644",
@@ -9697,10 +9740,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/chart-types.tsx": {
       "mode": "100644",
       "blob": "d696da22cd0b8ceba144775143797af8856a04a9"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/date-condition.tsx": {
-      "mode": "100644",
-      "blob": "cd7186b6ed4ee645e8ff15d78d525268fe69f7a0"
     },
     "packages/embed/src/ui/dashboard/tile-editor/display-controls.tsx": {
       "mode": "100644",

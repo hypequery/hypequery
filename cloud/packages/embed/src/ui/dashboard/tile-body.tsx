@@ -20,6 +20,17 @@ import type { BrokenTile } from "./lib/record";
 import { useOptionalDashboardSource, type DashboardSource } from "./source";
 import { useTileResult, type TileRun } from "./use-tile-result";
 
+/** Tells a host about a value as it changes, without telling it again when only its callback does. */
+function useReport<T>(value: T, onChange: ((value: T) => void) | undefined) {
+  const latest = useRef(onChange);
+  useEffect(() => {
+    latest.current = onChange;
+  });
+  useEffect(() => {
+    latest.current?.(value);
+  }, [value]);
+}
+
 /** A chart's height in a tile: its own when dragged to one, else normal or tall (twice). */
 export const tileHeight = (tile: Pick<AnalysisTile, "layout">) =>
   tile.layout?.height ?? (tile.layout?.h === 2 ? CHART_HEIGHT * 2 : CHART_HEIGHT);
@@ -106,21 +117,8 @@ export function TileData({
     (kept) => [kept.rows, kept.result, JSON.stringify(kept.chart), kept.grain],
   );
   const chart = shown?.chart ?? own;
-  const report = useRef(onRows);
-  useEffect(() => {
-    report.current = onRows;
-  });
-  useEffect(() => {
-    report.current?.(rows);
-  }, [rows]);
-  const reportLoading = useRef(onLoading);
-  useEffect(() => {
-    reportLoading.current = onLoading;
-  });
-  const running = loading || pending;
-  useEffect(() => {
-    reportLoading.current?.(running);
-  }, [running]);
+  useReport(rows, onRows);
+  useReport(loading || pending, onLoading);
   const table = chart.type === "table" || chart.type === "pivot";
   const notes = shown?.result?.notes ?? [];
   return (

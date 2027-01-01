@@ -23,11 +23,8 @@ export type FilterGroup = {
   readonly options: readonly DashboardFilterOption[];
 };
 
-/** Which chip's menu is open, and from which part: the field and value parts both open the values. */
-export type OpenMenu = {
-  readonly chip: string;
-  readonly menu: "field" | "values" | "condition";
-} | null;
+/** The part of a chip a menu opened from: the field and value parts both open the values. */
+export type ChipMenu = "field" | "values" | "condition";
 
-/** The date chip's key in `OpenMenu`; filter names are identifiers, so it can't collide. */
+/** The date chip's key in `useOpenMenu`; filter names are identifiers, so it can't collide. */
 export const DATE_CHIP = "date range";

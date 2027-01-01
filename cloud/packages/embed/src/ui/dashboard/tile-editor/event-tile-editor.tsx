@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   RiAddLine as Add,
   RiArrowDownLine as Down,
@@ -23,6 +23,8 @@ import { ValueList } from "../filters/value-list";
 import type { ValueLoader } from "../filters/types";
 import { EditorActions } from "./editor-actions";
 import { TileTitleField } from "./tile-title-field";
+import { useDirty } from "./use-dirty";
+import { useSaveTile } from "./use-save-tile";
 import type { EventOperation, EventTile } from "../lib/event-tile";
 import {
   DEFAULT_BREAKDOWN_LIMIT,
@@ -381,17 +383,12 @@ function EventTileForm({
       ? eventDraftOf(initial, entry.events)
       : emptyEventDraft(initialKind, entry.dataset, entry.events);
   });
-  const [saving, setSaving] = useState(false);
-  const submitting = useRef(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { saving, error: saveError, save } = useSaveTile();
   const entry = datasets.find((item) => item.dataset === draft.dataset);
   const model = entry?.events;
   const built = model ? eventTileOf(draft, model, initial) : { problem: "Pick an event dataset." };
   const problem = "problem" in built ? built.problem : null;
-  // The draft as it opened, to tell a host when it has changed.
-  const [opened] = useState(() => JSON.stringify(draft));
-  const dirty = JSON.stringify(draft) !== opened;
-  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useDirty(draft, onDirty);
   const { answers } = useDashboardSource();
   const filters = filterCatalog.find((item) => item.dataset === draft.dataset);
   const shared = useMemo(
@@ -546,20 +543,8 @@ function EventTileForm({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if ("problem" in built || submitting.current) return;
-        submitting.current = true;
-        setSaving(true);
-        setSaveError(null);
-        const failed = () => setSaveError("The tile didn't save. Try again.");
-        void Promise.resolve()
-          .then(() => onSave(built.tile))
-          .then((saved) => {
-            if (saved === false) failed();
-          }, failed)
-          .finally(() => {
-            submitting.current = false;
-            setSaving(false);
-          });
+        if ("problem" in built) return;
+        void save(() => onSave(built.tile));
       }}
     >
       <div className={cn(EDITOR_GRID, EDITOR_COLUMNS)}>

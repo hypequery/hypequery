@@ -57,19 +57,30 @@ export function useDashboardCardActions<
       current.map((dashboard) => (dashboard.id === id ? { ...dashboard, ...change } : dashboard)),
     );
 
-  async function rename(id: string, title: string) {
+  /** Shows one field changed at once, then the saved fields, or what it was with why it failed. */
+  async function change<K extends "title" | "shared">(
+    id: string,
+    field: K,
+    value: T[K],
+    save: () => Promise<CardActionResult<Partial<T>>>,
+    failed: string,
+  ) {
     const before = dashboards.find((dashboard) => dashboard.id === id);
     if (!before) return;
     clear(id);
-    update(id, { title } as Partial<T>);
-    const result = await api.rename(id, title);
-    if (result.ok) {
-      update(id, result.value);
-      return;
-    }
-    update(id, { title: before.title } as Partial<T>);
-    fail(id, `Couldn’t rename: ${result.message}`);
+    const as = (shown: T[K]) => ({ [field]: shown }) as unknown as Partial<T>;
+    update(id, as(value));
+    const result = await save();
+    if (result.ok) return update(id, result.value);
+    update(id, as(before[field]));
+    fail(id, `Couldn’t ${failed}: ${result.message}`);
   }
+
+  const rename = (id: string, title: string) =>
+    change(id, "title", title, () => api.rename(id, title), "rename");
+
+  const share = (id: string, shared: boolean) =>
+    change(id, "shared", shared, () => api.share(id, shared), shared ? "share" : "stop sharing");
 
   async function remove(id: string) {
     const index = dashboards.findIndex((dashboard) => dashboard.id === id);
@@ -81,20 +92,6 @@ export function useDashboardCardActions<
     if (result.ok) return;
     setDashboards((current) => [...current.slice(0, index), removed, ...current.slice(index)]);
     fail(id, `Couldn’t delete: ${result.message}`);
-  }
-
-  async function share(id: string, shared: boolean) {
-    const before = dashboards.find((dashboard) => dashboard.id === id);
-    if (!before) return;
-    clear(id);
-    update(id, { shared } as Partial<T>);
-    const result = await api.share(id, shared);
-    if (result.ok) {
-      update(id, result.value);
-      return;
-    }
-    update(id, before);
-    fail(id, `Couldn’t ${shared ? "share" : "stop sharing"}: ${result.message}`);
   }
 
   /** Resolves the copy's id, or null with the reason on the original's card. */

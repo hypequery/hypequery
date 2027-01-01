@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RiAddLine as Add } from "@remixicon/react";
 import { resultFields, seriesNames, type AnswerSource, type Row } from "../../index";
 import { Button } from "../../button";
@@ -102,6 +102,8 @@ import {
 import { EditorActions } from "./editor-actions";
 import { TileTitleField } from "./tile-title-field";
 import { TilePreview } from "./tile-preview";
+import { useDirty } from "./use-dirty";
+import { useSaveTile } from "./use-save-tile";
 import { useWideEnough } from "./use-wide-enough";
 import { cn } from "../../utils";
 
@@ -170,10 +172,7 @@ export function TileEditorForm({
   const { ref: formRef, wide } = useWideEnough<HTMLFormElement>(FIELD_PANE_REM);
   // Unset until a tab is asked for or pressed: the first one, whichever the layout leads with.
   const [chosenTab, setTab] = useState(initialTab);
-  const [saving, setSaving] = useState(false);
-  // Set at once, unlike `saving`: a second click before the re-render starts nothing.
-  const submitting = useRef(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { saving, error: saveError, save } = useSaveTile();
   const [previewRows, setPreviewRows] = useState<readonly Row[] | null>(null);
   const [draft, setDraft] = useState<TileDraft>(() => {
     const first = draftOf(initial, fields[0]?.dataset ?? "");
@@ -648,10 +647,7 @@ export function TileEditorForm({
       onCalculations={(calculations) => pick({ calculations })}
     />
   );
-  // The tile as it opened, to tell a host when it has changed.
-  const [opened] = useState(() => JSON.stringify(tile));
-  const dirty = JSON.stringify(tile) !== opened;
-  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useDirty(tile, onDirty);
   const chartType = isEmptyQuery(query) ? null : tile.chart.type;
 
   return (
@@ -677,24 +673,8 @@ export function TileEditorForm({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!canSave || submitting.current) return;
-        submitting.current = true;
-        setSaving(true);
-        setSaveError(null);
-        const failed = () => setSaveError("The tile didn't save. Try again.");
-        void Promise.resolve()
-          .then(() => onSave(tile))
-          .then(
-            (saved) => {
-              if (saved === false) failed();
-            },
-            // A save that threw keeps the editor open, ready to try again, rather than stuck.
-            failed,
-          )
-          .finally(() => {
-            submitting.current = false;
-            setSaving(false);
-          });
+        if (!canSave) return;
+        void save(() => onSave(tile));
       }}
     >
       <MissingNotice

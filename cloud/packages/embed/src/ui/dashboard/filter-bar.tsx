@@ -19,9 +19,13 @@ import { filtersAnything, sameView, type DashboardViewState } from "./lib/view-s
 import { DateChip } from "./filters/date-chip";
 import { FieldMenu } from "./filters/field-menu";
 import { FilterChip } from "./filters/filter-chip";
-import { DATE_CHIP, type FilterGroup, type OpenMenu, type ValueLoader } from "./filters/types";
+import { DATE_CHIP, type FilterGroup, type ValueLoader } from "./filters/types";
+import { useOpenMenu } from "./filters/use-open-menu";
 
 const MAX_FILTERS = 10;
+
+/** The bar's own field menu, for `useOpenMenu`; filter names are identifiers, so it can't collide. */
+const BAR = "filter bar";
 
 const BROKEN = "No tile's dataset on Published declares this filter, so it isn't applied.";
 const REFUSED = "This filter doesn't take this condition any more, so it isn't applied.";
@@ -123,10 +127,7 @@ export function FilterBar({
   // is suggested first in the Filter menu instead.
   const [dismissed, setDismissed] = useState<readonly string[]>([]);
   const [datePending, setDatePending] = useState(false);
-  const [open, setOpen] = useState<OpenMenu>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  /** Which group's field menu is open, by its key. */
-  const [groupMenu, setGroupMenu] = useState<string | null>(null);
+  const menus = useOpenMenu();
   const filterButton = useRef<HTMLButtonElement>(null);
 
   // The view's groups as drafts, plus groups and conditions with no value yet;
@@ -215,7 +216,7 @@ export function FilterBar({
       if (onUnpin) onUnpin(name);
       else setDismissed((current) => [...new Set([...current, name])]);
     }
-    if (open?.chip === name) setOpen(null);
+    menus.show(name, null);
     if (name === DATE_CHIP) {
       setDatePending(false);
       if (view.dateRange) onViewChange({ ...view, dateRange: null });
@@ -250,47 +251,45 @@ export function FilterBar({
     );
 
   function addGroup() {
-    setMenuOpen(false);
     if (full) return;
     const draft: GroupDraft = { key: entryKey(), conditions: [] };
     commitGroups([...drafts, draft]);
-    setGroupMenu(draft.key);
+    menus.show(draft.key, "add");
   }
 
   /** A field picked in a group: its chip there opens, made first if the group hasn't one. */
   function pickInGroup(key: string, name: string) {
-    setGroupMenu(null);
+    menus.show(key, null);
     const option = optionOf(name);
     const draft = drafts.find((item) => item.key === key);
     if (!option?.operators.length || !draft) return;
     const existing = draft.conditions.find((entry) => entry.chip.filter === name);
-    if (existing) return setOpen({ chip: existing.key, menu: "values" });
+    if (existing) return menus.show(existing.key, "values");
     const added: BarCondition = {
       key: entryKey(),
       chip: { filter: name, operator: firstOperator(option.operators), values: [] },
     };
     commitGroups(withGroup(key, (current) => [...current, added]));
-    setOpen({ chip: added.key, menu: "values" });
+    menus.show(added.key, "values");
   }
 
   function removeFromGroup(key: string, condition: string) {
-    if (open?.chip === condition) setOpen(null);
+    menus.show(condition, null);
     commitGroups(withGroup(key, (current) => current.filter((entry) => entry.key !== condition)));
     filterButton.current?.focus();
   }
 
   function removeGroup(key: string) {
-    const draft = drafts.find((item) => item.key === key);
-    if (draft?.conditions.some((entry) => entry.key === open?.chip)) setOpen(null);
+    menus.close();
     commitGroups(drafts.filter((item) => item.key !== key));
     filterButton.current?.focus();
   }
 
   function pick(name: string) {
-    setMenuOpen(false);
+    menus.show(BAR, null);
     if (name === DATE_CHIP) {
       if (!view.dateRange) setDatePending(true);
-      setOpen({ chip: DATE_CHIP, menu: "values" });
+      menus.show(DATE_CHIP, "values");
       return;
     }
     const option = optionOf(name);
@@ -303,31 +302,31 @@ export function FilterBar({
         { filter: name, operator: firstOperator(option.operators), values: [] },
       ]);
     }
-    setOpen({ chip: name, menu: "values" });
+    menus.show(name, "values");
   }
 
-  function reset() {
-    const groups = defaults.filters.filter(isSharedGroup);
+  /** Drops what the bar holds beyond the view, as the view itself is replaced. */
+  function startOver(groups: readonly SharedGroup[]) {
     setHeld({ signature: JSON.stringify(groups), previous: signature, drafts: draftsOf(groups) });
     setPending([]);
     setDismissed([]);
     setDatePending(false);
-    setOpen(null);
+    menus.close();
+  }
+
+  function reset() {
+    startOver(defaults.filters.filter(isSharedGroup));
     onViewChange(defaults);
   }
 
   function clear() {
-    setHeld({ signature: "[]", previous: signature, drafts: [] });
-    setPending([]);
-    setDismissed([]);
-    setDatePending(false);
-    setOpen(null);
+    startOver([]);
     if (filtersAnything(view)) onViewChange({ ...view, filters: [], dateRange: null });
   }
 
-  const latestClear = useRef(clear);
+  const onShortcut = useRef({ clear, openFields: () => {} });
   useEffect(() => {
-    latestClear.current = clear;
+    onShortcut.current = { clear, openFields: () => menus.show(BAR, "add") };
   });
   useEffect(() => {
     if (!shortcuts) return;
@@ -336,8 +335,8 @@ export function FilterBar({
       if (event.key !== "f" && event.key !== "F") return;
       if (typing(event.target)) return;
       event.preventDefault();
-      if (event.shiftKey) latestClear.current();
-      else setMenuOpen(true);
+      if (event.shiftKey) onShortcut.current.clear();
+      else onShortcut.current.openFields();
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -358,8 +357,8 @@ export function FilterBar({
         }
         dateAvailable={dateApplies}
         inUse={inUse}
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
+        open={menus.adding(BAR)}
+        onOpenChange={(next) => menus.show(BAR, next ? "add" : null)}
         onPick={pick}
         suggested={dismissed.filter((name) => options.some((option) => option.name === name))}
       />
@@ -377,8 +376,8 @@ export function FilterBar({
         <DateChip
           value={view.dateRange}
           now={now}
-          open={open?.chip === DATE_CHIP}
-          onOpen={(next) => setOpen(next ? { chip: DATE_CHIP, menu: "values" } : null)}
+          open={menus.chip(DATE_CHIP) !== null}
+          onOpen={(next) => menus.show(DATE_CHIP, next ? "values" : null)}
           onApply={(dateRange) => {
             setDatePending(false);
             onViewChange({ ...view, dateRange });
@@ -395,10 +394,10 @@ export function FilterBar({
           key={chip.filter}
           chip={chip}
           option={optionOf(chip.filter)}
-          open={open?.chip === chip.filter ? open.menu : null}
+          open={menus.chip(chip.filter)}
           warning={warningOf(chip)}
           loadValues={loadValues}
-          onOpen={(menu) => setOpen(menu ? { chip: chip.filter, menu } : null)}
+          onOpen={(menu) => menus.show(chip.filter, menu)}
           onChange={change}
           onRemove={() => remove(chip.filter)}
         />
@@ -419,10 +418,10 @@ export function FilterBar({
                 <FilterChip
                   chip={entry.chip}
                   option={optionOf(entry.chip.filter)}
-                  open={open?.chip === entry.key ? open.menu : null}
+                  open={menus.chip(entry.key)}
                   warning={warningOf(entry.chip)}
                   loadValues={loadValues}
-                  onOpen={(menu) => setOpen(menu ? { chip: entry.key, menu } : null)}
+                  onOpen={(menu) => menus.show(entry.key, menu)}
                   onChange={(chip) =>
                     commitGroups(
                       withGroup(draft.key, (current) =>
@@ -438,8 +437,8 @@ export function FilterBar({
               groups={groups}
               dateAvailable={false}
               inUse={new Set(draft.conditions.map((entry) => entry.chip.filter))}
-              open={groupMenu === draft.key}
-              onOpenChange={(next) => setGroupMenu(next ? draft.key : null)}
+              open={menus.adding(draft.key)}
+              onOpenChange={(next) => menus.show(draft.key, next ? "add" : null)}
               onPick={(name) => pickInGroup(draft.key, name)}
               trigger={{ text: "Condition", label: `Add a condition to group ${n}` }}
             />

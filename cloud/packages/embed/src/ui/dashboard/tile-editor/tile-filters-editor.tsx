@@ -30,7 +30,8 @@ import {
 } from "../lib/tile-query";
 import { FieldMenu } from "../filters/field-menu";
 import { FilterChip } from "../filters/filter-chip";
-import type { OpenMenu, ValueLoader } from "../filters/types";
+import type { ValueLoader } from "../filters/types";
+import { useOpenMenu } from "../filters/use-open-menu";
 import { DateConditionChip } from "./date-condition";
 import { FieldChip } from "./field-chip";
 import { OptionSection, Segmented } from "./option-controls";
@@ -144,11 +145,8 @@ export function FilterConditions({
     tree = read();
     setHeld({ signature, catalogKey, tree });
   }
-  const [open, setOpen] = useState<OpenMenu>(null);
-  /** Whose field menu is open: the toolbar's (`TOP`) or a group's, by its key. */
-  const [menuOpen, setMenuOpen] = useState<string | null>(
-    opensToPick && !filters.length && options.length ? TOP : null,
-  );
+  // A field menu is the toolbar's (`TOP`) or a group's, by its key.
+  const menus = useOpenMenu(opensToPick && !filters.length && options.length ? TOP : null);
   const button = useRef<HTMLButtonElement>(null);
 
   function commit(entries: readonly FilterEntry[], join: FilterJoin = tree.join) {
@@ -172,14 +170,14 @@ export function FilterConditions({
   }
 
   function remove(key: string) {
-    if (open?.chip === key) setOpen(null);
+    menus.show(key, null);
     commit(withCondition(key, null));
     button.current?.focus();
   }
 
   /** A picked field: its chip in that list opens, made first if the list hasn't one. */
   function pick(list: string, name: string) {
-    setMenuOpen(null);
+    menus.show(list, null);
     const option = optionOf(name);
     if (!option) return;
     const group = tree.entries.find(
@@ -189,7 +187,7 @@ export function FilterConditions({
       ? group.conditions
       : tree.entries.filter((entry) => entry.kind === "condition");
     const existing = siblings.find((entry) => entry.chip.filter === name);
-    if (existing) return setOpen({ chip: existing.key, menu: "values" });
+    if (existing) return menus.show(existing.key, "values");
     const added: ConditionEntry = {
       kind: "condition",
       key: entryKey(),
@@ -204,7 +202,7 @@ export function FilterConditions({
           )
         : [...tree.entries, added],
     );
-    setOpen({ chip: added.key, menu: "values" });
+    menus.show(added.key, "values");
   }
 
   function addGroup() {
@@ -216,7 +214,7 @@ export function FilterConditions({
       conditions: [],
     };
     commit([...tree.entries, group]);
-    setMenuOpen(group.key);
+    menus.show(group.key, "add");
   }
 
   const chipOfEntry = (entry: ConditionEntry) => {
@@ -229,8 +227,8 @@ export function FilterConditions({
           label={labelOf(chip.filter)}
           relative={dates?.filters.get(chip.filter)?.relative ?? false}
           timezone={dates?.timezone}
-          open={open?.chip === entry.key}
-          onOpen={(next) => setOpen(next ? { chip: entry.key, menu: "values" } : null)}
+          open={menus.chip(entry.key) !== null}
+          onOpen={(next) => menus.show(entry.key, next ? "values" : null)}
           onChange={(next) => commit(withCondition(entry.key, next))}
           onRemove={() => remove(entry.key)}
         />
@@ -240,9 +238,9 @@ export function FilterConditions({
         key={entry.key}
         chip={chip}
         option={optionOf(entry.chip.filter)}
-        open={open?.chip === entry.key ? open.menu : null}
+        open={menus.chip(entry.key)}
         loadValues={loadValues}
-        onOpen={(menu) => setOpen(menu ? { chip: entry.key, menu } : null)}
+        onOpen={(menu) => menus.show(entry.key, menu)}
         onChange={(next) => commit(withCondition(entry.key, next))}
         onRemove={() => remove(entry.key)}
       />
@@ -290,8 +288,8 @@ export function FilterConditions({
           groups={[{ dataset: catalog!.dataset, options }]}
           dateAvailable={false}
           inUse={new Set(entry.conditions.map((condition) => condition.chip.filter))}
-          open={menuOpen === entry.key}
-          onOpenChange={(next) => setMenuOpen(next ? entry.key : null)}
+          open={menus.adding(entry.key)}
+          onOpenChange={(next) => menus.show(entry.key, next ? "add" : null)}
           onPick={(name) => pick(entry.key, name)}
           trigger={{ text: "Condition", label: `Add a condition to group ${n}` }}
         />
@@ -360,8 +358,8 @@ export function FilterConditions({
                 ),
               )
             }
-            open={menuOpen === TOP}
-            onOpenChange={(next) => setMenuOpen(next ? TOP : null)}
+            open={menus.adding(TOP)}
+            onOpenChange={(next) => menus.show(TOP, next ? "add" : null)}
             onPick={(name) => pick(TOP, name)}
             {...(opensToPick ? { trigger: { text: "Condition", label: "Add a condition" } } : {})}
           />

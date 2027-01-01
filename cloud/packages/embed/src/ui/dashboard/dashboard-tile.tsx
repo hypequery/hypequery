@@ -26,7 +26,7 @@ export type { DropSide, TileDrag } from "./tile-drag";
  * By the grid's own width (container queries), not the window's: a dashboard
  * fills a page or sits in the chat's side pane with the same layout rules.
  */
-const SPANS: Record<Width, string> = {
+export const SPANS: Record<Width, string> = {
   1: "col-span-1",
   2: "col-span-1 @lg:col-span-2",
   3: "col-span-1 @lg:col-span-2 @3xl:col-span-3",

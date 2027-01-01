@@ -12,7 +12,7 @@ import type { EventTile } from "./lib/event-tile";
 import type { DashboardDatasetFields } from "./lib/field-catalog";
 import type { DashboardDatasetFilters } from "./lib/filter-catalog";
 import type { DashboardSource } from "./source";
-import { BARE_HEADER } from "./dashboard-tile";
+import { BARE_HEADER, SPANS } from "./dashboard-tile";
 import { EventTileEditor } from "./tile-editor/event-tile-editor";
 
 /**
@@ -22,13 +22,6 @@ import { EventTileEditor } from "./tile-editor/event-tile-editor";
  * dashboard's filters and date range don't narrow it: the operation carries
  * its own bounded range, which the tile's note says.
  */
-
-const SPANS: Record<1 | 2 | 3 | 4, string> = {
-  1: "col-span-1",
-  2: "col-span-1 @lg:col-span-2",
-  3: "col-span-1 @lg:col-span-2 @3xl:col-span-3",
-  4: "col-span-1 @lg:col-span-2 @3xl:col-span-4",
-};
 
 export function EventDashboardTile({
   tile,

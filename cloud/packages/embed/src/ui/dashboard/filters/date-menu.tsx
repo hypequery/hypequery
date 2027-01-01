@@ -16,22 +16,14 @@ import {
   type DateRange,
 } from "../lib/tile-query";
 import { cn } from "../../utils";
-import {
-  WEEKDAYS,
-  dayLabel,
-  monthGrid,
-  monthLabel,
-  monthOf,
-  shiftMonth,
-  type Month,
-} from "./calendar";
+import { DayCalendar } from "./day-calendar";
 import { moveThroughList } from "./list-keys";
 import { MenuFoot, MenuItem, Trailing } from "./menu";
+import { useDayRange, type Days } from "./use-day-range";
 
 type Choice = DatePreset | "last-quarter" | "custom";
 /** How the range moves: earlier or later by its length, longer or shorter around its middle. */
 export type DateShift = "earlier" | "later" | "out" | "in";
-type Days = { from: string; to: string };
 
 /** The board's presets. "Last quarter" has no document preset, so it applies as its days. */
 function presets(now: Date): { id: Choice; label: string; hint?: string }[] {
@@ -84,21 +76,8 @@ export function DateMenu({
 }) {
   const [initial] = useState(() => initialChoice(value, now));
   const [choice, setChoice] = useState<Choice>(initial.choice);
-  const [custom, setCustom] = useState<Days>(initial.days);
-  const [anchor, setAnchor] = useState<string | null>(null);
-  const [month, setMonth] = useState<Month>(() => monthOf(initial.days.to));
-  const days = daysOf(choice, custom, now);
-
-  function pickDay(day: string) {
-    setChoice("custom");
-    if (anchor === null) {
-      setAnchor(day);
-      setCustom({ from: day, to: day });
-    } else {
-      setAnchor(null);
-      setCustom(anchor <= day ? { from: anchor, to: day } : { from: day, to: anchor });
-    }
-  }
+  const custom = useDayRange(() => initial.days);
+  const days = daysOf(choice, custom.days, now);
 
   function apply() {
     if (choice === "custom") onApply(days);
@@ -124,8 +103,7 @@ export function DateMenu({
               className={cn(preset.id === choice && "bg-muted font-medium")}
               onClick={() => {
                 setChoice(preset.id);
-                setAnchor(null);
-                if (preset.id !== "custom") setMonth(monthOf(daysOf(preset.id, custom, now).to));
+                custom.showMonthOf(daysOf(preset.id, custom.days, now).to);
               }}
             >
               {preset.label}
@@ -134,77 +112,15 @@ export function DateMenu({
           ))}
         </div>
         <div className="flex flex-1 flex-col gap-2.5 px-3.5 py-3">
-          <div className="flex items-center gap-1.5 text-base tabular-nums" aria-live="polite">
-            <span className="flex h-[26px] flex-1 items-center rounded-md border border-border px-2">
-              {days.from}
-            </span>
-            <span aria-hidden className="text-muted-foreground">
-              –
-            </span>
-            <span className="flex h-[26px] flex-1 items-center rounded-md border border-border px-2">
-              {days.to}
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-base font-medium">
-            <IconButton
-              type="button"
-              variant="ghost"
-              tooltip="Previous month"
-              className="size-6 [&_svg]:size-3.5"
-              onClick={() => setMonth(shiftMonth(month, -1))}
-            >
-              <Previous aria-hidden />
-            </IconButton>
-            {monthLabel(month)}
-            <IconButton
-              type="button"
-              variant="ghost"
-              tooltip="Next month"
-              className="size-6 [&_svg]:size-3.5"
-              onClick={() => setMonth(shiftMonth(month, 1))}
-            >
-              <Next aria-hidden />
-            </IconButton>
-          </div>
-          <div
-            role="group"
-            aria-label={monthLabel(month)}
-            className="grid grid-cols-7 gap-y-0.5 text-base"
-          >
-            {WEEKDAYS.map((weekday) => (
-              <span
-                key={weekday}
-                aria-hidden
-                className="flex h-7 items-center justify-center text-xs text-muted-foreground"
-              >
-                {weekday}
-              </span>
-            ))}
-            {monthGrid(month).map((day, at) => {
-              if (!day) return <span key={`blank-${at}`} aria-hidden />;
-              const end = day === days.from || day === days.to;
-              const inside = day > days.from && day < days.to;
-              return (
-                <Button
-                  size="default"
-                  key={day}
-                  type="button"
-                  variant="ghost"
-                  aria-label={dayLabel(day)}
-                  aria-pressed={end || inside}
-                  className={cn(
-                    "h-7 rounded-md px-0 text-base font-normal tabular-nums",
-                    inside && "bg-accent-soft",
-                    end &&
-                      "bg-foreground font-medium text-background hover:bg-foreground hover:text-background",
-                  )}
-                  onClick={() => pickDay(day)}
-                >
-                  {Number(day.slice(8))}
-                </Button>
-              );
-            })}
-          </div>
+          <DayCalendar
+            days={days}
+            month={custom.month}
+            onMonth={custom.setMonth}
+            onDay={(day) => {
+              setChoice("custom");
+              custom.pick(day);
+            }}
+          />
         </div>
       </div>
       <MenuFoot>
