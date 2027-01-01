@@ -21,6 +21,8 @@ import {
   ceil,
 } from '@hypequery/datasets';
 
+const NET = 'CASE WHEN orders.is_gift THEN 0 ELSE orders.amount_cents END';
+
 /** The shared datasets over tables in `schema` (a ClickHouse database or Postgres schema). */
 export function defineDatasets(schema: string) {
   const Customers = dataset('customers', {
@@ -42,6 +44,8 @@ export function defineDatasets(schema: string) {
       createdAt: dimension.timestamp({ column: 'created_at' }),
       customerId: dimension.number({ column: 'customer_id' }),
       status: dimension.string(),
+      // Qualified field SQL, which may run beside a joined table.
+      ownRegion: dimension.string({ sql: 'upper(orders.region_code)', dependencies: ['region_code'] }),
       region: dimension.string({ sql: 'upper(region_code)', dependencies: ['region_code'] }),
       isGift: dimension.boolean({ column: 'is_gift' }),
       amount: dimension.number({ column: 'amount_cents', groupable: false }),
@@ -58,6 +62,9 @@ export function defineDatasets(schema: string) {
       averageDailyOrders: measure.nested('orders', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
       quietestRegionDay: measure.nested('revenue', { grain: ['region'], timeGrain: 'day', fillTimeGrain: true, then: 'min' }),
       busiestHourOrders: measure.nested('orders', { timeGrain: 'hour', then: 'max' }),
+      netRevenue: measure.sum('amount', { sql: NET, dependencies: ['is_gift', 'amount_cents'] }),
+      goldNetRevenue: measure.sum('amount', { sql: NET, dependencies: ['is_gift', 'amount_cents'], filters: [eq('customer.tier', 'gold')] }),
+      runningGoldNetRevenue: measure.cumulative('goldNetRevenue'),
       doubledRevenue: measure.derived({ uses: { revenue: 'revenue' }, formula: ({ revenue }) => add(multiply(revenue, 2), 1) }),
       orders: measure.count('status'),
       buyers: measure.countDistinct('customerId'),

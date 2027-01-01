@@ -55,6 +55,7 @@ export const datasetCases: Record<string, DatasetQuery> = {
     filters: [{ field: 'order.tier', operator: 'eq', value: 'gold' }],
     orderBy: [{ field: 'order.country', direction: 'asc' }],
   },
+  'relationship-qualified-sql': { dimensions: ['ownRegion', 'customer.country'], measures: ['netRevenue', 'goldNetRevenue'] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },
   'derived-by-grain-with-offset': { by: 'month', measures: ['averageOrderValue'], offset: 20 },
   'having': {
@@ -190,6 +191,8 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
   },
   'relationship-names-needing-quotes': { dimensions: ['all.country', 'Buyer.tier'], measures: ['revenue', 'all.customers'] },
   'relationship-reserved-name-time-measures': { by: 'week', dimensions: ['order.tier'], measures: ['revenue', 'running'], filters: RANGE },
+  'relationship-measure-filter-over-sql': { measures: ['netRevenue', 'goldNetRevenue'] },
+  'relationship-measure-filter-over-sql-time-measures': { by: 'month', measures: ['goldNetRevenue', 'runningGoldNetRevenue'], filters: RANGE },
   'derived-number-operands': { dimensions: ['status'], measures: ['doubledRevenue'] },
   'relationship-dimension-time-measures': {
     by: 'month', dimensions: ['customer.country'], measures: ['revenue', 'running', 'priorMonth'],

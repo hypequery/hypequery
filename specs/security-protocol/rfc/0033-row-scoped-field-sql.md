@@ -97,9 +97,8 @@ refuses:
    like one of these is read without a check unless it is quoted.
 7. **Foreign qualifiers** (contract level). A qualifier must name the dataset's
    own source: `db.t` or `t` for a table source `db.t`, or the alias of a SQL
-   source. Field SQL is refused under relationship joins at query time, so no
-   relationship alias is ever in scope. Tuple access on a lambda parameter
-   (`t.1`, `t.name`) isn't a qualifier.
+   source. A relationship alias is never a valid qualifier. Tuple access on a
+   lambda parameter (`t.1`, `t.name`) isn't a qualifier.
 
 Rules 1 to 6 belong to the SQL-expression envelope. A failure is
 `HQ_QUERY_IMPLEMENTATION_INVALID_VALUE` at `$.sql`, except rule 6, which is
@@ -112,6 +111,29 @@ The checks run after the envelope's existing structural checks.
 The reverse direction stays as before: the contract validator doesn't refuse a
 declared dependency the SQL never reads. Code-first `dataset()` already
 refuses that.
+
+## Field SQL beside a join
+
+Added 2027-01-01. Until then, field SQL was refused at query time whenever a
+relationship join was in scope.
+
+Field SQL is emitted verbatim, so beside a join an unqualified name could read a
+joined table's column. A planner must refuse that at query time. It may accept
+field SQL of the queried dataset when both of these hold:
+
+1. Every name the SQL reads is qualified with the dataset's own source (rule 7).
+   A keyword counts as an unqualified name wherever a column could stand, because
+   ClickHouse reads `sum(end)` and `hour * 2` as columns. Only keywords in a
+   syntactic position, such as `CASE WHEN … END` or `INTERVAL 1 DAY`, are exempt.
+2. No joined relationship's alias matches a segment of a qualifier the SQL uses,
+   compared without case.
+
+Such SQL reads only the base row, which the tenant predicate, enforced
+constraints and row policies apply to, as the planner's own references do. The
+join condition carries the target's row scope as before. Field SQL of a
+relationship's target stays refused, because its source isn't in scope under its
+own name. An implementation may keep refusing all field SQL beside a join, as
+Python does.
 
 ## Scoped SQL sources
 

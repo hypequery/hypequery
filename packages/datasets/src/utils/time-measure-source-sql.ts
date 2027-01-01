@@ -12,7 +12,7 @@ import { segmentFilters } from './segments.js';
 import { getBaseMeasure } from './dataset-measures.js';
 import { measureToAggregationSpec } from './dataset-normalization.js';
 import { applyFilteredAggregationExpression } from './filtered-aggregation-sql.js';
-import { assertNoRawSqlUnderJoins } from './sql-under-joins.js';
+import { assertSqlSafeUnderJoins } from './sql-under-joins.js';
 import type { StatementParameters } from './statement-parameters.js';
 import type { DatasetSqlDialectRules } from '../dataset-sql-dialect.js';
 import { scanBoundField, type TimeMeasureScanBounds } from './time-measure-scan-bounds.js';
@@ -100,7 +100,7 @@ export function buildTimeMeasureSourceSql(
     const definition = related?.definition ?? getBaseMeasure(ds.measures, name);
     if (!definition) throw new Error(`Window input "${name}" is not a base measure.`);
     const spec = measureToAggregationSpec(name, definition);
-    if (spec.sql) assertNoRawSqlUnderJoins('measure', name, spec.sql, joinCtx);
+    if (spec.sql) assertSqlSafeUnderJoins('measure', name, spec.sql, ds, joinCtx);
     const value = `_hq_v${bases.length}`;
     const arg = `_hq_a${bases.length}`;
     bases.push({ name, definition, value, arg });

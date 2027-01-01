@@ -107,6 +107,15 @@ describe.skipIf(!url)('datasets on Postgres', () => {
     expect(rows).toEqual([{ revenue: '4800' }]);
   });
 
+  it('filters a SQL measure on a relationship, reading only this tenant\'s rows', async () => {
+    const gold = new Set(CUSTOMERS.filter(customer => customer.tenant === 'acme' && customer.tier === 'gold').map(customer => customer.id));
+    const net = acme.filter(order => !order.gift);
+    expect(await run({ measures: ['netRevenue', 'goldNetRevenue'] })).toEqual([{
+      netRevenue: String(sum(net)),
+      goldNetRevenue: String(sum(net.filter(order => order.customer !== null && gold.has(order.customer)))),
+    }]);
+  });
+
   it('computes percentile, stddev and variance', async () => {
     const [row] = await run({ measures: ['p95', 'spread', 'variance'] });
     const amounts = acme.map(order => order.amount).sort((a, b) => a - b);

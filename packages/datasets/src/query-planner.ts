@@ -2,7 +2,7 @@ import { rewriteSelectedDimension } from './utils/dimension-selection-overrides.
 import { semanticOrderDirection } from './utils/semantic-query-syntax.js';
 import { canonicalTimezone, queryTimeSql } from './utils/query-timezone.js';
 import { zonedDatasetSqlDialect } from './utils/dataset-sql-dialect.js';
-import { assertNoRawSqlUnderJoins } from './utils/sql-under-joins.js';
+import { assertSqlSafeUnderJoins } from './utils/sql-under-joins.js';
 import type {
   AggregationSpec,
   AnyDatasetInstance,
@@ -39,7 +39,7 @@ export function resolveDimensionExpression(
   }
   const definition = ds.dimensions[dimensionName];
   if (definition?.sql) {
-    assertNoRawSqlUnderJoins('dimension', dimensionName, definition.sql, joinCtx);
+    assertSqlSafeUnderJoins('dimension', dimensionName, definition.sql, ds, joinCtx);
     return definition.sql;
   }
   return qualifyBaseColumn(joinCtx, definition?.column ?? dimensionName, ds.source, dialect);
@@ -124,7 +124,7 @@ export function applyAggregationSpec(
   // words and case folding; messages keep the unquoted name.
   const alias = dialect.quoteIdentifier(name);
   if (spec.sql) {
-    assertNoRawSqlUnderJoins('measure', name, spec.sql, joinCtx);
+    assertSqlSafeUnderJoins('measure', name, spec.sql, ds, joinCtx);
   }
   const fieldOrExpr = expressions?.field ?? applyFilteredAggregationExpression(
     ds,
