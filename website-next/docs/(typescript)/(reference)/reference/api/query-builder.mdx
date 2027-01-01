@@ -138,6 +138,7 @@ Run raw SQL and compiled builder queries with values sent as ClickHouse query pa
 - `parameterBinding: 'server'` (connection option) binds every builder query server-side
 - `settingsPolicy` (connection option) checks query settings against an allowlist
 - `HypequeryError` with a stable `code`
+- `onQuery` (connection option) receives [an event for every statement](/docs/observability#builder-level-query-logging)
 - `quoteIdentifier()`, `isPlainIdentifier()`
 
 ## Deprecated in 2.16
@@ -151,7 +152,7 @@ These still work in 2.x and are expected to be removed in 3.0:
 | `raw()` (adds to HAVING) | `havingRaw()` |
 | `having(condition, params)` | `havingRaw()` |
 | `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
-| `ClickHouseConnection`, `logger` | builder-owned connections; an injected logger in 3.0 |
+| `ClickHouseConnection`, `logger` | builder-owned connections; `onQuery` on `createQueryBuilder()` |
 | `generateTypes`, `hypequery-generate-types` | `npx hypequery generate` (`@hypequery/cli`) |
 
 Use the dedicated guides above for examples and edge cases.
