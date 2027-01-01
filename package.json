@@ -61,10 +61,10 @@
     "@changesets/cli": "^3.2.0",
     "@microsoft/api-extractor": "^7.61.2",
     "@type-challenges/utils": "^0.1.1",
-    "@typescript-eslint/eslint-plugin": "^8.77.0",
-    "@typescript-eslint/parser": "^8.77.0",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "eslint": "^10.17.0",
-    "turbo": "^2.11.17",
+    "turbo": "^2.11.18",
     "typescript": "^6.0.3"
   },
   "pnpm": {

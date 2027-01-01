@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
-    "@hono/node-server": "^2.1.13",
+    "@hono/node-server": "^2.2.0",
     "@hypequery/clickhouse": "workspace:*",
     "@hypequery/datasets": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.5",
+    "hono": "^5.0.6",
     "pg": "^8.23.1"
   },
   "devDependencies": {
