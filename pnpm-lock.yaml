@@ -900,7 +900,7 @@ importers:
   packages/mcp-server:
     dependencies:
       '@hypequery/datasets':
-        specifier: ^0.38.0
+        specifier: ^0.39.0
         version: link:../datasets
       '@hypequery/protocol':
         specifier: workspace:*
@@ -1044,7 +1044,7 @@ importers:
   packages/serve:
     dependencies:
       '@hypequery/datasets':
-        specifier: ^0.38.0
+        specifier: ^0.39.0
         version: link:../datasets
       '@hypequery/protocol':
         specifier: ^0.32.1

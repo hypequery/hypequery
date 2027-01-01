@@ -1,5 +1,15 @@
 # @hypequery/mcp
 
+## 0.19.2
+
+### Patch Changes
+
+- 950e333: An MCP server started with `--client-contract-url` accepts hour and minute periods with a UTC offset (`2026-10-25T02:00:00+02:00`), which `@hypequery/datasets` 1.0 servers will send. Before, it refused the whole result. Update it before the server it reads from.
+- Updated dependencies [9bc31ed]
+- Updated dependencies [90c1e86]
+- Updated dependencies [c1ea933]
+  - @hypequery/datasets@0.39.0
+
 ## 0.19.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hypequery/cloud-client
 
+## 0.3.1
+
+### Patch Changes
+
+- 27e4a2e: Deprecate `customerScope.confirmShared` and `hypequery customer-scope confirm-shared`. The app no longer records a dataset as shared with every customer, so it refuses the call with `NOTHING_TO_CONFIRM`, and `customerScope.list` always returns `shared: false`. Set a tenant key to scope a dataset to each customer.
+
 ## 0.3.0
 
 ### Minor Changes

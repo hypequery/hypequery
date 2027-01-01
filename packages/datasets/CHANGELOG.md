@@ -1,5 +1,24 @@
 # @hypequery/datasets
 
+## 0.39.0
+
+### Minor Changes
+
+- 9bc31ed: Report what dataset queries cost the database. `createDatasetClient({ queryCost: true })` adds `meta.cost` with the dataset, tenant, rows and bytes read, server time and query ids; pass a function to receive every cost. In serve, the new `onQueryCost` hook reports it for each dataset endpoint query. Cached results say `cached: true` instead of repeating the original cost. Off by default. Serve never sends the cost to callers, unless the endpoint sets `trustedDiagnostics`. The counters need `@hypequery/clickhouse` 2.18.0.
+  
+  Consumer-breaking: no
+- 90c1e86: Prepare datasets for `@hypequery/clickhouse` 3.0, which removes `rawQuery()`, `rawStream()`, `rawArrowStream()` and `toSQLWithParams()`. A query builder factory can now offer `datasetStatements` to run the SQL the datasets planner writes, and `createQueryBuilder()` does. Datasets still uses the `raw*` methods while the factory has them, so nothing changes on 2.x.
+  
+  Consumer-breaking: no
+
+### Patch Changes
+
+- c1ea933: Add `identifierPolicy` to `createQueryBuilder()`: `warn` reports, and `enforce` rejects, any table, column or alias name passed to a builder method that is not a valid identifier. It is off by default in 2.x, and 3.0 will reject such names. SQL expressions in dataset definitions are not affected.
+  
+  Add `toRedactedSQL()` and `redactStatement()`, which show a query with each bound value replaced by its type, for logs.
+  
+  Consumer-breaking: no
+
 ## 0.38.0
 
 ### Minor Changes

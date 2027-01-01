@@ -1,5 +1,15 @@
 # @hypequery/cli
 
+## 1.36.1
+
+### Patch Changes
+
+- 52ceac4: `hypequery check` plans ClickHouse statements through the project's own query builder, with values sent as query parameters when `@hypequery/clickhouse` is 2.16 or later. It no longer depends on `substituteParameters`, which 3.0 removes.
+- 27e4a2e: Deprecate `customerScope.confirmShared` and `hypequery customer-scope confirm-shared`. The app no longer records a dataset as shared with every customer, so it refuses the call with `NOTHING_TO_CONFIRM`, and `customerScope.list` always returns `shared: false`. Set a tenant key to scope a dataset to each customer.
+- Updated dependencies [27e4a2e]
+  - @hypequery/cloud-client@0.3.1
+  - @hypequery/deployment@0.17.1
+
 ## 1.36.0
 
 ### Minor Changes
