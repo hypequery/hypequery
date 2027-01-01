@@ -51,12 +51,12 @@ describe("Connect", () => {
     await openConnect({ accessMode: "jwt" });
     const guides = within(screen.getByRole("region", { name: "Guides" }));
     const href = (name: RegExp) => guides.getByRole("link", { name }).getAttribute("href");
-    expect(href(/^React/)).toBe("https://hypequery.com/docs/cloud/react");
-    expect(href(/^MCP/)).toBe("https://hypequery.com/docs/cloud/mcp");
-    expect(href(/^REST/)).toBe("https://hypequery.com/docs/cloud/rest-api");
-    expect(href(/^Python/)).toBe("https://hypequery.com/docs/cloud/python");
-    expect(href(/^AI SDK/)).toBe("https://hypequery.com/docs/cloud/ai-sdk");
-    expect(href(/^Chat embed/)).toBe("https://hypequery.com/docs/cloud/chat-embed");
+    expect(href(/^React/)).toBe("https://hypequery.com/docs/app/react");
+    expect(href(/^MCP/)).toBe("https://hypequery.com/docs/app/mcp");
+    expect(href(/^REST/)).toBe("https://hypequery.com/docs/app/rest-api");
+    expect(href(/^Python/)).toBe("https://hypequery.com/docs/app/python");
+    expect(href(/^AI SDK/)).toBe("https://hypequery.com/docs/app/agents");
+    expect(href(/^Chat embed/)).toBe("https://hypequery.com/docs/app/embed");
     for (const link of guides.getAllByRole("link")) {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.textContent).toContain("opens in a new window");

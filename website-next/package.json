@@ -15,8 +15,10 @@
     "lint": "eslint",
     "telemetry:schema": "tsx scripts/telemetry-schema.mjs",
     "telemetry:schema:check": "tsx scripts/telemetry-schema.mjs --check",
+    "docs:self-hosting": "node scripts/self-hosting-docs.mjs",
+    "docs:self-hosting:check": "node scripts/self-hosting-docs.mjs --check",
     "pretest": "npm run seed-posts",
-    "test": "npm run telemetry:schema:check && tsx --test src/lib/telemetry/*.test.ts src/lib/changelog/*.test.ts src/lib/sitemap/*.test.ts src/lib/*.test.ts",
+    "test": "npm run telemetry:schema:check && npm run docs:self-hosting:check && tsx --test src/lib/telemetry/*.test.ts src/lib/changelog/*.test.ts src/lib/sitemap/*.test.ts src/lib/*.test.ts scripts/*.test.mjs",
     "check:functions": "tsx scripts/check-function-examples.mts"
   },
   "dependencies": {

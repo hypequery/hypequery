@@ -14,6 +14,8 @@ import { absoluteUrl, ogImage } from '@/lib/site';
 import { docsPageTitle } from '@/lib/docs-section-label';
 import { softwareApplicationSchema, softwareSourceCodeSchema, WHAT_IS_URL } from '@/data/product';
 import { breadcrumbJsonLd } from '@/lib/structured-data';
+import { BARE_CODE_BLOCK } from '@/lib/rehype-bare-code-blocks';
+import { BareCodeBlock } from '@/components/docs/bare-code-block';
 import { searchTitle } from '@/lib/page-title';
 
 export async function generateMetadata({
@@ -113,7 +115,7 @@ export default async function Page({
         />
       </div>
       <DocsBody>
-        <Body />
+        <Body components={{ [BARE_CODE_BLOCK]: BareCodeBlock }} />
       </DocsBody>
       {lastModified && <PageLastUpdate date={lastModified} />}
     </DocsPage>

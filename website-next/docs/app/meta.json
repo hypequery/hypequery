@@ -1,0 +1,28 @@
+{
+  "title": "hypequery app",
+  "defaultOpen": true,
+  "pages": [
+    "index",
+    "quick-start",
+    "---Build the model---",
+    "connect-clickhouse",
+    "modeling",
+    "deploy",
+    "releases",
+    "---Your customers---",
+    "customer-access",
+    "api-keys",
+    "---Use the data---",
+    "embed",
+    "react",
+    "rest-api",
+    "python",
+    "mcp",
+    "agents",
+    "---Run it---",
+    "teams",
+    "logs-usage",
+    "security",
+    "[Error codes](/docs/errors)"
+  ]
+}

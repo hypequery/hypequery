@@ -1,0 +1,95 @@
+---
+title: Agents in your product
+seoTitle: 'Give your own AI agent access to hypequery datasets'
+description: Give the agent in your product typed, tenant-scoped tools over the datasets you publish in the hypequery app, in TypeScript or Python.
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+If you already have an agent, or want to build your own chat, give it hypequery's tools: `list_datasets`,
+`get_dataset_schema` and `query_dataset`. The model asks for fields by name instead of writing SQL, and every query is
+scoped to the customer who is signed in. For a ready-made chat, use the [embed](/docs/app/embed).
+
+Your backend signs a short-lived token for each session with a project **signing key**, and the agent
+sends it to the project's tenant MCP endpoint. Minting runs in your process with no network call. The tenant comes
+from the signed token, so a prompt asking for another customer's data has nothing to change.
+
+**1. Create a signing key** in **Settings › Keys**. hypequery shows the private key once, as JSON, and keeps only the
+public key. Store it as a secret named `HYPEQUERY_AGENT_KEY`. The JSON also names the project and its address, so
+minting needs nothing else.
+
+**2. Mint a token per session** and give the tools its MCP URL and token:
+
+<Tabs groupId="language" items={['TypeScript', 'Python']} persist>
+  <Tab value="TypeScript">
+      ```ts
+      // npm install ai @hypequery/agent
+      import { mintAgentToken } from '@hypequery/agent';
+      import { hypequeryTools } from '@hypequery/agent/ai-sdk';
+
+      const { token, mcpUrl } = await mintAgentToken({
+        signingKey: process.env.HYPEQUERY_AGENT_KEY!,
+        tenant: session.orgId,
+        subject: session.userId,
+        permissionSet: 'customers',
+      });
+      const tools = await hypequeryTools({ url: mcpUrl, token });
+      ```
+  </Tab>
+
+  <Tab value="Python">
+      ```python
+      # pip install "hypequery[jwt,mcp]" pydantic-ai-slim
+      import os
+      from hypequery.agent import mint_agent_token
+      from hypequery.agent.pydantic_ai import hypequery_tools
+
+      minted = mint_agent_token(
+          signing_key=os.environ["HYPEQUERY_AGENT_KEY"],
+          tenant=session.org_id,
+          subject=session.user_id,
+          permission_set="customers",
+      )
+      tools = await hypequery_tools(url=minted.mcp_url, token=minted.token)
+      ```
+  </Tab>
+</Tabs>
+
+The agent sees the datasets the permission set allows, and only that tenant's rows. Other options:
+
+- `constraints`: up to 8 filters every query carries, each `{ filter, operator: 'eq', value }` or
+  `{ filter, operator: 'in', value: [...] }`. Each names a filter the dataset declares; a dataset without it refuses
+  the query.
+- `expiresInSeconds`: 1 to 900, default 900. Mint a new token before `expiresAt`, for example on each request.
+- `project` and `endpoint`: override the key's own, for example to point at a local gateway in development. The
+  endpoint must use `https`, except on `localhost`.
+
+An option hypequery would refuse throws `AgentTokenError` naming it, rather than minting a token the endpoint rejects.
+
+**Rotate and revoke.** Several signing keys can be active at once. To rotate, create a new key, move minting to it,
+then revoke the old one. Revoking a key refuses its tokens immediately.
+
+**The token** is an EdDSA (Ed25519) JWT. Its `kid` header names the key (`hqsk_…`), its audience is
+`hypequery-agent:<project>`, and its claims are `sub`, `tenant`, `permission_set`, optional `constraints`, `iat` and
+`exp`. The TypeScript and Python minters produce the same token for the same input.
+
+## With a server API key
+
+If your server answers for the user, one API key is enough. Create one with the `mcp:invoke` scope in
+**Settings › Keys**. With a trusted backend key, name the customer from your server-side session:
+
+```ts
+import { hypequeryTools } from '@hypequery/agent/ai-sdk';
+
+const tools = await hypequeryTools({
+  url: 'https://acme.customers.example.net/mcp',
+  token: process.env.HYPEQUERY_API_KEY!,
+  headers: { 'x-hypequery-tenant-id': session.orgId },
+});
+```
+
+Check the caller's session before you create the tools: anyone who can call the route can read whatever the key can.
+Never send the key to the browser.
+
+There are adapters for the Vercel AI SDK, the Anthropic SDK and the OpenAI Agents SDK. See
+[AI SDK tools](/docs/agents/ai-sdk) for the rest of the options.

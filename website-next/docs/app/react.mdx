@@ -1,0 +1,71 @@
+---
+title: React hooks
+seoTitle: 'React hooks for the hypequery app'
+description: Build your own charts and tables on the datasets you publish in the hypequery app, with typed React hooks and a token for each signed-in user.
+---
+
+`@hypequery/react` gives your components typed hooks over the datasets you publish. The browser calls your instance directly,
+so you don't need a proxy.
+
+```bash
+npm install @hypequery/react @tanstack/react-query
+npm install -D @hypequery/cli
+```
+
+**1. Generate the client** from the live release:
+
+```bash
+npx hypequery login --cloud-url https://analytics.example.com   # once per machine
+npx hypequery generate:client --cloud --output src/hypequery-client.ts
+```
+
+Besides `ClientApi` and `clientManifest`, the file exports `clientBaseUrl`, where the project is served, such as
+`https://acme.customers.example.net`. Commit it. `hypequery deploy analytics/cloud.ts --client src/hypequery-client.ts`
+regenerates it on every publish, and `--check` fails CI when it has drifted.
+
+**2. Create one client per signed-in user**, as in [One client per signed-in user](/docs/react/getting-started#one-client-per-signed-in-user):
+
+```tsx
+'use client';
+import { useMemo, type ReactNode } from 'react';
+import { createAnalyticsHooks, createHypequeryClient, HypequeryProvider } from '@hypequery/react';
+import { clientBaseUrl, clientManifest, type ClientApi } from './hypequery-client';
+
+export const { useDataset } = createAnalyticsHooks<ClientApi>();
+
+export function AnalyticsProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const client = useMemo(
+    () => createHypequeryClient<ClientApi>({
+      baseUrl: clientBaseUrl,
+      manifest: clientManifest,
+      token: () => getUserToken(),
+    }),
+    [userId],
+  );
+  // Keyed by user: signing in as someone else starts an empty cache.
+  return <HypequeryProvider key={userId} client={client}>{children}</HypequeryProvider>;
+}
+```
+
+**3. Return an end-user token** from `getUserToken`. Never put an API key (`hqgw_…`) in browser code. hypequery
+answers browsers only with end-user tokens. Use either:
+
+- **your auth provider's JWT** (Clerk, Auth0, Supabase, Cognito or any JWKS issuer). Register the issuer and name the
+  claim that holds the customer ID in **Settings › Customer access › Setup**. The browser sends the token it already has, with
+  no backend code.
+- **a token your backend mints.** Check who is signed in, then `POST <clientBaseUrl>/embed/tokens` with a server API
+  key and `{ "subject", "tenantId", "permissionSet" }`, and return the `token`.
+
+The customer comes from the signed token, so a user only sees their own customer's rows. Add your app's origin to the
+allowed origins in **Settings › Customer access › Setup** (`http://localhost:3000` for development). hypequery refuses requests
+from any other origin.
+
+When a publish changes an endpoint, hypequery answers the old client with `409 CLIENT_SCHEMA_CHANGED`, as in
+[When the server's contract changes](/docs/react/getting-started#when-the-servers-contract-changes), and the hook's `error` is a
+`ClientSchemaChangedError`. Regenerate the client and redeploy your app; retrying won't help.
+
+If your app has no end-user tokens, proxy instead. Add a same-origin route that forwards requests to hypequery with a
+server API key and sets `x-hypequery-tenant-id` for the signed-in user, using a
+[trusted backend key](/docs/app/api-keys#tenant-authority). The [API explorer](/docs/app/rest-api#api-explorer)
+generates a React snippet for each endpoint.
+

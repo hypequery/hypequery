@@ -19,6 +19,21 @@ import type { Plan } from "./plans";
 export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export"] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
+/** What Settings › Licence says about each. */
+export const ENTITLEMENT_LABELS: Readonly<
+  Record<Entitlement, { readonly name: string; readonly description: string }>
+> = {
+  "audit-log-viewer": {
+    name: "Audit log",
+    description:
+      "Who published, changed members, keys or connections, and when. Events are recorded with or without a licence, and kept for 400 days.",
+  },
+  "audit-log-export": {
+    name: "Audit log export",
+    description: "Download the audit log as CSV or NDJSON.",
+  },
+};
+
 const AUDIT_LOG: readonly Entitlement[] = ["audit-log-viewer", "audit-log-export"];
 
 export const PLAN_ENTITLEMENTS: Readonly<Record<Plan, readonly Entitlement[]>> = Object.freeze({

@@ -252,7 +252,7 @@ describe("Customer access", () => {
     expect(
       screen.getAllByRole("link", { name: "Learn more" }).map((link) => link.getAttribute("href")),
     ).toContain(
-      "https://hypequery.com/docs/cloud/customer-access#choose-how-your-app-identifies-users",
+      "https://hypequery.com/docs/app/customer-access#choose-how-your-app-identifies-users",
     );
     await user.click(minted);
     await user.click(screen.getByRole("button", { name: "Create server key" }));

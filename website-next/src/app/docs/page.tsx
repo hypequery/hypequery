@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
 import { Card, Cards } from 'fumadocs-ui/components/card';
+import { AppWindow, Server } from 'lucide-react';
 import { SiPython, SiTypescript } from 'react-icons/si';
 import { absoluteUrl, ogImage } from '@/lib/site';
 
 const title = 'hypequery documentation';
 const description =
-  'Embedded analytics on ClickHouse, in your codebase. Define metrics once in TypeScript or Python and serve them to dashboards, APIs, and AI agents.';
+  'Open-source analytics for ClickHouse. Run the self-hosted app for dashboards, AI chat, embeds, an API and MCP, or build with the TypeScript and Python SDKs.';
 
 export const metadata: Metadata = {
   // Absolute: the root "%s | hypequery" template would repeat the product name.
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title, description },
 };
 
-/** The language-neutral docs entry point: what hypequery is, then a choice of TypeScript or Python. */
+/** The language-neutral docs entry point: what hypequery is, then a choice of the app or the SDKs. */
 export default function DocsHome() {
   // No breadcrumb: fumadocs would label the docs root with its first sidebar folder ("Getting started").
   return (
@@ -27,19 +28,40 @@ export default function DocsHome() {
       <DocsDescription>{description}</DocsDescription>
       <DocsBody>
         <p>
-          hypequery is an open-source semantic layer for ClickHouse that runs inside your application. You define
-          datasets once: the dimensions people group by, the measures they aggregate, the relationships between tables,
-          and the tenant rules that keep each customer to their own rows. Every consumer then queries those
-          definitions by name, so a number means the same thing in a dashboard, an API response, and an AI
-          agent&apos;s answer.
-        </p>
-        <p>
-          It is a library, not another service to deploy. TypeScript and Python implement the same specifications and
-          pass the same conformance fixtures, so equivalent definitions produce the same semantic and deployment
-          artifacts in either language.
+          hypequery is open-source analytics for ClickHouse. You describe your data once: the fields people group by, the
+          numbers they ask for, and the column that says which customer a row belongs to. Dashboards, AI chat, APIs and
+          agents all use that one definition, so a number means the same thing everywhere and each customer sees only
+          their own rows.
         </p>
 
-        <h2>Choose your language</h2>
+        <h2>Run the app</h2>
+        <p>
+          A finished product you host yourself with Docker: chat and dashboards for your team, embeds for your customers,
+          a REST API and an MCP server. It is free to use in production.
+        </p>
+        <Cards>
+          <Card
+            icon={<AppWindow className="text-fd-primary" />}
+            title="Quick start"
+            href="/docs/app/quick-start"
+            description="Start the app on your machine with a sample ClickHouse, publish a model and query it."
+          />
+          <Card
+            icon={<Server className="text-fd-primary" />}
+            title="Self-hosting"
+            href="/docs/self-hosting"
+            description="Put it on your own domain: configuration, sign-in, upgrades and backups."
+          />
+          <Card title="How the app works" href="/docs/app" description="Datasets, customers, releases and endpoints on one page." />
+          <Card title="Embed it in your product" href="/docs/app/embed" description="Chat and dashboards in your own pages, scoped to each customer." />
+        </Cards>
+
+        <h2>Or build with the SDKs</h2>
+        <p>
+          The same definitions as libraries inside your own backend, with nothing else to run. You can{' '}
+          <Link href="/docs/app/deploy">deploy them to the app</Link> later.{' '}
+          <Link href="/docs/app-or-sdks">App or SDKs?</Link> compares the two.
+        </p>
         <Cards>
           <Card
             icon={<SiTypescript className="text-[#3178c6]" />}
@@ -55,7 +77,7 @@ export default function DocsHome() {
           />
         </Cards>
 
-        <h2>How the pieces fit</h2>
+        <h2>How the SDKs fit together</h2>
         <ol>
           <li>
             <strong>Define datasets</strong> in code, next to your application, and review them in pull requests

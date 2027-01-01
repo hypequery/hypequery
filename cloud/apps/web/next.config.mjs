@@ -43,32 +43,32 @@ const nextConfig = {
       // The set-up guides moved to the docs on hypequery.com.
       {
         source: "/apis/connect/react",
-        destination: "https://hypequery.com/docs/cloud/react",
+        destination: "https://hypequery.com/docs/app/react",
         permanent: false,
       },
       {
         source: "/apis/connect/mcp",
-        destination: "https://hypequery.com/docs/cloud/mcp",
+        destination: "https://hypequery.com/docs/app/mcp",
         permanent: false,
       },
       {
         source: "/apis/connect/rest",
-        destination: "https://hypequery.com/docs/cloud/rest-api",
+        destination: "https://hypequery.com/docs/app/rest-api",
         permanent: false,
       },
       {
         source: "/apis/connect/python",
-        destination: "https://hypequery.com/docs/cloud/python",
+        destination: "https://hypequery.com/docs/app/python",
         permanent: false,
       },
       {
         source: "/apis/connect/ai-sdk",
-        destination: "https://hypequery.com/docs/cloud/ai-sdk",
+        destination: "https://hypequery.com/docs/app/agents",
         permanent: false,
       },
       {
         source: "/apis/connect/chat",
-        destination: "https://hypequery.com/docs/cloud/chat-embed",
+        destination: "https://hypequery.com/docs/app/embed",
         permanent: false,
       },
       { source: "/apis/connect/:path*", destination: "/apis", permanent: false },

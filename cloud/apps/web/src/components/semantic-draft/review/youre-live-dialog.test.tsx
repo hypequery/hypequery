@@ -13,10 +13,10 @@ describe("You're live", () => {
     render(<YoureLiveDialog canConnect onChat={onChat} />);
     expect(screen.getByRole("dialog", { name: "You're live" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Connect via MCP/ }).getAttribute("href")).toBe(
-      "https://hypequery.com/docs/cloud/mcp",
+      "https://hypequery.com/docs/app/mcp",
     );
     expect(screen.getByRole("link", { name: /Connect in React/ }).getAttribute("href")).toBe(
-      "https://hypequery.com/docs/cloud/react",
+      "https://hypequery.com/docs/app/react",
     );
     // Chatting closes it over the chat.
     await user.click(screen.getByRole("button", { name: /Chat to your data/ }));

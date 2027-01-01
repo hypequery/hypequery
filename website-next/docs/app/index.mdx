@@ -1,0 +1,84 @@
+---
+title: How the app works
+seoTitle: 'hypequery app: open-source analytics for ClickHouse'
+description: The self-hosted hypequery app in one page. Datasets, tenant isolation, drafts and releases, and the dashboards, chat, APIs and MCP server that read them.
+---
+
+import { Card, Cards } from 'fumadocs-ui/components/card';
+
+The hypequery app is open-source analytics for ClickHouse that you run yourself. You describe your data once as
+datasets, publish them, and the app serves them to your team, your customers and AI tools, with the same definitions
+and the same access rules everywhere.
+
+```text
+ClickHouse ──> Datasets (draft) ──publish──> Release ──> Dashboards and chat, in the app or embedded
+                                                     ├─> REST API
+                                                     ├─> MCP server
+                                                     └─> React hooks
+```
+
+<Cards>
+  <Card title="Quick start" href="/docs/app/quick-start" description="Run the app on your laptop with sample data." />
+  <Card title="Self-hosting" href="/docs/self-hosting" description="Put it on your own domain, with your own ClickHouse." />
+</Cards>
+
+1. **Run it.** The app runs on one machine with Docker Compose.
+2. **Connect.** Point a project at your ClickHouse with a [read-only user](/docs/app/connect-clickhouse).
+3. **Model.** Describe your tables as [datasets](/docs/app/modeling), with the assistant or in TypeScript or Python.
+4. **Publish.** Nothing is served until you publish. Each publish is a [release](/docs/app/releases) you can roll back.
+5. **Use it.** Every published dataset can be queried at once, through each endpoint below.
+
+## Datasets
+
+A dataset describes one table or view in business terms:
+
+- **Dimensions** are the fields you group and filter by, such as `country` or `plan`.
+- **Measures** are the numbers you aggregate, such as revenue or active users.
+- **Relationships** link datasets, so a question about orders can group by the customer's country.
+- A **tenant key** names the column that says which of your customers a row belongs to. A **time key** names the
+  column used for time grains like day or month.
+
+Callers ask for dimensions and measures by name, and hypequery writes the ClickHouse SQL. See
+[Datasets, dimensions and measures](/docs/app/modeling).
+
+## Customers and tenant isolation
+
+If you put analytics in your product, each of your customers must see only their own rows. A dataset with a tenant key
+is filtered to the requesting customer on every query, whatever the caller asks for.
+
+Every request from outside your team runs as exactly one customer:
+
+- an **end-user token**, minted by your server or issued by your sign-in provider, names the user and their customer;
+- an **API key** either lists the customers it may query or is a trusted backend key that names the customer on each
+  request.
+
+A **permission set** then decides which datasets and fields that user sees, and what they may do, such as export.
+Your own team works across all customers in the app's chat and dashboards. See
+[Customer access](/docs/app/customer-access).
+
+## Drafts and releases
+
+You change the model in a **draft**, which doesn't change anything that's live. **Review & publish** shows what
+changed. Publishing creates a **release**: an immutable snapshot of every dataset and its access policy, which you can
+roll back from the **Deployments** page. `hypequery deploy` from your repository creates releases the same way. See
+[Releases & rollback](/docs/app/releases).
+
+## Endpoints
+
+The app is served at one address, and each project at its own, on a separate domain. These docs use
+`https://analytics.example.com` for the app and `https://acme.customers.example.net` for a project: put your own
+addresses in their place. **Connect** in the app shows yours.
+
+| Endpoint | For | Docs |
+| --- | --- | --- |
+| Embedded chat and dashboards | Your customers, inside your product | [Embed](/docs/app/embed) |
+| React hooks | Your own charts and tables in the browser | [React](/docs/app/react) |
+| REST API | Your backend, scripts and notebooks | [REST API](/docs/app/rest-api) |
+| MCP server | Claude, Cursor and other AI tools, for your team or your customers | [MCP](/docs/app/mcp) |
+
+All of them enforce the same rules: the dataset's access policy, the customer and the permission set.
+
+## The app and the SDKs
+
+The same dataset definitions run in the [TypeScript](/docs/introduction) and [Python](/docs/python) SDKs, inside a
+backend you write. See [App or SDKs?](/docs/app-or-sdks).

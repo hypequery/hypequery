@@ -10,6 +10,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ConnectDialog } from "@/components/app/connect-dialog";
 import type { ProvisionedDeploymentTarget } from "@/lib/projects/provisioning";
+import type { LicenseWarning } from "@/lib/entitlements/license";
+import { LicenseBanner } from "./license-banner";
 import type { AvailableUpdate } from "@/lib/self-hosted/update-check";
 import { LOWERCASE_UUID } from "@/lib/id-patterns";
 import { can } from "@/lib/organizations/capabilities";
@@ -41,6 +43,7 @@ export function AppShell({
   feedbackEnabled = true,
   hostedOffer,
   update,
+  license,
 }: {
   children: ReactNode;
   deploymentTargets: ProvisionedDeploymentTarget[];
@@ -69,6 +72,8 @@ export function AppShell({
   hostedOffer?: string;
   /** On a self-hosted instance, for Admins: a newer release. */
   update?: AvailableUpdate;
+  /** On a self-hosted instance, for Admins: a licence that needs renewing. */
+  license?: LicenseWarning;
 }) {
   const pathname = usePathname();
   const isReview = isDraftReviewPath(pathname);
@@ -197,6 +202,7 @@ export function AppShell({
             </header>
             {/* Outside the header, whose backdrop blur would anchor a fixed child to itself. */}
             {feedbackEnabled ? <FeedbackButton placement="floating" /> : null}
+            {license ? <LicenseBanner license={license} /> : null}
             {/* Wakes the project's ClickHouse on open; says up front when it can't be reached. */}
             <ClickHouseStatusBanner
               enabled={connectedProjectIds.includes(selectedProjectId)}

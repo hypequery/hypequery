@@ -10,7 +10,12 @@ export const TEST_PUBLIC_KEY = pair.publicKey.export({ format: "jwk" }).x!;
 
 /** A licence key as `scripts/license-key.mjs` issues it, signed by the test key unless told otherwise. */
 export function signLicense(
-  options: { id?: string; expiresAt?: string; privateKey?: KeyObject } = {},
+  options: {
+    id?: string;
+    expiresAt?: string;
+    privateKey?: KeyObject;
+    telemetryOptional?: boolean;
+  } = {},
 ): string {
   return issueLicenseKey({
     privateKey: options.privateKey ?? pair.privateKey,
@@ -18,5 +23,6 @@ export function signLicense(
     id: options.id ?? "lic_test",
     issuedAt: new Date("2019-01-01T00:00:00.000Z"),
     expiresAt: new Date(options.expiresAt ?? "2999-01-01T00:00:00.000Z"),
+    telemetryOptional: options.telemetryOptional,
   }).key;
 }

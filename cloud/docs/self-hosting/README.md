@@ -10,6 +10,7 @@ is; hypequery connects to it.
 - [ClickHouse on a private network](./clickhouse.md)
 - [Upgrades, backups and key rotation](./upgrades-and-backups.md)
 - [Telemetry](./telemetry.md)
+- [Open source and enterprise](./licence.md)
 
 ## What you need
 
@@ -175,11 +176,10 @@ Apache-2.0: models, publishing, chat, dashboards, every embed, tokens,
 permission sets, row policies, the tenant connector, API keys, request logs,
 organisations, roles and every sign-in provider. There are no usage limits.
 
-A paid licence (`HYPEQUERY_EE_LICENSE_KEY` in `web.env`) adds the features in
-[`apps/web/src/ee`](../../apps/web/src/ee/README.md), starting with reading
-and exporting the audit log. Audit events are recorded on every instance, so
-a licence added later shows the whole history. If a licence lapses, those
-features turn off and nothing else changes.
+An [enterprise licence](./licence.md) adds reading and exporting the audit log.
+Audit events are recorded on every instance, so a licence added later shows the
+whole history. When a licence ends those features turn off, after 14 days'
+grace, and nothing else changes.
 
 Would you rather we ran it? [Tell us](https://hypequery.com/contact-us?topic=hosting).
 

@@ -23,9 +23,9 @@ Start-up prints whether it is on:
 TELEMETRY_ENABLED=false
 ```
 
-An instance with a licence key always sends it, with the licence's id: that is
-how licence use is counted, and `TELEMETRY_ENABLED=false` is ignored while a
-key is set. To send reports somewhere else first (to inspect
+An instance with a [licence key](./licence.md) sends it with the licence's id:
+that is how licence use is counted. `TELEMETRY_ENABLED=false` is then ignored,
+unless your licence allows it. To send reports somewhere else first (to inspect
 them, say), set `HYPEQUERY_TELEMETRY_URL`.
 
 ## What is sent

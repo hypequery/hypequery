@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { SettingsNavigation } from "@/components/settings/settings-navigation";
 import { auditLogViewerEnabled } from "@/ee/audit-log/access";
+import { isHostedCloud } from "@/lib/entitlements/instance";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { can, canViewWorkspace } from "@/lib/organizations/capabilities";
 
@@ -19,6 +20,9 @@ export default async function SettingsLayout({ children }: { children: ReactNode
         canManageOrganization={!!context && can(context.membership.role, "organization:manage")}
         canManageKeys={!!context && can(context.membership.role, "credentials:manage")}
         canReadAudit={canReadAudit}
+        canViewLicense={
+          !!context && !isHostedCloud() && can(context.membership.role, "organization:manage")
+        }
         canViewAccess={!!context && can(context.membership.role, "embed:view")}
       >
         {children}

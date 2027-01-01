@@ -57,6 +57,10 @@ const PRODUCT_PAGES: Entry[] = [
 // and Python), then the dataset and MCP entry points. They are listed once, under "Start here", and left out of the sections below.
 const START_HERE = [
   '/docs/what-is-hypequery',
+  '/docs/app-or-sdks',
+  '/docs/app/quick-start',
+  '/docs/app',
+  '/docs/self-hosting',
   '/docs/quick-start',
   '/docs/quick-start/api-and-dashboard',
   '/docs/quick-start/type-safe-queries',
@@ -73,10 +77,12 @@ const START_HERE = [
   '/docs/python/feature-status',
 ];
 
-const SECTION_ORDER = ['Guides', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference'];
+const SECTION_ORDER = ['Guides', 'app', 'self-hosting', 'query-building', 'datasets', 'python', 'mcp', 'react', 'reference'];
 
 const SECTION_TITLES: Record<string, string> = {
   Guides: 'Guides',
+  app: 'hypequery app',
+  'self-hosting': 'Self-hosting',
   'query-building': 'Query building',
   datasets: 'Datasets',
   mcp: 'MCP',

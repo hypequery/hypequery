@@ -1098,6 +1098,7 @@
     "apps/executor/src/ingest/ingest.integration.test.ts": "Expects no table name on an append, which is what the ingest worker records",
     "apps/web/.env.example": "Mail is commented out: a placeholder key makes password sign-up wait for an email that is never sent (PR #1169 review). Comments describe this repository. The telemetry address. The update check.",
     "apps/web/SECURITY.md": "Dropped a dated test report. Says when the CSP names PostHog.",
+    "apps/web/next.config.mjs": "Old set-up links go to the app docs at hypequery.com/docs/app.",
     "apps/web/package.json": "Drops the ten beta:*, trial:* and signup:* scripts: they run scripts/beta-access.mjs, which was removed with the beta gate before the pinned commit. Dropped scripts whose files are not here.",
     "apps/web/scripts/license-key.mjs": "Core-only: issues licence keys.",
     "apps/web/security-headers.mjs": "A customer host's sign-in pages keep their own CSP; the embed may call a localhost customer domain. The CSP names PostHog only in a build that has its token.",
@@ -1121,6 +1122,8 @@
     "apps/web/src/app/(app)/settings/keys/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/layout.test.tsx": "Core-only: tests the audit log link in the settings layout.",
     "apps/web/src/app/(app)/settings/layout.tsx": "Gating redesign: shows the audit log link by the organisation's plan, and looks it up only for roles that may read the log.",
+    "apps/web/src/app/(app)/settings/licence/page.test.tsx": "Core-only: tests the licence page.",
+    "apps/web/src/app/(app)/settings/licence/page.tsx": "Core-only: a self-hosted instance's licence, for Admins.",
     "apps/web/src/app/(app)/settings/members/page.tsx": "Has a page title.",
     "apps/web/src/app/(app)/settings/projects/page.tsx": "Creates a project from a button beside the title.",
     "apps/web/src/app/(auth)/cli/authorize/page.test.tsx": "New in Core: the signed-out rate limit.",
@@ -1248,7 +1251,7 @@
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
     "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Nothing holds Finish. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/components/access/customer-access.test.tsx": "Covers the setup notice naming only the next step. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Links the docs pages at /docs/app.",
     "apps/web/src/components/access/customer-access.tsx": "Uses the shared request, action and loading helpers. The setup notice names only the next step, and links to it only when it isn't right below. Setup's notice is neutral until data is at risk, with no internal-only option. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/access/customer-mcp-sign-in.test.tsx": "Follows the MCP URL's label.",
     "apps/web/src/components/access/customer-mcp-sign-in.tsx": "Uses the shared request, action and loading helpers. Says the MCP URL is for customers.",
@@ -1274,6 +1277,8 @@
     "apps/web/src/components/app/deployment-target-create-form.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/deployment-target-selector.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/app/feedback-button.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/app/license-banner.test.tsx": "Core-only: tests license-banner.tsx.",
+    "apps/web/src/components/app/license-banner.tsx": "Core-only: tells Admins a licence is ending.",
     "apps/web/src/components/app/published-draft-switcher.test.tsx": "Follows the menu.",
     "apps/web/src/components/app/published-draft-switcher.tsx": "Uses the shared path and link for a draft's review page. Offers Edit draft only where it leads somewhere, and never asks for a save the app does by itself.",
     "apps/web/src/components/app/use-workspace-drafts.ts": "Listens for draft changes through lib/client/drafts-refresh.ts.",
@@ -1422,7 +1427,7 @@
     "apps/web/src/components/semantic-draft/review/publish-passing.test.ts": "Staging answers with the extra fields it really sends.",
     "apps/web/src/components/semantic-draft/review/publish-passing.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained. Sends promote only the fields it accepts. Carries the subset's unscoped datasets.",
     "apps/web/src/components/semantic-draft/review/review-publish-button.tsx": "A change to the documents alone can be reviewed.",
-    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Covers an instance with no AI key.",
+    "apps/web/src/components/semantic-draft/review/youre-live-dialog.test.tsx": "Covers an instance with no AI key. Expects the docs pages at /docs/app.",
     "apps/web/src/components/semantic-draft/review/youre-live-dialog.tsx": "Doesn't offer chat when the assistant has no key.",
     "apps/web/src/components/semantic-draft/semantic-draft-workspace.tsx": "Drops the unused Done link and uses the shared draft announcement.",
     "apps/web/src/components/semantic-draft/setup/background-run-panel.tsx": "Uses the shared request and action helpers.",
@@ -1448,11 +1453,14 @@
     "apps/web/src/components/settings/clickhouse-settings.tsx": "Uses the shared request, action and loading helpers, and reads back the connection the first uploaded file creates.",
     "apps/web/src/components/settings/dashboard-cache-settings.tsx": "Shares one form for settings in seconds.",
     "apps/web/src/components/settings/database-editor.tsx": "Uses the shared request, action and loading helpers.",
+    "apps/web/src/components/settings/license-details.test.tsx": "Core-only: tests license-details.tsx.",
+    "apps/web/src/components/settings/license-details.tsx": "Core-only: what the licence page shows.",
     "apps/web/src/components/settings/organization-access-sections.tsx": "Says whether an invitation link was copied, and shows it when it couldn't be.",
     "apps/web/src/components/settings/organization-settings.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/project-settings.tsx": "Uses the shared helpers, and doesn't repeat the page's introduction. Leaves creating one to the page's header.",
     "apps/web/src/components/settings/query-history-panel.tsx": "Uses the shared request, action and loading helpers.",
     "apps/web/src/components/settings/query-time-settings.tsx": "Shares one form for settings in seconds.",
+    "apps/web/src/components/settings/settings-navigation.tsx": "Links the licence page, for Admins of a self-hosted instance.",
     "apps/web/src/components/ui/copyable-code-block.tsx": "Renders the code block shared with the embed.",
     "apps/web/src/components/uploads/uploaded-files-settings.tsx": "Says when the first loaded file has set up the connection.",
     "apps/web/src/components/uploads/use-uploads.ts": "Says why a retry or a delete failed without a connection, instead of failing silently.",
@@ -1529,7 +1537,7 @@
     "apps/web/src/lib/control-plane/live-source.test.ts": "Tests the restore reading from activation-state.ts.",
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
-    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared. Links the docs pages at /docs/app.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
@@ -1634,6 +1642,7 @@
     "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
     "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
     "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on.",
+    "apps/web/src/lib/self-hosted/hosted-offer.ts": "Adds where to ask for an enterprise licence.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
     "apps/web/src/lib/self-hosted/init.ts": "Fixed in Core: init leaves alone an organisation its user can't manage, so the operator's connection never lands in someone else's.",
@@ -1668,6 +1677,7 @@
     "apps/web/src/lib/tenant-mcp/upstream-sign-in.ts": "Fixed in Core after the port: passes on that the provider's keys couldn't be read.",
     "apps/web/src/lib/tenant-mcp/upstream.test.ts": "Covers which refusals are about the user in upstream.ts.",
     "apps/web/src/lib/tenant-mcp/upstream.ts": "Fixed in Core after the port: a provider refusing our client (an expired secret, say) no longer reads as it refusing the user, which ended the grant.",
+    "apps/web/src/lib/text/license-date.ts": "Core-only: a licence's date in words.",
     "apps/web/src/lib/uploads/connect-origin.ts": "Accepts the same localhost origins as the CSP builder.",
     "apps/web/src/middleware.test.ts": "Covers the CSP of a customer host's sign-in pages and a localhost embed.",
     "apps/web/src/middleware.ts": "Passes the path, so a customer host's sign-in pages keep their own CSP.",
@@ -1689,6 +1699,7 @@
     "docs/self-hosting/README.md": "This repository's address, and images built from the checkout until a release is published. Says how to deploy from code to your own instance, and what works without an AI key. Says what copies starting together take turns at. The update check.",
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate. The update check.",
+    "docs/self-hosting/licence.md": "Core-only: what is free, and how an enterprise licence works.",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives. The update check.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine. The update check.",
     "docs/tables.md": "Dropped the inventory of a finished clean-up.",
@@ -2118,10 +2129,6 @@
     "apps/web/next-env.d.ts": {
       "mode": "100644",
       "blob": "a419cbe4e3a5e8d4b481b851dbf4ac767de069e6"
-    },
-    "apps/web/next.config.mjs": {
-      "mode": "100644",
-      "blob": "6549eb7c1d270ac66382fa72984e9de9a47bcc96"
     },
     "apps/web/postcss.config.mjs": {
       "mode": "100644",
@@ -4230,10 +4237,6 @@
     "apps/web/src/components/settings/settings-navigation.test.tsx": {
       "mode": "100644",
       "blob": "79edc4b535e96bab16c8b46b90f104a1927cfe38"
-    },
-    "apps/web/src/components/settings/settings-navigation.tsx": {
-      "mode": "100644",
-      "blob": "13c61c4581473bb391e46a47045f3e6b4eac3e90"
     },
     "apps/web/src/components/settings/usage-tables.tsx": {
       "mode": "100644",
@@ -8042,10 +8045,6 @@
     "apps/web/src/lib/self-hosted/hosted-offer.test.ts": {
       "mode": "100644",
       "blob": "d40029476481eb8f8f7199ece6d92b58f3af4e2a"
-    },
-    "apps/web/src/lib/self-hosted/hosted-offer.ts": {
-      "mode": "100644",
-      "blob": "4d7ac261f9f97da294d52d47d5ada43f9accd2f4"
     },
     "apps/web/src/lib/self-hosted/init-config.ts": {
       "mode": "100644",

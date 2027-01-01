@@ -3,7 +3,13 @@
 // checks them in src/lib/entitlements/license.ts.
 //
 //   node scripts/license-key.mjs keygen --private-key <new file>
-//   node scripts/license-key.mjs issue --private-key <file> --customer <name> --until <YYYY-MM-DD>
+//   node scripts/license-key.mjs issue --private-key <file> --customer <name> --until <YYYY-MM-DD> [--telemetry-optional]
+//
+// A trial is a licence with a near end date. `--telemetry-optional` lets the
+// customer's TELEMETRY_ENABLED=false count, for agreements that need it.
+//
+// Keep a record of what `issue` prints on stderr: nothing else lists the
+// licences that exist, and one can't be revoked before its end date.
 //
 // Keep the private key outside the repository: whoever holds it can issue
 // licences.
@@ -29,6 +35,7 @@ export function issueLicenseKey({
   expiresAt,
   id = `lic_${randomUUID().replaceAll("-", "").slice(0, 16)}`,
   issuedAt = new Date(),
+  telemetryOptional = false,
 }) {
   if (!customer?.trim()) throw new Error("--customer is required.");
   if (expiresAt <= issuedAt) throw new Error("The licence would already have ended.");
@@ -39,6 +46,7 @@ export function issueLicenseKey({
     plan: "self-hosted:enterprise",
     issuedAt: issuedAt.toISOString(),
     expiresAt: expiresAt.toISOString(),
+    ...(telemetryOptional ? { telemetryOptional: true } : {}),
   };
   const signed = `hq_ee_${Buffer.from(JSON.stringify(payload)).toString("base64url")}`;
   const signature = sign(null, Buffer.from(signed), privateKey).toString("base64url");
@@ -68,6 +76,7 @@ function issue(values) {
     privateKey: createPrivateKey(fs.readFileSync(required(values, "private-key"))),
     customer: required(values, "customer"),
     expiresAt: endOfDay(required(values, "until")),
+    telemetryOptional: values["telemetry-optional"] ?? false,
   });
   // The key alone on stdout, so it can be piped; the record of it on stderr.
   console.error(JSON.stringify(payload, null, 2));
@@ -82,6 +91,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         "private-key": { type: "string" },
         customer: { type: "string" },
         until: { type: "string" },
+        "telemetry-optional": { type: "boolean" },
       },
     });
     if (positionals[0] === "keygen") keygen(values);

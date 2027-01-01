@@ -1,0 +1,45 @@
+---
+title: Security
+description: How the self-hosted hypequery app protects your ClickHouse credentials, keeps customers apart, and bounds every request.
+---
+
+You run the app, so your data and your customers' data stay on your machines. The two exceptions are the assistant,
+which sends what it reads to Anthropic or to your own gateway, and [telemetry](/docs/self-hosting/telemetry), which
+holds counts and no content and can be turned off.
+
+## Your ClickHouse credentials
+
+A ClickHouse password is encrypted as it is saved, with a public key. Only the executor, the service that runs
+queries, has the private key. The web app can't read a password back. Use a
+[read-only user](/docs/app/connect-clickhouse#create-a-read-only-user).
+
+## Isolation
+
+- **Between your customers.** A dataset with a tenant key always runs as exactly one customer, taken from the API key
+  or the signed token, never from the query. There is no "all customers" key.
+- **Between your team and your customers.** The app and the projects' endpoints are on separate domains, so a page
+  served to a customer can't read your team's session.
+- **Between organisations.** Projects, keys, releases and sessions belong to one organisation. Tests check this on
+  every change, against a real database.
+
+## What runs
+
+The app runs your dataset definitions, not your code. A release holds a deployment contract, which the app validates
+and plans queries from.
+
+## Keys
+
+API keys and deploy keys are stored as hashes, expire after 90 days by default, and can be revoked at any time. Keep
+them on your server. Browsers use short-lived end-user tokens instead, from
+[origins you allow](/docs/app/customer-access#where-your-app-runs).
+
+## Limits
+
+- Dataset request bodies are limited to 128 KiB.
+- MCP requests and responses are limited to 1 MiB each, with a 30-second deadline.
+- The executor runs a bounded number of queries at once. More wait for a short time, then are refused. You can change
+  [these limits](/docs/self-hosting/configuration#executorenv).
+
+## Report a vulnerability
+
+Email security@hypequery.com. Please don't open an issue.

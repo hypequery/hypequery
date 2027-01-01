@@ -1,0 +1,49 @@
+---
+title: API keys & tenants
+description: Runtime API keys for the hypequery app, with per-key roles, scopes, and tenant authority for customer-facing analytics.
+---
+
+Applications and agents call hypequery with a **runtime API key**. Each key belongs to one project and
+carries everything hypequery needs to decide what the caller may query: roles, endpoint scopes, and which customer tenant
+the request runs as.
+
+Create and manage keys on the **Keys** page, under **Settings**. The same page lists the separate deploy keys the CLI
+and CI use to deploy, and signing keys for end-user tokens.
+
+## What a key carries
+
+| Setting | Purpose |
+| --- | --- |
+| Name | A label for the key, such as "Production backend" |
+| Roles | Matched against the roles a dataset requires when you publish it |
+| Endpoint scopes | Matched against the scopes a dataset requires |
+| Tenant authority | Which customer tenants the key may query, described below |
+
+Keys expire after 90 days by default (you can choose a shorter lifetime) and can be revoked at any time. To replace a
+key, create a new one and revoke the old one. hypequery stores only a hash of each key.
+Changes take effect on the next request, because the gateway checks the key's current state every time.
+
+## Tenant authority
+
+For datasets with a tenant key, the tenant is the row filter, and a role or scope never decides which customer's rows
+a caller sees. Every key has one of two tenant policies:
+
+**Bound tenants.** The key lists 1 to 32 permitted tenant IDs. With one ID, requests run as that tenant automatically.
+With several, the caller picks one in the `x-hypequery-tenant-id` header, and hypequery verifies it is permitted before
+running the query. Use bound keys when the key itself should be the boundary, for example one key per customer.
+
+**Trusted backend.** Your own server authenticates its end user, works out their tenant, and asserts it in
+`x-hypequery-tenant-id`. Use this when your application already knows which customer is signed in. Keep these keys on
+your server only.
+
+```bash
+curl -X POST "https://acme.customers.example.net/api/analytics/datasets/orders/query" \
+  -H "Authorization: Bearer $HYPEQUERY_API_KEY" \
+  -H "x-hypequery-tenant-id: customer-42" \
+  -H "Content-Type: application/json" \
+  -d '{"dimensions": ["country"], "measures": ["revenue"]}'
+```
+
+There is no "all tenants" policy. Every query of a tenant-scoped dataset runs as exactly one tenant, and a mismatched
+or ambiguous tenant is refused before anything reaches ClickHouse. The same rules apply to [MCP](/docs/app/mcp):
+tool arguments and chat text cannot change the tenant a query runs as.

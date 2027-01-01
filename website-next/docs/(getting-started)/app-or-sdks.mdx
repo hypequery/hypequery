@@ -1,0 +1,47 @@
+---
+title: App or SDKs?
+seoTitle: 'hypequery app or SDKs: which to use'
+description: hypequery comes as an open-source app you run and as TypeScript and Python SDKs you build with. What each includes, and how to choose or use both.
+---
+
+hypequery comes in two forms, both open source. They share one way of describing data, so you can start with either
+and add the other.
+
+- **The app** is a finished product you run with Docker: a UI for your team, and embeds, an API and an MCP server for
+  your customers.
+- **The SDKs** are libraries you import into your own TypeScript or Python backend.
+
+| | App | SDKs |
+| --- | --- | --- |
+| You run | Docker Compose: the app and its Postgres | Your own backend |
+| Define datasets | With the assistant, by hand, or in code | In code |
+| Chat and dashboards | Built in, for your team and embedded for customers | You build them, with [React hooks](/docs/react/getting-started) and [agent tools](/docs/agents/quickstart) |
+| REST API | One endpoint for each published dataset | Endpoints you mount in your framework |
+| MCP server | Built in, with sign-in | You run it, with your own auth |
+| Tenant isolation | Yes, with tokens, permission sets and row policies | Yes, from your backend's auth |
+| Releases and rollback | Built in | Your own deploys |
+| Request logs, usage, team roles | Built in | Yours to add |
+| Databases | ClickHouse | ClickHouse, and [Postgres](/docs/datasets/postgres) in TypeScript |
+
+## Choose the app when
+
+- you want dashboards and chat for your team or your customers without building them;
+- people who don't write code need to see or change the data model;
+- you want keys, customer access, logs and rollback to be there already.
+
+[Run the app](/docs/app/quick-start)
+
+## Choose the SDKs when
+
+- analytics belong inside a backend you already run, with its auth and its deploys;
+- you are building your own interface, and only need the data layer;
+- you want typed ClickHouse queries: the TypeScript SDK's
+  [query builder](/docs/quick-start/type-safe-queries) works on its own.
+
+[Start with TypeScript](/docs/quick-start) or [Python](/docs/quick-start#python)
+
+## Use both
+
+Define datasets in your repository with an SDK, then [deploy them](/docs/app/deploy) to the app. Your model is
+reviewed in pull requests, and your team gets dashboards, an API and an MCP server from it. The same
+[React hooks](/docs/app/react) and [agent tools](/docs/app/agents) work with either.

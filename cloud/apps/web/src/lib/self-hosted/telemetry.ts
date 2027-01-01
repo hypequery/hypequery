@@ -57,7 +57,7 @@ export type TelemetrySettings =
       readonly enabled: true;
       readonly url: string;
       readonly plan: SelfHostedPlan;
-      /** A licence key is set, in date or not, so it can't be turned off. */
+      /** A licence key is set, in date or not. Only a licence that says so lets it be turned off. */
       readonly licensed: boolean;
       /** Set when the operator asked for it off but has a licence key. */
       readonly optOutIgnored: boolean;
@@ -69,7 +69,10 @@ export function telemetrySettings(environment: Environment): TelemetrySettings {
   if (environment.NODE_ENV !== "production") return { enabled: false, reason: "not-production" };
   const optedOut = value(environment, TELEMETRY_ENABLED) === "false";
   const licensed = licenseKey(environment) !== undefined;
-  if (optedOut && !licensed) return { enabled: false, reason: "opted-out" };
+  const license = licenseStatus(environment);
+  const mayOptOut =
+    !licensed || ("license" in license && license.license.telemetryOptional === true);
+  if (optedOut && mayOptOut) return { enabled: false, reason: "opted-out" };
   return {
     enabled: true,
     url: value(environment, TELEMETRY_URL) ?? DEFAULT_TELEMETRY_URL,

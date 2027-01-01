@@ -19,6 +19,12 @@ type Environment = Readonly<Record<string, string | undefined>>;
 export const LICENSE_KEY_VARIABLE = "HYPEQUERY_EE_LICENSE_KEY";
 export const LICENSE_KEY_PREFIX = "hq_ee_";
 
+const DAY_MS = 24 * 60 * 60 * 1_000;
+/** Enterprise features stay on this long after a licence ends, so a late renewal costs nobody access. */
+export const LICENSE_GRACE_DAYS = 14;
+/** How long before the end Admins are told in the app. */
+export const LICENSE_WARNING_DAYS = 30;
+
 const licensePayload = z.object({
   version: z.literal(1),
   /** Names the licence in telemetry and support, without giving the key away. */
@@ -28,6 +34,8 @@ const licensePayload = z.object({
   issuedAt: z.iso.datetime(),
   /** The licence is valid before this instant. */
   expiresAt: z.iso.datetime(),
+  /** The agreement lets this customer turn telemetry off (`lib/self-hosted/telemetry.ts`). */
+  telemetryOptional: z.boolean().optional(),
 });
 export type License = z.output<typeof licensePayload>;
 
@@ -35,8 +43,10 @@ export type LicenseStatus =
   | { readonly status: "none" }
   /** Not a key we signed: mistyped, cut short or altered. */
   | { readonly status: "invalid" }
-  | { readonly status: "expired"; readonly license: License }
-  | { readonly status: "active"; readonly license: License };
+  | { readonly status: "active"; readonly license: License }
+  /** Ended less than `LICENSE_GRACE_DAYS` ago: its features are still on. */
+  | { readonly status: "grace"; readonly license: License }
+  | { readonly status: "expired"; readonly license: License };
 
 export function licenseKey(environment: Environment = process.env): string | undefined {
   return environment[LICENSE_KEY_VARIABLE]?.trim() || undefined;
@@ -82,7 +92,48 @@ export function licenseStatus(
   if (opened?.key !== key) opened = { key, license: openLicense(key) };
   const { license } = opened;
   if (!license) return { status: "invalid" };
-  return { status: now.getTime() < Date.parse(license.expiresAt) ? "active" : "expired", license };
+  const sinceEnd = now.getTime() - Date.parse(license.expiresAt);
+  if (sinceEnd < 0) return { status: "active", license };
+  return { status: sinceEnd < LICENSE_GRACE_DAYS * DAY_MS ? "grace" : "expired", license };
+}
+
+/** Whether a licence's features are on: until it ends, and for the grace period after. */
+export function licenseInForce(status: LicenseStatus): boolean {
+  return status.status === "active" || status.status === "grace";
+}
+
+/** The last whole day (UTC) before an instant, as YYYY-MM-DD. */
+function lastDayBefore(instant: number): string {
+  return new Date(instant - 1).toISOString().slice(0, 10);
+}
+
+/** A licence as the app shows it. Leaves out the customer's name: any organisation's Admin may read it. */
+export type LicenseSummary = {
+  readonly status: "active" | "ending" | "grace" | "expired";
+  readonly id: string;
+  /** The licence's last day, as YYYY-MM-DD in UTC. */
+  readonly lastDay: string;
+  /** The last day its features stay on. */
+  readonly featuresLastDay: string;
+};
+
+/** What the app shows about this instance's licence; null without one. */
+export function licenseSummary(
+  environment: Environment = process.env,
+  now: Date = new Date(),
+): LicenseSummary | null {
+  const current = licenseStatus(environment, now);
+  if (current.status === "none" || current.status === "invalid") return null;
+  const { id, expiresAt } = current.license;
+  const end = Date.parse(expiresAt);
+  const ending =
+    current.status === "active" && end - now.getTime() <= LICENSE_WARNING_DAYS * DAY_MS;
+  return {
+    status: ending ? "ending" : current.status,
+    id,
+    lastDay: lastDayBefore(end),
+    featuresLastDay: lastDayBefore(end + LICENSE_GRACE_DAYS * DAY_MS),
+  };
 }
 
 /**
@@ -96,16 +147,33 @@ export function licenseProblem(environment: Environment = process.env): string |
     : null;
 }
 
+/** A licence worth telling Admins about: it ends soon, or has ended and its features go off soon. */
+export type LicenseWarning = LicenseSummary & { readonly status: "ending" | "grace" };
+
+export function licenseWarning(license: LicenseSummary | null): LicenseWarning | null {
+  return license?.status === "ending" || license?.status === "grace"
+    ? { ...license, status: license.status }
+    : null;
+}
+
 /** What start-up prints about the licence; null without a key. Never contains the key. */
 export function licenseNotice(
   environment: Environment = process.env,
   now: Date = new Date(),
 ): string | null {
   const current = licenseStatus(environment, now);
-  if (current.status !== "active" && current.status !== "expired") return null;
-  const { id, customer, expiresAt } = current.license;
-  const lastDay = new Date(Date.parse(expiresAt) - 1).toISOString().slice(0, 10);
-  return current.status === "active"
-    ? `Enterprise licence ${id} (${customer}) is valid through ${lastDay}.`
-    : `Enterprise licence ${id} (${customer}) ended on ${lastDay}: enterprise features are off, and everything else keeps working.`;
+  const summary = licenseSummary(environment, now);
+  if (!summary || !("license" in current)) return null;
+  const { id, lastDay, featuresLastDay } = summary;
+  const licence = `Enterprise licence ${id} (${current.license.customer})`;
+  switch (summary.status) {
+    case "active":
+      return `${licence} is valid through ${lastDay}.`;
+    case "ending":
+      return `${licence} is valid through ${lastDay}: renew it soon. Enterprise features stay on through ${featuresLastDay}.`;
+    case "grace":
+      return `${licence} ended on ${lastDay}: enterprise features turn off after ${featuresLastDay} unless it is renewed.`;
+    case "expired":
+      return `${licence} ended on ${lastDay}: enterprise features are off, and everything else keeps working.`;
+  }
 }

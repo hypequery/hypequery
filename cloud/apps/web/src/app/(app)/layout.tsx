@@ -20,6 +20,8 @@ import { oauthIssuer } from "@/lib/mcp-oauth/metadata";
 import { listConnectedClickHouseProjectIds } from "@/lib/clickhouse/connection-store";
 import { countOpenInbox } from "@/lib/assistant/inbox";
 import { serverEnvironment } from "@/lib/config/server-environment";
+import { licenseWarning } from "@/lib/entitlements/license";
+import { licenseSummary } from "@/lib/entitlements/license";
 import { hostedOfferUrl } from "@/lib/self-hosted/hosted-offer";
 import { availableUpdate } from "@/lib/self-hosted/update-check";
 import { updateStore } from "@/lib/self-hosted/update-store";
@@ -95,6 +97,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       feedbackEnabled={serverEnvironment().betaFeedbackEnabled}
       hostedOffer={hostedOfferUrl() ?? undefined}
       update={update ?? undefined}
+      license={
+        can(context.membership.role, "organization:manage")
+          ? (licenseWarning(licenseSummary()) ?? undefined)
+          : undefined
+      }
       customerOrigin={customerEndpointOrigin(deploymentTarget.project.endpointSlug)}
       memberMcp={issuer ? memberMcpUrl(issuer, appMcpOrigin()) : undefined}
     >

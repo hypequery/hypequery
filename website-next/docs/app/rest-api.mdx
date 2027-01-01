@@ -1,0 +1,52 @@
+---
+title: REST API
+description: Query the datasets you publish in the hypequery app over HTTP, with an API key and a customer.
+---
+
+Each published dataset gets a `POST` endpoint. The **APIs** page lists them, and
+`hypequery deployment:status` prints them:
+
+```text
+POST https://acme.customers.example.net/api/analytics/datasets/orders/query
+```
+
+## Make a request
+
+Send a [runtime API key](/docs/app/api-keys) as a bearer token and a dataset query as JSON:
+
+```bash
+curl -X POST https://acme.customers.example.net/api/analytics/datasets/orders/query \
+  -H "Authorization: Bearer $HYPEQUERY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"dimensions": ["country"], "measures": ["revenue"], "limit": 10}'
+```
+
+The body uses the same dataset query format as [endpoints you serve with the SDK](/docs/datasets/serve-integration):
+`dimensions`, `measures`, `filters`, `orderBy`, `by`, `limit`, and `offset`.
+
+Request bodies are limited to 128 KiB.
+
+## Tenants
+
+For tenant-scoped datasets, the request runs as the tenant your API key allows. A key with several permitted tenants,
+or a trusted backend key, selects the tenant with the `x-hypequery-tenant-id` header:
+
+```bash
+curl -X POST https://acme.customers.example.net/api/analytics/datasets/orders/query \
+  -H "Authorization: Bearer $HYPEQUERY_API_KEY" \
+  -H "x-hypequery-tenant-id: customer-42" \
+  -H "Content-Type: application/json" \
+  -d '{"dimensions": ["country"], "measures": ["revenue"]}'
+```
+
+See [API keys & tenants](/docs/app/api-keys) for how tenant authority works.
+
+## Access
+
+A request is allowed when the API key's roles and scopes satisfy the policy you set when publishing the dataset. Keep API keys server-side or in your secret manager; never ship them to a browser. For a React app, see
+[React](/docs/app/react). To load rows into pandas, see [Python](/docs/app/python).
+
+## API explorer
+
+The **APIs** page lists every endpoint in the live release with its input and output schema. You can run requests from
+the browser and copy ready-made code samples for curl, TypeScript, and React.

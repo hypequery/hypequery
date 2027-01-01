@@ -49,7 +49,7 @@ export const CUSTOMER_ACCESS_MODE_LABELS: Readonly<
 };
 
 /** The docs page Setup's sections link to; each section has an anchor on it. */
-export const CUSTOMER_ACCESS_DOCS = "https://hypequery.com/docs/cloud/customer-access";
+export const CUSTOMER_ACCESS_DOCS = "https://hypequery.com/docs/app/customer-access";
 
 /** How to scope a dataset to each customer in code. */
 export const TENANT_KEY_DOCS =

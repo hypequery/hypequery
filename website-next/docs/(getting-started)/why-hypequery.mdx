@@ -15,31 +15,39 @@ That creates a few predictable problems:
 - tenant filters are repeated by hand in every query, and one missing `WHERE` leaks a customer's data
 - analytics definitions are harder to review, version, and evolve with confidence
 
-Semantic layers try to solve this, but often introduce a new system to learn, deploy, and keep in sync with your
-application.
+If your customers see analytics too, you also need dashboards, access rules and an API, and lately a chat that answers
+questions without inventing numbers. Building all of that yourself takes months.
 
 ## The idea
 
-hypequery takes a different approach: analytics should live in your application code. Not in a separate platform, not
-in YAML configs, not in dashboards.
+Describe your data once: the fields people group by, the numbers they ask for, and the column that says which customer
+a row belongs to. Every dashboard, chat answer, API call and agent then uses that one definition, and every query is
+scoped to the right customer.
 
-Your analytics layer should be written in the language your backend already uses, reviewed in the same pull requests,
-and deployed with the same app.
+How much of the rest you take is up to you. Run the app and get the UI, embeds and access control ready made. Or keep
+the definitions in your own backend, in the language it already uses, and build the interface yourself.
 
 ## What hypequery is
 
-hypequery is an open-source, ClickHouse-first semantic layer that runs inside your application, with SDKs for
-TypeScript and Python.
+hypequery is open-source analytics for ClickHouse, as a self-hosted app and as SDKs for TypeScript and Python.
+[App or SDKs?](/docs/app-or-sdks) compares them.
 
-With hypequery, you can:
+With the app, you can:
+
+- draft a data model with an assistant, or deploy one from your repository
+- give your team chat and dashboards, and embed them in your product
+- give each customer access to only their own rows and the fields you choose
+- serve every published dataset over REST and MCP, and roll back a release that went wrong
+
+With the SDKs, you can:
 
 - define datasets once: dimensions, measures, relationships, time grains, and tenant rules
 - query them by name from jobs, reports, notebooks, and your own routes
 - serve them as authenticated HTTP endpoints with OpenAPI, mounted in the framework you already run
 - connect typed React hooks for dashboards and an MCP server for AI agents to those endpoints
 
-All without introducing another service to deploy or maintain. TypeScript and Python implement the same
-specifications, so a team can define datasets in either language and use the same React hooks and MCP tools.
+TypeScript and Python implement the same specifications, so a team can define datasets in either language, use the same
+React hooks and MCP tools, and deploy the same definitions to the app.
 
 ## What hypequery is not
 
@@ -47,19 +55,18 @@ hypequery is intentionally narrow in scope:
 
 - not an ORM
 - not a generic multi-database abstraction
-- not a BI tool or a GUI-based semantic layer
-- not a separate server you have to run
+- not a general BI tool: people query the datasets you publish, not any table with SQL
+- not a data pipeline: it reads the tables you already have
 
 ## When hypequery fits well
 
 Use hypequery when:
 
 - your analytics database is ClickHouse
-- your backend is TypeScript or Python
 - analytics queries need to live in more than one place: dashboards, APIs, jobs, or agents
 - you serve analytics to customers and need tenant isolation you can trust
-- you want analytics logic in normal version-controlled application code
-- you want HTTP exposure, React hooks, or MCP tools to stay optional
+- you want to run it on your own infrastructure, with the code open
+- you want analytics definitions in version control, whether or not you use the app
 
 ## When hypequery is a poor fit
 
@@ -67,8 +74,7 @@ hypequery is probably the wrong tool when:
 
 - you do not use ClickHouse
 - you only need ad hoc SQL exploration
-- you want a GUI-based semantic layer instead of code
-- you need a managed hosted analytics platform today
+- you want a hosted service today: you run the app yourself, and hypequery Cloud is not open yet
 
 ## How it compares
 
@@ -91,10 +97,11 @@ queries.
 
 Standalone semantic layers are a better fit when you need a broad cross-tool or cross-database platform.
 
-hypequery is a better fit when you want the semantic layer embedded in your application, in TypeScript or Python,
-without adopting a separate config-heavy system.
+hypequery is a better fit when your data is in ClickHouse and you want the interface too: chat, dashboards and embeds on
+the same definitions. It is also the better fit when you want the semantic layer inside your own backend, as a library.
 
 ## Next steps
 
 - [Core concepts](/docs/core-concepts): datasets, serving, and clients, and how they relate.
+- [Run the app](/docs/app/quick-start) with sample data.
 - Start in [TypeScript](/docs/quick-start) or [Python](/docs/quick-start#python).

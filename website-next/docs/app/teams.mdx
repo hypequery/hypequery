@@ -1,0 +1,28 @@
+---
+title: Teams and roles
+description: Invite your team to your hypequery instance, choose what each role can do, and control who can join.
+---
+
+| Role | Can |
+| --- | --- |
+| Owner | Everything an Admin can, and hand over ownership |
+| Admin | Everything a Developer can, plus change the ClickHouse connection, manage keys and members, approve MCP clients, and set up customer access |
+| Developer | View and edit the data model, publish and roll back releases, sign in the CLI, see request logs and the API explorer, and use chat and dashboards |
+| Analyst | Use chat and dashboards, nothing else |
+
+Invite people from **Settings › Organisation & members**, where you also see pending invitations. An organisation can
+accept any email address, or only addresses on domains you approve.
+
+Every role can ask questions across all of your customers' data in the app, because they are your staff. Nothing
+outside the app gets that: an application querying a dataset with a tenant key always runs as one customer.
+
+## Single sign-on
+
+Sign in with Google, GitHub, GitLab, Microsoft Entra ID or any OpenID Connect provider, all in the open-source app.
+You can require it for your email domains, and stop people creating accounts without an invitation. See
+[Sign-in and email](/docs/self-hosting/sign-in-and-email).
+
+## Audit log
+
+Every instance records audit events. Owners and Admins of an instance with an
+[enterprise licence](/docs/self-hosting/licence) can read and export them.
