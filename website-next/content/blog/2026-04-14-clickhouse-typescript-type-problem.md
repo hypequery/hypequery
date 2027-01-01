@@ -244,7 +244,7 @@ Rank queries by how often they are edited, not how often they run. Product-facin
 A long, tuned funnel query is a liability to rewrite. Three escape hatches keep raw SQL inside otherwise typed queries:
 
 ```ts
-import { rawAs } from '@hypequery/clickhouse';
+import { compiled, rawAs } from '@hypequery/clickhouse';
 import { db } from './client';
 
 // A raw expression with a declared result type
@@ -267,13 +267,13 @@ export const withFirstOrder = await db
   .execute();
 
 // The whole statement as SQL, with bound parameters
-export const funnel = await db.rawQuery<{ step: string; users: string }>(
-  'SELECT step, uniq(user_id) AS users FROM funnel_events WHERE tenant_id = ? GROUP BY step',
-  [42],
-);
+const tenantId = 42;
+export const funnel = await db.query<{ step: string; users: string }>(compiled`
+  SELECT step, uniq(user_id) AS users FROM funnel_events WHERE tenant_id = ${tenantId} GROUP BY step
+`);
 ```
 
-The columns and filters around a raw fragment stay checked; only the fragment is on you. For `rawQuery`, you write the row type, so remember the table above. Partial migration is a stable end state.
+The columns and filters around a raw fragment stay checked; only the fragment is on you. For `db.query`, you write the row type, so remember the table above. Partial migration is a stable end state.
 
 ### 4. Catch schema drift in CI
 

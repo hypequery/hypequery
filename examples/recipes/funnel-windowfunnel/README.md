@@ -87,7 +87,7 @@ events ── VIEW funnel_windowfunnel_user_levels (tenant_id, user_id, month, f
                  └─ dataset loginToExportFunnel ── loggedIn / ranQuery / exported (filtered countDistinct)
                           │                         queryRate / exportRate / conversion (derived)
                  analytics.execute(Funnel, query) ──▶ output.json (asserted in CI, exact)
-                 db.rawQuery(...)                  ──▶ the mode comparison (typed raw SQL)
+                 db.query(compiled)                ──▶ the mode comparison (typed raw SQL)
 ```
 
 ## Adapt it
@@ -107,4 +107,4 @@ events ── VIEW funnel_windowfunnel_user_levels (tenant_id, user_id, month, f
 
 - [multi-tenant-embedded-analytics](https://hypequery.com/examples/multi-tenant-embedded-analytics): serve a per-tenant funnel to each customer.
 
-Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.29 and `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/datasets` 0.38 and `@hypequery/clickhouse` 2.17.

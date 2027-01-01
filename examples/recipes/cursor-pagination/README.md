@@ -86,7 +86,7 @@ The seed's `events` table holds a million rows in about 60 small parts with 8,19
 client ── GET /events?cursor=<base64url>
              │
 src/pagination.ts  keysetPage(tenant, 50, cursor)
-             │       WHERE tenant_id = ? AND (occurred_at < ? OR (occurred_at = ? AND event_id < ?))
+             │       WHERE tenant_id = … AND (occurred_at < … OR (occurred_at = … AND event_id < …))
              │       ORDER BY occurred_at DESC, event_id DESC LIMIT 50
              ▼
           { rows, nextCursor }   ──▶ output.json (pages 1 and 2, asserted in CI)
@@ -105,4 +105,4 @@ src/pagination.ts  keysetPage(tenant, 50, cursor)
 - [multi-tenant-embedded-analytics](https://hypequery.com/examples/multi-tenant-embedded-analytics): per-tenant APIs where a feed like this lives.
 - [fastapi-analytics-api](https://hypequery.com/examples/fastapi-analytics-api): the HTTP side in Python.
 
-Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.14.
+Versions used: ClickHouse 25.8, `@hypequery/clickhouse` 2.17.

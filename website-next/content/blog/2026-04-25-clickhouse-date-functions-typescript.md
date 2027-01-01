@@ -105,7 +105,7 @@ Use the built-in date helpers, and `rawAs()` for aggregate expressions, inside `
 import { createQueryBuilder, rawAs, toStartOfMonth, toStartOfQuarter } from '@hypequery/clickhouse';
 import type { Schema } from './schema';
 
-const db = createQueryBuilder<Schema>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<Schema>({ url: 'http://localhost:8123' });
 
 // Monthly revenue
 const monthlyRevenue = await db

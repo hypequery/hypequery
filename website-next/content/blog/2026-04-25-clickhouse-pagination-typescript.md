@@ -38,7 +38,7 @@ The simplest approach. Ask for rows 0–49, then 50–99, and so on.
 import { createQueryBuilder } from '@hypequery/clickhouse';
 import type { Schema } from './schema';
 
-const db = createQueryBuilder<Schema>({ host: 'http://localhost:8123' });
+const db = createQueryBuilder<Schema>({ url: 'http://localhost:8123' });
 
 async function getPagedEvents(page: number, pageSize: number) {
   return db

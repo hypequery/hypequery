@@ -33,5 +33,5 @@
     "in-app analytics agent",
     "self-hosted ai sdk analytics"
   ],
-  "minVersion": "2.15.0"
+  "minVersion": "2.16.0"
 }

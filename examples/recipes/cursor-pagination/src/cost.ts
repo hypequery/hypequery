@@ -1,3 +1,4 @@
+import { compiled, raw } from '@hypequery/clickhouse';
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@clickhouse/client';
 import { connection, db } from './client.js';
@@ -22,9 +23,9 @@ export async function createCopy(): Promise<void> {
       ENGINE = MergeTree PARTITION BY toYYYYMM(occurred_at) ORDER BY (tenant_id, occurred_at, event_id)
       SETTINGS index_granularity = 1024`,
     });
-    const [state] = await db.rawQuery<{ rows: string; parts: string }>(
-      `SELECT (SELECT count() FROM ${COPY}) AS rows,
-              (SELECT count() FROM system.parts WHERE database = currentDatabase() AND table = '${COPY}' AND active) AS parts`,
+    const [state] = await db.query<{ rows: string; parts: string }>(
+      compiled`SELECT (SELECT count() FROM ${raw(COPY)}) AS rows,
+              (SELECT count() FROM system.parts WHERE database = currentDatabase() AND table = ${COPY} AND active) AS parts`,
     );
     if (Number(state.rows) !== 1_000_000 || Number(state.parts) !== 12) {
       await client.command({ query: `TRUNCATE TABLE ${COPY}` });
@@ -47,7 +48,7 @@ export async function dropCopy(): Promise<void> {
 
 /** Granules the primary key leaves to read, from EXPLAIN indexes = 1. Deterministic. */
 export async function granules(sql: string): Promise<{ selected: number; total: number }> {
-  const plan = await db.rawQuery<{ explain: string }>(`EXPLAIN indexes = 1 ${sql}`);
+  const plan = await db.query<{ explain: string }>(compiled`EXPLAIN indexes = 1 ${raw(sql)}`);
   const lines = plan.map((r) => r.explain.trim());
   const pk = lines.findIndex((l) => l === 'PrimaryKey');
   const line = lines.slice(pk).find((l) => l.startsWith('Granules:'))!;
@@ -65,9 +66,8 @@ export async function readRows(run: (queryId: string) => Promise<unknown>): Prom
   } finally {
     await client.close();
   }
-  const [row] = await db.rawQuery<{ read_rows: string }>(
-    `SELECT read_rows FROM system.query_log WHERE query_id = ? AND type = 'QueryFinish' ORDER BY event_time DESC LIMIT 1`,
-    [queryId],
+  const [row] = await db.query<{ read_rows: string }>(
+    compiled`SELECT read_rows FROM system.query_log WHERE query_id = ${queryId} AND type = 'QueryFinish' ORDER BY event_time DESC LIMIT 1`,
   );
   return Number(row.read_rows);
 }

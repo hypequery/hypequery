@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { toCompiledStatement } from '@hypequery/clickhouse';
 import { createClient } from '@clickhouse/client';
 import { between, type DatasetQueryFor } from '@hypequery/datasets';
 import { analytics, connection, db } from './client.js';
@@ -60,10 +61,11 @@ export interface Timing {
 export async function time(target: 'dictGet' | 'join', runs = 5): Promise<Timing> {
   const { sql, parameters } =
     target === 'dictGet' ? analytics.compileDataset(Events, query) : analytics.compileDataset(EventsJoined, joinedQuery);
+  const statement = toCompiledStatement(sql, parameters);
   const ids: string[] = [];
   for (let i = 0; i < runs; i++) {
     const queryId = `dictionary-lookups-${target}-${randomUUID()}`;
-    await db.rawQuery(sql, [...parameters], { queryId, clickhouseSettings: { use_query_cache: 0 } });
+    await db.query(statement, { queryId, clickhouseSettings: { use_query_cache: 0 } });
     ids.push(queryId);
   }
   const client = createClient(connection);

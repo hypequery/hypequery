@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compiled } from '@hypequery/clickhouse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createClient } from '@clickhouse/client';
 import { between, dataset, dimension, eq } from '@hypequery/datasets';
@@ -56,10 +57,10 @@ describe('dictionary lookups recipe', () => {
     const rows = await dictRows();
     expect(rows).toHaveLength(16);
     expect(await joinRows()).toEqual(rows);
-    const truth = await db.rawQuery<{ plan: string; region: string; events: string; tenants: string }>(
-      `SELECT t.plan AS plan, t.region AS region, count() AS events, uniqExact(e.tenant_id) AS tenants
+    const truth = await db.query<{ plan: string; region: string; events: string; tenants: string }>(
+      compiled`SELECT t.plan AS plan, t.region AS region, count() AS events, uniqExact(e.tenant_id) AS tenants
        FROM events AS e INNER JOIN tenants AS t ON t.tenant_id = e.tenant_id
-       WHERE e.occurred_at BETWEEN '${RANGE[0]}' AND '${RANGE[1]}'
+       WHERE e.occurred_at BETWEEN ${RANGE[0]} AND ${RANGE[1]}
        GROUP BY plan, region ORDER BY plan, region`,
     );
     expect(truth.map((t) => [t.plan, t.region, String(t.events), String(t.tenants)])).toEqual(rows);
@@ -89,8 +90,8 @@ describe('dictionary lookups recipe', () => {
   });
 
   it('returns the attribute default, not NULL, for a missing key', async () => {
-    const [row] = await db.rawQuery<{ plan: string; known: number; fallback: string; joined: string | null }>(
-      `SELECT dictGet('dictionary_lookups_tenants', 'plan', 999999) AS plan,
+    const [row] = await db.query<{ plan: string; known: number; fallback: string; joined: string | null }>(
+      compiled`SELECT dictGet('dictionary_lookups_tenants', 'plan', 999999) AS plan,
               dictHas('dictionary_lookups_tenants', 999999) AS known,
               dictGetOrDefault('dictionary_lookups_tenants', 'plan', 999999, 'unknown') AS fallback,
               (SELECT any(t.plan) FROM (SELECT 999999 AS k) AS x LEFT JOIN tenants AS t ON t.tenant_id = x.k
@@ -106,7 +107,7 @@ describe('dictionary lookups recipe', () => {
               SETTINGS mutations_sync = 1`,
     });
     const lookup = async () =>
-      (await db.rawQuery<{ plan: string }>(`SELECT dictGet('dictionary_lookups_tenants', 'plan', 1) AS plan`))[0].plan;
+      (await db.query<{ plan: string }>(compiled`SELECT dictGet('dictionary_lookups_tenants', 'plan', 1) AS plan`))[0].plan;
     expect(await lookup()).toBe('starter');
     expect(await joinRows()).not.toEqual(await dictRows());
     await client.command({ query: 'SYSTEM RELOAD DICTIONARY dictionary_lookups_tenants' });
