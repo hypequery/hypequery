@@ -36,7 +36,7 @@ export function EncodingControls({
    * The chart as the preview draws it (with the model's formats) and its rows,
    * so each control shows how it draws now.
    */
-  preview?: { readonly chart: ChartSpec; readonly rows: readonly Row[] | null };
+  preview: { readonly chart: ChartSpec; readonly rows: readonly Row[] | null };
   query: QueryShape;
   look: ChartLook;
   onLook: (look: ChartLook) => void;
@@ -56,7 +56,7 @@ export function EncodingControls({
     !chart.series &&
     stackOf(chart) === "none" &&
     measureGroups(chart).length > 1;
-  const separate = layout && drawsSeparately(preview?.chart ?? chart, preview?.rows ?? []);
+  const separate = layout && drawsSeparately(preview.chart, preview.rows ?? []);
   const rows = {
     // One field has nowhere else to go.
     axis: encoding.axis !== null && axes.length > 1,
@@ -73,7 +73,7 @@ export function EncodingControls({
   if (!Object.values(rows).some(Boolean)) return null;
   const lines = new Set(linesOf(chart));
   // With the preview's rows: a measure on another scale takes the right axis by itself.
-  const right = new Set(rightAxisOf(preview?.chart ?? chart, preview?.rows ?? []));
+  const right = new Set(rightAxisOf(preview.chart, preview.rows ?? []));
   const toggle = (current: ReadonlySet<string>, measure: string, on: boolean) =>
     measures.filter((item) => (item === measure ? on : current.has(item)));
 

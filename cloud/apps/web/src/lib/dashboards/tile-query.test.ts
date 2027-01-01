@@ -761,6 +761,30 @@ describe("a tile's comparison", () => {
     });
   });
 
+  it("reads by a coarser grain over a range with too many periods to draw", () => {
+    const daily: AnalysisTile = {
+      ...trend,
+      query: { measures: ["revenue"], by: "day" },
+      chart: { type: "line", x: "period", y: ["revenue"] },
+      compare: "previous-period",
+    };
+    const years = { filters: [], dateRange: { from: "2023-01-01", to: "2026-01-01" } };
+    const plan = tileQuery(daily, years, orders, now);
+    expect(plan.query).toMatchObject({
+      by: "week",
+      calculations: [{ name: "revenue_previous", shift: { amount: 157, unit: "week" } }],
+    });
+    // A condition on daily results holds only by day.
+    const having = [{ measure: "revenue", operator: "gt" as const, value: 10 }];
+    const kept = tileQuery(
+      { ...daily, query: { ...daily.query, having } as AnalysisTile["query"] },
+      years,
+      orders,
+      now,
+    );
+    expect(kept.query.by).toBe("day");
+  });
+
   it("counts the range in the tile's own periods", () => {
     const over = (from: string, to: string, by: Parameters<typeof compareSpan>[1]) =>
       compareSpan(resolveDateRange({ from, to }, now), by);

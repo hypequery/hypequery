@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { CHART_KINDS, encodingFor } from "../../../charts/index";
+import { budgetOf, CHART_KINDS, encodingFor } from "../../../charts/index";
 import { calculationColumnNames } from "./calculations";
 import { chooseChart } from "./chart-rules";
 import {
@@ -193,11 +193,17 @@ function comparedIn(
   now: Date,
 ) {
   if (!tile.compare || (!dateRange && !ownsDateFilter(tile, catalog))) return null;
-  const back =
-    tile.compare === "previous-year"
-      ? tile.compare
-      : tileCompareSpan(tile, dateRange, catalog, now);
-  return back && comparedQuery(tile.query, back, comparedMeasures(tile));
+  const points = budgetOf(tile.chart.type).points ?? 500;
+  const span = tileCompareSpan(tile, dateRange, catalog, now, points);
+  // A year back needs no span: it compares even over dates that don't read as days.
+  const back = tile.compare === "previous-year" ? tile.compare : span?.back;
+  return back
+    ? comparedQuery(
+        { ...tile.query, ...(span ? { by: span.by } : {}) },
+        back,
+        comparedMeasures(tile),
+      )
+    : null;
 }
 
 /**

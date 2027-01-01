@@ -30,6 +30,7 @@ function open(chart: ChartSpec = bar, initial: ChartLook = {}) {
     return (
       <TileDisplayOptions
         chart={{ ...chart, ...state, type: chart.type }}
+        preview={{ chart: { ...chart, ...state, type: chart.type }, rows: null }}
         look={state}
         onLook={(next) => {
           look = next;

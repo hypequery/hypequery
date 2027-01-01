@@ -109,14 +109,16 @@ export function withDisplayDefaults(
   defaults: ChartDisplay | undefined,
 ): ChartSpec {
   if (!defaults || !Object.keys(defaults).length) return chart;
-  return {
-    ...chart,
-    display: {
-      ...defaults,
-      ...chart.display,
-      ...(defaults.colors || chart.display?.colors
-        ? { colors: { ...defaults.colors, ...chart.display?.colors } }
-        : {}),
-    },
-  };
+  return { ...chart, display: displayOver(defaults, chart.display) };
+}
+
+/** A chart's own display options over its dashboard's: each axis and the colours option by option. */
+export function displayOver(
+  defaults: ChartDisplay | undefined,
+  own: ChartDisplay | undefined,
+): ChartDisplay {
+  const parts = (["xAxis", "yAxis", "y2Axis", "colors"] as const).flatMap((key) =>
+    defaults?.[key] && own?.[key] ? [[key, { ...defaults[key], ...own[key] }]] : [],
+  );
+  return { ...defaults, ...own, ...Object.fromEntries(parts) };
 }

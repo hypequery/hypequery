@@ -323,19 +323,35 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const markers = display?.markers ?? "auto";
   const dots = markers === "on" || (markers === "auto" && points.length <= 24);
   const axisId = (mark: Mark) => (across ? {} : { yAxisId: mark.axis });
-  const labels = (mark: Mark) =>
-    display?.dataLabels && !dense ? (
+  // Values are written on as many points as have room, counted back from the latest.
+  const valueText = (value: unknown, mark: Mark) =>
+    value === null || value === undefined
+      ? ""
+      : formatAxis(value, formatOf(spec, mark.series.measure));
+  const labelStep = (mark: Mark) => {
+    if (across) return 1;
+    const longest = points
+      .map((point) => valueText(point[mark.series.key], mark))
+      .reduce((a, b) => (b.length > a.length ? b : a), "");
+    const room = mark.kind === "bar" && !stacked ? perPoint / bars : perPoint;
+    return Math.max(1, Math.ceil((tickWidth(longest) + 6) / room));
+  };
+  const labels = (mark: Mark) => {
+    if (!display?.dataLabels) return null;
+    const step = labelStep(mark);
+    return (
       <LabelList
-        dataKey={mark.series.key}
+        valueAccessor={(_entry, index) =>
+          (points.length - 1 - index) % step === 0
+            ? (points[index]?.[mark.series.key] as number | undefined)
+            : undefined
+        }
         position={mark.kind === "bar" ? (stacked ? "center" : across ? "right" : "top") : "top"}
         className="fill-foreground text-xs"
-        formatter={(value: unknown) =>
-          value === null || value === undefined
-            ? ""
-            : formatAxis(value, formatOf(spec, mark.series.measure))
-        }
+        formatter={(value: unknown) => valueText(value, mark)}
       />
-    ) : null;
+    );
+  };
 
   const drawMark = (mark: Mark) => {
     const { key, name } = mark.series;
@@ -440,7 +456,7 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const legend = position ? <Legend position={position} items={legendEntries} /> : null;
   // Across, every category gets its row, small chart or not.
   const height = across ? Math.max(plotHeight, points.length * BAR_ROW + 32) : plotHeight;
-  const margin = { top: display?.dataLabels && !dense ? 16 : 8, right: 8, bottom: 0, left: 0 };
+  const margin = { top: display?.dataLabels ? 16 : 8, right: 8, bottom: 0, left: 0 };
 
   return (
     <figure

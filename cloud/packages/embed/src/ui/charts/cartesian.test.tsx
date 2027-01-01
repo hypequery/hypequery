@@ -192,8 +192,35 @@ describe("a chart of many periods", () => {
     expect(names.length).toBeGreaterThan(2);
     // Text measures as no width here, so only the gap between names thins them.
     expect(names.length).toBeLessThan(days.length / 4);
-    // No room for a value on each.
-    expect(container.querySelectorAll(".recharts-label-list text")).toHaveLength(0);
+  });
+
+  it("writes values on as many points as have room, the latest among them", () => {
+    // Without motion: values come once the marks have finished drawing in.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const written = (rows: typeof days, type: "bar" | "line") => {
+      const { container } = render(
+        <AnswerChart
+          spec={{ type, x: "period", y: ["revenue"], display: { dataLabels: true } }}
+          rows={rows}
+          grain="day"
+          title="Revenue"
+        />,
+      );
+      return [...container.querySelectorAll(".recharts-label-list text")]
+        .map((text) => text.textContent)
+        .filter(Boolean);
+    };
+    expect(written(days.slice(0, 5), "bar")).toHaveLength(5);
+    for (const type of ["bar", "line"] as const) {
+      const values = written(days, type);
+      expect(values.length).toBeGreaterThan(5);
+      expect(values.length).toBeLessThan(40);
+      expect(values.at(-1)).toBe(String(days.at(-1)!.revenue));
+    }
   });
 
   it("names every category, slanted when the names don't fit side by side", () => {

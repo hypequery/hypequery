@@ -722,7 +722,9 @@ async function transformed(plan: TilePlan): Promise<TileResult> {
         ? [`The first ${ceiling.toLocaleString("en")} rows; more matched.`]
         : [];
   const kind = CHART_KINDS[chart.type] ?? CHART_KINDS.table;
-  if (kind.family !== "table") return { rows, notes };
+  // Its periods' grain: a compared chart over a long range reads by a coarser one than saved.
+  const grain = base.by ? { grain: base.by } : {};
+  if (kind.family !== "table") return { rows, ...grain, notes };
   if (chart.type === "pivot" && chart.x) return transformedPivot(plan, rows, notes);
 
   const sort = request.sort ?? chart.table?.sort;

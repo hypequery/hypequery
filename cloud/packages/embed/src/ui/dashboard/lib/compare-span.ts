@@ -18,7 +18,10 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 /** How many periods of `by` a range touches, e.g. 2 months for 20 July to 10 August. */
-function periodsIn(range: { readonly from: string; readonly to: string }, by: Grain): number {
+export function periodsIn(
+  range: { readonly from: string; readonly to: string },
+  by: Grain,
+): number {
   const length = Date.parse(range.to) - Date.parse(range.from);
   // A rolling range ("last 24 hours") starts mid-period, so its length counts.
   if (by === "minute") return Math.round(length / MINUTE_MS);
@@ -59,6 +62,20 @@ export function compareSpan(
   return Number.isFinite(span.amount) ? span : null;
 }
 
+/** Coarser grains, in turn, for a range with too many periods to draw. */
+const COARSER: readonly Grain[] = ["day", "week", "month", "quarter", "year"];
+
+/** The finest grain from `by` up whose periods over the range are at most `points`. */
+function fittingGrain(
+  range: { readonly from: string; readonly to: string },
+  by: Grain,
+  points: number,
+): Grain {
+  if (periodsIn(range, by) <= points) return by;
+  const coarser = COARSER.slice(COARSER.indexOf(by) + 1);
+  return coarser.find((grain) => periodsIn(range, grain) <= points) ?? "year";
+}
+
 /** The instants a chart's own date condition covers, or null when it has none that reads as days. */
 function ownDateRange(
   tile: Pick<AnalysisTile, "query">,
@@ -83,17 +100,25 @@ function ownDateRange(
 }
 
 /**
- * The span a tile's previous period is back by: from its own dates when it
- * bounds them itself, else the dashboard's. Null when nothing bounds it.
+ * The grain a compared chart reads by and the span its previous period is
+ * back by, over its own dates when it bounds them itself, else the dashboard's.
+ * A range with more periods than the chart draws reads by a coarser grain, as
+ * it does uncompared. Null when nothing bounds it.
  */
 export function tileCompareSpan(
   tile: Pick<AnalysisTile, "query">,
   dateRange: DateRange | null,
   catalog: DashboardDatasetFilters | undefined,
   now: Date,
-): CompareSpan | null {
-  const { by } = tile.query;
-  if (!by) return null;
+  points: number,
+): { readonly by: Grain; readonly back: CompareSpan } | null {
+  const { query } = tile;
+  if (!query.by) return null;
   const range = dateRange ? resolveDateRange(dateRange, now) : ownDateRange(tile, catalog, now);
-  return range && compareSpan(range, by);
+  if (!range) return null;
+  // Calculations and conditions on results are about the periods they were set for.
+  const fixed = query.calculations?.length || query.having?.length || query.limit !== undefined;
+  const by = fixed ? query.by : fittingGrain(range, query.by, points);
+  const back = compareSpan(range, by);
+  return back && { by, back };
 }

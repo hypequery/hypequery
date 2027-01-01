@@ -231,6 +231,11 @@ export function TileEditorForm({
     ),
   );
   const drawn = withDisplayDefaults(tile.chart, defaults);
+  /** The chart as the preview draws it, for the options that depend on how it came out. */
+  const preview = {
+    chart: chartWithModel({ id: "preview", ...tile, chart: drawn }, fields),
+    rows: previewRows,
+  };
   const measureGroups = measureOptions(catalog?.measures ?? []);
   // Through a relationship: Core's calculations read the dataset's own measures only.
   const joinedMeasures = joinedMeasureNames(catalog?.measures);
@@ -916,10 +921,7 @@ export function TileEditorForm({
                   look={draft.chart}
                   onLook={(look) => setDraft((current) => ({ ...current, chart: look }))}
                   labelOf={(name) => draft.chart.labels?.[name] ?? labelOf(name)}
-                  preview={{
-                    chart: chartWithModel({ id: "preview", ...tile, chart: drawn }, fields),
-                    rows: previewRows,
-                  }}
+                  preview={preview}
                 />
               ) : null}
               <MoreOptions
@@ -1010,6 +1012,8 @@ export function TileEditorForm({
               ) : (
                 <TileDisplayOptions
                   chart={tile.chart}
+                  defaults={defaults}
+                  preview={preview}
                   look={draft.chart}
                   onLook={(look) => setDraft((current) => ({ ...current, chart: look }))}
                   fieldLabels={fieldLabels}

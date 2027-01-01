@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  budgetOf,
   CHART_KINDS,
   defaultPageSize,
   offers,
@@ -9,10 +10,12 @@ import {
   seriesColor,
   stackOf,
   type ChartOption,
+  type Row,
 } from "../../index";
 import { Button } from "../../button";
 import { Input } from "../../input";
 import type { ChartDisplay, ChartSpec, TableOptions, ValueFormat } from "../lib/document";
+import { displayOver } from "../lib/chart-labels";
 import { DASHBOARD_PALETTES, PALETTE_KEYS } from "../lib/theme";
 import type { ChartLook } from "./tile-draft";
 import {
@@ -59,19 +62,36 @@ const CURRENCIES = [
 export function DisplayOptionsForm({
   type,
   display = {},
+  inherited = {},
   onDisplay,
   hasRightAxis = false,
 }: {
   /** The chart's type; null when setting a dashboard's defaults. */
   type: ChartType | null;
   display: ChartDisplay | undefined;
+  /** The dashboard's defaults, for a tile: what it draws with where it sets nothing. */
+  inherited?: ChartDisplay | undefined;
   onDisplay: (display: ChartDisplay | undefined) => void;
   hasRightAxis?: boolean;
 }) {
+  // What the chart draws with. An option is stored only where it differs from what it would
+  // be unset, so going back to "Solid" under a dashboard of dashed grids is stored, and holds.
+  const shown = displayOver(inherited, display);
   const set = <K extends keyof ChartDisplay>(key: K, value: ChartDisplay[K]) =>
     onDisplay(compact({ ...display, [key]: value }));
   const axis = (key: "xAxis" | "yAxis" | "y2Axis", patch: NonNullable<ChartDisplay["xAxis"]>) =>
     set(key, compact({ ...display[key], ...patch }));
+  /** An option's value and change, `normal` being how the chart draws when nothing sets it. */
+  const choice = <K extends keyof ChartDisplay>(key: K, normal: NonNullable<ChartDisplay[K]>) => ({
+    value: shown[key] ?? normal,
+    onChange: (value: ChartDisplay[K]) =>
+      set(key, value === (inherited[key] ?? normal) ? undefined : value),
+  });
+  const showsAxis = (key: "xAxis" | "yAxis" | "y2Axis") => ({
+    checked: shown[key]?.show !== false,
+    onChange: (show: boolean) =>
+      axis(key, { show: show === (inherited[key]?.show !== false) ? undefined : show }),
+  });
   const any = type === null;
   return (
     <div className="space-y-3">
@@ -80,15 +100,14 @@ export function DisplayOptionsForm({
           <OptionRow label="Position">
             <Segmented
               label="Legend position"
-              value={display.legend}
+              {...choice("legend", "auto")}
               options={[
-                { value: undefined, label: "Auto" },
+                { value: "auto", label: "Auto" },
                 { value: "top", label: "Top" },
                 { value: "bottom", label: "Bottom" },
                 { value: "right", label: "Right" },
                 { value: "none", label: "Off" },
               ]}
-              onChange={(value) => set("legend", value)}
             />
           </OptionRow>
         </OptionSection>
@@ -96,11 +115,7 @@ export function DisplayOptionsForm({
       {shows(type, "axes") ? (
         <OptionSection title="Axes">
           <OptionRow label="Category axis">
-            <CheckOption
-              label="Show"
-              checked={display.xAxis?.show !== false}
-              onChange={(show) => axis("xAxis", { show: show ? undefined : false })}
-            />
+            <CheckOption label="Show" {...showsAxis("xAxis")} />
             {any ? null : (
               <TextOption
                 label="Category axis title"
@@ -111,11 +126,7 @@ export function DisplayOptionsForm({
             )}
           </OptionRow>
           <OptionRow label="Value axis">
-            <CheckOption
-              label="Show"
-              checked={display.yAxis?.show !== false}
-              onChange={(show) => axis("yAxis", { show: show ? undefined : false })}
-            />
+            <CheckOption label="Show" {...showsAxis("yAxis")} />
             {any ? null : (
               <TextOption
                 label="Value axis title"
@@ -142,18 +153,14 @@ export function DisplayOptionsForm({
               />
               <CheckOption
                 label="Log scale"
-                checked={display.yAxis?.scale === "log"}
+                checked={shown.yAxis?.scale === "log"}
                 onChange={(log) => axis("yAxis", { scale: log ? "log" : undefined })}
               />
             </OptionRow>
           )}
           {hasRightAxis ? (
             <OptionRow label="Right axis">
-              <CheckOption
-                label="Show"
-                checked={display.y2Axis?.show !== false}
-                onChange={(show) => axis("y2Axis", { show: show ? undefined : false })}
-              />
+              <CheckOption label="Show" {...showsAxis("y2Axis")} />
               <TextOption
                 label="Right axis title"
                 placeholder="Title"
@@ -165,27 +172,27 @@ export function DisplayOptionsForm({
           <OptionRow label="Gridlines">
             <Segmented
               label="Gridlines"
-              value={display.grid}
+              value={shown.grid}
               options={[
-                { value: undefined, label: "Auto" },
+                // Nothing to go back to under a dashboard that sets it.
+                ...(inherited.grid ? [] : [{ value: undefined, label: "Auto" }]),
                 { value: "horizontal", label: "Horizontal" },
                 { value: "vertical", label: "Vertical" },
                 { value: "both", label: "Both" },
                 { value: "none", label: "None" },
               ]}
-              onChange={(value) => set("grid", value)}
+              onChange={(value) => set("grid", value === inherited.grid ? undefined : value)}
             />
           </OptionRow>
           <OptionRow label="Grid style">
             <Segmented
               label="Grid style"
-              value={display.gridStyle}
+              {...choice("gridStyle", "solid")}
               options={[
-                { value: undefined, label: "Solid" },
+                { value: "solid", label: "Solid" },
                 { value: "dashed", label: "Dashed" },
                 { value: "dotted", label: "Dotted" },
               ]}
-              onChange={(value) => set("gridStyle", value)}
             />
           </OptionRow>
         </OptionSection>
@@ -195,48 +202,44 @@ export function DisplayOptionsForm({
           <OptionRow label="Shape">
             <Segmented
               label="Line shape"
-              value={display.curve}
+              {...choice("curve", "smooth")}
               options={[
-                { value: undefined, label: "Smooth" },
+                { value: "smooth", label: "Smooth" },
                 { value: "straight", label: "Straight" },
                 { value: "step", label: "Step" },
               ]}
-              onChange={(value) => set("curve", value)}
             />
           </OptionRow>
           <OptionRow label="Style">
             <Segmented
               label="Line style"
-              value={display.lineStyle}
+              {...choice("lineStyle", "solid")}
               options={[
-                { value: undefined, label: "Solid" },
+                { value: "solid", label: "Solid" },
                 { value: "dashed", label: "Dashed" },
                 { value: "dotted", label: "Dotted" },
               ]}
-              onChange={(value) => set("lineStyle", value)}
             />
             <Segmented
               label="Line width"
-              value={display.lineWidth}
+              {...choice("lineWidth", 2)}
               options={[
                 { value: 1, label: "Thin" },
-                { value: undefined, label: "Normal" },
+                { value: 2, label: "Normal" },
                 { value: 3, label: "Thick" },
                 { value: 4, label: "Bold" },
               ]}
-              onChange={(value) => set("lineWidth", value)}
             />
           </OptionRow>
           <OptionRow label="Points">
             <Segmented
               label="Point markers"
-              value={display.markers}
+              {...choice("markers", "auto")}
               options={[
-                { value: undefined, label: "Auto" },
+                { value: "auto", label: "Auto" },
                 { value: "on", label: "On" },
                 { value: "off", label: "Off" },
               ]}
-              onChange={(value) => set("markers", value)}
             />
           </OptionRow>
         </OptionSection>
@@ -245,28 +248,46 @@ export function DisplayOptionsForm({
         <OptionSection title="Values">
           {shows(type, "labels") ? (
             <OptionRow label="Data labels">
-              <CheckOption
-                label="Show values on the chart"
-                checked={Boolean(display.dataLabels)}
-                onChange={(on) => set("dataLabels", on || undefined)}
-              />
+              {type === "heatmap" ? (
+                // Written in its cells by itself while there are few of them.
+                <Segmented
+                  label="Show values on the chart"
+                  value={
+                    shown.dataLabels === undefined ? undefined : shown.dataLabels ? "on" : "off"
+                  }
+                  options={[
+                    ...(inherited.dataLabels === undefined
+                      ? [{ value: undefined, label: "Auto" }]
+                      : []),
+                    { value: "on", label: "On" },
+                    { value: "off", label: "Off" },
+                  ]}
+                  onChange={(value) => set("dataLabels", value && value === "on")}
+                />
+              ) : (
+                <CheckOption
+                  label="Show values on the chart"
+                  checked={shown.dataLabels ?? false}
+                  onChange={choice("dataLabels", false).onChange}
+                />
+              )}
             </OptionRow>
           ) : null}
           {shows(type, "categories") ? (
             <OptionRow label="Categories">
               <SelectOption
                 label="Category order"
-                value={display.order}
-                autoLabel="Largest first"
+                {...choice("order", "value-desc")}
+                autoLabel={null}
                 options={[
+                  { value: "value-desc", label: "Largest first" },
                   { value: "value-asc", label: "Smallest first" },
                   { value: "label", label: "By name" },
                 ]}
-                onChange={(value) => set("order", value)}
               />
               <NumberOption
                 label="Categories shown"
-                placeholder="Top 15"
+                placeholder={`Top ${inherited.topN ?? (type && budgetOf(type).categories) ?? 15}`}
                 integer
                 min={1}
                 max={50}
@@ -283,7 +304,7 @@ export function DisplayOptionsForm({
             <SelectOption
               label="Palette"
               value={display.palette}
-              autoLabel="The project's"
+              autoLabel={inherited.palette ? "The dashboard's" : "The project's"}
               options={PALETTE_KEYS.map((key) => ({
                 value: key,
                 label: DASHBOARD_PALETTES[key].name,
@@ -291,8 +312,8 @@ export function DisplayOptionsForm({
               onChange={(value) => set("palette", value)}
             />
             <span aria-hidden className="flex gap-0.5">
-              {(display.palette && display.palette in DASHBOARD_PALETTES
-                ? DASHBOARD_PALETTES[display.palette as keyof typeof DASHBOARD_PALETTES].light
+              {(shown.palette && shown.palette in DASHBOARD_PALETTES
+                ? DASHBOARD_PALETTES[shown.palette as keyof typeof DASHBOARD_PALETTES].light
                 : Array.from({ length: 8 }, (_, index) => seriesColor(index))
               ).map((color, index) => (
                 <span key={index} className="size-3 rounded-[2px]" style={{ background: color }} />
@@ -547,9 +568,15 @@ export function TileDisplayOptions({
   modelFormats,
   seriesNames,
   queryFields = [],
+  defaults,
+  preview,
 }: {
   /** The chart as it will draw, for its type, measures and series. */
   chart: ChartSpec;
+  /** The dashboard's display options, which hold where the tile sets none. */
+  defaults?: ChartDisplay | undefined;
+  /** The chart as the preview draws it, with its rows: whether it has a right axis. */
+  preview: { readonly chart: ChartSpec; readonly rows: readonly Row[] | null };
   look: ChartLook;
   onLook: (look: ChartLook) => void;
   /** Each field's label in the data model. */
@@ -573,7 +600,7 @@ export function TileDisplayOptions({
   const label = (field: string) => fieldLabels[field] ?? field;
   const formatFor = (measure: string, index: number) =>
     look.formats?.[measure] ?? (index === 0 ? look.format : undefined);
-  const right = rightAxisOf(chart, []);
+  const right = rightAxisOf(preview.chart, preview.rows ?? []);
   const colored = offers(chart.type, "colors");
   // A cartesian chart without a split draws one series per measure: those are named and
   // coloured in one place. Otherwise (a split, a pie's slices) the series are values.
@@ -696,6 +723,7 @@ export function TileDisplayOptions({
         <DisplayOptionsForm
           type={chart.type}
           display={look.display}
+          inherited={defaults}
           hasRightAxis={right.length > 0}
           onDisplay={(display) => set({ display })}
         />
