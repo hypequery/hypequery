@@ -156,20 +156,31 @@ function useDragRange(
   layout: CartesianLayout,
   onRange: ((from: string, to: string) => void) | null,
 ) {
-  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  // By period, not position: the points can change under a drag, e.g. when a refresh lands.
+  const [drag, setDrag] = useState<{ from: string; to: string } | null>(null);
   const indexOf = (state: unknown) => {
     const index = Number((state as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex);
     return Number.isInteger(index) && index >= 0 && index < layout.points.length ? index : null;
   };
+  const periodAt = (state: unknown) => {
+    const index = indexOf(state);
+    return index === null ? null : layout.points[index]!.x;
+  };
+  const ends = drag
+    ? [drag.from, drag.to]
+        .map((period) => layout.points.findIndex((point) => point.x === period))
+        .sort((a, b) => a - b)
+    : [];
+  const [first, last] = ends;
   const span =
-    drag && drag.from !== drag.to
-      ? [Math.min(drag.from, drag.to), Math.max(drag.from, drag.to)]
+    first !== undefined && last !== undefined && first >= 0 && first !== last
+      ? { from: layout.points[first]!.x, to: layout.points[last]!.x }
       : null;
   // The drag ends wherever the pointer is let go, past the chart's edge included.
   const finish = useRef(() => {});
   useLayoutEffect(() => {
     finish.current = () => {
-      if (span) onRange?.(layout.points[span[0]!]!.x, layout.points[span[1]!]!.x);
+      if (span) onRange?.(span.from, span.to);
       setDrag(null);
     };
   });
@@ -183,19 +194,24 @@ function useDragRange(
   const handlers = onRange
     ? {
         onMouseDown: (state: unknown) => {
-          const index = indexOf(state);
-          if (index !== null) setDrag({ from: index, to: index });
+          const period = periodAt(state);
+          if (period !== null) setDrag({ from: period, to: period });
         },
         onMouseMove: (state: unknown) => {
-          const index = indexOf(state);
-          if (drag && index !== null && index !== drag.to) setDrag({ ...drag, to: index });
+          const period = periodAt(state);
+          // Recharts reports a move a frame late: one that lands after the button was let go
+          // finds no drag, and mustn't start another.
+          if (period !== null)
+            setDrag((current) =>
+              current && current.to !== period ? { ...current, to: period } : current,
+            );
         },
       }
     : {};
   return {
     handlers,
     indexOf,
-    selection: span ? { x1: layout.points[span[0]!]!.x, x2: layout.points[span[1]!]!.x } : null,
+    selection: span ? { x1: span.from, x2: span.to } : null,
   };
 }
 
@@ -411,7 +427,6 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
         "[&_.recharts-cartesian-grid_line]:stroke-border-strong",
         "[&_.recharts-cartesian-axis-tick-value]:fill-muted-foreground",
         "[&_.recharts-surface]:outline-none [&_*:focus]:outline-none",
-        zoomable && "cursor-crosshair select-none",
         selectable && "[&_.recharts-bar-rectangle]:cursor-pointer",
       )}
     >
@@ -426,6 +441,8 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
               {...(dense ? { barGap: 0 } : {})}
               {...(stack === "percent" ? { stackOffset: "expand" as const } : {})}
               {...range.handlers}
+              // On the chart alone, not its legend; Recharts sets an arrow here otherwise.
+              {...(zoomable ? { style: { cursor: "crosshair" } } : {})}
               {...(selectable
                 ? {
                     onClick: (state: unknown) => {

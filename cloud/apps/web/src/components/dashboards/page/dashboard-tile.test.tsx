@@ -65,6 +65,8 @@ describe("a dashboard tile's menu", () => {
     );
     const onEdit = frame({ canEdit: true, fields });
     await openMenu();
+    // The title is renamed and removed in the editor, not here too.
+    expect(screen.queryByRole("menuitem", { name: /Rename|title/ })).toBeNull();
     await userEvent.click(screen.getByRole("menuitem", { name: "Edit tile" }));
     const form = screen.getByRole("form", { name: "Edit tile" });
     await userEvent.click(within(form).getByRole("button", { name: "Add measure" }));
@@ -89,7 +91,7 @@ describe("a dashboard tile's menu", () => {
   it("has no Edit tile without a field catalog, and no menu for a viewer", async () => {
     frame({ canEdit: true });
     await openMenu();
-    expect(screen.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Edit tile" })).toBeNull();
     cleanup();
     frame({ canEdit: false, fields });

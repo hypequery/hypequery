@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ChartSpec } from "../../protocol";
 import { AnswerChart } from "./answer-chart";
 
@@ -194,6 +194,38 @@ describe("a chart of many periods", () => {
     expect(names.length).toBeLessThan(days.length / 4);
     // No room for a value on each.
     expect(container.querySelectorAll(".recharts-label-list text")).toHaveLength(0);
+  });
+
+  it("keeps drawing when a zoom leaves fewer periods than were dragged across", async () => {
+    const onZoom = vi.fn();
+    const chart = (rows: typeof days) => (
+      <AnswerChart
+        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        rows={rows}
+        grain="day"
+        title="Revenue"
+        onZoom={onZoom}
+      />
+    );
+    const { container, rerender } = render(chart(days));
+    const surface = container.querySelector<HTMLElement>(".recharts-wrapper")!;
+    // A crosshair says it can be dragged across.
+    expect(surface.style.cursor).toBe("crosshair");
+    // Recharts reports a move a frame late, so the last can land after the button is let go.
+    const frame = () => act(() => new Promise((done) => setTimeout(done, 40)));
+    fireEvent.mouseDown(surface, { clientX: 300, clientY: 100 });
+    await frame();
+    fireEvent.mouseMove(surface, { clientX: 400, clientY: 100 });
+    await frame();
+    fireEvent.mouseMove(surface, { clientX: 420, clientY: 100 });
+    fireEvent.mouseUp(surface, { clientX: 420, clientY: 100 });
+    await frame();
+    expect(onZoom).toHaveBeenCalledTimes(1);
+    const [from, to] = onZoom.mock.calls[0]! as [string, string];
+    expect(from < to).toBe(true);
+    rerender(chart(days.filter((day) => day.period >= from && day.period <= to)));
+    expect(container.querySelector(".recharts-reference-area")).toBeNull();
+    expect(container.querySelectorAll(".recharts-bar-rectangle").length).toBeGreaterThan(2);
   });
 
   it("draws a few as before", () => {

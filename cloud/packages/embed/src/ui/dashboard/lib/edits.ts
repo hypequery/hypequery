@@ -25,8 +25,6 @@ export type DashboardEdit =
   /** Takes a filter off the bar (its pin), for everyone who opens the dashboard. */
   | { readonly op: "unpin_filter"; readonly filter: string }
   | { readonly op: "rename_tile"; readonly tileId: string; readonly title: string }
-  /** Shows a tile without its title, or with it again. */
-  | { readonly op: "set_tile_title_hidden"; readonly tileId: string; readonly hidden: boolean }
   | { readonly op: "move_tile"; readonly tileId: string; readonly position: number }
   | { readonly op: "remove_tile"; readonly tileId: string }
   | { readonly op: "add_tile"; readonly tile: DashboardTileContent }
@@ -120,12 +118,6 @@ export function applyDashboardEdit(
           tile.id === edit.tileId ? { ...tile, title: edit.title.trim() || tile.title } : tile,
         ),
       };
-    case "set_tile_title_hidden":
-      return withTileChange(document, edit.tileId, (tile) => {
-        const rest: AnalysisTile = { ...tile };
-        delete rest.hideTitle;
-        return edit.hidden ? { ...rest, hideTitle: true } : rest;
-      });
     case "move_tile": {
       const from = document.tiles.findIndex((tile) => tile.id === edit.tileId);
       if (from === -1) return document;

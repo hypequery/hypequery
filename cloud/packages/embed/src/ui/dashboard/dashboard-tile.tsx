@@ -11,7 +11,6 @@ import type { DashboardDatasetFields } from "./lib/field-catalog";
 import { DASHBOARD_PALETTES, themeCss, type PaletteKey } from "./lib/theme";
 import { comparesTotal, takesCompare, type DashboardDatasetFilters } from "./lib/tile-query";
 import { cn } from "../utils";
-import { InlineTitle } from "./inline-title";
 import { dropSide, type TileDrag } from "./tile-drag";
 import { TileEditor, type TileEditorTab } from "./tile-editor/tile-editor";
 import type { DashboardFiltersInView } from "./tile-editor/tile-filters-editor";
@@ -121,7 +120,6 @@ export function DashboardTile({
   onOpenEditor?: (tab: TileEditorTab) => void;
   children: ReactNode;
 }) {
-  const [renaming, setRenaming] = useState(false);
   const [changing, setChanging] = useState<TileEditorTab | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -132,7 +130,7 @@ export function DashboardTile({
   // A chart the rules would draw differently still shows as what it is.
   const choices = viewsFor(tile.query, tile.chart.type);
   const sized = resize.preview;
-  const hidden = Boolean(tile.hideTitle) && !renaming;
+  const hidden = Boolean(tile.hideTitle);
   const bare = hidden && !filterNote && !note;
   const label = (field: string) => tile.chart.labels?.[field] ?? field;
   return (
@@ -190,18 +188,7 @@ export function DashboardTile({
         <div
           className={cn("flex min-h-7 min-w-0 flex-1 flex-col justify-center", bare && "invisible")}
         >
-          {renaming ? (
-            <InlineTitle
-              label="Tile title"
-              value={tile.title}
-              className="h-7 text-lg font-semibold"
-              onDone={(title) => {
-                setRenaming(false);
-                if (title && title !== tile.title)
-                  onEdit({ op: "rename_tile", tileId: tile.id, title });
-              }}
-            />
-          ) : hidden ? null : (
+          {hidden ? null : (
             <div className="flex min-w-0 items-center gap-1.5">
               <h2
                 className="truncate text-lg font-semibold text-foreground"
@@ -304,7 +291,6 @@ export function DashboardTile({
               disabled={busy}
               open={menuOpen}
               onOpenChange={setMenuOpen}
-              onRename={() => setRenaming(true)}
               onChange={
                 fields ? (tab) => (onOpenEditor ? onOpenEditor(tab) : setChanging(tab)) : undefined
               }

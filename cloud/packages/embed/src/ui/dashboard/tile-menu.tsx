@@ -5,11 +5,8 @@ import {
   RiArrowUpLine as Earlier,
   RiDeleteBinLine as Remove,
   RiEqualizerLine as Change,
-  RiEyeLine as Show,
-  RiEyeOffLine as Hide,
   RiFileCopyLine as Duplicate,
   RiMoreLine as More,
-  RiPencilLine as Rename,
 } from "@remixicon/react";
 import { CHART_KINDS } from "../index";
 import { ActionMenuItem, ActionMenuSeparator } from "../action-menu";
@@ -96,7 +93,6 @@ export function TileMenu({
   disabled,
   open,
   onOpenChange,
-  onRename,
   onChange,
   onEdit,
   compares = false,
@@ -107,7 +103,6 @@ export function TileMenu({
   disabled: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRename: () => void;
   /** Opens the tile editor on a tab; absent where there's no field catalog to edit with. */
   onChange?: (tab: TileEditorTab) => void;
   /** Resolves whether the edit saved, where the page knows. */
@@ -150,20 +145,8 @@ export function TileMenu({
           <p className="truncate px-2 pt-1 pb-1.5 text-xs text-muted-foreground">
             From <span className="font-mono">{tile.dataset}</span>
           </p>
-          <MenuItem onSelect={run(onRename)}>
-            <Rename aria-hidden />
-            Rename
-          </MenuItem>
-          <MenuItem
-            onSelect={run(() =>
-              onEdit({ op: "set_tile_title_hidden", tileId: tile.id, hidden: !tile.hideTitle }),
-            )}
-          >
-            {tile.hideTitle ? <Show aria-hidden /> : <Hide aria-hidden />}
-            {tile.hideTitle ? "Show title" : "Remove title"}
-          </MenuItem>
           {onChange ? (
-            // Data, filters and display are tabs of the one editor.
+            // Its title, data, filters and display are all in the one editor.
             <MenuItem onSelect={run(() => onChange("data"))}>
               <Change aria-hidden />
               Edit tile
