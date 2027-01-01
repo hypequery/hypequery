@@ -2,7 +2,7 @@ import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import type { AnyInsertState, SchemaDefinition } from '../types/builder-state.js';
 import type { InsertResultSummary } from '../adapters/database-adapter.js';
 import { InsertBuilder } from '../insert-builder.js';
-import { logger } from '../utils/logger.js';
+import { recordQuery } from '../utils/query-events.js';
 import {
   assertSafeIdentifier,
   assertSafeInsertIdentifiers,
@@ -123,6 +123,7 @@ export class InsertExecutorFeature<
     }
 
     const adapter = this.builder.getAdapter();
+    const onQuery = this.builder.getQueryEventHandler();
     if (!adapter.insert) {
       throw new Error(
         `Inserts are not supported by adapter "${adapter.name}". Implement DatabaseAdapter.insert to enable them.`
@@ -141,12 +142,12 @@ export class InsertExecutorFeature<
     const renderSql = `INSERT INTO ${tableName}${columnsSql} FORMAT JSONEachRow /* ${queryNode.rows.length} rows */`;
 
     const startTime = Date.now();
-    logger.logQuery({
+    recordQuery({
       query: renderSql,
       startTime,
       status: 'started',
       queryId: options?.queryId,
-    });
+    }, onQuery);
 
     try {
       const rows = normalizeInsertRows(queryNode.rows);
@@ -158,7 +159,7 @@ export class InsertExecutorFeature<
       });
       const endTime = Date.now();
 
-      logger.logQuery({
+      recordQuery({
         query: renderSql,
         startTime,
         endTime,
@@ -166,12 +167,12 @@ export class InsertExecutorFeature<
         status: 'completed',
         rowCount: queryNode.rows.length,
         queryId: result.queryId || options?.queryId,
-      });
+      }, onQuery);
 
       return result;
     } catch (error) {
       const endTime = Date.now();
-      logger.logQuery({
+      recordQuery({
         query: renderSql,
         startTime,
         endTime,
@@ -179,7 +180,7 @@ export class InsertExecutorFeature<
         status: 'error',
         error: error as Error,
         queryId: options?.queryId,
-      });
+      }, onQuery);
       throw error;
     }
   }
