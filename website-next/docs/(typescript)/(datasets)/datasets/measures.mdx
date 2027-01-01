@@ -31,6 +31,8 @@ measures: {
 Use `measure.derived` in the same `measures` object to calculate a value from
 base aggregations. Each `uses` entry maps a formula input alias to the name of
 a base measure in this dataset. The formula is symbolic, not a SQL string.
+The arithmetic helpers (`add`, `subtract`, `multiply` and `divide`) take input
+aliases, numbers and other formulas, so `multiply(revenue, 2)` works.
 
 <CodeBlock>
 ```typescript

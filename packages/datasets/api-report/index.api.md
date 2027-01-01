@@ -22,7 +22,7 @@ import type { ProtocolSemanticQuery } from '@hypequery/protocol';
 import { ZodTypeAny } from 'zod';
 
 // @public (undocumented)
-export function add(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
+export function add(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr;
 
 // @public (undocumented)
 type AddPublishedDataset<TState extends AnyDatasetPublisherState, TDataset extends AnyDatasetInstance, TAlias extends string, TMetrics extends PublishedMetricMap<TDataset>> = DatasetPublisherState<TState['registry'] & Record<TAlias, PublishedDataset<TDataset, TAlias, TMetrics>>>;
@@ -1566,7 +1566,7 @@ export type DimensionResultValue<T extends DimensionDefinition> = (T['fieldType'
 export type DimensionType = FieldType;
 
 // @public (undocumented)
-export function divide(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
+export function divide(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr;
 
 // @public
 type EffectiveDatasetFilters<TDimensions extends Record<string, DimensionDefinition>, TFilters extends SemanticFiltersDefinition> = TFilters & {
@@ -2219,7 +2219,7 @@ export type MetricValueFilterOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lt
 export function min(field: string): AggregationSpec;
 
 // @public (undocumented)
-export function multiply(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
+export function multiply(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr;
 
 // @public
 export type MultiStageMeasureDefinition = NestedMeasureDefinition | TotalMeasureDefinition;
@@ -3371,7 +3371,7 @@ interface SqlPortabilitySuccess {
 export function stddev(field: string): AggregationSpec;
 
 // @public (undocumented)
-export function subtract(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr;
+export function subtract(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr;
 
 // @public (undocumented)
 export function sum(field: string): AggregationSpec;

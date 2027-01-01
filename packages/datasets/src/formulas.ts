@@ -20,10 +20,8 @@ function expr(expression: SemanticExpression, sqlFn: () => string): FormulaExpr 
   return { __type: 'formula_expr', expression, toSQL: sqlFn };
 }
 
-/** Check if a value is a FormulaExpr. */
-function resolveArg(a: string | FormulaExpr): string {
-  if (typeof a === 'string') return a;
-  return a.toSQL();
+function resolveArg(a: string | number | FormulaExpr): string {
+  return typeof a === 'object' ? a.toSQL() : String(a);
 }
 
 function isFormulaExpr(value: unknown): value is FormulaExpr {
@@ -44,31 +42,31 @@ function resolveExpression(a: string | number | boolean | null | FormulaExpr): S
 }
 
 // ---------------------------------------------------------------------------
-// Arithmetic
+// Arithmetic: an operand is an input name, a number, or another formula.
 // ---------------------------------------------------------------------------
 
-export function divide(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr {
+export function divide(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr {
   return expr(
     { kind: 'binary', operator: 'divide', left: resolveExpression(a), right: resolveExpression(b) },
     () => `(${resolveArg(a)}) / (${resolveArg(b)})`,
   );
 }
 
-export function multiply(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr {
+export function multiply(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr {
   return expr(
     { kind: 'binary', operator: 'multiply', left: resolveExpression(a), right: resolveExpression(b) },
     () => `(${resolveArg(a)}) * (${resolveArg(b)})`,
   );
 }
 
-export function subtract(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr {
+export function subtract(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr {
   return expr(
     { kind: 'binary', operator: 'subtract', left: resolveExpression(a), right: resolveExpression(b) },
     () => `(${resolveArg(a)}) - (${resolveArg(b)})`,
   );
 }
 
-export function add(a: string | FormulaExpr, b: string | FormulaExpr): FormulaExpr {
+export function add(a: string | number | FormulaExpr, b: string | number | FormulaExpr): FormulaExpr {
   return expr(
     { kind: 'binary', operator: 'add', left: resolveExpression(a), right: resolveExpression(b) },
     () => `(${resolveArg(a)}) + (${resolveArg(b)})`,
@@ -87,10 +85,9 @@ export function nullIfZero(a: string | FormulaExpr): FormulaExpr {
 }
 
 export function coalesce(a: string | FormulaExpr, fallback: number | string | FormulaExpr): FormulaExpr {
-  const fb = typeof fallback === 'number' ? String(fallback) : resolveArg(fallback);
   return expr(
     { kind: 'function', name: 'coalesce', args: [resolveExpression(a), resolveExpression(fallback)] },
-    () => `COALESCE(${resolveArg(a)}, ${fb})`,
+    () => `COALESCE(${resolveArg(a)}, ${resolveArg(fallback)})`,
   );
 }
 

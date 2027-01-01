@@ -190,6 +190,7 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
   },
   'relationship-names-needing-quotes': { dimensions: ['all.country', 'Buyer.tier'], measures: ['revenue', 'all.customers'] },
   'relationship-reserved-name-time-measures': { by: 'week', dimensions: ['order.tier'], measures: ['revenue', 'running'], filters: RANGE },
+  'derived-number-operands': { dimensions: ['status'], measures: ['doubledRevenue'] },
   'relationship-dimension-time-measures': {
     by: 'month', dimensions: ['customer.country'], measures: ['revenue', 'running', 'priorMonth'],
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-06-01', '2026-04-01'] }],

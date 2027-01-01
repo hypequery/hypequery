@@ -58,6 +58,7 @@ export function defineDatasets(schema: string) {
       averageDailyOrders: measure.nested('orders', { timeGrain: 'day', fillTimeGrain: true, then: 'avg' }),
       quietestRegionDay: measure.nested('revenue', { grain: ['region'], timeGrain: 'day', fillTimeGrain: true, then: 'min' }),
       busiestHourOrders: measure.nested('orders', { timeGrain: 'hour', then: 'max' }),
+      doubledRevenue: measure.derived({ uses: { revenue: 'revenue' }, formula: ({ revenue }) => add(multiply(revenue, 2), 1) }),
       orders: measure.count('status'),
       buyers: measure.countDistinct('customerId'),
       approxBuyers: measure.approxCountDistinct('customerId'),
