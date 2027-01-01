@@ -1,4 +1,5 @@
 import { filterLeaves } from './filter-tree.js';
+import { joinAlias } from './join-alias.js';
 import { relationshipKeys } from './relationship-keys.js';
 import type { RelationshipKey } from '../types.js';
 import { relationshipJoinSource } from './relationship-measure-sql.js';
@@ -36,8 +37,10 @@ import { datasetRowScope, runtimeConstraints, type RowScopePredicate } from './r
 import { isQualifiedField, resolveQualifiedField } from './relationship-fields.js';
 
 export interface ResolvedBuilderJoin {
-  /** Relationship name, used as the joined table's SQL alias. */
+  /** Relationship name. */
   relationship: string;
+  /** The joined table's SQL alias: the relationship name, quoted where the dialect needs it. */
+  alias: string;
   /** Joined source: the target projected with its match marker. */
   source: string;
   /** Column of `source` that is non-null only when the target matched. */
@@ -123,6 +126,7 @@ export function buildRelationshipBuilderContext(
     const projected = relationshipJoinSource(target, keys.map(key => key.to), measureNames, dialect);
     joinByRelationship.set(relationshipName, {
       relationship: relationshipName,
+      alias: joinAlias(relationshipName, dialect),
       source: projected.source,
       matchMarker: projected.marker,
       from: relationship.from,
@@ -153,7 +157,7 @@ export function qualifyBaseColumn(
   source: string,
   dialect: DatasetSqlDialectRules,
 ): string {
-  // A join alias is declared unquoted, so only its column is quoted.
+  // A join alias is already spelled for the dialect; quoting it again would rename it.
   return ctx?.baseIsAlias
     ? `${ctx.baseSource}.${dialect.columnReference(column)}`
     : dialect.columnReference(column, ctx ? ctx.baseSource : source);
@@ -186,8 +190,8 @@ export function resolveQualifiedExpression(
     throw new Error(`Relationship "${relationshipName}" referenced by "${name}" was not planned as a join.`);
   }
   const { dialect } = ctx;
-  const matched = dialect.isNotNull(`${relationshipName}.${join.matchMarker}`);
-  return dialect.ifElse(matched, `${relationshipName}.${dialect.columnReference(targetColumn)}`, 'NULL');
+  const matched = dialect.isNotNull(`${join.alias}.${join.matchMarker}`);
+  return dialect.ifElse(matched, `${join.alias}.${dialect.columnReference(targetColumn)}`, 'NULL');
 }
 
 /**
@@ -217,7 +221,7 @@ export function applyRelationshipJoins(
       );
     }
     const conditions = join.scope.map(predicate => ({
-      column: `${join.relationship}.${ctx.dialect.columnReference(predicate.column)}`,
+      column: `${join.alias}.${ctx.dialect.columnReference(predicate.column)}`,
       operator: predicate.operator,
       value: predicate.value,
     }));
@@ -226,15 +230,15 @@ export function applyRelationshipJoins(
     if (join.keys && join.keys.length > 1) {
       // Key-pair form; @hypequery/clickhouse >= 2.13.0.
       const pairs = join.keys.map(key =>
-        [ctx.dialect.columnReference(key.from, ctx.baseSource), `${join.relationship}.${ctx.dialect.columnReference(key.to)}`] as const);
-      qb = qb.leftAnyJoin(join.source, [pairs[0], ...pairs.slice(1)], join.relationship, scope);
+        [ctx.dialect.columnReference(key.from, ctx.baseSource), `${join.alias}.${ctx.dialect.columnReference(key.to)}`] as const);
+      qb = qb.leftAnyJoin(join.source, [pairs[0], ...pairs.slice(1)], join.alias, scope);
       continue;
     }
     qb = qb.leftAnyJoin(
       join.source,
       ctx.dialect.columnReference(join.from, ctx.baseSource),
-      `${join.relationship}.${ctx.dialect.columnReference(join.to)}`,
-      join.relationship,
+      `${join.alias}.${ctx.dialect.columnReference(join.to)}`,
+      join.alias,
       scope,
     );
   }

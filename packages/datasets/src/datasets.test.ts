@@ -587,6 +587,17 @@ describe("metric.contract()", () => {
 // =============================================================================
 
 describe("formula helpers", () => {
+  it.each([
+    [multiply('revenue', 2), 'multiply', '(revenue) * (2)'],
+    [divide('revenue', 100), 'divide', '(revenue) / (100)'],
+    [subtract(1, 'revenue'), 'subtract', '(1) - (revenue)'],
+    [add(nullIfZero('revenue'), -0.5), 'add', '(NULLIF(revenue, 0)) + (-0.5)'],
+  ])('takes a number as an arithmetic operand (%#)', (formula, operator, sql) => {
+    expect(formula.expression).toMatchObject({ kind: 'binary', operator });
+    // Standalone metrics execute this SQL, and cache identities describe it.
+    expect(formula.toSQL()).toBe(sql);
+  });
+
   it("divide", () => {
     expect(divide("a", "b").toSQL()).toBe("(a) / (b)");
   });

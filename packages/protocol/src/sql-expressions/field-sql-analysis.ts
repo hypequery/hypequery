@@ -47,6 +47,12 @@ export type ProtocolFieldSqlAnalysis =
     readonly columns: readonly string[];
     /** Qualifiers it uses (`orders` in `orders.amount`), unquoted and dot-joined. */
     readonly qualifiers: readonly string[];
+    /**
+     * Names it reads without a qualifier, in first-reference order. Includes a
+     * keyword used where a column could stand (`hour` in `hour * 2`), which
+     * `columns` leaves out. Empty means no name can bind to another table.
+     */
+    readonly unqualified: readonly string[];
   }
   | {
     readonly ok: false;
@@ -112,6 +118,12 @@ const EXPRESSION_KEYWORDS = new Set([
 
 /** Keywords that end an operand, so a following name would be an implicit alias. */
 const OPERAND_KEYWORDS = new Set(['NULL', 'TRUE', 'FALSE', 'INF', 'NAN', 'END', 'ROW', 'FOLLOWING', 'PRECEDING']);
+
+/** Keywords that are always a literal, so never a column. */
+const LITERAL_KEYWORDS = new Set(['NULL', 'TRUE', 'FALSE']);
+
+/** Keywords that open an operand. */
+const OPERAND_OPENERS = new Set(['CASE', 'NOT', 'DISTINCT', 'INTERVAL']);
 
 /** Words that open a typed literal (`DATE '2026-01-01'`) when a string follows. */
 const LITERAL_PREFIXES = new Set(['DATE', 'TIMESTAMP', 'TIME']);
@@ -192,6 +204,36 @@ function endsOperand(token: ClickHouseToken | undefined): boolean {
   return !EXPRESSION_KEYWORDS.has(token.upper) || OPERAND_KEYWORDS.has(token.upper);
 }
 
+/** True when the token at `index` completes an operand, counting an interval's unit. */
+function operandEndsAt(tokens: readonly ClickHouseToken[], index: number): boolean {
+  const token = tokens[index];
+  return endsOperand(token) || (token?.kind === 'word' && INTERVAL_UNITS.includes(token.upper));
+}
+
+/**
+ * True when the keyword at `index` can only be syntax there. ClickHouse accepts
+ * most keywords as bare column names (`sum(end)`, `hour * 2`), so a keyword in
+ * any other position may be a column. Errs towards false.
+ */
+function isKeywordSyntax(tokens: readonly ClickHouseToken[], index: number, fromCall: boolean): boolean {
+  const upper = (tokens[index] as { upper: string }).upper;
+  const previous = tokens[index - 1];
+  const next = tokens[index + 1];
+  if (LITERAL_KEYWORDS.has(upper)) return true;
+  if (INFIX_KEYWORDS.has(upper) && operandEndsAt(tokens, index - 1)) return true;
+  if (isWordToken(previous, 'NOT') && ['LIKE', 'ILIKE', 'BETWEEN'].includes(upper)) return operandEndsAt(tokens, index - 2);
+  if (upper === 'NOT' && isWordToken(previous, 'IS')) return true;
+  if (upper === 'WHEN') return isWordToken(previous, 'CASE');
+  if (upper === 'CASE' && isWordToken(next, 'WHEN')) return true;
+  if (INTERVAL_UNITS.includes(upper)) return fromCall && isWordToken(next, 'FROM'); // EXTRACT(DAY FROM …)
+  if (['BOTH', 'LEADING', 'TRAILING'].includes(upper)) { // trim(BOTH ' ' FROM …)
+    return isPunctToken(previous, '(') && isWordToken(tokens[index - 2], 'TRIM') && next !== undefined && next.kind !== 'punct';
+  }
+  // An opener is syntax only when an operand follows; otherwise it is a column.
+  return OPERAND_OPENERS.has(upper) && next !== undefined && next.kind !== 'punct'
+    && !(next.kind === 'word' && INFIX_KEYWORDS.has(next.upper));
+}
+
 /**
  * Check one field SQL expression. Never throws. Lexing follows RFC 0028; the
  * rules on top are RFC 0033's.
@@ -219,6 +261,11 @@ export function analyzeProtocolFieldSql(
   const allowedQualifiers = options.qualifiers === undefined ? undefined : new Set(options.qualifiers);
   const columns: string[] = [];
   const qualifiers: string[] = [];
+  const unqualified: string[] = [];
+  const addUnqualified = (name: string) => {
+    if (!unqualified.includes(name)) unqualified.push(name);
+  };
+  let keywordColumnAt: number | undefined;
   const frames: Frame[] = [{ fromCall: false, cast: false, type: false }];
   // Index of a token that names a type (after `::`), so it isn't read as a
   // column. Undefined until a `::` is seen: a numeric sentinel would match
@@ -316,7 +363,15 @@ export function analyzeProtocolFieldSql(
     const at = index;
     index = end - 1;
     if (inLambdaScope(lambdas, chain[0]!, at)) continue; // a lambda parameter, or tuple access on one
-    if (chain.length === 1 && keyword && !declared.has(token.text)) continue;
+    if (chain.length === 1 && keyword && !declared.has(token.text)) {
+      // The word after a keyword read as a column (`interval NOT IN …`) is its operator.
+      if (keywordColumnAt !== at - 1 && !isKeywordSyntax(tokens, at, frame.fromCall)) {
+        addUnqualified(token.text);
+        keywordColumnAt = at;
+      }
+      continue;
+    }
+    if (chain.length === 1) addUnqualified(chain[0]!);
     if (chain.length > 1) {
       const qualifier = chain.slice(0, -1).join('.');
       if (allowedQualifiers !== undefined && !allowedQualifiers.has(qualifier)) {
@@ -331,7 +386,12 @@ export function analyzeProtocolFieldSql(
     if (!columns.includes(column)) columns.push(column);
   }
   if (frames.length !== 1) return refuse('unbalanced-parentheses');
-  return Object.freeze({ ok: true, columns: Object.freeze(columns), qualifiers: Object.freeze(qualifiers) });
+  return Object.freeze({
+    ok: true,
+    columns: Object.freeze(columns),
+    qualifiers: Object.freeze(qualifiers),
+    unqualified: Object.freeze(unqualified),
+  });
 }
 
 /**

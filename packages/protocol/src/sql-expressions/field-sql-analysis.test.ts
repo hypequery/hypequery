@@ -103,7 +103,39 @@ describe('RFC 0033 field SQL', () => {
   });
 
   it('skips coverage without dependencies and the qualifier check without qualifiers', () => {
-    expect(analyzeProtocolFieldSql('upper(other.secret)')).toEqual({ ok: true, columns: ['secret'], qualifiers: ['other'] });
+    expect(analyzeProtocolFieldSql('upper(other.secret)')).toEqual({ ok: true, columns: ['secret'], qualifiers: ['other'], unqualified: [] });
+  });
+
+  it.each([
+    ['orders.subtotal - orders.discount', []],
+    ["CASE WHEN orders.status = 'paid' AND NOT orders.is_gift THEN orders.amount ELSE NULL END", []],
+    ["CASE orders.status WHEN 'paid' THEN 1 WHEN 'late' THEN 2 ELSE 0 END", []],
+    ["orders.status IS NOT NULL OR orders.note NOT LIKE '%x%'", []],
+    ['orders.amount NOT BETWEEN 1 AND 2', []],
+    ["orders.status NOT IN ('a', 'b')", []],
+    ['toStartOfInterval(orders.created_at, INTERVAL 15 MINUTE)', []],
+    ['orders.created_at + INTERVAL 1 DAY > orders.shipped_at AND orders.amount > 0', []],
+    ['EXTRACT(DAY FROM orders.created_at)', []],
+    ["trim(BOTH ' ' FROM orders.name)", []],
+    ["trim(leading 'x' FROM orders.name)", []],
+    ['trim(both)', ['both']],
+    ['CAST(orders.amount AS Nullable(Int64)) + orders.tax::Int64', []],
+    ['arraySum(arrayMap(x -> x * orders.rate, orders.amounts))', []],
+    ['count(DISTINCT orders.user_id)', []],
+    ['1', []],
+    ['orders.subtotal - discount', ['discount']],
+    ['`discount` + "tax" + discount', ['discount', 'tax']],
+    // Keywords ClickHouse also reads as bare columns.
+    ['hour * 2', ['hour']],
+    ['orders.amount + hour', ['hour']],
+    ['sum(end)', ['end']],
+    ['max(interval)', ['interval']],
+    ["interval NOT IN ('a')", ['interval']],
+    ['max(case)', ['case']],
+    ['orders.amount * row', ['row']],
+    ['inf', ['inf']],
+  ])('lists the unqualified names of %s', (sql, unqualified) => {
+    expect(analyzeProtocolFieldSql(sql)).toMatchObject({ ok: true, unqualified });
   });
 
   it('names the qualifiers of a table and of a SQL source', () => {

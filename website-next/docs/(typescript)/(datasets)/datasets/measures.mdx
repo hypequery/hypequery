@@ -31,6 +31,8 @@ measures: {
 Use `measure.derived` in the same `measures` object to calculate a value from
 base aggregations. Each `uses` entry maps a formula input alias to the name of
 a base measure in this dataset. The formula is symbolic, not a SQL string.
+The arithmetic helpers (`add`, `subtract`, `multiply` and `divide`) take input
+aliases, numbers and other formulas, so `multiply(revenue, 2)` works.
 
 <CodeBlock>
 ```typescript
@@ -576,6 +578,8 @@ measures: {
 </CodeBlock>
 
 The `field` argument still names the logical backing field, while `sql` provides the expression to aggregate. Use SQL-backed measures sparingly. Schema compatibility checks can inspect simple fields, but complex SQL expressions can only produce warnings because they cannot be fully verified from the table schema.
+
+Qualify the columns with the dataset's source, as in `orders.amount * 1.2`, if the measure is ever queried with a [relationship](/docs/datasets/relationships#rules-and-limits), including through a measure filter such as `customer.tier`. For a source of `analytics.orders`, both `orders.` and `analytics.orders.` work. Unqualified SQL runs only in queries without a join.
 
 SQL-backed measures require builder-backed execution. Generic semantic backend plans reject SQL-backed measures because cross-backend adapters cannot assume the same SQL expression syntax.
 

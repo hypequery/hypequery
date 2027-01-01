@@ -1562,6 +1562,7 @@ export type ProtocolFieldSqlAnalysis = {
     readonly ok: true;
     readonly columns: readonly string[];
     readonly qualifiers: readonly string[];
+    readonly unqualified: readonly string[];
 } | {
     readonly ok: false;
     readonly reason: ProtocolFieldSqlRefusal;

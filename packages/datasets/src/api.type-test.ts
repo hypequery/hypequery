@@ -10,11 +10,14 @@ import {
   dataset,
   desc,
   dimension,
+  divide,
   eq,
   measure,
+  multiply,
   publishDatasets,
   publishToCloud,
   rehydrateProtocolDeploymentContract,
+  subtract,
 } from './index.js';
 import type {
   BaseMetricRef,
@@ -110,6 +113,7 @@ dataset('derivedDependency', {
   measures: {
     revenue: measure.sum('amount'),
     doubled: measure.derived({ uses: { value: 'revenue' }, formula: ({ value }) => add(value, value) }),
+    withTax: measure.derived({ uses: { value: 'revenue' }, formula: ({ value }) => add(multiply(value, 1.2), subtract(1, divide(value, 100))) }),
     quadrupled: measure.derived({ uses: { value: 'doubled' }, formula: ({ value }) => add(value, value) }),
   },
 });
@@ -630,3 +634,10 @@ dataset('activity_types_no_dependencies', { source: { sql: 'SELECT 1 AS a', colu
 
 void sqlSourceAlias;
 void sqlSourceColumns;
+
+// Arithmetic takes input names, numbers and formulas, and nothing else.
+add('value', 1);
+// @ts-expect-error a boolean is not an arithmetic operand
+add('value', true);
+// @ts-expect-error neither is null
+multiply(null, 2);

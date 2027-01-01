@@ -207,6 +207,7 @@ Validation rejects, with a specific error message:
 - **More than one hop.** `customer.region.name` is not supported; only `<relationship>.<dimension>` or `<relationship>.<measure>`.
 - **`hasMany` traversal.** Joining a to-many relationship would fan out rows and corrupt aggregates, so `hasMany` stays metadata only.
 - **SQL-backed target dimensions.** Dimensions defined with a raw `sql` expression on the target are not yet queryable through a relationship.
+- **Unqualified SQL beside a join.** A dimension or measure of the base dataset defined with `sql` runs in a query that joins a relationship only when every column it reads is qualified with the dataset's own source, such as `orders.subtotal - orders.discount`. An unqualified `subtotal` could read the joined table's column instead, so it is refused. This also applies when the join comes from a measure's fixed filter.
 - **Unsafe related aggregations.** Duplicate-sensitive aggregates through `belongsTo`, and target derived/time measures, are rejected.
 - **Ordering by an unselected joined field.** As with local dimensions, a qualified `orderBy` field must also be selected as a dimension or measure.
 
