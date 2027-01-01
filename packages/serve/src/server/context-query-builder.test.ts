@@ -31,4 +31,11 @@ describe('createContextQueryBuilder', () => {
     expect(builder.datasetStatements).toBe(datasetStatements);
     expect(builder.rawQuery).toBeUndefined();
   });
+
+  it('starts dataset queries on the bound builder, not on the stand-in', () => {
+    const datasetTable = vi.fn();
+    const real = { ...base(), datasetTable };
+    createContextQueryBuilder().resolve(real).datasetTable!('events');
+    expect(datasetTable.mock.contexts[0]).toBe(real);
+  });
 });

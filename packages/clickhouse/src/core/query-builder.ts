@@ -56,7 +56,9 @@ import { InsertBuilder, type InsertQB } from './insert-builder.js';
 import type { ColumnDefaults } from '../types/insert.js';
 import type { TableMetadataMap } from '../types/table-metadata.js';
 import { observeStatement, type QueryEventHandler } from './utils/query-events.js';
+import { createIdentifierChecker, type IdentifierPolicy } from './utils/identifier-policy.js';
 import { createMissingFinalChecker } from './utils/missing-final.js';
+import { redactStatement } from './compiled/redact.js';
 import { SUBQUERY_SOURCE_TABLE, type InitialInsertState } from './types/builder-state.js';
 import type {
   AvgResult,
@@ -147,6 +149,9 @@ type ApplyJoinPathChainState<
   : ApplyJoinPathState<Schema, State, First>
   : State
   : State;
+/** Operators whose value is a table name, written into the SQL. */
+const TABLE_OPERATORS = new Set<FilterOperator>(['inTable', 'globalInTable']);
+
 const ADVANCED_IN_OPERATORS = new Set<FilterOperator>([
   'globalIn',
   'globalNotIn',
@@ -632,6 +637,7 @@ export class QueryBuilder<
     interval: string,
     method: 'toStartOfInterval' | 'toStartOfMinute' | 'toStartOfHour' | 'toStartOfDay' | 'toStartOfWeek' | 'toStartOfMonth' | 'toStartOfQuarter' | 'toStartOfYear' = 'toStartOfInterval'
   ): this {
+    this.runtime.checkIdentifiers?.('column', String(column));
     return this.updateQuery(() => this.analytics.addTimeInterval(
       String(column),
       interval,
@@ -749,7 +755,9 @@ export class QueryBuilder<
       if (typeof col === 'object' && col !== null && '__type' in col) {
         return (col as SqlExpression).toSql();
       }
-      return String(col);
+      const name = String(col);
+      this.runtime.checkIdentifiers?.('selection', name);
+      return name;
     });
 
     type NextOutput = SelectionResult<State, Selections[number]>;
@@ -825,6 +833,7 @@ export class QueryBuilder<
     argColumn: SelectableColumn<State>,
     alias?: Alias
   ): QueryBuilder<Schema, AppendToOutput<State, Record<Alias, ColumnValueResult<State, Column>>>> {
+    this.runtime.checkIdentifiers?.('column', String(argColumn));
     return this.applyAggregation<Column, Alias, ColumnValueResult<State, Column>>(column, alias, 'argMax', (col, finalAlias) =>
       this.aggregations.argMax(col, String(argColumn), finalAlias)
     );
@@ -836,6 +845,7 @@ export class QueryBuilder<
     argColumn: SelectableColumn<State>,
     alias?: Alias
   ): QueryBuilder<Schema, AppendToOutput<State, Record<Alias, ColumnValueResult<State, Column>>>> {
+    this.runtime.checkIdentifiers?.('column', String(argColumn));
     return this.applyAggregation<Column, Alias, ColumnValueResult<State, Column>>(column, alias, 'argMin', (col, finalAlias) =>
       this.aggregations.argMin(col, String(argColumn), finalAlias)
     );
@@ -917,6 +927,8 @@ export class QueryBuilder<
   ): QueryBuilder<Schema, AppendToOutput<State, Record<Alias, Value>>> {
     const columnName = String(column);
     const finalAlias = (alias || `${columnName}_${suffix}`) as Alias;
+    if (columnName !== '*') this.runtime.checkIdentifiers?.('column', columnName);
+    if (alias) this.runtime.checkIdentifiers?.('alias', alias);
 
     type NextState = AppendToOutput<State, Record<Alias, Value>>;
     const nextState = this.buildSelectState<NextState['output']>({} as NextState['output']) as NextState;
@@ -986,6 +998,21 @@ export class QueryBuilder<
    */
   compile(): CompiledStatement {
     return this.executor.compile();
+  }
+
+  /**
+   * The query's SQL with each bound value replaced by its type, for logs and
+   * error reports. With no bound values it is the query itself. Values written
+   * by hand inside `raw()` are not bound, so they stay visible.
+   *
+   * @example
+   * ```ts
+   * db.table('events').where('account_id', 'eq', 42).select(['id']).toRedactedSQL();
+   * // SELECT id FROM events WHERE account_id = <UInt8>
+   * ```
+   */
+  toRedactedSQL(): string {
+    return redactStatement(this.compile());
   }
 
   /**
@@ -1118,6 +1145,8 @@ export class QueryBuilder<
       return this.updateQuery(() => this.filtering.addExpressionCondition(clause, conjunction, normalized.expression));
     }
 
+    this.runtime.checkIdentifiers?.('column', normalized.column);
+    if (TABLE_OPERATORS.has(normalized.operator)) this.runtime.checkIdentifiers?.('table', String(normalized.value));
     this.validateFilterValue(normalized.validationTarget as WhereColumn<State> | WhereColumn<State>[], normalized.operator, normalized.value);
     return this.updateQuery(() => this.filtering.addCondition(
       clause,
@@ -1285,14 +1314,17 @@ export class QueryBuilder<
    */
   groupBy(columns: SelectableColumn<State> | Array<SelectableColumn<State>>): this {
     const normalized = Array.isArray(columns) ? columns.map(String) : String(columns);
+    this.runtime.checkIdentifiers?.('column', normalized);
     return this.updateQuery(() => this.modifiers.addGroupBy(normalized));
   }
 
   arrayJoin(column: ArraySelectableColumn<State>): this {
+    this.runtime.checkIdentifiers?.('column', String(column));
     return this.updateQuery(() => this.modifiers.addArrayJoin('ARRAY', String(column)));
   }
 
   leftArrayJoin(column: ArraySelectableColumn<State>): this {
+    this.runtime.checkIdentifiers?.('column', String(column));
     return this.updateQuery(() => this.modifiers.addArrayJoin('LEFT ARRAY', String(column)));
   }
 
@@ -1305,6 +1337,7 @@ export class QueryBuilder<
     by: SelectableColumn<State> | Array<SelectableColumn<State>>
   ): this {
     const normalized = Array.isArray(by) ? by.map(String) : String(by);
+    this.runtime.checkIdentifiers?.('column', normalized);
     return this.updateQuery(() => this.modifiers.addLimitBy(count, normalized));
   }
 
@@ -1326,6 +1359,7 @@ export class QueryBuilder<
     column: SelectableColumn<State>,
     direction: OrderDirection = 'ASC'
   ): this {
+    this.runtime.checkIdentifiers?.('column', String(column));
     return this.updateQuery(() => this.modifiers.addOrderBy(String(column), direction));
   }
 
@@ -1357,20 +1391,30 @@ export class QueryBuilder<
     return this.updateQuery(() => this.modifiers.setWithTotals());
   }
 
+  private addNullCheck(
+    clause: 'where' | 'prewhere',
+    conjunction: 'AND' | 'OR',
+    column: string,
+    operator: 'isNull' | 'isNotNull'
+  ): this {
+    this.runtime.checkIdentifiers?.('column', column);
+    return this.updateQuery(() => this.filtering.addCondition(clause, conjunction, column, operator, null));
+  }
+
   whereNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'AND', String(column), 'isNull', null));
+    return this.addNullCheck('where', 'AND', String(column), 'isNull');
   }
 
   whereNotNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'AND', String(column), 'isNotNull', null));
+    return this.addNullCheck('where', 'AND', String(column), 'isNotNull');
   }
 
   orWhereNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'OR', String(column), 'isNull', null));
+    return this.addNullCheck('where', 'OR', String(column), 'isNull');
   }
 
   orWhereNotNull<Column extends WhereColumn<State>>(column: Column): this {
-    return this.updateQuery(() => this.filtering.addCondition('where', 'OR', String(column), 'isNotNull', null));
+    return this.addNullCheck('where', 'OR', String(column), 'isNotNull');
   }
 
   prewhereNull<Column extends WhereColumn<State>>(
@@ -1379,7 +1423,7 @@ export class QueryBuilder<
   ): this;
   prewhereNull<Column extends WhereColumn<State>>(column: Column): this {
     this.assertTableSource('PREWHERE', 'prewhere()');
-    return this.updateQuery(() => this.filtering.addCondition('prewhere', 'AND', String(column), 'isNull', null));
+    return this.addNullCheck('prewhere', 'AND', String(column), 'isNull');
   }
 
   prewhereNotNull<Column extends WhereColumn<State>>(
@@ -1388,7 +1432,7 @@ export class QueryBuilder<
   ): this;
   prewhereNotNull<Column extends WhereColumn<State>>(column: Column): this {
     this.assertTableSource('PREWHERE', 'prewhere()');
-    return this.updateQuery(() => this.filtering.addCondition('prewhere', 'AND', String(column), 'isNotNull', null));
+    return this.addNullCheck('prewhere', 'AND', String(column), 'isNotNull');
   }
 
   whereBetween<Column extends keyof BaseRow<State>>(
@@ -1618,7 +1662,8 @@ export type SelectQB<
 
 /**
  * Pass the generated `tables` to get a development warning when a query reads a
- * `ReplacingMergeTree` without `FINAL`.
+ * `ReplacingMergeTree` without `FINAL`. Set `identifierPolicy` to report or
+ * reject table, column and alias names that are not valid identifiers.
  *
  * `onQuery` is called when each statement starts, and again when it completes or
  * fails. It receives the SQL without its bound values; see `QueryEvent`.
@@ -1630,6 +1675,7 @@ export type CreateQueryBuilderConfig =
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
     onQuery?: QueryEventHandler;
+    identifierPolicy?: IdentifierPolicy;
   })
   | {
     adapter: DatabaseAdapter;
@@ -1637,6 +1683,7 @@ export type CreateQueryBuilderConfig =
     dialect?: SqlDialect;
     tables?: TableMetadataMap;
     onQuery?: QueryEventHandler;
+    identifierPolicy?: IdentifierPolicy;
   };
 
 export function createQueryBuilder<
@@ -1645,7 +1692,7 @@ export function createQueryBuilder<
 >(
   config: CreateQueryBuilderConfig
 ) {
-  const { tables, onQuery, ...adapterConfig } = config;
+  const { tables, onQuery, identifierPolicy, ...adapterConfig } = config;
   const { cache: cacheConfig, adapter, dialect } = config as {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
@@ -1660,6 +1707,7 @@ export function createQueryBuilder<
     'clickhouse_settings' in config ? config.clickhouse_settings : undefined,
   );
   runtime.onQuery = onQuery;
+  runtime.checkIdentifiers = createIdentifierChecker(identifierPolicy);
   const rootScope = new CteScope<Schema>({
     runtime,
     adapter: resolvedAdapter,
@@ -1697,6 +1745,41 @@ export function createQueryBuilder<
     return observeStatement(onQuery, sql, options?.queryId, () => open(sql, params, options));
   };
 
+  const startTable = <TableName extends Extract<keyof Schema, string>>(
+    tableName: TableName,
+    tableRuntime: QueryRuntimeContext,
+  ): SelectQB<Schema, TableName, InitialState<Schema, TableName>['output'], TableName> => {
+    const state = {
+      schema: {} as Schema,
+      tables: tableName,
+      output: {} as InitialState<Schema, TableName>['output'],
+      baseTable: tableName,
+      base: {} as Schema[TableName],
+      aliases: {} as Partial<Record<string, keyof Schema>>,
+      scalars: {} as InitialState<Schema, TableName>['scalars']
+    } as InitialState<Schema, TableName>;
+
+    return new QueryBuilder<Schema, typeof state>(
+      tableName as string,
+      state,
+      tableRuntime,
+      resolvedAdapter,
+      resolvedDialect,
+    );
+  };
+  const plannerRuntime = { ...runtime, checkIdentifiers: undefined };
+  const table = <TableName extends Extract<keyof Schema, string>>(tableName: TableName) => {
+    runtime.checkIdentifiers?.('table', tableName);
+    return startTable(tableName, runtime);
+  };
+  function datasetTable<TableName extends Extract<keyof Schema, string>>(
+    this: unknown,
+    source: TableName,
+  ): SelectQB<Schema, TableName, InitialState<Schema, TableName>['output'], TableName> {
+    const factory = this as { table: typeof table } | undefined;
+    return factory && factory.table !== table ? factory.table(source) : startTable(source, plannerRuntime);
+  }
+
   return {
     cache: cacheController,
     /**
@@ -1709,6 +1792,16 @@ export function createQueryBuilder<
       stream: streamPositional,
       streamArrow: streamArrowPositional,
     },
+    /**
+     * `table()` for the queries `@hypequery/datasets` plans, whose columns may
+     * be SQL expressions from a dataset definition. Present only with an
+     * `identifierPolicy`, which would report them. On a wrapper that replaces
+     * `table()`, it calls that `table()`, so a filter added there still applies.
+     * Not for application code.
+     */
+    datasetTable: identifierPolicy
+      ? datasetTable
+      : undefined,
     adapter: resolvedAdapter,
     dialect: resolvedDialect,
     /**
@@ -1843,30 +1936,7 @@ export function createQueryBuilder<
         onQuery,
       );
     },
-    table<TableName extends Extract<keyof Schema, string>>(tableName: TableName): SelectQB<
-      Schema,
-      TableName,
-      InitialState<Schema, TableName>['output'],
-      TableName
-    > {
-      const state = {
-        schema: {} as Schema,
-        tables: tableName,
-        output: {} as InitialState<Schema, TableName>['output'],
-        baseTable: tableName,
-        base: {} as Schema[TableName],
-        aliases: {} as Partial<Record<string, keyof Schema>>,
-        scalars: {} as InitialState<Schema, TableName>['scalars']
-      } as InitialState<Schema, TableName>;
-
-      return new QueryBuilder<Schema, typeof state>(
-        tableName as string,
-        state,
-        runtime,
-        resolvedAdapter,
-        resolvedDialect,
-      );
-    },
+    table,
     /**
      * Starts a type-safe query whose source is another select query.
      * Only columns produced by the subquery are visible to the outer query.

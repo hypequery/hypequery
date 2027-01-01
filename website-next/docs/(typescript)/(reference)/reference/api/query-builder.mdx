@@ -139,7 +139,9 @@ Run raw SQL and compiled builder queries with values sent as ClickHouse query pa
 - `settingsPolicy` (connection option) checks query settings against an allowlist
 - `HypequeryError` with a stable `code`
 - `onQuery` (connection option) receives [an event for every statement](/docs/observability#builder-level-query-logging)
-- `quoteIdentifier()`, `isPlainIdentifier()`
+- `identifierPolicy` (connection option) reports or rejects names that are not valid identifiers
+- `toRedactedSQL()` and `redactStatement(statement)` show SQL with types in place of values
+- `quoteIdentifier()`, `isPlainIdentifier()`, `isValidIdentifier()`
 
 ## Deprecated in 2.16
 
