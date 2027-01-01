@@ -159,10 +159,41 @@ export interface QueryBuilderJoinCondition {
   value: unknown;
 }
 
+/**
+ * Runs the SQL the datasets planner writes around a builder: positional `?`
+ * placeholders (or the dialect's own) with their values beside it. The factory
+ * decides how the values reach the database.
+ */
+export interface DatasetStatementRunner {
+  query<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<T[]>;
+  /** Required by the dataset client's `stream()` for plans that run raw SQL. */
+  stream?<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[],
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<ReadableStream<T[]>>;
+  /** Required by `streamArrow()` for the same plans. The SQL has no `FORMAT` clause. */
+  streamArrow?(
+    sql: string,
+    params?: unknown[],
+    options?: { abortSignal?: AbortSignal },
+  ): Promise<ReadableStream<Uint8Array>>;
+}
+
 /** A query builder factory (what `createQueryBuilder(config)` returns). */
 export interface QueryBuilderFactoryLike {
   /** Advanced datasets rendering hook. Omission preserves legacy ClickHouse SQL. */
   readonly datasetSqlDialect?: DatasetSqlDialect;
+  /**
+   * Optional: runs planner-written SQL on a factory without `rawQuery`,
+   * `rawStream` and `rawArrowStream`. `@hypequery/clickhouse` provides it from
+   * 2.18.0, and drops the `raw*` methods in 3.0.
+   */
+  readonly datasetStatements?: DatasetStatementRunner;
   table(name: string): QueryBuilderLike;
   rawQuery<T = Record<string, unknown>>(
     sql: string,
@@ -205,7 +236,9 @@ export interface QueryBuilderFactoryLike {
 export interface QueryBuilderFactoryCompatible {
   readonly datasetSqlDialect?: DatasetSqlDialect;
   table(name: never): unknown;
-  rawQuery(sql: string, params?: never): Promise<unknown>;
+  readonly datasetStatements?: DatasetStatementRunner;
+  /** Needed only when the factory has no `datasetStatements`. */
+  rawQuery?(sql: string, params?: never): Promise<unknown>;
 }
 
 /** Any query builder factory accepted by public entry points. */
