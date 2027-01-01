@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 
-import { CodeBlock } from "./code-block";
+import { FencedCode } from "./fenced-code";
 import { cn } from "./utils";
 
 /**
@@ -37,7 +37,7 @@ const components: Components = {
       {children}
     </a>
   ),
-  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  pre: ({ children }) => <FencedCode>{children}</FencedCode>,
 };
 
 /** Element styles, applied from the wrapper so no element needs its own component. */
@@ -48,8 +48,8 @@ const PROSE = cn(
   "[&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-medium [&_h4]:font-medium",
   "[&_a]:underline [&_a]:underline-offset-2",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
-  "[&_code]:font-mono [&_code]:text-[0.92em]",
-  // Inline code reads as a token; code in a block keeps the block's plain style.
+  "[&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.92em]",
+  // Inline code reads as a token; code in a block keeps the block's own style.
   "[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-bg-alt [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5",
   "[&_hr]:my-3 [&_hr]:border-border",
 );

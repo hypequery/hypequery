@@ -50,6 +50,13 @@ export function EncodingControls({
   const fieldOptions = (fields: readonly string[]) =>
     fields.map((field) => ({ value: field, label: labelOf(field) }));
 
+  const layout =
+    CHART_KINDS[type].family === "cartesian" &&
+    type !== "combo" &&
+    !chart.series &&
+    stackOf(chart) === "none" &&
+    measureGroups(chart).length > 1;
+  const separate = layout && drawsSeparately(preview?.chart ?? chart, preview?.rows ?? []);
   const rows = {
     axis: encoding.axis !== null && axes.length > 0,
     split: encoding.split !== null && axes.length > 1,
@@ -57,14 +64,10 @@ export function EncodingControls({
     stacking: offers(type, "stacking") && (axes.length > 1 || measures.length > 1),
     orientation: offers(type, "orientation"),
     mix: offers(type, "mix"),
-    rightAxis: offers(type, "right-axis") && measures.length > 1,
+    // Charts drawn apart each have an axis of their own, so there is no second one to read.
+    rightAxis: offers(type, "right-axis") && measures.length > 1 && !separate,
     // Several measures on a cartesian chart with no split or stacking: one chart, or one each.
-    layout:
-      CHART_KINDS[type].family === "cartesian" &&
-      type !== "combo" &&
-      !chart.series &&
-      stackOf(chart) === "none" &&
-      measureGroups(chart).length > 1,
+    layout,
   };
   if (!Object.values(rows).some(Boolean)) return null;
   const lines = new Set(linesOf(chart));
@@ -118,11 +121,7 @@ export function EncodingControls({
         <OptionRow label="Measures">
           <Segmented
             label="Draw measures"
-            value={
-              drawsSeparately(preview?.chart ?? chart, preview?.rows ?? [])
-                ? "small-multiples"
-                : "overlay"
-            }
+            value={separate ? "small-multiples" : "overlay"}
             options={[
               { value: "overlay", label: "Same chart" },
               { value: "small-multiples", label: "Separate charts" },

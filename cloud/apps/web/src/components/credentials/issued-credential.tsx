@@ -12,7 +12,7 @@ export function IssuedCredential({ token, secretName }: { token: string; secretN
         </div>
         <CopyButton value={token} />
       </div>
-      <code className="mt-3 block overflow-x-auto whitespace-nowrap bg-bg-code px-3 py-3 font-code text-base text-[var(--code-text)]">
+      <code className="mt-3 block overflow-x-auto whitespace-nowrap bg-bg-code px-3 py-3 font-code text-base text-code-text">
         {token}
       </code>
       <p className="mt-2 text-base leading-relaxed text-text-dim">

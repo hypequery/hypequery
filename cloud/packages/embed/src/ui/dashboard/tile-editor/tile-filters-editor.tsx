@@ -101,6 +101,7 @@ export function FilterConditions({
   label,
   allowGroups = false,
   dates,
+  opensToPick = false,
 }: {
   /** The filters the dataset offers; none when it has no catalog. */
   catalog: DashboardDatasetFilters | undefined;
@@ -109,6 +110,8 @@ export function FilterConditions({
   loadValues: ValueLoader;
   /** The toolbar's name, e.g. "Tile filters". */
   label: string;
+  /** Opened to add a condition: with none yet, the list of fields opens at once. */
+  opensToPick?: boolean;
   /** Offer "all of" / "any of" and groups of conditions. */
   allowGroups?: boolean;
   /** Offer date conditions on these timestamp filters (`tileDateFilters`); none when absent. */
@@ -143,7 +146,9 @@ export function FilterConditions({
   }
   const [open, setOpen] = useState<OpenMenu>(null);
   /** Whose field menu is open: the toolbar's (`TOP`) or a group's, by its key. */
-  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState<string | null>(
+    opensToPick && !filters.length && options.length ? TOP : null,
+  );
   const button = useRef<HTMLButtonElement>(null);
 
   function commit(entries: readonly FilterEntry[], join: FilterJoin = tree.join) {
@@ -358,6 +363,7 @@ export function FilterConditions({
             open={menuOpen === TOP}
             onOpenChange={(next) => setMenuOpen(next ? TOP : null)}
             onPick={(name) => pick(TOP, name)}
+            {...(opensToPick ? { trigger: { text: "Condition", label: "Add a condition" } } : {})}
           />
         ) : (
           <span className="text-base text-muted-foreground">

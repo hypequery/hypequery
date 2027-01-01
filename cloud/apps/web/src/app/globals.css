@@ -3,6 +3,7 @@
 @import "../../../../packages/embed/src/ui/motion.css";
 /* The type scale, shared with the embed. */
 @import "../../../../packages/embed/src/ui/type-scale.css";
+@import "../../../../packages/embed/src/ui/code-colors.css";
 /* The chat components shared with the embedded chat (packages/embed). */
 @source "../../../../packages/embed/src/ui";
 
@@ -21,16 +22,6 @@ html.light {
   --bg-card: #ffffff;
   --bg-code: #0c0e14;
   --overlay: #0c0e14;
-  --code-text: #e8eaf0;
-  /* Snippet syntax colours. Code blocks are dark in both themes, so one set serves both. */
-  --code-comment: #6b7280;
-  --code-string: #86efac;
-  --code-keyword: #c4b5fd;
-  --code-number: #fcd34d;
-  --code-command: #7dd3fc;
-  --code-flag: #f9a8d4;
-  --code-variable: #fdba74;
-  --code-property: #93c5fd;
 
   --border: rgba(0, 0, 0, 0.08);
   --border-strong: rgba(0, 0, 0, 0.14);
@@ -98,7 +89,6 @@ html.dark {
   --chart-7: #9085e9;
   --chart-8: #e66767;
   --bg-code: #0a0c12;
-  --code-text: #e8eaf0;
 
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.13);
@@ -146,15 +136,6 @@ html.dark {
   --color-bg-alt: var(--bg-alt);
   --color-bg-card: var(--bg-card);
   --color-bg-code: var(--bg-code);
-  --color-code-text: var(--code-text);
-  --color-code-comment: var(--code-comment);
-  --color-code-string: var(--code-string);
-  --color-code-keyword: var(--code-keyword);
-  --color-code-number: var(--code-number);
-  --color-code-command: var(--code-command);
-  --color-code-flag: var(--code-flag);
-  --color-code-variable: var(--code-variable);
-  --color-code-property: var(--code-property);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-text: var(--foreground);

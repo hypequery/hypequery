@@ -56,6 +56,7 @@ import type { DashboardDatasetFilters, DashboardFilterOption } from "../lib/filt
 import type { FilterScalar } from "../lib/filters";
 import { FILTER_VALUE_LIMIT } from "../lib/tile-query";
 import { useDashboardSource } from "../source";
+import { EDITOR_COLUMNS, EDITOR_CONTROLS, EDITOR_GRID, EDITOR_PREVIEW } from "./editor-layout";
 import { FieldChip, SentenceRow } from "./field-chip";
 import { dimensionOptions } from "./field-options";
 import { FieldAdder } from "./field-picker";
@@ -525,7 +526,7 @@ function EventTileForm({
     <form
       id={id}
       aria-label={initial ? "Edit event tile" : "Add event tile"}
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
+      className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-4"
       // Enter in a field confirms that field, not the tile: only the save button saves.
       onKeyDown={(event) => {
         const target = event.target;
@@ -557,8 +558,8 @@ function EventTileForm({
           });
       }}
     >
-      <div className="grid min-h-0 min-w-0 flex-1 gap-5 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:overflow-hidden">
-        <div className="min-h-0 min-w-0 space-y-3 md:overflow-y-auto md:pr-2">
+      <div className={cn(EDITOR_GRID, EDITOR_COLUMNS)}>
+        <div className={EDITOR_CONTROLS}>
           <Input
             aria-label="Title"
             className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
@@ -788,7 +789,7 @@ function EventTileForm({
             ) : null}
           </div>
         </div>
-        <div className="min-h-0 min-w-0 md:overflow-y-auto">
+        <div className={EDITOR_PREVIEW}>
           <EventPreview
             dataset={draft.dataset}
             operation={"tile" in built ? built.tile.operation : null}

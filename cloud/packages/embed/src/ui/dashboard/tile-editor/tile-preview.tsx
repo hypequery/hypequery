@@ -106,15 +106,17 @@ export function TilePreview({
       <header className="flex min-w-0 items-center justify-between gap-3 px-3.5 pt-3">
         <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
         {offersSql ? (
-          <Segmented
-            label="Preview"
-            value={showing}
-            options={[
-              { value: "chart", label: "Chart" },
-              { value: "sql", label: "SQL" },
-            ]}
-            onChange={(next) => setShowing(next ?? "chart")}
-          />
+          <div className="shrink-0">
+            <Segmented
+              label="Preview"
+              value={showing}
+              options={[
+                { value: "chart", label: "Chart" },
+                { value: "sql", label: "SQL" },
+              ]}
+              onChange={(next) => setShowing(next ?? "chart")}
+            />
+          </div>
         ) : null}
       </header>
       {sql && !blocked && !isEmptyQuery(tile.query) ? (
