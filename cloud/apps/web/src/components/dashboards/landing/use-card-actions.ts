@@ -9,9 +9,9 @@ import {
   duplicateDashboard,
   readDashboard,
   saveDashboard,
-  setDashboardShared,
   type DashboardSummaryJson,
 } from "@/lib/dashboards/client";
+import { shareDashboard } from "../share-dashboard";
 
 /** The app's session routes behind the shared list's optimistic actions. */
 const cloudCardApi: DashboardCardApi<DashboardSummaryJson> = {
@@ -26,7 +26,7 @@ const cloudCardApi: DashboardCardApi<DashboardSummaryJson> = {
   },
   remove: (id) => deleteDashboard(id),
   async share(id, shared) {
-    const result = await setDashboardShared(id, shared);
+    const result = await shareDashboard(id, shared);
     if (!result.ok) return result;
     return { ok: true, value: { shared: result.value.shared, sharedAt: result.value.sharedAt } };
   },

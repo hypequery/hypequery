@@ -19,12 +19,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "../popover";
 export type DashboardActionLabels = {
   readonly menu: string;
   readonly share: string;
+  readonly unshare: string;
   readonly duplicate: string;
 };
 
 const CLOUD_LABELS: DashboardActionLabels = {
   menu: "Dashboard actions",
-  share: "Share with the project",
+  share: "Share with project",
+  unshare: "Unshare with project",
   duplicate: "Duplicate as my own",
 };
 
@@ -83,7 +85,6 @@ export function DashboardActions({
         <ActionMenu label={labels.menu}>
           {onShare && shared !== undefined ? (
             <ActionMenuItem
-              checked={shared}
               disabled={disabled || sharing}
               onSelect={() => {
                 setSharing(true);
@@ -91,8 +92,8 @@ export function DashboardActions({
               }}
             >
               <Share aria-hidden />
-              <span className="flex-1">{labels.share}</span>
-              <span className="text-xs text-muted-foreground">{shared ? "Read-only" : "Off"}</span>
+              <span className="flex-1">{shared ? labels.unshare : labels.share}</span>
+              {shared ? null : <span className="text-xs text-muted-foreground">Read-only</span>}
             </ActionMenuItem>
           ) : null}
           {onDuplicate ? (

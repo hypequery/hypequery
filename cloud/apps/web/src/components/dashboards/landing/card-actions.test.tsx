@@ -131,7 +131,7 @@ describe("landing card actions", () => {
     expect(client.setDashboardShared).toHaveBeenLastCalledWith("d1", true);
     expect(await screen.findByText("Shared")).toBeTruthy();
     await userEvent.click(
-      (await openMenu("Revenue overview")).getByRole("menuitem", { name: "Stop sharing" }),
+      (await openMenu("Revenue overview")).getByRole("menuitem", { name: "Unshare" }),
     );
     expect(client.setDashboardShared).toHaveBeenLastCalledWith("d1", false);
     await waitFor(() => expect(screen.queryByText("Shared")).toBeNull());

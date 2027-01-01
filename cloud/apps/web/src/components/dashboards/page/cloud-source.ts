@@ -16,8 +16,8 @@ import {
   readDashboard,
   restoreDashboardVersion,
   saveDashboard,
-  setDashboardShared,
 } from "@/lib/dashboards/client";
+import { shareDashboard } from "../share-dashboard";
 import { draftFetch, draftJson } from "@/lib/semantic-draft/client/fetch";
 import { viewBody } from "@hypequery/embed/internal/dashboard-lib/tile-query";
 
@@ -108,7 +108,7 @@ export function cloudDashboardSource(
     save: (id, document, expectedRevision) => saveDashboard(id, document, expectedRevision),
     restore: (id, revision, expectedRevision) =>
       restoreDashboardVersion(id, revision, expectedRevision),
-    setShared: (id, shared) => setDashboardShared(id, shared),
+    setShared: (id, shared) => shareDashboard(id, shared),
     duplicate: (id) => duplicateDashboard(id),
     download: (dashboardId, tile, view, format) =>
       downloadFile(

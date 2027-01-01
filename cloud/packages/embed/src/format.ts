@@ -159,13 +159,39 @@ function utcDate(value: string) {
 /** A time grain, as a query's `by`. */
 export type TimeGrain = "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 
-/** A period label for its grain: "Jul 2015" for a month, "Q3 2015" for a quarter. */
+/** A period label for its grain: "Jul 2015" for a month, "Q3 2015" for a quarter, "1 Jul 2015" for a day. */
 export function formatPeriod(value: unknown, grain?: TimeGrain, locale?: string): string {
+  return periodLabel(value, grain, locale, true);
+}
+
+/**
+ * Labels for periods side by side, e.g. along an axis: shorter, without the
+ * year, while every one is in the current year. Otherwise each says its year,
+ * so a range from one December to the next doesn't read as one day twice.
+ */
+export function periodTicks(
+  values: readonly unknown[],
+  grain?: TimeGrain,
+  locale?: string,
+  now: Date = new Date(),
+): (value: unknown) => string {
+  const year = String(now.getUTCFullYear());
+  const thisYear = values.every((value) => typeof value === "string" && value.startsWith(year));
+  return (value) => periodLabel(value, grain, locale, !thisYear);
+}
+
+function periodLabel(
+  value: unknown,
+  grain: TimeGrain | undefined,
+  locale: string | undefined,
+  withYear: boolean,
+): string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(value))
     return formatLabel(value, locale);
   const date = utcDate(value);
   if (Number.isNaN(date.getTime())) return formatLabel(value, locale);
   const utc = { timeZone: "UTC" } as const;
+  const year = withYear ? ({ year: "numeric" } as const) : {};
   if (grain === "year")
     return new Intl.DateTimeFormat(locale, { year: "numeric", ...utc }).format(date);
   if (grain === "quarter")
@@ -179,12 +205,16 @@ export function formatPeriod(value: unknown, grain?: TimeGrain, locale?: string)
       month: "short",
       day: "numeric",
       hour: "numeric",
+      ...year,
       minute: grain === "minute" ? "2-digit" : undefined,
       ...utc,
     }).format(date);
-  const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", ...utc }).format(
-    date,
-  );
+  const day = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    ...year,
+    ...utc,
+  }).format(date);
   return grain === "week" ? `Week of ${day}` : day;
 }
 

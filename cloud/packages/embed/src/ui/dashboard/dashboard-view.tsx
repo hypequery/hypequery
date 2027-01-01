@@ -81,8 +81,16 @@ function actionLabels(noun: DashboardNoun, audience: DashboardAudience): Dashboa
   return {
     menu: noun === "analysis" ? "Analysis actions" : "Dashboard actions",
     ...(audience === "end-users"
-      ? { share: "Share with your team", duplicate: "Duplicate to edit" }
-      : { share: "Share with the project", duplicate: "Duplicate as my own" }),
+      ? {
+          share: "Share with your team",
+          unshare: "Unshare with your team",
+          duplicate: "Duplicate to edit",
+        }
+      : {
+          share: "Share with project",
+          unshare: "Unshare with project",
+          duplicate: "Duplicate as my own",
+        }),
   };
 }
 

@@ -361,7 +361,7 @@ describe("editing an analysis", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Dashboard actions" }));
     expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: /Share with your team/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Share with your team/ }));
     await waitFor(() => expect(client.shareAnalysis).toHaveBeenCalledWith("an-1", true));
     // Sharing is a toggle: the menu stays open, now with the link.
     await user.click(await screen.findByRole("menuitem", { name: "Copy link" }));

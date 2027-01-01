@@ -16,7 +16,7 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-import { formatAxis, formatLabel, formatPeriod, formatValue } from "../../format";
+import { formatAxis, formatLabel, formatPeriod, formatValue, periodTicks } from "../../format";
 import type { ChartSpec } from "../../protocol";
 import { cn } from "../utils";
 import {
@@ -222,6 +222,12 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
   const series = marks.map((mark) => mark.series);
   const stacked = stack !== "none";
   const xLabel = (value: unknown) => (time ? formatPeriod(value, grain) : formatLabel(value));
+  const tick = time
+    ? periodTicks(
+        points.map((point) => point.x),
+        grain,
+      )
+    : formatLabel;
   const zoomable = Boolean(onZoom) && time && !across && points.length > 2;
   const selectable = Boolean(onSelect) && !time && layout.x !== "period";
   const range = useDragRange(layout, zoomable ? onZoom! : null);
@@ -267,7 +273,7 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
     tick: TICK,
     // Long names end in "…" rather than run into the bars; the tooltip has them whole.
     tickFormatter: (value: unknown) => {
-      const label = xLabel(value);
+      const label = tick(value);
       return across && label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
     },
   };

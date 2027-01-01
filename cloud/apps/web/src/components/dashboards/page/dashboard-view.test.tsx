@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import type { AnalysisDocument } from "@/lib/analyses/document";
 import type { DashboardJson } from "@/lib/dashboards/client";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
@@ -9,6 +10,8 @@ import { tileQuery, type DashboardDatasetFilters } from "@/lib/dashboards/tile-q
 import { DashboardView } from "./dashboard-view";
 
 const ID = "7d0f5a52-8a43-4a43-9a3e-2b1f0a3c9d11";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
@@ -428,24 +431,13 @@ describe("the dashboard page", () => {
     view();
     const menu = () => user.click(screen.getByRole("button", { name: "Dashboard actions" }));
     await menu();
-    const share = await screen.findByRole("menuitemcheckbox", { name: /Share with the project/ });
-    expect(share.getAttribute("aria-checked")).toBe("false");
-    await user.click(share);
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("menuitemcheckbox", { name: /Share with the project/ })
-          .getAttribute("aria-checked"),
-      ).toBe("true"),
-    );
-    await user.click(screen.getByRole("menuitemcheckbox", { name: /Share with the project/ }));
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("menuitemcheckbox", { name: /Share with the project/ })
-          .getAttribute("aria-checked"),
-      ).toBe("false"),
-    );
+    await user.click(await screen.findByRole("menuitem", { name: /^Share with project/ }));
+    // The button says what it does next, and a toast confirms what it did.
+    const unshare = await screen.findByRole("menuitem", { name: "Unshare with project" });
+    expect(toast.success).toHaveBeenLastCalledWith("Shared with project");
+    await user.click(unshare);
+    expect(await screen.findByRole("menuitem", { name: /^Share with project/ })).toBeTruthy();
+    expect(toast.success).toHaveBeenLastCalledWith("No longer shared");
   });
   it("shows a dashboard someone else shared read-only, with who shared it and Duplicate", async () => {
     const user = userEvent.setup();
@@ -465,7 +457,7 @@ describe("the dashboard page", () => {
     expect(await screen.findByText("EMEA")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Dashboard actions" }));
-    expect(screen.queryByRole("menuitemcheckbox", { name: /Share/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /share/i })).toBeNull();
     await user.click(await screen.findByRole("menuitem", { name: /Duplicate as my own/ }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboards/copy-1"));
     expect(saves).toHaveLength(0);
