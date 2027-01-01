@@ -319,7 +319,7 @@ function validateOperation(value: unknown): CloudExecutionOperation {
     // may quote the offending value, which is exactly what must not reach a
     // log on this path.
     void error;
-    contractError("HQ_EXEC_OPERATION_INVALID", "operation", "is not a valid semantic query");
+    contractError("HQ_EXEC_OPERATION_INVALID", "operation", "is not a valid query");
   }
   if (operation.kind !== "dataset") {
     contractError(

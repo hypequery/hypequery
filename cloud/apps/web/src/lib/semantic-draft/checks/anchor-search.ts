@@ -246,11 +246,11 @@ export async function searchAnchor(input: {
     if (now() >= deadline) return skipped("Run deadline reached.");
     try {
       const result = await input.runQuery(planned.binding.dataset, query);
-      if (!result.ok) return skipped(`Semantic query refused (${result.status}).`);
+      if (!result.ok) return skipped(`Query refused (${result.status}).`);
       const raw = result.rows.length === 1 ? result.rows[0]?.[query.measures![0]!] : undefined;
       const numeric = typeof raw === "number" || (typeof raw === "string" && isDecimalText(raw));
       if (!numeric || !Number.isFinite(Number(raw)))
-        return skipped("The semantic result was not one finite aggregate value.");
+        return skipped("The result was not one finite aggregate value.");
       const value = Number(raw),
         delta = value - expected;
       if (!Number.isFinite(delta)) return skipped("The measured delta exceeded the numeric range.");
@@ -265,7 +265,7 @@ export async function searchAnchor(input: {
         at,
       };
     } catch {
-      return skipped("Semantic query failed or exceeded its deadline.");
+      return skipped("Query failed or exceeded its deadline.");
     }
   };
   const baseline = await run(planned.baseline, []),

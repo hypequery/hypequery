@@ -118,7 +118,7 @@ describe("bounded anchor comparisons", () => {
           runQuery: async () => ({ ok: false, status: 403, message: "Private details" }),
         })
       ).baseline.reason,
-    ).toBe("Semantic query refused (403).");
+    ).toBe("Query refused (403).");
   });
 });
 

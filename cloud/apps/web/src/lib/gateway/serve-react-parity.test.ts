@@ -1,6 +1,7 @@
 import { createHypequeryClient, HttpError } from "@hypequery/react";
 import { PROTOCOL_SEMANTIC_FAILURE_MESSAGES } from "@hypequery/protocol";
 import { describe, expect, it, vi } from "vitest";
+import { INVALID_QUERY_MESSAGE } from "@/lib/execution/failure-text";
 import { dispatchDatasetRequest } from "./dataset-dispatch";
 import type { ExecutionPool } from "../execution/executor-destination";
 
@@ -137,6 +138,8 @@ describe("Serve and the app's React client parity", () => {
         body: {
           error: {
             ...error.error,
+            // The same type and code; only the sentence is the app's own.
+            message: INVALID_QUERY_MESSAGE,
             details: { ...error.error.details, retryable: false, relist: false },
           },
         },

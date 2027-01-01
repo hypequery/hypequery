@@ -1213,6 +1213,14 @@
     {
       "path": "packages/embed/src/ui/dashboard/lib/compare-span.ts",
       "reason": "A compared chart reads the date range before, and says when there is none."
+    },
+    {
+      "path": "apps/web/src/lib/execution/failure-text.test.ts",
+      "reason": "Says \"query\", not \"semantic query\", to people."
+    },
+    {
+      "path": "apps/web/src/lib/execution/failure-text.ts",
+      "reason": "Says \"query\", not \"semantic query\", to people."
     }
   ],
   "adapted": {
@@ -1736,6 +1744,7 @@
     "apps/web/src/lib/embed-chat/tile-handler.ts": "Stops a tile's queries when the viewer leaves, and keeps the gateway's refusal for views sharing a run.",
     "apps/web/src/lib/embed-tokens/same-constraints.test.ts": "New in Core: tests for same-constraints.ts.",
     "apps/web/src/lib/embed-tokens/same-constraints.ts": "New in Core: compares constraints by meaning, whatever order jsonb stores them in.",
+    "apps/web/src/lib/endpoints/gateway-contract.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/entitlements/entitlements.test.ts": "Gating redesign: tests the two plans and signed licences.",
     "apps/web/src/lib/entitlements/entitlements.ts": "Gating redesign: lists only entitlements a feature reads and an organisation can have.",
     "apps/web/src/lib/entitlements/instance-plan.ts": "Core-only: a self-hosted instance's plan, from its licence.",
@@ -1749,8 +1758,11 @@
     "apps/web/src/lib/execution/executor-connection-client.ts": "Reports an answer cut off partway as an unreachable executor.",
     "apps/web/src/lib/execution/inflight-executions.test.ts": "Tests a caller that has already gone.",
     "apps/web/src/lib/execution/inflight-executions.ts": "Starts no execution for a caller that has already gone.",
+    "apps/web/src/lib/gateway/dataset-dispatch.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/gateway/event-route.test.ts": "Sends an origin in the cross-origin case, as a browser does.",
+    "apps/web/src/lib/gateway/member-compile.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/gateway/rest-callers.ts": "Answers a missing or malformed key with 401, not an origin error.",
+    "apps/web/src/lib/gateway/serve-react-parity.test.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/gateway/slot-wait.test.ts": "Tests a caller that disconnects while waiting.",
     "apps/web/src/lib/gateway/slot-wait.ts": "Takes no slot for a caller that disconnected while waiting.",
     "apps/web/src/lib/http/bounded-body.test.ts": "Adds readJson, for a JSON body with a size limit.",
@@ -1764,6 +1776,8 @@
     "apps/web/src/lib/mcp/ask-tool.test.ts": "Covers replies that stop early, the byte limit and the failure log.",
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
+    "apps/web/src/lib/mcp/execution.ts": "Says \"query\", not \"semantic query\", to people.",
+    "apps/web/src/lib/mcp/tool-errors.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/onboarding/agent-prompts.test.ts": "Follows the prompts.",
     "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. Drops the prompts to scope a dataset, which nothing shows. Drops Setup's own prompts: Connect's cover each way in.",
     "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -1813,6 +1827,8 @@
     "apps/web/src/lib/self-hosted/startup.ts": "Headless init runs under the start-up lock. Checks the update check's setting.",
     "apps/web/src/lib/self-hosted/telemetry.test.ts": "Gating redesign: tests the licence id and the opt-out rule. Tests the contract file shared with the receiver.",
     "apps/web/src/lib/self-hosted/telemetry.ts": "Gating redesign: sends the licence's id instead of the key, and ignores the opt-out whenever a key is set, as Langfuse does. Reports go to the website's receiver, and its enums are constants the contract is tested against.",
+    "apps/web/src/lib/semantic-draft/checks/anchor-search.test.ts": "Says \"query\", not \"semantic query\", to people.",
+    "apps/web/src/lib/semantic-draft/checks/anchor-search.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/semantic-draft/checks/gates.test.ts": "Check mismatched SQL dependencies are rejected by the pinned schema gate or earlier by the newer protocol.",
     "apps/web/src/lib/semantic-draft/client/fetch.test.ts": "Covers draftJson.",
     "apps/web/src/lib/semantic-draft/client/fetch.ts": "Adds draftJson, a request about one draft that answers with JSON or a RequestError.",
@@ -1820,6 +1836,8 @@
     "apps/web/src/lib/semantic-draft/client/measure-editor.ts": "Sends its requests through draftJson, so a lost connection or a refusal is explained.",
     "apps/web/src/lib/semantic-draft/draft-state.ts": "Adds documentsChanged. Carries whether the assistant can answer.",
     "apps/web/src/lib/semantic-draft/draft-view.ts": "Says whether the documents differ from the live ones (documentsChanged). Carries whether the assistant can answer.",
+    "apps/web/src/lib/semantic-draft/ledger/anchor-ledger-records.ts": "Says \"query\", not \"semantic query\", to people.",
+    "apps/web/src/lib/semantic-draft/ledger/number-check-ledger-records.ts": "Says \"query\", not \"semantic query\", to people.",
     "apps/web/src/lib/semantic-draft/multi-database.clickhouse.test.ts": "Lowers the draft to the contract version publishing stores; Core refuses a contract 3 that needs only contract 2. Runs only with CLICKHOUSE_LOCAL_BINARY set.",
     "apps/web/src/lib/semantic-draft/review/change-set.ts": "Support nested and total measure references in the Core protocol alongside the pinned version.",
     "apps/web/src/lib/semantic-draft/save-as-measure.test.ts": "Covers malformed formulas.",
@@ -6961,10 +6979,6 @@
       "mode": "100644",
       "blob": "968c2ba9d95927b525c97a5567d591c6d5dd78fe"
     },
-    "apps/web/src/lib/endpoints/gateway-contract.ts": {
-      "mode": "100644",
-      "blob": "0aae8c546169c3d06a254f54fca90cb01fa0a5b6"
-    },
     "apps/web/src/lib/endpoints/hosted-endpoints.test.ts": {
       "mode": "100644",
       "blob": "cfb92d51f56cc3ce4cfc6f07ad47d6902a17c151"
@@ -7093,10 +7107,6 @@
       "mode": "100644",
       "blob": "c4b91d826b08e8d7cd48238d109d5c35d7c46868"
     },
-    "apps/web/src/lib/gateway/dataset-dispatch.ts": {
-      "mode": "100644",
-      "blob": "e2c9f8f2f94c1585345716ba148a03fe1c24a4f7"
-    },
     "apps/web/src/lib/gateway/dataset-request-body.ts": {
       "mode": "100644",
       "blob": "c7748a2c5586f2e37fb821106b91c841c05c360a"
@@ -7124,10 +7134,6 @@
     "apps/web/src/lib/gateway/member-compile.test.ts": {
       "mode": "100644",
       "blob": "ca4dfbc60ae1422af15ff76b4cdbec3c907fc08c"
-    },
-    "apps/web/src/lib/gateway/member-compile.ts": {
-      "mode": "100644",
-      "blob": "3656a1766d4874d7728f09d4e20032bb0e0ba284"
     },
     "apps/web/src/lib/gateway/member-execute.test.ts": {
       "mode": "100644",
@@ -7164,10 +7170,6 @@
     "apps/web/src/lib/gateway/semantic-failure-status.ts": {
       "mode": "100644",
       "blob": "203d227c4632f680c492501b2bcf2d3ebd5a6bf9"
-    },
-    "apps/web/src/lib/gateway/serve-react-parity.test.ts": {
-      "mode": "100644",
-      "blob": "1a4974959d9271477a7a19ac4541747e62037cb9"
     },
     "apps/web/src/lib/gateway/settle.test.ts": {
       "mode": "100644",
@@ -7425,10 +7427,6 @@
       "mode": "100644",
       "blob": "f0d047efec6093afe7a86a0f39930af238bb0f4b"
     },
-    "apps/web/src/lib/mcp/execution.ts": {
-      "mode": "100644",
-      "blob": "50f5634baa34d00660e4c990cf0db682361437b0"
-    },
     "apps/web/src/lib/mcp/feedback-tool.test.ts": {
       "mode": "100644",
       "blob": "7d15c2b0c7c79415c7289190cd26710e74bc870f"
@@ -7508,10 +7506,6 @@
     "apps/web/src/lib/mcp/tool-annotations.ts": {
       "mode": "100644",
       "blob": "91e7b844229da0399bebdf9fc86d64262eecfe21"
-    },
-    "apps/web/src/lib/mcp/tool-errors.ts": {
-      "mode": "100644",
-      "blob": "5ef0663a0e0a6c280f869bb765f682acb5b016e7"
     },
     "apps/web/src/lib/members/member-credentials.test.ts": {
       "mode": "100644",
@@ -8097,14 +8091,6 @@
       "mode": "100644",
       "blob": "59776d259642fdf7206e25d8d21b4a4f17f1bc85"
     },
-    "apps/web/src/lib/semantic-draft/checks/anchor-search.test.ts": {
-      "mode": "100644",
-      "blob": "e552b01c9e2a10896b833b0144376b62f07ce0cc"
-    },
-    "apps/web/src/lib/semantic-draft/checks/anchor-search.ts": {
-      "mode": "100644",
-      "blob": "e168d4321e922cb530a80ee4f828718c86ba3c4c"
-    },
     "apps/web/src/lib/semantic-draft/checks/column-semantics-issues.ts": {
       "mode": "100644",
       "blob": "377ca2f6546e7be96b6c256e179875b2bf7d956c"
@@ -8541,10 +8527,6 @@
       "mode": "100644",
       "blob": "60048a99e7dc175fb928a6ac77725cb9b877bce2"
     },
-    "apps/web/src/lib/semantic-draft/ledger/anchor-ledger-records.ts": {
-      "mode": "100644",
-      "blob": "4efdaa6aef08b4c0117c2f387d35bb492c87ab98"
-    },
     "apps/web/src/lib/semantic-draft/ledger/column-semantics-ledger.ts": {
       "mode": "100644",
       "blob": "83f9792c75b42f8d3003c42fd9f984e2450869fb"
@@ -8576,10 +8558,6 @@
     "apps/web/src/lib/semantic-draft/ledger/measure-confidence-ledger.ts": {
       "mode": "100644",
       "blob": "99f490efe6399a3b3e2b37a2511e94a6be4494f9"
-    },
-    "apps/web/src/lib/semantic-draft/ledger/number-check-ledger-records.ts": {
-      "mode": "100644",
-      "blob": "78ec5f33db81a32e7822bbb7d1b3ebd2a4c2faf1"
     },
     "apps/web/src/lib/semantic-draft/publish/confirm-measures.test.ts": {
       "mode": "100644",

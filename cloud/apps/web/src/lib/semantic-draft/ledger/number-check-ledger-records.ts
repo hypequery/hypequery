@@ -21,7 +21,7 @@ export function numberCheckLedgerEntries(
           ? `A member confirmed ${check.label} for ${check.period} (${check.value}) looks right.`
           : `A member said ${check.label} for ${check.period} should be ${check.expected}, not ${check.value}.`,
       evidence:
-        "Member review of a semantic query result on the saved draft; not independent measure verification.",
+        "Member review of a query result on the saved draft; not independent measure verification.",
       proof: { result: check, at: check.at },
       confidence: check.verdict === "confirmed" ? "medium" : "low",
       impact:

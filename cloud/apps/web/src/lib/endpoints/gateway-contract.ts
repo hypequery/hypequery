@@ -595,7 +595,7 @@ function datasetInputSchema(dataset: DatasetContract): ProtocolSchema {
     required: [],
     unknownProperties: "reject",
     description:
-      `Semantic query options for the ${dataset.name} dataset. Any other key is refused by ` +
+      `Query options for the ${dataset.name} dataset. Any other key is refused by ` +
       `name, except ${IGNORED_BODY_KEYS.join(" and ")}, which are ignored: the tenant and ` +
       "credential come from the request's headers.",
   });
@@ -612,7 +612,7 @@ function datasetOutputSchema(): ProtocolSchema {
       data: {
         kind: "array",
         items: { kind: "record", values: valueSchema },
-        description: "Rows returned by the semantic query.",
+        description: "Rows returned by the query.",
       },
       meta: validateProtocolSchema({
         kind: "object",

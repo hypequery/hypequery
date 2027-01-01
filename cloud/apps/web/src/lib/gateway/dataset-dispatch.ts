@@ -7,6 +7,7 @@ import type {
   ProtocolFieldVisibility,
   ProtocolSemanticInvocationFailureCategory,
 } from "@hypequery/protocol";
+import { failureText, INVALID_QUERY_MESSAGE } from "@/lib/execution/failure-text";
 import type { AnyDataset } from "@/lib/contracts";
 import type { ExecutorClientDependencies } from "../execution/executor-client";
 import { invokeExecutionServiceShared } from "../execution/inflight-executions";
@@ -166,7 +167,7 @@ function respond(result: CloudSemanticExecutionResponse): Response {
         message:
           result.failure.code === "HQ_SEMANTIC_CANCELLED"
             ? "The query exceeded the execution deadline and was cancelled."
-            : result.failure.message,
+            : failureText(result.failure),
         details: {
           category: result.failure.category,
           code: result.failure.code,
@@ -260,7 +261,7 @@ export async function dispatchDatasetRequest(
           {
             error: {
               type: "PAYLOAD_TOO_LARGE",
-              message: "The semantic query body is too large.",
+              message: "The query body is too large.",
               details: { code: "HQ_CLOUD_SEMANTIC_BODY_TOO_LARGE" },
             },
           },
@@ -346,7 +347,7 @@ export async function dispatchDatasetRequest(
       {
         error: {
           type: "VALIDATION_ERROR",
-          message: "The semantic query is invalid.",
+          message: INVALID_QUERY_MESSAGE,
           details: { code: "HQ_CLOUD_SEMANTIC_QUERY_INVALID" },
         },
       },
