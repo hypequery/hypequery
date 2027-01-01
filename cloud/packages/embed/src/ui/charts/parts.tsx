@@ -127,6 +127,7 @@ export function PieView({ spec, rows, title, grain, height, onSelect }: ChartVie
   const legend = !position ? null : (
     <Legend
       position={position}
+      centered
       items={parts.map((part, index) => ({
         key: part.key,
         name: part.name,

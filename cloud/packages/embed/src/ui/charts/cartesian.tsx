@@ -48,6 +48,10 @@ const BAR_ROW = 26;
 const DENSE_PERIOD = 14;
 /** The same for each of a period's bars: narrower, they touch rather than leave a gap. */
 const DENSE_BAR = 8;
+/** A category narrower than this, in pixels, has no room even for a slanted label. */
+const SLANT_ROOM = 16;
+/** How far category labels slant when they don't fit side by side. */
+const SLANT_DEGREES = 40;
 /** Characters of a category label before it's cut short with "…". */
 const MAX_LABEL = 22;
 /** Axis labels: small, in the muted text colour (4.5:1 or better in both themes). */
@@ -277,13 +281,11 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
       return across && label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
     },
   };
-  const categoryWidth = Math.max(
-    48,
-    ...points.map((point) => {
-      const label = formatLabel(point.x);
-      return tickWidth(label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label) + 14;
-    }),
-  );
+  const shortLabel = (value: unknown) => {
+    const label = formatLabel(value);
+    return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+  };
+  const categoryWidth = Math.max(48, ...points.map((point) => tickWidth(shortLabel(point.x)) + 14));
   // Every period is drawn in the width there is: however many, the whole range shows, its axis
   // naming as many of them as fit. Past a width a mark each, what only fits between them goes.
   const plotWidth =
@@ -292,6 +294,25 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
     across || frameWidth <= 0 ? Infinity : Math.max(0, plotWidth) / Math.max(1, points.length);
   const bars = marks.filter((mark) => mark.kind === "bar").length;
   const dense = perPoint < Math.max(DENSE_PERIOD, bars * DENSE_BAR);
+  // Every category is named when it can be: side by side where the names fit, else slanted.
+  // Periods in order read on from one to the next, so their axis names only some.
+  const longestLabel =
+    time || across ? 0 : Math.max(0, ...points.map((point) => tickWidth(shortLabel(point.x))));
+  const slants = longestLabel + 8 > perPoint && perPoint >= SLANT_ROOM;
+  const categoryTicks =
+    time || across || perPoint < SLANT_ROOM
+      ? {}
+      : {
+          interval: 0 as const,
+          tickFormatter: shortLabel,
+          ...(slants
+            ? {
+                angle: -SLANT_DEGREES,
+                textAnchor: "end" as const,
+                height: Math.ceil(longestLabel * Math.sin((SLANT_DEGREES * Math.PI) / 180)) + 24,
+              }
+            : {}),
+        };
   const grid = display?.grid ?? (across ? "vertical" : "horizontal");
   const hideCategories = display?.xAxis?.show === false;
   const hideValues = display?.yAxis?.show === false;
@@ -490,6 +511,7 @@ function Plot({ spec, rows, title, grain, height: plotHeight, onZoom, onSelect }
                     {...categoryAxisProps}
                     tickMargin={8}
                     minTickGap={24}
+                    {...categoryTicks}
                   />
                   <YAxis
                     yAxisId="left"

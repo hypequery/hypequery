@@ -1919,7 +1919,10 @@
     "packages/embed/src/ui/charts/cartesian.test.tsx": "Covers a chart drawing its whole range in its own width.",
     "packages/embed/src/ui/charts/cartesian.tsx": "Draws every period in the width there is instead of scrolling sideways. Says which year a period is in.",
     "packages/embed/src/ui/charts/event-funnel.tsx": "Says which year a period is in.",
+    "packages/embed/src/ui/charts/frame.tsx": "A compared line's longer name fits in the legend, and a pie's legend sits level with its middle.",
     "packages/embed/src/ui/charts/heatmap.tsx": "Says which year a period is in.",
+    "packages/embed/src/ui/charts/parts.tsx": "The pie's legend sits level with its middle.",
+    "packages/embed/src/ui/charts/tables.tsx": "A period stays on one line in a table.",
     "packages/embed/src/ui/code-block.tsx": "The one code block, with syntax colours, for the app and the embed.",
     "packages/embed/src/ui/dashboard/dashboard-actions.tsx": "Names the button for what it does next: share or unshare.",
     "packages/embed/src/ui/dashboard/dashboard-tile.tsx": "A tile can go without its title, which its editor changes. Leaves its chart type and comparison to the editor.",
@@ -9439,10 +9442,6 @@
       "mode": "100644",
       "blob": "dc1fc6812a8e5373a1f8ec2aed70beca6ebd5f43"
     },
-    "packages/embed/src/ui/charts/frame.tsx": {
-      "mode": "100644",
-      "blob": "3090e31db8b834c2b2db73c39139f42db824724a"
-    },
     "packages/embed/src/ui/charts/index.ts": {
       "mode": "100644",
       "blob": "ea699b4a06470d8749db36326580799390eaa899"
@@ -9450,10 +9449,6 @@
     "packages/embed/src/ui/charts/kpi.tsx": {
       "mode": "100644",
       "blob": "8615d444b98cbb52e6ae60510054198f3c21e6a4"
-    },
-    "packages/embed/src/ui/charts/parts.tsx": {
-      "mode": "100644",
-      "blob": "5260afa63ad230fc8f9ba70f72e4e29a2269e0ed"
     },
     "packages/embed/src/ui/charts/pivot-table.tsx": {
       "mode": "100644",
@@ -9482,10 +9477,6 @@
     "packages/embed/src/ui/charts/tables.test.tsx": {
       "mode": "100644",
       "blob": "fba86c7eb537eb6266cecf3641ce80cb66151e46"
-    },
-    "packages/embed/src/ui/charts/tables.tsx": {
-      "mode": "100644",
-      "blob": "2ec6e43d8b8f01231d5de4feaeef99cbde1e40f2"
     },
     "packages/embed/src/ui/charts/view.ts": {
       "mode": "100644",

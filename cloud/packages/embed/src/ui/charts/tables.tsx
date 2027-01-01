@@ -274,6 +274,7 @@ export function AnswerTable({
                       numericColumns.get(column) && "text-right tabular-nums",
                       index < frozen && shade === undefined && !paint?.fill && "bg-card",
                       sized && "truncate",
+                      column === "period" && "whitespace-nowrap",
                       compact && "py-1",
                       paint?.tone && TONE_TEXT[paint.tone],
                       paint?.tone && paint.fill && TONE_FILL[paint.tone],

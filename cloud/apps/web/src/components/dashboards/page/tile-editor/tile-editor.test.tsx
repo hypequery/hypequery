@@ -502,6 +502,11 @@ describe("the tile editor", { timeout: 20_000 }, () => {
         ).toBe("true"),
       );
       await actor.click(within(layout).getByRole("button", { name: "Same chart" }));
+      // On one chart, orders take the right axis by themselves, and their buttons say so.
+      const axis = screen.getByRole("group", { name: "Orders axis" });
+      expect(
+        within(axis).getByRole("button", { name: "Right axis" }).getAttribute("aria-pressed"),
+      ).toBe("true");
       await save(actor);
       expect(onSave.mock.calls[0]![0].chart.layout).toBe("overlay");
     });

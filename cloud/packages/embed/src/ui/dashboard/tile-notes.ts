@@ -4,7 +4,6 @@ import {
   dateRangeLabel,
   filterKeyLabel,
   ignoresDateRange,
-  notComparedReason,
   sharedFilterKey,
   type DashboardFilters,
   type TileFilterPlan,
@@ -48,10 +47,6 @@ export function tileNotes(
   // Say why a filter that exists here still didn't narrow the tile.
   if (refused.length) notes.push(`${refused.join(", ")} can't be compared that way here`);
   if (ignored.length) notes.push(`${ignored.join(", ")} turned off for this chart`);
-  if (!view.dateRange) {
-    const reason = notComparedReason(tile, view, plan);
-    if (reason) notes.push(reason);
-  }
   return notes;
 }
 

@@ -38,7 +38,13 @@ import {
   measureOptions,
   measureShapes,
 } from "./field-options";
-import { EDITOR_COLUMNS, EDITOR_CONTROLS, EDITOR_GRID, EDITOR_PREVIEW } from "./editor-layout";
+import {
+  EDITOR_COLUMNS,
+  EDITOR_CONTROLS,
+  EDITOR_GRID,
+  EDITOR_PANE_COLUMNS,
+  EDITOR_PREVIEW,
+} from "./editor-layout";
 import { FieldPane, type PaneEntry } from "./field-pane";
 import { FieldAdder } from "./field-picker";
 import { MissingNotice } from "./missing-notice";
@@ -699,13 +705,7 @@ export function TileEditorForm({
       />
       {/* -mx-2/px-2 and -ml-2/pl-2: room for the title field, which sits 8px left so its
           text lines up with the tabs; a scrolling box would clip its border otherwise. */}
-      <div
-        className={cn(
-          EDITOR_GRID,
-          "-mx-2 px-2",
-          pane ? "grid-cols-[15rem_minmax(0,1.15fr)_minmax(0,1fr)]" : EDITOR_COLUMNS,
-        )}
-      >
+      <div className={cn(EDITOR_GRID, "-mx-2 px-2", pane ? EDITOR_PANE_COLUMNS : EDITOR_COLUMNS)}>
         {pane ? (
           <FieldPane
             dataset={picksDataset ? datasetSelect : null}
@@ -1066,6 +1066,7 @@ export function TileEditor({
   initialTab,
   defaults,
   dashboardFilters,
+  title,
   saveLabel,
   source,
   onSave,
@@ -1083,7 +1084,9 @@ export function TileEditor({
   defaults?: ChartDisplay;
   /** The dashboard's filters as the viewer sees them, for the Filters tab. */
   dashboardFilters?: DashboardFiltersInView;
-  /** The save button's name, e.g. "Show" when changing a chat answer. */
+  /** The dialog's name, e.g. "Edit chart" for a chat answer; "Edit tile" or "Add tile" by default. */
+  title?: string;
+  /** The save button's name, e.g. "Apply" when changing a chat answer. */
   saveLabel?: string;
   /** The tile being edited; absent for a new tile. */
   initial?: AnalysisTile;
@@ -1111,7 +1114,9 @@ export function TileEditor({
         }}
       >
         <DialogHeader className="space-y-0.5">
-          <DialogTitle className="text-lg">{initial ? "Edit tile" : "Add tile"}</DialogTitle>
+          <DialogTitle className="text-lg">
+            {title ?? (initial ? "Edit tile" : "Add tile")}
+          </DialogTitle>
           {/* For screen readers: the dialog's purpose, not shown. */}
           <DialogDescription className="sr-only">
             Fields come from Published. The tile reruns its query for each viewer, with its own

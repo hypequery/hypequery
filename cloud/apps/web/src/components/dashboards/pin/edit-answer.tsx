@@ -94,7 +94,8 @@ export function EditAnswer({
             fields={editor.fields.fields}
             catalog={editor.fields.catalog}
             initial={tile}
-            saveLabel="Show"
+            title="Edit chart"
+            saveLabel="Apply"
             fieldPane
             onSave={(content) =>
               onChange({

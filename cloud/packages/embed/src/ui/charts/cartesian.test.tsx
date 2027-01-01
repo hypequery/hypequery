@@ -196,6 +196,26 @@ describe("a chart of many periods", () => {
     expect(container.querySelectorAll(".recharts-label-list text")).toHaveLength(0);
   });
 
+  it("names every category, slanted when the names don't fit side by side", () => {
+    const named = (count: number) => {
+      const rows = Array.from({ length: count }, (_, index) => ({
+        region: `a_long_region_name_${index}`,
+        revenue: 10 + index,
+      }));
+      const { container } = render(
+        <AnswerChart
+          spec={{ type: "bar", x: "region", y: ["revenue"], orientation: "vertical" }}
+          rows={rows}
+          title="Revenue"
+        />,
+      );
+      const names = [...container.querySelectorAll(".recharts-xAxis-tick-labels text")];
+      return { shown: names.length, slanted: names.some((n) => n.getAttribute("transform")) };
+    };
+    expect(named(2)).toEqual({ shown: 2, slanted: false });
+    expect(named(12)).toEqual({ shown: 12, slanted: true });
+  });
+
   it("keeps drawing when a zoom leaves fewer periods than were dragged across", async () => {
     const onZoom = vi.fn();
     const chart = (rows: typeof days) => (

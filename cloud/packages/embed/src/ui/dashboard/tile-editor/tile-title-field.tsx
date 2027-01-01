@@ -27,7 +27,7 @@ export function TileTitleField({
         aria-label="Title"
         className={cn(
           "h-9 min-w-0 flex-1 border-transparent bg-transparent px-2 text-lg font-medium hover:border-border",
-          hidden && "text-muted-foreground line-through placeholder:line-through",
+          hidden && "text-muted-foreground",
         )}
         maxLength={120}
         placeholder={suggested}

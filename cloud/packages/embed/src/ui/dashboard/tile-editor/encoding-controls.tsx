@@ -34,7 +34,7 @@ export function EncodingControls({
   chart: ChartSpec;
   /**
    * The chart as the preview draws it (with the model's formats) and its rows,
-   * so "Same chart / Separate charts" shows how it draws now.
+   * so each control shows how it draws now.
    */
   preview?: { readonly chart: ChartSpec; readonly rows: readonly Row[] | null };
   query: QueryShape;
@@ -58,7 +58,8 @@ export function EncodingControls({
     measureGroups(chart).length > 1;
   const separate = layout && drawsSeparately(preview?.chart ?? chart, preview?.rows ?? []);
   const rows = {
-    axis: encoding.axis !== null && axes.length > 0,
+    // One field has nowhere else to go.
+    axis: encoding.axis !== null && axes.length > 1,
     split: encoding.split !== null && axes.length > 1,
     // Stacking needs something to stack: a split, or several measures.
     stacking: offers(type, "stacking") && (axes.length > 1 || measures.length > 1),
@@ -71,7 +72,8 @@ export function EncodingControls({
   };
   if (!Object.values(rows).some(Boolean)) return null;
   const lines = new Set(linesOf(chart));
-  const right = new Set(rightAxisOf(chart, []));
+  // With the preview's rows: a measure on another scale takes the right axis by itself.
+  const right = new Set(rightAxisOf(preview?.chart ?? chart, preview?.rows ?? []));
   const toggle = (current: ReadonlySet<string>, measure: string, on: boolean) =>
     measures.filter((item) => (item === measure ? on : current.has(item)));
 
