@@ -4,7 +4,7 @@ import type { QueryLog } from '../utils/logger.js';
 import { recordQuery } from '../utils/query-events.js';
 import { substituteParameters } from '../utils.js';
 import { splitSqlPlaceholders } from '../utils/sql-parens.js';
-import type { DatabaseAdapter } from '../adapters/database-adapter.js';
+import type { DatabaseAdapter, QueryStatistics } from '../adapters/database-adapter.js';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import type { CompiledStatement } from '../compiled/compiled-statement.js';
 import { toCompiledStatement } from '../compiled/from-positional.js';
@@ -12,6 +12,7 @@ import { toCompiledStatement } from '../compiled/from-positional.js';
 interface ExecutorRunOptions {
   queryId?: string;
   abortSignal?: AbortSignal;
+  onStatistics?: (statistics: QueryStatistics) => void;
   logContext?: Partial<QueryLog>;
 }
 
@@ -76,6 +77,7 @@ export class ExecutorFeature<
         clickhouseSettings: queryNode.settings,
         queryId: options?.queryId,
         abortSignal: options?.abortSignal,
+        ...(options?.onStatistics ? { onStatistics: options.onStatistics } : {}),
       });
       const endTime = Date.now();
 

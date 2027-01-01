@@ -3,7 +3,7 @@ import type {
   MetricRef, GrainedMetricRef, MetricQuery, MetricQueryFor, MetricResult, MetricResultFor,
   DatasetQuery, DatasetQueryFor, DatasetQueryResult, DatasetQueryResultFor,
   ExecutionContext, AnyDatasetInstance, DatasetInstance,
-  DatasetRowFor, MetricRowFor, SemanticStreamResult, SemanticArrowStreamResult,
+  DatasetRowFor, MetricRowFor, SemanticStreamResult, SemanticArrowStreamResult, QueryCostSetting,
 } from './types.js';
 import type { QueryBuilderFactoryInput } from './query-builder-protocol.js';
 import { toQueryBuilderFactory } from './query-builder-protocol.js';
@@ -21,6 +21,8 @@ import type { DatasetCompilation } from './dataset-compilation.js';
 import { isDatasetInstance } from './utils/dataset-target.js';
 import { withResolvedRelativeDates } from './utils/relative-date-filters.js';
 import { queryTimezoneErrors } from './utils/query-timezone.js';
+import { getRuntimeTenantId } from './utils/tenant-runtime.js';
+import { QueryCostTracker, type StatementCostCollector } from './utils/query-cost.js';
 import { rejectTimeMeasuresOnBackend } from './utils/time-query-measures.js';
 import { baseMeasureNames } from './utils/dataset-measures.js';
 import { hasSelectedDerivedMeasure } from './utils/dataset-derived-query.js';
@@ -73,6 +75,15 @@ export interface CreateDatasetClientOptions {
    * even when this option is omitted.
    */
   cache?: SemanticCacheOptions;
+  /**
+   * Reports the rows and bytes the database read for each `execute()` of a
+   * dataset, with the dataset and tenant. Off by default: measuring makes
+   * ClickHouse finish a query before it sends the first row. Streams and
+   * standalone metrics are not measured. Needs `@hypequery/clickhouse` 2.18.0
+   * for the counters; other engines report only the dataset, tenant and
+   * whether the result was cached.
+   */
+  queryCost?: QueryCostSetting;
 }
 
 export type SemanticTarget = MetricRef | GrainedMetricRef | AnyDatasetInstance;
@@ -240,6 +251,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
   private readonly cacheDefaults: ClientCacheDefaults;
   private readonly defaultCacheScope?: string;
   private readonly cacheKeySettings: ProtocolCacheKeySettings;
+  private readonly queryCost?: QueryCostSetting;
 
   constructor(options: CreateDatasetClientOptions) {
     if (!options.queryBuilder && !options.backend) {
@@ -263,6 +275,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     this.defaultTimezone = options.backend ? undefined : options.timezone ?? 'UTC';
     this.now = options.now ?? (() => new Date());
     this.backend = options.backend;
+    this.queryCost = options.queryCost;
     this.queryCache = new SemanticQueryCache(options.cache);
     this.cacheKeySettings = resolveProtocolCacheKeySettings(
       options.cache ?? {},
@@ -644,7 +657,11 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
       resultLimit.limit === query.limit ? query : { ...query, limit: resultLimit.limit };
     const cacheRuntime = this.datasetCacheContext(ds, context);
 
-    const run = (): Promise<DatasetQueryResult<TRow>> => {
+    const tracker = QueryCostTracker.for(context?.queryCost ?? this.queryCost, {
+      dataset: ds.name, tenant: getRuntimeTenantId(context),
+    });
+
+    const execute = (costs?: StatementCostCollector): Promise<DatasetQueryResult<TRow>> => {
       if (this.backend) {
         rejectTimeMeasuresOnBackend(ds, boundedQuery);
         if (hasSelectedDerivedMeasure(ds, boundedQuery)) {
@@ -671,11 +688,15 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
       return runDatasetQuery(ds, boundedQuery, {
         builderFactory: this.resolveBuilderFactory(context),
         context,
+        costs,
       }) as Promise<DatasetQueryResult<TRow>>;
     };
+    const run = tracker ? () => tracker.measure(execute) : () => execute();
+    const finish = (pending: Promise<DatasetQueryResult<TRow>>) =>
+      withResultLimit(tracker ? tracker.attach(pending) : pending, resultLimit.meta);
 
     if (!this.isCacheable(cacheRuntime)) {
-      return withResultLimit(run(), resultLimit.meta);
+      return finish(run());
     }
 
     // Annotated outside the cache: the ceiling is derived from the query, not
@@ -686,12 +707,9 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     );
     if (key === undefined) {
       // No portable key for this call (see datasetCacheKey): run uncached.
-      return withResultLimit(run(), resultLimit.meta);
+      return finish(run());
     }
-    return withResultLimit(
-      this.queryCache.through(key, run, cacheRuntime?.cache),
-      resultLimit.meta,
-    );
+    return finish(this.queryCache.through(key, run, cacheRuntime?.cache));
   }
 
   /**

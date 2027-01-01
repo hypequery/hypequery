@@ -163,6 +163,7 @@ export function prepareCalculatedDatasetQuery(
   const runner = statementRunner(options.builderFactory, { kind: 'raw', statement }, {
     abortSignal: options.context?.abortSignal,
     preflight: preflightStatements,
+    costs: options.costs,
   });
   return { compilation, ...runner };
 }

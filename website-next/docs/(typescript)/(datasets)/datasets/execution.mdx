@@ -186,6 +186,31 @@ Pagination metadata is present when a query sets `limit`. hypequery over-fetches
 ```
 </CodeBlock>
 
+## Query cost
+
+Set `queryCost` to see how much the database read for a query:
+
+<CodeBlock>
+```typescript
+import { createDatasetClient } from '@hypequery/datasets';
+
+const analytics = createDatasetClient({ queryBuilder: db, queryCost: true });
+
+const { meta } = await analytics.execute(Orders, { measures: ['revenue'] }, { runtime: { tenant: 'acme' } });
+meta?.cost;
+// { dataset: 'orders', tenant: 'acme', cached: false, statements: 1,
+//   readRows: 1200000, readBytes: 19200000, elapsedMs: 38, queryIds: ['…'] }
+```
+</CodeBlock>
+
+Pass a function instead of `true` to receive every cost, including those of background cache refreshes. Results served
+from the dataset cache or the query builder's cache have `cached: true` and no counters. Set `queryCost` in the execution context to turn it on or off for
+one call.
+
+It is off by default, because ClickHouse then has to finish the query before it sends the first row. The counters need
+`@hypequery/clickhouse` 2.18.0. Streams and standalone metrics are not measured. In an API, use the
+[`onQueryCost` hook](/docs/observability#query-cost).
+
 ## Stream large results
 
 `execute` holds the whole result in memory. For exports, notebooks and wide breakdowns, `stream` hands you rows in batches as ClickHouse sends them, so memory stays flat however many rows there are.

@@ -11,6 +11,28 @@
 
 import type { DatasetSqlDialect } from './dataset-sql-dialect.js';
 
+/** What the database did to answer one statement. */
+export interface StatementStatistics {
+  readRows: number;
+  readBytes: number;
+  /** Server-side execution time, when the database reports it. */
+  elapsedMs?: number;
+  /** The database's identifier for the statement. */
+  queryId?: string;
+}
+
+/** Options for a statement that returns all its rows at once. */
+export interface StatementOptions {
+  abortSignal?: AbortSignal;
+  /** Called once with the statement's statistics, by factories that have them. */
+  onStatistics?: (statistics: StatementStatistics) => void;
+  /**
+   * Called when the rows come from the factory's own cache, so no statement
+   * was sent for this call. Statistics that follow are a background refresh's.
+   */
+  onCached?: () => void;
+}
+
 /**
  * A chainable query builder instance (what `.table(name)` returns).
  *
@@ -139,7 +161,7 @@ export interface QueryBuilderLike {
    * `@hypequery/clickhouse` implements it from 2.14.0.
    */
   toSQLWithPlaceholders?(placeholder: (value: unknown) => string): string;
-  execute<T = Record<string, unknown>>(options?: { abortSignal?: AbortSignal }): Promise<T[]>;
+  execute<T = Record<string, unknown>>(options?: StatementOptions): Promise<T[]>;
   /**
    * Optional: stream the rows in batches. Required by the dataset client's
    * `stream()`; `@hypequery/clickhouse` implements it.
@@ -168,7 +190,7 @@ export interface DatasetStatementRunner {
   query<T = Record<string, unknown>>(
     sql: string,
     params?: unknown[],
-    options?: { abortSignal?: AbortSignal },
+    options?: StatementOptions,
   ): Promise<T[]>;
   /** Required by the dataset client's `stream()` for plans that run raw SQL. */
   stream?<T = Record<string, unknown>>(
@@ -203,7 +225,7 @@ export interface QueryBuilderFactoryLike {
   rawQuery<T = Record<string, unknown>>(
     sql: string,
     params?: unknown[],
-    options?: { abortSignal?: AbortSignal },
+    options?: StatementOptions,
   ): Promise<T[]>;
   /**
    * Optional: stream a raw statement's rows in batches. Required by the

@@ -1,5 +1,6 @@
 import type { AnyDatasetInstance, DatasetQuery, DatasetQueryResult, ExecutionContext } from './types.js';
 import type { QueryBuilderFactoryLike } from './query-builder-protocol.js';
+import type { StatementCostCollector } from './utils/query-cost.js';
 import type { ValidationResult } from './validation.js';
 import { validateDatasetQueryInput } from './utils/dataset-query-validation.js';
 import { prepareDatasetQuery } from './utils/compile-dataset-query.js';
@@ -30,6 +31,8 @@ export interface DatasetQueryExecutionOptions {
    * buckets stay distinct and in order.
    */
   periodAsBucket?: boolean;
+  /** Internal: collects what each statement cost, for `meta.cost`. */
+  costs?: StatementCostCollector;
 }
 
 export function validateDatasetQuery(

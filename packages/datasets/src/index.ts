@@ -305,6 +305,8 @@ export { validateFilterValue, matchesFieldType } from './validation.js';
 export type {
   QueryBuilderLike,
   DatasetStatementRunner,
+  StatementOptions,
+  StatementStatistics,
   QueryBuilderFactoryLike,
   QueryBuilderFactoryCompatible,
   QueryBuilderFactoryInput,
@@ -373,6 +375,8 @@ export type {
   SemanticArrowStreamResult,
   MetricHandle,
   ExecutionContext,
+  QueryCost,
+  QueryCostSetting,
   SemanticExecutionRuntime,
   SemanticTenantRuntime,
   SemanticFilterDefinition,
