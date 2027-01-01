@@ -2,16 +2,15 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { RiDraggable as Grip, RiFilter3Line as FilterIcon } from "@remixicon/react";
-import { ChartTypeMenu, ExportMenu, viewsFor, type Row } from "../index";
+import { ExportMenu, type Row } from "../index";
 import { Button } from "../button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../tooltip";
 import type { AnalysisTile, ChartDisplay } from "./lib/document";
 import type { DashboardEdit } from "./lib/edits";
 import type { DashboardDatasetFields } from "./lib/field-catalog";
 import { DASHBOARD_PALETTES, themeCss, type PaletteKey } from "./lib/theme";
-import { comparesTotal, takesCompare, type DashboardDatasetFilters } from "./lib/tile-query";
+import type { DashboardDatasetFilters } from "./lib/tile-query";
 import { cn } from "../utils";
-import { InlineTitle } from "./inline-title";
 import { dropSide, type TileDrag } from "./tile-drag";
 import { TileEditor, type TileEditorTab } from "./tile-editor/tile-editor";
 import type { DashboardFiltersInView } from "./tile-editor/tile-filters-editor";
@@ -27,12 +26,16 @@ export type { DropSide, TileDrag } from "./tile-drag";
  * By the grid's own width (container queries), not the window's: a dashboard
  * fills a page or sits in the chat's side pane with the same layout rules.
  */
-const SPANS: Record<Width, string> = {
+export const SPANS: Record<Width, string> = {
   1: "col-span-1",
   2: "col-span-1 @lg:col-span-2",
   3: "col-span-1 @lg:col-span-2 @3xl:col-span-3",
   4: "col-span-1 @lg:col-span-2 @3xl:col-span-4",
 };
+
+/** A tile's header with nothing to say: out of the flow, so the chart takes its place under the controls. */
+export const BARE_HEADER =
+  "pointer-events-none absolute inset-x-0 top-0 z-10 [&>*]:pointer-events-auto";
 
 /** Where a tile sits in the grid. */
 export function tileSpan(tile: Pick<AnalysisTile, "chart" | "layout">) {
@@ -53,14 +56,12 @@ function TilePalette({
 }
 
 /**
- * A tile's frame: its title, then its chart switch and menu (shown on hover
+ * A tile's frame: its title, then its download and menu (shown on hover
  * or focus, always on touch) around the body (data, or why it can't run).
  * The owner drags it by its grip to reorder and by its corner to resize.
  */
 export function DashboardTile({
   tile,
-  index,
-  count,
   canEdit,
   busy,
   note,
@@ -70,7 +71,6 @@ export function DashboardTile({
   fields,
   catalog,
   defaults,
-  broken = false,
   enterDelayMs,
   rows,
   download,
@@ -81,8 +81,6 @@ export function DashboardTile({
   children,
 }: {
   tile: AnalysisTile;
-  index: number;
-  count: number;
   canEdit: boolean;
   busy: boolean;
   /** A quiet line under the title, e.g. that the date range doesn't apply. */
@@ -99,8 +97,6 @@ export function DashboardTile({
   catalog?: readonly DashboardDatasetFilters[];
   /** The dashboard's display defaults, for the editor's preview. */
   defaults?: ChartDisplay;
-  /** Published can't run it, so there is no chart to switch; Edit tile fixes it. */
-  broken?: boolean;
   /** Fades the tile in after this delay: it was just added while the chat builds. */
   enterDelayMs?: number;
   /** The rows the tile drew: its picture's, and its downloads' without `download`. */
@@ -117,17 +113,15 @@ export function DashboardTile({
   onOpenEditor?: (tab: TileEditorTab) => void;
   children: ReactNode;
 }) {
-  const [renaming, setRenaming] = useState(false);
   const [changing, setChanging] = useState<TileEditorTab | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [switchOpen, setSwitchOpen] = useState(false);
   const section = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const resize = useTileResize(tile, section, onEdit);
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
-  // A chart the rules would draw differently still shows as what it is.
-  const choices = viewsFor(tile.query, tile.chart.type);
   const sized = resize.preview;
+  const hidden = Boolean(tile.hideTitle);
+  const bare = hidden && !filterNote && !note;
   const label = (field: string) => tile.chart.labels?.[field] ?? field;
   return (
     <section
@@ -159,7 +153,7 @@ export function DashboardTile({
       }}
     >
       <TilePalette display={tile.chart.display} selector={`[data-tile="${id}"]`} />
-      <header className="flex items-start gap-1 px-3.5 pt-3">
+      <header className={cn("flex items-start gap-1 px-3.5 pt-3", bare && BARE_HEADER)}>
         {drag ? (
           <span
             draggable
@@ -181,19 +175,10 @@ export function DashboardTile({
             <Grip aria-hidden className="size-3.5" />
           </span>
         ) : null}
-        <div className="flex min-h-7 min-w-0 flex-1 flex-col justify-center">
-          {renaming ? (
-            <InlineTitle
-              label="Tile title"
-              value={tile.title}
-              className="h-7 text-lg font-semibold"
-              onDone={(title) => {
-                setRenaming(false);
-                if (title && title !== tile.title)
-                  onEdit({ op: "rename_tile", tileId: tile.id, title });
-              }}
-            />
-          ) : (
+        <div
+          className={cn("flex min-h-7 min-w-0 flex-1 flex-col justify-center", bare && "invisible")}
+        >
+          {hidden ? null : (
             <div className="flex min-w-0 items-center gap-1.5">
               <h2
                 className="truncate text-lg font-semibold text-foreground"
@@ -254,7 +239,8 @@ export function DashboardTile({
           data-slot="tile-controls"
           className={cn(
             "-mr-1.5 flex shrink-0 items-center transition-opacity print:hidden",
-            menuOpen || switchOpen
+            bare && "rounded-md bg-card",
+            menuOpen
               ? "opacity-100"
               : "opacity-0 group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 [@media(hover:none)]:opacity-100",
           )}
@@ -270,42 +256,16 @@ export function DashboardTile({
               {...(download ? { download } : {})}
             />
           ) : null}
-          {canEdit && choices.length > 1 && !broken ? (
-            // Switches between the types the chart rules keep for its query, saved to the dashboard.
-            <ChartTypeMenu
-              views={choices}
-              view={tile.chart.type}
-              onChange={(type) => {
-                if (type !== tile.chart.type)
-                  onEdit({ op: "set_tile_chart", tileId: tile.id, type });
-              }}
-              label={(name) => `Chart: ${name}`}
-              listLabel={`Show ${tile.title} as`}
-              title="Chart type"
-              disabled={busy}
-              open={switchOpen}
-              onOpenChange={setSwitchOpen}
-            />
-          ) : null}
           {canEdit ? (
             <TileMenu
               tile={tile}
-              index={index}
-              count={count}
               disabled={busy}
               open={menuOpen}
               onOpenChange={setMenuOpen}
-              onRename={() => setRenaming(true)}
               onChange={
                 fields ? (tab) => (onOpenEditor ? onOpenEditor(tab) : setChanging(tab)) : undefined
               }
               onEdit={onEdit}
-              // A number compares one range with the one before: its dataset needs a date range.
-              compares={
-                takesCompare(tile) &&
-                (!comparesTotal(tile) ||
-                  Boolean(catalog?.find((entry) => entry.dataset === tile.dataset)?.dateFilter))
-              }
             />
           ) : null}
         </div>
@@ -325,7 +285,7 @@ export function DashboardTile({
           />
         ) : null}
       </header>
-      <div ref={body} className="min-w-0 flex-1 bg-card px-3.5 pt-2 pb-3">
+      <div ref={body} className={cn("min-w-0 flex-1 bg-card px-3.5 pb-3", bare ? "pt-3" : "pt-2")}>
         {children}
       </div>
       {canEdit ? (

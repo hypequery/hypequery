@@ -21,6 +21,7 @@ import {
   HAVING_OPERATORS,
   MAX_OTHER,
   MAX_OTHER_LABEL,
+  MAX_SHOWN,
   havingBlocked,
   newHaving,
   newTopPerGroup,
@@ -275,13 +276,17 @@ function TopValuesClause({
 }: TopProps & { readonly values: TopValues }) {
   const set = (next: TopValues) => onChange(withTopValues(draft, next));
   const blocked = otherBlocked(draft, fields);
-  const dimensions = values.other
-    ? unique([...otherDimensions(draft, fields), values.dimension])
-    : [values.dimension];
+  const dimensions =
+    values.other && !values.shown
+      ? unique([...otherDimensions(draft, fields), values.dimension])
+      : [values.dimension];
   // Other ranks by a dataset measure; a sort may use any value column.
-  const measures = values.other
-    ? [...plainMeasures(draft), values.measure]
-    : [...measureColumns(draft), values.measure];
+  // A chart's own count ranks by its first measure, and names the rest itself.
+  const measures = values.shown
+    ? [values.measure]
+    : values.other
+      ? [...plainMeasures(draft), values.measure]
+      : [...measureColumns(draft), values.measure];
   const waiting = values.other && !query.other ? "Not saved: its group is no longer picked." : null;
   return (
     <Clause
@@ -295,7 +300,7 @@ function TopValuesClause({
         value={values.n}
         placeholder="5"
         min={1}
-        max={values.other ? MAX_OTHER : MAX_LIMIT}
+        max={values.shown ? MAX_SHOWN : values.other ? MAX_OTHER : MAX_LIMIT}
         integer
         onChange={(n) => n && set({ ...values, n })}
       />
@@ -330,7 +335,7 @@ function TopValuesClause({
         }
         onChange={(other) => set({ ...values, other })}
       />
-      {values.other ? (
+      {values.other && !values.shown ? (
         <TextOption
           label="Name for the rest"
           value={values.label}

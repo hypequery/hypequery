@@ -32,6 +32,16 @@ const dataset = (name: string, measures: string[], tenant = false) => ({
   relationships: [],
 });
 
+/** Orders with a time field, so the dashboard's date range bounds it. */
+const timedOrders = {
+  ...dataset("orders", ["revenue"]),
+  timeField: "createdAt",
+  dimensions: [{ name: "createdAt", type: "timestamp", groupable: true }],
+  filters: [{ name: "created", field: "createdAt", operators: ["gte", "lt", "between"] }],
+};
+const timedContract = { readContract: async () => ({ deployment: { datasets: [timedOrders] } }) };
+const MARCH = { from: "2026-03-01", to: "2026-03-31" };
+
 const stored = (overrides: Record<string, unknown> = {}) => ({
   id: ID,
   title: "Revenue overview",
@@ -611,7 +621,8 @@ describe("tile queries on the server", () => {
   });
 
   it("compares a tile over time with its earlier period, drawing it so", async () => {
-    const { call, ran } = withRunner();
+    const { call, ran, deps } = withRunner();
+    Object.assign(deps, timedContract);
     const trend = {
       ...tile("trend", "orders", ["revenue"]),
       query: { measures: ["revenue"], by: "month" },
@@ -620,7 +631,7 @@ describe("tile queries on the server", () => {
     const response = await call("POST", ["tiles", "query"], {
       tile: { ...trend, compare: "previous-year" },
       // A page from before tiles compared themselves still sends one: it's ignored.
-      view: { filters: [], compare: "previous-period" },
+      view: { filters: [], compare: "previous-period", dateRange: MARCH },
     });
     expect(response.status).toBe(200);
     expect(ran[0]!.query.calculations).toEqual([
@@ -632,6 +643,17 @@ describe("tile queries on the server", () => {
       y: ["revenue", "revenue_previous"],
       previous: { revenue_previous: { of: "revenue", period: "previous year" } },
     });
+    // Without a date range there is nothing to read back from: it runs as saved, and says so.
+    ran.length = 0;
+    const open = await call("POST", ["tiles", "query"], {
+      tile: { ...trend, compare: "previous-period" },
+      view: { filters: [] },
+    });
+    expect(ran).toHaveLength(1);
+    expect(ran[0]!.query).not.toHaveProperty("calculations");
+    expect(((await open.json()) as { notes: string[] }).notes).toEqual([
+      "Not compared: set a date range to compare.",
+    ]);
     // Off, the tile runs as saved and draws its own chart.
     const plain = await call("POST", ["tiles", "query"], { tile: trend, view: { filters: [] } });
     expect(ran[1]!.query).not.toHaveProperty("calculations");
@@ -641,15 +663,8 @@ describe("tile queries on the server", () => {
   it("compares a number with the range before, as two runs", async () => {
     const context = setup();
     const ran: Record<string, unknown>[] = [];
-    // Orders with a time field, so the dashboard's date range bounds it.
-    const timed = {
-      ...dataset("orders", ["revenue"]),
-      timeField: "createdAt",
-      dimensions: [{ name: "createdAt", type: "timestamp", groupable: true }],
-      filters: [{ name: "created", field: "createdAt", operators: ["gte", "lt", "between"] }],
-    };
     Object.assign(context.deps, {
-      readContract: vi.fn(async () => ({ deployment: { datasets: [timed] } })),
+      ...timedContract,
       runQuery: () => async (_dataset: string, query: Record<string, unknown>) => {
         ran.push(query);
         return { ok: true as const, rows: [{ revenue: ran.length === 1 ? 120 : 100 }] };
@@ -694,6 +709,7 @@ describe("tile queries on the server", () => {
     const context = setup();
     const ran: Record<string, unknown>[] = [];
     Object.assign(context.deps, {
+      ...timedContract,
       runQuery: () => async (_dataset: string, query: Record<string, unknown>) => {
         ran.push(query);
         return query.calculations
@@ -713,7 +729,7 @@ describe("tile queries on the server", () => {
         chart: { type: "line", x: "period", y: ["revenue"] },
         compare: "previous-period",
       },
-      view: { filters: [] },
+      view: { filters: [], dateRange: MARCH },
     });
     expect(response.status).toBe(200);
     const result = (await response.json()) as { notes: string[]; chart?: unknown };
@@ -839,6 +855,7 @@ describe("tile downloads on the server", () => {
       const context = setup();
       const ran: Record<string, unknown>[] = [];
       Object.assign(context.deps, {
+        ...timedContract,
         runQuery: () => async (_dataset: string, query: Record<string, unknown>) => {
           ran.push(query);
           return query.calculations
@@ -854,7 +871,7 @@ describe("tile downloads on the server", () => {
           chart: { type: "line", x: "period", y: ["revenue"] },
           compare: "previous-period",
         },
-        view: { filters: [] },
+        view: { filters: [], dateRange: MARCH },
       };
       return { response: context.call("POST", ["tiles", "export"], body), ran };
     };
@@ -922,14 +939,8 @@ describe("tile downloads on the server", () => {
   it("downloads a compared number beside its value for the range before", async () => {
     const context = setup();
     const ran: Record<string, unknown>[] = [];
-    const timed = {
-      ...dataset("orders", ["revenue"]),
-      timeField: "createdAt",
-      dimensions: [{ name: "createdAt", type: "timestamp", groupable: true }],
-      filters: [{ name: "created", field: "createdAt", operators: ["gte", "lt", "between"] }],
-    };
     Object.assign(context.deps, {
-      readContract: vi.fn(async () => ({ deployment: { datasets: [timed] } })),
+      ...timedContract,
       runQuery: () => async (_dataset: string, query: Record<string, unknown>) => {
         ran.push(query);
         return { ok: true as const, rows: [{ revenue: ran.length === 1 ? 120 : 100 }] };

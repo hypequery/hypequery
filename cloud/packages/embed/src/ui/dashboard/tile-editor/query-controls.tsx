@@ -77,11 +77,12 @@ export function MoreOptions({
   summaries = [],
   children,
 }: {
-  /** The picked fields, which a tile may sort by. */
-  sortFields: readonly { readonly name: string; readonly label: string }[];
+  /** The picked fields, which a tile may sort by; none for a chart that orders itself. */
+  sortFields: readonly { readonly name: string; readonly label: string }[] | null;
   sort: Sort | null;
   onSort: (sort: Sort | null) => void;
-  limit: string;
+  /** The row limit as typed; null where one would cut nothing the chart lists. */
+  limit: string | null;
   limitError: string | null;
   onLimit: (text: string) => void;
   /** What the options below say is set, e.g. "Europe/Madrid", for the folded summary. */
@@ -90,15 +91,17 @@ export function MoreOptions({
   children?: ReactNode;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(Boolean(sort || limit.trim() || summaries.length));
-  const sortLabel = sortFields.find((field) => field.name === sort?.field)?.label;
+  const rows = limit?.trim();
+  const [open, setOpen] = useState(Boolean((sortFields && sort) || rows || summaries.length));
+  const sortLabel = sortFields?.find((field) => field.name === sort?.field)?.label;
   const summary = [
     sortLabel ? `Sorted by ${sortLabel} ${sort?.direction === "asc" ? "↑" : "↓"}` : null,
-    limit.trim() && !limitError ? `${limit.trim()} rows` : null,
+    rows && !limitError ? `${rows} rows` : null,
     ...summaries,
   ]
     .filter(Boolean)
     .join(" · ");
+  if (!sortFields && limit === null && !children) return null;
   return (
     <Collapsible open={open || Boolean(limitError)} onOpenChange={setOpen}>
       <CollapsibleTrigger asChild>
@@ -115,82 +118,86 @@ export function MoreOptions({
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 text-base">
-          <div className="flex items-center gap-1.5">
-            <label htmlFor={`${id}-sort`} className="text-muted-foreground">
-              Sort by
-            </label>
-            <Select
-              value={sort?.field ?? NONE}
-              disabled={sortFields.length === 0}
-              onValueChange={(value) =>
-                onSort(
-                  value === NONE ? null : { field: value, direction: sort?.direction ?? "desc" },
-                )
-              }
-            >
-              {/* A disabled trigger shows no hover text, so its reason sits on a wrapper. */}
-              <span
-                title={sortFields.length === 0 ? "Pick a measure or a group first." : undefined}
-                className="inline-flex"
+          {sortFields ? (
+            <div className="flex items-center gap-1.5">
+              <label htmlFor={`${id}-sort`} className="text-muted-foreground">
+                Sort by
+              </label>
+              <Select
+                value={sort?.field ?? NONE}
+                disabled={sortFields.length === 0}
+                onValueChange={(value) =>
+                  onSort(
+                    value === NONE ? null : { field: value, direction: sort?.direction ?? "desc" },
+                  )
+                }
               >
-                <SelectTrigger
-                  id={`${id}-sort`}
-                  className="h-7 w-auto min-w-28 gap-1.5 px-2 text-base disabled:pointer-events-none"
+                {/* A disabled trigger shows no hover text, so its reason sits on a wrapper. */}
+                <span
+                  title={sortFields.length === 0 ? "Pick a measure or a group first." : undefined}
+                  className="inline-flex"
                 >
-                  <SelectValue />
-                </SelectTrigger>
-              </span>
-              <SelectContent>
-                <SelectItem value={NONE} className="text-base">
-                  Default order
-                </SelectItem>
-                {sortFields.map((field) => (
-                  <SelectItem key={field.name} value={field.name} className="text-base">
-                    {field.label}
+                  <SelectTrigger
+                    id={`${id}-sort`}
+                    className="h-7 w-auto min-w-28 gap-1.5 px-2 text-base disabled:pointer-events-none"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                </span>
+                <SelectContent>
+                  <SelectItem value={NONE} className="text-base">
+                    Default order
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={sort?.direction ?? "desc"}
-              disabled={!sort}
-              onValueChange={(value) =>
-                sort && onSort({ field: sort.field, direction: value as "asc" | "desc" })
-              }
-            >
-              <span title={sort ? undefined : "Pick a sort first."} className="inline-flex">
-                <SelectTrigger
-                  aria-label="Direction"
-                  className="h-7 w-auto gap-1.5 px-2 text-base disabled:pointer-events-none"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-              </span>
-              <SelectContent>
-                <SelectItem value="desc" className="text-base">
-                  Descending
-                </SelectItem>
-                <SelectItem value="asc" className="text-base">
-                  Ascending
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label htmlFor={`${id}-limit`} className="text-muted-foreground">
-              Row limit
-            </label>
-            <Input
-              id={`${id}-limit`}
-              inputMode="numeric"
-              placeholder="None"
-              className="h-7 w-20 px-2 text-base"
-              value={limit}
-              aria-invalid={limitError ? true : undefined}
-              aria-describedby={limitError ? `${id}-limit-error` : undefined}
-              onChange={(event) => onLimit(event.target.value)}
-            />
-          </div>
+                  {sortFields.map((field) => (
+                    <SelectItem key={field.name} value={field.name} className="text-base">
+                      {field.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={sort?.direction ?? "desc"}
+                disabled={!sort}
+                onValueChange={(value) =>
+                  sort && onSort({ field: sort.field, direction: value as "asc" | "desc" })
+                }
+              >
+                <span title={sort ? undefined : "Pick a sort first."} className="inline-flex">
+                  <SelectTrigger
+                    aria-label="Direction"
+                    className="h-7 w-auto gap-1.5 px-2 text-base disabled:pointer-events-none"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                </span>
+                <SelectContent>
+                  <SelectItem value="desc" className="text-base">
+                    Descending
+                  </SelectItem>
+                  <SelectItem value="asc" className="text-base">
+                    Ascending
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          {limit === null ? null : (
+            <div className="flex items-center gap-1.5">
+              <label htmlFor={`${id}-limit`} className="text-muted-foreground">
+                Row limit
+              </label>
+              <Input
+                id={`${id}-limit`}
+                inputMode="numeric"
+                placeholder="None"
+                className="h-7 w-20 px-2 text-base"
+                value={limit}
+                aria-invalid={limitError ? true : undefined}
+                aria-describedby={limitError ? `${id}-limit-error` : undefined}
+                onChange={(event) => onLimit(event.target.value)}
+              />
+            </div>
+          )}
         </div>
         {limitError ? (
           <p id={`${id}-limit-error`} className="pt-1 text-xs text-destructive">

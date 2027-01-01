@@ -27,7 +27,7 @@ import {
 /**
  * What one logged request says about the answer it produced: who
  * asked, for which customer, against which release, with what
- * query, how long it took and how many rows came back. The semantic query is
+ * query, how long it took and how many rows came back. The query is
  * shown only to viewers who may see request bodies.
  */
 export function RequestDetail({
@@ -134,7 +134,7 @@ export function RequestDetail({
       {canViewRequestBodies ? (
         <section className="mt-5" aria-labelledby="request-body-heading">
           <h3 id="request-body-heading" className="text-lg font-semibold text-foreground">
-            Semantic query
+            Query
           </h3>
           <CopyableCodeBlock
             code={formatRequestBody(entry.requestBody)}
@@ -145,8 +145,8 @@ export function RequestDetail({
       ) : null}
 
       <LogDetailNote>
-        Validated semantic queries are kept for seven days. Response bodies, credentials, and URL
-        query parameters are not retained.
+        Queries are kept for seven days. Response bodies, credentials, and URL query parameters are
+        not retained.
       </LogDetailNote>
     </LogDetailSheet>
   );

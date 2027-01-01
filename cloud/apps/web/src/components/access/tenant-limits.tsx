@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -49,15 +50,19 @@ function TenantLimitsForm({
   initial: TenantLimitsView;
   canManage: boolean;
 }) {
+  const [savedLimits, setSavedLimits] = useState(limits);
   const [rate, setRate] = useState(text(limits.requestsPerMinute));
   const [daily, setDaily] = useState(text(limits.dailyExecutions));
   const [chatTokens, setChatTokens] = useState(text(limits.chatTokensPerMonth));
-  const [justSaved, setJustSaved] = useState(false);
   const saving = useAsyncAction({ fallback: "Could not save the customer limits." });
   const disabled = !canManage || saving.running;
 
+  const changed =
+    rate !== text(savedLimits.requestsPerMinute) ||
+    daily !== text(savedLimits.dailyExecutions) ||
+    chatTokens !== text(savedLimits.chatTokensPerMonth);
+
   function save() {
-    setJustSaved(false);
     return saving.run(async () => {
       const requestsPerMinute = parse(rate);
       const dailyExecutions = parse(daily);
@@ -73,20 +78,16 @@ function TenantLimitsForm({
         dailyExecutions,
         chatTokensPerMonth,
       });
+      setSavedLimits(saved.limits);
       setRate(text(saved.limits.requestsPerMinute));
       setDaily(text(saved.limits.dailyExecutions));
       setChatTokens(text(saved.limits.chatTokensPerMonth));
-      setJustSaved(true);
+      toast.success("Limits saved");
     });
   }
 
   return (
     <div className="space-y-4 text-base">
-      <p className="text-muted-foreground">
-        Each customer&apos;s API and MCP queries, whichever key or user makes them, and their
-        embedded chat. A customer over a limit is refused with a retry time while your other
-        customers keep working. Leave a field blank for the default.
-      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="tenant-limits-rate" label="Queries a minute, per customer">
           <Input
@@ -124,7 +125,13 @@ function TenantLimitsForm({
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {canManage ? (
-          <Button type="button" size="sm" loading={saving.running} onClick={() => void save()}>
+          <Button
+            type="button"
+            size="sm"
+            loading={saving.running}
+            disabled={!changed}
+            onClick={() => void save()}
+          >
             Save limits
           </Button>
         ) : (
@@ -132,10 +139,7 @@ function TenantLimitsForm({
             Ask an organisation owner or admin to change these.
           </span>
         )}
-        <FormStatus
-          error={saving.error}
-          success={justSaved ? "Saved. Takes effect within a minute." : null}
-        />
+        <FormStatus error={saving.error} />
       </div>
     </div>
   );

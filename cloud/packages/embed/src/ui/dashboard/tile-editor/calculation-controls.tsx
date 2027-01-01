@@ -50,7 +50,7 @@ type Props = {
   readonly timeField: boolean;
   /** How many calculations the query holds, filtered measures included. */
   readonly count: number;
-  /** The tile compares itself from its ⋯ menu. */
+  /** The whole tile is compared already (`TileDraft.compare`). */
   readonly compared: boolean;
   /** The entries the saved query keeps: the others wait for a grain or measure. */
   readonly held: ReadonlySet<string>;

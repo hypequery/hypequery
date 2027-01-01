@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { DraftDataReplay } from "./draft-data-replay";
+import { InfoTip } from "@/components/ui/info-tip";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumnDef as ColumnDef } from "@/components/ui/data-table-features";
 import type { DraftConsumerImpact } from "@/lib/deployments/impact/draft-impact";
@@ -115,7 +116,7 @@ export function ConsumerImpactReport({ impact }: { impact: DraftConsumerImpact }
         </Link>
       </div>
       <p className="text-base text-muted-foreground">
-        Recorded usage may be incomplete; it does not predict which requests will fail.
+        Recorded usage may be incomplete, and doesn&apos;t predict which requests will fail.
       </p>
       <details className="group">
         <summary className="cursor-pointer text-base font-medium">View usage details</summary>
@@ -142,9 +143,16 @@ export function ConsumerImpactReport({ impact }: { impact: DraftConsumerImpact }
             </p>
           ) : null}
           <section aria-labelledby="changed-item-usage-title" className="space-y-2">
-            <h2 id="changed-item-usage-title" className="text-lg font-medium">
-              Usage by changed item
-            </h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id="changed-item-usage-title" className="text-lg font-medium">
+                Usage by changed item
+              </h2>
+              <InfoTip about="how usage is counted">
+                Each request counts once in the total and once per matching item, including through
+                derived measures, so item counts can overlap. API keys and MCP credentials are
+                grouped by recorded caller identity; dashboard REST traffic is excluded.
+              </InfoTip>
+            </div>
             {impact.fields.length ? (
               <DataTable
                 columns={fieldColumns}
@@ -178,13 +186,6 @@ export function ConsumerImpactReport({ impact }: { impact: DraftConsumerImpact }
               </p>
             )}
           </section>
-          <p className="text-base leading-5 text-muted-foreground">
-            Counts show recorded use, including declared derived-measure dependencies, rather than a
-            prediction that a request will fail. Each request counts once in the total and once per
-            matching item, so item counts can overlap. API keys and MCP credentials are grouped by
-            recorded caller identity; dashboard REST traffic is excluded. The seven-day history is
-            best-effort, and missing requests are not proof of no impact.
-          </p>
         </div>
       </details>
       <details>

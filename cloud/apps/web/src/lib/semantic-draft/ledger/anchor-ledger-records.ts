@@ -15,7 +15,7 @@ export function anchorLedgerEntries(
     kind: "assumption",
     claim: `Customer anchor for ${report.binding.dataset}.${report.binding.measure}: ${report.outcome}.`,
     evidence:
-      "User-stated metric/period/source explicitly bound to a saved semantic query; not independent measure verification.",
+      "User-stated metric/period/source explicitly bound to a saved query; not independent measure verification.",
     proof: { result: report, at: report.at },
     confidence: report.outcome === "skipped" ? "low" : "medium",
     impact:

@@ -6,7 +6,7 @@ import { budgetOf, defaultPageSize, OTHER } from "../../charts";
 import { formatOf, labelOf, numeric } from "./data";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import { cn } from "../utils";
-import { cellBorders, Pager } from "./table-parts";
+import { cellBorders, COMPACT_CELL, Pager } from "./table-parts";
 import type { ChartViewProps, ServerPaging } from "./view";
 
 /**
@@ -115,19 +115,20 @@ export function PivotTable({
     return formatValue(sum, formatOf(spec, measure));
   };
 
+  const dense = options.density === "compact" && COMPACT_CELL;
   const totalRow = (
     <TableRow data-slot="table-totals" className="bg-muted/40 font-medium hover:bg-muted/40">
-      <TableCell className="sticky left-0 bg-muted">Total</TableCell>
+      <TableCell className={cn("sticky left-0 bg-muted", dense)}>Total</TableCell>
       {shownColumns.flatMap((c) =>
         measures.map((measure) => (
-          <TableCell key={`${c}-${measure}`} className="text-right tabular-nums">
+          <TableCell key={`${c}-${measure}`} className={cn("text-right tabular-nums", dense)}>
             {cell(null, c, measure)}
           </TableCell>
         )),
       )}
       {across
         ? measures.map((measure) => (
-            <TableCell key={`all-${measure}`} className="text-right tabular-nums">
+            <TableCell key={`all-${measure}`} className={cn("text-right tabular-nums", dense)}>
               {cell(null, null, measure)}
             </TableCell>
           ))
@@ -178,12 +179,15 @@ export function PivotTable({
           {totals && options.totals === "top" ? totalRow : null}
           {pageRows.map((r) => (
             <TableRow key={r}>
-              <TableCell className="sticky left-0 bg-card font-medium">
+              <TableCell className={cn("sticky left-0 bg-card font-medium", dense)}>
                 {label(down, rowValue.get(r))}
               </TableCell>
               {shownColumns.flatMap((c) =>
                 measures.map((measure) => (
-                  <TableCell key={`${c}-${measure}`} className="text-right tabular-nums">
+                  <TableCell
+                    key={`${c}-${measure}`}
+                    className={cn("text-right tabular-nums", dense)}
+                  >
                     {cell(r, c, measure)}
                   </TableCell>
                 )),
@@ -192,7 +196,7 @@ export function PivotTable({
                 ? measures.map((measure) => (
                     <TableCell
                       key={`total-${measure}`}
-                      className="bg-muted/40 text-right font-medium tabular-nums"
+                      className={cn("bg-muted/40 text-right font-medium tabular-nums", dense)}
                     >
                       {cell(r, null, measure)}
                     </TableCell>

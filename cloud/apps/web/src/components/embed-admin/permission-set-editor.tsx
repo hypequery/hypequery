@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { RiAddLine as Plus, RiCloseLine as X } from "@remixicon/react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Button, IconButton } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -30,6 +31,7 @@ import type { CatalogDataset } from "@/lib/embed-admin/field-catalog";
 import {
   permissionSetFormValues,
   permissionSetPayload,
+  type DatasetSelection,
   type PermissionSetFormValues,
   type StoredPermissionSet,
 } from "@/lib/embed-admin/permission-set-form";
@@ -38,6 +40,13 @@ import { DatasetAccess } from "./dataset-access";
 
 const NAME = /^[a-z][a-z0-9-]{0,63}$/;
 const MAX_STARTER_PROMPTS = 6;
+
+/** How each dataset shows while "Every dataset" is ticked. */
+const EVERY_FIELD: DatasetSelection = {
+  included: true,
+  dimensions: { all: true, selected: [] },
+  measures: { all: true, selected: [] },
+};
 
 /** A permission set name from its label, until the admin edits the name themselves. */
 export function nameFromLabel(label: string) {
@@ -110,7 +119,7 @@ export function PermissionSetEditor({
         <SectionHeading
           id="permission-set-editor-heading"
           title={stored ? stored.label : "New permission set"}
-          description="What a group of end users can see and do. Tokens name a permission set; changes apply on their next request."
+          info="What a group of end users can see and do. Tokens name a permission set; changes apply on their next request."
         />
         <AdminError
           message={error?.message ?? null}
@@ -174,8 +183,8 @@ export function PermissionSetEditor({
                 </FormControl>
                 <FormDescription>
                   {stored
-                    ? "Fixed: tokens refer to the set by this name."
-                    : "What your backend puts in tokens. It can't change later."}
+                    ? "Can't be changed."
+                    : "Your backend puts this in tokens. Can't be changed later."}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -184,13 +193,15 @@ export function PermissionSetEditor({
         </fieldset>
 
         <section aria-labelledby="permission-set-data-heading" className="space-y-1">
-          <h3 id="permission-set-data-heading" className="text-lg font-semibold text-foreground">
-            Data
-          </h3>
-          <p className="text-base text-text-dim">
-            Rows are always limited to the end user&apos;s tenant where the dataset is
-            tenant-scoped. Here you choose which datasets and fields they can see.
-          </p>
+          <div className="flex items-center gap-1.5">
+            <h3 id="permission-set-data-heading" className="text-lg font-semibold text-foreground">
+              Data
+            </h3>
+            <InfoTip about="data access">
+              Choose which datasets and fields end users can see. Where a dataset is per customer,
+              they only ever see their own customer&apos;s rows.
+            </InfoTip>
+          </div>
           <label className="flex items-start gap-2.5 py-2 text-base">
             <Checkbox {...form.register("allDatasets")} disabled={readOnly} className="mt-0.5" />
             <span>
@@ -200,7 +211,7 @@ export function PermissionSetEditor({
               </span>
             </span>
           </label>
-          {allDatasets ? null : datasetNames.length === 0 ? (
+          {datasetNames.length === 0 ? (
             <p className="py-3 text-base text-text-dim">
               Nothing is published yet. Publish a data model, then choose what end users see.
             </p>
@@ -215,8 +226,9 @@ export function PermissionSetEditor({
                     <DatasetAccess
                       name={name}
                       dataset={byName.get(name)}
-                      value={field.value}
-                      disabled={readOnly}
+                      // "Every dataset" shows each one ticked and locked, keeping the choices under it.
+                      value={allDatasets ? EVERY_FIELD : field.value}
+                      disabled={readOnly || allDatasets}
                       onChange={field.onChange}
                     />
                   )}
@@ -281,15 +293,12 @@ export function PermissionSetEditor({
             <Checkbox {...form.register("showQuery")} />
             <span>
               Show the query behind an answer
-              <span className="block text-text-dim">In business terms; never SQL.</span>
+              <span className="block text-text-dim">In plain terms, not SQL.</span>
             </span>
           </label>
           <label className="flex items-start gap-2 text-base">
             <Checkbox {...form.register("allowExport")} />
-            <span>
-              Allow CSV and image export
-              <span className="block text-text-dim">Exports contain only what the set shows.</span>
-            </span>
+            <span>Allow CSV and image export</span>
           </label>
           <FormField
             control={form.control}
@@ -346,7 +355,7 @@ export function PermissionSetEditor({
             }}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Messages per tenant per day</FormLabel>
+                <FormLabel>Messages per customer per day</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -356,7 +365,6 @@ export function PermissionSetEditor({
                     onChange={(event) => field.onChange(event.target.valueAsNumber)}
                   />
                 </FormControl>
-                <FormDescription>Within your plan&apos;s allowance.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}

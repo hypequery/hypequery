@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cloneElement, isValidElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ChartSpec } from "../../protocol";
 import { AnswerChart } from "./answer-chart";
 
@@ -153,49 +153,129 @@ describe("a smooth line (B8)", () => {
   });
 });
 
-describe("a chart with more periods than fit", () => {
-  it("scrolls sideways at a readable width, its value axis fixed beside it", () => {
-    // The chart's frame is 300px wide.
+describe("a chart of many periods", () => {
+  const days = Array.from({ length: 214 }, (_, index) => ({
+    period: new Date(Date.UTC(2026, 5, 1 + index)).toISOString().slice(0, 10),
+    revenue: 100 + (index % 9) * 10,
+  }));
+  // Measured as wide as the chart is drawn here.
+  beforeAll(() =>
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe() {
           this.callback(
-            [{ contentRect: { width: 300 } } as ResizeObserverEntry],
+            [{ contentRect: { width: 600 } } as ResizeObserverEntry],
             this as unknown as ResizeObserver,
           );
         }
         disconnect() {}
       },
-    );
-    const days = Array.from({ length: 120 }, (_, index) => ({
-      period: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-      revenue: 100 + (index % 9) * 10,
-    }));
+    ),
+  );
+  afterAll(() => vi.unstubAllGlobals());
+
+  it("draws every one in the width it has, naming only as many as fit", () => {
     const { container } = render(
       <AnswerChart
-        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        spec={{ type: "bar", x: "period", y: ["revenue"], display: { dataLabels: true } }}
         rows={days}
         grain="day"
         title="Revenue"
       />,
     );
-    const scroller = container.querySelector('[data-slot="chart-scroll"]') as HTMLElement;
-    expect(scroller).toBeTruthy();
-    // 120 days at 10px each: wider than the 300px frame, so it scrolls.
-    expect(scroller.querySelector("svg")?.getAttribute("width")).toBe("1200");
-    // The value axis sits outside the scrolling plot, so it stays put.
-    expect(scroller.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick")).toHaveLength(
-      0,
-    );
-    expect(
-      container.querySelectorAll(".recharts-yAxis .recharts-cartesian-axis-tick").length,
-    ).toBeGreaterThan(0);
-    vi.unstubAllGlobals();
+    const bars = [...container.querySelectorAll(".recharts-bar-rectangle")];
+    expect(bars).toHaveLength(days.length);
+    expect(container.querySelector("svg")?.getAttribute("width")).toBe("600");
+    const names = container.querySelectorAll(".recharts-xAxis .recharts-cartesian-axis-tick");
+    expect(names.length).toBeGreaterThan(2);
+    // Text measures as no width here, so only the gap between names thins them.
+    expect(names.length).toBeLessThan(days.length / 4);
   });
 
-  it("fits its width when the periods do", () => {
+  it("writes values on as many points as have room, the latest among them", () => {
+    // Without motion: values come once the marks have finished drawing in.
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const written = (rows: typeof days, type: "bar" | "line") => {
+      const { container } = render(
+        <AnswerChart
+          spec={{ type, x: "period", y: ["revenue"], display: { dataLabels: true } }}
+          rows={rows}
+          grain="day"
+          title="Revenue"
+        />,
+      );
+      return [...container.querySelectorAll(".recharts-label-list text")]
+        .map((text) => text.textContent)
+        .filter(Boolean);
+    };
+    expect(written(days.slice(0, 5), "bar")).toHaveLength(5);
+    for (const type of ["bar", "line"] as const) {
+      const values = written(days, type);
+      expect(values.length).toBeGreaterThan(5);
+      expect(values.length).toBeLessThan(40);
+      expect(values.at(-1)).toBe(String(days.at(-1)!.revenue));
+    }
+  });
+
+  it("names every category, slanted when the names don't fit side by side", () => {
+    const named = (count: number) => {
+      const rows = Array.from({ length: count }, (_, index) => ({
+        region: `a_long_region_name_${index}`,
+        revenue: 10 + index,
+      }));
+      const { container } = render(
+        <AnswerChart
+          spec={{ type: "bar", x: "region", y: ["revenue"], orientation: "vertical" }}
+          rows={rows}
+          title="Revenue"
+        />,
+      );
+      const names = [...container.querySelectorAll(".recharts-xAxis-tick-labels text")];
+      return { shown: names.length, slanted: names.some((n) => n.getAttribute("transform")) };
+    };
+    expect(named(2)).toEqual({ shown: 2, slanted: false });
+    expect(named(12)).toEqual({ shown: 12, slanted: true });
+  });
+
+  it("keeps drawing when a zoom leaves fewer periods than were dragged across", async () => {
+    const onZoom = vi.fn();
+    const chart = (rows: typeof days) => (
+      <AnswerChart
+        spec={{ type: "bar", x: "period", y: ["revenue"] }}
+        rows={rows}
+        grain="day"
+        title="Revenue"
+        onZoom={onZoom}
+      />
+    );
+    const { container, rerender } = render(chart(days));
+    const surface = container.querySelector<HTMLElement>(".recharts-wrapper")!;
+    // A crosshair says it can be dragged across.
+    expect(surface.style.cursor).toBe("crosshair");
+    // Recharts reports a move a frame late, so the last can land after the button is let go.
+    const frame = () => act(() => new Promise((done) => setTimeout(done, 40)));
+    fireEvent.mouseDown(surface, { clientX: 300, clientY: 100 });
+    await frame();
+    fireEvent.mouseMove(surface, { clientX: 400, clientY: 100 });
+    await frame();
+    fireEvent.mouseMove(surface, { clientX: 420, clientY: 100 });
+    fireEvent.mouseUp(surface, { clientX: 420, clientY: 100 });
+    await frame();
+    expect(onZoom).toHaveBeenCalledTimes(1);
+    const [from, to] = onZoom.mock.calls[0]! as [string, string];
+    expect(from < to).toBe(true);
+    rerender(chart(days.filter((day) => day.period >= from && day.period <= to)));
+    expect(container.querySelector(".recharts-reference-area")).toBeNull();
+    expect(container.querySelectorAll(".recharts-bar-rectangle").length).toBeGreaterThan(2);
+  });
+
+  it("draws a few as before", () => {
     const { container } = render(
       <AnswerChart
         spec={{ type: "bar", x: "period", y: ["revenue"] }}
@@ -203,7 +283,7 @@ describe("a chart with more periods than fit", () => {
         title="Revenue"
       />,
     );
-    expect(container.querySelector('[data-slot="chart-scroll"]')).toBeNull();
+    expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(overTime.length);
   });
 });
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RiCloseLine as Close } from "@remixicon/react";
+import { IconButton } from "../button";
 import { Skeleton } from "../skeleton";
 import { cn } from "../utils";
 import type { DashboardVersion } from "./lib/record";
@@ -14,6 +16,7 @@ export function VersionHistory({
   current,
   viewing,
   onView,
+  onClose,
 }: {
   dashboardId: string;
   versions: NonNullable<DashboardSource["versions"]>;
@@ -22,6 +25,7 @@ export function VersionHistory({
   /** The earlier version being previewed; null for the current one. */
   viewing: number | null;
   onView: (revision: number | null) => void;
+  onClose: () => void;
 }) {
   const [listed, setListed] = useState<{
     readonly key: string;
@@ -45,9 +49,18 @@ export function VersionHistory({
   const shown = listed?.key === key ? listed : null;
   return (
     <nav aria-label="Versions" className="rounded-lg border border-border bg-card p-2 text-base">
-      <h3 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-text-dim">
-        History
-      </h3>
+      <div className="flex items-center justify-between pb-1 pl-1">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-text-dim">History</h3>
+        <IconButton
+          type="button"
+          variant="ghost"
+          tooltip="Close history"
+          className="size-6 text-muted-foreground [&_svg]:size-3.5"
+          onClick={onClose}
+        >
+          <Close aria-hidden />
+        </IconButton>
+      </div>
       {shown?.error ? (
         <ErrorNotice
           message={shown.error}

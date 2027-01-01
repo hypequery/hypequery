@@ -15,7 +15,7 @@ import { cellPaint, columnRange, shadeBackground, TONE_FILL, TONE_TEXT } from ".
 import { formatOf, labelOf, numeric, percentScale } from "./data";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import { cn } from "../utils";
-import { cellBorders, frozenStyle, Pager, useFrozenOffsets } from "./table-parts";
+import { cellBorders, COMPACT_CELL, frozenStyle, Pager, useFrozenOffsets } from "./table-parts";
 import type { ChartViewProps, ServerPaging } from "./view";
 
 /**
@@ -186,7 +186,7 @@ export function AnswerTable({
           className={cn(
             numericColumns.get(column) && "text-right tabular-nums",
             index < frozen && "bg-muted",
-            compact && "py-1",
+            compact && COMPACT_CELL,
           )}
         >
           {column in totals ? show(column, totals[column]) : index === 0 ? "Total" : null}
@@ -274,7 +274,8 @@ export function AnswerTable({
                       numericColumns.get(column) && "text-right tabular-nums",
                       index < frozen && shade === undefined && !paint?.fill && "bg-card",
                       sized && "truncate",
-                      compact && "py-1",
+                      column === "period" && "whitespace-nowrap",
+                      compact && COMPACT_CELL,
                       paint?.tone && TONE_TEXT[paint.tone],
                       paint?.tone && paint.fill && TONE_FILL[paint.tone],
                     )}

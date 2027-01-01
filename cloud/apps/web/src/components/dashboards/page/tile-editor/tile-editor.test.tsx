@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import type { AnswerSource } from "@hypequery/embed/internal/ui";
 import type { AnalysisTile } from "@/lib/analyses/document";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
+import type { DashboardDatasetFilters } from "@/lib/dashboards/tile-query";
 import {
   AddTileButton,
   TileEditor,
@@ -75,7 +76,7 @@ function source() {
 const user = () => userEvent.setup({ delay: null });
 const chartTypes = () =>
   within(screen.getByRole("group", { name: "Chart type" }))
-    .queryAllByRole("button")
+    .getAllByRole("button")
     .map((button) => button.getAttribute("aria-label"));
 /** The picked fields' chips in a sentence row, by their remove buttons. */
 const chips = (row: string) =>
@@ -179,7 +180,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
     // One dataset: nothing to choose. No time field: no grain.
     expect(screen.queryByRole("combobox", { name: "Dataset" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Time grain" })).toBeNull();
-    expect(chartTypes()).toEqual([]);
+    expect(screen.queryByRole("group", { name: "Chart type" })).toBeNull();
     await addField(actor, "measure", "Customers");
     expect(chartTypes()).toEqual(["Number", "Table"]);
     await addField(actor, "group", "Segment");
@@ -213,11 +214,13 @@ describe("the tile editor", { timeout: 20_000 }, () => {
     await actor.click(screen.getByRole("button", { name: "Add tile" }));
     await addField(actor, "measure", "Revenue");
     await addField(actor, "group", "Region");
+    // Bars order themselves and take a Top N; only a table has the query's own order and rows.
+    expect(screen.queryByRole("button", { name: /More options/ })).toBeNull();
+    await actor.click(screen.getByRole("button", { name: "Table" }));
     await actor.click(screen.getByRole("button", { name: /More options/ }));
     await actor.click(screen.getByRole("combobox", { name: "Sort by" }));
     await actor.click(await screen.findByRole("option", { name: "Revenue" }));
     await actor.type(screen.getByRole("textbox", { name: "Row limit" }), "10");
-    await actor.click(screen.getByRole("button", { name: "Table" }));
     expect(await screen.findByText("EMEA")).toBeTruthy();
     expect(rows.runQuery).toHaveBeenLastCalledWith(
       "orders",
@@ -246,6 +249,63 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       chart: { type: "table" },
     });
     await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+  });
+
+  it("has one sort for a table, and one Top N for a chart, whichever way each was saved", async () => {
+    const actor = user();
+    const onSave = vi.fn();
+    const table: AnalysisTile = {
+      id: "t",
+      title: "T",
+      dataset: "orders",
+      query: { measures: ["revenue"], dimensions: ["region"] },
+      chart: { type: "table", table: { sort: { field: "region", direction: "asc" } } },
+    };
+    open({ initial: table, onSave });
+    expect(screen.getByRole("combobox", { name: "Sort by" }).textContent).toBe("Region");
+    await actor.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await actor.click(await screen.findByRole("option", { name: "Revenue" }));
+    await actor.click(screen.getByRole("button", { name: "Save tile" }));
+    // The table's own sort would win over the one just picked.
+    expect(onSave.mock.calls[0]![0].chart.table ?? {}).not.toHaveProperty("sort");
+    expect(onSave.mock.calls[0]![0].query.orderBy).toEqual([
+      { field: "revenue", direction: "asc" },
+    ]);
+
+    cleanup();
+    open({
+      initial: {
+        ...table,
+        chart: { type: "bar", x: "region", y: ["revenue"], display: { topN: 8 } },
+      },
+      onSave,
+    });
+    const top = screen.getByRole("group", { name: "Top values" });
+    expect((within(top).getByRole("textbox") as HTMLInputElement).value).toBe("8");
+    await actor.click(within(top).getByRole("button", { name: "Remove top values" }));
+    await actor.click(screen.getByRole("button", { name: "Save tile" }));
+    expect(onSave.mock.calls[1]![0].chart.display ?? {}).not.toHaveProperty("topN");
+  });
+
+  it("asks before closing with changes, and closes at once without any", async () => {
+    const actor = user();
+    const onSave = vi.fn();
+    render(<AddTileButton fields={fields} source={source()} onAdd={onSave} />);
+    const start = () => actor.click(screen.getByRole("button", { name: "Add tile" }));
+    await start();
+    await actor.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+    await start();
+    await addField(actor, "measure", "Revenue");
+    await actor.keyboard("{Escape}");
+    await actor.click(await screen.findByRole("button", { name: "Apply changes" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    await start();
+    await addField(actor, "measure", "Revenue");
+    await actor.keyboard("{Escape}");
+    await actor.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Add tile" })).toBeNull());
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
   it("never queries an empty tile", async () => {
@@ -301,7 +361,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
         type: "line",
         x: "period",
         y: ["revenue"],
-        format: { kind: "currency", currency: "USD" },
+        formats: { revenue: { kind: "currency", currency: "USD" } },
       },
     });
   });
@@ -501,6 +561,11 @@ describe("the tile editor", { timeout: 20_000 }, () => {
         ).toBe("true"),
       );
       await actor.click(within(layout).getByRole("button", { name: "Same chart" }));
+      // On one chart, orders take the right axis by themselves, and their buttons say so.
+      const axis = screen.getByRole("group", { name: "Orders axis" });
+      expect(
+        within(axis).getByRole("button", { name: "Right axis" }).getAttribute("aria-pressed"),
+      ).toBe("true");
       await save(actor);
       expect(onSave.mock.calls[0]![0].chart.layout).toBe("overlay");
     });
@@ -772,7 +837,6 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       // "is not" negates a condition where the filter takes it.
       await actor.click(screen.getByRole("button", { name: "Country filter: condition is" }));
       await actor.click(await screen.findByRole("menuitemradio", { name: "is not" }));
-      await actor.keyboard("{Escape}");
       await save(actor);
       expect(onSave.mock.calls[0]![0].query.filters).toEqual([
         {
@@ -880,6 +944,10 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       }) as HTMLButtonElement;
     const reasonFor = (control: HTMLElement) =>
       control.closest("span[title]")?.getAttribute("title") ?? "";
+    const undated: DashboardDatasetFilters[] = [
+      { dataset: "orders", filters: [], dateFilter: null, countMeasure: null },
+    ];
+    const dated = undated.map((entry) => ({ ...entry, dateFilter: "created" }));
 
     it("shows a measure as a rolling window in its place, changes it, previews and saves it", async () => {
       const actor = user();
@@ -922,10 +990,10 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       });
     });
 
-    it("compares a measure with the previous year, drawing only its earlier value beside it", async () => {
+    it("compares a chart along time as a whole, over its date range", async () => {
       const actor = user();
       const onSave = vi.fn();
-      open({ initial: tile({ measures: ["revenue"], by: "month" }), onSave });
+      open({ initial: tile({ measures: ["revenue"], by: "month" }), catalog: dated, onSave });
       const options = await measureOptions(actor, "Revenue");
       await actor.click(option(options, "Compare", "Previous year"));
       // One option at a time: the others wait, saying why.
@@ -933,10 +1001,27 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       await actor.keyboard("{Escape}");
       await save(actor);
       const saved = onSave.mock.calls[0]![0] as AnalysisTile;
-      expect(saved.query.calculations).toEqual([
-        { name: "vs_previous", compare: { to: "previousYear", measures: ["revenue"] } },
+      // The dashboard's date range decides what it reads back to, so the query is saved as it was.
+      expect(saved.compare).toBe("previous-year");
+      expect(saved.query).not.toHaveProperty("calculations");
+      expect(saved.chart.y).toEqual(["revenue"]);
+    });
+
+    it("compares a table's measure on its own, with the period before", async () => {
+      const actor = user();
+      const onSave = vi.fn();
+      open({
+        initial: tile({ measures: ["revenue"], by: "month" }, { chart: { type: "table" } }),
+        onSave,
+      });
+      const options = await measureOptions(actor, "Revenue");
+      await actor.click(option(options, "Compare", "Previous month"));
+      await actor.keyboard("{Escape}");
+      await save(actor);
+      expect(onSave.mock.calls[0]![0]).not.toHaveProperty("compare");
+      expect(onSave.mock.calls[0]![0].query.calculations).toEqual([
+        { name: "vs_previous", compare: { to: "previousPeriod", measures: ["revenue"] } },
       ]);
-      expect(saved.chart.y).toEqual(["revenue", "revenue_previous"]);
     });
 
     it("says why an option needs a time grain", async () => {
@@ -1047,14 +1132,45 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       });
     });
 
-    it("leaves comparing to the tile's menu when the tile compares itself there", async () => {
+    it("sets a chart saved as compared to None, then to the previous year", async () => {
       const actor = user();
+      const onSave = vi.fn();
       open({
         initial: tile({ measures: ["revenue"], by: "month" }, { compare: "previous-period" }),
+        catalog: dated,
+        onSave,
       });
+      expect(screen.getByRole("button", { name: "Options for Revenue" }).textContent).toBe(
+        "Revenue · vs previous period",
+      );
+      // Saved as it is, it stays compared.
+      await save(actor);
+      expect(onSave.mock.calls[0]![0].compare).toBe("previous-period");
       const options = await measureOptions(actor, "Revenue");
-      expect(option(options, "Compare", "Previous period").disabled).toBe(true);
-      expect(reasonFor(option(options, "Compare", "Previous period"))).toContain("⋯ menu");
+      await actor.click(option(options, "Compare", "None"));
+      await save(actor);
+      expect(onSave.mock.calls[1]![0]).not.toHaveProperty("compare");
+      await actor.click(option(await measureOptions(actor, "Revenue"), "Compare", "Previous year"));
+      await save(actor);
+      expect(onSave.mock.calls[2]![0].compare).toBe("previous-year");
+      expect(onSave.mock.calls[2]![0].query).not.toHaveProperty("calculations");
+    });
+
+    it("compares a number with the range before, where its dataset has a date range", async () => {
+      const actor = user();
+      const onSave = vi.fn();
+      const number = tile({ measures: ["revenue"] }, { chart: { type: "kpi" } });
+      open({ initial: number, catalog: dated, onSave });
+      const options = await measureOptions(actor, "Revenue");
+      await actor.click(option(options, "Compare", "Previous year"));
+      await save(actor);
+      expect(onSave.mock.calls[0]![0].compare).toBe("previous-year");
+      expect(onSave.mock.calls[0]![0].query).not.toHaveProperty("calculations");
+      cleanup();
+      open({ initial: number, catalog: undated });
+      const without = await measureOptions(actor, "Revenue");
+      expect(option(without, "Compare", "Previous period").disabled).toBe(true);
+      expect(reasonFor(option(without, "Compare", "Previous period"))).toContain("date range");
     });
   });
 });

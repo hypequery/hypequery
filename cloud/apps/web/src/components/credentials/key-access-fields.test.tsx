@@ -45,7 +45,7 @@ describe("KeyAccessFields", () => {
     render(<Harness initial={{ roles: ["legacy"], scopes: [] }} onChange={onChange} />);
     const roles = screen.getByRole("button", { name: "Roles" });
     expect(roles.textContent).toContain("legacy");
-    expect(screen.getByText(/grants nothing/)).toBeTruthy();
+    expect(screen.getByText(/No published dataset uses/)).toBeTruthy();
     expect(screen.getByText(/Can't call 1 of 1 datasets/)).toBeTruthy();
     await user.click(roles);
     await user.click(await screen.findByRole("checkbox", { name: "finance" }));

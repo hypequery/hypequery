@@ -23,7 +23,6 @@ export type DraftFieldTableProps<T extends DraftFieldEdit> = {
   disabled: boolean;
   checking: boolean;
   readOnlyNames?: readonly string[];
-  suggestions?: ReactNode;
   /** After the Add button, e.g. the dataset's ⋯ menu. */
   toolbarEnd?: ReactNode;
   /** With "Show changes" on: each row against Production, and what was removed. */
@@ -75,7 +74,6 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
   disabled,
   checking,
   readOnlyNames = [],
-  suggestions,
   toolbarEnd,
   changes,
   toolbarStart,
@@ -187,7 +185,6 @@ export function DraftFieldEditingTable<T extends DraftFieldEdit, C = undefined>(
         start={toolbarStart}
         end={toolbarEnd}
       />
-      {suggestions}
       <DataTableView
         table={table}
         pageScrollable

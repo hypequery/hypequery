@@ -30,7 +30,7 @@ export function formatTokens(value: number) {
   return value < 1_000 ? String(value) : `${(value / 1_000).toFixed(1)}k`;
 }
 
-const NO_REQUEST_BODY = "No validated semantic query recorded.";
+const NO_REQUEST_BODY = "No query recorded.";
 
 export function formatRequestBody(value: unknown) {
   if (value == null) return NO_REQUEST_BODY;

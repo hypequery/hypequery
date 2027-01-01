@@ -86,6 +86,9 @@ const GRID = {
   ),
 };
 
+/** A compact table's cells: no padding above and below, where a normal one has a little. */
+export const COMPACT_CELL = "py-0";
+
 export const cellBorders = (
   border: TableOptions["border"],
 ): { readonly container?: string; readonly table?: string } =>

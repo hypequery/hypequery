@@ -28,7 +28,7 @@ it("starts only on explicit click and sends model identities without caller clai
   vi.stubGlobal("fetch", fetcher);
   render(<DraftDataReplay {...props} />);
   expect(fetcher).not.toHaveBeenCalled();
-  await userEvent.setup().click(screen.getByRole("button", { name: "Compare recent queries" }));
+  await userEvent.setup().click(screen.getByRole("button", { name: /^Compar/ }));
   await screen.findByText(/Different sampled rows/);
   expect(fetcher).toHaveBeenCalledOnce();
   expect(fetcher.mock.calls[0]![0]).toBe("/api/drafts/draft/impact/replay");
@@ -43,27 +43,31 @@ it("keeps failures local, permits explicit retry and does not auto-retry", async
   );
   vi.stubGlobal("fetch", fetcher);
   render(<DraftDataReplay {...props} />);
-  await userEvent.setup().click(screen.getByRole("button", { name: "Compare recent queries" }));
+  await userEvent.setup().click(screen.getByRole("button", { name: /^Compar/ }));
   expect((await screen.findByRole("alert")).textContent).toContain("Reload");
   expect(fetcher).toHaveBeenCalledOnce();
-  expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement).disabled).toBe(
+    false,
+  );
 });
 it("cancels in-flight work when the frozen report identity changes", async () => {
   const fetcher = vi.fn<typeof fetch>(async () => new Promise<Response>(() => {}));
   vi.stubGlobal("fetch", fetcher);
   const view = render(<DraftDataReplay key="one" {...props} />);
-  await userEvent.setup().click(screen.getByRole("button", { name: "Compare recent queries" }));
+  await userEvent.setup().click(screen.getByRole("button", { name: /^Compar/ }));
   await waitFor(() =>
-    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true),
+    expect((screen.getByRole("button", { name: /^Compar/ }) as HTMLButtonElement).disabled).toBe(
+      true,
+    ),
   );
   const signal = (fetcher.mock.calls[0]![1] as RequestInit).signal!;
   view.rerender(<DraftDataReplay key="two" {...props} releaseIdentity="new-release" />);
   expect(signal.aborted).toBe(true);
-  expect(screen.getByRole("button", { name: "Compare recent queries" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Compar/ })).toBeTruthy();
 });
 it("requires saved staging and explains incomplete comparisons", () => {
   render(<DraftDataReplay {...props} releaseIdentity={null} />);
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Compar/ })).toBeNull();
   expect(screen.getByText(/Prepare a saved staging/)).toBeTruthy();
 });
 it("says it could not connect, then compares on a second try", async () => {
@@ -91,8 +95,7 @@ it("says it could not connect, then compares on a second try", async () => {
       ),
   );
   render(<DraftDataReplay {...props} />);
-  const compare = () =>
-    userEvent.click(screen.getByRole("button", { name: "Compare recent queries" }));
+  const compare = () => userEvent.click(screen.getByRole("button", { name: /^Compar/ }));
   await compare();
   expect(await screen.findByText(/Could not connect/)).toBeTruthy();
   await compare();

@@ -32,6 +32,8 @@ export type PaneFilter = {
 export type PaneEntry = {
   readonly name: string;
   readonly label: string;
+  /** How it is picked, under its name, e.g. a date's "By day". */
+  readonly note?: string | undefined;
   readonly onRemove: () => void;
   readonly options?: FieldOptions | undefined;
   readonly filter?: PaneFilter | undefined;
@@ -97,7 +99,7 @@ function PaneFilterButton({ label, filter }: { label: string; filter: PaneFilter
 /** A picked field: press it to take it out. What is set on it reads under its name. */
 function PickedRow({ option, entry }: { option: FieldOption; entry: PaneEntry }) {
   const { options, filter } = entry;
-  const set = [filter?.summary, options?.summary].filter(Boolean).join(" · ");
+  const set = [entry.note, filter?.summary, options?.summary].filter(Boolean).join(" · ");
   return (
     <div className="flex items-start rounded-[5px] bg-accent-soft pr-0.5">
       <button

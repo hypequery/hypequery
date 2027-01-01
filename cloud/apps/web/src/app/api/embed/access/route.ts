@@ -1,11 +1,9 @@
 import { z } from "zod";
 import { ACCEPTED_ACCESS_MODES, KEY_ACCESS_MODES } from "@/lib/customer-access/access-mode";
-import { provingQuery } from "@/lib/customer-access/prove-query";
 import { readCustomerAccess } from "@/lib/customer-access/store";
 import { setCustomerAccessMode } from "@/lib/customer-access/set-access-mode";
 import { readActiveDeploymentContract } from "@/lib/control-plane/active-contract";
 import { embedJson, embedRequestContext, readEmbedJson } from "@/lib/embed-access/route-context";
-import { customerEndpointOrigin } from "@/lib/endpoints/customer-host";
 import { keyPolicyOf } from "@/lib/gateway-credentials/key-policy";
 import { permissionListSchema } from "@/lib/gateway-credentials/permission-schema";
 
@@ -28,9 +26,8 @@ const bodySchema = z
 
 /**
  * Customer access as the step shows it: the recorded mode and its key, the
- * live release (for step 1), the customer origin, one customer-scoped
- * dataset the snippets and prompts can name, and the roles and scopes the
- * release's datasets ask for, offered when the step creates a key.
+ * live release (for step 1), and the roles and scopes the release's datasets
+ * ask for, offered when a sign-in provider is set up.
  */
 export async function GET(request: Request) {
   const context = await embedRequestContext(request, "view");
@@ -40,7 +37,6 @@ export async function GET(request: Request) {
       readCustomerAccess(context.projectId),
       readActiveDeploymentContract(context.target.target),
     ]);
-    const proving = active ? provingQuery(active.deployment, "*") : null;
     return embedJson({
       access: {
         mode: access.mode,
@@ -48,10 +44,6 @@ export async function GET(request: Request) {
         credential: access.credential,
       },
       release: active?.releaseIdentity ?? null,
-      customerOrigin: customerEndpointOrigin(context.target.project.endpointSlug),
-      dataset: proving?.ok
-        ? { name: proving.query.dataset, path: proving.query.path, body: proving.query.body }
-        : null,
       keyPolicy: active ? keyPolicyOf(active.deployment.datasets) : null,
     });
   } catch {

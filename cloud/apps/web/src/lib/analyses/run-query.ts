@@ -388,6 +388,21 @@ export const CHART_INPUT_SHAPE = {
       additionalProperties: { type: "string" },
       description: "Names to show for fields, by field name.",
     },
+    formats: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        properties: {
+          kind: { type: "string", enum: ["number", "currency", "percent"] },
+          currency: { type: "string" },
+          decimals: { type: "integer", minimum: 0, maximum: 6 },
+          compact: { type: "boolean" },
+        },
+        required: ["kind"],
+      },
+      description:
+        "How a value column's numbers read, by column, where the user wants other than the data model's: compact is 1.2M, currency a code (USD).",
+    },
     referenceLines: {
       type: "array",
       items: { type: "object" },
@@ -397,9 +412,9 @@ export const CHART_INPUT_SHAPE = {
     display: {
       type: "object",
       description:
-        "Look: legend (auto, top, bottom, right, none), xAxis/yAxis/y2Axis {show, title, min, max}, grid (horizontal, vertical, both, none), " +
+        "Look: legend (auto, top, bottom, right, none), xAxis/yAxis/y2Axis {show, title, min, max, scale (linear, log)}, grid (horizontal, vertical, both, none), " +
         "gridStyle, curve (smooth, straight, step), lineWidth 1-4, lineStyle, markers (auto, on, off), dataLabels, " +
-        "colors {series name: #rrggbb}, topN, order (value-desc, value-asc, label).",
+        "colors {series name: #rrggbb}, topN (categories drawn before the rest are Other), order (value-desc, value-asc, label).",
     },
     table: {
       type: "object",

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { INVALID_QUERY_MESSAGE } from "@/lib/execution/failure-text";
 import { recordAllCustomersRead } from "@/lib/gateway/all-customers-audit";
 import type { CloudSemanticExecutionPrincipal } from "@hypequery-app/execution-contract";
 import { DEFAULT_QUERY_LIMIT, type MCPToolExecutor } from "@hypequery/mcp";
@@ -494,7 +495,7 @@ export function createRemoteMcpExecutor(
       const failure = {
         category: "input-invalid",
         code: "HQ_SEMANTIC_INPUT_INVALID",
-        message: describeInvalidOperation(operation) ?? "The semantic query input is invalid.",
+        message: describeInvalidOperation(operation) ?? INVALID_QUERY_MESSAGE,
         retryable: false,
         relist: false,
       } as const;

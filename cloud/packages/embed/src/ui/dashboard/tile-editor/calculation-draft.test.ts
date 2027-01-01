@@ -99,7 +99,9 @@ describe("the tile editor's calculations", () => {
       "Pick two measures first.",
     );
     expect(choiceBlocked("rank", { ...context, inputs: [] })).toBe("Pick a measure first.");
-    expect(choiceBlocked("change", { ...context, by: "month", compared: true })).toMatch(/⋯ menu/);
+    expect(choiceBlocked("change", { ...context, by: "month", compared: true })).toMatch(
+      /compared already/,
+    );
     expect(choiceBlocked("share", { ...context, count: 20 })).toMatch(/at most 20/);
     expect(newCalculation("trailing", at(null))).toBeNull();
   });

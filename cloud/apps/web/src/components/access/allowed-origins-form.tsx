@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { FormStatus } from "@/components/ui/form-status";
-import { Label } from "@/components/ui/label";
 import { RadioCard } from "@/components/ui/radio-card";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,10 +29,8 @@ export function AllowedOriginsForm({
     settings.allowedOrigins.length ? settings.allowedOrigins.join("\n") : DEVELOPMENT_ORIGIN,
   );
   const saving = useAsyncAction({ fallback: "Could not save the origins." });
-  const [justSaved, setJustSaved] = useState(false);
-  const save = () => {
-    setJustSaved(false);
-    return saving.run(async () => {
+  const save = () =>
+    saving.run(async () => {
       onSaved(
         await customerAccessApi.saveSettings({
           allowedOrigins: text.split(/\s+/).filter(Boolean),
@@ -39,15 +38,17 @@ export function AllowedOriginsForm({
           tenantRegistration: settings.tenantRegistration,
         }),
       );
-      setJustSaved(true);
+      toast.success("Origins saved");
     });
-  };
   // Nothing listed yet: the prefilled development origin isn't saved.
   const unsaved = settings.allowedOrigins.length === 0;
   return (
     <div className="space-y-3">
-      <div className="space-y-1">
-        <Label htmlFor="allowed-origins">Allowed origins, one per line</Label>
+      <Field
+        id="allowed-origins"
+        label="Allowed origins, one per line"
+        info="Like https://app.acme.com or https://*.acme.com. Use https, except for localhost."
+      >
         <Textarea
           id="allowed-origins"
           rows={3}
@@ -56,11 +57,7 @@ export function AllowedOriginsForm({
           onChange={(event) => setText(event.target.value)}
           className="font-mono text-base"
         />
-        <p className="text-base text-muted-foreground">
-          Like https://app.acme.com or https://*.acme.com. Use https, except for localhost. Server
-          calls carry no origin and aren&apos;t affected.
-        </p>
-      </div>
+      </Field>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
@@ -69,14 +66,12 @@ export function AllowedOriginsForm({
           disabled={!canManage}
           onClick={() => void save()}
         >
-          {unsaved ? "Allow these origins" : "Save origins"}
+          Save origins
         </Button>
         {unsaved ? (
-          <span className="text-base text-muted-foreground">
-            No origin is allowed yet, so browsers are refused.
-          </span>
+          <span className="text-base text-muted-foreground">No origins allowed yet.</span>
         ) : null}
-        <FormStatus error={saving.error} success={justSaved ? "Saved." : null} />
+        <FormStatus error={saving.error} />
       </div>
     </div>
   );
@@ -96,10 +91,8 @@ export function TenantRegistrationForm({
     settings.tenantRegistration,
   );
   const saving = useAsyncAction({ fallback: "Could not save customer registration." });
-  const [justSaved, setJustSaved] = useState(false);
-  const save = () => {
-    setJustSaved(false);
-    return saving.run(async () => {
+  const save = () =>
+    saving.run(async () => {
       onSaved(
         await customerAccessApi.saveSettings({
           allowedOrigins: settings.allowedOrigins,
@@ -107,9 +100,8 @@ export function TenantRegistrationForm({
           tenantRegistration: registration,
         }),
       );
-      setJustSaved(true);
+      toast.success("Registration saved");
     });
-  };
 
   return (
     <div className="space-y-3">
@@ -145,7 +137,7 @@ export function TenantRegistrationForm({
         >
           Save registration
         </Button>
-        <FormStatus error={saving.error} success={justSaved ? "Saved." : null} />
+        <FormStatus error={saving.error} />
       </div>
     </div>
   );

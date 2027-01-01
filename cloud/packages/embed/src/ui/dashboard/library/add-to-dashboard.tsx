@@ -18,6 +18,14 @@ export type PinnedDashboard = {
   readonly revision: number;
 };
 
+/** Where the menu is: picking a dashboard (perhaps again, after a failure), saving to one, or done. */
+type Step =
+  | { readonly at: "picking"; readonly error: string | null }
+  | { readonly at: "saving"; readonly key: string }
+  | { readonly at: "added"; readonly dashboard: PinnedDashboard };
+
+const PICKING: Step = { at: "picking", error: null };
+
 /**
  * "Add to dashboard" in an answer card's menu: pick one of the
  * person's own dashboards (decision 0022 §5: shared ones are read-only), or
@@ -51,34 +59,28 @@ export function AddToDashboardMenu({
     readonly { readonly id: string; readonly title: string }[] | null
   >(null);
   const [search, setSearch] = useState("");
-  const [saving, setSaving] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<PinnedDashboard | null>(null);
+  const [step, setStep] = useState<Step>(PICKING);
+  const saving = step.at === "saving" ? step.key : null;
+  const error = step.at === "picking" ? step.error : null;
 
   const load = async () => {
     const listed = await listDashboards();
     if (listed.ok) setDashboards(listed.value);
-    else setError(listed.message);
+    else setStep((now) => (now.at === "picking" ? { at: "picking", error: listed.message } : now));
   };
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) return;
     // Each opening starts from the list, fresh.
-    setPinned(null);
-    setError(null);
+    setStep((now) => (now.at === "saving" ? now : PICKING));
     setSearch("");
     void load();
   };
   const run = async (key: string, add: () => Promise<CardActionResult<PinnedDashboard>>) => {
-    setSaving(key);
-    setError(null);
+    setStep({ at: "saving", key });
     const result = await add();
-    setSaving(null);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-    setPinned(result.value);
+    if (!result.ok) return setStep({ at: "picking", error: result.message });
+    setStep({ at: "added", dashboard: result.value });
     onOpen?.(result.value.id, result.value.revision);
   };
 
@@ -93,12 +95,12 @@ export function AddToDashboardMenu({
       </AnswerMenuItem>
       {/* The dashboards open by the card's "More actions" button, once its menu has closed. */}
       <AnswerMenuPopover open={open} onOpenChange={onOpenChange} className="w-64 p-1.5">
-        {pinned ? (
+        {step.at === "added" ? (
           <div role="status" className="flex flex-col gap-2 px-2 py-1.5 text-base">
             <p className="flex items-start gap-2">
               <Check aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
               <span>
-                Added to <span className="font-semibold">{pinned.title}</span>.
+                Added to <span className="font-semibold">{step.dashboard.title}</span>.
               </span>
             </p>
             {onOpen ? (
@@ -109,14 +111,14 @@ export function AddToDashboardMenu({
                 size="sm"
                 className="self-start"
                 onClick={() => {
-                  onOpen(pinned.id, pinned.revision);
+                  onOpen(step.dashboard.id, step.dashboard.revision);
                   setOpen(false);
                 }}
               >
                 Open dashboard
               </Button>
             ) : (
-              openLink?.(pinned)
+              openLink?.(step.dashboard)
             )}
           </div>
         ) : (

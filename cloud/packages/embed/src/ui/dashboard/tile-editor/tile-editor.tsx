@@ -1,19 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RiAddLine as Add } from "@remixicon/react";
 import { resultFields, seriesNames, type AnswerSource, type Row } from "../../index";
 import { Button } from "../../button";
 import { describeFilter } from "../../describe-query";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../dialog";
-import { Input } from "../../input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../tabs";
 import {
@@ -23,7 +14,7 @@ import {
   type TileFilter,
 } from "../lib/document";
 import { chartWithModel, withDisplayDefaults } from "../lib/chart-labels";
-import type { DashboardDatasetFilters } from "../lib/tile-query";
+import { comparesTotal, takesCompare, type DashboardDatasetFilters } from "../lib/tile-query";
 import { useDashboardSource } from "../source";
 import { valueLoader } from "../filters/value-loader";
 import { TileDisplayOptions } from "./display-controls";
@@ -46,7 +37,13 @@ import {
   measureOptions,
   measureShapes,
 } from "./field-options";
-import { EDITOR_COLUMNS, EDITOR_CONTROLS, EDITOR_GRID, EDITOR_PREVIEW } from "./editor-layout";
+import {
+  EDITOR_COLUMNS,
+  EDITOR_CONTROLS,
+  EDITOR_GRID,
+  EDITOR_PANE_COLUMNS,
+  EDITOR_PREVIEW,
+} from "./editor-layout";
 import { FieldPane, type PaneEntry } from "./field-pane";
 import { FieldAdder } from "./field-picker";
 import { MissingNotice } from "./missing-notice";
@@ -61,7 +58,7 @@ import {
   withoutMeasure,
   withoutMeasureFilter,
 } from "./measure-filter";
-import { MeasureOptionsPanel } from "./measure-options-panel";
+import { MeasureOptionsPanel, type WholeTileCompare } from "./measure-options-panel";
 import {
   SaveAsMeasureButton,
   filterSaveReason,
@@ -74,6 +71,7 @@ import {
   optionSummary,
   ownedCalculations,
   type OptionContext,
+  optionReasons,
 } from "./measure-options";
 import {
   MAX_CALCULATIONS,
@@ -90,7 +88,7 @@ import {
   showsTimeOptions,
   timeSummaries,
 } from "./result-controls";
-import { parseTimezone } from "./result-draft";
+import { parseTimezone, topValuesOf } from "./result-draft";
 import { OptionSection } from "./option-controls";
 import {
   MAX_FIELDS,
@@ -112,11 +110,16 @@ import {
   withoutMadeLabels,
   type FilteredMeasure,
   type TileDraft,
+  withoutTableSort,
 } from "./tile-draft";
+import { EditorActions } from "./editor-actions";
+import { EditorDialog } from "./editor-dialog";
+import { TileTitleField } from "./tile-title-field";
 import { TilePreview } from "./tile-preview";
+import { useDirty } from "./use-dirty";
+import { useSaveTile } from "./use-save-tile";
 import { useWideEnough } from "./use-wide-enough";
 import { cn } from "../../utils";
-import { ErrorNotice } from "../../error-notice";
 
 /** The editor's width from which its fields are listed beside it. */
 const FIELD_PANE_REM = 60;
@@ -153,6 +156,7 @@ export function TileEditorForm({
   onDirty,
   onSaveAsMeasure,
   id,
+  actionsSlot,
   fieldPane = false,
 }: {
   fields: readonly DashboardDatasetFields[];
@@ -172,6 +176,8 @@ export function TileEditorForm({
   onDirty?: (dirty: boolean) => void;
   /** The form's id, so a button outside it can save it (`form=`), e.g. "Apply" as a page closes. */
   id?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
   /** Saves a filtered measure or a ratio into the host's model; not offered when absent. */
   onSaveAsMeasure?: (request: SaveAsMeasureRequest) => void;
   /** Lists the dataset's fields beside the editor when it is wide enough, e.g. on a page. */
@@ -180,10 +186,7 @@ export function TileEditorForm({
   const { ref: formRef, wide } = useWideEnough<HTMLFormElement>(FIELD_PANE_REM);
   // Unset until a tab is asked for or pressed: the first one, whichever the layout leads with.
   const [chosenTab, setTab] = useState(initialTab);
-  const [saving, setSaving] = useState(false);
-  // Set at once, unlike `saving`: a second click before the re-render starts nothing.
-  const submitting = useRef(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { saving, error: saveError, save } = useSaveTile();
   const [previewRows, setPreviewRows] = useState<readonly Row[] | null>(null);
   const [draft, setDraft] = useState<TileDraft>(() => {
     const first = draftOf(initial, fields[0]?.dataset ?? "");
@@ -219,6 +222,12 @@ export function TileEditorForm({
   const modelLabel = labeller(catalog, filterLabel);
   const query = draftQuery(draft);
   const tile = buildTile(draft, catalog, filterLabel);
+  // A chart puts its own categories or periods in order (Display, Categories). The query's order
+  // shows in a table, and decides which rows a calculation's limit keeps.
+  const sortsRows =
+    tile.chart.type === "table" ||
+    Boolean(query.calculations?.length || query.transforms?.length || query.limitBy || query.other);
+  const savedLimit = initial?.query.limit !== undefined;
   const filteredByName = new Map(draft.filtered.map((entry) => [entry.name, entry] as const));
   // Calculation columns read from their measures' labels: "Revenue (7-day trailing)".
   const columnLabels = calculationColumnLabels(draft, modelLabel);
@@ -235,6 +244,11 @@ export function TileEditorForm({
     ),
   );
   const drawn = withDisplayDefaults(tile.chart, defaults);
+  /** The chart as the preview draws it, for the options that depend on how it came out. */
+  const preview = {
+    chart: chartWithModel({ id: "preview", ...tile, chart: drawn }, fields),
+    rows: previewRows,
+  };
   const measureGroups = measureOptions(catalog?.measures ?? []);
   // Through a relationship: Core's calculations read the dataset's own measures only.
   const joinedMeasures = joinedMeasureNames(catalog?.measures);
@@ -250,7 +264,29 @@ export function TileEditorForm({
       const picked = new Set([...resultFields(next), ...measureColumns(next)]);
       return { ...next, orderBy: next.orderBy.filter((order) => picked.has(order.field)) };
     });
+  // The dataset's own time field, then any others a tile may group its time by.
+  const [ownTime] = catalog?.timeKeys ?? [];
+  const timeField =
+    ownTime?.name ??
+    filterCatalog?.filters.find((option) => option.name === filterCatalog.dateFilter)?.field;
+  const groupsTime = (name: string) =>
+    Boolean(catalog?.timeField) &&
+    timeDimensions.has(name) &&
+    (name === timeField || Boolean(catalog?.timeKeys?.some((key) => key.name === name)));
+  /** The date the tile's periods are of, while it has them. */
+  const groupedTime = draft.by ? (draft.timeKey ?? timeField) : undefined;
   const pick = (patch: Partial<TileDraft>) => repick((current) => ({ ...current, ...patch }));
+  /** Groups by a field; by a date, that is a day at a time, not one row per moment. */
+  const pickGroup = (name: string) =>
+    pick(
+      groupsTime(name)
+        ? {
+            by: "day",
+            timeKey: name === timeField ? null : name,
+            dimensions: draft.dimensions.filter((picked) => !timeDimensions.has(picked)),
+          }
+        : { dimensions: [...draft.dimensions, name] },
+    );
   /** A change from the result controls: Top N may set the row limit, which its field shows. */
   const changeResult = (patch: Partial<TileDraft>) => {
     if ("limit" in patch) setLimitText(patch.limit == null ? "" : String(patch.limit));
@@ -318,7 +354,7 @@ export function TileEditorForm({
     taken: takenColumns,
     shapes: measureShapes(catalog?.measures),
     count: draft.filtered.length + draft.calculations.length,
-    compared: Boolean(initial?.compare),
+    compared: Boolean(tile.compare),
     conditions: draft.having.length,
     limited: draft.limit !== null,
     joined: joinedMeasures.has(column),
@@ -340,6 +376,36 @@ export function TileEditorForm({
         }),
     };
   };
+  // A number over its range and a chart along time are compared as a whole, with the
+  // date range before. Elsewhere (a table by month) each measure is compared on its
+  // own, with the period before, as is a chart whose query compares already.
+  const wholeTile: WholeTileCompare | undefined =
+    tile.compare || takesCompare(tile)
+      ? {
+          value: tile.compare
+            ? tile.compare === "previous-year"
+              ? "previousYear"
+              : "previousPeriod"
+            : null,
+          reason: !filterCatalog?.dateFilter
+            ? "Needs a date range, and this dataset has no date to filter by."
+            : tile.compare || comparesTotal(tile)
+              ? null
+              : (draft.measures
+                  .map((column) => optionReasons(column, optionContext(column)).compare)
+                  .find(Boolean) ?? null),
+          onChange: (to) =>
+            pick({
+              compare: to ? (to === "previousYear" ? "previous-year" : "previous-period") : null,
+            }),
+        }
+      : undefined;
+  const summaryOf = (column: string) => {
+    const options = measureOptionsOf(draft.calculations, column);
+    return wholeTile
+      ? optionSummary({ ...options, compare: wholeTile.value }, null)
+      : optionSummary(options, draft.by);
+  };
   const measureOptionsFor = (column: string) =>
     missing.includes(column)
       ? undefined
@@ -348,13 +414,14 @@ export function TileEditorForm({
             const saving = filteredSaving(column);
             return saving ? <SaveAsMeasureButton action={saving} onDone={close} /> : null;
           },
-          summary: optionSummary(measureOptionsOf(draft.calculations, column), draft.by),
+          summary: summaryOf(column),
           content: (
             <MeasureOptionsPanel
               column={column}
               context={optionContext(column)}
               partitions={[...draft.dimensions, ...(draft.by ? ["period"] : [])]}
               labelOf={columnLabelOf}
+              wholeTile={wholeTile}
               onCalculations={(calculations) => pick({ calculations })}
             />
           ),
@@ -553,7 +620,11 @@ export function TileEditorForm({
       value={catalog ? draft.dataset : ""}
       onValueChange={(dataset) =>
         // Fields belong to a dataset: another one starts them afresh.
-        setDraft({ ...draftOf(undefined, dataset), title: draft.title })
+        setDraft({
+          ...draftOf(undefined, dataset),
+          title: draft.title,
+          hideTitle: draft.hideTitle,
+        })
       }
     >
       <SelectTrigger
@@ -595,7 +666,7 @@ export function TileEditorForm({
       limited={draft.limit !== null}
       timeField={Boolean(catalog?.timeField)}
       count={draft.filtered.length + draft.calculations.length}
-      compared={Boolean(initial?.compare)}
+      compared={Boolean(tile.compare)}
       held={new Set((query.calculations ?? []).map((entry) => entry.name))}
       missing={missing}
       taken={takenColumns}
@@ -603,10 +674,7 @@ export function TileEditorForm({
       onCalculations={(calculations) => pick({ calculations })}
     />
   );
-  // The tile as it opened, to tell a host when it has changed.
-  const [opened] = useState(() => JSON.stringify(tile));
-  const dirty = JSON.stringify(tile) !== opened;
-  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useDirty(tile, onDirty);
   const chartType = isEmptyQuery(query) ? null : tile.chart.type;
 
   return (
@@ -632,24 +700,8 @@ export function TileEditorForm({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!canSave || submitting.current) return;
-        submitting.current = true;
-        setSaving(true);
-        setSaveError(null);
-        const failed = () => setSaveError("The tile didn't save. Try again.");
-        void Promise.resolve()
-          .then(() => onSave(tile))
-          .then(
-            (saved) => {
-              if (saved === false) failed();
-            },
-            // A save that threw keeps the editor open, ready to try again, rather than stuck.
-            failed,
-          )
-          .finally(() => {
-            submitting.current = false;
-            setSaving(false);
-          });
+        if (!canSave) return;
+        void save(() => onSave(tile));
       }}
     >
       <MissingNotice
@@ -667,13 +719,7 @@ export function TileEditorForm({
       />
       {/* -mx-2/px-2 and -ml-2/pl-2: room for the title field, which sits 8px left so its
           text lines up with the tabs; a scrolling box would clip its border otherwise. */}
-      <div
-        className={cn(
-          EDITOR_GRID,
-          "-mx-2 px-2",
-          pane ? "grid-cols-[15rem_minmax(0,1.15fr)_minmax(0,1fr)]" : EDITOR_COLUMNS,
-        )}
-      >
+      <div className={cn(EDITOR_GRID, "-mx-2 px-2", pane ? EDITOR_PANE_COLUMNS : EDITOR_COLUMNS)}>
         {pane ? (
           <FieldPane
             dataset={picksDataset ? datasetSelect : null}
@@ -710,8 +756,17 @@ export function TileEditorForm({
                           onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
                         },
                       ]
-                    : [],
-                onPick: (name) => pick({ dimensions: [...draft.dimensions, name] }),
+                    : name === groupedTime && timeDimensions.has(name)
+                      ? [
+                          {
+                            name,
+                            label: labelOf(name),
+                            note: `By ${draft.by}`,
+                            onRemove: () => pick({ by: null, timeKey: null }),
+                          },
+                        ]
+                      : [],
+                onPick: pickGroup,
                 missing: draft.dimensions
                   .filter((name) => missing.includes(name))
                   .map((name) => ({
@@ -720,21 +775,34 @@ export function TileEditorForm({
                     onRemove: () => pick({ dimensions: without(draft.dimensions, name) }),
                   })),
                 // A grain groups by time already: a date dimension would split every period.
-                hidden: draft.by ? timeDimensions : new Set<string>(),
+                hidden: new Set(
+                  draft.by ? [...timeDimensions].filter((name) => name !== groupedTime) : [],
+                ),
                 disabledReason: full(draft.dimensions),
               },
             ]}
           />
         ) : null}
         <div className={cn(EDITOR_CONTROLS, "-ml-2 pl-2")}>
-          <Input
-            aria-label="Title"
-            className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
-            maxLength={120}
-            placeholder={suggestedTitle(draft, catalog) || UNTITLED_TILE}
-            value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+          <TileTitleField
+            title={draft.title}
+            suggested={suggestedTitle(draft, catalog) || UNTITLED_TILE}
+            hidden={draft.hideTitle}
+            onTitle={(title) => setDraft({ ...draft, title })}
+            onHidden={(hideTitle) => setDraft({ ...draft, hideTitle })}
           />
+          {chartType ? (
+            <SentenceRow word="Chart">
+              <ChartTypePicker
+                choices={chartChoices(query)}
+                current={chartType}
+                onPick={(type) => setDraft({ ...draft, chartType: type })}
+              />
+              <span className="text-base text-muted-foreground">
+                {CHART_TYPE_META[chartType].label}
+              </span>
+            </SentenceRow>
+          ) : null}
           <Tabs value={tab} onValueChange={(value) => setTab(value as TileEditorTab)}>
             <TabsList>
               {(pane ? (["filters", "data"] as const) : (["data", "filters"] as const)).map(
@@ -751,11 +819,9 @@ export function TileEditorForm({
                 {pane ? null : (
                   <>
                     {picksDataset ? (
-                      <SentenceRow word="From" label="Dataset">
-                        {datasetSelect}
-                      </SentenceRow>
+                      <SentenceRow word="Dataset">{datasetSelect}</SentenceRow>
                     ) : null}
-                    <SentenceRow word="Show" label="Measures">
+                    <SentenceRow word="Measures">
                       {chips(
                         draft.measures,
                         (name) => pick({ measures: without(draft.measures, name) }),
@@ -800,7 +866,7 @@ export function TileEditorForm({
                         />
                       </SentenceRow>
                     ))}
-                    <SentenceRow word="by" label="Group by">
+                    <SentenceRow word="Group by">
                       {chips(draft.dimensions, (name) =>
                         pick({ dimensions: without(draft.dimensions, name) }),
                       )}
@@ -810,13 +876,13 @@ export function TileEditorForm({
                         // A grain groups by time already: a date dimension would split every period.
                         hidden={new Set([...draft.dimensions, ...(draft.by ? timeDimensions : [])])}
                         disabledReason={full(draft.dimensions)}
-                        onPick={(name) => pick({ dimensions: [...draft.dimensions, name] })}
+                        onPick={pickGroup}
                       />
                     </SentenceRow>
                   </>
                 )}
                 {catalog?.timeField || draft.by ? (
-                  <SentenceRow word={pane ? "Time" : "over"} label="Time" named={pane}>
+                  <SentenceRow word="Time">
                     <GrainPicker
                       grain={draft.by}
                       onGrain={(by) =>
@@ -834,7 +900,7 @@ export function TileEditorForm({
                     />
                   </SentenceRow>
                 ) : null}
-                <SentenceRow word={pane ? "Limit to" : "keep"} label="Top N" named={pane}>
+                <SentenceRow word="Limit to" label="Top N">
                   <TopControls
                     draft={draft}
                     fields={catalog}
@@ -843,28 +909,12 @@ export function TileEditorForm({
                     onChange={changeResult}
                   />
                 </SentenceRow>
-                <SentenceRow
-                  word={pane ? "Only where" : "only"}
-                  label="Conditions on results"
-                  named={pane}
-                >
+                <SentenceRow word="Only where" label="Conditions on results">
                   <HavingControls
                     draft={draft}
                     labelOf={(name) => draft.chart.labels?.[name] ?? labelOf(name)}
                     onHaving={(having) => changeResult({ having })}
                   />
-                </SentenceRow>
-                <SentenceRow word={pane ? "Chart" : "as"} label="Chart" named={pane}>
-                  <ChartTypePicker
-                    choices={chartChoices(query)}
-                    current={chartType}
-                    onPick={(type) => setDraft({ ...draft, chartType: type })}
-                  />
-                  {chartType ? (
-                    <span className="text-base text-muted-foreground">
-                      {CHART_TYPE_META[chartType].label}
-                    </span>
-                  ) : null}
                 </SentenceRow>
               </div>
               {chartType ? (
@@ -874,24 +924,27 @@ export function TileEditorForm({
                   look={draft.chart}
                   onLook={(look) => setDraft((current) => ({ ...current, chart: look }))}
                   labelOf={(name) => draft.chart.labels?.[name] ?? labelOf(name)}
-                  preview={{
-                    chart: chartWithModel({ id: "preview", ...tile, chart: drawn }, fields),
-                    rows: previewRows,
-                  }}
+                  preview={preview}
                 />
               ) : null}
               <MoreOptions
-                sortFields={[
-                  ...measureColumns(draft),
-                  ...draft.dimensions,
-                  ...(draft.by ? ["period"] : []),
-                ]
-                  .filter((name) => !missing.includes(name))
-                  .map((name) => ({ name, label: labelOf(name) }))}
-                sort={draft.orderBy[0] ?? null}
+                sortFields={
+                  sortsRows
+                    ? [
+                        ...measureColumns(draft),
+                        ...draft.dimensions,
+                        ...(draft.by ? ["period"] : []),
+                      ]
+                        .filter((name) => !missing.includes(name))
+                        .map((name) => ({ name, label: labelOf(name) }))
+                    : null
+                }
+                // A table may hold its sort apart from its query's; it wins, and one pick sets both.
+                sort={draft.chart.table?.sort ?? draft.orderBy[0] ?? null}
                 onSort={(sort) =>
                   setDraft({
                     ...draft,
+                    chart: withoutTableSort(draft.chart),
                     orderBy: sort
                       ? [
                           sort,
@@ -900,7 +953,12 @@ export function TileEditorForm({
                       : [],
                   })
                 }
-                limit={limitText}
+                // A chart's categories are limited by Top N; a limit already saved on one stays in reach.
+                limit={
+                  sortsRows || (savedLimit && topValuesOf(draft)?.other !== false)
+                    ? limitText
+                    : null
+                }
                 limitError={limit.error}
                 onLimit={(text) => {
                   setLimitText(text);
@@ -968,14 +1026,13 @@ export function TileEditorForm({
               ) : (
                 <TileDisplayOptions
                   chart={tile.chart}
+                  defaults={defaults}
+                  preview={preview}
                   look={draft.chart}
                   onLook={(look) => setDraft((current) => ({ ...current, chart: look }))}
                   fieldLabels={fieldLabels}
                   modelFormats={modelFormats}
                   seriesNames={seriesNames(drawn, previewRows, draft.by ?? undefined)}
-                  queryFields={[...resultFields(draft), ...measureColumns(draft)].filter(
-                    (field, index, all) => all.indexOf(field) === index,
-                  )}
                 />
               )}
             </TabsContent>
@@ -990,26 +1047,20 @@ export function TileEditorForm({
             fields={fields}
             onRows={setPreviewRows}
             view={dashboardFilters?.view}
+            filters={filterCatalog}
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        {onCancel ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : (
-          <DialogClose asChild>
-            <Button type="button" size="sm" variant="ghost">
-              Cancel
-            </Button>
-          </DialogClose>
-        )}
-        {saveError ? <ErrorNotice message={saveError} className="mr-auto self-center" /> : null}
-        <Button type="submit" size="sm" disabled={!canSave} title={saveBlocked} loading={saving}>
-          {saveLabel ?? (initial ? "Save tile" : "Add tile")}
-        </Button>
-      </div>
+      <EditorActions
+        slot={actionsSlot}
+        formId={id}
+        onCancel={onCancel}
+        saveLabel={saveLabel ?? (initial ? "Save tile" : "Add tile")}
+        blocked={saveBlocked}
+        disabled={!canSave}
+        saving={saving}
+        error={saveError}
+      />
     </form>
   );
 }
@@ -1030,6 +1081,7 @@ export function TileEditor({
   initialTab,
   defaults,
   dashboardFilters,
+  title,
   saveLabel,
   source,
   onSave,
@@ -1047,7 +1099,9 @@ export function TileEditor({
   defaults?: ChartDisplay;
   /** The dashboard's filters as the viewer sees them, for the Filters tab. */
   dashboardFilters?: DashboardFiltersInView;
-  /** The save button's name, e.g. "Show" when changing a chat answer. */
+  /** The dialog's name, e.g. "Edit chart" for a chat answer; "Edit tile" or "Add tile" by default. */
+  title?: string;
+  /** The save button's name, e.g. "Apply" when changing a chat answer. */
   saveLabel?: string;
   /** The tile being edited; absent for a new tile. */
   initial?: AnalysisTile;
@@ -1061,48 +1115,34 @@ export function TileEditor({
   fieldPane?: boolean;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        // One size whatever the tile: the dialog never jumps as its content changes.
-        className={cn(
-          "flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6",
-          fieldPane && "max-w-7xl",
-        )}
-        // The dialog itself takes focus, not the title, which would select a saved one.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement | null)?.focus();
-        }}
-      >
-        <DialogHeader className="space-y-0.5">
-          <DialogTitle className="text-lg">{initial ? "Edit tile" : "Add tile"}</DialogTitle>
-          {/* For screen readers: the dialog's purpose, not shown. */}
-          <DialogDescription className="sr-only">
-            Fields come from Published. The tile reruns its query for each viewer, with its own
-            filters and the dashboard&apos;s.
-          </DialogDescription>
-        </DialogHeader>
-        {open ? (
-          <TileEditorForm
-            fields={fields}
-            catalog={catalog}
-            initial={initial}
-            {...(initialTab ? { initialTab } : {})}
-            defaults={defaults}
-            dashboardFilters={dashboardFilters}
-            saveLabel={saveLabel}
-            source={source}
-            {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
-            fieldPane={fieldPane}
-            onSave={async (tile) => {
-              const saved = await onSave(tile);
-              // The editor stays open with what was picked when the save fails.
-              if (saved !== false) onOpenChange(false);
-              return saved;
-            }}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <EditorDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title ?? (initial ? "Edit tile" : "Add tile")}
+      description="Fields come from Published. The tile reruns its query for each viewer, with its own filters and the dashboard's."
+      wide={fieldPane}
+    >
+      {({ onDirty, close }) => (
+        <TileEditorForm
+          fields={fields}
+          catalog={catalog}
+          initial={initial}
+          {...(initialTab ? { initialTab } : {})}
+          defaults={defaults}
+          dashboardFilters={dashboardFilters}
+          saveLabel={saveLabel}
+          source={source}
+          {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
+          fieldPane={fieldPane}
+          onDirty={onDirty}
+          onSave={async (tile) => {
+            const saved = await onSave(tile);
+            // The editor stays open with what was picked when the save fails.
+            if (saved !== false) close();
+            return saved;
+          }}
+        />
+      )}
+    </EditorDialog>
   );
 }

@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { CustomerMcpSignIn } from "./customer-mcp-sign-in";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 afterEach(() => {
   cleanup();
@@ -64,6 +67,7 @@ describe("customer sign-in for MCP (Setup)", () => {
     // Saved: the dialog closes and the section says it's on.
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("On")).toBeTruthy();
+    expect(toast.success).toHaveBeenCalledWith("MCP sign-in turned on");
     expect(screen.getByRole("button", { name: "Configure" })).toBeTruthy();
     expect((screen.getByLabelText("MCP URL for your customers") as HTMLInputElement).value).toBe(
       "https://acme-prod.hypequery.app/mcp",
@@ -87,6 +91,7 @@ describe("customer sign-in for MCP (Setup)", () => {
       within(dialog).getByRole("button", { name: "Turn off and disconnect everyone" }),
     );
     await waitFor(() => expect(screen.getByRole("button", { name: "Set up" })).toBeTruthy());
+    expect(toast.success).toHaveBeenCalledWith("MCP sign-in turned off");
     expect(calls.some((call) => call.key === "DELETE /api/embed/oidc-client")).toBe(true);
   });
 

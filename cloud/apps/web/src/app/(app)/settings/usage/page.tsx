@@ -65,7 +65,7 @@ function tenantUsageRows(overview: TenantUsageOverview): TenantUsageRow[] {
   if (overview.unscoped.total > 0n)
     rows.push({
       id: "unscoped",
-      tenant: { name: "No tenant", key: null, unscoped: true },
+      tenant: { name: "No customer", key: null, unscoped: true },
       project: "Members and unscoped API keys",
       rest: formatCount(overview.unscoped.rest),
       mcp: formatCount(overview.unscoped.mcp),
@@ -105,21 +105,21 @@ export default async function UsagePage() {
       <PageSection
         id="execution-usage-heading"
         title="Execution usage"
-        description={`Across all projects in ${context.organization.name}. Calendar months are measured in UTC. Earlier activity before metering was enabled is not included.`}
+        info={`Across all projects in ${context.organization.name}. Calendar months are measured in UTC.`}
       >
         <section
           aria-label="Execution usage summary"
           className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
         >
           <Metric
-            label="Recorded billable executions"
+            label="Executions"
             value={overview.currentTotal}
             detail={`${monthLabel(overview.currentMonth)} to date`}
           />
           <Metric label="REST" value={overview.restTotal} detail="This month" />
           <Metric label="MCP" value={overview.mcpTotal} detail="This month" />
           <Metric
-            label="Connected tenants"
+            label="Connected customers"
             value={tenantUsage.connectedTenants.current}
             detail={`${tenantUsage.connectedTenants.previous.toLocaleString("en-US")} in ${monthLabel(tenantUsage.previousMonth)}`}
           />
@@ -133,8 +133,8 @@ export default async function UsagePage() {
 
       <PageSection
         id="tenant-usage-heading"
-        title="Executions by tenant"
-        description={`${monthLabel(tenantUsage.currentMonth)} · UTC · busiest first`}
+        title="Executions by customer"
+        description={`${monthLabel(tenantUsage.currentMonth)} · UTC`}
       >
         <TenantUsageTable rows={tenantUsageRows(tenantUsage)} />
       </PageSection>
@@ -142,12 +142,12 @@ export default async function UsagePage() {
       <PageSection
         id="embed-chat-usage-heading"
         title="Embedded chat"
-        description={`${monthLabel(embedChat.currentMonth)} · UTC · most tokens first`}
+        description={`${monthLabel(embedChat.currentMonth)} · UTC`}
       >
         <div
           role="group"
           aria-label="Embedded chat summary"
-          className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
           <Metric
             label="Counted tokens"

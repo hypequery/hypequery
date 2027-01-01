@@ -3,12 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnswerSourceProvider, ChartSkeleton, type AnswerSource, type Row } from "../../index";
 import { useDashboardSource } from "../source";
+import { Button } from "../../button";
 import { Segmented } from "./option-controls";
 import { TileSqlView } from "./tile-sql-view";
 import type { AnalysisTile, ChartDisplay } from "../lib/document";
 import { chartWithModel } from "../lib/chart-labels";
 import type { DashboardDatasetFields } from "../lib/field-catalog";
-import type { DashboardFilters } from "../lib/tile-query";
+import { periodDays } from "../lib/date-range";
+import {
+  zoomsDateRange,
+  type DashboardDatasetFilters,
+  type DashboardFilters,
+} from "../lib/tile-query";
 import { TileData } from "../tile-body";
 import { tileRunKey } from "../use-tile-result";
 import { isEmptyQuery } from "./tile-draft";
@@ -26,7 +32,8 @@ export function TilePreview({
   tile,
   source,
   blocked,
-  view,
+  view: dashboardView,
+  filters,
   fields,
   defaults,
   onRows,
@@ -44,12 +51,22 @@ export function TilePreview({
   blocked: string | null;
   /** The dashboard's filters as the viewer sees them: the preview runs as the grid will. */
   view?: DashboardFilters | undefined;
+  /** The dataset's filters: with a date filter, dragging across the preview zooms it. */
+  filters?: DashboardDatasetFilters | undefined;
 }) {
   const { answers, compileTile } = useDashboardSource();
   // The SQL the tile runs, for a host that lets the viewer see it and previews on its server.
   const offersSql = Boolean(compileTile) && !source;
   const [showing, setShowing] = useState<"chart" | "sql">("chart");
   const sql = offersSql && showing === "sql";
+  // The days dragged across: a look at the preview, never saved with the tile.
+  const [days, setDays] = useState<{ from: string; to: string } | null>(null);
+  const zooms = !source && zoomsDateRange(filters, tile);
+  const zoomed = zooms ? days : null;
+  const view = useMemo(
+    () => (zoomed ? { filters: [], ...dashboardView, dateRange: zoomed } : dashboardView),
+    [zoomed, dashboardView],
+  );
   const key = JSON.stringify(tile);
   const runnable = !blocked && !isEmptyQuery(tile.query);
   // The tile the preview runs: the draft once it stops changing, never an empty or broken one.
@@ -92,11 +109,19 @@ export function TilePreview({
             {...(source
               ? { source: { query: shown.query } }
               : { run: { kind: "preview" as const, display: defaults, view } })}
+            {...(zooms
+              ? {
+                  onZoom: (from, to, grain) => {
+                    const range = periodDays(from, to, grain);
+                    if (range) setDays(range);
+                  },
+                }
+              : {})}
             {...(onRows ? { onRows } : {})}
           />
         </AnswerSourceProvider>
       ) : null,
-    [shown, chart, pending, source, answers, defaults, onRows, view],
+    [shown, chart, pending, source, answers, defaults, onRows, view, zooms],
   );
   return (
     <section
@@ -104,9 +129,22 @@ export function TilePreview({
       className="flex min-h-[260px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
       <header className="flex min-w-0 items-center justify-between gap-3 px-3.5 pt-3">
-        <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
-        {offersSql ? (
-          <div className="shrink-0">
+        {tile.hideTitle ? null : (
+          <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {zoomed ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7"
+              onClick={() => setDays(null)}
+            >
+              Reset zoom
+            </Button>
+          ) : null}
+          {offersSql ? (
             <Segmented
               label="Preview"
               value={showing}
@@ -116,8 +154,8 @@ export function TilePreview({
               ]}
               onChange={(next) => setShowing(next ?? "chart")}
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
       {sql && !blocked && !isEmptyQuery(tile.query) ? (
         <div className="min-w-0 flex-1 px-3.5 pt-2 pb-3">

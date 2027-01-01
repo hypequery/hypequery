@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { CardDescription } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/info-tip";
 import { cn } from "@/lib/utils";
 
 /** A page's content: the full width of the pane; long forms set their own reading width. */
@@ -13,10 +14,14 @@ export function PageContent({ className, ...props }: ComponentProps<"div">) {
  */
 export function PageHeader({
   title,
+  info,
   description,
   actions,
 }: {
   title: string;
+  /** The longer explanation, behind an info icon beside the title. */
+  info?: ReactNode;
+  /** One short line in view; anything longer belongs in `info`. */
   description?: ReactNode;
   /** Beside the title, at the right: e.g. links to the docs. */
   actions?: ReactNode;
@@ -24,7 +29,10 @@ export function PageHeader({
   return (
     <header className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+        <div className="flex items-center gap-1.5">
+          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+          {info ? <InfoTip about={title.toLowerCase()}>{info}</InfoTip> : null}
+        </div>
         {actions ? <div className="flex flex-wrap items-center gap-4">{actions}</div> : null}
       </div>
       {description ? (
@@ -41,12 +49,16 @@ export function PageHeader({
 export function SectionHeading({
   id,
   title,
+  info,
   description,
   actions,
   size = "section",
 }: {
   id?: string;
   title: string;
+  /** The longer explanation, behind an info icon beside the title. */
+  info?: ReactNode;
+  /** One short line in view; anything longer belongs in `info`. */
   description?: ReactNode;
   actions?: ReactNode;
   /** "page" when it names the page (a one-section page's only section). */
@@ -56,12 +68,15 @@ export function SectionHeading({
     <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
       {/* basis-56: on narrow screens the actions wrap below instead of squeezing the title. */}
       <div className="min-w-0 flex-1 basis-56">
-        <h2
-          id={id}
-          className={cn("font-semibold text-foreground", size === "page" ? "text-xl" : "text-lg")}
-        >
-          {title}
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2
+            id={id}
+            className={cn("font-semibold text-foreground", size === "page" ? "text-xl" : "text-lg")}
+          >
+            {title}
+          </h2>
+          {info ? <InfoTip about={title.toLowerCase()}>{info}</InfoTip> : null}
+        </div>
         {description ? (
           <CardDescription className="mt-1 text-base leading-relaxed">
             {description}
@@ -76,6 +91,7 @@ export function SectionHeading({
 export function PageSection({
   id,
   title,
+  info,
   description,
   actions,
   size = "page",
@@ -83,6 +99,9 @@ export function PageSection({
 }: {
   id: string;
   title: string;
+  /** The longer explanation, behind an info icon beside the title. */
+  info?: ReactNode;
+  /** One short line in view; anything longer belongs in `info`. */
   description?: ReactNode;
   actions?: ReactNode;
   /** "section" under a page's own PageHeader; by default the section names the page. */
@@ -99,6 +118,7 @@ export function PageSection({
       <SectionHeading
         id={id}
         title={title}
+        info={info}
         description={description}
         actions={actions}
         size={size}

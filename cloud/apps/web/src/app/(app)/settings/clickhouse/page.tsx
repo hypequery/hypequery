@@ -26,7 +26,7 @@ export default async function ClickHouseSettingsPage() {
         description={
           connection?.origin === "upload"
             ? "Files you've uploaded. Each loads as a table."
-            : "The database your data models query. Changes are tested before they are saved."
+            : "The database your data models query."
         }
       >
         {manage ? (

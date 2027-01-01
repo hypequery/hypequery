@@ -133,8 +133,7 @@ export function KeyAccessFields({
           ) : null}
           {unusedNames.length ? (
             <p className="text-warning">
-              No published dataset uses <span className="font-mono">{list(unusedNames)}</span>, so
-              it grants nothing until a release asks for it.
+              No published dataset uses <span className="font-mono">{list(unusedNames)}</span>.
             </p>
           ) : null}
         </div>

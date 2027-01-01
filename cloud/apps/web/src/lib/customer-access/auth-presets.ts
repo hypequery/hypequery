@@ -37,8 +37,6 @@ export interface AuthPreset {
   readonly fields: readonly AuthPresetField[];
   /** Where the audience and tenant claim come from, in the provider's terms. */
   readonly note: string;
-  /** How the member's frontend gets the token to send, for the agent prompt. */
-  readonly getToken: string;
   readonly build: (values: Readonly<Record<string, string>>) => AuthPresetValues;
 }
 
@@ -67,7 +65,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
       },
     ],
     note: "Clerk session tokens carry no audience or organization claim by default. Create a JWT template named hypequery with an aud claim matching the audience below and org_id set to {{org.id}}. Never take the customer from user-editable metadata (unsafe_metadata).",
-    getToken: 'const token = await getToken({ template: "hypequery" }); // useAuth() from Clerk',
     build: (values) => {
       const issuer = `https://${or(values.frontendApi && bareHost(values.frontendApi), "instance")}`;
       return {
@@ -85,8 +82,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
     label: "Auth0",
     fields: [{ key: "domain", label: "Auth0 domain", placeholder: "acme.us.auth0.com" }],
     note: "The audience is your Auth0 API's identifier. With Auth0 Organizations, tokens carry org_id; otherwise add a namespaced claim (like https://acme.com/org_id) in a post-login Action, read from app_metadata: users can change their own user_metadata. Auth0 API tokens last 24 hours by default; shorten that and the lifetime below to match.",
-    getToken:
-      "const token = await getAccessTokenSilently({ authorizationParams: { audience: AUDIENCE } }); // useAuth0()",
     build: (values) => {
       const issuer = `https://${or(values.domain && bareHost(values.domain), "tenant.auth0.com")}/`;
       return {
@@ -105,7 +100,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
     label: "Supabase",
     fields: [{ key: "projectRef", label: "Project ref", placeholder: "abcdefghijklmnopqrst" }],
     note: "Use asymmetric JWT signing keys (Project settings › JWT keys); legacy HS256 secrets can't be checked against a public key set. Add tenant_id to the access token with a custom access token hook that reads it from your own tables, never from user_metadata, which users can change themselves.",
-    getToken: "const token = (await supabase.auth.getSession()).data.session?.access_token;",
     build: (values) => {
       const issuer = `https://${or(values.projectRef && bareHost(values.projectRef).replace(/\.supabase\.co$/, ""), "ref")}.supabase.co/auth/v1`;
       return {
@@ -127,7 +121,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
       { key: "clientId", label: "App client ID", placeholder: "1h57kf5cpq17m0eml12EXAMPLE" },
     ],
     note: "Send the ID token: its audience is the app client ID (access tokens have none). Store the customer in a custom attribute such as custom:tenant_id, and remove it from the app client's writable attributes: users can otherwise change it themselves and read another customer's rows.",
-    getToken: "const token = (await fetchAuthSession()).tokens?.idToken?.toString(); // Amplify",
     build: (values) => {
       const issuer = `https://cognito-idp.${or(values.region, "region")}.amazonaws.com/${or(values.userPoolId, "userPoolId")}`;
       return {
@@ -145,7 +138,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
     label: "Firebase",
     fields: [{ key: "projectId", label: "Project ID", placeholder: "acme-prod" }],
     note: "Firebase ID tokens use your project ID as the audience. Set tenant_id as a custom claim with the Admin SDK (setCustomUserClaims).",
-    getToken: "const token = await getAuth().currentUser?.getIdToken();",
     build: (values) => {
       const projectId = or(values.projectId, "projectId");
       return {
@@ -164,7 +156,6 @@ export const AUTH_PRESETS: Readonly<Record<AuthPresetId, AuthPreset>> = {
     label: "Custom",
     fields: [],
     note: "Any provider that signs tokens with RS, PS, ES or EdDSA keys published at a public https JWKS URL.",
-    getToken: "const token = /* your provider's signed-in user token */;",
     build: () => ({
       issuer: "",
       jwksUri: "",

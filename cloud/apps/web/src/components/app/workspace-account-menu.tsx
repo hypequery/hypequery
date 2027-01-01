@@ -1,10 +1,6 @@
 "use client";
 import { useState } from "react";
-import {
-  RiDownload2Line as Download,
-  RiExternalLinkLine as ExternalLink,
-  RiLogoutBoxRLine as LogOut,
-} from "@remixicon/react";
+import { RiDownload2Line as Download, RiLogoutBoxRLine as LogOut } from "@remixicon/react";
 import { IconButton, Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { resetAnalytics } from "@/lib/analytics/browser";
@@ -22,14 +18,11 @@ import type { AvailableUpdate } from "@/lib/self-hosted/update-check";
 export function WorkspaceAccountMenu({
   userEmail,
   cli = false,
-  hostedOffer,
   update,
 }: {
   userEmail: string;
   /** Lists CLI sign-ins, for roles that may sign the CLI in. */
   cli?: boolean;
-  /** On a self-hosted instance: where to ask us to host it. */
-  hostedOffer?: string;
   /** On a self-hosted instance, for Admins: a newer release. */
   update?: AvailableUpdate;
 }) {
@@ -91,20 +84,6 @@ export function WorkspaceAccountMenu({
               <a href={update.notesUrl} target="_blank" rel="noreferrer">
                 <Download />
                 Update to {update.version}
-              </a>
-            </Button>
-          ) : null}
-          {hostedOffer ? (
-            <Button
-              asChild
-              size="sm"
-              variant="ghost"
-              role="menuitem"
-              className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-base font-normal [&_svg]:size-3.5"
-            >
-              <a href={hostedOffer} target="_blank" rel="noreferrer">
-                <ExternalLink />
-                Hosted hypequery
               </a>
             </Button>
           ) : null}

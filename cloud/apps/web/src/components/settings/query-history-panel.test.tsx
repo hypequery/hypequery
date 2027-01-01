@@ -2,7 +2,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { QueryHistoryPanel } from "./query-history-panel";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -113,5 +116,5 @@ it("locks consent while inspecting, and doesn't show a save as inspecting", asyn
   expect(inspect().textContent).not.toContain("Inspecting");
   expect(inspect().disabled).toBe(true);
   finishSave();
-  await vi.waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Turned off and cleared"));
 });

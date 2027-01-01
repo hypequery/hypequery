@@ -20,7 +20,6 @@ import { oauthIssuer } from "@/lib/mcp-oauth/metadata";
 import { listConnectedClickHouseProjectIds } from "@/lib/clickhouse/connection-store";
 import { countOpenInbox } from "@/lib/assistant/inbox";
 import { serverEnvironment } from "@/lib/config/server-environment";
-import { hostedOfferUrl } from "@/lib/self-hosted/hosted-offer";
 import { availableUpdate } from "@/lib/self-hosted/update-check";
 import { updateStore } from "@/lib/self-hosted/update-store";
 
@@ -93,7 +92,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       userEmail={session.user.email}
       inboxCount={inboxCount}
       feedbackEnabled={serverEnvironment().betaFeedbackEnabled}
-      hostedOffer={hostedOfferUrl() ?? undefined}
       update={update ?? undefined}
       customerOrigin={customerEndpointOrigin(deploymentTarget.project.endpointSlug)}
       memberMcp={issuer ? memberMcpUrl(issuer, appMcpOrigin()) : undefined}

@@ -12,7 +12,7 @@ export type UsageTenantCell = {
   readonly name: string;
   /** Shown beside a named tenant. */
   readonly key: string | null;
-  /** Members and unscoped keys: a muted "No tenant" row. */
+  /** Members and unscoped keys: a muted "No customer" row. */
   readonly unscoped?: boolean;
 };
 
@@ -67,7 +67,7 @@ function count<T extends RowData>(
 
 const tenantColumn = <T extends { tenant: UsageTenantCell }>(): ColumnDef<T> => ({
   id: "tenant",
-  header: "Tenant",
+  header: "Customer",
   cell: ({ row }) => <Tenant tenant={row.original.tenant} />,
 });
 
@@ -109,8 +109,8 @@ export function TenantUsageTable({ rows }: { rows: readonly TenantUsageRow[] }) 
       data={rows}
       pageSize={25}
       getRowId={(row) => row.id}
-      ariaLabel="Executions by tenant"
-      emptyMessage="No tenant has connected or queried this month."
+      ariaLabel="Executions by customer"
+      emptyMessage="No customer has connected or queried this month."
     />
   );
 }
@@ -122,7 +122,7 @@ export function EmbedChatUsageTable({ rows }: { rows: readonly EmbedChatUsageRow
       data={rows}
       pageSize={25}
       getRowId={(row) => row.id}
-      ariaLabel="Embedded chat by tenant"
+      ariaLabel="Embedded chat by customer"
       emptyMessage="No embedded chat messages this month."
     />
   );

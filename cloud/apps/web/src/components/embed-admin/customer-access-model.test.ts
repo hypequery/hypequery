@@ -10,7 +10,7 @@ const credential = (overrides: Partial<ApiCredential>): ApiCredential => ({
   roles: [],
   scopes: [],
   tenantAuthority: { kind: "bound", tenants: ["acme"] },
-  tokenPrefix: "hq_",
+  tokenPrefix: "hq_…",
   createdAt: "2026-11-01T00:00:00.000Z",
   expiresAt: null,
   lastUsedAt: null,

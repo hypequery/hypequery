@@ -243,4 +243,37 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(pane().queryByRole("button", { name: "Created" })).toBeNull();
     expect(pane().getByRole("button", { name: "Region" })).toBeTruthy();
   });
+
+  it("groups by day when its date is picked, not by the moment", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open([{ ...fields[0]!, timeKeys: [{ name: "createdAt", label: "Created" }] }]);
+    await actor.click(pane().getByRole("button", { name: "Created" }));
+    expect(picked()).toEqual(["Created"]);
+    expect(pane().getByText("By day")).toBeTruthy();
+    await actor.click(pane().getByRole("button", { name: "Created" }));
+    expect(pane().queryByText("By day")).toBeNull();
+  });
+
+  it("saves from beside the breadcrumb, without the tile's title when it is removed", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open();
+    const header = document.querySelector<HTMLElement>('[data-slot="pane-header"]')!;
+    const save = within(header).getByRole("button", { name: "Add tile" });
+    expect(within(header).getByRole("button", { name: "Cancel" })).toBeTruthy();
+    await actor.click(pane().getByRole("button", { name: "Revenue" }));
+    const preview = within(screen.getByRole("region", { name: "Preview" }));
+    expect(preview.getByRole("heading", { name: "Revenue" })).toBeTruthy();
+    await actor.click(screen.getByRole("button", { name: "Remove title from the tile" }));
+    expect(preview.queryByRole("heading", { name: "Revenue" })).toBeNull();
+
+    await actor.click(save);
+    const saved = vi
+      .mocked(fetch)
+      .mock.calls.map(([, init]) => String(init?.body ?? ""))
+      .find((body) => body.includes('"tiles"'));
+    // It keeps its name for menus, downloads and screen readers.
+    expect(JSON.parse(saved!)).toMatchObject({
+      document: { tiles: [{ title: "Revenue", hideTitle: true }] },
+    });
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormStatus } from "@/components/ui/form-status";
@@ -11,9 +12,9 @@ import { useAsyncAction } from "@/lib/client/use-async-action";
 export function SecondsSettingForm({
   id,
   label,
-  hint,
+  info,
   invalidHint,
-  savedText,
+  savedToast,
   defaultSeconds,
   min,
   max,
@@ -23,10 +24,12 @@ export function SecondsSettingForm({
 }: {
   id: string;
   label: string;
-  hint: string;
-  /** Replaces the hint while the value is out of range. */
+  /** What it does, behind an info icon beside the label. */
+  info: string;
+  /** Shown while the value is out of range. */
   invalidHint: string;
-  savedText: string;
+  /** A few words for the toast: "Query time saved". */
+  savedToast: string;
   /** What blank means, shown as the placeholder. */
   defaultSeconds: number;
   min: number;
@@ -38,7 +41,6 @@ export function SecondsSettingForm({
 }) {
   const [saved, setSaved] = useState(seconds);
   const [text, setText] = useState(seconds === null ? "" : String(seconds));
-  const [justSaved, setJustSaved] = useState(false);
   const saving = useAsyncAction({ fallback: "Could not save. Try again." });
   const next = text.trim() === "" ? null : Number(text);
   const invalid = next !== null && (!Number.isInteger(next) || next < min || next > max);
@@ -49,7 +51,7 @@ export function SecondsSettingForm({
     void saving.run(async () => {
       await save(next);
       setSaved(next);
-      setJustSaved(true);
+      toast.success(savedToast);
     });
   }
 
@@ -61,7 +63,7 @@ export function SecondsSettingForm({
         submit();
       }}
     >
-      <Field id={id} label={label} hint={invalid ? invalidHint : hint}>
+      <Field id={id} label={label} info={info} hint={invalid ? invalidHint : null}>
         <Input
           id={id}
           inputMode="numeric"
@@ -71,7 +73,6 @@ export function SecondsSettingForm({
           aria-invalid={invalid || undefined}
           onChange={(event) => {
             setText(event.target.value);
-            setJustSaved(false);
             saving.reset();
           }}
         />
@@ -87,7 +88,7 @@ export function SecondsSettingForm({
           >
             Save
           </Button>
-          <FormStatus error={saving.error} success={justSaved ? savedText : null} />
+          <FormStatus error={saving.error} />
         </div>
       ) : (
         <p className="text-base text-text-dim">

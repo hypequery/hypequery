@@ -72,7 +72,6 @@ export default async function DashboardsPage() {
       dashboards={summaries}
       canEdit
       chat={chat}
-      canEditTheme={can(role, "deployment:publish")}
       canDeleteAll={can(role, "organization:manage")}
       theme={theme}
     />

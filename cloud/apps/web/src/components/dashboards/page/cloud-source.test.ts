@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AnalysisTile } from "@hypequery/embed/internal/dashboard";
-import { fetchTile } from "./cloud-source";
+import { cloudDashboardSource, fetchTile } from "./cloud-source";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,5 +35,34 @@ describe("a tile's request in the app", () => {
     );
     expect(error).toBeInstanceOf(Error);
     expect((error as { busy?: unknown }).busy).toBeUndefined();
+  });
+});
+
+describe("version history in the app", () => {
+  const { versions } = cloudDashboardSource(true);
+
+  it("lists the saved versions and reads one's document", async () => {
+    const fetched = vi.fn(async (url: string) =>
+      Response.json(
+        url.endsWith("/versions")
+          ? { versions: [{ revision: 2, author: "assistant", createdAt: "2026-10-27T09:00:00Z" }] }
+          : { version: { revision: 2, document: { title: "Before" } } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetched);
+    expect((await versions!.list("d1")).map((version) => version.revision)).toEqual([2]);
+    expect(await versions!.read("d1", 2)).toEqual({ title: "Before" });
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      "/api/dashboards/d1/versions",
+      "/api/dashboards/d1/versions/2",
+    ]);
+  });
+
+  it("says why when they can't be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "Only its owner can." }, { status: 403 })),
+    );
+    await expect(versions!.list("d1")).rejects.toThrow("Only its owner can.");
   });
 });

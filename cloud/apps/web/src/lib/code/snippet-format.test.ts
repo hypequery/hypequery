@@ -2,12 +2,6 @@ import { parseProtocolIdentifier, validateProtocolSchema } from "@hypequery/prot
 import { format } from "prettier";
 import { describe, expect, it } from "vitest";
 
-import {
-  backendQuerySnippet,
-  browserQuerySnippet,
-  expressTokenRouteSnippet,
-  nextTokenRouteSnippet,
-} from "@/lib/customer-access/token-snippets";
 import { createReactSample, createTypeScriptSample } from "@/lib/api-explorer/model";
 import { reactSetupSteps, type ConnectAccessMode } from "@/lib/connect/react-setup";
 import { TYPESCRIPT_CLOUD_PUBLICATION } from "@/lib/deployments/cloud-publication-source";
@@ -62,21 +56,6 @@ const snippets: [string, string][] = [
     createTypeScriptSample(endpoint, "/api/gateway/acme/production/execute"),
   ],
   ["API explorer React", createReactSample(endpoint)],
-  ["Next.js token route", nextTokenRouteSnippet({ customerOrigin: ORIGIN, permissionSet: "all" })],
-  [
-    "Express token route",
-    expressTokenRouteSnippet({ customerOrigin: ORIGIN, permissionSet: "all" }),
-  ],
-  ["Server query", backendQuerySnippet({ customerOrigin: ORIGIN, path: PATH, body: BODY })],
-  [
-    "Browser query",
-    browserQuerySnippet({
-      customerOrigin: ORIGIN,
-      path: PATH,
-      body: BODY,
-      getToken: "const token = await getToken();",
-    }),
-  ],
   ["App publication", TYPESCRIPT_CLOUD_PUBLICATION],
   ...([null, "jwt", "minted", "backend"] as ConnectAccessMode[]).flatMap((mode) =>
     reactSetupSteps(

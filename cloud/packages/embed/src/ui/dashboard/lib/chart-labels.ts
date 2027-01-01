@@ -1,6 +1,7 @@
 import type { AnalysisTile, ChartDisplay, ChartSpec } from "./document";
 import type { DashboardDatasetFields } from "./field-catalog";
 import { calculationLabels } from "./calculations";
+import { formatsByColumn, withOwnTop } from "./chart-look";
 import { transformFormats } from "./transforms";
 
 type ValueFormat = NonNullable<ChartSpec["format"]>;
@@ -29,7 +30,7 @@ export function chartWithModel(
   defaults?: ChartDisplay,
 ): ChartSpec {
   const { query } = tile;
-  const chart = withDisplayDefaults(tile.chart, defaults);
+  const chart = withOwnTop(formatsByColumn(withDisplayDefaults(tile.chart, defaults), query), tile);
   const catalog = fields?.find((entry) => entry.dataset === tile.dataset);
   const measures = query.measures ?? [];
   const used = [
@@ -67,17 +68,15 @@ export function chartWithModel(
   if (query.by && !chart.labels?.period) labels.period = GRAIN_LABELS[query.by];
 
   const formats: Record<string, ValueFormat> = {};
-  for (const [index, name] of measures.entries()) {
+  for (const name of measures) {
     const format = catalog?.measures.find((measure) => measure.name === name)?.format;
-    // The chart's own `format` is its first measure's.
-    if (!format || chart.formats?.[name] || (index === 0 && chart.format)) continue;
+    if (!format || chart.formats?.[name]) continue;
     formats[name] = format;
   }
   // Columns a transform or calculation adds read as the measures they come from
   // (revenue_current, revenue_previous), a change with its sign.
   if (query.transforms?.length || query.calculations?.length) {
-    const first = measures[0] && chart.format ? { [measures[0]]: chart.format } : {};
-    const from = { ...formats, ...first, ...chart.formats };
+    const from = { ...formats, ...chart.formats };
     // What a chart chosen without the model's formats carries for them, which the model's replace.
     const plain = transformFormats(query, {});
     for (const [name, format] of Object.entries(transformFormats(query, from))) {
@@ -103,20 +102,52 @@ export function chartWithModel(
   };
 }
 
+/**
+ * The chart a tile's run drew (a comparison adds columns to it), in the tile's
+ * look as it is now. A change to the look alone never runs the tile again, so
+ * the run's own copy of it may be out of date. From the run come the columns,
+ * and the names and formats of those the tile itself doesn't have.
+ */
+export function inLookOf(ran: ChartSpec, own: ChartSpec): ChartSpec {
+  const added = (entries: Readonly<Record<string, unknown>> | undefined) =>
+    Object.fromEntries(
+      Object.entries(entries ?? {}).filter(
+        ([field]) => ran.previous?.[field] || (ran.y?.includes(field) && !own.y?.includes(field)),
+      ),
+    );
+  const labels = { ...added(ran.labels), ...own.labels } as ChartSpec["labels"];
+  const formats = { ...added(ran.formats), ...own.formats } as ChartSpec["formats"];
+  const { type, x, y, series, compare, previous, additive } = ran;
+  return {
+    ...own,
+    type,
+    ...(x ? { x } : {}),
+    ...(y ? { y } : {}),
+    ...(series ? { series } : {}),
+    ...(compare ? { compare } : {}),
+    ...(previous ? { previous } : {}),
+    ...(additive ? { additive } : {}),
+    ...(Object.keys(labels!).length ? { labels } : {}),
+    ...(Object.keys(formats!).length ? { formats } : {}),
+  };
+}
+
 /** A chart with the dashboard's display defaults under its own options. */
 export function withDisplayDefaults(
   chart: ChartSpec,
   defaults: ChartDisplay | undefined,
 ): ChartSpec {
   if (!defaults || !Object.keys(defaults).length) return chart;
-  return {
-    ...chart,
-    display: {
-      ...defaults,
-      ...chart.display,
-      ...(defaults.colors || chart.display?.colors
-        ? { colors: { ...defaults.colors, ...chart.display?.colors } }
-        : {}),
-    },
-  };
+  return { ...chart, display: displayOver(defaults, chart.display) };
+}
+
+/** A chart's own display options over its dashboard's: each axis and the colours option by option. */
+export function displayOver(
+  defaults: ChartDisplay | undefined,
+  own: ChartDisplay | undefined,
+): ChartDisplay {
+  const parts = (["xAxis", "yAxis", "y2Axis", "colors"] as const).flatMap((key) =>
+    defaults?.[key] && own?.[key] ? [[key, { ...defaults[key], ...own[key] }]] : [],
+  );
+  return { ...defaults, ...own, ...Object.fromEntries(parts) };
 }

@@ -12,6 +12,7 @@ import type { EventTile } from "./lib/event-tile";
 import type { DashboardDatasetFields } from "./lib/field-catalog";
 import type { DashboardDatasetFilters } from "./lib/filter-catalog";
 import type { DashboardSource } from "./source";
+import { BARE_HEADER, SPANS } from "./dashboard-tile";
 import { EventTileEditor } from "./tile-editor/event-tile-editor";
 
 /**
@@ -21,13 +22,6 @@ import { EventTileEditor } from "./tile-editor/event-tile-editor";
  * dashboard's filters and date range don't narrow it: the operation carries
  * its own bounded range, which the tile's note says.
  */
-
-const SPANS: Record<1 | 2 | 3 | 4, string> = {
-  1: "col-span-1",
-  2: "col-span-1 @lg:col-span-2",
-  3: "col-span-1 @lg:col-span-2 @3xl:col-span-3",
-  4: "col-span-1 @lg:col-span-2 @3xl:col-span-4",
-};
 
 export function EventDashboardTile({
   tile,
@@ -68,6 +62,7 @@ export function EventDashboardTile({
     enabled: visible,
   });
   const height = tile.layout?.h === 2 ? 440 : 220;
+  const bare = Boolean(tile.hideTitle) && !hasDashboardFilters;
   return (
     <section
       ref={setElement}
@@ -80,9 +75,11 @@ export function EventDashboardTile({
         SPANS[tile.layout?.w ?? 2],
       )}
     >
-      <header className="flex items-start gap-1 px-3.5 pt-3">
+      <header className={cn("flex items-start gap-1 px-3.5 pt-3", bare && BARE_HEADER)}>
         <div className="flex min-h-7 min-w-0 flex-1 flex-col justify-center">
-          <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
+          {tile.hideTitle ? null : (
+            <h3 className="truncate text-lg font-semibold text-foreground">{tile.title}</h3>
+          )}
           {hasDashboardFilters ? (
             <p className="truncate text-xs text-muted-foreground">
               {tile.operation.kind === "funnel" ? "Funnel" : "Retention"} keeps its own range and
@@ -115,7 +112,7 @@ export function EventDashboardTile({
           </IconButton>
         ) : null}
       </header>
-      <div className="min-w-0 flex-1 bg-card px-3.5 pt-2 pb-3">
+      <div className={cn("min-w-0 flex-1 bg-card px-3.5 pb-3", bare ? "pt-3" : "pt-2")}>
         {loading ? (
           <ChartSkeleton type={tile.operation.kind === "funnel" ? "funnel" : "heatmap"} />
         ) : error || !rows ? (

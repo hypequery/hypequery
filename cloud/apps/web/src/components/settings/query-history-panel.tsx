@@ -3,12 +3,14 @@ import { CopyableCodeBlock } from "@/components/ui/copyable-code-block";
 import { DocumentSkeleton } from "@/components/ui/document-skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { HistoryConsent, QueryHistoryReport } from "@hypequery/onboard-engine/query-history";
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { requestJson, withJson } from "@/lib/client/fetch";
 import { draftFetch } from "@/lib/semantic-draft/client/fetch";
+import { InfoTip } from "@/components/ui/info-tip";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
 const CONSENT = "/api/clickhouse/query-history";
@@ -22,10 +24,9 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
   const [revision, setRevision] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   // Saving consent and inspecting are separate requests: neither ends the other's lock.
-  const saving = useAsyncAction({ fallback: "Could not save consent." });
+  const saving = useAsyncAction({ fallback: "Could not save." });
   const inspecting = useAsyncAction({ fallback: "Could not inspect queries." });
   const error = loadError ?? saving.error ?? inspecting.error;
-  const [saved, setSaved] = useState(false);
   useEffect(() => {
     let active = true;
     async function load() {
@@ -57,7 +58,6 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
   }, [draftId]);
   function save(on: boolean) {
     if (!consent) return;
-    setSaved(false);
     inspecting.reset();
     return saving.run(async () => {
       try {
@@ -71,7 +71,7 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
         );
         setConsent(result.consent);
         setReport(null);
-        setSaved(true);
+        toast.success(on ? "Turned on" : "Turned off and cleared");
         if (draftId) {
           const current = await draftFetch(draftId, "/api/semantic-draft/query-history", {
             cache: "no-store",
@@ -107,14 +107,22 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
     );
   return (
     <section aria-label="Query history" className="space-y-4 text-base">
-      <h4 className="text-lg font-semibold text-foreground">Learn from recent queries</h4>
-      <p className="text-muted-foreground">
-        While it sets up and edits your data model, the assistant can read the shape of up to 250
-        recent SELECT queries on your database (from <code>system.query_log</code>) to see which
-        tables, columns, filters and joins your team uses. Values are removed and queries touching
-        personal data are dropped; the raw queries never reach it. It treats what it learns as hints
-        to check, never as proof. Turning this off clears what was learned.
-      </p>
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5">
+          <h4 className="text-lg font-semibold text-foreground">Learn from recent queries</h4>
+          <InfoTip about="learning from recent queries">
+            While it sets up and edits your data model, the assistant can read the shape of up to
+            250 recent SELECT queries on your database (from <code>system.query_log</code>) to see
+            which tables, columns, filters and joins your team uses. Queries touching personal data
+            are dropped. It treats what it learns as hints to check, never as proof.
+          </InfoTip>
+        </div>
+        {/* What consent covers stays in view. */}
+        <p className="text-muted-foreground">
+          The assistant sees which tables and columns are used, never the values. Turning this off
+          clears what it learned.
+        </p>
+      </div>
       <label className="flex items-center gap-2">
         <Checkbox
           checked={enabled}
@@ -127,11 +135,6 @@ export function QueryHistoryPanel({ draftId }: { draftId?: string }) {
         Learn from recent queries
       </label>
       {!canManage && consent && <p>Ask an admin to change this setting.</p>}
-      {saved && (
-        <p role="status" className="text-muted-foreground">
-          {enabled ? "On." : "Off. What was learned has been cleared."}
-        </p>
-      )}
       {draftId && (
         <Button
           size="sm"

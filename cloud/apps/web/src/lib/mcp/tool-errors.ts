@@ -1,3 +1,4 @@
+import { failureText } from "@/lib/execution/failure-text";
 import {
   MCPToolError,
   classifyMCPToolError,
@@ -86,7 +87,7 @@ export function hostedToolError(failure: HostedToolFailure): ToolResult {
   // The wait and the relist go in the envelope's own fields (read by
   // `@hypequery/agent` and Python `hypequery.agent`) and stay in the message
   // for clients that only show text. `reason` is the gateway's stable code.
-  const error = new MCPToolError(code, `${failure.message}${retryHint(failure)}`, {
+  const error = new MCPToolError(code, `${failureText(failure)}${retryHint(failure)}`, {
     ...(category === undefined ? {} : { category }),
     retryable: failure.retryable,
     correctable: failure.category === "input-invalid" || failure.category === "not-found",

@@ -27,7 +27,7 @@ it("names added, changed, renamed and removed tiles", () => {
   const before = doc([tile("a", "Revenue"), tile("b", "Orders", "orders"), tile("c", "AOV")]);
   const after = doc([tile("a", "Revenue", "net_revenue"), tile("b", "Order count", "orders")]);
   expect(describeDashboardChange(before, after)).toEqual([
-    { kind: "~", text: "Tile: Revenue" },
+    { kind: "~", text: "Tile: Revenue (data)" },
     { kind: "~", text: 'Renamed tile "Orders" to "Order count"' },
     { kind: "-", text: "Tile: AOV" },
   ]);
@@ -60,4 +60,39 @@ it("names a new size alone as a resize", () => {
     { kind: "~", text: 'Renamed tile "Orders" to "Order count"' },
   ]);
   expect(describeDashboardChange(after, after)).toEqual([]);
+});
+
+it("says what changed on a tile, and that a funnel or retention tile went", () => {
+  const before = doc([tile("a", "Revenue")], {
+    eventTiles: [{ id: "event-1", title: "Signup funnel" }] as never,
+  });
+  const after = doc([
+    {
+      ...tile("a", "Sales"),
+      chart: { type: "kpi", display: { legend: "none" } },
+      query: {
+        measures: ["revenue"],
+        filters: [
+          {
+            kind: "comparison",
+            operator: "eq",
+            left: { kind: "reference", name: "region" },
+            right: { kind: "literal", value: "EU" },
+          },
+        ],
+      },
+      compare: "previous-year",
+      hideTitle: true,
+      ignoreDateRange: true,
+    },
+  ]);
+  expect(describeDashboardChange(before, after).map((line) => line.text)).toEqual([
+    "Tile: Sales (its own filters, look, compared with the previous year, title hidden, which dashboard filters it takes)",
+    'Renamed tile "Revenue" to "Sales"',
+    "Tile: Signup funnel",
+  ]);
+  const line = { ...tile("a", "Revenue"), chart: { type: "table" as const } };
+  expect(describeDashboardChange(doc([tile("a", "Revenue")]), doc([line]))).toEqual([
+    { kind: "~", text: "Tile: Revenue (chart type)" },
+  ]);
 });

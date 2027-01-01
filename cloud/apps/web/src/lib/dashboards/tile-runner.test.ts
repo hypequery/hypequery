@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisTile, ChartSpec } from "@/lib/analyses/document";
+import { chartWithModel } from "./chart-labels";
 import { memoryRunner, periodOf, type MemoryDataset } from "./memory-dataset.fixture";
 import type { DashboardDatasetFilters } from "./tile-query";
 import { fittingGrain, periodSpan } from "./tile-periods";
@@ -92,6 +93,53 @@ function plan(
   };
   return { input, runner };
 }
+
+describe("a chart's own top N", () => {
+  const top = (query: Partial<AnalysisTile["query"]>, display?: ChartSpec["display"]) => {
+    const tile = {
+      id: "t",
+      title: "T",
+      dataset: "orders",
+      query: { dimensions: ["customer"], measures: ["revenue", "orders"], ...query },
+      chart: { type: "bar" as const, x: "customer", ...(display ? { display } : {}) },
+    };
+    // Planned as the dashboard plans it, so the chart and the query agree on how many.
+    const { input } = plan(tile.query, chartWithModel(tile, undefined));
+    return runTile(input);
+  };
+
+  it("keeps as many as asked, past the chart's usual 15, with no Other", async () => {
+    const result = await top({ orderBy: [{ field: "revenue", direction: "desc" }], limit: 20 });
+    expect(result.rows).toHaveLength(20);
+    expect(result.rows.some((row) => row.customer === OTHER)).toBe(false);
+    expect(result.notes).toEqual([]);
+  });
+
+  it("ranks by the measure it names, not the first, however the chart then orders them", async () => {
+    const byRevenue = await top({ orderBy: [{ field: "revenue", direction: "desc" }], limit: 5 });
+    const lowest = { orderBy: [{ field: "revenue", direction: "asc" as const }], limit: 5 };
+    const bottom = await top(lowest);
+    const highest = (result: typeof bottom) =>
+      Math.max(...result.rows.map((row) => Number(row.revenue)));
+    expect(highest(bottom)).toBeLessThan(highest(byRevenue));
+    const named = (result: typeof bottom) => result.rows.map((row) => row.customer).sort();
+    // By name is how they're shown, not which are kept.
+    expect(
+      named(
+        await top(
+          { orderBy: [{ field: "revenue", direction: "desc" }], limit: 5 },
+          { order: "label" },
+        ),
+      ),
+    ).toEqual(named(byRevenue));
+  });
+
+  it("draws at most 50, saying more matched", async () => {
+    const result = await top({ orderBy: [{ field: "revenue", direction: "desc" }], limit: 200 });
+    expect(result.rows).toHaveLength(50);
+    expect(result.notes).toEqual(["The first 50; more matched."]);
+  });
+});
 
 describe("bars over a high-cardinality field", () => {
   it("draws the top 15 and an exact Other from a notIn query", async () => {
@@ -230,6 +278,20 @@ describe("splits", () => {
       const expected = sum(rows.filter((row) => row.region === region));
       expect(sum(result.rows.filter((row) => row.region === region))).toBe(expected);
     }
+  });
+
+  it("returns a split's categories largest first, as the chart draws them", async () => {
+    const drawn = async (order?: "value-asc") => {
+      const { input } = plan(
+        { dimensions: ["region", "customer"], measures: ["revenue"] },
+        { type: "bar", x: "region", series: "customer", ...(order ? { display: { order } } : {}) },
+      );
+      return [...new Set((await runTile(input)).rows.map((row) => row.region))];
+    };
+    const revenue = (region: string) => sum(rows.filter((row) => row.region === region));
+    const largest = [...REGIONS].sort((a, b) => revenue(b) - revenue(a));
+    expect(await drawn()).toEqual(largest);
+    expect(await drawn("value-asc")).toEqual(largest.reverse());
   });
 
   it("adds Other on both axes, with the corner, when both overflow", async () => {
@@ -742,6 +804,17 @@ describe("pivots with transforms", () => {
 });
 
 describe("pivots past their first page", () => {
+  it("lists each page's rows in order", async () => {
+    const { input } = plan(
+      { dimensions: ["customer", "plan"], measures: ["revenue"] },
+      { type: "pivot", x: "customer", series: "plan" },
+      { request: { page: { offset: 25, limit: 25 } } },
+    );
+    const listed = [...new Set((await runTile(input)).rows.map((row) => String(row.customer)))];
+    const all = [...new Set(rows.map((row) => String(row.customer)))].sort();
+    expect(listed).toEqual(all.slice(25, 50));
+  });
+
   it("totals every row, not the page's, when the pivot has no split", async () => {
     const { input } = plan(
       { dimensions: ["customer"], measures: ["revenue", "orders"] },

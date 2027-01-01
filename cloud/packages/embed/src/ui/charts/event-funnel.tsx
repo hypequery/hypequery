@@ -1,5 +1,5 @@
 "use client";
-import { formatPeriod, formatValue, type TimeGrain } from "../../format";
+import { formatPeriod, formatValue, periodTicks, type TimeGrain } from "../../format";
 import {
   funnelResult,
   stepLabel,
@@ -232,6 +232,7 @@ function FunnelTrend({
     plot.left + (cohorts.length > 1 ? (index / (cohorts.length - 1)) * inner.w : inner.w / 2);
   const y = (value: number) => plot.top + inner.h - (value / max) * inner.h;
   const label = (cohort: string) => formatPeriod(cohort, grain);
+  const tick = periodTicks(cohorts, grain);
   const lastStep = result.steps.at(-1) ?? "";
   return (
     <figure
@@ -278,7 +279,7 @@ function FunnelTrend({
               fontSize={10}
               fill="currentColor"
             >
-              {label(cohort)}
+              {tick(cohort)}
             </text>
           ) : null,
         )}

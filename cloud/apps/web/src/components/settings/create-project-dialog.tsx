@@ -57,7 +57,9 @@ export function CreateProjectDialog() {
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>
-          <DialogDescription>It opens ready to connect a database.</DialogDescription>
+          <DialogDescription className="sr-only">
+            It opens ready to connect a database.
+          </DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"

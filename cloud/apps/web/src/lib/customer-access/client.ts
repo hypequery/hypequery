@@ -20,13 +20,6 @@ export interface CustomerAccessView {
   };
   /** The live release, or null before the first publish. */
   readonly release: string | null;
-  readonly customerOrigin: string;
-  /** A customer-scoped dataset and a query on it, for the snippets and prompts. */
-  readonly dataset: {
-    readonly name: string;
-    readonly path: string;
-    readonly body: Readonly<Record<string, unknown>>;
-  } | null;
   /** The roles and scopes the live release's datasets ask for; null before the first publish. */
   readonly keyPolicy: KeyPolicy | null;
 }
@@ -140,11 +133,8 @@ const tenantFallback = { fallback: "Something went wrong." };
 /** The app routes the Customer access step reads and writes. */
 export const customerAccessApi = {
   read: () => requestJson<CustomerAccessView>("/api/embed/access"),
-  chooseMode: (mode: CustomerAccessMode, key?: { roles: string[]; scopes: string[] }) =>
-    requestJson<Pick<CustomerAccessView, "access"> & { token?: string }>(
-      "/api/embed/access",
-      withJson("PUT", { mode, ...(key ? { key } : {}) }),
-    ),
+  chooseMode: (mode: CustomerAccessMode) =>
+    requestJson<Pick<CustomerAccessView, "access">>("/api/embed/access", withJson("PUT", { mode })),
   readIssuer: () => requestJson<IssuerView>("/api/embed/jwt-issuer"),
   saveIssuer: (body: Record<string, unknown>) =>
     requestJson<{ issuer: NonNullable<IssuerView["issuer"]> }>(

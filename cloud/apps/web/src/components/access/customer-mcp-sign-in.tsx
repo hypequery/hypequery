@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,7 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
       });
       setSettings({ ...settings, ...saved });
       setConfiguring(false);
+      toast.success(settings?.client ? "MCP sign-in saved" : "MCP sign-in turned on");
     });
   }
 
@@ -116,6 +118,7 @@ export function CustomerMcpSignIn({ canManage }: { canManage: boolean }) {
       await customerAccessApi.removeTenantSignIn();
       setSettings({ ...settings, client: null });
       setConfirmingOff(false);
+      toast.success("MCP sign-in turned off");
     });
   }
 

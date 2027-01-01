@@ -35,6 +35,7 @@ export function DashboardTileEditor({
   onCancel,
   onDirty,
   formId,
+  actionsSlot,
   kind,
   onSaveAsMeasure,
 }: {
@@ -54,6 +55,8 @@ export function DashboardTileEditor({
   onDirty?: (dirty: boolean) => void;
   /** The form's id, so the host can save it from outside, e.g. as the page closes. */
   formId?: string;
+  /** Where Cancel and Save go, e.g. the page's header; at the form's foot when absent. */
+  actionsSlot?: HTMLElement | null;
   /** Saves a tile's filtered measure or ratio into the host's model. */
   onSaveAsMeasure?: (request: SaveAsMeasureRequest) => void;
 }) {
@@ -120,6 +123,7 @@ export function DashboardTileEditor({
           onCancel={onCancel}
           {...(onDirty ? { onDirty } : {})}
           {...(formId ? { formId } : {})}
+          actionsSlot={actionsSlot}
         />
       ) : (
         <TileEditorForm
@@ -140,6 +144,7 @@ export function DashboardTileEditor({
           onCancel={onCancel}
           {...(onDirty ? { onDirty } : {})}
           {...(formId ? { id: formId } : {})}
+          actionsSlot={actionsSlot}
           {...(onSaveAsMeasure ? { onSaveAsMeasure } : {})}
         />
       )}

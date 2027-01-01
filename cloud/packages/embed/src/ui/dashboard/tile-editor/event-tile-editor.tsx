@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   RiAddLine as Add,
   RiArrowDownLine as Down,
@@ -10,14 +10,6 @@ import {
 import { Button, IconButton } from "../../button";
 import { ChartSkeleton } from "../../charts/skeleton";
 import { EventAnalysisView } from "../../charts/event-analysis";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../dialog";
 import { ErrorNotice } from "../../error-notice";
 import { useEventAnalysisData } from "../../event-answer-card";
 import { Input } from "../../input";
@@ -28,6 +20,11 @@ import { cn } from "../../utils";
 import { valueLoader } from "../filters/value-loader";
 import { ValueList } from "../filters/value-list";
 import type { ValueLoader } from "../filters/types";
+import { EditorActions } from "./editor-actions";
+import { EditorDialog } from "./editor-dialog";
+import { TileTitleField } from "./tile-title-field";
+import { useDirty } from "./use-dirty";
+import { useSaveTile } from "./use-save-tile";
 import type { EventOperation, EventTile } from "../lib/event-tile";
 import {
   DEFAULT_BREAKDOWN_LIMIT,
@@ -292,11 +289,13 @@ function EventPreview({
   dataset,
   operation,
   title,
+  hideTitle,
   problem,
 }: {
   dataset: string;
   operation: EventOperation | null;
   title: string;
+  hideTitle: boolean;
   problem: string | null;
 }) {
   const { runEventTile } = useDashboardSource();
@@ -318,8 +317,12 @@ function EventPreview({
   });
   return (
     <section aria-label="Preview" className="rounded-xl border border-border bg-card px-3.5 py-3">
-      <h3 className="truncate text-lg font-semibold text-foreground">{title || "Preview"}</h3>
-      <div className="pt-2">
+      {hideTitle ? null : (
+        <h3 className="mb-2 truncate text-lg font-semibold text-foreground">
+          {title || "Preview"}
+        </h3>
+      )}
+      <div>
         {problem ? (
           <p className="py-16 text-center text-base text-muted-foreground">{problem}</p>
         ) : !runEventTile ? (
@@ -358,6 +361,7 @@ function EventTileForm({
   onCancel,
   onDirty,
   id,
+  actionsSlot,
 }: {
   datasets: readonly (DashboardDatasetFields & { readonly events: EventDatasetModel })[];
   filterCatalog: readonly DashboardDatasetFilters[];
@@ -370,6 +374,8 @@ function EventTileForm({
   onDirty?: (dirty: boolean) => void;
   /** The form's id, so a button outside it can save it (`form=`). */
   id?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
 }) {
   const [draft, setDraft] = useState<EventTileDraft>(() => {
     const entry = datasets.find((item) => item.dataset === initial?.dataset) ?? datasets[0]!;
@@ -377,17 +383,12 @@ function EventTileForm({
       ? eventDraftOf(initial, entry.events)
       : emptyEventDraft(initialKind, entry.dataset, entry.events);
   });
-  const [saving, setSaving] = useState(false);
-  const submitting = useRef(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { saving, error: saveError, save } = useSaveTile();
   const entry = datasets.find((item) => item.dataset === draft.dataset);
   const model = entry?.events;
   const built = model ? eventTileOf(draft, model, initial) : { problem: "Pick an event dataset." };
   const problem = "problem" in built ? built.problem : null;
-  // The draft as it opened, to tell a host when it has changed.
-  const [opened] = useState(() => JSON.stringify(draft));
-  const dirty = JSON.stringify(draft) !== opened;
-  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useDirty(draft, onDirty);
   const { answers } = useDashboardSource();
   const filters = filterCatalog.find((item) => item.dataset === draft.dataset);
   const shared = useMemo(
@@ -542,31 +543,18 @@ function EventTileForm({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if ("problem" in built || submitting.current) return;
-        submitting.current = true;
-        setSaving(true);
-        setSaveError(null);
-        const failed = () => setSaveError("The tile didn't save. Try again.");
-        void Promise.resolve()
-          .then(() => onSave(built.tile))
-          .then((saved) => {
-            if (saved === false) failed();
-          }, failed)
-          .finally(() => {
-            submitting.current = false;
-            setSaving(false);
-          });
+        if ("problem" in built) return;
+        void save(() => onSave(built.tile));
       }}
     >
       <div className={cn(EDITOR_GRID, EDITOR_COLUMNS)}>
         <div className={EDITOR_CONTROLS}>
-          <Input
-            aria-label="Title"
-            className="-mx-2 h-9 w-[calc(100%+1rem)] border-transparent bg-transparent px-2 text-lg font-medium hover:border-border"
-            maxLength={120}
-            placeholder={suggestedEventTitle(draft)}
-            value={draft.title}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+          <TileTitleField
+            title={draft.title}
+            suggested={suggestedEventTitle(draft)}
+            hidden={draft.hideTitle}
+            onTitle={(title) => setDraft({ ...draft, title })}
+            onHidden={(hideTitle) => setDraft({ ...draft, hideTitle })}
           />
           <div className="space-y-2">
             <SentenceRow word="A" label="Analysis">
@@ -794,33 +782,21 @@ function EventTileForm({
             dataset={draft.dataset}
             operation={"tile" in built ? built.tile.operation : null}
             title={draft.title.trim() || suggestedEventTitle(draft)}
+            hideTitle={draft.hideTitle}
             problem={problem}
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        {onCancel ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : (
-          <DialogClose asChild>
-            <Button type="button" size="sm" variant="ghost">
-              Cancel
-            </Button>
-          </DialogClose>
-        )}
-        {saveError ? <ErrorNotice message={saveError} className="mr-auto self-center" /> : null}
-        <Button
-          type="submit"
-          size="sm"
-          disabled={Boolean(problem)}
-          title={problem ?? undefined}
-          loading={saving}
-        >
-          {initial ? "Save tile" : "Add tile"}
-        </Button>
-      </div>
+      <EditorActions
+        slot={actionsSlot}
+        formId={id}
+        onCancel={onCancel}
+        saveLabel={initial ? "Save tile" : "Add tile"}
+        blocked={problem ?? undefined}
+        disabled={Boolean(problem)}
+        saving={saving}
+        error={saveError}
+      />
     </form>
   );
 }
@@ -844,6 +820,7 @@ export function EventTileEditorBody({
   onCancel,
   onDirty,
   formId,
+  actionsSlot,
 }: {
   kind?: EventKind;
   fields: readonly DashboardDatasetFields[];
@@ -853,6 +830,8 @@ export function EventTileEditorBody({
   onCancel: () => void;
   onDirty?: (dirty: boolean) => void;
   formId?: string;
+  /** Where Cancel and Save go instead of the form's foot; null until it is on the page. */
+  actionsSlot?: HTMLElement | null | undefined;
 }) {
   const datasets = eventDatasetsOf(fields);
   const missing =
@@ -881,6 +860,7 @@ export function EventTileEditorBody({
       onCancel={onCancel}
       {...(onDirty ? { onDirty } : {})}
       {...(formId ? { id: formId } : {})}
+      actionsSlot={actionsSlot}
     />
   );
 }
@@ -913,46 +893,36 @@ export function EventTileEditor({
       ? initial.dataset
       : null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="flex h-[min(88vh,820px)] max-w-5xl flex-col overflow-hidden p-5 sm:p-6"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement | null)?.focus();
-        }}
-      >
-        <DialogHeader className="space-y-0.5">
-          <DialogTitle className="text-lg">
-            {initial ? `Edit ${shownKind}` : `Add ${shownKind}`}
-          </DialogTitle>
-          {/* For screen readers: the dialog's purpose, not shown. */}
-          <DialogDescription className="sr-only">
-            Events come from Published. The tile follows each entity through the steps, run as each
-            viewer.
-          </DialogDescription>
-        </DialogHeader>
-        {open && missing ? (
+    <EditorDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={initial ? `Edit ${shownKind}` : `Add ${shownKind}`}
+      description="Events come from Published. The tile follows each entity through the steps, run as each viewer."
+    >
+      {({ onDirty, close }) =>
+        missing ? (
           <ErrorNotice
             message={`"${missing}" isn't an event dataset members can query on Published, so this tile can't be changed here.`}
           />
-        ) : open && datasets.length ? (
+        ) : datasets.length ? (
           <EventTileForm
             datasets={datasets}
             filterCatalog={catalog}
             initialKind={kind}
             {...(initial ? { initial } : {})}
+            onDirty={onDirty}
             onSave={async (tile) => {
               const saved = await onSave(tile);
-              if (saved !== false) onOpenChange(false);
+              if (saved !== false) close();
               return saved;
             }}
           />
-        ) : open ? (
+        ) : (
           <p className="text-base text-muted-foreground">
             No dataset on Published declares events, so funnels and retention can&apos;t be built.
           </p>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        )
+      }
+    </EditorDialog>
   );
 }

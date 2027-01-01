@@ -14,6 +14,7 @@ export const colorOf = (display: ChartDisplay | undefined, name: string, index: 
 export function Legend({
   items,
   position = "bottom",
+  centered = false,
 }: {
   readonly items: readonly {
     readonly key: string;
@@ -23,6 +24,8 @@ export function Legend({
     readonly dash?: string;
   }[];
   readonly position?: "top" | "bottom" | "right";
+  /** On the right, level with the chart's middle rather than its top, e.g. beside a pie. */
+  readonly centered?: boolean;
 }) {
   return (
     <ul
@@ -33,6 +36,7 @@ export function Legend({
           ? "max-h-full w-32 shrink-0 flex-col gap-1 overflow-y-auto pl-2 [scrollbar-gutter:stable]"
           : // Its scrollbar's room kept, so wrapping never changes as it comes and goes.
             "max-h-10 flex-wrap gap-x-3 gap-y-0.5 overflow-y-auto [scrollbar-gutter:stable]",
+        position === "right" && centered && "self-center",
         position === "top" && "mb-2",
         position === "bottom" && "mt-2",
       )}
@@ -63,7 +67,9 @@ export function Legend({
               style={{ background: entry.color }}
             />
           )}
-          <span className="max-w-40 truncate">{formatLabel(entry.name)}</span>
+          <span className={cn("truncate", position === "right" ? "max-w-40" : "max-w-64")}>
+            {formatLabel(entry.name)}
+          </span>
         </li>
       ))}
     </ul>

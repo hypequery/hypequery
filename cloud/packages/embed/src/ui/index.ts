@@ -47,6 +47,7 @@ export * from "./tabs";
 export * from "./textarea";
 export * from "./thread-groups";
 export * from "./thread-list";
+export * from "./info-tip";
 export * from "./tooltip";
 export * from "./turn-steps";
 export * from "./types";

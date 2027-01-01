@@ -67,8 +67,9 @@ describe("permission set editor", () => {
     await user.click(screen.getByLabelText(/All dimensions, including ones added later/));
     await user.click(screen.getByLabelText(/Carrier/));
     expect(screen.getByText("2 of 3 fields · 1 hidden")).toBeTruthy();
-    expect(screen.getByText("Same rows for every tenant")).toBeTruthy();
-    expect(screen.getByText("Sensitive")).toBeTruthy();
+    expect(screen.getByText("Same rows for every customer")).toBeTruthy();
+    // Beside the field in the list, and in the note under "All".
+    expect(screen.getAllByText("Sensitive")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Create permission set" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -79,6 +80,27 @@ describe("permission set editor", () => {
       label: "Shipping analysts",
       datasets: { shipments: { dimensions: ["region"], measures: "*" } },
     });
+  });
+
+  it("keeps the datasets listed, ticked and locked, under Every dataset", async () => {
+    const user = userEvent.setup();
+    render(
+      <PermissionSetEditor
+        stored={null}
+        catalog={CATALOG}
+        canManage
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const shipments = () => screen.getByLabelText<HTMLInputElement>("End users can see shipments");
+    await user.click(screen.getByLabelText(/Every dataset/));
+    expect(shipments().checked).toBe(true);
+    expect(shipments().disabled).toBe(true);
+    // Unticking brings back what was chosen before.
+    await user.click(screen.getByLabelText(/Every dataset/));
+    expect(shipments().checked).toBe(false);
+    expect(shipments().disabled).toBe(false);
   });
 
   it("refuses a set that shows nothing, without calling the API", async () => {

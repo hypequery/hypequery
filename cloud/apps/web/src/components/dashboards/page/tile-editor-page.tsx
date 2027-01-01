@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RiArrowLeftSLine as Back } from "@remixicon/react";
 import {
   DashboardSourceProvider,
@@ -26,13 +26,14 @@ import type { DashboardJson } from "@/lib/dashboards/client";
 import type { DashboardThemeInput } from "@/lib/dashboards/theme";
 import { cloudDashboardSource } from "./cloud-source";
 import { SaveAsMeasureDialog } from "./save-as-measure-dialog";
+import { useLeaveGuard } from "./use-leave-guard";
 
 const FORM_ID = "tile-editor-form";
 
 /**
  * The tile editor on a page of its own: the dashboard's editor with
  * the room a dialog didn't have, saved over the revision it opened on. Save
- * goes `back`. Leaving with unsaved changes (the breadcrumb, Cancel or the
+ * goes `back`. Leaving with unsaved changes (any link, Cancel or the
  * browser's Back) asks to apply or discard them first; a reload or a closed
  * tab gets the browser's own prompt.
  */
@@ -71,60 +72,14 @@ export function TileEditorPage({
   const router = useRouter();
   // Only the owner reaches this page, so the source may save.
   const source = useMemo(() => cloudDashboardSource(true, { sql: canViewSql }), [canViewSql]);
-  const [dirty, setDirty] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const { setDirty, asking, close, stay, leave, requestLeave } = useLeaveGuard(back);
+  // Cancel and Save sit in the header, beside the breadcrumb.
+  const [actions, setActions] = useState<HTMLElement | null>(null);
   const [saving, setSaving] = useState<SaveAsMeasureRequest | null>(null);
-  const dirtyRef = useRef(false);
-  const markDirty = useCallback((next: boolean) => {
-    dirtyRef.current = next;
-    setDirty(next);
-  }, []);
-  // A history entry of this same page while there are changes, so the
-  // browser's Back lands here and can ask first.
-  const guarded = useRef(false);
-
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    if (!guarded.current) {
-      window.history.pushState(window.history.state, "", window.location.href);
-      guarded.current = true;
-    }
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
-  useEffect(() => {
-    const onPop = () => {
-      if (!guarded.current) return;
-      if (dirtyRef.current) {
-        // Back again onto this page, and ask.
-        window.history.pushState(window.history.state, "", window.location.href);
-        setAsking(true);
-      } else {
-        // The changes were undone: Back means back.
-        guarded.current = false;
-        window.history.back();
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
-  /** Goes back, over the guard entry when there is one rather than beside it. */
-  const leave = () => {
-    setAsking(false);
-    markDirty(false);
-    if (guarded.current) {
-      guarded.current = false;
-      router.replace(back);
-    } else router.push(back);
-  };
-  const requestLeave = () => (dirtyRef.current ? setAsking(true) : leave());
   const apply = () => {
     const form = document.getElementById(FORM_ID);
     if (form instanceof HTMLFormElement) form.requestSubmit();
-    setAsking(false);
+    close();
   };
   const title = tileId ? "Edit tile" : "Add tile";
 
@@ -134,11 +89,6 @@ export function TileEditorPage({
         <PaneHeader>
           <Link
             href={back}
-            onClick={(event) => {
-              if (!dirtyRef.current) return;
-              event.preventDefault();
-              setAsking(true);
-            }}
             className="flex min-w-0 items-center gap-1 text-base text-muted-foreground hover:text-foreground"
           >
             <Back aria-hidden className="size-4 shrink-0" />
@@ -147,10 +97,10 @@ export function TileEditorPage({
           <span aria-hidden className="text-muted-foreground">
             /
           </span>
-          <h1 className="text-base font-semibold">{title}</h1>
+          <h1 className="shrink-0 text-base font-semibold">{title}</h1>
+          <div ref={setActions} className="ml-auto flex shrink-0 items-center gap-2" />
         </PaneHeader>
-        {/* From xl a Feedback button may float over the corner: Save stays clear of it. */}
-        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-4 xl:[body:has([data-slot=feedback-floating])_&]:pb-14">
+        <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3 p-4">
           <DashboardSourceProvider source={source}>
             <DashboardTileEditor
               dashboard={dashboard}
@@ -160,9 +110,10 @@ export function TileEditorPage({
               catalog={catalog}
               view={view}
               formId={FORM_ID}
+              actionsSlot={actions}
               {...(kind ? { kind } : {})}
               {...(canSaveMeasures ? { onSaveAsMeasure: setSaving } : {})}
-              onDirty={markDirty}
+              onDirty={setDirty}
               onCancel={requestLeave}
               onSaved={() => {
                 leave();
@@ -174,7 +125,7 @@ export function TileEditorPage({
         </div>
       </div>
       <SaveAsMeasureDialog request={saving} onClose={() => setSaving(null)} />
-      <Dialog open={asking} onOpenChange={setAsking}>
+      <Dialog open={asking} onOpenChange={(open) => !open && stay()}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Apply your changes?</DialogTitle>

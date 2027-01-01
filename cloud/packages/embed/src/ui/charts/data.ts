@@ -1,4 +1,4 @@
-import { formatLabel, formatPeriod, formatValue, type TimeGrain } from "../../format";
+import { formatLabel, formatPeriod, formatValue, isDateColumn, type TimeGrain } from "../../format";
 import { budgetOf } from "../../charts/kinds";
 import { nextPeriod, OTHER, periodTime } from "../../charts/results";
 import type { ChartSpec, Row, ValueFormat } from "../../protocol";
@@ -31,9 +31,23 @@ export function numeric(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Whether a chart's axis is time: periods in order, rather than categories. */
+export const runsOverTime = (spec: ChartSpec, rows: readonly Row[]) =>
+  spec.x === undefined || spec.x === "period" || isDateColumn(rows, spec.x);
+
 export const labelOf = (spec: ChartSpec, field: string) => spec.labels?.[field] ?? field;
-export const formatOf = (spec: ChartSpec, measure: string): ValueFormat | undefined =>
-  spec.formats?.[measure] ?? spec.format;
+
+/**
+ * How a value column's numbers read: its own format, or for an earlier value its
+ * measure's. The chart's `format` is its first measure's, so where columns have
+ * formats of their own, one without (a count beside revenue) is a plain number.
+ */
+export function formatOf(spec: ChartSpec, column: string): ValueFormat | undefined {
+  const own = spec.formats?.[column] ?? spec.formats?.[spec.previous?.[column]?.of ?? ""];
+  if (own) return own;
+  const perColumn = Object.keys(spec.formats ?? {}).length > 0;
+  return perColumn && column !== spec.y?.[0] ? undefined : spec.format;
+}
 
 /**
  * Percent measures stored as 0–100 rather than 0–1 would read as 8,500%:

@@ -8,7 +8,6 @@ import { PageHeading } from "@/components/app/page-heading";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { DashboardThemeScope } from "@/components/dashboards/theme/dashboard-theme-scope";
-import { DashboardThemePicker } from "@/components/dashboards/theme/theme-picker";
 import {
   blankDashboard,
   createDashboard,
@@ -43,17 +42,14 @@ export function DashboardsLanding({
   dashboards: initial,
   canEdit,
   chat = true,
-  canEditTheme = canEdit,
   canDeleteAll = false,
-  theme: initialTheme = DEFAULT_DASHBOARD_THEME,
+  theme = DEFAULT_DASHBOARD_THEME,
 }: {
   dashboards: readonly DashboardSummaryJson[];
   /** Make, duplicate and change one's own dashboards (`chat:ask`). */
   canEdit: boolean;
   /** The project has a chat; one managed in code doesn't. */
   chat?: boolean;
-  /** Set the project's dashboard theme, which every dashboard shares (editors only). */
-  canEditTheme?: boolean;
   /** Admins also delete dashboards others shared (moderation); others only their own. */
   canDeleteAll?: boolean;
   /** The project's dashboard theme, which colours the card previews. */
@@ -61,7 +57,6 @@ export function DashboardsLanding({
 }) {
   const router = useRouter();
   const { dashboards, errors, rename, remove, share, duplicate } = useCardActions(initial);
-  const [theme, setTheme] = useState(initialTheme);
   const now = useNow();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
@@ -104,7 +99,6 @@ export function DashboardsLanding({
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>
-            {canEditTheme ? <DashboardThemePicker theme={theme} onChange={setTheme} /> : null}
             {canEdit ? (
               <Button
                 size="sm"

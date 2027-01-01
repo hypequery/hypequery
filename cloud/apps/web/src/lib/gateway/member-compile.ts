@@ -7,6 +7,7 @@ import {
   validateProtocolDeploymentReleaseTarget,
   type ProtocolDeploymentReleaseTarget,
 } from "@hypequery/protocol";
+import { failureText, INVALID_QUERY_MESSAGE } from "@/lib/execution/failure-text";
 import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contract";
 import type { CloudDeploymentTargetAccess } from "@/lib/control-plane/access";
 import type { ExecutorClientDependencies } from "@/lib/execution/executor-client";
@@ -93,7 +94,7 @@ export async function compileMemberQuery(
   if (allCustomers && !can(access.role, "data:all-customers"))
     return { ok: false, status: 403, message: "Your role can't see every customer's data." };
   if (refusedQueryFields(input.query, "rest", String(dataset.name)).length > 0)
-    return { ok: false, status: 400, message: "The semantic query is invalid." };
+    return { ok: false, status: 400, message: INVALID_QUERY_MESSAGE };
 
   let envelope;
   try {
@@ -107,7 +108,7 @@ export async function compileMemberQuery(
       operation: operationFrom(dataset, input.query),
     });
   } catch {
-    return { ok: false, status: 400, message: "The semantic query is invalid." };
+    return { ok: false, status: 400, message: INVALID_QUERY_MESSAGE };
   }
 
   const compile =
@@ -129,6 +130,6 @@ export async function compileMemberQuery(
   return {
     ok: false,
     status: semanticFailureHttpStatus(result.failure),
-    message: result.failure.message,
+    message: failureText(result.failure),
   };
 }

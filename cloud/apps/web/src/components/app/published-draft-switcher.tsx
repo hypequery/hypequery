@@ -16,6 +16,7 @@ import {
   type WorkspaceDraftOption,
 } from "./workspace-selection";
 import { useWorkspaceDrafts } from "./use-workspace-drafts";
+import { mayLeave } from "./leave-request";
 import { CreateDraftDialog } from "./workspace-draft-dialogs";
 import { ErrorNotice } from "@/components/ui/error-notice";
 
@@ -65,6 +66,7 @@ export function PublishedDraftSwitcher({
   const [shownDraftId, setShownDraftId] = useOptimistic(selectedDraftId);
   function switchTo(draftId: string | null, href: string) {
     setSelectorOpen(false);
+    if (!mayLeave(href)) return;
     startSwitch(() => {
       setShownDraftId(draftId);
       router.push(href);

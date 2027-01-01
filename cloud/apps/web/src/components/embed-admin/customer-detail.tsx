@@ -198,8 +198,8 @@ function CustomerKeys({ customer, canReadKeys }: { customer: CustomerView; canRe
           />
           {anyCustomer ? (
             <p className="text-base text-muted-foreground">
-              {anyCustomer === 1 ? "1 other key acts" : `${anyCustomer} other keys act`} for any
-              customer, {customer.displayName} included.
+              {anyCustomer === 1 ? "1 other key" : `${anyCustomer} other keys`} can read any
+              customer&apos;s data, including {customer.displayName}.
             </p>
           ) : null}
         </div>
@@ -272,7 +272,7 @@ function CustomerNote({ customer }: { customer: CustomerView }) {
     <PageSection
       id="customer-note-heading"
       title="Note for the assistant"
-      description={`What the assistant is told about ${customer.displayName} when its users chat, on top of the note for all customers.`}
+      info={`What the assistant is told about ${customer.displayName} when its users chat, on top of the note for all customers.`}
       actions={
         <Button asChild size="sm" variant="outline">
           <Link href={`/settings/customers/context?customer=${encodeURIComponent(customer.id)}`}>

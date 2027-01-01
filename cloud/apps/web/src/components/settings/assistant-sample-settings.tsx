@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { DocumentSkeleton } from "@/components/ui/document-skeleton";
+import { InfoTip } from "@/components/ui/info-tip";
 import { RadioCard } from "@/components/ui/radio-card";
 import { RadioGroup } from "@/components/ui/radio-group";
 import {
@@ -64,10 +74,11 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
     error: loadError,
   } = useLoaded(readSettings, { fallback: "Could not load these settings." });
   const [columns, setColumns] = useState<Column[] | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  // Saving a choice and checking the columns share one lock.
+  const [choosing, setChoosing] = useState(false);
   const action = useAsyncAction({ fallback: "Could not save." });
-  const error = action.error ?? loadError;
+  const checking = useAsyncAction({ fallback: "Could not check the columns." });
+  // The dialog shows its own save errors while it's open.
+  const error = (choosing ? null : action.error) ?? loadError;
   const policy = settings?.policy ?? null;
   const canManage = settings?.canManage ?? false;
 
@@ -78,21 +89,25 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
       try {
         const saved = await requestJson<{ policy: SamplePolicy }>(PATH, withJson("PATCH", next));
         setSettings({ canManage, policy: saved.policy });
+        // One toast, however many columns are ticked in a row.
+        toast.success("Example values saved", { id: "example-values" });
       } catch (failure) {
         setSettings(settings);
         throw failure;
       }
     });
 
+  // Reads a sample from the database, so only when asked for.
   const check = () =>
-    action.run(async () => {
-      const found = await requestJson<{ columns: Column[] }>(
-        PATH,
-        { method: "POST" },
-        { fallback: "Could not check the columns." },
-      );
+    void checking.run(async () => {
+      const found = await requestJson<{ columns: Column[] }>(PATH, { method: "POST" });
       setColumns(found.columns);
     });
+  const openColumns = () => {
+    action.reset();
+    setChoosing(true);
+    check();
+  };
 
   const sends = (column: Column) =>
     policy ? sendColumnSamples(policy, column.table, column.column, column.detected) : false;
@@ -129,7 +144,7 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
             ? `Looks like ${column.patterns.join(", ") || "personal data, from its name"}`
             : column.sampled
               ? "Nothing personal found in its values"
-              : "Not sampled; checked by name only"}
+              : "Checked by name only"}
         </p>
         {column.samples.length ? (
           <p className="mt-0.5 truncate font-mono text-text-dim">{column.samples.join(" · ")}</p>
@@ -140,16 +155,16 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
 
   return (
     <section aria-labelledby="sample-values-heading" className="space-y-3 text-base">
-      <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
         <h4 id="sample-values-heading" className="text-lg font-semibold text-foreground">
           Example values
         </h4>
-        <p className="text-muted-foreground">
+        <InfoTip about="example values">
           When the assistant drafts and checks your data model, it reads a few example values per
           column (like &ldquo;EMEA&rdquo; or &ldquo;pro&rdquo;) to name and describe fields well.
           Choose which columns it may read them from. This applies while it sets up and edits the
           model; when it answers a question, it reads the rows its query returns.
-        </p>
+        </InfoTip>
       </div>
       <RadioGroup
         value={policy?.mode ?? ""}
@@ -171,54 +186,58 @@ export function AssistantSampleSettings({ connected }: { connected: boolean }) {
           />
         ))}
       </RadioGroup>
-      {policy && policy.mode !== "none" ? (
-        columns === null ? (
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => void check()}
-            disabled={!connected || action.running}
-          >
-            See which columns are held back
-          </Button>
-        ) : (
-          <div className="space-y-1">
-            <p className="font-medium text-foreground">
-              {detected.length
-                ? `${detected.length} column${detected.length === 1 ? "" : "s"} look${detected.length === 1 ? "s" : ""} personal`
-                : "No column looks personal"}
-            </p>
-            <p className="text-muted-foreground">
-              Detection reads column names and a sample of values, including JSON; it can&apos;t
-              check every row. Tick a column to let the assistant read its examples.
-            </p>
-            {detected.length ? (
-              <ul className="divide-y divide-border">{detected.map(row)}</ul>
-            ) : null}
-            {others.length ? (
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2 h-7 px-2 text-base text-muted-foreground"
-                  onClick={() => setShowAll((open) => !open)}
-                >
-                  {showAll
-                    ? "Hide the other columns"
-                    : `Show ${others.length} other column${others.length === 1 ? "" : "s"}`}
-                </Button>
-                {showAll ? (
-                  <ul className="max-h-80 divide-y divide-border overflow-auto">
-                    {others.map(row)}
-                  </ul>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-        )
-      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          size="sm"
+          type="button"
+          variant="outline"
+          onClick={openColumns}
+          disabled={!connected || policy === null || policy.mode === "none"}
+        >
+          Choose columns
+        </Button>
+        {policy?.mode === "none" ? (
+          <span className="text-muted-foreground">Not used with “None”.</span>
+        ) : null}
+      </div>
+      <Dialog open={choosing} onOpenChange={setChoosing}>
+        <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto text-base">
+          <DialogHeader>
+            <DialogTitle>Example values by column</DialogTitle>
+            <DialogDescription>
+              Tick a column to let the assistant read its examples.
+            </DialogDescription>
+          </DialogHeader>
+          {columns ? (
+            <>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <h5 className="font-medium text-foreground">
+                    {detected.length
+                      ? `${detected.length} column${detected.length === 1 ? "" : "s"} look${detected.length === 1 ? "s" : ""} personal`
+                      : "No column looks personal"}
+                  </h5>
+                  <InfoTip about="personal columns">
+                    Detection reads column names and a sample of values, including JSON; it
+                    can&apos;t check every row.
+                  </InfoTip>
+                </div>
+                <ul className="divide-y divide-border">{detected.map(row)}</ul>
+              </div>
+              {others.length ? (
+                <div>
+                  <h5 className="font-medium text-foreground">Other columns</h5>
+                  <ul className="divide-y divide-border">{others.map(row)}</ul>
+                </div>
+              ) : null}
+            </>
+          ) : checking.running ? (
+            <DocumentSkeleton label="Checking columns" rows={4} />
+          ) : null}
+          {checking.error ? <ErrorNotice message={checking.error} onRetry={check} /> : null}
+          {action.error ? <ErrorNotice message={action.error} /> : null}
+        </DialogContent>
+      </Dialog>
       {!canManage && policy !== null ? (
         <p className="text-muted-foreground">An organisation admin can change these choices.</p>
       ) : null}

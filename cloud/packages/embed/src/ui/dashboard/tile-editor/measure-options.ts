@@ -57,7 +57,7 @@ export type OptionContext = {
   readonly shapes?: MeasureShapes;
   /** How many calculations the query holds, filtered measures included. */
   readonly count: number;
-  /** The tile compares itself from its ⋯ menu. */
+  /** The whole tile is compared already (`TileDraft.compare`). */
   readonly compared: boolean;
   readonly conditions: number;
   readonly limited: boolean;
@@ -86,7 +86,7 @@ export function optionReasons(
   for (const { value } of SHOW_AS) {
     if (value === "value" || value === options.showAs) continue;
     const reason = one([
-      options.compare ? "Set Compare to None first." : null,
+      options.compare || context.compared ? "Set Compare to None first." : null,
       // Swapping one way of showing it for another frees a calculation.
       blocked(SHOW_AS_CHOICE[value], column, {
         ...context,

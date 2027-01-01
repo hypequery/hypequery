@@ -299,7 +299,7 @@ describe("editing an analysis", () => {
     await screen.findByRole("button", { name: "Carriers, rename" });
     client.bumpElsewhere();
     await user.click(screen.getByRole("button", { name: "Options for Shipments" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Move later" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Someone changed this dashboard");
     await user.click(screen.getByRole("button", { name: "Reload" }));
@@ -361,7 +361,7 @@ describe("editing an analysis", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Dashboard actions" }));
     expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: /Share with your team/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Share with your team/ }));
     await waitFor(() => expect(client.shareAnalysis).toHaveBeenCalledWith("an-1", true));
     // Sharing is a toggle: the menu stays open, now with the link.
     await user.click(await screen.findByRole("menuitem", { name: "Copy link" }));

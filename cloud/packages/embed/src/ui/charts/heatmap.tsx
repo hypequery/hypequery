@@ -1,5 +1,12 @@
 "use client";
-import { formatCompact, formatLabel, formatPeriod, formatValue, isDateColumn } from "../../format";
+import {
+  formatCompact,
+  formatLabel,
+  formatPeriod,
+  formatValue,
+  isDateColumn,
+  periodTicks,
+} from "../../format";
 import { cn } from "../utils";
 import { budgetOf } from "../../charts";
 import { OTHER } from "../../charts/results";
@@ -64,6 +71,10 @@ export function HeatmapView({ spec, rows, title, grain, height }: ChartViewProps
     18,
     Math.min(32, Math.floor((height - 24) / Math.max(1, shownLines.length))),
   );
+  const columnLabel =
+    (x === "period" && grain) || isDateColumn(rows, x)
+      ? periodTicks(shownColumns, grain)
+      : formatLabel;
   return (
     <figure data-slot="answer-chart" aria-label={title} className="m-0 overflow-x-auto select-none">
       <figcaption className="sr-only">{`Heatmap of ${labelOf(spec, measure)} by ${labelOf(spec, x)} and ${labelOf(spec, y)}.`}</figcaption>
@@ -78,7 +89,7 @@ export function HeatmapView({ spec, rows, title, grain, height }: ChartViewProps
                 className="truncate px-0.5 font-normal text-muted-foreground"
                 title={label(x, raw.get(`x${column}`))}
               >
-                {label(x, raw.get(`x${column}`))}
+                {columnLabel(raw.get(`x${column}`))}
               </th>
             ))}
           </tr>

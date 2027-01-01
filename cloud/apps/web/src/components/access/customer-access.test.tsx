@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { CustomerAccess } from "./customer-access";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const scrollIntoView = vi.fn();
 Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
@@ -18,7 +21,6 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-const ORIGIN = "https://acme-prod.hypequery.app";
 const SET = {
   id: "8e1d3d2f-4c9b-4a7f-8b62-3d5e7f9a1b2c",
   name: "all-datasets",
@@ -28,12 +30,6 @@ const SET = {
 const view = (mode: string | null = null, credential: unknown = null) => ({
   access: { mode, completedAt: mode ? "2026-11-01T10:00:00.000Z" : null, credential },
   release: "rel-1",
-  customerOrigin: ORIGIN,
-  dataset: {
-    name: "orders",
-    path: "/api/analytics/datasets/orders/query",
-    body: { dimensions: ["status"], measures: ["revenue"], limit: 100 },
-  },
 });
 const scoped = {
   datasets: [{ dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null }],
@@ -65,7 +61,7 @@ const base = (mode: string | null = null, sets: unknown[] = [SET]) => ({
 });
 
 describe("Customer access", () => {
-  it("shows a loading placeholder for each of the five steps", () => {
+  it("shows a loading placeholder for each of the six steps", () => {
     server({
       ...base(),
       "GET /api/embed/access": () => new Promise(() => {}),
@@ -75,7 +71,7 @@ describe("Customer access", () => {
       screen
         .getByRole("status", { name: "Loading customer access" })
         .querySelectorAll(':scope > [aria-hidden="true"].space-y-2'),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 
   it("is a neutral note while nothing is at risk", async () => {
@@ -107,7 +103,6 @@ describe("Customer access", () => {
     });
     render(<CustomerAccess canManage layout="sections" />);
     expect((await screen.findByRole("alert")).textContent).toContain("Boom.");
-    expect(screen.queryByRole("button", { name: "Review setup" })).toBeNull();
     expect(screen.getAllByRole("radio").length).toBeGreaterThan(0);
   });
 
@@ -140,9 +135,9 @@ describe("Customer access", () => {
       // Dismissed, the dataset still says it in the list.
       await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
       expect(screen.queryByText(/has no tenant key/)).toBeNull();
-      expect(screen.getByRole("note").textContent).toContain(
-        mode ? "Customers are set up" : "Not set up",
-      );
+      // Once a mode is chosen, the sections' ticks say so.
+      if (mode) expect(screen.queryByRole("note")).toBeNull();
+      else expect(screen.getByRole("note").textContent).toContain("Not set up");
       expect(screen.getByText(/Every customer's rows are readable/)).toBeTruthy();
       cleanup();
       // It stays dismissed on the next visit, until another release goes live.
@@ -196,17 +191,15 @@ describe("Customer access", () => {
     expect((screen.getByLabelText("Issuer (iss)") as HTMLInputElement).value).toBe(issuer.issuer);
     expect((screen.getByLabelText("Audience (aud)") as HTMLInputElement).value).toBe("acme-prod");
     // No set yet: offer the one covering every dataset (decision 2).
-    await user.click(screen.getByRole("button", { name: "Create an All datasets set" }));
+    await user.click(screen.getByRole("button", { name: "Create one with every dataset" }));
     expect(calls.find((call) => call.key === "POST /api/embed/permission-sets")?.body).toEqual({
       name: "all-datasets",
       label: "All datasets",
       datasets: "*",
     });
-    await user.click(await screen.findByRole("button", { name: "Save and use JWTs" }));
+    await user.click(await screen.findByRole("button", { name: "Save provider" }));
 
-    expect(
-      await screen.findByText(/hypequery accepts tokens from https:\/\/securetoken/),
-    ).toBeTruthy();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Provider saved"));
     const body = calls.find((call) => call.key === "PUT /api/embed/jwt-issuer")?.body as Record<
       string,
       unknown
@@ -223,27 +216,13 @@ describe("Customer access", () => {
     expect(calls.find((call) => call.key === "PUT /api/embed/access")?.body).toEqual({
       mode: "jwt",
     });
-    // The code and the agent prompt are in a dialog, not on the page.
-    await user.click(screen.getByRole("button", { name: "Set up your app" }));
-    const prompt = await screen.findByText(/Make this app's signed-in users query hypequery/);
-    expect(prompt.textContent).toContain("issuer (iss): https://securetoken.google.com/acme-prod");
-    expect(prompt.textContent).toContain(`POST ${ORIGIN}/api/analytics/datasets/orders/query`);
   });
 
-  it("creates the minting key once and shows the token route, never in the prompt", async () => {
+  it("saves the choice, and sends people to Keys for the server key", async () => {
     const user = userEvent.setup();
-    const credential = {
-      id: "key-1",
-      label: "Token minting (Customers)",
-      tokenPrefix: "hqgw_v1_ab",
-      active: true,
-    };
-    server({
+    const calls = server({
       ...base(),
-      "PUT /api/embed/access": {
-        access: view("minted", credential).access,
-        token: "hqgw_v1_secret",
-      },
+      "PUT /api/embed/access": { access: view("minted").access },
     });
     render(<CustomerAccess canManage />);
     const minted = await screen.findByRole("radio", { name: /Tokens from your server/ });
@@ -254,17 +233,21 @@ describe("Customer access", () => {
     ).toContain(
       "https://hypequery.com/docs/cloud/customer-access#choose-how-your-app-identifies-users",
     );
+    // Keys are only created on the Keys page.
+    expect(screen.getByRole("link", { name: "Create a key" }).getAttribute("href")).toBe(
+      "/settings/keys",
+    );
+    expect(screen.queryByRole("button", { name: /server key/i })).toBeNull();
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toHaveProperty("disabled", true);
     await user.click(minted);
-    await user.click(screen.getByRole("button", { name: "Create server key" }));
-    expect(await screen.findByText("hqgw_v1_secret")).toBeTruthy();
-    expect(screen.getByText(/hypequery can't show it again/)).toBeTruthy();
-    // The server code waits in a dialog rather than filling the page.
-    expect(screen.queryByText(/app\/api\/hypequery-token\/route\.ts/)).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Server code" }));
-    expect(await screen.findByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
-    const prompt = screen.getByText(/Add a server route that gives each signed-in user/);
-    expect(prompt.textContent).not.toContain("hqgw_v1_secret");
-    expect(prompt.textContent).toContain('"permissionSet": "all-datasets"');
+    await user.click(save);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Customer access saved"));
+    expect(
+      calls.filter((call) => call.key === "PUT /api/embed/access").map((call) => call.body),
+    ).toEqual([{ mode: "minted" }]);
+    // Connect has the code; Setup holds settings only.
+    expect(screen.queryByRole("heading", { name: /Code for your app/ })).toBeNull();
   });
 
   it("proves it as a customer, and names a failure", async () => {
@@ -292,11 +275,9 @@ describe("Customer access", () => {
       "POST /api/onboarding/access/prove": () => ({ result: results.shift() }),
     });
     render(<CustomerAccess canManage />);
-    // Setup is already complete, so its steps start folded away.
-    expect(await screen.findByText(/Customers are set up/)).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: /Test tenant isolation/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Review setup" }));
-    const step = screen.getByRole("heading", { name: /Test tenant isolation/ }).closest("section")!;
+    // Finished setup stays on the page like any other.
+    const heading = await screen.findByRole("heading", { name: /Test tenant isolation/ });
+    const step = heading.closest("section")!;
     // The first registered customer is filled in, so the test runs without typing.
     await waitFor(() =>
       expect((within(step).getByLabelText("Customer ID") as HTMLInputElement).value).toBe(
@@ -322,12 +303,12 @@ describe("Customer access", () => {
     );
   });
 
-  it("in Settings, tests isolation from a dialog and leaves new keys to Keys", async () => {
+  it("in Settings, tests isolation from a dialog and links to Keys", async () => {
     const user = userEvent.setup();
     const credential = {
       id: "key-1",
       label: "Token minting (Customers)",
-      tokenPrefix: "hqgw_v1_abc",
+      tokenPrefix: "hqgw_v1_abc…",
       active: true,
     };
     server({
@@ -342,8 +323,8 @@ describe("Customer access", () => {
       },
     });
     render(<CustomerAccess canManage layout="sections" />);
-    expect(await screen.findByText(/Customers are set up/)).toBeTruthy();
-    // No standing test step in Settings: it's a dialog beside the status.
+    await screen.findByRole("button", { name: "Test isolation" });
+    // No standing test step in Settings: it's a dialog.
     expect(screen.queryByRole("heading", { name: /Test tenant isolation/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Test isolation" }));
     const dialog = await screen.findByRole("dialog");
@@ -351,9 +332,9 @@ describe("Customer access", () => {
     expect(within(dialog).getByRole("button", { name: "Run test" })).toBeTruthy();
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: "Review setup" }));
-    expect(screen.getByRole("link", { name: "Manage it in Keys" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Create a new server key/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Manage keys" }).getAttribute("href")).toBe(
+      "/settings/keys",
+    );
     // The default is register on first sign-in; neither registration option is singled out.
     const listed = screen.getByRole("radio", { name: /Registered customers only/ });
     expect(within(listed.closest("label")!).queryByText("Recommended")).toBeNull();
@@ -364,13 +345,9 @@ describe("Customer access", () => {
     window.history.replaceState(null, "", "/settings/customers/setup#customer-access-step-3");
     render(<CustomerAccess canManage layout="sections" />);
 
-    expect(await screen.findByText(/Customers are set up/)).toBeTruthy();
     expect(
       await screen.findByRole("heading", { name: /How customers are registered/ }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hide setup" }).getAttribute("aria-expanded")).toBe(
-      "true",
-    );
     await waitFor(() =>
       expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" }),
     );
@@ -380,8 +357,6 @@ describe("Customer access", () => {
     server(base("jwt"));
     render(<CustomerAccess canManage={false} />);
     expect(await screen.findByText(/Ask an organisation owner or admin/)).toBeTruthy();
-    // Setup is complete, so the steps are folded until asked for.
-    fireEvent.click(await screen.findByRole("button", { name: "Review setup" }));
     expect(
       screen.getByRole("radio", { name: /Tokens from your server/ }).hasAttribute("disabled"),
     ).toBe(true);

@@ -117,7 +117,9 @@ describe("a customer's page in Settings › Customer access › Customers", () =
 
     expect(await screen.findByText("Acme reporting")).toBeTruthy();
     expect(screen.queryByText("Globex sync")).toBeNull();
-    expect(screen.getByText(/1 other key acts for any customer, Acme Corp included/)).toBeTruthy();
+    expect(
+      screen.getByText(/1 other key can read any customer's data, including Acme Corp/),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Keys" }).getAttribute("href")).toBe(
       "/settings/keys",
     );
@@ -160,7 +162,7 @@ describe("a customer's page in Settings › Customer access › Customers", () =
     await user.click(within(dialog).getByRole("button", { name: "End all" }));
     await waitFor(() => expect(lists).toHaveLength(3));
     await act(async () => lists[2]!([]));
-    expect(screen.getByText(/None of Acme Corp's users are signed in to MCP/)).toBeTruthy();
+    expect(screen.getByText(/No one is signed in/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Access setup" }).getAttribute("href")).toBe(
       "/settings/customers/setup#customer-mcp-sign-in-heading",
     );

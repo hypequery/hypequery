@@ -307,6 +307,13 @@ function orderFor(chart: ChartSpec, x: string, measure: string): Order {
   return { field: measure, direction: order === "value-asc" ? "asc" : "desc" };
 }
 
+/** Rows in the order `ranked` lists their value of `field`; what it doesn't list, e.g. "Other", last. */
+function inOrderOf(ranked: readonly Row[], field: string, rows: readonly Row[]): Row[] {
+  const rank = new Map(ranked.map((row, index) => [String(row[field]), index]));
+  const at = (row: Row) => rank.get(String(row[field])) ?? rank.size;
+  return [...rows].sort((a, b) => at(a) - at(b));
+}
+
 /**
  * Categories along x, optionally split by `series`: the top of each by the
  * first measure, the rest as exact "Other" rows (x, series, or both).
@@ -329,9 +336,15 @@ async function ranked(
   const notes: string[] = [];
 
   if (!series) {
+    // "Top 5 by orders" keeps those five however the chart then puts them in order.
+    const asked = limits.own
+      ? base.orderBy?.filter((order) => order.field === x || measures.includes(order.field))
+      : undefined;
     const { rows, more } = await rowsAndMore(
       plan,
-      project(base, [x], measures, { orderBy: [orderFor(chart, x, first)] }),
+      project(base, [x], measures, {
+        orderBy: asked?.length ? asked : [orderFor(chart, x, first)],
+      }),
       limits.x,
     );
     if (!more) return { rows, notes };
@@ -342,7 +355,11 @@ async function ranked(
       };
     const rested = pooled(plan, measures);
     if (!limits.other || !rested.length)
-      return { rows, notes: limits.own ? [] : [`The first ${limits.x}; more matched.`] };
+      return {
+        rows,
+        notes:
+          limits.own && base.limit! <= limits.x ? [] : [`The first ${limits.x}; more matched.`],
+      };
     const rest = membership(catalog, x, valuesOf(rows, x), true);
     const other = rest
       ? (await rowsOf(plan, project(base, [], rested, { filters: [rest] }))).rows[0]
@@ -418,7 +435,8 @@ async function ranked(
         result.rows.map((row) => ({ ...row, [x]: OTHER, [series]: OTHER })),
       ),
     );
-  return { rows: (await Promise.all(runs)).flat(), notes };
+  // The chart draws split categories as they come, so they come as ranked.
+  return { rows: inOrderOf(xs.rows, x, (await Promise.all(runs)).flat()), notes };
 }
 
 /** A chart over time, optionally split: the split ranked, the grain stepped to fit. */
@@ -674,10 +692,10 @@ async function pivot(plan: TilePlan, budget: ChartBudget): Promise<TileResult> {
   ]);
   const [cells, otherColumn, rowTotals, columnTotals, otherTotal, grand] = runs;
   return {
-    rows: [
+    rows: inOrderOf(rowsPage.rows, x, [
       ...keep(cells!.rows),
       ...keep(otherColumn?.rows ?? []).map((row) => ({ ...row, [series]: OTHER })),
-    ],
+    ]),
     page,
     ...(grain ? { grain } : {}),
     ...(withTotals
@@ -722,7 +740,9 @@ async function transformed(plan: TilePlan): Promise<TileResult> {
         ? [`The first ${ceiling.toLocaleString("en")} rows; more matched.`]
         : [];
   const kind = CHART_KINDS[chart.type] ?? CHART_KINDS.table;
-  if (kind.family !== "table") return { rows, notes };
+  // Its periods' grain: a compared chart over a long range reads by a coarser one than saved.
+  const grain = base.by ? { grain: base.by } : {};
+  if (kind.family !== "table") return { rows, ...grain, notes };
   if (chart.type === "pivot" && chart.x) return transformedPivot(plan, rows, notes);
 
   const sort = request.sort ?? chart.table?.sort;
@@ -754,6 +774,9 @@ async function transformed(plan: TilePlan): Promise<TileResult> {
 }
 
 // ---------------------------------------------------------------------------
+
+/** The most categories a chart's own cut may draw (`ownTop`). */
+const MAX_TOP = 50;
 
 /** Runs a tile as its chart kind needs, within that kind's budget. */
 export async function runTile(plan: TilePlan): Promise<TileResult> {
@@ -790,9 +813,14 @@ export async function runTile(plan: TilePlan): Promise<TileResult> {
       other: true,
     });
   // A tile saved as "the top 10" keeps its own cut, without an "Other".
-  const own = base.limit !== undefined && base.limit < (budget.categories ?? 15);
+  // Without a split the chart's budget is that cut already (`ownTop`); with one, a limit
+  // past the budget counts rows, not categories.
+  const categories = budget.categories ?? 15;
+  const own =
+    base.limit !== undefined &&
+    (series ? base.limit < categories : Math.min(base.limit, MAX_TOP) <= categories);
   return ranked(plan, x, series, {
-    x: own ? base.limit! : (budget.categories ?? 15),
+    x: own ? Math.min(base.limit!, MAX_TOP) : categories,
     series: budget.series ?? 6,
     own,
     // A funnel's steps are its own: no "Other" step.

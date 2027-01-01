@@ -33,11 +33,11 @@ import {
 import { ErrorNotice } from "@/components/ui/error-notice";
 
 const REVOKE_EFFECT: Readonly<Record<KeyType, string>> = {
-  api: "Requests with this key are refused from the next one. Anything that still uses it stops working.",
-  deploy: "Deploys with this key are refused from the next one. Update your CI first.",
+  api: "Anything using this key stops working straight away.",
+  deploy: "Deploys using this key stop working straight away.",
   signing:
-    "Every token this key signed is refused from the next request, including ones that haven't expired. Move your server to another key first.",
-  mcp: "The MCP client is signed out on its next request and has to be approved again.",
+    "Every token signed with this key stops working straight away. Move your server to another key first.",
+  mcp: "The MCP client is signed out and has to be approved again.",
 };
 
 function StatusCell({ row }: { row: KeyRow }) {
@@ -222,7 +222,7 @@ export function KeysWorkspace({
       <PageSection
         id="keys-heading"
         title="Keys"
-        description="Secrets your servers and CI use with hypequery. API keys query your data, deploy keys publish models, and signing keys sign tokens for your users. Each is shown once."
+        info="Secrets your servers and CI use with hypequery. API keys query your data, deploy keys publish models, and signing keys sign tokens for your users. Each is shown once."
         actions={
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus aria-hidden />

@@ -61,7 +61,7 @@ export function DashboardCardMenu({
             </MenuItem>
             <MenuItem onSelect={() => onShare(!dashboard.shared)}>
               <Share aria-hidden />
-              {dashboard.shared ? "Stop sharing" : "Share"}
+              {dashboard.shared ? "Unshare" : "Share"}
             </MenuItem>
           </>
         ) : null}

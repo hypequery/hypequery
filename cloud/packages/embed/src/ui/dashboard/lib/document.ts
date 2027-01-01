@@ -336,7 +336,7 @@ const valueFormatSchema = z
   .strict();
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const axisSchema = z
+export const axisSchema = z
   .object({
     show: z.boolean().optional(),
     title: z.string().trim().max(60).optional(),
@@ -494,8 +494,6 @@ export const chartSpecSchema = z
 
 /** A tile's chart height in pixels, when dragged to its own size. */
 export const MIN_TILE_HEIGHT = 80;
-/** A small tile's chart height: the S of a tile's S, M and T heights. */
-export const SMALL_TILE_HEIGHT = 140;
 export const MAX_TILE_HEIGHT = 900;
 
 /**
@@ -519,6 +517,8 @@ export const tileSchema = z
   .object({
     id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
     title: z.string().trim().min(1).max(120),
+    /** The tile shows without its title, which still names it, e.g. to screen readers. */
+    hideTitle: z.boolean().optional(),
     dataset: identifier,
     query: tileQuerySchema,
     chart: chartSpecSchema,

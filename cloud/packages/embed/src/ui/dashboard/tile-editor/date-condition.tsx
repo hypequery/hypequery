@@ -1,13 +1,9 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import {
-  RiArrowLeftSLine as Previous,
-  RiArrowRightSLine as Next,
-  RiCalendarLine as Calendar,
-} from "@remixicon/react";
+import { RiCalendarLine as Calendar } from "@remixicon/react";
 import { parseProtocolRelativeDateRange } from "@hypequery/protocol";
-import { Button, IconButton } from "../../button";
+import { Button } from "../../button";
 import { Input } from "../../input";
 import { Popover, PopoverAnchor, PopoverContent } from "../../popover";
 import { cn } from "../../utils";
@@ -21,18 +17,11 @@ import {
   type RelativeDateUnit,
   type TileDateRange,
 } from "../lib/tile-dates";
-import {
-  WEEKDAYS,
-  dayLabel,
-  monthGrid,
-  monthLabel,
-  monthOf,
-  shiftMonth,
-  type Month,
-} from "../filters/calendar";
 import { ChipPart, ChipShell, RemovePart } from "../filters/chip";
+import { DayCalendar } from "../filters/day-calendar";
 import { moveThroughList } from "../filters/list-keys";
 import { MenuFoot, MenuItem } from "../filters/menu";
+import { useDayRange } from "../filters/use-day-range";
 import { Segmented } from "./option-controls";
 
 /**
@@ -122,8 +111,6 @@ type Choice = string | typeof LAST_N | typeof FIXED;
 const LAST_N = "__last-n";
 const FIXED = "__fixed";
 
-type Days = { readonly from: string; readonly to: string };
-
 const UNIT_OPTIONS = RELATIVE_DATE_UNITS.map((unit) => ({ value: unit, label: `${unit}s` }));
 
 /** The "Last N" a stored range is, when it isn't one of the offered ones. */
@@ -169,11 +156,7 @@ export function DateConditionMenu({
   const [unit, setUnit] = useState<RelativeDateUnit>(stored?.unit ?? "day");
   const relativeNow = (range: string) =>
     relativeRangeDays(range, now, timezone) ?? { from: "", to: "" };
-  const [fixed, setFixed] = useState<Days>(() =>
-    value && "from" in value ? value : relativeNow("last 30 days"),
-  );
-  const [anchor, setAnchor] = useState<string | null>(null);
-  const [month, setMonth] = useState<Month>(() => monthOf(fixed.to));
+  const fixed = useDayRange(() => (value && "from" in value ? value : relativeNow("last 30 days")));
 
   // The choices listed: the offered ranges, and a stored one they don't hold.
   const extra =
@@ -189,7 +172,7 @@ export function DateConditionMenu({
   const countValid = Number.isInteger(n) && n >= 1 && n <= 9999 && /^[1-9]\d*$/.test(count);
   const picked: TileDateRange | null =
     choice === FIXED
-      ? fixed
+      ? fixed.days
       : choice === LAST_N
         ? countValid
           ? { relative: n === 1 ? `last ${unit}` : `last ${n} ${unit}s` }
@@ -197,16 +180,6 @@ export function DateConditionMenu({
         : { relative: choice };
   const covers =
     picked && "relative" in picked ? relativeRangeDays(picked.relative, now, timezone) : null;
-
-  function pickDay(day: string) {
-    if (anchor === null) {
-      setAnchor(day);
-      setFixed({ from: day, to: day });
-    } else {
-      setAnchor(null);
-      setFixed(anchor <= day ? { from: anchor, to: day } : { from: day, to: anchor });
-    }
-  }
 
   const choiceLabel = (item: Choice) =>
     item === LAST_N ? "Last N…" : item === FIXED ? "Fixed dates" : relativeDateLabel(item);
@@ -233,8 +206,7 @@ export function DateConditionMenu({
                 )}
                 onClick={() => {
                   setChoice(item);
-                  setAnchor(null);
-                  if (item === FIXED) setMonth(monthOf(fixed.to));
+                  fixed.showMonthOf(fixed.days.to);
                 }}
               >
                 {choiceLabel(item)}
@@ -268,7 +240,12 @@ export function DateConditionMenu({
             </div>
           ) : null}
           {choice === FIXED ? (
-            <FixedDays days={fixed} month={month} onMonth={setMonth} onDay={pickDay} />
+            <DayCalendar
+              days={fixed.days}
+              month={fixed.month}
+              onMonth={fixed.setMonth}
+              onDay={fixed.pick}
+            />
           ) : covers ? (
             <div className="space-y-1.5 text-base" aria-live="polite">
               <p className="tabular-nums">
@@ -299,94 +276,5 @@ export function DateConditionMenu({
         </Button>
       </MenuFoot>
     </div>
-  );
-}
-
-/** Fixed days on a calendar: the first click starts the range, the second ends it. */
-function FixedDays({
-  days,
-  month,
-  onMonth,
-  onDay,
-}: {
-  days: Days;
-  month: Month;
-  onMonth: (month: Month) => void;
-  onDay: (day: string) => void;
-}) {
-  return (
-    <>
-      <div className="flex items-center gap-1.5 text-base tabular-nums" aria-live="polite">
-        <span className="flex h-[26px] flex-1 items-center rounded-md border border-border px-2">
-          {days.from}
-        </span>
-        <span aria-hidden className="text-muted-foreground">
-          –
-        </span>
-        <span className="flex h-[26px] flex-1 items-center rounded-md border border-border px-2">
-          {days.to}
-        </span>
-      </div>
-      <div className="flex items-center justify-between text-base font-medium">
-        <IconButton
-          type="button"
-          variant="ghost"
-          tooltip="Previous month"
-          className="size-6 [&_svg]:size-3.5"
-          onClick={() => onMonth(shiftMonth(month, -1))}
-        >
-          <Previous aria-hidden />
-        </IconButton>
-        {monthLabel(month)}
-        <IconButton
-          type="button"
-          variant="ghost"
-          tooltip="Next month"
-          className="size-6 [&_svg]:size-3.5"
-          onClick={() => onMonth(shiftMonth(month, 1))}
-        >
-          <Next aria-hidden />
-        </IconButton>
-      </div>
-      <div
-        role="group"
-        aria-label={monthLabel(month)}
-        className="grid grid-cols-7 gap-y-0.5 text-base"
-      >
-        {WEEKDAYS.map((weekday) => (
-          <span
-            key={weekday}
-            aria-hidden
-            className="flex h-7 items-center justify-center text-xs text-muted-foreground"
-          >
-            {weekday}
-          </span>
-        ))}
-        {monthGrid(month).map((day, at) => {
-          if (!day) return <span key={`blank-${at}`} aria-hidden />;
-          const end = day === days.from || day === days.to;
-          const inside = day > days.from && day < days.to;
-          return (
-            <Button
-              size="default"
-              key={day}
-              type="button"
-              variant="ghost"
-              aria-label={dayLabel(day)}
-              aria-pressed={end || inside}
-              className={cn(
-                "h-7 rounded-md px-0 text-base font-normal tabular-nums",
-                inside && "bg-accent-soft",
-                end &&
-                  "bg-foreground font-medium text-background hover:bg-foreground hover:text-background",
-              )}
-              onClick={() => onDay(day)}
-            >
-              {Number(day.slice(8))}
-            </Button>
-          );
-        })}
-      </div>
-    </>
   );
 }

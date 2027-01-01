@@ -16,7 +16,7 @@ import { isNullCheck, type DashboardFilterOption } from "../lib/tile-query";
 import { ChipPart, ChipShell, ChipText, RemovePart } from "./chip";
 import { ConditionMenu } from "./condition-menu";
 import { RangeValue } from "./range-value";
-import type { OpenMenu, ValueLoader } from "./types";
+import type { ChipMenu, ValueLoader } from "./types";
 import { ValueList } from "./value-list";
 
 const popover = "w-[270px] overflow-hidden rounded-lg p-0";
@@ -38,10 +38,10 @@ export function FilterChip({
 }: {
   chip: Chip;
   option: DashboardFilterOption | undefined;
-  open: NonNullable<OpenMenu>["menu"] | null;
+  open: ChipMenu | null;
   warning?: string;
   loadValues: ValueLoader;
-  onOpen: (menu: NonNullable<OpenMenu>["menu"] | null) => void;
+  onOpen: (menu: ChipMenu | null) => void;
   onChange: (chip: Chip) => void;
   onRemove: () => void;
 }) {
@@ -52,7 +52,7 @@ export function FilterChip({
   const value = chipValueText(chip);
   const valueFree = isNullCheck(chip.operator);
   const incomplete = !chipComplete(chip);
-  function show(menu: NonNullable<OpenMenu>["menu"], part: HTMLButtonElement) {
+  function show(menu: ChipMenu, part: HTMLButtonElement) {
     opener.current = part;
     onOpen(open === menu ? null : menu);
   }

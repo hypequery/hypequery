@@ -15,6 +15,13 @@ const source = cloudDashboardSource(true);
 
 type Fields = Pick<DashboardView, "fields" | "catalog">;
 
+/** The editor on the answer: not opened yet, or open and closed again once its fields are read. */
+type Editor =
+  | { readonly at: "closed" }
+  | { readonly at: "loading" }
+  | { readonly at: "failed"; readonly message: string }
+  | { readonly at: "ready"; readonly fields: Fields; readonly open: boolean };
+
 /** One read per page: the fields change only when something is published. */
 let pending: Promise<Fields | string> | null = null;
 function loadFields() {
@@ -41,10 +48,7 @@ export function EditAnswer({
   answer: Answer;
   onChange: (answer: Answer) => void;
 }) {
-  const [fields, setFields] = useState<Fields | null>(null);
-  const [open, setOpen] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [editor, setEditor] = useState<Editor>({ at: "closed" });
   const menu = useAnswerMenu();
   const tile = {
     id: answer.answerId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || "answer",
@@ -58,36 +62,40 @@ export function EditAnswer({
       {/* In the card's "More actions" menu, open until the fields load, to say if they can't. */}
       <AnswerMenuItem
         icon={<Change aria-hidden />}
-        hint={loading ? "Loading the fields…" : problem}
+        hint={
+          editor.at === "loading"
+            ? "Loading the fields…"
+            : editor.at === "failed"
+              ? editor.message
+              : null
+        }
         keepOpen
         onSelect={async () => {
           // Not disabled while it loads: that would take the focus off it.
-          if (loading) return;
-          setLoading(true);
-          const loaded = fields ?? (await loadFields());
-          setLoading(false);
-          if (typeof loaded === "string") return setProblem(loaded);
-          setProblem(null);
-          setFields(loaded);
+          if (editor.at === "loading") return;
+          if (editor.at !== "ready") setEditor({ at: "loading" });
+          const loaded = await loadFields();
+          if (typeof loaded === "string") return setEditor({ at: "failed", message: loaded });
           menu.close();
-          setOpen(true);
+          setEditor({ at: "ready", fields: loaded, open: true });
         }}
       >
         Edit chart, fields or filters
       </AnswerMenuItem>
-      {fields ? (
+      {editor.at === "ready" ? (
         <DashboardSourceProvider source={source}>
           <TileEditor
-            open={open}
+            open={editor.open}
             onOpenChange={(next) => {
-              setOpen(next);
+              setEditor({ ...editor, open: next });
               // Back to the menu's button: the dialog opened from a menu that has closed.
               if (!next) menu.focusTrigger();
             }}
-            fields={fields.fields}
-            catalog={fields.catalog}
+            fields={editor.fields.fields}
+            catalog={editor.fields.catalog}
             initial={tile}
-            saveLabel="Show"
+            title="Edit chart"
+            saveLabel="Apply"
             fieldPane
             onSave={(content) =>
               onChange({

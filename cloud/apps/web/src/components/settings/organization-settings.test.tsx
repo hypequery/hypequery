@@ -2,11 +2,14 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 
 import { OrganizationSettings } from "./organization-settings";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeAll(() => {
   HTMLElement.prototype.hasPointerCapture = () => false;
@@ -47,7 +50,7 @@ it("saves a display-name change without asking to confirm the unchanged slug", a
       body: JSON.stringify({ name: "Acme Inc", slug: "acme", confirm: false }),
     }),
   );
-  expect(await screen.findByText("Organisation saved.")).toBeTruthy();
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Organisation saved"));
   expect(navigation.refresh).toHaveBeenCalled();
 });
 
@@ -73,6 +76,13 @@ it("explains and confirms a slug change before saving it", async () => {
   );
 });
 
+it("shows the approved domains before they apply, and saves only a change", () => {
+  renderSettings();
+  expect(screen.getByLabelText<HTMLTextAreaElement>("Approved domains").disabled).toBe(true);
+  for (const name of ["Save organisation", "Save invitation access"])
+    expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+});
+
 it("edits and saves approved invitation domains", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
     Response.json({
@@ -96,7 +106,7 @@ it("edits and saves approved invitation domains", async () => {
       }),
     }),
   );
-  expect(await screen.findByText("Invitation access saved.")).toBeTruthy();
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Invitation access saved"));
 });
 
 it("refuses entries that aren't domains instead of saving without them", async () => {

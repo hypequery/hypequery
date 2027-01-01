@@ -15,10 +15,22 @@ import {
 import { CHART_KINDS, defaultPageSize } from "../../charts/kinds";
 import { cn } from "../utils";
 import { ResultFrame, useKeptResult } from "../result-frame";
+import { inLookOf } from "./lib/chart-labels";
 import type { AnalysisTile, ChartSpec } from "./lib/document";
 import type { BrokenTile } from "./lib/record";
 import { useOptionalDashboardSource, type DashboardSource } from "./source";
 import { useTileResult, type TileRun } from "./use-tile-result";
+
+/** Tells a host about a value as it changes, without telling it again when only its callback does. */
+function useReport<T>(value: T, onChange: ((value: T) => void) | undefined) {
+  const latest = useRef(onChange);
+  useEffect(() => {
+    latest.current = onChange;
+  });
+  useEffect(() => {
+    latest.current?.(value);
+  }, [value]);
+}
 
 /** A chart's height in a tile: its own when dragged to one, else normal or tall (twice). */
 export const tileHeight = (tile: Pick<AnalysisTile, "layout">) =>
@@ -102,25 +114,12 @@ export function TileData({
   // chart settings over old rows. The view may draw it otherwise, e.g. compared with the
   // previous period (AN-V2).
   const shown = useKeptResult(
-    rows ? { rows, result, chart: result?.chart ?? own, grain } : null,
+    rows ? { rows, result, chart: result?.chart ? inLookOf(result.chart, own) : own, grain } : null,
     (kept) => [kept.rows, kept.result, JSON.stringify(kept.chart), kept.grain],
   );
   const chart = shown?.chart ?? own;
-  const report = useRef(onRows);
-  useEffect(() => {
-    report.current = onRows;
-  });
-  useEffect(() => {
-    report.current?.(rows);
-  }, [rows]);
-  const reportLoading = useRef(onLoading);
-  useEffect(() => {
-    reportLoading.current = onLoading;
-  });
-  const running = loading || pending;
-  useEffect(() => {
-    reportLoading.current?.(running);
-  }, [running]);
+  useReport(rows, onRows);
+  useReport(loading || pending, onLoading);
   const table = chart.type === "table" || chart.type === "pivot";
   const notes = shown?.result?.notes ?? [];
   return (
@@ -175,7 +174,7 @@ export function TileData({
           className={cn(
             tile.layout?.height &&
               table &&
-              "overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] [&_[data-slot=table-container]]:max-h-none",
+              "overflow-x-hidden overflow-y-auto print:max-h-none! print:overflow-visible [scrollbar-gutter:stable] [&_[data-slot=table-container]]:max-h-none",
           )}
         >
           <AnswerChart

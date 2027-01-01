@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorNotice } from "@/components/ui/error-notice";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { InlineNotice, PageSection } from "@/components/ui/page-section";
+import { PageSection } from "@/components/ui/page-section";
 import {
   Select,
   SelectContent,
@@ -23,6 +23,7 @@ import {
   type OrganizationAccessPolicy,
 } from "@/lib/organizations/access-policy";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 type OrganizationIdentity = { name: string; slug: string };
 
@@ -39,15 +40,18 @@ export function OrganizationSettings({
   const [slug, setSlug] = useState(initialIdentity.slug);
   const [confirmSlug, setConfirmSlug] = useState(false);
   const savingIdentity = useAsyncAction({ fallback: "Could not save the organisation." });
-  const [identityNotice, setIdentityNotice] = useState<string | null>(null);
 
+  const [savedPolicy, setSavedPolicy] = useState(initialPolicy);
   const [policy, setPolicy] = useState(initialPolicy);
   const [domains, setDomains] = useState(initialPolicy.approvedDomains.join("\n"));
   const savingPolicy = useAsyncAction({ fallback: "Could not save invitation access." });
-  const [policyNotice, setPolicyNotice] = useState<string | null>(null);
+
+  const identityChanged = name.trim() !== identity.name || slug.trim() !== identity.slug;
+  const policyChanged =
+    policy.inviteMode !== savedPolicy.inviteMode ||
+    domains !== savedPolicy.approvedDomains.join("\n");
 
   function saveIdentity() {
-    setIdentityNotice(null);
     return savingIdentity.run(async () => {
       if (name.trim().length < 2) throw new Error("Use at least 2 characters for the name.");
       const changesSlug = slug.trim() !== identity.slug;
@@ -60,13 +64,12 @@ export function OrganizationSettings({
       setName(organization.name);
       setSlug(organization.slug);
       setConfirmSlug(false);
-      setIdentityNotice("Organisation saved.");
+      toast.success("Organisation saved");
       router.refresh();
     });
   }
 
   function savePolicy() {
-    setPolicyNotice(null);
     return savingPolicy.run(async () => {
       const approvedDomains = domains
         .split(/[\s,]+/)
@@ -83,8 +86,9 @@ export function OrganizationSettings({
         withJson("PUT", { inviteMode: policy.inviteMode, approvedDomains }),
       );
       setPolicy(saved);
+      setSavedPolicy(saved);
       setDomains(saved.approvedDomains.join("\n"));
-      setPolicyNotice("Invitation access saved.");
+      toast.success("Invitation access saved");
       router.refresh();
     });
   }
@@ -115,17 +119,13 @@ export function OrganizationSettings({
               onChange={(event) => setSlug(event.target.value)}
             />
           </Field>
-          {savingIdentity.error ? (
-            <ErrorNotice message={savingIdentity.error} />
-          ) : identityNotice ? (
-            <InlineNotice>{identityNotice}</InlineNotice>
-          ) : null}
+          {savingIdentity.error ? <ErrorNotice message={savingIdentity.error} /> : null}
           <Button
             type="submit"
             size="sm"
             loading={savingIdentity.running}
             loadingText="Saving…"
-            disabled={!name.trim() || !slug.trim()}
+            disabled={!name.trim() || !slug.trim() || !identityChanged}
           >
             Save organisation
           </Button>
@@ -150,27 +150,27 @@ export function OrganizationSettings({
               </SelectContent>
             </Select>
           </Field>
-          {policy.inviteMode === "approved-domains" ? (
-            <Field id="approved-domains" label="Approved domains">
-              <Textarea
-                id="approved-domains"
-                placeholder="acme.com"
-                value={domains}
-                rows={4}
-                onChange={(event) => setDomains(event.target.value)}
-              />
-            </Field>
-          ) : null}
-          {savingPolicy.error ? (
-            <ErrorNotice message={savingPolicy.error} />
-          ) : policyNotice ? (
-            <InlineNotice>{policyNotice}</InlineNotice>
-          ) : null}
+          <Field
+            id="approved-domains"
+            label="Approved domains"
+            hint="Used with “Only approved domains”."
+          >
+            <Textarea
+              id="approved-domains"
+              placeholder="acme.com"
+              value={domains}
+              rows={4}
+              disabled={policy.inviteMode !== "approved-domains"}
+              onChange={(event) => setDomains(event.target.value)}
+            />
+          </Field>
+          {savingPolicy.error ? <ErrorNotice message={savingPolicy.error} /> : null}
           <Button
             type="button"
             size="sm"
             loading={savingPolicy.running}
             loadingText="Saving…"
+            disabled={!policyChanged}
             onClick={() => void savePolicy()}
           >
             Save invitation access

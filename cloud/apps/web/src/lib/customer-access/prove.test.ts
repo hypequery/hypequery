@@ -228,7 +228,7 @@ describe("Prove it", () => {
       ok: false,
       failure: { code: "origin-not-listed", origin: "http://localhost:3000" },
       message:
-        "http://localhost:3000 isn't an allowed origin, so browsers there are refused. Add it in step 3.",
+        "http://localhost:3000 isn't an allowed origin, so browsers there are refused. Add it under Where your app runs.",
     });
   });
 

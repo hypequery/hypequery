@@ -123,7 +123,7 @@ export function CustomerMcpUsers({
     <PageSection
       id="customer-mcp-users-heading"
       title="MCP users"
-      description="Its users signed in to an MCP client through your login. Ending a connection stops it on its next MCP call; they can sign in again. To keep someone out, remove them at your identity provider or disable the customer."
+      info="Its users signed in to an MCP client through your login. Ending a connection stops it on its next MCP call; they can sign in again. To keep someone out, remove them at your identity provider or disable the customer."
       actions={
         canManage && grants?.length ? (
           <Button type="button" size="sm" variant="outline" onClick={() => ask("all")}>
@@ -148,8 +148,7 @@ export function CustomerMcpUsers({
               ariaLabel={!grants ? "Loading MCP users" : "MCP users"}
               emptyMessage={
                 <span>
-                  None of {customerName}&apos;s users are signed in to MCP. Customer sign-in for MCP
-                  is in{" "}
+                  No one is signed in. Turn on MCP sign-in for customers in{" "}
                   <Link
                     href="/settings/customers/setup#customer-mcp-sign-in-heading"
                     className="text-foreground underline underline-offset-2"

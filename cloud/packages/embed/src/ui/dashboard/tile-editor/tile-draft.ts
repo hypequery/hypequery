@@ -1,3 +1,4 @@
+import { formatsByColumn } from "../lib/chart-look";
 import { chartTypesFor, chooseChart } from "../lib/chart-rules";
 import { describeFilter } from "../../describe-query";
 import {
@@ -18,6 +19,7 @@ import {
 } from "../lib/document";
 import type { DashboardTileContent } from "../lib/edits";
 import type { DashboardDatasetFields } from "../lib/field-catalog";
+import { takesCompare } from "../lib/tile-query";
 
 type TileQuery = AnalysisTile["query"];
 export type ChartType = ChartSpec["type"];
@@ -51,6 +53,7 @@ export type FilteredMeasure = {
 /** What the editor holds while the user builds a tile. */
 export type TileDraft = {
   readonly title: string;
+  readonly hideTitle: boolean;
   readonly dataset: string;
   readonly measures: readonly string[];
   /** Measures with their own filter, drawn after the plain measures. */
@@ -85,6 +88,8 @@ export type TileDraft = {
   readonly chartType: ChartType | null;
   /** Axis, split, stacking and how the chart looks. */
   readonly chart: ChartLook;
+  /** The whole tile beside an earlier period: a number over its range, or a chart saved so. */
+  readonly compare: AnalysisTile["compare"] | null;
   /** Dashboard filters the tile doesn't take, and whether the date range does. */
   readonly ignoreFilters: readonly string[];
   readonly ignoreDateRange: boolean;
@@ -188,8 +193,16 @@ export function filteredName(measure: string, taken: Iterable<string>): string {
   for (let n = 1; ; n++) if (!used.has(`${base}_${n}`)) return `${base}_${n}`;
 }
 
-const lookOf = (chart: ChartSpec): ChartLook => {
-  const look: Partial<ChartSpec> = { ...chart };
+/** The look without the table's own sort, which the query's replaces. */
+export function withoutTableSort(look: ChartLook): ChartLook {
+  if (!look.table?.sort) return look;
+  const { sort: _sort, ...table } = look.table;
+  void _sort;
+  return { ...look, table };
+}
+
+const lookOf = (tile: AnalysisTile): ChartLook => {
+  const look: Partial<ChartSpec> = { ...formatsByColumn(tile.chart, tile.query) };
   delete look.type;
   delete look.y;
   delete look.additive;
@@ -230,6 +243,7 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
   if (!tile)
     return {
       title: "",
+      hideTitle: false,
       dataset,
       measures: [],
       filtered: [],
@@ -248,12 +262,14 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
       timezone: null,
       chartType: null,
       chart: {},
+      compare: null,
       ignoreFilters: [],
       ignoreDateRange: false,
       ignoreDashboardFilters: false,
     };
   return {
     title: tile.title,
+    hideTitle: tile.hideTitle ?? false,
     dataset: tile.dataset,
     measures: pickedOf(tile),
     filtered: filteredOf(tile.query),
@@ -271,7 +287,8 @@ export function draftOf(tile: AnalysisTile | undefined, dataset: string): TileDr
     fill: tile.query.fill ?? null,
     timezone: tile.query.timezone ?? null,
     chartType: tile.chart.type,
-    chart: lookOf(tile.chart),
+    chart: lookOf(tile),
+    compare: tile.compare ?? null,
     ignoreFilters: tile.ignoreFilters ?? [],
     ignoreDateRange: tile.ignoreDateRange ?? false,
     ignoreDashboardFilters: tile.ignoreDashboardFilters ?? false,
@@ -543,8 +560,9 @@ export function buildTile(
   fields: DashboardDatasetFields | undefined,
   filterLabel?: (name: string) => string,
 ): DashboardTileContent {
-  return {
+  const tile = {
     title: draft.title.trim() || suggestedTitle(draft, fields, filterLabel) || UNTITLED_TILE,
+    ...(draft.hideTitle ? { hideTitle: true } : {}),
     dataset: draft.dataset,
     query: draftQuery(draft),
     chart: draftChart(draft, labeller(fields, filterLabel)),
@@ -552,4 +570,6 @@ export function buildTile(
     ...(draft.ignoreDateRange ? { ignoreDateRange: true } : {}),
     ...(draft.ignoreDashboardFilters ? { ignoreDashboardFilters: true } : {}),
   };
+  // Only where the tile can show it; the draft keeps it, so it comes back with the grain or chart.
+  return draft.compare && takesCompare(tile) ? { ...tile, compare: draft.compare } : tile;
 }

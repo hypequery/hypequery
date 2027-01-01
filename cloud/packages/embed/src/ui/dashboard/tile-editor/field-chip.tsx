@@ -178,25 +178,19 @@ export function FieldChip({
 /** One line of the query sentence: a small muted word, then its controls. */
 export function SentenceRow({
   word,
-  label,
-  named = false,
+  label = word,
   children,
 }: {
   word: string;
-  /** What the row sets, e.g. "Measures", as the group's accessible name. */
-  label: string;
-  /** The word is a name ("Time"), not part of a sentence ("over"), so its column is wider. */
-  named?: boolean;
+  /** What the row sets, as the group's accessible name, where the word alone doesn't say. */
+  label?: string;
   children: ReactNode;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "grid items-start gap-2",
-        named ? "grid-cols-[5rem_minmax(0,1fr)]" : "grid-cols-[2.75rem_minmax(0,1fr)]",
-      )}
+      className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-2"
     >
       <span aria-hidden className="pt-1.5 text-base text-muted-foreground">
         {word}

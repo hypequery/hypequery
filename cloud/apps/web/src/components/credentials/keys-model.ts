@@ -15,7 +15,7 @@ export const KEY_TYPE_LABELS: Readonly<Record<KeyType, string>> = {
 export const KEY_TYPE_DESCRIPTIONS: Readonly<Record<Exclude<KeyType, "mcp">, string>> = {
   api: "Your server queries your published data and MCP, or mints tokens for your users.",
   deploy: "The CLI or CI publishes data models to this project.",
-  signing: "Your server signs short-lived tokens for its users itself, with no call to hypequery.",
+  signing: "Your server signs its own short-lived tokens for its users.",
 };
 
 /** Where the secret goes, as the docs and SDKs name it. */
@@ -101,7 +101,7 @@ export function apiKeyRow(credential: ApiCredential): KeyRow {
     id: credential.id,
     type: credential.kind === "oauth" ? "mcp" : "api",
     name: credential.label,
-    hint: credential.kind === "oauth" ? "Signed in with OAuth" : `${credential.tokenPrefix}…`,
+    hint: credential.kind === "oauth" ? "Signed in with OAuth" : credential.tokenPrefix,
     access: apiKeyAccess(credential),
     createdAt: credential.createdAt,
     expiresAt: credential.expiresAt,
@@ -115,7 +115,7 @@ export function deployKeyRow(credential: DeployCredential): KeyRow {
     id: credential.id,
     type: "deploy",
     name: credential.label,
-    hint: `${credential.tokenPrefix}…`,
+    hint: credential.tokenPrefix,
     access: "Publishes data models",
     createdAt: credential.createdAt,
     expiresAt: credential.expiresAt,
