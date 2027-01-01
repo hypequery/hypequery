@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { OnboardingPageHeading } from "@/components/onboarding/onboarding-page-heading";
 import { CustomerDomainProvider } from "@/components/onboarding/customer-domain";
+import { OrganizationCreationRefused } from "@/ee/organization-creators/creation-refused";
 import { customerDomain, customerDomainLabel } from "@/lib/endpoints/customer-host";
 import { can } from "@/lib/organizations/capabilities";
+import { mayCreateOrganization } from "@/lib/organizations/creation";
 import { getOrganizationContext } from "@/lib/organizations/request-context";
 import { getDefaultDeploymentTarget } from "@/lib/projects/provisioning";
 
@@ -17,7 +19,8 @@ export const dynamic = "force-dynamic";
  * The first setup step names the organisation, its first project and their
  * URL. A member who can't
  * change these (an invited Developer, say) moves on, or is told who to ask
- * when the organisation has no project yet.
+ * when the organisation has no project yet. So is someone with no organisation
+ * who may not create one here.
  */
 export default async function OrganisationStepLayout({ children }: { children: ReactNode }) {
   const h = new Headers(await headers());
@@ -33,7 +36,18 @@ export default async function OrganisationStepLayout({ children }: { children: R
     </CustomerDomainProvider>
   );
   const context = await getOrganizationContext(h);
-  if (!context) return form;
+  if (!context) {
+    if (mayCreateOrganization(session.user)) return form;
+    // A member with no organisation active: the form opens their first one.
+    const organizations = await auth.api.listOrganizations({ headers: h });
+    if (organizations.length > 0) return form;
+    return (
+      <OrganizationCreationRefused
+        email={session.user.email}
+        emailVerified={session.user.emailVerified}
+      />
+    );
+  }
 
   const role = context.membership.role;
   if (can(role, "organization:manage") && can(role, "project:create")) return form;

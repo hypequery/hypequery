@@ -65,6 +65,7 @@ See [Sign-in and email](/docs/self-hosting/sign-in-and-email).
 | `AUTH_DISABLE_USERNAME_PASSWORD` | `true` leaves only the providers below |
 | `AUTH_DISABLE_SIGNUP` | `true`: only an invited person may create an account |
 | `HYPEQUERY_DEFAULT_ORG_ID`, `HYPEQUERY_DEFAULT_ORG_ROLE` | New accounts join this organisation as `member` (default) or `admin` |
+| `HYPEQUERY_ALLOWED_ORG_CREATORS` | [Enterprise](/docs/self-hosting/licence). The email addresses that can create an organisation, comma-separated, or `none`. Unset or empty: anyone signed in ([details](/docs/self-hosting/sign-in-and-email#who-may-create-an-organisation)) |
 | `AUTH_DOMAINS_WITH_SSO_ENFORCEMENT` | Email domains that must sign in through a provider, comma-separated |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google |
 | `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | GitHub |

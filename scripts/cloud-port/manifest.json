@@ -1003,6 +1003,26 @@
       "reason": "Tests assistant-key.ts."
     },
     {
+      "path": "apps/web/src/ee/organization-creators/creators.ts",
+      "reason": "Reads and applies the list of who may create an organisation."
+    },
+    {
+      "path": "apps/web/src/ee/organization-creators/creators.test.ts",
+      "reason": "Tests creators.ts."
+    },
+    {
+      "path": "apps/web/src/ee/organization-creators/creation-refused.tsx",
+      "reason": "Tells someone with no organisation, who may not create one, who to ask."
+    },
+    {
+      "path": "apps/web/src/lib/organizations/creation.ts",
+      "reason": "The one check on creating an organisation."
+    },
+    {
+      "path": "apps/web/src/isolation/organization-creators.isolation.test.ts",
+      "reason": "Tests the limit through Better Auth, setup and headless init."
+    },
+    {
       "path": "docs/decisions.md",
       "reason": "Summaries of the design decisions the code cites, in place of the private records."
     },
@@ -1137,6 +1157,8 @@
     "apps/web/src/app/(onboarding)/onboarding/clickhouse/page.tsx": "A member who can't change the connection sees it read-only, or who to ask.",
     "apps/web/src/app/(onboarding)/onboarding/datasets/page.test.tsx": "Covers retrying a project that failed to load.",
     "apps/web/src/app/(onboarding)/onboarding/datasets/page.tsx": "A project that failed to load shows an error and a retry; polls through usePoll. The CLI steps moved to cli-publication-steps.tsx.",
+    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.test.tsx": "Limits who may create an organisation on a self-hosted instance (enterprise).",
+    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.tsx": "Limits who may create an organisation on a self-hosted instance (enterprise).",
     "apps/web/src/app/(onboarding)/onboarding/organisation/page.test.tsx": "Covers the failed loads and their retries.",
     "apps/web/src/app/(onboarding)/onboarding/organisation/page.tsx": "A failed load of the organisation or project shows an error and a retry, not a form that would replace it. Loading moved to use-existing-workspace.ts.",
     "apps/web/src/app/.well-known/oauth-protected-resource/api/gateway/[project]/draft/[draftId]/mcp/route.test.ts": "New in Core: covers the draft endpoint's authorization server.",
@@ -1221,7 +1243,7 @@
     "apps/web/src/app/api/onboarding/events/route.ts": "The body is read up to its limit, not in full before the limit is checked.",
     "apps/web/src/app/api/onboarding/export/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/onboarding/workspace/route.test.ts": "Covers the undone organisation rename.",
-    "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow. Limits the size of the request body.",
+    "apps/web/src/app/api/onboarding/workspace/route.ts": "An unexpected failure is logged, so an operator can see why the request failed. Undoes the organisation rename when its project cannot follow. Limits the size of the request body. Tells someone who may not create an organisation who to ask.",
     "apps/web/src/app/api/organization/access-policy/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/business-profile/route.ts": "Limits the size of the request body.",
     "apps/web/src/app/api/semantic-draft/chat/route.test.ts": "Covers a turn that can't start.",
@@ -1247,7 +1269,7 @@
     "apps/web/src/app/globals.css": "Reads the shared code colours.",
     "apps/web/src/app/v1/feedback/route.ts": "New in Core: mounts POST /v1/feedback, which the registry declares and nothing served.",
     "apps/web/src/app/v1/routes.test.ts": "New in Core: every registry operation has a mounted /v1 route.",
-    "apps/web/src/auth.ts": "Comments cite only documents that are here.",
+    "apps/web/src/auth.ts": "Comments cite only documents that are here. Asks who may create an organisation.",
     "apps/web/src/components/access/allowed-origins-form.tsx": "Uses the shared helpers, and shows how a save went with the shared status line.",
     "apps/web/src/components/access/customer-access-step.test.tsx": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/components/access/customer-access-step.tsx": "Uses the shared onboarding actions and request helpers. Nothing holds Finish. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
@@ -1516,7 +1538,7 @@
     "apps/web/src/lib/code/cli.ts": "Pins the CLI release tested with this app for CI, and names the newest 1.x everywhere else.",
     "apps/web/src/lib/code/snippet-format.test.ts": "Follows the internal-only option going.",
     "apps/web/src/lib/config/server-environment.test.ts": "Gating redesign: tests signed licence keys.",
-    "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan.",
+    "apps/web/src/lib/config/server-environment.ts": "Gating redesign: refuses a licence key we did not sign; an expired one starts on the open plan. Reads who may create an organisation.",
     "apps/web/src/lib/connect/guide-snippets.test.ts": "Follows the internal-only option going.",
     "apps/web/src/lib/connect/guide-snippets.ts": "Drops the internal-only option; a stored one reads as not set up.",
     "apps/web/src/lib/connect/react-setup.test.ts": "Follows the CLI command.",
@@ -1641,7 +1663,7 @@
     "apps/web/src/lib/project-connection/wake.ts": "A failed read of the saved connection is not reused for a minute.",
     "apps/web/src/lib/projects/provisioning.ts": "Can refuse a slug the organisation already uses, instead of returning that project. A rename to a slug in use throws ProjectExistsError.",
     "apps/web/src/lib/projects/target-selection.test.ts": "Covers a rename to a slug or address in use.",
-    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on.",
+    "apps/web/src/lib/self-hosted/boot.ts": "Prints the licence notice at start-up. Says whether the update check is on. Says when creating organisations is limited.",
     "apps/web/src/lib/self-hosted/hosted-offer.ts": "Adds where to ask for an enterprise licence.",
     "apps/web/src/lib/self-hosted/init-store.ts": "Reads whether init's user manages the organisation.",
     "apps/web/src/lib/self-hosted/init.test.ts": "Covers an organisation init's user can't manage.",
@@ -1700,6 +1722,7 @@
     "docs/self-hosting/clickhouse.md": "Grants each system table separately: ClickHouse refuses a list.",
     "docs/self-hosting/configuration.md": "Which way round the two hosts may not nest, and how to name a release candidate. The update check.",
     "docs/self-hosting/licence.md": "Core-only: what is free, and how an enterprise licence works.",
+    "docs/self-hosting/sign-in-and-email.md": "Limits who may create an organisation on a self-hosted instance (enterprise).",
     "docs/self-hosting/telemetry.md": "Gating redesign: two self-hosted plans, and the licence id in place of the key. The telemetry address, and what happens to a report once it arrives. The update check.",
     "docs/self-hosting/upgrades-and-backups.md": "This repository's release workflow, tags and image signature. Restore steps that work on a new machine. The update check.",
     "docs/tables.md": "Dropped the inventory of a finished clean-up.",
@@ -2477,14 +2500,6 @@
     "apps/web/src/app/(onboarding)/onboarding/model/page.tsx": {
       "mode": "100644",
       "blob": "1d82a56637f945841250eca51b2bb68aa36d7f47"
-    },
-    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.test.tsx": {
-      "mode": "100644",
-      "blob": "01dedad12cc478142380a76d6b6bfffb7195917b"
-    },
-    "apps/web/src/app/(onboarding)/onboarding/organisation/layout.tsx": {
-      "mode": "100644",
-      "blob": "1a38ae4e9c5dd5d51bd7fd6659761a6e3f3de046"
     },
     "apps/web/src/app/(onboarding)/onboarding/page.tsx": {
       "mode": "100644",
@@ -9089,10 +9104,6 @@
     "docs/self-hosting/proxy-and-dns.md": {
       "mode": "100644",
       "blob": "3576853fcf67c71343bc84f1a41a9df30cf6e096"
-    },
-    "docs/self-hosting/sign-in-and-email.md": {
-      "mode": "100644",
-      "blob": "3854c2deb15117d69bcbce9f079867c330980f16"
     },
     "docs/tenant-authority.md": {
       "mode": "100644",

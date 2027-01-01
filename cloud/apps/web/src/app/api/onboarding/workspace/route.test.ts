@@ -33,6 +33,7 @@ vi.mock("@/lib/organizations/request-context", () => ({
   getRequestSession: mocks.session,
   getOrganizationContext: mocks.context,
 }));
+vi.mock("@/lib/config/server-environment", () => ({ serverEnvironment: vi.fn() }));
 vi.mock("@/lib/onboarding/workspace", () => ({
   isWorkspaceSlugAvailable: mocks.available,
   removeNewOrganization: mocks.deleteWhere,
@@ -141,9 +142,11 @@ describe("POST /api/onboarding/workspace", () => {
     expect(mocks.deleteWhere).toHaveBeenCalledWith("org1");
   });
 
-  it("passes on a beta refusal", async () => {
+  it("tells someone who may not create an organisation who to ask", async () => {
     mocks.createOrganization.mockRejectedValue({ statusCode: 403 });
-    expect((await post()).status).toBe(403);
+    const result = await post();
+    expect(result.status).toBe(403);
+    expect(result.body.error).toContain("Ask whoever runs it");
   });
 
   describe("with an organisation", () => {

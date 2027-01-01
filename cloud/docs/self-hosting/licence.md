@@ -18,6 +18,7 @@ licence adds features that security and compliance teams ask for.
 | Usage limits set by us | None | None |
 | Audit log in the app, `audit.list` in the API and CLI | Events are recorded | Yes |
 | Audit log export, as CSV or NDJSON | No | Yes |
+| [Limit who can create organisations](./sign-in-and-email.md#who-may-create-an-organisation) | Anyone signed in can | Yes |
 | Support | GitHub issues | By agreement |
 
 Everything that keeps your customers' data apart is open source, and so is
@@ -58,6 +59,11 @@ Owners and Admins see the licence, and what it turns on, under
 2. For 14 days after the last day, enterprise features stay on.
 3. Then they turn off. Nothing else changes: the instance keeps running, and
    no data is deleted.
+
+A limit on who can create organisations is the exception. It stays in place
+after the licence ends, so a late renewal never opens your instance up. To
+lift it, unset `HYPEQUERY_ALLOWED_ORG_CREATORS`. Do that before you remove the
+key: with the limit set and no key, the web service doesn't start.
 
 To renew, replace the key and run `docker compose up -d`.
 

@@ -8,6 +8,7 @@ Everything in this directory is under the commercial licence in
 | `billing/` | Stripe subscriptions, checkout, the customer portal and the webhook | `cloud-billing` (hosted only) |
 | `agent-feedback/` | The weekly digest of agent feedback we send ourselves | `cloud-agent-feedback-digest` (hosted only) |
 | `audit-log/` | Reading the audit log: the viewer in Settings, `audit.list` and the CSV / NDJSON export. Recording stays open (`lib/audit`) | `audit-log-viewer`, `audit-log-export` |
+| `organization-creators/` | Who may create an organisation (`HYPEQUERY_ALLOWED_ORG_CREATORS`). Enforced through `lib/organizations/creation.ts` | `organization-creation-limits`, checked once, at boot |
 
 ## Rules
 
@@ -26,7 +27,9 @@ Everything in this directory is under the commercial licence in
     (`lib/entitlements/instance.ts`). No licence turns these on.
 - A self-hosted instance's plan comes from its licence key
   (`lib/entitlements/license.ts`), issued with `scripts/license-key.mjs`.
-- When a licence lapses, features here turn off, 14 days after its last day. Nothing here may stand
+- When a licence lapses, features here turn off, 14 days after its last day,
+  except a restriction: that stays until the operator lifts it, so a lapse
+  never widens access. Nothing here may stand
   between an operator and data already written.
 - Commercial allowances and their enforcement (`lib/billing/plan-catalog.ts`,
   `plan-limits.ts`, `plan-enforcement.ts`) are not here: a self-hosted

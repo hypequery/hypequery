@@ -12,6 +12,7 @@ import {
   workspaceSlugProblem,
 } from "@/lib/onboarding/workspace-slug";
 import { can } from "@/lib/organizations/capabilities";
+import { ORGANIZATION_CREATION_REFUSED } from "@/lib/organizations/creation";
 import { getOrganizationContext, getRequestSession } from "@/lib/organizations/request-context";
 import { DEFAULT_PROJECT } from "@/lib/projects/default-target";
 import {
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
     organizationId = created.id;
   } catch (error) {
     if (apiStatus(error) === 403) {
-      return json({ error: "Your account can't create an organisation yet." }, 403);
+      return json({ error: ORGANIZATION_CREATION_REFUSED }, 403);
     }
     // Most likely the slug was claimed since the check above.
     if (!(await isWorkspaceSlugAvailable(slug).catch(() => true))) return taken();

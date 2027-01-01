@@ -16,7 +16,11 @@
 
 import type { Plan } from "./plans";
 
-export const ENTITLEMENTS = ["audit-log-viewer", "audit-log-export"] as const;
+export const ENTITLEMENTS = [
+  "audit-log-viewer",
+  "audit-log-export",
+  "organization-creation-limits",
+] as const;
 export type Entitlement = (typeof ENTITLEMENTS)[number];
 
 /** What Settings › Licence says about each. */
@@ -32,6 +36,11 @@ export const ENTITLEMENT_LABELS: Readonly<
     name: "Audit log export",
     description: "Download the audit log as CSV or NDJSON.",
   },
+  "organization-creation-limits": {
+    name: "Organisation creation limits",
+    description:
+      "Choose who can create organisations, with HYPEQUERY_ALLOWED_ORG_CREATORS. A limit you set stays in place after a licence ends.",
+  },
 };
 
 const AUDIT_LOG: readonly Entitlement[] = ["audit-log-viewer", "audit-log-export"];
@@ -41,7 +50,7 @@ export const PLAN_ENTITLEMENTS: Readonly<Record<Plan, readonly Entitlement[]>> =
   "cloud:starter": AUDIT_LOG,
   "cloud:pro": AUDIT_LOG,
   oss: [],
-  "self-hosted:enterprise": AUDIT_LOG,
+  "self-hosted:enterprise": [...AUDIT_LOG, "organization-creation-limits"],
 });
 
 export function hasEntitlement(plan: Plan, entitlement: Entitlement): boolean {
