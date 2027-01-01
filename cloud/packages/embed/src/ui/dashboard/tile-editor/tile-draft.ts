@@ -314,23 +314,11 @@ export function draftQuery(draft: TileDraft): TileQuery {
     ...calculated,
     ...(draft.by ? ["period"] : []),
   ]);
-  // A filtered measure still without a condition sorts, and is limited, as its plain measure.
-  const unfiltered = new Map(
-    draft.filtered.filter((entry) => !entry.where.length).map((item) => [item.name, item.measure]),
-  );
-  const columnOf = (name: string) => unfiltered.get(name) ?? name;
-  const orderBy = draft.orderBy
-    .map((order) => ({ ...order, field: columnOf(order.field) }))
-    .filter(
-      (order, index, all) =>
-        picked.has(order.field) && all.findIndex((item) => item.field === order.field) === index,
-    );
+  const orderBy = draft.orderBy.filter((order) => picked.has(order.field));
   // A condition on a measure no longer picked would be refused: having needs it selected.
-  const having = draft.having
-    .map((condition) => ({ ...condition, measure: columnOf(condition.measure) }))
-    .filter(
-      (condition) => measures.includes(condition.measure) || calculated.includes(condition.measure),
-    );
+  const having = draft.having.filter(
+    (condition) => measures.includes(condition.measure) || calculated.includes(condition.measure),
+  );
   // Top N per group partitions by picked dimensions (and `period` with a grain)
   // and needs a sort; "Other" regroups a picked dimension. The draft keeps
   // both, so they come back with the group or the sort.

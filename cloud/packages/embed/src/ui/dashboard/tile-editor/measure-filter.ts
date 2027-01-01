@@ -1,5 +1,6 @@
 import type { QueryCalculation } from "../lib/calculations";
 import type { TileFilter } from "../lib/document";
+import { withoutInputs } from "./calculation-draft";
 import { measureOptionsOf } from "./measure-options";
 import type { ChartLook, FilteredMeasure, TileDraft } from "./tile-draft";
 
@@ -7,6 +8,8 @@ import type { ChartLook, FilteredMeasure, TileDraft } from "./tile-draft";
  * Giving a picked measure its own filter, and taking it off again. The filtered
  * measure is another column of the query, so what was set on the measure (how it
  * shows, its comparison, a sort, a condition, its look) moves to the new column.
+ * That column exists only once there is a condition: until then it all stays on
+ * the measure, where the sort, Top N and "having" controls can read it.
  */
 
 const swap = (from: string, to: string) => (name: string) => (name === from ? to : name);
@@ -74,11 +77,50 @@ export function withMeasureFilter(
 ): TileDraft {
   const entry: FilteredMeasure = { name, measure, where };
   return {
-    ...movedColumn(draft, measure, name),
+    ...(where.length ? movedColumn(draft, measure, name) : draft),
     measures: draft.measures.filter((item) => item !== measure),
     // Before others filtering the same measure, so it keeps its place in the list.
     filtered: [entry, ...draft.filtered],
   };
+}
+
+/** The draft with a filtered measure's conditions changed. */
+export function withFilterConditions(
+  draft: TileDraft,
+  name: string,
+  where: readonly TileFilter[],
+): TileDraft {
+  const entry = draft.filtered.find((item) => item.name === name);
+  if (!entry) return draft;
+  const filtered = draft.filtered.map((item) => (item === entry ? { ...item, where } : item));
+  const gained = !entry.where.length && where.length > 0;
+  const lost = entry.where.length > 0 && !where.length;
+  // Picked on its own as well, the measure keeps what is set on it.
+  if (draft.measures.includes(entry.measure) || !(gained || lost)) return { ...draft, filtered };
+  const moved = gained
+    ? movedColumn(draft, entry.measure, name)
+    : movedColumn(draft, name, entry.measure);
+  return { ...moved, filtered };
+}
+
+/** The draft with a filtered measure taken out, and what was set on its column. */
+export function withoutFiltered(draft: TileDraft, name: string): TileDraft {
+  const entry = draft.filtered.find((item) => item.name === name);
+  if (!entry) return draft;
+  const filtered = draft.filtered.filter((item) => item !== entry);
+  // With no condition yet, what was set is still on the measure, which goes too.
+  if (!entry.where.length && !draft.measures.includes(entry.measure))
+    return { ...withoutMeasure(draft, entry.measure), filtered };
+  return { ...draft, filtered, calculations: withoutInputs(draft.calculations, [name]) };
+}
+
+/**
+ * The column a filtered measure's options are set on: its own, or the measure
+ * while it has no condition. Null where the measure is picked too, and holds them.
+ */
+export function optionsColumn(draft: TileDraft, entry: FilteredMeasure): string | null {
+  if (entry.where.length) return entry.name;
+  return draft.measures.includes(entry.measure) ? null : entry.measure;
 }
 
 /** The draft with a filtered measure plain again; gone where the plain one is picked too. */
@@ -88,7 +130,7 @@ export function withoutMeasureFilter(draft: TileDraft, name: string): TileDraft 
   const filtered = draft.filtered.filter((item) => item !== entry);
   if (draft.measures.includes(entry.measure)) return { ...draft, filtered };
   return {
-    ...movedColumn(draft, name, entry.measure),
+    ...(entry.where.length ? movedColumn(draft, name, entry.measure) : draft),
     measures: [...draft.measures, entry.measure],
     filtered,
   };
