@@ -913,6 +913,8 @@ interface QueryBuilderFactoryCompatible {
     readonly datasetSqlDialect?: DatasetSqlDialect;
     // (undocumented)
     readonly datasetStatements?: DatasetStatementRunner;
+    // (undocumented)
+    readonly datasetTable?: ((name: never) => unknown) | undefined;
     rawQuery?(sql: string, params?: never): Promise<unknown>;
     // (undocumented)
     table(name: never): unknown;
@@ -925,6 +927,7 @@ type QueryBuilderFactoryInput = QueryBuilderFactoryLike | QueryBuilderFactoryCom
 interface QueryBuilderFactoryLike {
     readonly datasetSqlDialect?: DatasetSqlDialect;
     readonly datasetStatements?: DatasetStatementRunner;
+    readonly datasetTable?: ((name: string) => QueryBuilderLike) | undefined;
     rawArrowStream?(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<Uint8Array>>;

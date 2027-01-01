@@ -4,7 +4,7 @@
  * send exactly what it sends through them today.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { createQueryBuilder } from '../../../clickhouse/src/index.js';
+import { createQueryBuilder, type IdentifierPolicy } from '../../../clickhouse/src/index.js';
 import { dataset } from '../dataset.js';
 import { dimension } from '../field.js';
 import { measure } from '../measure.js';
@@ -19,6 +19,7 @@ const Orders = dataset('orders', {
     country: dimension.string(),
     createdAt: dimension.timestamp({ column: 'created_at' }),
     amount: dimension.number(),
+    month: dimension.string({ sql: 'toStartOfMonth(created_at)' }),
   },
   measures: {
     revenue: measure.sum('amount'),
@@ -50,13 +51,14 @@ function withoutRemovedMethods<T extends object>(target: T): T {
   });
 }
 
-function setup(shape: (db: object) => object) {
+function setup(shape: (db: object) => object, options: { identifierPolicy?: IdentifierPolicy } = {}) {
   const calls: [string, string, unknown[]][] = [];
   const record = (kind: string) => vi.fn(async (sql: string, params: unknown[] = []) => {
     calls.push([kind, sql, params]);
     return kind === 'query' ? [] : new ReadableStream();
   });
   const db = createQueryBuilder({
+    ...options,
     adapter: {
       name: 'recording',
       query: record('query') as never,
@@ -90,6 +92,16 @@ describe('datasets on a builder without the methods clickhouse 3.0 removes', () 
     }
     expect(today.calls.map(call => call[0])).toEqual(expect.arrayContaining(['query', 'stream', 'arrow']));
     expect(next.calls).toEqual(today.calls);
+  });
+
+  it("plans a dataset's SQL expressions on a builder that enforces identifiers", async () => {
+    const query = { dimensions: ['month' as const], measures: ['revenue' as const], orderBy: [{ field: 'month' as const, direction: 'asc' as const }] };
+    const plain = setup(db => db);
+    const enforced = setup(db => db, { identifierPolicy: { mode: 'enforce' } });
+    await plain.client.execute(Orders, query);
+    await enforced.client.execute(Orders, query);
+    expect(plain.calls[0]![1]).toContain('toStartOfMonth(created_at)');
+    expect(enforced.calls).toEqual(plain.calls);
   });
 
   it('names what a factory with neither runner is missing', async () => {

@@ -7,6 +7,7 @@ import type {
   CacheStats
 } from './types.js';
 import { defaultSerialize, defaultDeserialize } from './serialization.js';
+import type { IdentifierChecker } from '../utils/identifier-policy.js';
 import type { MissingFinalChecker } from '../utils/missing-final.js';
 import type { QueryEventHandler } from '../utils/query-events.js';
 import type { SharedFetch } from './shared-fetch.js';
@@ -35,6 +36,8 @@ export interface QueryRuntimeContext {
   checkMissingFinal?: MissingFinalChecker;
   /** The factory's `onQuery` handler. */
   onQuery?: QueryEventHandler;
+  /** Checks the names given to builder methods; see `createIdentifierChecker`. */
+  checkIdentifiers?: IdentifierChecker;
 }
 
 export interface ParsedValueEntry {

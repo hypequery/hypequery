@@ -57,6 +57,14 @@ export class JoinFeature<
     const { alias, leftSource, on, additionalKeys } = typeof aliasOrOptions === 'object'
       ? aliasOrOptions
       : { alias: aliasOrOptions, leftSource: legacyLeftSource, on: legacyOn, additionalKeys: legacyAdditionalKeys };
+    const check = this.builder.getRuntimeContext().checkIdentifiers;
+    if (check) {
+      check('table', table);
+      if (alias) check('alias', alias);
+      const keys = [{ leftColumn, rightColumn }, ...(additionalKeys ?? [])];
+      check('column', keys.flatMap(key => [key.leftColumn, key.rightColumn]));
+      check('column', [on ?? []].flat().map(condition => condition.column));
+    }
     const query = this.builder.getQueryNode();
     const firstKey = aliasJoinKey({ leftColumn, rightColumn }, table, alias);
     const newConfig = {
