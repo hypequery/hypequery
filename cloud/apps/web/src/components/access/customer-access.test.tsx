@@ -21,7 +21,6 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-const ORIGIN = "https://acme-prod.hypequery.app";
 const SET = {
   id: "8e1d3d2f-4c9b-4a7f-8b62-3d5e7f9a1b2c",
   name: "all-datasets",
@@ -31,12 +30,6 @@ const SET = {
 const view = (mode: string | null = null, credential: unknown = null) => ({
   access: { mode, completedAt: mode ? "2026-11-01T10:00:00.000Z" : null, credential },
   release: "rel-1",
-  customerOrigin: ORIGIN,
-  dataset: {
-    name: "orders",
-    path: "/api/analytics/datasets/orders/query",
-    body: { dimensions: ["status"], measures: ["revenue"], limit: 100 },
-  },
 });
 const scoped = {
   datasets: [{ dataset: "orders", scoped: true, scopedBy: "tenant_id", candidate: null }],
@@ -68,7 +61,7 @@ const base = (mode: string | null = null, sets: unknown[] = [SET]) => ({
 });
 
 describe("Customer access", () => {
-  it("shows a loading placeholder for each of the seven steps", () => {
+  it("shows a loading placeholder for each of the six steps", () => {
     server({
       ...base(),
       "GET /api/embed/access": () => new Promise(() => {}),
@@ -78,7 +71,7 @@ describe("Customer access", () => {
       screen
         .getByRole("status", { name: "Loading customer access" })
         .querySelectorAll(':scope > [aria-hidden="true"].space-y-2'),
-    ).toHaveLength(7);
+    ).toHaveLength(6);
   });
 
   it("is a neutral note while nothing is at risk", async () => {
@@ -223,10 +216,6 @@ describe("Customer access", () => {
     expect(calls.find((call) => call.key === "PUT /api/embed/access")?.body).toEqual({
       mode: "jwt",
     });
-    // The code and the agent prompt are on the page.
-    const prompt = await screen.findByText(/Make this app's signed-in users query hypequery/);
-    expect(prompt.textContent).toContain("issuer (iss): https://securetoken.google.com/acme-prod");
-    expect(prompt.textContent).toContain(`POST ${ORIGIN}/api/analytics/datasets/orders/query`);
   });
 
   it("saves the choice, and sends people to Keys for the server key", async () => {
@@ -251,16 +240,14 @@ describe("Customer access", () => {
     expect(screen.queryByRole("button", { name: /server key/i })).toBeNull();
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toHaveProperty("disabled", true);
-    expect(screen.getByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
     await user.click(minted);
     await user.click(save);
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Customer access saved"));
     expect(
       calls.filter((call) => call.key === "PUT /api/embed/access").map((call) => call.body),
     ).toEqual([{ mode: "minted" }]);
-    expect(await screen.findByText(/app\/api\/hypequery-token\/route\.ts/)).toBeTruthy();
-    const prompt = screen.getByText(/Add a server route that gives each signed-in user/);
-    expect(prompt.textContent).toContain('"permissionSet": "all-datasets"');
+    // Connect has the code; Setup holds settings only.
+    expect(screen.queryByRole("heading", { name: /Code for your app/ })).toBeNull();
   });
 
   it("proves it as a customer, and names a failure", async () => {

@@ -55,19 +55,17 @@ describe("customer access route", () => {
     mocks.revokeGatewayCredential.mockResolvedValue(true);
   });
 
-  it("reads the mode, the customer origin, and nothing live before a release", async () => {
+  it("reads the mode, and nothing live before a release", async () => {
     const response = await GET(new Request(URL));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       access: { mode: null, completedAt: null, credential: null },
       release: null,
-      customerOrigin: "https://acme-prod.hypequery.app",
-      dataset: null,
       keyPolicy: null,
     });
   });
 
-  it("names a customer-scoped dataset from the live release for the snippets", async () => {
+  it("names the live release and the roles and scopes its datasets ask for", async () => {
     mocks.readActiveDeploymentContract.mockResolvedValue({
       releaseIdentity: "rel-1",
       deployment: {
@@ -88,12 +86,6 @@ describe("customer access route", () => {
     });
     const body = await (await GET(new Request(URL))).json();
     expect(body.release).toBe("rel-1");
-    expect(body.dataset).toEqual({
-      name: "orders",
-      path: "/q/orders",
-      body: { dimensions: ["status"], limit: 100 },
-    });
-    // The roles and scopes the step offers when it creates a key.
     expect(body.keyPolicy).toMatchObject({ roles: ["analyst"], scopes: [] });
   });
 

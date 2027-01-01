@@ -470,7 +470,19 @@
     },
     {
       "path": "apps/web/src/components/access/server-key-setup.tsx",
-      "reason": "Split into components/access/server-key.tsx and app-code.tsx."
+      "reason": "Setup shows the key in use (components/access/server-key.tsx); Connect has the code."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/token-snippets.ts",
+      "reason": "Setup no longer repeats the code that Connect and APIs give."
+    },
+    {
+      "path": "apps/web/src/lib/customer-access/token-snippets.test.ts",
+      "reason": "Setup no longer repeats the code that Connect and APIs give."
+    },
+    {
+      "path": "apps/web/src/components/ui/agent-prompt.tsx",
+      "reason": "Setup no longer repeats the code that Connect and APIs give."
     }
   ],
   "local": [
@@ -1129,10 +1141,6 @@
     {
       "path": "apps/web/src/components/access/server-key.tsx",
       "reason": "The server key section of Customer access setup"
-    },
-    {
-      "path": "apps/web/src/components/access/app-code.tsx",
-      "reason": "The code section of Customer access setup"
     }
   ],
   "adapted": {
@@ -1609,6 +1617,7 @@
     "apps/web/src/lib/control-plane/live-source.ts": "Reports a restore from the activation's recorded action, so publishing a release again isn't one. Fixed in Core: hosted endpoint URLs use the configured origin (publicAppOrigin).",
     "apps/web/src/lib/customer-access/access-mode.test.ts": "Follows the internal-only option going. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/access-mode.ts": "Drops the internal-only option; a stored one reads as not set up. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
+    "apps/web/src/lib/customer-access/auth-presets.ts": "Drops the line that gets each provider's token, which only Setup's code used.",
     "apps/web/src/lib/customer-access/client.ts": "Uses the shared request, action and loading helpers.",
     "apps/web/src/lib/customer-access/contract-customer-scope.test.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
     "apps/web/src/lib/customer-access/contract-customer-scope.ts": "A customer column the dataset leaves out is found in its scanned table. An unscoped dataset is only a dismissible warning; nothing confirms one as shared.",
@@ -1677,7 +1686,7 @@
     "apps/web/src/lib/mcp/ask-tool.ts": "Returns why a reply stopped early, and measures the result in bytes.",
     "apps/web/src/lib/mcp/authorization.ts": "Checks a draft endpoint's token against the draft's own resource, as its metadata advertises.",
     "apps/web/src/lib/onboarding/agent-prompts.test.ts": "Follows the prompts.",
-    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. Drops the prompts to scope a dataset, which nothing shows.",
+    "apps/web/src/lib/onboarding/agent-prompts.ts": "Names the CLI by the pinned command that works everywhere; plain npx hypequery works only where the CLI is installed. Signs the CLI in to this instance. Drops the prompts to scope a dataset, which nothing shows. Drops Setup's own prompts: Connect's cover each way in.",
     "apps/web/src/lib/operations/code-owned.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections-link.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
     "apps/web/src/lib/operations/connections.test.ts": "Stubs the entitlement check runOperation gained in Core, which reads the database.",
@@ -4218,10 +4227,6 @@
       "mode": "100644",
       "blob": "92540c1302056e7e06256bb20c7b98fc746f4662"
     },
-    "apps/web/src/components/ui/agent-prompt.tsx": {
-      "mode": "100644",
-      "blob": "8244b043538d74c4cdff80e325cf1a60fd026a7c"
-    },
     "apps/web/src/components/ui/button.test.tsx": {
       "mode": "100644",
       "blob": "55e6b60b882d45cdc03c67c9bfa0c526ae715e80"
@@ -5906,10 +5911,6 @@
       "mode": "100644",
       "blob": "d6f6764afeca72c5101ec390141f8a8714b45ca6"
     },
-    "apps/web/src/lib/customer-access/auth-presets.ts": {
-      "mode": "100644",
-      "blob": "9d6c08c00aa43b0267663e438503e0978c455af9"
-    },
     "apps/web/src/lib/customer-access/client.test.ts": {
       "mode": "100644",
       "blob": "e09a8b3f5e4c6265c61826eddeff73eba2ce6842"
@@ -5953,14 +5954,6 @@
     "apps/web/src/lib/customer-access/tenant-sync-handler.ts": {
       "mode": "100644",
       "blob": "e8b99e4101fc74cf7c3816714444b9d43b85bc47"
-    },
-    "apps/web/src/lib/customer-access/token-snippets.test.ts": {
-      "mode": "100644",
-      "blob": "7b8e4d7349f3d1059c0f915473d3af01189f950b"
-    },
-    "apps/web/src/lib/customer-access/token-snippets.ts": {
-      "mode": "100644",
-      "blob": "24379748fb0f38794e2518646670ba7ff44960ee"
     },
     "apps/web/src/lib/customer-app/connect-choice.ts": {
       "mode": "100644",

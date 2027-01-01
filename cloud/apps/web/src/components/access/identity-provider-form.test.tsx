@@ -13,8 +13,6 @@ afterEach(() => {
 const view: CustomerAccessView = {
   access: { mode: "jwt", completedAt: null, credential: null },
   release: null,
-  customerOrigin: "https://acme.example.com",
-  dataset: null,
   keyPolicy: null,
 };
 const saved = {

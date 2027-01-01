@@ -20,13 +20,6 @@ export interface CustomerAccessView {
   };
   /** The live release, or null before the first publish. */
   readonly release: string | null;
-  readonly customerOrigin: string;
-  /** A customer-scoped dataset and a query on it, for the snippets and prompts. */
-  readonly dataset: {
-    readonly name: string;
-    readonly path: string;
-    readonly body: Readonly<Record<string, unknown>>;
-  } | null;
   /** The roles and scopes the live release's datasets ask for; null before the first publish. */
   readonly keyPolicy: KeyPolicy | null;
 }

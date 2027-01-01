@@ -1,57 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  backendAccessPrompt,
   connectMcpPrompt,
   connectOverviewPrompt,
   connectReactPrompt,
   connectServerPrompt,
-  jwtAccessPrompt,
-  mintedAccessPrompt,
 } from "./agent-prompts";
-
-const base = {
-  customerOrigin: "https://acme-prod.hypequery.app",
-  dataset: { name: "orders", path: "/api/analytics/datasets/orders/query" },
-};
-
-describe("Customer access agent prompts", () => {
-  it("names the exact issuer, audience, claim and endpoint for JWTs", () => {
-    const prompt = jwtAccessPrompt({
-      ...base,
-      provider: "Auth0",
-      issuer: "https://acme.us.auth0.com/",
-      audience: "https://api.acme.com",
-      tenantClaim: "org_id",
-      getToken: "const token = await getAccessTokenSilently();",
-    });
-    expect(prompt).toContain("issuer (iss): https://acme.us.auth0.com/");
-    expect(prompt).toContain("audience (aud): https://api.acme.com");
-    expect(prompt).toContain("customer claim: org_id");
-    expect(prompt).toContain(
-      "POST https://acme-prod.hypequery.app/api/analytics/datasets/orders/query",
-    );
-    expect(prompt).toMatch(/Verify:/);
-    expect(prompt).toMatch(/stop and ask me/);
-    expect(prompt).toMatch(/Never put a hypequery server key/);
-  });
-
-  it("keeps the minted token route's key on the server and the tenant out of the browser's hands", () => {
-    const prompt = mintedAccessPrompt({ ...base, permissionSet: "all-datasets" });
-    expect(prompt).toContain("POST https://acme-prod.hypequery.app/embed/tokens");
-    expect(prompt).toContain('"permissionSet": "all-datasets"');
-    expect(prompt).toContain("never let the browser choose the tenantId");
-    expect(prompt).toMatch(/stop and ask me/);
-    expect(prompt).toMatch(/Verify:/);
-    expect(prompt).toMatch(/must never reach browser code/);
-  });
-
-  it("sends the tenant header from server code only for backend calls", () => {
-    const prompt = backendAccessPrompt({ ...base, dataset: null });
-    expect(prompt).toContain("x-hypequery-tenant-id");
-    expect(prompt).toContain("(ask me which one)");
-    expect(prompt).toMatch(/Never send the key to the browser/);
-  });
-});
 
 describe("Connect agent prompts", () => {
   const origin = "https://acme-prod.hypequery.app";
@@ -76,6 +29,16 @@ describe("Connect agent prompts", () => {
         mode: "backend",
       }),
     ).toBe(connectServerPrompt({ customerOrigin: origin, dataset: null, perCustomer: true }));
+  });
+  it("keeps the minted token's customer out of the browser's hands", () => {
+    const prompt = connectReactPrompt({
+      appOrigin: "https://app.example.com",
+      customerOrigin: origin,
+      dataset: null,
+      mode: "minted",
+    });
+    expect(prompt).toContain(`${origin}/embed/tokens`);
+    expect(prompt).toContain("from the session on the server, never from the browser");
   });
   it("signs the CLI in to this instance, not hypequery Cloud", () => {
     const prompt = connectReactPrompt({

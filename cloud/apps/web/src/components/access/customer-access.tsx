@@ -33,7 +33,6 @@ import {
 import { useAsyncAction } from "@/lib/client/use-async-action";
 import { errorMessage } from "@/lib/client/error-message";
 import { plural } from "@/lib/text/format";
-import { AppCode } from "./app-code";
 import { AllowedOriginsForm, TenantRegistrationForm } from "./allowed-origins-form";
 import { IdentityProviderForm } from "./identity-provider-form";
 import { ProveIt } from "./prove-it";
@@ -47,7 +46,7 @@ const stepId = (number: number) => `customer-access-step-${number}`;
 
 /** The step a link opened this page on (e.g. Customers › Change registration), if any. */
 function linkedStepId() {
-  const match = /^#customer-access-step-([1-7])$/.exec(window.location.hash);
+  const match = /^#customer-access-step-([1-6])$/.exec(window.location.hash);
   return match ? stepId(Number(match[1])) : null;
 }
 
@@ -157,7 +156,6 @@ export function CustomerAccess({
   const [testing, setTesting] = useState(false);
   const savingMode = useAsyncAction({ fallback: "Could not save customer access." });
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [savedCount, setSavedCount] = useState(0);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -182,8 +180,6 @@ export function CustomerAccess({
 
   const mode = view?.access.mode ?? null;
   const done = mode !== null;
-  // The code always shows: for what is saved, else the choice made so far.
-  const codeMode = mode ?? choice ?? RECOMMENDED_ACCESS_MODE;
   const release = view?.release ?? null;
   const scopeKnown = view !== null && (release === null || unscoped !== undefined);
   const { dismissed, dismiss } = useDismissedWarning(release);
@@ -197,7 +193,6 @@ export function CustomerAccess({
 
   const recorded = async (access: CustomerAccessView["access"]) => {
     setView((current) => (current ? { ...current, access } : current));
-    setSavedCount((count) => count + 1);
     // Recording a mode may create the settings row, which moves its revision.
     setSettings(await customerAccessApi.settings().catch(() => settings));
   };
@@ -228,7 +223,7 @@ export function CustomerAccess({
       >
         <span className="sr-only">Loading customer access…</span>
         <Skeleton className="h-8 w-full" />
-        {(layout === "sections" ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]).map((step) => (
+        {(layout === "sections" ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]).map((step) => (
           <div
             key={step}
             aria-hidden="true"
@@ -429,26 +424,8 @@ export function CustomerAccess({
           )}
         </AccessStep>
 
-        <AccessStep
-          number={6}
-          layout={layout}
-          title="Code for your app"
-          description="Ready to paste, with this project's values."
-          done={false}
-        >
-          <AppCode
-            // A saved provider's code reads that save.
-            key={`${codeMode}-${savedCount}`}
-            mode={codeMode}
-            view={view}
-            sets={sets}
-            onSetsChange={setSets}
-            canManage={canManage}
-          />
-        </AccessStep>
-
         {layout === "steps" ? (
-          <AccessStep number={7} layout={layout} title="Test tenant isolation" done={false}>
+          <AccessStep number={6} layout={layout} title="Test tenant isolation" done={false}>
             {mode === null ? (
               <p className="text-base text-muted-foreground">
                 Choose how your app knows who&apos;s signed in first.
