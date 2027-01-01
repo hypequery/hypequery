@@ -108,8 +108,51 @@
     bottom: 0.75rem;
     left: auto;
     right: 0.75rem;
-    max-width: min(20rem, calc(100vw - 1.5rem));
+    max-width: calc(100vw - 1.5rem);
     top: auto;
+    width: calc(100vw - 1.5rem);
+  }
+
+  /* Hidden visually only: it still names the dialog for screen readers. */
+  #cc-main .cm__title {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    padding: 0 !important;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  #cc-main .cm__texts {
+    padding-top: 0.625rem;
+  }
+
+  #cc-main .cm .cm__desc {
+    font-size: 0.75rem;
+    margin-top: 0;
+    padding: 0 0.75rem 0.5rem !important;
+  }
+
+  /*
+   * All three choices on one row, wrapping if the text is enlarged. The
+   * library stacks them on phones with !important, so these need it too.
+   */
+  #cc-main .cm .cm__btns {
+    flex-flow: row wrap !important;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.625rem !important;
+  }
+
+  #cc-main .cm .cm__btn-group {
+    display: contents !important;
+  }
+
+  #cc-main .cm .cm__btn {
+    font-size: 0.75rem;
+    margin: 0 !important;
+    min-height: 40px;
+    padding: 0.4em 0.6em;
   }
 }
 

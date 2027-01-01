@@ -624,3 +624,29 @@ are set. The V5 cost example is arithmetic on the list prices below (2,000 queri
 - Whether a Databricks workspace can be self-hosted (the concepts page doesn't say), so V3 doesn't claim either way.
 - Elasticsearch SQL join support (the limitations page doesn't mention joins).
 - Any speed comparison between ClickHouse and Snowflake, Databricks, StarRocks, BigQuery or Elasticsearch: no benchmark was run for these pages, and each page says so.
+
+## Comparison page refresh (checked 2026-12-31)
+
+| Page | Claim | Source | Checked |
+|---|---|---|---|
+| /clickhouse-cloud-pricing | Rates unchanged; Basic "1 replica", Scale "1+ replicas" (the page's own FAQ still says Scale is two or more availability zones) | https://clickhouse.com/pricing | 2026-12-31 |
+| /clickhouse-cloud-pricing | Scale and Enterprise can run a large service on one replica; Basic is fixed at 8 or 12 GiB | https://clickhouse.com/docs/products/cloud/features/large-single-replica-services | 2026-12-31 |
+| /clickhouse-cloud-pricing | Tinybird free plan and Developer from $25/month | https://www.tinybird.co/pricing | 2026-12-31 |
+| /clickhouse-cloud-pricing | Aiven Developer tier $43/month | https://aiven.io/clickhouse | 2026-12-31 |
+| /compare/embedded-analytics-platforms | Databrain: embedding sold as Growth (flat annual quote, unlimited tenants, end users and embeds) and Enterprise (self-hosting); Solo $39, Team $199; Business now custom | https://www.usedatabrain.com/pricing | 2026-12-31 |
+| /compare/embedded-analytics-platforms, /compare/embedded-analytics-pricing | ThoughtSpot Embedded: consumption from 60K annual credits, per user, or per customer, all custom; startup bundle $12,999/year; no free Developer plan listed | https://www.thoughtspot.com/pricing | 2026-12-31 |
+| /compare/embedded-analytics-platforms | ThoughtSpot tenancy: row-level security in one Org, or an Org per customer | https://developers.thoughtspot.com/docs/multi-tenancy | 2026-12-31 |
+| /compare/embedded-analytics-platforms, /semantic-layer/cube | Cube Cloud seats $40 and $80, free tier; MCP server on all Cloud plans | https://cube.dev/pricing | 2026-12-31 |
+| /compare/embedded-analytics-platforms | Luzmo, Metabase, Preset and Embeddable pricing unchanged | vendors' pricing pages | 2026-12-31 |
+| /semantic-layer/open-source-tools | Star counts | GitHub API | 2026-12-31 |
+| /semantic-layer/open-source-tools | BigQuery support in Cube, Wren AI and Boring Semantic Layer | each project's repository docs | 2026-12-31 |
+
+Our own test (/semantic-layer/cube): Cube 1.8.50, ClickHouse 26.6.2.20, @hypequery/clickhouse 2.17.0 and @hypequery/datasets 0.38.0, run locally.
+`orders` is ReplacingMergeTree(version) ordered by id, merges stopped: 1,000 rows with amount 10 + id % 50 at version 1, then ids 0 to 299 again
+at version 2. Cube `sql_table` and hypequery without `rowResolution` returned 1,300 and 44,850; Cube on `SELECT * FROM orders FINAL` and hypequery
+with `rowResolution: { kind: 'final' }` returned 1,000 and 34,500. `daily` is AggregatingMergeTree with 30 rows of `countState()` over 1,000 orders:
+Cube `type: count` returned 30, `type: number` with `countMerge(orders_state)` returned 1,000.
+
+### Not re-checked (keep their earlier dates)
+
+- Altinity (page needs JavaScript), AWS EC2 and EBS rates, and the GoodData, Sisense, Qrvey, Reveal, Power BI, Looker and Superset rows.
