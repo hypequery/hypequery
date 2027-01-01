@@ -927,10 +927,10 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       });
     });
 
-    it("compares a measure with the previous year, drawing only its earlier value beside it", async () => {
+    it("compares a chart along time as a whole, over its date range", async () => {
       const actor = user();
       const onSave = vi.fn();
-      open({ initial: tile({ measures: ["revenue"], by: "month" }), onSave });
+      open({ initial: tile({ measures: ["revenue"], by: "month" }), catalog: dated, onSave });
       const options = await measureOptions(actor, "Revenue");
       await actor.click(option(options, "Compare", "Previous year"));
       // One option at a time: the others wait, saying why.
@@ -938,10 +938,27 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       await actor.keyboard("{Escape}");
       await save(actor);
       const saved = onSave.mock.calls[0]![0] as AnalysisTile;
-      expect(saved.query.calculations).toEqual([
-        { name: "vs_previous", compare: { to: "previousYear", measures: ["revenue"] } },
+      // The dashboard's date range decides what it reads back to, so the query is saved as it was.
+      expect(saved.compare).toBe("previous-year");
+      expect(saved.query).not.toHaveProperty("calculations");
+      expect(saved.chart.y).toEqual(["revenue"]);
+    });
+
+    it("compares a table's measure on its own, with the period before", async () => {
+      const actor = user();
+      const onSave = vi.fn();
+      open({
+        initial: tile({ measures: ["revenue"], by: "month" }, { chart: { type: "table" } }),
+        onSave,
+      });
+      const options = await measureOptions(actor, "Revenue");
+      await actor.click(option(options, "Compare", "Previous month"));
+      await actor.keyboard("{Escape}");
+      await save(actor);
+      expect(onSave.mock.calls[0]![0]).not.toHaveProperty("compare");
+      expect(onSave.mock.calls[0]![0].query.calculations).toEqual([
+        { name: "vs_previous", compare: { to: "previousPeriod", measures: ["revenue"] } },
       ]);
-      expect(saved.chart.y).toEqual(["revenue", "revenue_previous"]);
     });
 
     it("says why an option needs a time grain", async () => {
@@ -1052,7 +1069,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       });
     });
 
-    it("sets a chart saved as compared to None, then compares the measure on its own", async () => {
+    it("sets a chart saved as compared to None, then to the previous year", async () => {
       const actor = user();
       const onSave = vi.fn();
       open({
@@ -1061,7 +1078,7 @@ describe("the tile editor", { timeout: 20_000 }, () => {
         onSave,
       });
       expect(screen.getByRole("button", { name: "Options for Revenue" }).textContent).toBe(
-        "Revenue · vs previous month",
+        "Revenue · vs previous period",
       );
       // Saved as it is, it stays compared.
       await save(actor);
@@ -1072,10 +1089,8 @@ describe("the tile editor", { timeout: 20_000 }, () => {
       expect(onSave.mock.calls[1]![0]).not.toHaveProperty("compare");
       await actor.click(option(await measureOptions(actor, "Revenue"), "Compare", "Previous year"));
       await save(actor);
-      expect(onSave.mock.calls[2]![0]).not.toHaveProperty("compare");
-      expect(onSave.mock.calls[2]![0].query.calculations).toEqual([
-        { name: "vs_previous", compare: { to: "previousYear", measures: ["revenue"] } },
-      ]);
+      expect(onSave.mock.calls[2]![0].compare).toBe("previous-year");
+      expect(onSave.mock.calls[2]![0].query).not.toHaveProperty("calculations");
     });
 
     it("compares a number with the range before, where its dataset has a date range", async () => {

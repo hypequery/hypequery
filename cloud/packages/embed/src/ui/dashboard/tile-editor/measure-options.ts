@@ -86,7 +86,7 @@ export function optionReasons(
   for (const { value } of SHOW_AS) {
     if (value === "value" || value === options.showAs) continue;
     const reason = one([
-      options.compare ? "Set Compare to None first." : null,
+      options.compare || context.compared ? "Set Compare to None first." : null,
       // Swapping one way of showing it for another frees a calculation.
       blocked(SHOW_AS_CHOICE[value], column, {
         ...context,

@@ -33,7 +33,7 @@ const FORM_ID = "tile-editor-form";
 /**
  * The tile editor on a page of its own: the dashboard's editor with
  * the room a dialog didn't have, saved over the revision it opened on. Save
- * goes `back`. Leaving with unsaved changes (the breadcrumb, Cancel or the
+ * goes `back`. Leaving with unsaved changes (any link, Cancel or the
  * browser's Back) asks to apply or discard them first; a reload or a closed
  * tab gets the browser's own prompt.
  */
@@ -72,16 +72,14 @@ export function TileEditorPage({
   const router = useRouter();
   // Only the owner reaches this page, so the source may save.
   const source = useMemo(() => cloudDashboardSource(true, { sql: canViewSql }), [canViewSql]);
-  const { dirty, setDirty, asking, setAsking, leave, requestLeave } = useLeaveGuard(
-    ({ replace }) => (replace ? router.replace(back) : router.push(back)),
-  );
+  const { setDirty, asking, close, stay, leave, requestLeave } = useLeaveGuard(back);
   // Cancel and Save sit in the header, beside the breadcrumb.
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [saving, setSaving] = useState<SaveAsMeasureRequest | null>(null);
   const apply = () => {
     const form = document.getElementById(FORM_ID);
     if (form instanceof HTMLFormElement) form.requestSubmit();
-    setAsking(false);
+    close();
   };
   const title = tileId ? "Edit tile" : "Add tile";
 
@@ -91,11 +89,6 @@ export function TileEditorPage({
         <PaneHeader>
           <Link
             href={back}
-            onClick={(event) => {
-              if (!dirty) return;
-              event.preventDefault();
-              setAsking(true);
-            }}
             className="flex min-w-0 items-center gap-1 text-base text-muted-foreground hover:text-foreground"
           >
             <Back aria-hidden className="size-4 shrink-0" />
@@ -132,7 +125,7 @@ export function TileEditorPage({
         </div>
       </div>
       <SaveAsMeasureDialog request={saving} onClose={() => setSaving(null)} />
-      <Dialog open={asking} onOpenChange={setAsking}>
+      <Dialog open={asking} onOpenChange={(open) => !open && stay()}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Apply your changes?</DialogTitle>

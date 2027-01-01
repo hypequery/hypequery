@@ -15,7 +15,7 @@ import {
   type TileFilter,
 } from "../lib/document";
 import { chartWithModel, withDisplayDefaults } from "../lib/chart-labels";
-import { comparesTotal, type DashboardDatasetFilters } from "../lib/tile-query";
+import { comparesTotal, takesCompare, type DashboardDatasetFilters } from "../lib/tile-query";
 import { useDashboardSource } from "../source";
 import { valueLoader } from "../filters/value-loader";
 import { TileDisplayOptions } from "./display-controls";
@@ -59,6 +59,7 @@ import {
   optionSummary,
   ownedCalculations,
   type OptionContext,
+  optionReasons,
 } from "./measure-options";
 import {
   MAX_CALCULATIONS,
@@ -351,20 +352,24 @@ export function TileEditorForm({
         }),
     };
   };
-  // A number over its range is compared as a whole, and so is a chart saved that way
-  // until it's set to None; otherwise each measure is compared on its own.
+  // A number over its range and a chart along time are compared as a whole, with the
+  // date range before. Elsewhere (a table by month) each measure is compared on its
+  // own, with the period before, as is a chart whose query compares already.
   const wholeTile: WholeTileCompare | undefined =
-    tile.compare || comparesTotal(tile)
+    tile.compare || takesCompare(tile)
       ? {
           value: tile.compare
             ? tile.compare === "previous-year"
               ? "previousYear"
               : "previousPeriod"
             : null,
-          reason:
-            comparesTotal(tile) && !filterCatalog?.dateFilter
-              ? "Needs a date range, and this dataset has no date to filter by."
-              : null,
+          reason: !filterCatalog?.dateFilter
+            ? "Needs a date range, and this dataset has no date to filter by."
+            : tile.compare || comparesTotal(tile)
+              ? null
+              : (draft.measures
+                  .map((column) => optionReasons(column, optionContext(column)).compare)
+                  .find(Boolean) ?? null),
           onChange: (to) =>
             pick({
               compare: to ? (to === "previousYear" ? "previous-year" : "previous-period") : null,
@@ -373,7 +378,9 @@ export function TileEditorForm({
       : undefined;
   const summaryOf = (column: string) => {
     const options = measureOptionsOf(draft.calculations, column);
-    return optionSummary(wholeTile ? { ...options, compare: wholeTile.value } : options, draft.by);
+    return wholeTile
+      ? optionSummary({ ...options, compare: wholeTile.value }, null)
+      : optionSummary(options, draft.by);
   };
   const measureOptionsFor = (column: string) =>
     missing.includes(column)

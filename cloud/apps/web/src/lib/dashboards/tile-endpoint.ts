@@ -15,6 +15,7 @@ import type { ActiveDeploymentContract } from "@/lib/control-plane/active-contra
 import type { DashboardDatasetFields } from "./field-catalog";
 import {
   comparesTotal,
+  notComparedReason,
   previousRange,
   resolveDateRange,
   tileQuery,
@@ -178,10 +179,16 @@ export async function runTileWithin(input: {
   const { tile } = input;
   const period = tile.compare === "previous-year" ? "previous year" : "previous period";
   if (tile.compare && comparesTotal(tile)) return runTotalCompared(input, view, tile.compare);
+  const now = input.now ?? new Date();
+  if (tile.compare) {
+    const catalog = input.filters.find((entry) => entry.dataset === tile.dataset);
+    const reason = notComparedReason(tile, view, tileQuery(tile, view, catalog, now));
+    if (reason) return notCompared(await runTileView({ ...input, now }, view), reason);
+  }
   // A comparison Core refuses for this tile runs it as saved, and says so.
   const { outcome: plain, refused } = await withComparisonFallback(
     tile,
-    (asked) => runTileView({ ...input, tile: asked }, view),
+    (asked) => runTileView({ ...input, tile: asked, now }, view),
     (outcome) => !outcome.ok && comparisonRefused(outcome.category),
   );
   return plain.ok && refused && !refused.ok
@@ -194,6 +201,18 @@ export async function runTileWithin(input: {
       }
     : plain;
 }
+
+/** A tile's result, saying why it isn't compared. */
+const notCompared = (outcome: TileRunOutcome, reason: string): TileRunOutcome =>
+  outcome.ok
+    ? {
+        ok: true,
+        result: {
+          ...outcome.result,
+          notes: [...outcome.result.notes, `Not compared: ${reason}.`],
+        },
+      }
+    : outcome;
 
 /**
  * A number compared (`comparesTotal`): the tile over the view's range, and
@@ -212,22 +231,9 @@ async function runTotalCompared(
   if (!current.ok) return current;
   const period = compare === "previous-year" ? "previous year" : "previous period";
   const catalog = input.filters.find((entry) => entry.dataset === tile.dataset);
-  const plan = view.dateRange ? tileQuery(tile, view, catalog, now) : null;
-  if (!view.dateRange || !plan?.appliesDate)
-    return {
-      ok: true,
-      result: {
-        ...current.result,
-        notes: [
-          ...current.result.notes,
-          !view.dateRange
-            ? "Not compared: set a date range to compare."
-            : plan?.dateOverridden
-              ? "Not compared: this chart sets its own dates."
-              : "Not compared: the date range doesn't apply to this chart.",
-        ],
-      },
-    };
+  const plan = tileQuery(tile, view, catalog, now);
+  if (!view.dateRange || !plan.appliesDate)
+    return notCompared(current, notComparedReason(input.tile, view, plan)!);
   const earlier = await runTileView(
     { ...input, tile, now },
     { ...view, dateRange: previousRange(view.dateRange, now, compare) },

@@ -1,6 +1,7 @@
+import { compareSpan } from "@hypequery/embed/internal/dashboard-lib/compare-span";
 import { describe, expect, it } from "vitest";
 import type { ProtocolDeploymentContract } from "@hypequery/protocol";
-import type { AnalysisDocument, AnalysisTile } from "@/lib/analyses/document";
+import type { AnalysisDocument, AnalysisTile, QueryFilter } from "@/lib/analyses/document";
 import {
   comparedChart,
   comparedQuery,
@@ -8,6 +9,7 @@ import {
   previousRange,
   withTileCompares,
   DASHBOARD_COMPARE_CALCULATION,
+  notComparedReason,
   firstOperator,
   takesCompare,
   viewBody,
@@ -613,7 +615,8 @@ describe("a tile's comparison", () => {
     chart: { type: "line", x: "period", y: ["revenue", "orders"] },
   };
   const region = { filter: "region", operator: "eq" as const, value: "EU" };
-  const view = { filters: [], dateRange: null };
+  const march = { from: "2026-03-01", to: "2026-03-31" };
+  const view = { filters: [], dateRange: march };
   const comparing = (each: AnalysisTile, compare: "previous-period" | "previous-year") => ({
     ...each,
     compare,
@@ -622,7 +625,7 @@ describe("a tile's comparison", () => {
   it("adds a compare calculation for a tile over time, holding with the dashboard's filters", () => {
     const plan = tileQuery(
       comparing(trend, "previous-year"),
-      { filters: [region], dateRange: null },
+      { filters: [region], dateRange: march },
       orders,
       now,
     );
@@ -634,7 +637,7 @@ describe("a tile's comparison", () => {
       },
     ]);
     expect(plan.applied).toEqual(["region"]);
-    expect(plan.query.filters).toEqual([literal("region", "eq", "EU")]);
+    expect(plan.query.filters).toContainEqual(literal("region", "eq", "EU"));
   });
 
   it("keeps a comparison of the tile's own query as saved", () => {
@@ -647,7 +650,7 @@ describe("a tile's comparison", () => {
     };
     const plan = tileQuery(comparing(own, "previous-year"), view, orders, now);
     expect(plan.compared).toBeNull();
-    expect(plan.query).toBe(own.query);
+    expect(plan.query.calculations).toEqual(own.query.calculations);
     expect(comparedQuery(own.query, "previous-year")).toBeNull();
     expect(takesCompare(own)).toBe(false);
   });
@@ -679,7 +682,7 @@ describe("a tile's comparison", () => {
     // A number over the whole range compares with the range before, on the server.
     expect(comparesTotal(tile)).toBe(true);
     expect(takesCompare(tile)).toBe(true);
-    expect(tileQuery(comparing(tile, "previous-period"), view, orders, now).query).toBe(tile.query);
+    expect(tileQuery(comparing(tile, "previous-period"), view, orders, now).compared).toBeNull();
   });
 
   it("leaves out a tile that ignores the date range", () => {
@@ -698,10 +701,7 @@ describe("a tile's comparison", () => {
     };
     const plan = tileQuery(comparing(revenueOnly, "previous-period"), view, orders, now);
     expect(plan.query.calculations).toEqual([
-      {
-        name: DASHBOARD_COMPARE_CALCULATION,
-        compare: { to: "previousPeriod", measures: ["revenue"] },
-      },
+      { name: "revenue_previous", shift: { measure: "revenue", amount: 1, unit: "month" } },
     ]);
     expect(comparedChart(revenueOnly.chart, plan.query, "previous-period")).toMatchObject({
       type: "line",
@@ -711,7 +711,7 @@ describe("a tile's comparison", () => {
   });
 
   it("leaves the saved query alone when off", () => {
-    const off = tileQuery(trend, view, orders, now);
+    const off = tileQuery(trend, { filters: [], dateRange: null }, orders, now);
     expect(off.query).toBe(trend.query);
     expect(off.compared).toBeNull();
     expect(comparedQuery({ ...trend.query, transforms: [] }, "previous-year")).not.toBeNull();
@@ -723,7 +723,7 @@ describe("a tile's comparison", () => {
             { name: "revenue_previous", shift: { measure: "revenue", amount: 1, unit: "month" } },
           ],
         },
-        "previous-period",
+        "previous-year",
       ),
     ).toBeNull();
     // The saved tile is never changed.
@@ -731,7 +731,7 @@ describe("a tile's comparison", () => {
   });
 
   it("draws each measure beside its earlier value", () => {
-    const query = comparedQuery(trend.query, "previous-period")!;
+    const query = comparedQuery(trend.query, { amount: 1, unit: "month" })!;
     expect(comparedChart(trend.chart, query, "previous-period")).toMatchObject({
       type: "line",
       compare: "previous-period",
@@ -741,6 +741,68 @@ describe("a tile's comparison", () => {
         orders_previous: { of: "orders", period: "previous month" },
       },
     });
+  });
+
+  it("reads the previous period over the whole range before, not the day before", () => {
+    const daily: AnalysisTile = {
+      ...trend,
+      query: { measures: ["revenue"], by: "day" },
+      chart: { type: "line", x: "period", y: ["revenue"] },
+      compare: "previous-period",
+    };
+    const plan = tileQuery(daily, view, orders, now);
+    expect(plan.query.calculations).toEqual([
+      { name: "revenue_previous", shift: { measure: "revenue", amount: 31, unit: "day" } },
+    ]);
+    expect(comparedChart(daily.chart, plan.query, "previous-period")).toMatchObject({
+      compare: "previous-period",
+      y: ["revenue", "revenue_previous"],
+      previous: { revenue_previous: { of: "revenue", period: "31 days earlier" } },
+    });
+  });
+
+  it("counts the range in the tile's own periods", () => {
+    const over = (from: string, to: string, by: Parameters<typeof compareSpan>[1]) =>
+      compareSpan(resolveDateRange({ from, to }, now), by);
+    // January to March reads October to December.
+    expect(over("2026-01-01", "2026-03-31", "month")).toEqual({ amount: 3, unit: "month" });
+    // Two calendar months, though only 22 days.
+    expect(over("2026-07-20", "2026-08-10", "month")).toEqual({ amount: 2, unit: "month" });
+    // Weeks start on Sunday: 4 July 2026 is a Saturday.
+    expect(over("2026-07-04", "2026-07-12", "week")).toEqual({ amount: 3, unit: "week" });
+    expect(over("2025-11-01", "2026-02-28", "quarter")).toEqual({ amount: 2, unit: "quarter" });
+    expect(over("2026-03-05", "2026-03-05", "day")).toEqual({ amount: 1, unit: "day" });
+    expect(compareSpan(resolveDateRange({ preset: "last-24-hours" }, now), "hour")).toEqual({
+      amount: 24,
+      unit: "hour",
+    });
+    // Past what Core shifts by, in whole weeks.
+    expect(over("2023-01-01", "2026-01-01", "day")).toEqual({ amount: 157, unit: "week" });
+  });
+
+  it("compares a chart with dates of its own over those", () => {
+    const own: AnalysisTile = {
+      ...trend,
+      query: {
+        ...trend.query,
+        by: "day",
+        filters: [literal(orders.dateFilter!, "inDateRange", "last 7 days") as QueryFilter],
+      },
+      compare: "previous-period",
+    };
+    const plan = tileQuery(own, { filters: [], dateRange: null }, orders, now);
+    expect(plan.query.calculations?.[0]).toMatchObject({ shift: { amount: 7, unit: "day" } });
+  });
+
+  it("isn't compared without a date range, and says to set one", () => {
+    const open = { filters: [], dateRange: null };
+    for (const compare of ["previous-period", "previous-year"] as const) {
+      const compared = comparing(trend, compare);
+      const plan = tileQuery(compared, open, orders, now);
+      expect(plan.query).toBe(trend.query);
+      expect(notComparedReason(compared, open, plan)).toBe("set a date range to compare");
+    }
+    expect(notComparedReason(trend, open, tileQuery(trend, open, orders, now))).toBeNull();
   });
 
   it("isn't sent with a tile request: the tile carries it", () => {

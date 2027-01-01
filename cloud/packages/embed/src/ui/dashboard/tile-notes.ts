@@ -1,10 +1,10 @@
 import { describeSharedFilter } from "./tile-editor/tile-filters-editor";
 import type { AnalysisTile } from "./lib/document";
 import {
-  comparesTotal,
   dateRangeLabel,
   filterKeyLabel,
   ignoresDateRange,
+  notComparedReason,
   sharedFilterKey,
   type DashboardFilters,
   type TileFilterPlan,
@@ -48,9 +48,10 @@ export function tileNotes(
   // Say why a filter that exists here still didn't narrow the tile.
   if (refused.length) notes.push(`${refused.join(", ")} can't be compared that way here`);
   if (ignored.length) notes.push(`${ignored.join(", ")} turned off for this chart`);
-  // A number compares one range with the one before: it needs a range.
-  if (tile.compare && comparesTotal(tile) && !view.dateRange)
-    notes.push("set a date range to compare");
+  if (!view.dateRange) {
+    const reason = notComparedReason(tile, view, plan);
+    if (reason) notes.push(reason);
+  }
   return notes;
 }
 

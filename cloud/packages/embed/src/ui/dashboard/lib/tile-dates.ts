@@ -225,7 +225,7 @@ function addUnits(day: string, unit: RelativeDateUnit, amount: number): string {
  * The first day of the unit holding `day`. Weeks start on Sunday, as Core's
  * `week` grain truncates; quarters are calendar quarters.
  */
-function unitStart(day: string, unit: RelativeDateUnit): string {
+export function unitStart(day: string, unit: RelativeDateUnit): string {
   const at = new Date(timeOf(day));
   const [y, m] = [at.getUTCFullYear(), at.getUTCMonth()];
   switch (unit) {

@@ -12,6 +12,7 @@ import {
   type sharedFilterSchema,
   type TileFilter,
 } from "./document";
+import { tileCompareSpan, type CompareSpan } from "./compare-span";
 import { comparisonFilter } from "./filters";
 import { resolveDateRange, type DateRange } from "./date-range";
 import type { DashboardDatasetFilters } from "./filter-catalog";
@@ -131,20 +132,22 @@ export function viewBody(view: DashboardFilters) {
 export const DASHBOARD_COMPARE_CALCULATION = "dashboard_compare";
 
 /**
- * A tile's query as the dashboard compares it (AN-V2): a compare calculation
- * added for its measures (`measures`, all by default). Null when the tile
- * can't be compared: not over time, no measures, row transforms, a
- * comparison of its own (kept as saved, not retargeted), or columns the
- * compare would add already in the result. The saved query is never
- * changed; this is what one view runs.
+ * A tile's query as the dashboard compares it (AN-V2), for its measures
+ * (`measures`, all by default). With the previous year, each period reads the
+ * one a year earlier. With the previous period, each reads the one `back`
+ * earlier, the length of the range it's drawn over (`tileCompareSpan`): the
+ * range before, not just the day before. Null when the tile can't be
+ * compared: not over time, no measures, row transforms, a comparison of its
+ * own (kept as saved, not retargeted), or columns the compare would add
+ * already in the result. The saved query is never changed; this is what one
+ * view runs.
  */
 export function comparedQuery(
   query: AnalysisTile["query"],
-  compare: DashboardCompare,
+  compare: "previous-year" | CompareSpan,
   measures: readonly string[] = query.measures ?? [],
 ): AnalysisTile["query"] | null {
   if (!query.by || !measures.length || query.transforms?.length) return null;
-  const to = compare === "previous-year" ? "previousYear" : "previousPeriod";
   const calculations = query.calculations ?? [];
   if (calculations.some((entry) => "compare" in entry || "shift" in entry)) return null;
   const taken = new Set([
@@ -154,7 +157,7 @@ export function comparedQuery(
   ]);
   const added = measures.flatMap((m) => [`${m}_previous`, `${m}_change`, `${m}_change_pct`]);
   if (
-    calculations.length >= MAX_CALCULATIONS ||
+    calculations.length + measures.length > MAX_CALCULATIONS ||
     taken.has(DASHBOARD_COMPARE_CALCULATION) ||
     added.some((column) => taken.has(column))
   )
@@ -163,9 +166,53 @@ export function comparedQuery(
     ...query,
     calculations: [
       ...calculations,
-      { name: DASHBOARD_COMPARE_CALCULATION, compare: { to, measures: [...measures] } },
+      ...(compare === "previous-year"
+        ? [
+            {
+              name: DASHBOARD_COMPARE_CALCULATION,
+              compare: { to: "previousYear" as const, measures: [...measures] },
+            },
+          ]
+        : measures.map((measure) => ({
+            name: `${measure}_previous`,
+            shift: { measure, amount: compare.amount, unit: compare.unit },
+          }))),
     ],
   };
+}
+
+/**
+ * The tile's query with its comparison, over the date range that bounds it:
+ * the dashboard's (`dateRange`, when it applies) or the tile's own. Null
+ * without one, since Core reads earlier periods only for a bounded range.
+ */
+function comparedIn(
+  tile: AnalysisTile,
+  dateRange: DateRange | null,
+  catalog: DashboardDatasetFilters | undefined,
+  now: Date,
+) {
+  if (!tile.compare || (!dateRange && !ownsDateFilter(tile, catalog))) return null;
+  const back =
+    tile.compare === "previous-year"
+      ? tile.compare
+      : tileCompareSpan(tile, dateRange, catalog, now);
+  return back && comparedQuery(tile.query, back, comparedMeasures(tile));
+}
+
+/**
+ * Why a tile set to compare shows nothing to compare with, in this view: no
+ * date range, or one that doesn't reach it. Null when it compares, or can't at all.
+ */
+export function notComparedReason(
+  tile: AnalysisTile,
+  view: DashboardFilters,
+  plan: Pick<TileFilterPlan, "compared" | "appliesDate" | "dateOverridden">,
+): string | null {
+  if (!tile.compare || plan.compared || !takesCompare(tile)) return null;
+  if (!view.dateRange) return "set a date range to compare";
+  if (plan.dateOverridden) return "this chart sets its own dates";
+  return plan.appliesDate ? null : "the date range doesn't apply to this chart";
 }
 
 /** A query holds at most this many calculations (`tileQuerySchema`). */
@@ -196,7 +243,12 @@ function comparedMeasures(tile: Pick<AnalysisTile, "query" | "chart" | DateScope
   if (ignoresDateRange(tile) || !query.by || !COMPARED_CHARTS.has(chart.type)) return [];
   if (encodingFor(chart.type, query, chart).x !== "period") return [];
   const measures = query.measures ?? [];
-  return chart.y?.length ? measures.filter((measure) => chart.y!.includes(measure)) : measures;
+  if (!chart.y?.length) return measures;
+  // A measure with its own filter is a column of its own, compared as any measure is.
+  const filtered = (query.calculations ?? []).flatMap((entry) =>
+    "filter" in entry ? [entry.name] : [],
+  );
+  return [...measures, ...filtered].filter((column) => chart.y!.includes(column));
 }
 
 /**
@@ -221,7 +273,7 @@ export function comparesTotal(tile: Pick<AnalysisTile, "query" | "chart" | DateS
 export function takesCompare(tile: Pick<AnalysisTile, "query" | "chart" | DateScope>) {
   return (
     comparesTotal(tile) ||
-    comparedQuery(tile.query, "previous-period", comparedMeasures(tile)) !== null
+    comparedQuery(tile.query, "previous-year", comparedMeasures(tile)) !== null
   );
 }
 
@@ -249,7 +301,7 @@ export function comparedChart(
   query: AnalysisTile["query"],
   compare: DashboardCompare,
 ): AnalysisTile["chart"] {
-  return chooseChart(query, { ...chart, compare });
+  return { ...chooseChart(query, { ...chart, compare }), compare };
 }
 
 /**
@@ -444,9 +496,7 @@ export function tileQuery(
 ): TileFilterPlan {
   const { added, ...plan } = viewComparisons(view, catalog, now, undefined, tile);
   // The tile's comparison holds with the filters: both periods are read through them.
-  const compared = tile.compare
-    ? comparedQuery(tile.query, tile.compare, comparedMeasures(tile))
-    : null;
+  const compared = comparedIn(tile, plan.appliesDate ? view.dateRange! : null, catalog, now);
   const own = compared ?? tile.query;
   const comparing = { compared: compared ? tile.compare! : null };
   if (added.length === 0) return { query: own, ...plan, ...comparing };

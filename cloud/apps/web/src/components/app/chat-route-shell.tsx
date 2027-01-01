@@ -14,6 +14,7 @@ import { ChatSidebar } from "@/components/assistant/chat-sidebar";
 import type { ThreadListItem } from "@/components/assistant/chat-thread-row";
 import { CHAT_THREADS_CHANGED, chatHref } from "@/lib/dashboards/routes";
 import { cn } from "@/lib/utils";
+import { mayLeave } from "./leave-request";
 
 /** What the sidebar's chat actions do while a page handles them itself. */
 export type ChatSidebarActions = {
@@ -76,6 +77,10 @@ export function ChatRouteShell({
     window.addEventListener(CHAT_THREADS_CHANGED, refresh);
     return () => window.removeEventListener(CHAT_THREADS_CHANGED, refresh);
   }, []);
+  const openChat = (id: string | null) => {
+    const href = chatHref(id);
+    if (mayLeave(href)) router.push(href);
+  };
   const page = useRef<ChatSidebarActions | null>(null);
   const register = useCallback((actions: ChatSidebarActions) => {
     page.current = actions;
@@ -97,10 +102,8 @@ export function ChatRouteShell({
               {...(initialThreads
                 ? { initialThreads, initialHasMore: initialHasMore ?? false }
                 : {})}
-              onSelect={(id) =>
-                page.current ? page.current.onSelect(id) : router.push(chatHref(id))
-              }
-              onNew={() => (page.current ? page.current.onNew() : router.push(chatHref(null)))}
+              onSelect={(id) => (page.current ? page.current.onSelect(id) : openChat(id))}
+              onNew={() => (page.current ? page.current.onNew() : openChat(null))}
               onDeletedActive={() => page.current?.onDeletedActive()}
             />
           </div>

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AnalysisDocument } from "@/lib/analyses/document";
 import type { DashboardJson } from "@/lib/dashboards/client";
 import type { DashboardDatasetFields } from "@/lib/dashboards/field-catalog";
 import type { DashboardDatasetFilters } from "@/lib/dashboards/tile-query";
+import { mayLeave } from "@/components/app/leave-request";
 import { TileEditorPage } from "./tile-editor-page";
 
 const ID = "7d0f5a52-8a43-4a43-9a3e-2b1f0a3c9d11";
@@ -151,6 +152,35 @@ describe("the tile editor's own page", () => {
     await user.click(await screen.findByRole("button", { name: "Apply changes" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(BACK));
     expect((saves[0]!.document as AnalysisDocument).tiles[0]!.title).toBe("Revenue (draft)");
+  });
+
+  it("asks before a link elsewhere in the app, then goes where it was heading", async () => {
+    const user = userEvent.setup({ delay: null });
+    const saves = api(() => Response.json({}));
+    open();
+    render(<a href="/logs">Logs</a>);
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " (draft)");
+    await user.click(screen.getByRole("link", { name: "Logs" }));
+    expect(await screen.findByRole("dialog", { name: "Apply your changes?" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(router.replace).toHaveBeenCalledWith("/logs");
+    expect(saves).toHaveLength(0);
+  });
+
+  it("holds the app's own buttons too, and forgets where they led once it stays", async () => {
+    const user = userEvent.setup({ delay: null });
+    api(() => Response.json({}));
+    open();
+    expect(mayLeave("/chat")).toBe(true);
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " (draft)");
+    let left = true;
+    act(() => void (left = mayLeave("/chat")));
+    expect(left).toBe(false);
+    await screen.findByRole("dialog", { name: "Apply your changes?" });
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard changes" }));
+    expect(router.replace).toHaveBeenCalledWith(BACK);
   });
 
   it("asks when the browser's Back leaves with changes", async () => {

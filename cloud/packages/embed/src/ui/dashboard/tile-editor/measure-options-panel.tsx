@@ -43,7 +43,7 @@ export function MeasureOptionsPanel({
   /** What a share may be of: the tile's groups, and `period` with a grain. */
   readonly partitions: readonly string[];
   readonly labelOf: (name: string) => string;
-  /** Set where Compare is the whole tile's, not this measure's: a number over its range has no periods. */
+  /** Set where Compare is the whole tile's, not this measure's: a number, or a chart along time. */
   readonly wholeTile?: WholeTileCompare | undefined;
   readonly onCalculations: (calculations: QueryCalculation[]) => void;
 }) {
@@ -152,7 +152,12 @@ export function MeasureOptionsPanel({
           value={(wholeTile ? wholeTile.value : options.compare) ?? "none"}
           options={[
             { value: "none", label: "None" },
-            { value: "previousPeriod", label: "Previous period", reason: compareReason },
+            {
+              value: "previousPeriod",
+              // On its own, a measure reads the period before: a day's, by day.
+              label: !wholeTile && context.by ? `Previous ${context.by}` : "Previous period",
+              reason: compareReason,
+            },
             { value: "previousYear", label: "Previous year", reason: compareReason },
           ]}
           onChange={(value) => {

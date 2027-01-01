@@ -1205,6 +1205,14 @@
     {
       "path": "packages/embed/src/ui/dashboard/use-version-preview.ts",
       "reason": "Looking at an earlier version, taken out of the dashboard page."
+    },
+    {
+      "path": "apps/web/src/components/app/leave-request.ts",
+      "reason": "Leaving the tile editor asks about unsaved changes wherever the member is heading."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/lib/compare-span.ts",
+      "reason": "A compared chart reads the date range before, and says when there is none."
     }
   ],
   "adapted": {
@@ -1467,6 +1475,7 @@
     "apps/web/src/components/dashboards/page/dashboard-tile.test.tsx": "Follows the tile menu: edit, duplicate and remove only.",
     "apps/web/src/components/dashboards/page/dashboard-view.test.tsx": "Drops a reset the embed package no longer has. Confirms sharing with a toast. Comparing moved to the tile editor.",
     "apps/web/src/components/dashboards/page/save-as-measure-dialog.tsx": "Uses the shared request and action helpers.",
+    "apps/web/src/components/dashboards/page/tile-editor-page.test.tsx": "A compared chart reads the date range before, and says when there is none.",
     "apps/web/src/components/dashboards/page/tile-editor-page.tsx": "Less padding; keeps clear of the Feedback button only where there is one.",
     "apps/web/src/components/dashboards/page/tile-editor/field-pane.test.tsx": "New here: tests the field pane.",
     "apps/web/src/components/dashboards/page/tile-editor/tile-editor.test.tsx": "Follows a tile's comparison being set in its editor.",
@@ -1699,7 +1708,9 @@
     "apps/web/src/lib/dashboards/edits.test.ts": "Follows a tile's comparison being set in its editor.",
     "apps/web/src/lib/dashboards/export-stream.ts": "The workbook's About sheet can say something when no rows were left out. Comments cite only documents that are here.",
     "apps/web/src/lib/dashboards/handler.test.ts": "Tests for what a downloaded workbook says about left-out rows.",
+    "apps/web/src/lib/dashboards/tile-endpoint.ts": "A compared chart reads the date range before, and says when there is none.",
     "apps/web/src/lib/dashboards/tile-export.ts": "A tile's own limit is no longer reported as a cut-off result, and a workbook says when calculations covered only the first rows. A compared number downloads with its earlier value.",
+    "apps/web/src/lib/dashboards/tile-query.test.ts": "A compared chart reads the date range before, and says when there is none.",
     "apps/web/src/lib/dashboards/tile-runner.test.ts": "Covers the totals of a pivot with no split.",
     "apps/web/src/lib/dashboards/tile-runner.ts": "A pivot with no split returns its grand total, over every row and not the page's. Comments cite only documents that are here.",
     "apps/web/src/lib/deployments/cli-instructions.test.ts": "Follows the pinned CLI.",
@@ -1909,6 +1920,7 @@
     "packages/embed/src/ui/dashboard/lib/edits.ts": "Drops the edits only the tile menu sent; the editor sets a tile's comparison.",
     "packages/embed/src/ui/dashboard/lib/event-tile-draft.ts": "Keeps whether an event tile's title is hidden.",
     "packages/embed/src/ui/dashboard/lib/event-tile.ts": "Stores whether an event tile's title is hidden.",
+    "packages/embed/src/ui/dashboard/lib/tile-dates.ts": "A compared chart reads the date range before, and says when there is none.",
     "packages/embed/src/ui/dashboard/lib/tile-query.ts": "Holds the drag-to-zoom rule the dashboard and the tile editor share.",
     "packages/embed/src/ui/dashboard/library/add-to-dashboard.tsx": "Holds its state in one place and shares it with its twin where it has one.",
     "packages/embed/src/ui/dashboard/library/dashboard-card-menu.tsx": "Names the button for what it does next: share or unshare.",
@@ -3596,10 +3608,6 @@
     "apps/web/src/components/dashboards/page/filters/value-list.test.tsx": {
       "mode": "100644",
       "blob": "0484c5118f960f11cf961fa101915636c689f29a"
-    },
-    "apps/web/src/components/dashboards/page/tile-editor-page.test.tsx": {
-      "mode": "100644",
-      "blob": "efef521e9084b0db701ba86e4ba4c7934ddebae7"
     },
     "apps/web/src/components/dashboards/page/tile-editor/event-tile-draft.test.ts": {
       "mode": "100644",
@@ -6233,10 +6241,6 @@
       "mode": "100644",
       "blob": "eeb4a81320e16a2c197d13efb30e13c739ab568f"
     },
-    "apps/web/src/lib/dashboards/tile-endpoint.ts": {
-      "mode": "100644",
-      "blob": "4475ae6d0d75f0cf8e3b5b79ca14d25659ded4d9"
-    },
     "apps/web/src/lib/dashboards/tile-periods.test.ts": {
       "mode": "100644",
       "blob": "ff32a10bd5c3ca42b23a4fa079b12fc4e286e9e8"
@@ -6252,10 +6256,6 @@
     "apps/web/src/lib/dashboards/tile-plan.ts": {
       "mode": "100644",
       "blob": "578959aaf7775b85b5485573425d489c09fb4192"
-    },
-    "apps/web/src/lib/dashboards/tile-query.test.ts": {
-      "mode": "100644",
-      "blob": "d4dd890cc887883448a5059f402009f8b5c5babc"
     },
     "apps/web/src/lib/dashboards/tile-query.ts": {
       "mode": "100644",
@@ -9700,10 +9700,6 @@
     "packages/embed/src/ui/dashboard/lib/tile-dates.test.ts": {
       "mode": "100644",
       "blob": "b9da12284f5c0d5e44c26498d262f2174995efa0"
-    },
-    "packages/embed/src/ui/dashboard/lib/tile-dates.ts": {
-      "mode": "100644",
-      "blob": "9a9391eda6e420aadd5d9077db4d1697f7fb2182"
     },
     "packages/embed/src/ui/dashboard/lib/tile-result.ts": {
       "mode": "100644",
