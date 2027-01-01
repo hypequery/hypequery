@@ -1,3 +1,4 @@
+import { runCallback } from '../utils/run-callback.js';
 import type { QueryBuilder, ExecuteOptions } from '../query-builder.js';
 import type { AnyBuilderState, SchemaDefinition } from '../types/builder-state.js';
 import type { CacheEntry, CacheOptions, CacheStatus } from './types.js';
@@ -5,7 +6,7 @@ import { computeCacheKey } from './key.js';
 import { mergeCacheOptions } from './runtime-context.js';
 import { joinSharedFetch, type SharedFetch } from './shared-fetch.js';
 import { raceWithAbort, throwIfAborted } from '../utils/abort.js';
-import { logger } from '../utils/logger.js';
+import { recordQuery, type QueryEventHandler } from '../utils/query-events.js';
 
 function isCacheable(options: CacheOptions): boolean {
   const ttl = options.ttlMs ?? 0;
@@ -31,6 +32,7 @@ interface CacheHitLogOptions {
   rowCount: number;
   ageMs?: number;
   queryId?: string;
+  onQuery?: QueryEventHandler;
 }
 
 async function logCacheHit({
@@ -41,10 +43,11 @@ async function logCacheHit({
   options,
   rowCount,
   ageMs,
-  queryId
+  queryId,
+  onQuery
 }: CacheHitLogOptions): Promise<void> {
   const timestamp = Date.now();
-  logger.logQuery({
+  recordQuery({
     query: sql,
     parameters,
     startTime: timestamp,
@@ -58,7 +61,7 @@ async function logCacheHit({
     cacheMode: options.mode,
     cacheAgeMs: ageMs,
     cacheRowCount: rowCount
-  });
+  }, onQuery);
 }
 
 export async function executeWithCache<
@@ -106,8 +109,17 @@ export async function executeWithCache<
   const deserialize = mergedOptions.deserialize || runtime.deserialize;
   const serialize = mergedOptions.serialize || runtime.serialize;
 
+  // Once per call: a stale result can also join the refresh another call started.
+  let onCached = options?.onCached;
+  const reportCached = () => {
+    if (onCached) runCallback('onCached', onCached);
+    onCached = undefined;
+  };
+
   const respondFromCache = async (cacheEntry: CacheEntry, status: CacheStatus): Promise<State['output'][]> => {
     throwIfAborted(options?.abortSignal);
+    // Before anything is awaited, so it always precedes a refresh's statistics.
+    reportCached();
     const memoized = runtime.parsedValues.get(key);
     let rows: State['output'][];
     if (memoized && memoized.createdAt === cacheEntry.createdAt) {
@@ -133,7 +145,8 @@ export async function executeWithCache<
       options: mergedOptions,
       rowCount: cacheEntry.rowCount ?? rows.length,
       ageMs: cacheAge,
-      queryId: options?.queryId
+      queryId: options?.queryId,
+      onQuery: runtime.onQuery
     }), options?.abortSignal);
     return rows;
   };
@@ -202,6 +215,8 @@ export async function executeWithCache<
           }
         });
       shared = created;
+    } else {
+      reportCached();
     }
 
     return joinSharedFetch<State['output'][]>(shared, abortSignal);
@@ -212,6 +227,7 @@ export async function executeWithCache<
       const rows = await builder.getExecutor().execute({
         queryId: options?.queryId,
         abortSignal,
+        onStatistics: options?.onStatistics,
         logContext: { cacheStatus, cacheKey: key, cacheMode: mode }
       });
       throwIfAborted(abortSignal);
@@ -265,6 +281,7 @@ export async function executeWithCache<
     return builder.getExecutor().execute({
       queryId: options?.queryId,
       abortSignal: options?.abortSignal,
+      onStatistics: options?.onStatistics,
       logContext: { cacheStatus, cacheMode: mode }
     });
   }

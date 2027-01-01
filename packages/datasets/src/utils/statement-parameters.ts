@@ -8,8 +8,28 @@ export interface BuilderStatement {
 
 /** A query builder, as far as embedding its compiled statement is concerned. */
 export interface EmbeddableBuilder {
-  toSQLWithParams(): BuilderStatement;
+  toSQLWithParams?(): BuilderStatement;
   toSQLWithPlaceholders?(placeholder: (value: unknown) => string): string;
+}
+
+/**
+ * A builder's statement with positional `?` placeholders. `toSQLWithParams` is
+ * preferred so existing builders are called as before; `@hypequery/clickhouse`
+ * 3.0 drops it, and the same text comes from `toSQLWithPlaceholders`.
+ */
+export function positionalBuilderStatement(builder: EmbeddableBuilder): RenderedStatement {
+  if (typeof builder.toSQLWithParams === 'function') {
+    return builder.toSQLWithParams() as RenderedStatement;
+  }
+  if (typeof builder.toSQLWithPlaceholders !== 'function') {
+    throw new Error('The query builder must implement toSQLWithParams or toSQLWithPlaceholders.');
+  }
+  const parameters: unknown[] = [];
+  const sql = builder.toSQLWithPlaceholders(value => {
+    parameters.push(value);
+    return '?';
+  });
+  return { sql, parameters };
 }
 
 /** An executable statement, rendered for its dialect. */
@@ -114,7 +134,7 @@ export class StatementParameters {
    * compiled the builder positionally can pass that statement to reuse it.
    */
   embedBuilder(builder: EmbeddableBuilder, compiled?: BuilderStatement): string {
-    if (this.dialect.embedsPositionalPieces) return this.embed(compiled ?? builder.toSQLWithParams());
+    if (this.dialect.embedsPositionalPieces) return this.embed(compiled ?? positionalBuilderStatement(builder));
     if (typeof builder.toSQLWithPlaceholders !== 'function') {
       throw new Error(
         `The "${this.dialect.name}" datasets dialect numbers placeholders; `

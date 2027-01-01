@@ -12,7 +12,8 @@ export type {
   DatabaseAdapter,
   InsertExecutionOptions,
   InsertResultSummary,
-  QueryExecutionOptions
+  QueryExecutionOptions,
+  QueryStatistics
 } from './core/adapters/database-adapter.js';
 
 // Compiled statements: SQL with typed {name:Type} placeholders, values sent separately.
@@ -35,6 +36,9 @@ export { MISSING_FINAL_WARNING_CODE } from './core/utils/missing-final.js';
 export type { TableMetadata, TableMetadataMap } from './types/table-metadata.js';
 export { DEFAULT_ALLOWED_SETTINGS, SETTINGS_POLICY_WARNING_CODE } from './core/utils/settings-policy.js';
 export type { SettingsPolicy } from './core/utils/settings-policy.js';
+export { IDENTIFIER_POLICY_WARNING_CODE, isValidIdentifier } from './core/utils/identifier-policy.js';
+export type { IdentifierKind, IdentifierPolicy } from './core/utils/identifier-policy.js';
+export { redactStatement } from './core/compiled/redact.js';
 export { isPlainIdentifier, isPlainIdentifierPath, quoteIdentifier } from './core/utils/identifiers.js';
 export type { SqlDialect } from './core/dialects/sql-dialect.js';
 
@@ -107,6 +111,7 @@ export type {
 
 export type { JoinPath, JoinPathOptions } from './core/join-relationships.js';
 export { CrossFilter } from './core/cross-filter.js';
+export type { QueryEvent, QueryEventHandler } from './core/utils/query-events.js';
 export { logger } from './core/utils/logger.js';
 
 // Re-export SQL expression utilities

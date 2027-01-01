@@ -39,6 +39,7 @@ import {
 } from './utils/stream-format.js';
 import { datasetNdjsonStream } from './utils/ndjson-frames.js';
 import { streamBody } from '../../utils/stream-body.js';
+import { queryCostReporter } from './utils/query-cost-reporter.js';
 import { resolveLocalAuthRequirement } from '../../auth-requirement.js';
 import { endpointMaxLimit } from './utils/client-endpoint-profile.js';
 import { assertRelatedDatasetAccess, type RelatedDatasetPolicies } from './utils/related-dataset-policy.js';
@@ -63,6 +64,17 @@ const datasetResultMetaSchema = z.object({
     hit: z.boolean(),
     ageMs: z.number().optional(),
     stale: z.boolean().optional(),
+  }).optional(),
+  // Sent only with `trustedDiagnostics`.
+  cost: z.object({
+    dataset: z.string(),
+    tenant: z.string().optional(),
+    cached: z.boolean(),
+    statements: z.number().optional(),
+    readRows: z.number().optional(),
+    readBytes: z.number().optional(),
+    elapsedMs: z.number().optional(),
+    queryIds: z.array(z.string()).optional(),
   }).optional(),
 }).optional();
 
@@ -202,6 +214,8 @@ export function createDatasetEndpoint<TAuth extends AuthContext>(
       cache: typeof resolved.cache === 'number' && resolved.cache > 0
         ? { ttlMs: resolved.cache }
         : undefined,
+      // Measured only for the author: their hook, or an endpoint they marked trusted.
+      queryCost: queryCostReporter(ctx) ?? (includeMeta && resolved.trustedDiagnostics === true),
     });
     const timingMs = Date.now() - start;
 

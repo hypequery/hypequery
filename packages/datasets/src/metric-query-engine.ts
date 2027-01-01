@@ -13,7 +13,7 @@ import { buildMetricQueryBuilder } from './utils/metric-query-builder.js';
 import { buildDerivedMetricSql } from './utils/metric-derived-query.js';
 import { overfetchLimit } from './utils/pagination.js';
 import { toMetricQueryResult } from './utils/metric-query-result.js';
-import { renderStatement } from './utils/statement-parameters.js';
+import { positionalBuilderStatement, renderStatement } from './utils/statement-parameters.js';
 import { statementRunner, type StatementRunner } from './utils/statement-runner.js';
 
 export interface MetricQueryEngineOptions {
@@ -79,7 +79,7 @@ export class MetricQueryEngine {
     }
 
     const builder = buildMetricQueryBuilder(ref, spec, ref.dataset, query, grain, this.resolveBuilderFactory(context), context);
-    return builder.toSQLWithParams().sql;
+    return positionalBuilderStatement(builder).sql;
   }
 
   /**
@@ -104,7 +104,7 @@ export class MetricQueryEngine {
       if (ref.spec.__type === 'derived_metric_spec') {
         renderStatement(buildDerivedMetricSql(ref, ref.spec, query, grain, this.resolveBuilderFactory(context), context));
       } else {
-        buildMetricQueryBuilder(ref, ref.spec, ref.dataset, query, grain, this.resolveBuilderFactory(context), context).toSQLWithParams();
+        positionalBuilderStatement(buildMetricQueryBuilder(ref, ref.spec, ref.dataset, query, grain, this.resolveBuilderFactory(context), context));
       }
     } catch (error) {
       return {
@@ -171,7 +171,7 @@ export class MetricQueryEngine {
     // Base metrics: fully use the builder, which carries its own settings.
     const builder = buildMetricQueryBuilder(ref, spec, ref.dataset, buildQuery, grain, activeBuilderFactory, context);
     return {
-      sql: builder.toSQLWithParams().sql,
+      sql: positionalBuilderStatement(builder).sql,
       ...statementRunner(activeBuilderFactory, { kind: 'builder', builder }, { abortSignal }),
     };
   }

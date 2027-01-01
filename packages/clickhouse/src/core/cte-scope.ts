@@ -146,6 +146,7 @@ export class CteScope<Schema extends SchemaDefinition<Schema>, Ctes extends CteS
   // QueryBuilder is invariant in State. Only this overload boundary erases it;
   // the replay loop below uses a concrete state, and callers see the overloads.
   table(name: string): QueryBuilder<Schema, any> {
+    this.deps.runtime.checkIdentifiers?.('table', name);
     const cte = this.declarations.some(entry => entry.alias === name);
     let builder = new QueryBuilder<Schema, CteScopeRuntimeState<Schema>>(
       name,

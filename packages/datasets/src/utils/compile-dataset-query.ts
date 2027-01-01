@@ -14,7 +14,7 @@ import { resolveResultLimit } from './result-limits.js';
 import { buildTimeMeasureDatasetSql } from './time-measure-dataset-sql.js';
 import { usesTimeSeriesPlan } from './time-query-measures.js';
 import { filterLeaves } from './filter-tree.js';
-import { renderStatement } from './statement-parameters.js';
+import { positionalBuilderStatement, renderStatement } from './statement-parameters.js';
 import { datasetOnTimeKey, selectedTimeKeyError } from './dataset-time-keys.js';
 import { statementRunner, type StatementRunner, type StatementTarget } from './statement-runner.js';
 import { hasQueryCalculations } from './query-calculation-outputs.js';
@@ -82,7 +82,7 @@ export function prepareDatasetQuery(
   } else {
     plan = 'aggregate';
     const builder = buildDatasetQueryBuilder(dataset, query, executionOptions);
-    statement = builder.toSQLWithParams();
+    statement = positionalBuilderStatement(builder);
     // Retain builder execution: custom builders may carry adapter settings.
     target = { kind: 'builder', builder };
   }
@@ -113,6 +113,7 @@ export function prepareDatasetQuery(
   const runner = statementRunner(options.builderFactory, target, {
     abortSignal,
     preflight: preflightStatements,
+    costs: options.costs,
   });
   return { compilation, ...runner };
 }

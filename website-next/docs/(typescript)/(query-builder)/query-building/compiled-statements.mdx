@@ -103,6 +103,19 @@ The builder runs compiled statements with:
 
 Compiled statements always bind their values server-side, whatever `parameterBinding` is set to.
 
+## Log a query without its values
+
+`toSQL()` writes values into the SQL, so its output can put customer data in your logs. Use `toRedactedSQL()` there instead. It shows the type of each value:
+
+<CodeBlock>
+```typescript
+db.table('events').where('account_id', 'eq', 42).select(['id']).toRedactedSQL();
+// SELECT id FROM events WHERE account_id = <UInt8>
+```
+</CodeBlock>
+
+The result is for reading, not for running. A query with no bound values comes back unchanged. `redactStatement(statement)` does the same for any compiled statement. Values you write by hand inside `raw()` aren't bound, so they stay visible.
+
 ## Errors
 
 The compiled methods throw a `HypequeryError` with a stable `code`, so you don't have to match driver classes or message text. The ClickHouse error number is in `clickhouseCode`, and the driver's own error is kept as `cause`.
@@ -122,7 +135,7 @@ try {
 ```
 </CodeBlock>
 
-The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
+The codes are `ABORTED`, `ACCESS_DENIED`, `CONNECTION_FAILED`, `INVALID_IDENTIFIER`, `INVALID_PARAMETER`, `MEMORY_LIMIT`, `QUERY_FAILED`, `QUERY_TIMEOUT`, `READONLY`, `RESULT_LIMIT`, `SYNTAX_ERROR`, `TYPE_MISMATCH`, `UNKNOWN_IDENTIFIER` and `UNSUPPORTED`. Existing methods such as `execute()` and `rawQuery()` keep throwing what they throw today.
 
 ## Check the settings you send
 
@@ -143,11 +156,49 @@ const db = createQueryBuilder({
 
 Unquoted names must match `[A-Za-z_][A-Za-z0-9_]*`. For any other name (spaces, dots, keywords), use `quoteIdentifier()`. `isPlainIdentifier()` tells you whether a name needs quoting. In 3.0, unquoted names outside that grammar will be rejected before the query runs.
 
+`identifierPolicy` lets you check your queries now. It looks at every table, column and alias name you pass to a builder method:
+
+<CodeBlock>
+```typescript
+const db = createQueryBuilder({
+  url: process.env.CLICKHOUSE_URL,
+  identifierPolicy: { mode: 'enforce' },
+});
+
+db.table('events').orderBy(request.query.sort);
+// Throws HypequeryError INVALID_IDENTIFIER unless the value is a column name
+```
+</CodeBlock>
+
+`warn` emits one `HYPEQUERY_INVALID_IDENTIFIER` process warning per name and still sends it. `enforce` throws. Without a policy, nothing is checked. The policy checks the form of a name, not whether the column exists, so keep your own list of the columns a request may sort or filter by.
+
+SQL you write on purpose isn't affected: `raw()`, `rawAs()`, predicate callbacks and dataset definitions all work with `enforce`. The exception is a builder you wrap with your own `table()`: dataset queries then go through it, so SQL expressions in a definition are checked too.
+
+## Read query statistics
+
+Pass `onStatistics` to see what ClickHouse read for one query. It works with `execute()`, `db.query()` and `db.rawQuery()`:
+
+<CodeBlock>
+```typescript
+await db.table('orders').sum('amount', 'revenue').execute({
+  onStatistics: ({ readRows, readBytes, elapsedMs, queryId }) => {
+    console.log(`${queryId}: ${readRows} rows, ${readBytes} bytes, ${elapsedMs} ms`);
+  },
+});
+```
+</CodeBlock>
+
+The rows are the same with or without it. ClickHouse finishes the query before it sends the first row when it is set,
+because its totals are only exact then. It is not called for cached rows, streams or failed queries. With a
+query cache, `execute()` calls `onCached` instead when the rows came from the cache or from the same query already running.
+
 ## Custom adapters
 
 `DatabaseAdapter` gains optional compiled capabilities: `queryCompiled`, `streamCompiled`, `streamArrowCompiled` and `command`. Each takes a `CompiledStatement` and must send its `parameters` separately from `sql`, for example as ClickHouse `query_params` or through an embedded engine's binding API. When an adapter doesn't implement them, hypequery falls back to the positional `query(sql, params)` contract, which keeps working unchanged throughout 2.x.
 
 An adapter that only receives positional calls can still bind natively by converting them with `toCompiledStatement(sql, params)`.
+
+To support `onStatistics`, call `options.onStatistics` once after a query's rows have been read. An adapter without statistics can ignore it.
 
 ## Preparing for 3.0
 
@@ -162,7 +213,7 @@ An adapter that only receives positional calls can still bind natively by conver
 | `substituteParameters()`, `escapeValue()` | compiled adapter capabilities, `toCompiledStatement()` |
 | `ClickHouseConnection` | pass connection options or an adapter to `createQueryBuilder()` |
 | Browser use with `@clickhouse/client-web` | a server-side API ([Serve](/docs/embedded-runtime) or your own backend) |
-| The exported `logger` singleton | an injected logger (3.0) |
+| The exported `logger` singleton | [`onQuery`](/docs/observability#builder-level-query-logging) on `createQueryBuilder()`, from 2.18 |
 | `generateTypes`, `@hypequery/clickhouse/cli`, `hypequery-generate-types` | `npx hypequery generate` from `@hypequery/cli` |
 | The dataset API on the package root (`sql`, `dimension`, `metric`, …) | `@hypequery/datasets` |
 
