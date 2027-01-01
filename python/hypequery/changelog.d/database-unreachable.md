@@ -1,0 +1,1 @@
+- An unreachable database, or one that rejects the server's own credentials, now answers with `type` `DATABASE_UNREACHABLE` instead of `CLICKHOUSE_UNREACHABLE`, the same type `@hypequery/serve` uses for every engine. The status is still 503. Update clients that match on the old name.

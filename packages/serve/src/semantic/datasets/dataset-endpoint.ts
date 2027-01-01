@@ -42,6 +42,7 @@ import { streamBody } from '../../utils/stream-body.js';
 import { resolveLocalAuthRequirement } from '../../auth-requirement.js';
 import { endpointMaxLimit } from './utils/client-endpoint-profile.js';
 import { assertRelatedDatasetAccess, type RelatedDatasetPolicies } from './utils/related-dataset-policy.js';
+import { runDatabaseQuery } from '../../utils/database-connection-errors.js';
 
 export type { DatasetEntry } from './utils/dataset-entry.js';
 
@@ -185,11 +186,15 @@ export function createDatasetEndpoint<TAuth extends AuthContext>(
       || ctx.request?.headers?.['x-include-meta'] === 'true';
 
     if (streamFormat === 'arrow') {
-      const { data } = await analytics.streamArrow(ds, query, { runtime: executionRuntime });
+      const { data } = await runDatabaseQuery(
+        () => analytics.streamArrow(ds, query, { runtime: executionRuntime }),
+      );
       return streamBody(data, ARROW_STREAM_MEDIA_TYPE);
     }
     if (streamFormat === 'ndjson') {
-      const { data, meta } = await analytics.stream(ds, query, { runtime: executionRuntime });
+      const { data, meta } = await runDatabaseQuery(
+        () => analytics.stream(ds, query, { runtime: executionRuntime }),
+      );
       const startMeta = includeMeta
         ? semanticResponseMeta({ ...meta, timingMs: Date.now() - start }, resolved.trustedDiagnostics)
         : undefined;
@@ -197,12 +202,12 @@ export function createDatasetEndpoint<TAuth extends AuthContext>(
       return streamBody(frames.stream, NDJSON_MEDIA_TYPE, { failure: frames.failure });
     }
 
-    const result = await analytics.execute(ds, query, {
+    const result = await runDatabaseQuery(() => analytics.execute(ds, query, {
       runtime: executionRuntime,
       cache: typeof resolved.cache === 'number' && resolved.cache > 0
         ? { ttlMs: resolved.cache }
         : undefined,
-    });
+    }));
     const timingMs = Date.now() - start;
 
     return {

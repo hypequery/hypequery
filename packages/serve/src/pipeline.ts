@@ -1,3 +1,4 @@
+import { isDatabaseUnreachable } from './utils/database-connection-errors.js';
 import { z } from 'zod';
 import { isServeStreamBody, type ServeStreamBody } from './utils/stream-body.js';
 import { observeStreamBody } from './utils/observe-stream-body.js';
@@ -692,7 +693,7 @@ export const executeEndpoint = async <
         endTime: startedAt + errorDurationMs,
         durationMs: errorDurationMs,
         input: context.input,
-        responseStatus: 500,
+        responseStatus: isDatabaseUnreachable(error) ? 503 : 500,
         error: error instanceof Error ? error : new Error(String(error)),
       });
     }
@@ -719,16 +720,17 @@ export const executeEndpoint = async <
       return response;
     }
 
+    const unreachable = isDatabaseUnreachable(error);
     // When sanitizeErrors is enabled (default for HTTP), hide internal error
     // details to prevent leaking stack traces, paths, or SQL to clients.
     // The raw error is still available in the onError hook above.
     const errorMessage = sanitizeErrors
-      ? 'An unexpected error occurred'
+      ? (unreachable ? 'The database could not be reached.' : 'An unexpected error occurred')
       : (error instanceof Error ? error.message : String(error));
 
     return createErrorResponse(
-      500,
-      'INTERNAL_SERVER_ERROR',
+      unreachable ? 503 : 500,
+      unreachable ? 'DATABASE_UNREACHABLE' : 'INTERNAL_SERVER_ERROR',
       errorMessage,
       undefined,
       { 'x-request-id': requestId, ...traceHeaders },
