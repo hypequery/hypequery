@@ -56,6 +56,8 @@ export const datasetCases: Record<string, DatasetQuery> = {
     orderBy: [{ field: 'order.country', direction: 'asc' }],
   },
   'relationship-qualified-sql': { dimensions: ['ownRegion', 'customer.country'], measures: ['netRevenue', 'goldNetRevenue'] },
+  'sql-or-filter': { measures: ['orders', 'giftOrPaidOrders'], filters: [{ field: 'giftOrPaid', operator: 'eq', value: true }] },
+  'sql-or-filter-beside-join': { dimensions: ['customer.country'], measures: ['orders'], filters: [{ field: 'giftOrPaid', operator: 'eq', value: true }] },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },
   'derived-by-grain-with-offset': { by: 'month', measures: ['averageOrderValue'], offset: 20 },
   'having': {

@@ -1,4 +1,5 @@
 import type { AggregationSpec, AnyDatasetInstance, MeasureFilterNode, MetricFilter } from '../types.js';
+import { comparisonOperand } from './comparison-operand.js';
 import { isFilterGroup } from './filter-tree.js';
 import { resolveFilterField } from '../query-planner.js';
 import type { RelationshipBuilderContext } from './relationship-builder-plan.js';
@@ -12,7 +13,7 @@ function renderMeasureFilterCondition(
   joinCtx: RelationshipBuilderContext | undefined,
   dialect: DatasetSqlDialectRules,
 ): string {
-  const field = resolveFilterField(ds, filter.field, joinCtx, dialect);
+  const field = comparisonOperand(resolveFilterField(ds, filter.field, joinCtx, dialect));
   const literal = (value: unknown) => dialect.measureFilterLiteral(value);
 
   switch (filter.operator) {

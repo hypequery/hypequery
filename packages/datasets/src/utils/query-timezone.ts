@@ -4,6 +4,7 @@ import type { BareColumnPredicate, PlannedFilter, PlannedFilterOperator } from '
 import { resolveDimensionFieldType, resolveFilterFieldType } from './filter-field-type.js';
 import { dstWallClockInstant, instantWallClock, localReadingWithOffset, parseTimestampInstant } from './timestamp-instants.js';
 import { mixedInstantListError } from '../validation.js';
+import { comparisonOperand } from './comparison-operand.js';
 import { datasetTimeKeys } from './dataset-time-keys.js';
 
 /** Named zones only: reject fixed offsets, invalid zones, and SQL fragments. */
@@ -108,10 +109,11 @@ export function queryTimeFilter(
   dialect: DatasetSqlDialectRules,
   ds: AnyDatasetInstance,
   filter: PlannedFilter,
-  expression: string,
+  fieldSql: string,
   timezone: string | undefined,
   options: QueryTimeFilterOptions = {},
 ): QueryTimePredicate[] {
+  const expression = comparisonOperand(fieldSql);
   const callerFilter = options.field !== 'dimension';
   const fieldType = callerFilter
     ? resolveFilterFieldType(ds, filter.field)

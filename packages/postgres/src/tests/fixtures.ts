@@ -46,6 +46,8 @@ export function defineDatasets(schema: string) {
       status: dimension.string(),
       // Qualified field SQL, which may run beside a joined table.
       ownRegion: dimension.string({ sql: 'upper(orders.region_code)', dependencies: ['region_code'] }),
+      // A top-level OR must stay inside its own comparison, never beside the tenant predicate.
+      giftOrPaid: dimension.boolean({ sql: "orders.status = 'paid' OR orders.is_gift", dependencies: ['is_gift', 'status'] }),
       region: dimension.string({ sql: 'upper(region_code)', dependencies: ['region_code'] }),
       isGift: dimension.boolean({ column: 'is_gift' }),
       amount: dimension.number({ column: 'amount_cents', groupable: false }),
@@ -65,6 +67,7 @@ export function defineDatasets(schema: string) {
       netRevenue: measure.sum('amount', { sql: NET, dependencies: ['is_gift', 'amount_cents'] }),
       goldNetRevenue: measure.sum('amount', { sql: NET, dependencies: ['is_gift', 'amount_cents'], filters: [eq('customer.tier', 'gold')] }),
       runningGoldNetRevenue: measure.cumulative('goldNetRevenue'),
+      giftOrPaidOrders: measure.count('customerId', { filters: [eq('giftOrPaid', true)] }),
       doubledRevenue: measure.derived({ uses: { revenue: 'revenue' }, formula: ({ revenue }) => add(multiply(revenue, 2), 1) }),
       orders: measure.count('status'),
       buyers: measure.countDistinct('customerId'),
