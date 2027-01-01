@@ -51,6 +51,7 @@ import { GrainPicker, MoreOptions } from "./query-controls";
 import { CalculationControls } from "./calculation-controls";
 import type { QueryCalculation } from "../lib/calculations";
 import { withMeasureFilter, withoutMeasure, withoutMeasureFilter } from "./measure-filter";
+import { withPickedSort } from "./picked-sort";
 import { MeasureOptionsPanel, type WholeTileCompare } from "./measure-options-panel";
 import {
   SaveAsMeasureButton,
@@ -253,11 +254,7 @@ export function TileEditorForm({
   );
   /** Changes the picked fields, dropping a sort on a field no longer picked. */
   const repick = (change: (current: TileDraft) => TileDraft) =>
-    setDraft((current) => {
-      const next = change(current);
-      const picked = new Set([...resultFields(next), ...measureColumns(next)]);
-      return { ...next, orderBy: next.orderBy.filter((order) => picked.has(order.field)) };
-    });
+    setDraft((current) => withPickedSort(change(current)));
   // The dataset's own time field, then any others a tile may group its time by.
   const [ownTime] = catalog?.timeKeys ?? [];
   const timeField =

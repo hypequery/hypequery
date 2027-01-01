@@ -257,7 +257,11 @@ export function FieldPane({
                     ROW,
                     "text-muted-foreground disabled:pointer-events-none disabled:opacity-60",
                   )}
-                  onClick={section.action.onSelect}
+                  // The search is cleared so that what this makes is in view.
+                  onClick={() => {
+                    setSearch("");
+                    section.action?.onSelect();
+                  }}
                 >
                   <Add aria-hidden className={ROW_ICON} />
                   {section.action.label}

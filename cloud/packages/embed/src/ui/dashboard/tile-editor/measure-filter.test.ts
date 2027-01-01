@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TileFilter } from "../lib/document";
 import { withMeasureFilter, withoutMeasure, withoutMeasureFilter } from "./measure-filter";
-import { draftOf, type TileDraft } from "./tile-draft";
+import { withPickedSort } from "./picked-sort";
+import { draftOf, draftQuery, type TileDraft } from "./tile-draft";
 
 const where = [
   {
@@ -42,6 +43,16 @@ describe("a measure's own filter", () => {
       labels: { revenue_where_1: "Sales" },
       rightAxis: ["revenue_where_1"],
     });
+  });
+
+  it("keeps its sort and conditions while no condition of its own is picked", () => {
+    const empty = withPickedSort(withMeasureFilter(draft, "revenue", "revenue_where_1", []));
+    expect(empty.orderBy).toEqual([{ field: "revenue_where_1", direction: "desc" }]);
+    // Until then the query reads the plain measure.
+    expect(draftQuery(empty).orderBy).toEqual(draft.orderBy);
+    expect(draftQuery(empty).having).toEqual(draft.having);
+    const conditioned = { ...empty, filtered: [{ ...empty.filtered[0]!, where }] };
+    expect(draftQuery(conditioned).orderBy?.[0]?.field).toBe("revenue_where_1");
   });
 
   it("comes off again, leaving the measure as it was", () => {

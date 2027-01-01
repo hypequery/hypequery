@@ -1261,6 +1261,10 @@
     {
       "path": "packages/embed/src/ui/dashboard/use-printing.test.ts",
       "reason": "Printing waits for every tile."
+    },
+    {
+      "path": "packages/embed/src/ui/dashboard/tile-editor/picked-sort.ts",
+      "reason": "Keeps the sort of a measure whose filter is still empty"
     }
   ],
   "adapted": {
@@ -1500,6 +1504,7 @@
     "apps/web/src/components/clickhouse/use-clickhouse-connection.test.tsx": "Covers a missing default database.",
     "apps/web/src/components/clickhouse/use-clickhouse-connection.ts": "Fixed in Core after the port: a missing default database is dropped from the selection (PR #1169 review).",
     "apps/web/src/components/credentials/create-key-dialog.tsx": "Shows a new key in its own component, and uses the shared field and helpers.",
+    "apps/web/src/components/credentials/issued-credential.tsx": "Colours a new token with the shared code colour; the old CSS variable is gone.",
     "apps/web/src/components/credentials/key-access-fields.test.tsx": "Plainer settings wording.",
     "apps/web/src/components/credentials/key-access-fields.tsx": "Plainer settings wording.",
     "apps/web/src/components/credentials/key-audience.ts": "A first request selects a dimension where the dataset has no measures.",
@@ -2039,6 +2044,7 @@
     "packages/embed/src/ui/event-answer-card.tsx": "Changed in Core after the port: one in-memory query store per embed (decision in PR #1147) replaces the per-function caches; useEventAnalysisData takes { key, run } and uses its events lane (PR #1147 review).",
     "packages/embed/src/ui/in-flight.test.tsx": "New in Core: tests for shared in-flight queries.",
     "packages/embed/src/ui/index.ts": "Exports the shared code block.",
+    "packages/embed/src/ui/markdown.test.tsx": "Also tests fences named like object properties.",
     "packages/embed/src/ui/markdown.tsx": "Fenced code uses the shared code block.",
     "packages/embed/src/ui/query-store-scope.test.tsx": "New in Core: nested sources with a different runner keep rows apart; kept results drop with their store.",
     "packages/embed/src/ui/query-store.tsx": "New in Core: the query store (answer, tile and event lanes) and its provider.",
@@ -3639,10 +3645,6 @@
     "apps/web/src/components/credentials/credential-status.ts": {
       "mode": "100644",
       "blob": "7fe97aa6a16ab245c2620c6706021cda491d5e80"
-    },
-    "apps/web/src/components/credentials/issued-credential.tsx": {
-      "mode": "100644",
-      "blob": "4cbba189ba67718e6545792292099533b3809925"
     },
     "apps/web/src/components/credentials/keys-model.test.ts": {
       "mode": "100644",
@@ -9763,10 +9765,6 @@
     "packages/embed/src/ui/input.tsx": {
       "mode": "100644",
       "blob": "a42b4abc6d3939a2e322599392e34a07f074e6d0"
-    },
-    "packages/embed/src/ui/markdown.test.tsx": {
-      "mode": "100644",
-      "blob": "ea974892fb2a961322a79a4e491989e44f7317fb"
     },
     "packages/embed/src/ui/mentions.ts": {
       "mode": "100644",
