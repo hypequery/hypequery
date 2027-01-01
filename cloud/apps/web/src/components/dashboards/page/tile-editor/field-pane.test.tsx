@@ -138,6 +138,17 @@ describe("the tile editor's field pane", { timeout: 20_000 }, () => {
     expect(picked()).toEqual(["Revenue"]);
   });
 
+  it("shows a ratio made while a search was narrowing the list", async () => {
+    const actor = userEvent.setup({ delay: null });
+    open();
+    const search = pane().getByRole("searchbox", { name: "Search all fields" });
+    await actor.type(search, "rev");
+    await actor.click(pane().getByRole("button", { name: "Ratio of two measures" }));
+    await actor.keyboard("{Escape}");
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(pane().getByRole("button", { name: /^Change .+ \/ / })).toBeTruthy();
+  });
+
   it("leads with Filters, with a name for a tile that has nothing picked", () => {
     open();
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);

@@ -21,6 +21,12 @@ const FENCES: Record<string, CodeLanguage> = {
   shell: "shell",
 };
 
+/** The language a fence's name asks for; "constructor" and the like are not names we know. */
+function languageOf(name = ""): CodeLanguage {
+  const key = name.toLowerCase();
+  return Object.hasOwn(FENCES, key) ? FENCES[key]! : "plain";
+}
+
 /** The text of a rendered code element, for showing and copying it exactly as written. */
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -38,7 +44,7 @@ export function FencedCode({ children }: { children?: ReactNode }) {
     <CodeBlock
       label={name ?? "code"}
       code={textOf(children).replace(/\n$/, "")}
-      language={FENCES[name?.toLowerCase() ?? ""] ?? "plain"}
+      language={languageOf(name)}
     />
   );
 }

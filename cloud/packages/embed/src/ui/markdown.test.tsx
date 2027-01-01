@@ -21,6 +21,13 @@ describe("Markdown code", () => {
   });
 });
 
+describe("Markdown code with an unknown language", () => {
+  it.each(["constructor", "toString", "__proto__"])("shows a %s fence as plain text", (name) => {
+    const { container } = render(<Markdown>{`\`\`\`${name}\nSELECT 1\n\`\`\``}</Markdown>);
+    expect(container.textContent).toContain("SELECT 1");
+  });
+});
+
 /**
  * Security assessment 2026-12: model output can carry text an attacker planted
  * in data the model read (prompt injection). On a customer's page the app's CSP
