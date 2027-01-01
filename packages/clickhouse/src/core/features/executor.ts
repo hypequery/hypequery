@@ -61,6 +61,7 @@ export class ExecutorFeature<
     const { onQuery } = this.builder.getRuntimeContext();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
+    this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
     const startTime = Date.now();
     recordQuery({
@@ -150,6 +151,7 @@ export class ExecutorFeature<
     const { onQuery } = this.builder.getRuntimeContext();
     const { sql, parameters } = this.toSQLWithParams();
     this.builder.getRuntimeContext().checkMissingFinal?.(queryNode);
+    this.builder.getRuntimeContext().checkFullScan?.(queryNode);
 
     const startTime = Date.now();
     recordQuery({

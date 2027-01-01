@@ -11,11 +11,12 @@ import type { TypeGenerationClickHouseClient } from './generate-types.js';
  * describes each table twice (once for the schema interface, once for the
  * record interface), so an ordered mock would encode that as a contract.
  */
-const TABLE_INFO_QUERY = 'SELECT name, engine, sorting_key FROM system.tables WHERE database = currentDatabase()';
+const TABLE_INFO_QUERY = 'SELECT name, engine, sorting_key, partition_key, create_table_query FROM system.tables WHERE database = currentDatabase()';
 
 function fakeClient(
   tables: Record<string, Array<{ name: string; type: string; default_type?: string }>>,
-  info: Record<string, { engine: string; sorting_key: string }> = {},
+  info: Record<string, { engine: string; sorting_key: string; partition_key?: string; create_table_query?: string }> = {},
+  skippingIndexes: Array<{ table: string; expressions: string[] }> | Error = [],
 ): TypeGenerationClickHouseClient {
   return {
     async query({ query }) {
@@ -26,9 +27,14 @@ function fakeClient(
       if (query === TABLE_INFO_QUERY) {
         return {
           json: async () => Object.keys(tables).map((name) => ({
-            name, ...(info[name] ?? { engine: 'MergeTree', sorting_key: 'id' }),
+            name, partition_key: '', create_table_query: '', ...(info[name] ?? { engine: 'MergeTree', sorting_key: 'id' }),
           })),
         };
+      }
+
+      if (query.includes('FROM system.data_skipping_indices')) {
+        if (skippingIndexes instanceof Error) throw skippingIndexes;
+        return { json: async () => skippingIndexes as never };
       }
 
       const match = /^DESCRIBE TABLE (.+)$/.exec(query);
@@ -142,12 +148,39 @@ describe('generateTypeDefinitions', () => {
     expect(contents).toContain('  /** ReplacingMergeTree, sorted by tenant_id, id */\n  local: {');
     expect(contents).toContain("sorted by concat(name, '  ', '*\\/') */");
     expect(contents).toContain(`export const tables = {
-  "local": { engine: "ReplacingMergeTree" },
-  "replicated": { engine: "ReplacingMergeTree" },
-  "cloud": { engine: "MergeTree" },
-  "odd": { engine: "MergeTree" },
+  "local": { engine: "ReplacingMergeTree", sortingKey: "tenant_id, id", indexColumns: ["tenant_id", "id"] },
+  "replicated": { engine: "ReplacingMergeTree", sortingKey: "id", indexColumns: ["id"] },
+  "cloud": { engine: "MergeTree", sortingKey: "id", indexColumns: ["id"] },
+  "odd": { engine: "MergeTree", sortingKey: "concat(name, '  ', '*/')", indexColumns: ["name"] },
 } as const;`);
     expect(ts.transpileModule(contents, { reportDiagnostics: true }).diagnostics).toEqual([]);
+  });
+
+  it('records every column a filter can use to skip data', async () => {
+    const columns = [
+      { name: 'id', type: 'UInt64' },
+      { name: 'day', type: 'Date', default_type: 'ALIAS' },
+      { name: 'hour', type: 'UInt8', default_type: 'MATERIALIZED' },
+    ];
+    const info = { engine: 'MergeTree', sorting_key: 'tenant_id, toDate(created_at)', partition_key: 'toYYYYMM(created_at), region' };
+    const tables = { events: columns, projected: columns, logs: columns };
+    const infos = {
+      events: info,
+      projected: { ...info, create_table_query: 'CREATE TABLE d.projected (id UInt64, PROJECTION p (SELECT * ORDER BY id))' },
+      logs: { engine: 'Log', sorting_key: '' },
+    };
+    const options = { includeUsageExample: false };
+
+    const contents = await generateTypeDefinitions(
+      fakeClient(tables, infos, [{ table: 'events', expressions: ['status', 'lower(code)'] }]), options);
+    expect(contents).toContain('"events": { engine: "MergeTree", sortingKey: "tenant_id, toDate(created_at)", '
+      + 'indexColumns: ["tenant_id", "created_at", "region", "code", "status", "day"] },');
+    expect(contents).toContain('"projected": { engine: "MergeTree" },');
+    expect(contents).toContain('"logs": { engine: "Log" },');
+
+    // Without the skipping indexes, a warning could be wrong, so nothing is recorded.
+    const denied = await generateTypeDefinitions(fakeClient(tables, infos, new Error('ACCESS_DENIED')), options);
+    expect(denied).toContain('"events": { engine: "MergeTree" },');
   });
 
   it('serializes ClickHouse type literals as valid TypeScript strings', async () => {
