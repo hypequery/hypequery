@@ -99,6 +99,17 @@ describe('identifierPolicy', () => {
 });
 
 describe('toRedactedSQL', () => {
+  it('keeps scalar values bound before WHERE parameters even when WHERE was built first', () => {
+    const query = build().table('accounts')
+      .where('id', 'eq', 42)
+      .withScalar('matches', expr => expr.fn('startsWith', 'name', expr.literal('private-prefix')))
+      .select(['id']);
+    expect(query.toRedactedSQL()).toBe(
+      'WITH startsWith(name, <String>) AS matches SELECT id FROM accounts WHERE id = <UInt8>');
+    expect(query.toSQL()).toBe(
+      "WITH startsWith(name, 'private-prefix') AS matches SELECT id FROM accounts WHERE id = 42");
+  });
+
   it('replaces every bound value with its type, and nothing else', () => {
     const query = build().table('events')
       .where('account_id', 'eq', 42)
