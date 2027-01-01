@@ -56,6 +56,7 @@ import { InsertBuilder, type InsertQB } from './insert-builder.js';
 import type { ColumnDefaults } from '../types/insert.js';
 import type { TableMetadataMap } from '../types/table-metadata.js';
 import { observeStatement, type QueryEventHandler } from './utils/query-events.js';
+import { createFullScanChecker } from './utils/full-scan.js';
 import { createIdentifierChecker, type IdentifierPolicy } from './utils/identifier-policy.js';
 import { createMissingFinalChecker } from './utils/missing-final.js';
 import { redactStatement } from './compiled/redact.js';
@@ -694,8 +695,7 @@ export class QueryBuilder<
     return this.updateQuery(query => ({
       ...query,
       from: {
-        kind: 'table',
-        name: query.from?.kind === 'table' ? query.from.name : this.tableName,
+        ...(query.from?.kind === 'table' ? query.from : { kind: 'table', name: this.tableName }),
         final: true,
       },
     }));
@@ -715,6 +715,24 @@ export class QueryBuilder<
     return this.updateQuery(query => (
       query.from?.kind === 'table'
         ? { ...query, from: { ...query.from, allowDuplicates: true } }
+        : query
+    ));
+  }
+
+  /**
+   * Marks filtering this table without its sorting key as intended, which
+   * silences the development warning. The SQL is unchanged.
+   *
+   * @example
+   * ```ts
+   * db.table('events').allowFullScan().where('status', 'eq', 'failed').count('id', 'failures');
+   * ```
+   */
+  allowFullScan(this: TableSourceMethodThis<State, this>): this;
+  allowFullScan(): this {
+    return this.updateQuery(query => (
+      query.from?.kind === 'table'
+        ? { ...query, from: { ...query.from, allowFullScan: true } }
         : query
     ));
   }
@@ -1673,7 +1691,9 @@ export type SelectQB<
 
 /**
  * Pass the generated `tables` to get a development warning when a query reads a
- * `ReplacingMergeTree` without `FINAL`. Set `identifierPolicy` to report or
+ * `ReplacingMergeTree` without `FINAL`, or filters a table by columns no index
+ * covers. `allowFullScan` turns the second one off, everywhere or for the
+ * tables you list. Set `identifierPolicy` to report or
  * reject table, column and alias names that are not valid identifiers.
  *
  * `onQuery` is called when each statement starts, and again when it completes or
@@ -1687,6 +1707,7 @@ export type CreateQueryBuilderConfig =
     tables?: TableMetadataMap;
     onQuery?: QueryEventHandler;
     identifierPolicy?: IdentifierPolicy;
+    allowFullScan?: boolean | readonly string[];
   })
   | {
     adapter: DatabaseAdapter;
@@ -1695,6 +1716,7 @@ export type CreateQueryBuilderConfig =
     tables?: TableMetadataMap;
     onQuery?: QueryEventHandler;
     identifierPolicy?: IdentifierPolicy;
+    allowFullScan?: boolean | readonly string[];
   };
 
 export function createQueryBuilder<
@@ -1703,7 +1725,7 @@ export function createQueryBuilder<
 >(
   config: CreateQueryBuilderConfig
 ) {
-  const { tables, onQuery, identifierPolicy, ...adapterConfig } = config;
+  const { tables, onQuery, identifierPolicy, allowFullScan, ...adapterConfig } = config;
   const { cache: cacheConfig, adapter, dialect } = config as {
     cache?: CacheConfig;
     adapter?: DatabaseAdapter;
@@ -1718,6 +1740,7 @@ export function createQueryBuilder<
     'clickhouse_settings' in config ? config.clickhouse_settings : undefined,
   );
   runtime.onQuery = onQuery;
+  runtime.checkFullScan = createFullScanChecker(tables, allowFullScan);
   runtime.checkIdentifiers = createIdentifierChecker(identifierPolicy);
   const rootScope = new CteScope<Schema>({
     runtime,
