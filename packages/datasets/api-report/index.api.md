@@ -652,6 +652,7 @@ export interface CreateDatasetClientOptions {
     cache?: SemanticCacheOptions;
     now?: () => Date;
     queryBuilder?: QueryBuilderFactoryInput;
+    queryCost?: QueryCostSetting;
     timezone?: string;
 }
 
@@ -1336,9 +1337,7 @@ export interface DatasetSqlSource {
 // @public
 export interface DatasetStatementRunner {
     // (undocumented)
-    query<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    query<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
     stream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<T[]>>;
@@ -1598,6 +1597,7 @@ export type EventResultValue = string | number | boolean | null;
 export interface ExecutionContext {
     abortSignal?: AbortSignal;
     cache?: SemanticCacheRuntime | false;
+    queryCost?: QueryCostSetting;
     // (undocumented)
     runtime?: SemanticExecutionRuntime;
 }
@@ -2172,6 +2172,7 @@ export interface MetricResultFor<TDataset extends DatasetInstance<any, any, any,
 export interface MetricResultMeta {
     cache?: SemanticCacheMetaInfo;
     calculations?: DatasetCalculationColumn[];
+    cost?: QueryCost;
     pagination?: {
         limit: number;
         offset: number;
@@ -2567,9 +2568,7 @@ export interface QueryBuilderFactoryLike {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<Uint8Array>>;
     // (undocumented)
-    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    rawQuery<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: StatementOptions): Promise<T[]>;
     rawStream?<T = Record<string, unknown>>(sql: string, params?: unknown[], options?: {
         abortSignal?: AbortSignal;
     }): Promise<ReadableStream<T[]>>;
@@ -2599,9 +2598,7 @@ export interface QueryBuilderLike {
     // (undocumented)
     countDistinct(column: string, alias?: string): QueryBuilderLike;
     // (undocumented)
-    execute<T = Record<string, unknown>>(options?: {
-        abortSignal?: AbortSignal;
-    }): Promise<T[]>;
+    execute<T = Record<string, unknown>>(options?: StatementOptions): Promise<T[]>;
     final?(): QueryBuilderLike;
     // (undocumented)
     groupBy(columns: string | string[]): QueryBuilderLike;
@@ -2661,6 +2658,22 @@ export interface QueryCalculationInterval {
 
 // @public (undocumented)
 export type QueryCalculationKind = 'filter' | 'shift' | 'window' | 'formula' | 'compare' | 'rank' | 'share' | 'total' | 'nested';
+
+// @public
+export interface QueryCost {
+    cached: boolean;
+    dataset: string;
+    elapsedMs?: number;
+    queryIds?: string[];
+    readBytes?: number;
+    readRows?: number;
+    statements?: number;
+    // (undocumented)
+    tenant?: string;
+}
+
+// @public
+export type QueryCostSetting = boolean | ((cost: QueryCost) => void);
 
 // @public
 export type QueryFormulaArgument = string | number | QueryFormulaNode;
@@ -3365,6 +3378,24 @@ interface SqlPortabilitySuccess {
     readonly expression: ProtocolExpression;
     // (undocumented)
     readonly portable: true;
+}
+
+// @public
+export interface StatementOptions {
+    // (undocumented)
+    abortSignal?: AbortSignal;
+    onCached?: () => void;
+    onStatistics?: (statistics: StatementStatistics) => void;
+}
+
+// @public
+export interface StatementStatistics {
+    elapsedMs?: number;
+    queryId?: string;
+    // (undocumented)
+    readBytes: number;
+    // (undocumented)
+    readRows: number;
 }
 
 // @public

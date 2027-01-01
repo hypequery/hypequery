@@ -13,6 +13,7 @@ import type {
   MetricQueryFor,
   MetricResultFor,
   QueryBuilderFactoryInput,
+  QueryCost,
 } from "@hypequery/datasets";
 
 /** Supported HTTP verbs for serve-managed endpoints. */
@@ -1446,6 +1447,12 @@ export interface RequestErrorEvent<TAuth extends AuthContext = AuthContext>
   stream?: ServeStreamInfo;
 }
 
+/** What one dataset endpoint query cost the database. */
+export interface QueryCostEvent<TAuth extends AuthContext = AuthContext>
+  extends RequestLifecycleBase<TAuth> {
+  cost: QueryCost;
+}
+
 export interface AuthFailureEvent<TAuth extends AuthContext = AuthContext>
   extends RequestLifecycleBase<TAuth> {
   reason: "MISSING" | "INVALID";
@@ -1471,6 +1478,13 @@ export interface ServeLifecycleHooks<TAuth extends AuthContext = AuthContext> {
   onError?: (event: RequestErrorEvent<TAuth>) => MaybePromise<void>;
   onAuthFailure?: (event: AuthFailureEvent<TAuth>) => MaybePromise<void>;
   onAuthorizationFailure?: (event: AuthorizationFailureEvent<TAuth>) => MaybePromise<void>;
+  /**
+   * Reports the rows and bytes read by each dataset endpoint query, with its
+   * dataset and tenant. Never sent to the caller. A cache hit reports
+   * `cost.cached: true` without counters. Not called for streamed responses,
+   * metric endpoints or `queries`, or when a query fails.
+   */
+  onQueryCost?: (event: QueryCostEvent<TAuth>) => MaybePromise<void>;
 }
 
 export interface ToolkitDescription {

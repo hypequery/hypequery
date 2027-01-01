@@ -12,7 +12,8 @@ export type {
   DatabaseAdapter,
   InsertExecutionOptions,
   InsertResultSummary,
-  QueryExecutionOptions
+  QueryExecutionOptions,
+  QueryStatistics
 } from './core/adapters/database-adapter.js';
 
 // Compiled statements: SQL with typed {name:Type} placeholders, values sent separately.

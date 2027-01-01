@@ -39,6 +39,11 @@ import {
   buildIntegerJsonSettings,
   createReadonlyIntegerJsonError,
 } from '../utils/integer-json-encoding.js';
+import {
+  EXACT_SUMMARY_SETTINGS,
+  readQueryStatistics,
+  reportQueryStatistics,
+} from '../utils/query-statistics.js';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import { toClientSettings } from '../utils/clickhouse-client-compat.js';
 
@@ -144,17 +149,25 @@ export class ClickHouseAdapter implements DatabaseAdapter {
   }
 
   private async runJsonQuery<T>(request: StatementRequest, options?: QueryExecutionOptions): Promise<T[]> {
-    const result = await this.sendJsonQuery(request, options);
+    const result = await this.sendJsonQuery(request, options, options?.onStatistics && EXACT_SUMMARY_SETTINGS);
     // The web client types `json()` as the union of every format's shape; with
     // `format: 'JSONEachRow'` it is always a row array.
-    return consumeResultWithAbort(
+    const rows = await consumeResultWithAbort(
       options?.abortSignal,
       result,
       () => result.json<T>() as Promise<T[]>,
     );
+    if (options?.onStatistics) {
+      reportQueryStatistics(options.onStatistics, readQueryStatistics(result.response_headers, result.query_id));
+    }
+    return rows;
   }
 
-  private sendJsonQuery(request: StatementRequest, options?: QueryExecutionOptions): Promise<QueryResultSet> {
+  private sendJsonQuery(
+    request: StatementRequest,
+    options?: QueryExecutionOptions,
+    httpSettings?: typeof EXACT_SUMMARY_SETTINGS,
+  ): Promise<QueryResultSet> {
     return this.withReadonlyGuidance<QueryResultSet>(
       this.jsonSettings(options?.clickhouseSettings),
       createReadonlyIntegerJsonError,
@@ -165,7 +178,7 @@ export class ClickHouseAdapter implements DatabaseAdapter {
           // client move them to the request body when they are too long for it.
           ...(request.query_params ? { use_multipart_params_auto: true } : {}),
           format: 'JSONEachRow',
-          clickhouse_settings: toClientSettings(clickhouseSettings),
+          clickhouse_settings: { ...toClientSettings(clickhouseSettings), ...httpSettings },
           query_id: options?.queryId,
           abort_signal: options?.abortSignal,
         }),

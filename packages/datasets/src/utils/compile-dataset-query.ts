@@ -113,6 +113,7 @@ export function prepareDatasetQuery(
   const runner = statementRunner(options.builderFactory, target, {
     abortSignal,
     preflight: preflightStatements,
+    costs: options.costs,
   });
   return { compilation, ...runner };
 }

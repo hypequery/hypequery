@@ -2,10 +2,31 @@ import type { InsertResult } from '@clickhouse/client';
 import type { ClickHouseSettings } from '../../types/clickhouse-settings.js';
 import type { CompiledStatement } from '../compiled/compiled-statement.js';
 
+/** What the server did to answer one query. */
+export interface QueryStatistics {
+  readRows: number;
+  /** Uncompressed bytes read. */
+  readBytes: number;
+  /** Server-side execution time, when the server reports it. */
+  elapsedMs?: number;
+  /** Finds the query in `system.query_log`. */
+  queryId?: string;
+}
+
 export interface QueryExecutionOptions {
   clickhouseSettings?: ClickHouseSettings;
   queryId?: string;
   abortSignal?: AbortSignal;
+  /**
+   * Called once, after a query's rows have been read, with the server's
+   * statistics. Rows are the same with or without it. An adapter that has no
+   * statistics never calls it, and neither do streams, whose totals are not
+   * known when they open.
+   *
+   * ClickHouse finishes the query before it sends the first row when this is
+   * set, because its totals are only exact then.
+   */
+  onStatistics?: (statistics: QueryStatistics) => void;
 }
 
 export interface InsertExecutionOptions {
