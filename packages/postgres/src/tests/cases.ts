@@ -49,6 +49,12 @@ export const datasetCases: Record<string, DatasetQuery> = {
     ] }],
   },
   'relationship-dimension-and-measure': { dimensions: ['customer.country'], measures: ['revenue', 'customer.customers'] },
+  // Every use of the alias: select, GROUP BY, WHERE, ORDER BY, a related measure and the join itself.
+  'relationship-reserved-name': {
+    dimensions: ['order.country'], measures: ['revenue', 'order.customers'],
+    filters: [{ field: 'order.tier', operator: 'eq', value: 'gold' }],
+    orderBy: [{ field: 'order.country', direction: 'asc' }],
+  },
   'derived-measures': { dimensions: ['status'], measures: ['averageOrderValue', 'everyFormula'], orderBy: [{ field: 'averageOrderValue', direction: 'desc' }], limit: 10 },
   'derived-by-grain-with-offset': { by: 'month', measures: ['averageOrderValue'], offset: 20 },
   'having': {
@@ -182,6 +188,8 @@ export const parityOnlyCases: Record<string, DatasetQuery> = {
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-11-02 01:55:00', '2025-11-02 02:05:00'] }],
     timezone: 'America/New_York', orderBy: [{ field: 'period', direction: 'desc' }, { field: '_hq_period_order', direction: 'asc' }],
   },
+  'relationship-names-needing-quotes': { dimensions: ['all.country', 'Buyer.tier'], measures: ['revenue', 'all.customers'] },
+  'relationship-reserved-name-time-measures': { by: 'week', dimensions: ['order.tier'], measures: ['revenue', 'running'], filters: RANGE },
   'relationship-dimension-time-measures': {
     by: 'month', dimensions: ['customer.country'], measures: ['revenue', 'running', 'priorMonth'],
     filters: [{ field: 'createdAt', operator: 'between', value: ['2025-06-01', '2026-04-01'] }],

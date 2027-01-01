@@ -61,12 +61,12 @@ function relationshipTargetTable(target: AnyDatasetInstance, dialect: DatasetSql
 export function relationshipMeasureExpressions(ds: AnyDatasetInstance, name: string, joinCtx: RelationshipBuilderContext, dialect: DatasetSqlDialectRules) {
   const resolved = resolveRelationshipMeasure(ds, name);
   const { relationshipName, target, definition } = resolved;
-  const marker = joinCtx.joinByRelationship.get(relationshipName)?.matchMarker;
-  if (!marker) throw new Error(`Missing match marker for relationship measure "${name}".`);
-  const ownerContext = { ...joinCtx, baseSource: relationshipName, baseIsAlias: true };
+  const join = joinCtx.joinByRelationship.get(relationshipName);
+  if (!join) throw new Error(`Missing match marker for relationship measure "${name}".`);
+  const ownerContext = { ...joinCtx, baseSource: join.alias, baseIsAlias: true };
   const spec: AggregationSpec = measureToAggregationSpec(name, definition);
-  const matched = dialect.isNotNull(`${relationshipName}.${marker}`);
-  const field = definition.field === '*' ? `${relationshipName}.${marker}` : resolveDimensionExpression(target, definition.field, ownerContext, dialect);
+  const matched = dialect.isNotNull(`${join.alias}.${join.matchMarker}`);
+  const field = definition.field === '*' ? `${join.alias}.${join.matchMarker}` : resolveDimensionExpression(target, definition.field, ownerContext, dialect);
   const filtered = applyFilteredAggregationExpression(target, spec, field, ownerContext, dialect);
   return {
     definition,

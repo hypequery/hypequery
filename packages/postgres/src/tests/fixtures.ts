@@ -127,6 +127,10 @@ export function defineDatasets(schema: string) {
     },
     relationships: {
       customer: belongsTo(() => Customers, { from: 'customer_id', to: 'customer_id' }),
+      // Names that are reserved (Postgres, ClickHouse) or fold (Postgres) unless quoted.
+      order: belongsTo(() => Customers, { from: 'customer_id', to: 'customer_id' }),
+      all: belongsTo(() => Customers, { from: 'customer_id', to: 'customer_id' }),
+      Buyer: belongsTo(() => Customers, { from: 'customer_id', to: 'customer_id' }),
     },
   });
 
