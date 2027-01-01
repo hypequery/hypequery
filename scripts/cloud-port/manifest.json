@@ -1987,6 +1987,7 @@
     "packages/embed/src/ui/dashboard/tile-editor/measure-options-panel.tsx": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/measure-options.ts": "A tile's comparison is set in the editor, not its menu.",
     "packages/embed/src/ui/dashboard/tile-editor/option-controls.tsx": "Long explanations are behind an info icon.",
+    "packages/embed/src/ui/dashboard/tile-editor/query-controls.tsx": "Sorting is offered only where it acts",
     "packages/embed/src/ui/dashboard/tile-editor/reference-lines-option.test.tsx": "The Display tab takes the preview's chart.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-draft.ts": "A tile with nothing to name it by is an untitled tile, not its dataset's name. Holds a tile's comparison.",
     "packages/embed/src/ui/dashboard/tile-editor/tile-editor.tsx": "Picks the dataset and fields from the pane beside it where there is room; stacks without overlapping where there isn't. Sets a tile's comparison.",
@@ -9728,10 +9729,6 @@
     "packages/embed/src/ui/dashboard/tile-editor/missing-notice.tsx": {
       "mode": "100644",
       "blob": "b30286571fb554773d9559abe672476c0b61a683"
-    },
-    "packages/embed/src/ui/dashboard/tile-editor/query-controls.tsx": {
-      "mode": "100644",
-      "blob": "3172d0cdad8aaa490000762e87c38acee1079b39"
     },
     "packages/embed/src/ui/dashboard/tile-editor/reference-lines-option.tsx": {
       "mode": "100644",

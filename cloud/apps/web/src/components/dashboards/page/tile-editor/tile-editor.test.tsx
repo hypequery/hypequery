@@ -215,10 +215,12 @@ describe("the tile editor", { timeout: 20_000 }, () => {
     await addField(actor, "measure", "Revenue");
     await addField(actor, "group", "Region");
     await actor.click(screen.getByRole("button", { name: /More options/ }));
+    // Bars order themselves; only a table shows the query's own order.
+    expect(screen.queryByRole("combobox", { name: "Sort by" })).toBeNull();
+    await actor.click(screen.getByRole("button", { name: "Table" }));
     await actor.click(screen.getByRole("combobox", { name: "Sort by" }));
     await actor.click(await screen.findByRole("option", { name: "Revenue" }));
     await actor.type(screen.getByRole("textbox", { name: "Row limit" }), "10");
-    await actor.click(screen.getByRole("button", { name: "Table" }));
     expect(await screen.findByText("EMEA")).toBeTruthy();
     expect(rows.runQuery).toHaveBeenLastCalledWith(
       "orders",

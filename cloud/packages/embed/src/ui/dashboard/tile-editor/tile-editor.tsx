@@ -215,6 +215,11 @@ export function TileEditorForm({
   const modelLabel = labeller(catalog, filterLabel);
   const query = draftQuery(draft);
   const tile = buildTile(draft, catalog, filterLabel);
+  // A chart puts its own categories or periods in order (Display, Categories). The query's order
+  // shows in a table, and decides which rows a calculation's limit keeps.
+  const sortsRows =
+    tile.chart.type === "table" ||
+    Boolean(query.calculations?.length || query.transforms?.length || query.limitBy || query.other);
   const filteredByName = new Map(draft.filtered.map((entry) => [entry.name, entry] as const));
   // Calculation columns read from their measures' labels: "Revenue (7-day trailing)".
   const columnLabels = calculationColumnLabels(draft, modelLabel);
@@ -925,13 +930,17 @@ export function TileEditorForm({
                 />
               ) : null}
               <MoreOptions
-                sortFields={[
-                  ...measureColumns(draft),
-                  ...draft.dimensions,
-                  ...(draft.by ? ["period"] : []),
-                ]
-                  .filter((name) => !missing.includes(name))
-                  .map((name) => ({ name, label: labelOf(name) }))}
+                sortFields={
+                  sortsRows
+                    ? [
+                        ...measureColumns(draft),
+                        ...draft.dimensions,
+                        ...(draft.by ? ["period"] : []),
+                      ]
+                        .filter((name) => !missing.includes(name))
+                        .map((name) => ({ name, label: labelOf(name) }))
+                    : null
+                }
                 sort={draft.orderBy[0] ?? null}
                 onSort={(sort) =>
                   setDraft({

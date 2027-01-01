@@ -307,6 +307,13 @@ function orderFor(chart: ChartSpec, x: string, measure: string): Order {
   return { field: measure, direction: order === "value-asc" ? "asc" : "desc" };
 }
 
+/** Rows in the order `ranked` lists their value of `field`; what it doesn't list, e.g. "Other", last. */
+function inOrderOf(ranked: readonly Row[], field: string, rows: readonly Row[]): Row[] {
+  const rank = new Map(ranked.map((row, index) => [String(row[field]), index]));
+  const at = (row: Row) => rank.get(String(row[field])) ?? rank.size;
+  return [...rows].sort((a, b) => at(a) - at(b));
+}
+
 /**
  * Categories along x, optionally split by `series`: the top of each by the
  * first measure, the rest as exact "Other" rows (x, series, or both).
@@ -419,10 +426,7 @@ async function ranked(
       ),
     );
   // The chart draws split categories as they come, so they come as ranked.
-  const rank = new Map(xs.rows.map((row, index) => [String(row[x]), index]));
-  const at = (row: Row) => rank.get(String(row[x])) ?? rank.size;
-  const rows = (await Promise.all(runs)).flat().sort((a, b) => at(a) - at(b));
-  return { rows, notes };
+  return { rows: inOrderOf(xs.rows, x, (await Promise.all(runs)).flat()), notes };
 }
 
 /** A chart over time, optionally split: the split ranked, the grain stepped to fit. */
@@ -678,10 +682,10 @@ async function pivot(plan: TilePlan, budget: ChartBudget): Promise<TileResult> {
   ]);
   const [cells, otherColumn, rowTotals, columnTotals, otherTotal, grand] = runs;
   return {
-    rows: [
+    rows: inOrderOf(rowsPage.rows, x, [
       ...keep(cells!.rows),
       ...keep(otherColumn?.rows ?? []).map((row) => ({ ...row, [series]: OTHER })),
-    ],
+    ]),
     page,
     ...(grain ? { grain } : {}),
     ...(withTotals

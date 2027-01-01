@@ -756,6 +756,17 @@ describe("pivots with transforms", () => {
 });
 
 describe("pivots past their first page", () => {
+  it("lists each page's rows in order", async () => {
+    const { input } = plan(
+      { dimensions: ["customer", "plan"], measures: ["revenue"] },
+      { type: "pivot", x: "customer", series: "plan" },
+      { request: { page: { offset: 25, limit: 25 } } },
+    );
+    const listed = [...new Set((await runTile(input)).rows.map((row) => String(row.customer)))];
+    const all = [...new Set(rows.map((row) => String(row.customer)))].sort();
+    expect(listed).toEqual(all.slice(25, 50));
+  });
+
   it("totals every row, not the page's, when the pivot has no split", async () => {
     const { input } = plan(
       { dimensions: ["customer"], measures: ["revenue", "orders"] },
