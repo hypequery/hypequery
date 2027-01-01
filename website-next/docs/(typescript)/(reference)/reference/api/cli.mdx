@@ -77,6 +77,7 @@ npx hypequery dev
 | `hypequery generate:types` | Alias for `hypequery generate` |
 | `hypequery generate:datasets` | Generate dataset (semantic layer) definitions from your ClickHouse or Postgres schema |
 | `hypequery check [file]` | Plan every dataset's queries on the database with `EXPLAIN`, without running them |
+| `hypequery upgrade [directory]` | List uses of hypequery APIs that the next major versions remove, with their replacements |
 | `hypequery generate:manifest <api>` | Write the route manifest React hooks use to call a TypeScript API |
 | `hypequery generate:client [contract]` | Generate typed React client types and routes from a TypeScript serve or Python client contract, or the live cloud release |
 | `hypequery export:client-contract <api>` | Export a TypeScript serve API's client contract for `hypequery generate:client` |
@@ -534,6 +535,31 @@ For each dataset it plans every measure, every dimension (including to-one relat
 DATABASE_URL=postgres://… npx hypequery check analytics/api.ts
 ```
 </CodeBlock>
+
+## `hypequery upgrade [directory]`
+
+<CodeBlock>
+```bash
+npx hypequery upgrade
+```
+</CodeBlock>
+
+Lists every use of a hypequery API that `@hypequery/clickhouse` 3.0 or `@hypequery/datasets` 1.0 removes, with its file, line and replacement:
+
+<CodeBlock>
+```text
+  src/db.ts
+    4:3  host (removed in @hypequery/clickhouse 3.0)
+      Rename to `url`.
+```
+</CodeBlock>
+
+It reads the source files under the directory (default: the current one) with your project's own TypeScript, so install your dependencies first. Uses are matched by type, so a `raw()` or `host` of your own is not reported. Code typed as `any`, and `.vue` or `.svelte` files, can't be checked. None of your code is run.
+
+**Options:**
+- **`--write`** – Rewrite the uses that have a one-to-one replacement: `host` to `url`, and `QueryBuilder.raw()` to `havingRaw()`. Everything else is left for you, because the replacement depends on your code
+- **`--check`** – Exit 1 if any use is left, or if a hypequery package your code imports isn't installed, without writing. Use it in CI to keep new ones out
+- **`--json`** – Print the findings as one JSON document
 
 ## `hypequery generate:manifest <api>`
 

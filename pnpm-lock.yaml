@@ -741,9 +741,18 @@ importers:
         specifier: ^7.8.6
         version: 7.8.6
     devDependencies:
+      '@hypequery/clickhouse':
+        specifier: workspace:*
+        version: link:../clickhouse
+      '@hypequery/datasets':
+        specifier: workspace:*
+        version: link:../datasets
       '@hypequery/mcp':
         specifier: workspace:*
         version: link:../mcp-server
+      '@hypequery/react':
+        specifier: workspace:*
+        version: link:../react
       '@hypequery/serve':
         specifier: workspace:*
         version: link:../serve

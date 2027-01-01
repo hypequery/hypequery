@@ -249,6 +249,7 @@
             "start",
             "doctor",
             "next",
+            "upgrade",
             "cloud-operation",
             "unknown"
           ]
@@ -309,6 +310,7 @@
             "--remove",
             "--no-mcp",
             "--no-skills",
+            "--write",
             "--bundle-output",
             "--release-output",
             "--no-source",
@@ -1125,6 +1127,7 @@
         "start": {},
         "doctor": {},
         "next": {},
+        "upgrade": {},
         "cloud-operation": {},
         "unknown": {
           "suggested_command": {
@@ -1163,6 +1166,7 @@
               "start",
               "doctor",
               "next",
+              "upgrade",
               "cloud-operation"
             ],
             "optional": true
@@ -1206,6 +1210,7 @@
               "start",
               "doctor",
               "next",
+              "upgrade",
               "cloud-operation",
               "unknown"
             ],
@@ -1741,6 +1746,7 @@
             "start",
             "doctor",
             "next",
+            "upgrade",
             "cloud-operation",
             "unknown"
           ]
@@ -1908,6 +1914,10 @@
     ],
     "doctor": [],
     "next": [],
+    "upgrade": [
+      "--write",
+      "--check"
+    ],
     "logout": [],
     "deploy": [
       "--bundle-output",

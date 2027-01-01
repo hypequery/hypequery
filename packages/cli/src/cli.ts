@@ -10,6 +10,7 @@ import { onboardCommand, schemaCommand, type OnboardOptions } from './commands/o
 import { examplesListCommand, type ExamplesListOptions } from './commands/examples.js';
 import { createCommand, type CreateOptions } from './commands/create.js';
 import { checkCommand, type CheckOptions } from './commands/check.js';
+import { upgradeCommand, type UpgradeOptions } from './commands/upgrade.js';
 import { devCommand, type DevOptions } from './commands/dev.js';
 import { generateCommand, type GenerateOptions } from './commands/generate.js';
 import { generateDatasetsCommand, type GenerateDatasetsOptions } from './commands/generate-datasets.js';
@@ -417,6 +418,15 @@ program
     await checkCommand(file, options);
   }));
 
+program
+  .command('upgrade [directory]')
+  .description('Report uses of hypequery APIs the next major versions remove, with their replacements')
+  .option('--write', 'Rewrite the uses that have a one-to-one replacement')
+  .option('--check', 'Exit 1 if any deprecated use is left, without writing')
+  .action(runCommand(async (directory: string | undefined, options: UpgradeOptions) => {
+    await upgradeCommand(directory, options);
+  }));
+
 // Generate command
 addTypeGenerationOptions(program.command('generate'))
   .action(runCommand(async (options: GenerateOptions) => {
@@ -597,6 +607,7 @@ program.on('--help', () => {
   console.log('  hypequery start');
   console.log('  hypequery next --json');
   console.log('  hypequery doctor');
+  console.log('  hypequery upgrade');
   console.log('  hypequery mcp:install --agent claude-code');
   console.log('  hypequery login --device');
   console.log('  hypequery login --device --no-wait');
