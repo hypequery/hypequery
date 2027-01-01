@@ -1,5 +1,11 @@
 # @hypequery/postgres
 
+## 0.1.1
+
+### Patch Changes
+
+- 1918a64: Cap the `@hypequery/datasets` peer at `<1.0.0`, so installs of this release never resolve a datasets 1.0 whose query builder contract may differ.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,5 +1,27 @@
 # @hypequery/clickhouse Changelog
 
+## 2.18.0
+
+### Minor Changes
+
+- 9bc31ed: Add `onStatistics` to `execute()`, `db.query()` and `db.rawQuery()` options. It receives the rows and bytes ClickHouse read, the server's execution time and the query id. Rows are unchanged. ClickHouse finishes the query before it sends the first row when it is set, because its totals are only exact then. Adapters without statistics keep working and never call it. `execute()` also takes `onCached`, which is called when the rows came from the cache and no query ran.
+- 90c1e86: Prepare datasets for `@hypequery/clickhouse` 3.0, which removes `rawQuery()`, `rawStream()`, `rawArrowStream()` and `toSQLWithParams()`. A query builder factory can now offer `datasetStatements` to run the SQL the datasets planner writes, and `createQueryBuilder()` does. Datasets still uses the `raw*` methods while the factory has them, so nothing changes on 2.x.
+  
+  Consumer-breaking: no
+- c1ea933: Add `identifierPolicy` to `createQueryBuilder()`: `warn` reports, and `enforce` rejects, any table, column or alias name passed to a builder method that is not a valid identifier. It is off by default in 2.x, and 3.0 will reject such names. SQL expressions in dataset definitions are not affected.
+  
+  Add `toRedactedSQL()` and `redactStatement()`, which show a query with each bound value replaced by its type, for logs.
+  
+  Consumer-breaking: no
+- 98c685f: Add `onQuery` to `createQueryBuilder()`. It is called when each statement starts, and again when it completes or fails, with the SQL, timing, row count, `queryId`, cache status and error. It covers builder queries, compiled statements, dataset queries and inserts, and never includes bound values.
+  
+  It replaces the exported `logger` singleton, which is deprecated and removed in 3.0.
+
+### Patch Changes
+
+- d2c93ef: Fix long `IN` lists with `parameterBinding: 'server'`. Lists of about 1,000 values or more failed with "Too many form fields", because each value was its own query parameter. Lists of 100 or more values, including tuple lists, are now sent as `Array(...)` parameters, split so each fits ClickHouse's field limit, and moved to the request body when they are too long for the URL. Shorter lists and the default client-side binding are unchanged.
+- bf659a9: Fix `settingsPolicy: { mode: 'enforce' }` rejecting dataset queries that read their source with `FINAL`. The default allowlist was missing `optimize_move_to_prewhere_if_final`, which datasets sends with them. It now also allows `do_not_merge_across_partitions_select_final` and `count_distinct_implementation`.
+
 ## 2.17.0
 
 ### Minor Changes
