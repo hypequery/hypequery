@@ -6,6 +6,7 @@ it on an `Api`.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterable, Sequence
 
 from ..datasets import ClientQueryProfile, Dataset
@@ -38,6 +39,15 @@ class DatasetEndpoint(DatasetEndpointCore):
         if not isinstance(api, Api):
             raise TypeError("an endpoint is installed on an Api from create_api")
         add_dataset_route(api, path, self, limits=limits)
+
+
+def _warn_metric_deprecated(name: str, replacement: str) -> None:
+    warnings.warn(
+        f"{name} is deprecated and will be removed before 1.0: use {replacement} "
+        "and select the measure in the query",
+        DeprecationWarning,
+        stacklevel=3,
+    )
 
 
 def add_dataset_endpoint(
@@ -81,9 +91,13 @@ def add_metric_endpoint(
     include_related: Iterable[str] = (),
     limits: Sequence[RateLimit] = (),
 ) -> None:
-    """Register a metric fixed to one dataset measure (no formula metric surface yet)."""
+    """Register a metric fixed to one dataset measure.
 
-    create_metric_endpoint(
+    Deprecated: use `add_dataset_endpoint` and select the measure in the query.
+    """
+
+    _warn_metric_deprecated("add_metric_endpoint", "add_dataset_endpoint")
+    DatasetEndpoint(
         dataset=dataset,
         client=client,
         policy=policy,
@@ -140,7 +154,10 @@ def create_metric_endpoint(
 
     Call ``endpoint.install(api, path)`` to register it, or use
     ``add_metric_endpoint`` to create and register in one step.
+
+    Deprecated: use `create_dataset_endpoint` and select the measure in the query.
     """
+    _warn_metric_deprecated("create_metric_endpoint", "create_dataset_endpoint")
     return DatasetEndpoint(
         dataset=dataset,
         client=client,

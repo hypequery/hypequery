@@ -54,6 +54,7 @@ export interface CreateAnalyticsHooksConfig<
   Api extends Record<string, { input: any; output: any }>,
   TMetrics extends readonly Exclude<ExtractNames<Api>, `dataset:${string}`>[] = readonly Exclude<ExtractNames<Api>, `dataset:${string}`>[],
 > extends CreateHooksConfig<Api> {
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use `useDataset`. */
   metrics?: TMetrics;
 }
 
@@ -149,8 +150,10 @@ export function createAnalyticsHooks<
 
   return {
     ...hooks,
+    /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use `useDataset`, or `useQuery` for a named query. */
     useMetric,
     useDataset,
+    /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use `useInfiniteDataset`. */
     useInfiniteMetric,
     useInfiniteDataset,
   } as const;

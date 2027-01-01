@@ -1,0 +1,61 @@
+---
+title: Prepare for datasets 1.0
+description: 'What changes in @hypequery/datasets 1.0 and what you can move to today: metrics, custom backends, week starts, sub-day period labels and error codes.'
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { CodeBlock } from 'fumadocs-ui/components/codeblock';
+
+`@hypequery/datasets` 1.0 removes APIs that are already deprecated and corrects two time defaults. Every replacement below works in the current 0.x release, so you can move one piece at a time.
+
+<Callout type="info" title="1.0 is not released">
+  This page lists what is planned. Items marked **planned** have no release date and can still change.
+</Callout>
+
+## Summary
+
+| Change | What to do now | Status |
+| --- | --- | --- |
+| Standalone metrics are removed | Move the calculation to `measures` | Deprecated |
+| `backend`, `createBackend()` and `createInMemoryBackend()` are removed | Pass `queryBuilder` | Deprecated |
+| Weeks start on Monday | Check charts and stored results that use `by: 'week'` | Planned |
+| Hour and minute labels carry a UTC offset, and day labels lose their time | Parse period labels as dates, not as fixed-width text | Planned |
+| `CLICKHOUSE_UNREACHABLE` is replaced by `DATABASE_UNREACHABLE` | Match the new code | In the next serve release |
+
+## Metrics
+
+Query a dataset measure instead of a named metric. When the names match, the SQL is the same. [Move to dataset measures](/docs/datasets/metrics#move-to-dataset-measures) has the replacement for each call, endpoint and hook.
+
+## Custom backends
+
+Pass your query builder to the client:
+
+<CodeBlock>
+```typescript
+import { createQueryBuilder } from '@hypequery/clickhouse';
+import { createDatasetClient } from '@hypequery/datasets';
+
+const db = createQueryBuilder({ url: process.env.CLICKHOUSE_URL! });
+
+// Was: createDatasetClient({ backend: createBackend({ ... }) })
+const analytics = createDatasetClient({ queryBuilder: db });
+```
+</CodeBlock>
+
+`createInMemoryBackend()` has no public replacement. Test against a ClickHouse server, or give `createDatasetClient()` a query builder whose adapter returns the rows your test needs.
+
+## Weeks start on Monday (planned)
+
+Weeks currently start on Sunday. They will start on Monday, as in ISO 8601. For any query with `by: 'week'`:
+
+- period labels move by one day, and rows near a week boundary move between weeks;
+- week-to-date and previous-week comparisons cover different days;
+- results cached or stored before the upgrade do not line up with results from after it, so clear them when you upgrade.
+
+## Period labels change (planned)
+
+A period label is a local date and time without an offset today, such as `2026-10-25 02:00:00`. When clocks go back, two different hours get the same label. Hour and minute labels will be ISO 8601 with the offset of the query timezone, for example `2026-10-25T02:00:00+02:00`. Day labels will be plain dates, `YYYY-MM-DD`, without the `00:00:00` they carry today. Week and longer labels already are.
+
+## Error codes
+
+Dataset endpoints currently answer `500 INTERNAL_SERVER_ERROR` when the database can't be reached. The next `@hypequery/serve` release answers `503 DATABASE_UNREACHABLE` for ClickHouse and Postgres. If you throw or match `CLICKHOUSE_UNREACHABLE` yourself, switch to the new name; the old one stays in the types until `@hypequery/serve` 2.0.

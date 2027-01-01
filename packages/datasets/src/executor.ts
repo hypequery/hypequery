@@ -111,6 +111,7 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<DatasetQueryResultFor<TDataset, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,
@@ -121,6 +122,7 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,
@@ -131,6 +133,7 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,
@@ -161,6 +164,7 @@ export interface DatasetClient {
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<SemanticStreamResult<DatasetRowFor<TDataset, TQuery>>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   stream<
     TDatasetName extends string,
     TMetricName extends string,
@@ -194,6 +198,7 @@ export interface DatasetClient {
     query?: DatasetQueryFor<TDataset>,
     context?: ExecutionContext,
   ): Promise<SemanticArrowStreamResult>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   streamArrow<
     TDatasetName extends string,
     TMetricName extends string,
@@ -384,6 +389,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<DatasetQueryResultFor<TDataset, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,
@@ -394,6 +400,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,
@@ -404,6 +411,7 @@ export class DatasetClientImpl extends MetricQueryEngine implements DatasetClien
     query?: TQuery,
     context?: ExecutionContext,
   ): Promise<MetricResultFor<TDataset, TMetricName, TQuery>>;
+  /** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Put the calculation in the dataset's `measures` and query the dataset. See https://hypequery.com/docs/datasets/metrics#move-to-dataset-measures */
   execute<
     TDatasetName extends string,
     TMetricName extends string,

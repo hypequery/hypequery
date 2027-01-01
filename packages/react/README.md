@@ -83,20 +83,19 @@ the deployment, tenant, or authenticated user changes. A deterministic
 `cacheKey` may be supplied when the same security context must retain cache data
 across equivalent client instances.
 
-## Create Dataset And Metric Hooks
+## Create dataset hooks
 
-`createAnalyticsHooks` adds convenience wrappers for semantic endpoint names. Metrics use their endpoint name directly. Dataset endpoints are addressed as `dataset:<name>` in the API type and exposed through `useDataset(name, ...)`.
+`createAnalyticsHooks` adds convenience wrappers for semantic endpoint names. Dataset endpoints are addressed as `dataset:<name>` in the API type and exposed through `useDataset(name, ...)`.
 
 ```tsx
 import { createAnalyticsHooks } from '@hypequery/react';
 import type { AnalyticsApi } from '../server/api.js';
 import manifest from '../generated/hypequery-manifest.json';
 
-export const { useMetric, useDataset } =
+export const { useDataset } =
   createAnalyticsHooks<AnalyticsApi>({
     baseUrl: '/api/analytics',
     manifest,
-    metrics: ['revenue'] as const,
   });
 ```
 
@@ -110,7 +109,7 @@ Use its API type and route map directly:
 import { createAnalyticsHooks } from '@hypequery/react';
 import { clientManifest, type ClientApi } from './hypequery-client.js';
 
-export const { useDataset, useMetric, useInfiniteDataset } =
+export const { useDataset, useInfiniteDataset } =
   createAnalyticsHooks<ClientApi>({
     baseUrl: 'https://analytics.example.com',
     manifest: clientManifest,
@@ -137,8 +136,9 @@ inference and handwritten API types remain supported.
 
 ```tsx
 function RevenueByRegion() {
-  const revenue = useMetric('revenue', {
+  const revenue = useDataset('orders', {
     dimensions: ['region'],
+    measures: ['revenue'],
     orderBy: [{ field: 'revenue', direction: 'desc' }],
     limit: 10,
   });
@@ -155,7 +155,7 @@ Change the server contract and TypeScript points to the components that need upd
 ## Included
 
 - named query hooks and mutations;
-- metric and dataset hooks with selected-field inference;
+- dataset hooks with selected-field inference;
 - infinite queries with semantic pagination metadata;
 - TanStack Query caching, retries, and refresh behavior;
 - static route manifests that keep server code out of browser bundles;

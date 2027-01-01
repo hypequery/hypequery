@@ -20,6 +20,8 @@
     "---Publishing---",
     "datasets/serve-integration",
     "datasets/catalog",
-    "datasets/tool-generation"
+    "datasets/tool-generation",
+    "---Upgrading---",
+    "datasets/prepare-for-1-0"
   ]
 }

@@ -130,11 +130,10 @@ API:
 
 <CodeBlock>
 ```python
-from hypequery.serve import add_dataset_endpoint, add_discovery_endpoint, add_metric_endpoint
+from hypequery.serve import add_dataset_endpoint, add_discovery_endpoint
 
 api = create_api(auth=authenticate, security=HttpSecurity(allowed_hosts=("analytics.example.com",)))
 add_dataset_endpoint(api, "/v1/orders", dataset=orders, client=client, policy=policy)
-add_metric_endpoint(api, "/v1/revenue", dataset=orders, measure="revenue", client=client, policy=policy)
 add_discovery_endpoint(api, registry=registry)
 ```
 </CodeBlock>

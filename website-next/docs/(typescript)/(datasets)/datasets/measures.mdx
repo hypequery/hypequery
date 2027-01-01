@@ -117,8 +117,8 @@ All declared measure kinds are available on the returned dataset's `measures`
 registry, including `Orders.measures.averageOrderValue`. The older
 `Orders.derivedMeasures` property remains as a deprecated compatibility alias.
 Queries that omit `measures` still select only base aggregations; select derived
-and window measures explicitly. Standalone `dataset.metric()` definitions can
-only wrap base measures.
+and window measures explicitly. Standalone `dataset.metric()` definitions are
+[deprecated](/docs/datasets/metrics#move-to-dataset-measures).
 
 ## Window measures
 

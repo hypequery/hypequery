@@ -99,7 +99,11 @@ export interface SemanticQuerySchemaOptions extends SemanticQuerySchemaLimits {
   queryableDatasets?: readonly string[];
 }
 
-/** Metric-specific query capabilities used when they are not embedded in the Dataset source. */
+/**
+ * Metric-specific query capabilities used when they are not embedded in the Dataset source.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart.
+ */
 export type SemanticMetricQueryContract = Pick<
   MetricCatalogEntry,
   'dimensions' | 'filters' | 'grains' | 'grain'
@@ -399,6 +403,7 @@ function datasetInputSchema(
   ), selectors, selectionRequired);
 }
 
+/** @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart. */
 export function buildMetricInputSchema(
   dataset: SemanticQuerySchemaSource,
   metricName: string,
@@ -576,7 +581,11 @@ function assertProtocolSchemaOptions(options: SemanticQuerySchemaOptions): void 
   }
 }
 
-/** The metric form of {@link buildDatasetInputProtocolSchema}. */
+/**
+ * The metric form of {@link buildDatasetInputProtocolSchema}.
+ *
+ * @deprecated Standalone metrics are removed with `@hypequery/datasets` 1.0. Use the dataset counterpart.
+ */
 export function buildMetricInputProtocolSchema(
   dataset: SemanticQuerySchemaSource,
   metricName: string,

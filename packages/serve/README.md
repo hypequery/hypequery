@@ -47,11 +47,10 @@ await api.execute('weeklyRevenue', {
 
 The same contract can power a REST endpoint, generated OpenAPI, a typed `@hypequery/react` hook, or a tool description for an AI agent.
 
-Serve also accepts semantic metrics and datasets directly:
+Serve also accepts datasets directly:
 
 ```ts
 export const api = serve({
-  metrics: { revenue },
   datasets: { orders: Orders },
 });
 ```
