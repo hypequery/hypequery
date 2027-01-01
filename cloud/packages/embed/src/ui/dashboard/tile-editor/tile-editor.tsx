@@ -50,8 +50,14 @@ import { MissingNotice } from "./missing-notice";
 import { GrainPicker, MoreOptions } from "./query-controls";
 import { CalculationControls } from "./calculation-controls";
 import type { QueryCalculation } from "../lib/calculations";
-import { withMeasureFilter, withoutMeasure, withoutMeasureFilter } from "./measure-filter";
-import { withPickedSort } from "./picked-sort";
+import {
+  optionsColumn,
+  withFilterConditions,
+  withMeasureFilter,
+  withoutFiltered,
+  withoutMeasure,
+  withoutMeasureFilter,
+} from "./measure-filter";
 import { MeasureOptionsPanel, type WholeTileCompare } from "./measure-options-panel";
 import {
   SaveAsMeasureButton,
@@ -72,7 +78,6 @@ import {
   calculationName,
   fitCalculationsToGrain,
   takenNames,
-  withoutInputs,
 } from "./calculation-draft";
 import { pairDayBounds } from "../lib/tile-dates";
 import {
@@ -254,7 +259,11 @@ export function TileEditorForm({
   );
   /** Changes the picked fields, dropping a sort on a field no longer picked. */
   const repick = (change: (current: TileDraft) => TileDraft) =>
-    setDraft((current) => withPickedSort(change(current)));
+    setDraft((current) => {
+      const next = change(current);
+      const picked = new Set([...resultFields(next), ...measureColumns(next)]);
+      return { ...next, orderBy: next.orderBy.filter((order) => picked.has(order.field)) };
+    });
   // The dataset's own time field, then any others a tile may group its time by.
   const [ownTime] = catalog?.timeKeys ?? [];
   const timeField =
@@ -488,13 +497,15 @@ export function TileEditorForm({
   const filterMeasure = (measure: string) =>
     repick((current) => withMeasureFilter(current, measure, freshFilteredName(measure), []));
   const changeFiltered = (entry: FilteredMeasure, where: readonly TileFilter[] | null) =>
-    pick({
-      filtered: where
-        ? draft.filtered.map((item) => (item.name === entry.name ? { ...item, where } : item))
-        : draft.filtered.filter((item) => item.name !== entry.name),
-      // Calculations reading it go with it: its column is no more.
-      ...(where ? {} : { calculations: withoutInputs(draft.calculations, [entry.name]) }),
-    });
+    repick((current) =>
+      where
+        ? withFilterConditions(current, entry.name, where)
+        : withoutFiltered(current, entry.name),
+    );
+  const filteredOptions = (entry: FilteredMeasure) => {
+    const column = optionsColumn(draft, entry);
+    return column === null ? undefined : measureOptionsFor(column);
+  };
   // The pane's open filter, by its column. The measure stays plain until a condition is
   // picked, and is plain again if it closes with none.
   const [openFilter, setOpenFilter] = useState<string | null>(null);
@@ -524,12 +535,7 @@ export function TileEditorForm({
             // The chips make field/operator/value comparisons, which a measure's filter takes.
             onFilters={(filters) => {
               const next = filters as TileFilter[];
-              if (!plain)
-                return pick({
-                  filtered: draft.filtered.map((item) =>
-                    item.name === column ? { ...item, where: next } : item,
-                  ),
-                });
+              if (!plain) return repick((current) => withFilterConditions(current, column, next));
               if (!next.length) return;
               const name = freshFilteredName(measure);
               repick((current) => withMeasureFilter(current, measure, name, next));
@@ -559,8 +565,7 @@ export function TileEditorForm({
       ),
     };
   };
-  const paneOptions = (column: string) => {
-    const options = measureOptionsFor(column);
+  const paneOptions = (options: ReturnType<typeof measureOptionsFor>) => {
     // Saving a filtered measure is offered with its filter here.
     return options && { content: options.content, summary: options.summary };
   };
@@ -572,7 +577,7 @@ export function TileEditorForm({
             name: measure,
             label: labelOf(measure),
             onRemove: () => repick((current) => withoutMeasure(current, measure)),
-            options: paneOptions(measure),
+            options: paneOptions(measureOptionsFor(measure)),
             filter: paneFilter(measure, measure, []),
           },
         ]
@@ -583,7 +588,7 @@ export function TileEditorForm({
         name: entry.name,
         label: labelOf(entry.name),
         onRemove: () => changeFiltered(entry, null),
-        options: paneOptions(entry.name),
+        options: paneOptions(filteredOptions(entry)),
         filter: paneFilter(entry.name, measure, entry.where),
       })),
   ];
@@ -847,7 +852,7 @@ export function TileEditorForm({
                           }
                           title={entry.measure}
                           missing={missing.includes(entry.measure)}
-                          options={measureOptionsFor(entry.name)}
+                          options={filteredOptions(entry)}
                           onRemove={() => changeFiltered(entry, null)}
                         />
                         <span className="text-base text-muted-foreground">where</span>
