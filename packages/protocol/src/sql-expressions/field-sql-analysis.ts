@@ -226,6 +226,9 @@ function isKeywordSyntax(tokens: readonly ClickHouseToken[], index: number, from
   if (upper === 'WHEN') return isWordToken(previous, 'CASE');
   if (upper === 'CASE' && isWordToken(next, 'WHEN')) return true;
   if (INTERVAL_UNITS.includes(upper)) return fromCall && isWordToken(next, 'FROM'); // EXTRACT(DAY FROM …)
+  if (['BOTH', 'LEADING', 'TRAILING'].includes(upper)) { // trim(BOTH ' ' FROM …)
+    return isPunctToken(previous, '(') && isWordToken(tokens[index - 2], 'TRIM') && next !== undefined && next.kind !== 'punct';
+  }
   // An opener is syntax only when an operand follows; otherwise it is a column.
   return OPERAND_OPENERS.has(upper) && next !== undefined && next.kind !== 'punct'
     && !(next.kind === 'word' && INFIX_KEYWORDS.has(next.upper));
